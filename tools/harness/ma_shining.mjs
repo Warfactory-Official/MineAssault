@@ -15,13 +15,15 @@ const AK = NS + 'ak74', AKMAG = NS + 'akammo', DUAL = NS + 'akfastammo', R762 = 
 const GLOCK = NS + 'glock40', GMAG = NS + 'glock40ammo', R9 = NS + '9';
 const M4 = NS + 'm4a4', M4MAG = NS + 'm4a4ammo', R556 = NS + '5_56';
 
-export default async function shining(inst, [repo, packs, name = 'p15-shw', steps = 'all']) {
+export default async function shining(inst, [repo, packs, name = 'p15-shw', steps = 'all', ...opts]) {
   const want = s => steps === 'all' || steps.split(',').includes(s);
   const dst = path.join(HARNESS, 'instances', name, 'mineassault/packs');
   fs.rmSync(dst, { recursive: true, force: true });
   fs.mkdirSync(dst, { recursive: true });
   console.log('STAGED', stageClosure(packs, ['mwshining.official'], dst).join(' '));
-  await inst.startClient({ name, repo, world: { name: 'shining', flat: true, gamemode: 'creative' } });
+  // opts: k:v options.txt keys (e.g. modelPart_left_sleeve:false)
+  const options = Object.fromEntries(opts.map(o => o.split(/:(.*)/s).slice(0, 2)));
+  await inst.startClient({ name, repo, options, world: { name: 'shining', flat: true, gamemode: 'creative' } });
   const C = await inst.agent(name);
   const cmd = async command => {
     const r = await C.call('server.cmd', { command, as: name });
@@ -33,6 +35,7 @@ export default async function shining(inst, [repo, packs, name = 'p15-shw', step
   const P = {
     action: `${VR}#SAMPLE.action`, clip: `${VR}#SAMPLE.clip`, time: `${VR}#SAMPLE.time`,
     skin: `${VR}#ARM_SKIN.skin`, slim: `${VR}#ARM_SKIN.slim`, shakeFrame: `${VR}#shakeFrame`, frame: `${VR}#frame`,
+    left: `${VR}#ARM_SKIN.left`, right: `${VR}#ARM_SKIN.right`, ads: `${LG}#ads`,
     shake: `${VR}#SHAKE`, holstered: `${LG}#holstered`, muzzle: `${VR}#muzzleValid`,
     casings: `${MF}#casings`, smokes: `${MF}#ejectSmokes`, flashes: `${MF}#flashes`,
   };
@@ -71,6 +74,8 @@ export default async function shining(inst, [repo, packs, name = 'p15-shw', step
     let s = await shot('ak-draw-mid');
     expect(s.action === 'DRAW', `draw action ${s.action}`);
     expect(s.skin && String(s.skin).includes('textures/entity/player'), `arm skin not bound: ${s.skin}`);
+    const wantLeft = options.modelPart_left_sleeve !== 'false', wantRight = options.modelPart_right_sleeve !== 'false';
+    expect(s.left === wantLeft && s.right === wantRight, `sleeves ${s.left}/${s.right}, want ${wantLeft}/${wantRight}`);
     expect(s.shakeFrame >= s.frame - 2, `camera shake not set (${s.shakeFrame} vs ${s.frame})`);
     await wait(40);
     s = await shot('ak-idle-empty');
@@ -157,8 +162,28 @@ export default async function shining(inst, [repo, packs, name = 'p15-shw', step
       expect(s.action !== 'MODE_SWITCH', `single-mode AK switched mode (${s.action})`);
       expect((await state()) === st, 'single-mode AK state changed');
     }
+    const midClip = async (tag, ticks) => {
+      let at = 0;
+      for (const t of ticks) {
+        await wait(t);
+        at += t;
+        await shot(`${tag}-${at}`);
+      }
+    };
     if (want('quick')) {
-      await cmd(`item replace entity @s hotbar.3 with ${DUAL}[mineassault:mag_contents={runs:[{round:"${R762}",count:60}]}]`);
+      // the dual magazine filled by the player from loose rounds: capacity x coupled
+      await cmd(`item replace entity @s hotbar.3 with ${DUAL}`);
+      await cmd(`item replace entity @s inventory.1 with ${R762} 64`);
+      await C.call('client.hotbar', { slot: 3 });
+      await wait(5);
+      await C.call('client.press', { key: 'key.use' });
+      await wait(10);
+      const filled = JSON.stringify((await C.call('server.cmd', {
+        command: 'data get entity @s SelectedItem.components."mineassault:mag_contents"', as: name })).output);
+      console.log('DUAL FILLED', filled);
+      expect(/count: 60/.test(filled), `dual magazine not filled to 60: ${filled}`);
+      await C.call('client.hotbar', { slot: 0 });
+      await wait(40);
       await press('reload');
       await wait(120);
       let st = await state();
@@ -170,15 +195,19 @@ export default async function shining(inst, [repo, packs, name = 'p15-shw', step
       await wait(20);
       st = await state();
       console.log('DUAL DRY', st);
+      s = await sample();
       await press('reload');
-      await wait(10);
-      s = await shot('ak-reload-quick');
-      expect(s.action === 'RELOAD_TACTICAL', `quick reload (fallback clip) action ${s.action}`);
-      await wait(60);
+      await midClip('ak-dual-quick', [6, 6, 6, 6]);
+      await wait(40);
       st = await state();
       console.log('DUAL FLIPPED', st);
       expect(!/reserve/.test(st) && /chamber/.test(st), `not flipped: ${st}`);
       await shot('ak-dual-half1');
+      // half 1 fed: a swap takes the pair out at transforms[1]
+      await cmd(`item replace entity @s hotbar.4 with ${DUAL}[mineassault:mag_contents={runs:[{round:"${R762}",count:60}]}]`);
+      await press('reload');
+      await midClip('ak-dual-swap', [6, 6, 6, 6]);
+      await wait(80);
     }
     if (want('ads')) {
       await C.call('client.hold', { keys: ['use'], ticks: 0 });
@@ -189,19 +218,46 @@ export default async function shining(inst, [repo, packs, name = 'p15-shw', step
     }
     if (want('takedown')) {
       await cmd(`item replace entity @s hotbar.5 with ${GLOCK}`);
-      await cmd(`item replace entity @s hotbar.6 with ${GMAG}[mineassault:mag_contents={runs:[{round:"${R9}",count:15}]}]`);
+      await cmd(`item replace entity @s hotbar.6 with ${GMAG}[mineassault:mag_contents={runs:[{round:"${R9}",count:1}]}]`);
+      await cmd(`item replace entity @s hotbar.4 with minecraft:stone 64`);
       await C.call('client.hotbar', { slot: 5 });
       await wait(60);
       await press('reload');
       await wait(120);
       await shot('glock-idle');
-      await C.call('client.hotbar', { slot: 0 });
-      await wait(12);
+      await cmd(`item replace entity @s inventory.2 with ${GMAG}[mineassault:mag_contents={runs:[{round:"${R9}",count:15}]}]`);
+      await fireFor(3);
+      await wait(20);
+      await press('reload');
+      await wait(8);
+      s = await shot('glock-reload-empty');
+      expect(s.action === 'RELOAD_EMPTY', `glock empty reload action ${s.action} (authored reloadEmpty)`);
+      await wait(120);
+      // ADS, look at the floor, then leave the gun for a block while use stays held
+      await C.call('client.look', { yaw: 0, pitch: 60, pin: true });
+      await C.call('client.hold', { keys: ['use'], ticks: 0 });
+      await wait(30);
+      const aimed = await sample();
+      await C.call('client.hotbar', { slot: 4 });
+      const eased = (await C.call('client.eval', { paths: [P.ads], ticks: 4 })).samples.map(x => x[P.ads]);
       s = await shot('glock-takedown');
       expect(s.holstered != null && s.action === 'TAKEDOWN', `takedown: holstered ${s.holstered} action ${s.action}`);
+      console.log('ADS AT TAKEDOWN', aimed.ads, eased);
+      expect(aimed.ads > 0.99 && eased.some(a => a > 0 && a < 1), `ADS snapped at takedown: ${aimed.ads} -> ${eased}`);
+      await wait(6);
+      const mid = await sample();
+      await C.call('client.release', { keys: ['use'] });
+      expect(mid.holstered != null, 'takedown ended before the use check');
+      const placed = JSON.stringify((await C.call('server.cmd', {
+        command: 'fill -5 -61 -5 5 -55 7 minecraft:air replace minecraft:stone', as: name })).output);
+      console.log('STONE DURING TAKEDOWN', placed);
+      expect(!/Successfully filled/.test(placed), `vanilla use placed a block during takedown: ${placed}`);
       await wait(60);
       s = await sample();
       expect(s.holstered == null, 'still holstering after the clip');
+      await C.call('client.look', { yaw: 0, pitch: 2, pin: true });
+      await C.call('client.hotbar', { slot: 0 });
+      await wait(40);
       await shot('ak-after-takedown');
     }
     if (want('m4')) {

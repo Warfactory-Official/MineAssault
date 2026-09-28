@@ -35,9 +35,11 @@ class MagRefTest {
                 Optional.empty(), Bolt.READY, rifle.fireModes().getFirst(), Map.of());
         s = GunLogic.chamberIfEmpty(rifle, s);
         assertEquals(1, s.mag().orElseThrow().live());
+        assertEquals(2, GunLogic.roundsLeft(rifle, s), "reserve not counted");
         s = GunLogic.consume(rifle, s).after();
         s = GunLogic.consume(rifle, s).after();
         assertNull(GunLogic.consume(rifle, s), "fed half + chamber spent, reserve left");
+        assertEquals(0, GunLogic.roundsLeft(rifle, s), "dry at the half boundary => last shot fired");
         assertEquals(2, s.mag().orElseThrow().contents().total());
         assertTrue(s.mag().orElseThrow().flippable());
         assertTrue(GunLogic.quick(rifle, s));

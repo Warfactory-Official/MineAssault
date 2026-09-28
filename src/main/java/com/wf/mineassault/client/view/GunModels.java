@@ -4,6 +4,8 @@ import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MagazineDef;
+import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,10 +13,11 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/** Model handles by asset; first-person rigs by gun def, rebuilt when a reload swaps the model. Render thread. */
+/** Model handles by asset; first-person rigs by def, dropped on a resource reload. Render thread. */
 public final class GunModels {
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> HANDLES = new HashMap<>();
     private static final Map<GunDef, GunRig> RIGS = new IdentityHashMap<>();
+    private static final Map<MagazineDef, MagRig> MAG_RIGS = new IdentityHashMap<>();
 
     private GunModels() {
     }
@@ -40,5 +43,32 @@ public final class GunModels {
             RIGS.put(def, r);
         }
         return r;
+    }
+
+    /** Model of a magazine seated in {@code gun} (drawn at its {@code ammoModel}); null: none or not loaded. */
+    @Nullable
+    static MagRig magRig(GunRig gun, MagazineDef def) {
+        if (def.display().model() == null) {
+            return null;
+        }
+        if (!gun.hasMagNode()) {
+            throw new IllegalStateException(gun.def.id() + ": magazine " + def.id() + " has a model, gun model has no "
+                    + GunRig.MAG);
+        }
+        GemRenderGltfModel m = model(def.display().model());
+        if (m == null) {
+            return null;
+        }
+        MagRig r = MAG_RIGS.get(def);
+        if (r == null || r.model != m) {
+            r = new MagRig(m, def);
+            MAG_RIGS.put(def, r);
+        }
+        return r;
+    }
+
+    public static void onReload(EndClientResourceReloadEvent e) {
+        RIGS.clear();
+        MAG_RIGS.clear();
     }
 }

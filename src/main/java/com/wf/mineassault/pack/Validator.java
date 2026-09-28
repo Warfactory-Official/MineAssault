@@ -589,6 +589,10 @@ final class Validator {
             }
             r.hide().forEach(n -> node(d, nodes, n, where + ".hide"));
             r.show().forEach(n -> node(d, nodes, n, where + ".show"));
+            if (defs.get(m) instanceof MagazineDef md && md.display().model() != null && nodes != null
+                    && !nodes.contains("ammoModel")) {
+                err(d, where + ": magazine model drawn at ammoModel, not in gun model");
+            }
             if (defs.get(m) instanceof MagazineDef md && !r.transforms().isEmpty()) {
                 if (md.display().model() == null) {
                     err(d, where + ".transforms: magazine has no model");

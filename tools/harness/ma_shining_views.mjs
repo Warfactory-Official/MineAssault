@@ -1,13 +1,14 @@
 // Row 15 views: viewmodel FOV 110 (magazine in frame) for the coupled AK magazine per fed half, Obzor PiP (reticle +
-// MW mask) at ADS, third person (arm slots unbound => no arm meshes). Args: <MineAssault> <converter out> [name];
-// env VIEWS_ONLY=1: scope + third person only.
+// MW mask) at ADS, third person (arm slots unbound => no arm meshes). Args: <MineAssault> <converter out> [name]
+// [k:v options.txt keys, e.g. renderDistance:2]; env VIEWS_ONLY=1: scope + third person only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { stageClosure } from '/home/rawhav0kk/projects/wf2-21/mc-harness/scenarios/ma_guns.mjs';
 const HARNESS = '/home/rawhav0kk/projects/wf2-21/mc-harness';
 const NS = 'mwshining:official/tcp.';
 
-export default async function views(inst, [repo, packs, name = 'p15-view']) {
+export default async function views(inst, [repo, packs, name = 'p15-view', ...opts]) {
+  const options = Object.fromEntries(opts.map(o => o.split(/:(.*)/s).slice(0, 2)));
   const dst = path.join(HARNESS, 'instances', name, 'mineassault/packs');
   fs.rmSync(dst, { recursive: true, force: true });
   fs.mkdirSync(dst, { recursive: true });
@@ -15,7 +16,7 @@ export default async function views(inst, [repo, packs, name = 'p15-view']) {
   const cfg = path.join(HARNESS, 'instances', name, 'config');
   fs.mkdirSync(cfg, { recursive: true });
   fs.writeFileSync(path.join(cfg, 'mineassault-client.toml'), 'viewmodelFov = 110.0\nadsViewmodelFov = 55.0\n');
-  await inst.startClient({ name, repo, world: { name: 'views', flat: true, gamemode: 'creative' } });
+  await inst.startClient({ name, repo, options, world: { name: 'views', flat: true, gamemode: 'creative' } });
   const C = await inst.agent(name);
   const cmd = async command => {
     const r = await C.call('server.cmd', { command, as: name });
@@ -62,7 +63,7 @@ export default async function views(inst, [repo, packs, name = 'p15-view']) {
     await shot('obzor-ads');
     const PS = 'com.wf.mineassault.client.view.PipScope';
     const pe = (await C.call('client.eval', { paths: [PS + '#lensTan', PS + '#magnification', PS + '#LENS_PX', PS + '#HOLE',
-      PS + '#rendered', PS + '#lensValid'], ticks: 1 })).samples[0];
+      PS + '#rendered', PS + '#lensValid', PS + '#crop', PS + '#SHAKE'], ticks: 1 })).samples[0];
     console.log('PIP', JSON.stringify(pe));
     if (pe[PS + '#rendered'] !== true) bad.push('PiP picture not rendered: ' + JSON.stringify(pe));
     await C.call('client.release', { keys: ['use'] });

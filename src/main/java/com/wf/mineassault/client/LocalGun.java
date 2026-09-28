@@ -387,6 +387,8 @@ public final class LocalGun {
         if (holstered != null) {
             if (ticks / 20F < holsterUntil) {
                 GunKeys.drain();
+                adsO = ads;
+                ads = approach(ads, 0, AdsRamp.step(held.def(), state(holstered), aim.load, aim.fatigue));
                 return;
             }
             holstered = null;
@@ -481,7 +483,6 @@ public final class LocalGun {
             requestAds(p, false);
         }
         adsWanted = false;
-        ads = adsO = 0;
         float now = ticks / 20F;
         anim.play(empty ? GunAction.TAKEDOWN_EMPTY : GunAction.TAKEDOWN, now);
         cues(p);
@@ -681,10 +682,11 @@ public final class LocalGun {
         op.call(p, (double) (cam[0] / TURN_DEG), (double) (cam[1] / TURN_DEG));
     }
 
-    /** Use / attack with a gun never reach vanilla (ADS / future fire). */
+    /** Use / attack with a gun, or while one's takedown plays, never reach vanilla (ADS / future fire). */
     static void onInteract(InputEvent.InteractionKeyMappingTriggered e) {
         LocalPlayer p = Minecraft.getInstance().player;
-        if (p != null && p.getMainHandItem().getItem() instanceof GunItem && (e.isUseItem() || e.isAttack())) {
+        if (p != null && (p.getMainHandItem().getItem() instanceof GunItem || holstered != null)
+                && (e.isUseItem() || e.isAttack())) {
             e.setCanceled(true);
             e.setSwingHand(false);
         }

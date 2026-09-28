@@ -97,9 +97,10 @@ public final class GunLogic {
         return internalFeed(def) ? s.internal().isEmpty() : s.mag().map(m -> m.live() == 0).orElse(true);
     }
 
+    /** Chamber + what the feed can still feed (coupled magazine: fed half only). */
     public static int roundsLeft(GunDef def, GunState s) {
-        MagContents f = feed(def, s);
-        return (f == null ? 0 : f.total()) + (s.chamber().isPresent() ? 1 : 0);
+        int f = internalFeed(def) ? s.internal().total() : s.mag().map(MagRef::live).orElse(0);
+        return f + (s.chamber().isPresent() ? 1 : 0);
     }
 
     public static int internalFree(GunDef def, GunState s) {

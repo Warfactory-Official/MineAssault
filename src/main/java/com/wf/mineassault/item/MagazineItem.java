@@ -62,7 +62,7 @@ public final class MagazineItem extends Item implements PackItem {
 
     private float fill(ItemStack stack) {
         MagContents c = Guns.contents(stack);
-        return (float) c.total() / c.capacity(def.capacity());
+        return (float) c.total() / c.capacity(def.perLink());
     }
 
     @Override
