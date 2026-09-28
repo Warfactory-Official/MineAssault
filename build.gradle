@@ -16,6 +16,12 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+sourceSets {
+    gametestBuiltin {
+        resources.srcDir 'src/gametest/builtin'
+    }
+}
+
 // MC's bundled OpenAL has no PipeWire backend.
 def systemOpenAl = [
         '/usr/lib/libopenal.so.1',
@@ -35,6 +41,11 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
+        }
+        // Gametest server only: + the built-in test pack (never in the jar).
+        gametest {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametestBuiltin
         }
     }
 
@@ -68,6 +79,7 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest')
+            loadedMods = [mods.gametest]
         }
     }
 }
@@ -177,12 +189,58 @@ def devPacks = {
     out
 }
 
-// Per-pack sync: packs a person dropped into the run dir survive.
+// Built-in packs: builtin_packs (comma list of dirs under builtin_packs_source_dir) -> jar mineassault_packs/<id>/.
+def builtinPacks = {
+    Map<String, File> out = [:]
+    builtin_packs.split(',').collect { it.trim() }.findAll { !it.isEmpty() }.each { rel ->
+        File p = new File(file(builtin_packs_source_dir), rel)
+        File meta = new File(p, 'pack.mcmeta')
+        if (!meta.isFile()) {
+            throw new GradleException("builtin_packs: ${p} has no pack.mcmeta (builtin_packs_source_dir=" +
+                    "${builtin_packs_source_dir}; -Pbuiltin_packs= builds without built-in packs)")
+        }
+        def id = new JsonSlurper().parse(meta)?.mineassault?.id
+        if (id == null || out.containsKey(id)) {
+            throw new GradleException("builtin_packs: ${p}: mineassault.id ${id} missing or listed twice")
+        }
+        out[id] = p
+    }
+    out
+}
+def builtinDir = layout.buildDirectory.dir('generated/builtinPacks')
+def stageBuiltinPacks = tasks.register('stageBuiltinPacks', Sync) {
+    group = 'mineassault'
+    description = 'Syncs builtin_packs into the jar resource dir mineassault_packs/<pack id>.'
+    inputs.property('builtin_packs', builtin_packs)
+    builtinPacks().each { id, p -> from(p) { into "mineassault_packs/${id}" } }
+    into builtinDir
+}
+sourceSets.main.resources.srcDir(builtinDir)
+tasks.named('processResources').configure { dependsOn stageBuiltinPacks }
+
+tasks.named('jar', Jar).configure {
+    doLast {
+        File jar = archiveFile.get().asFile
+        Map<String, Long> sizes = [:]
+        new java.util.zip.ZipFile(jar).withCloseable { z ->
+            z.entries().each { e ->
+                def m = e.name =~ /^mineassault_packs\/([^\/]+)\//
+                if (m.find()) {
+                    sizes[m.group(1)] = (sizes[m.group(1)] ?: 0L) + e.compressedSize
+                }
+            }
+        }
+        logger.lifecycle(String.format('%s: %.1f MB; built-in packs (compressed MB): %s', jar.name,
+                jar.length() / 1e6, sizes.collect { k, v -> String.format('%s %.1f', k, v / 1e6) }.join(', ') ?: 'none'))
+    }
+}
+
+// Per-pack sync: packs a person dropped into the run dir survive. Built-in ids never staged (clash = load error).
 ['client', 'server'].each { run ->
     def stage = tasks.register("stage${run.capitalize()}Packs", Sync) {
         group = 'mineassault'
         description = "Syncs ${dev_pack} and its requires into run/${run}/mineassault/packs."
-        def packs = devPacks()
+        def packs = devPacks().findAll { id, p -> !builtinPacks().containsKey(id) }
         packs.each { id, p -> from(p) { into id } }
         into "run/${run}/mineassault/packs"
         preserve {
@@ -198,7 +256,7 @@ def stageGameTestPacks = tasks.register('stageGameTestPacks', Sync) {
     group = 'mineassault'
     from 'src/test/packs'
     if (project.hasProperty('withDevPacks')) {
-        devPacks().each { id, p -> from(p) { into id } }
+        devPacks().findAll { id, p -> !builtinPacks().containsKey(id) }.each { id, p -> from(p) { into id } }
     }
     into 'run/gametest/mineassault/packs'
 }

@@ -38,6 +38,8 @@ import java.nio.file.Path;
 @Mod(MineAssault.MOD_ID)
 public final class MineAssault {
     public static final String MOD_ID = "mineassault";
+    /** Jar resource dir of the built-in packs. */
+    public static final String BUILTIN_PACKS = "mineassault_packs";
     private static final Logger LOG = LogUtils.getLogger();
 
     private static Content content = Content.EMPTY;
@@ -45,12 +47,14 @@ public final class MineAssault {
     public MineAssault(IEventBus modBus, ModContainer container, Dist dist) {
         Path dir = packsDir();
         long t0 = System.nanoTime();
-        content = PackLoader.load(dir, ModList.get()::isLoaded);
-        LOG.info("Content packs from {}: {} packs, {} rounds, {} magazines, {} guns, {} attachments, {} pose sets in {} ms",
+        content = PackLoader.load(container.getModInfo().getOwningFile().getFile().findResource(BUILTIN_PACKS), dir,
+                ModList.get()::isLoaded);
+        LOG.info("Content packs (built-in + {}): {} packs, {} rounds, {} magazines, {} guns, {} attachments, {} pose sets in {} ms",
                 dir, content.packs().size(), content.rounds().size(), content.magazines().size(), content.guns().size(),
                 content.attachments().size(), content.poseSets().size(), (System.nanoTime() - t0) / 1_000_000);
         for (ContentPack p : content.packs()) {
-            LOG.info("  {} ({}): {} defs, sha256 {}", p.id(), p.source().getFileName(), p.defs().size(), p.sha256());
+            LOG.info("  {} ({}{}): {} defs, sha256 {}", p.id(), p.builtin() ? "built-in " : "", p.source().getFileName(),
+                    p.defs().size(), p.sha256());
         }
         PoseSets.register(content.poseSets());
         Content c = content;
