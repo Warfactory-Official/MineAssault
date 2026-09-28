@@ -5,6 +5,8 @@ import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.PoseDriver;
+import com.wf.gemrender.gltf.blend.AnimationBlend;
+import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
@@ -26,7 +28,8 @@ public final class GunRig {
     final GunDef def;
     final NodeTable table;
     private final float[] a;
-    private final float[] b;
+    private final AnimationBlend blend = new AnimationBlend(1 + GunAnimator.MAX_FADES);
+    private final BlendEvaluator.Scratch blendScratch = new BlendEvaluator.Scratch();
     final Matrix4f[] palette;
     @Nullable
     final float[] morphs;
@@ -47,7 +50,6 @@ public final class GunRig {
         this.def = def;
         table = model.layout().nodeTable();
         a = table.newScratch();
-        b = table.newScratch();
         palette = model.newPalette();
         morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
         List<PoseDriver> all = new ArrayList<>();
@@ -105,19 +107,12 @@ public final class GunRig {
      * {@code extraHide}: slots, first {@code extraCount} used.
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount) {
-        table.resetToRest(a);
-        GltfAnimation clip = clip(s.clip);
-        if (clip != null) {
-            clip.apply(s.time, a);
+        blend.clear();
+        blend.override(clip(s.clip), s.time, s.weight);
+        for (int i = 0; i < s.fromCount; i++) {
+            blend.override(clip(s.fromClip[i]), s.fromTime[i], s.fromWeight[i]);
         }
-        if (s.weight < 1) {
-            table.resetToRest(b);
-            GltfAnimation from = clip(s.fromClip);
-            if (from != null) {
-                from.apply(s.fromTime, b);
-            }
-            PoseBlend.blend(b, a, s.weight, table.nodeCount(), table.scratchFloats(), a);
-        }
+        BlendEvaluator.evaluate(table, blend, a, blendScratch);
         for (int h : hidden) {
             table.setScale(a, h, 0, 0, 0);
         }

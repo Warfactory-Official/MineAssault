@@ -39,9 +39,12 @@ final class Validator {
     }
 
     /** Model facts; {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
-    private record Model(Set<String> nodes, List<String> animations, @Nullable String texture,
+    /** {@code meshNodes}: nodes carrying a mesh. */
+    private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations, @Nullable String texture,
                          @Nullable String glow, List<String> files) {
     }
+
+    static final List<String> SOCKETS = List.of("socket_muzzle", "socket_eject");
 
     private final PackLoader loader;
     private final List<Pack> packs;
@@ -238,10 +241,14 @@ final class Validator {
         try {
             JsonObject g = JsonIn.parse(Files.readString(path)).getAsJsonObject();
             Set<String> nodes = new HashSet<>();
+            Set<String> meshNodes = new HashSet<>();
             array(g, "nodes").forEach(n -> {
                 String name = str(n, "name");
                 if (name != null) {
                     nodes.add(name);
+                    if (n instanceof JsonObject o && o.has("mesh")) {
+                        meshNodes.add(name);
+                    }
                 }
             });
             List<String> anims = new ArrayList<>();
@@ -269,7 +276,7 @@ final class Validator {
                     }
                 });
             }
-            m = new Model(nodes, anims, base, glow != null ? glow : base, files);
+            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files);
         } catch (Exception e) {
             loader.problem(owner, "assets/" + owner.root.relativize(path), "invalid glTF: " + e);
             err(d, "model: unreadable");
@@ -309,6 +316,7 @@ final class Validator {
         if (r.motor() != null && r.blockPen() > 0) {
             err(d, "blockPen: rockets never pierce");
         }
+        r.sounds().forEach((k, s) -> sound(d, k, s));
     }
 
     private void magazine(RawDef d, MagazineDef m) {
@@ -419,6 +427,13 @@ final class Validator {
             case GunDef.Feed.Belt b -> magazineFeed(d, "belt", b.accepts(), MagazineDef.Feed.BELT);
         }
         Set<String> nodes = info == null ? null : info.nodes;
+        if (info != null) {
+            for (String n : SOCKETS) {
+                if (info.meshNodes.contains(n)) {
+                    err(d, "model: socket node '" + n + "' carries a mesh (drawn)");
+                }
+            }
+        }
         for (String n : g.hide()) {
             node(d, nodes, n, "hide");
         }

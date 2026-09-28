@@ -34,6 +34,16 @@ class GunFxTest {
         assertNull(GunSoundKeys.fire(C.guns().get(ResourceLocation.parse("matestg:lmg")), false, false));
     }
 
+    @Test
+    void othersHearThirdPersonKeys() {
+        assertSame(RIFLE.sounds().get("fire3p"), GunSoundKeys.fire3p(RIFLE, false, true));
+        assertSame(RIFLE.sounds().get("fireSuppressed3p"), GunSoundKeys.fire3p(RIFLE, true, false));
+        GunDef pistol = C.guns().get(ResourceLocation.parse("matestg:pistol"));
+        assertNull(GunSoundKeys.fire3p(pistol, true, false));
+        assertSame(RIFLE.sounds().get("fireDistant"), GunSoundKeys.fireDistant(RIFLE, false));
+        assertNull(GunSoundKeys.fireDistant(RIFLE, true), "suppressor => no distant report");
+    }
+
     /** reloadTactical = [0..1 s at 1x, 1..2.5 at 1.2x]: "reloadTactical.1" plays at the second segment's start. */
     @Test
     void segmentSoundsCueAtTheirSegmentStart() {

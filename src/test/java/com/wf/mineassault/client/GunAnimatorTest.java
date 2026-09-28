@@ -30,7 +30,7 @@ class GunAnimatorTest {
         GunDef d = RIFLE;
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
                 d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(),
-                d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.magazines());
+                d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.magazines());
     }
 
     static Segment seg(float start, float end) {
@@ -64,12 +64,14 @@ class GunAnimatorTest {
         s = at(a, 1.05F);
         assertNull(s.action);
         assertEquals(0, s.time, E);
-        assertEquals("clip", s.fromClip);
-        assertEquals(2, s.fromTime, E, "fade from draw's last frame");
+        assertEquals(1, s.fromCount);
+        assertEquals("clip", s.fromClip[0]);
+        assertEquals(2, s.fromTime[0], E, "fade from draw's last frame");
         assertTrue(s.weight > 0 && s.weight < 1);
+        assertEquals(1, s.weight + s.fromWeight[0], E);
         s = at(a, 1 + GunAnimator.FADE_S + 0.01F);
         assertEquals(1, s.weight);
-        assertNull(s.fromClip);
+        assertEquals(0, s.fromCount);
         assertFalse(a.busy(1.2F));
     }
 
@@ -94,7 +96,7 @@ class GunAnimatorTest {
         a.equip(false, 0);
         a.play(GunAction.INSPECT, 2);
         a.play(GunAction.FIRE_LAST, 3);
-        assertEquals(10 + 1, at(a, 3.01F).fromTime, E, "fades from inspect's pose at the interrupt");
+        assertEquals(10 + 1.01F, at(a, 3.01F).fromTime[0], E, "outgoing inspect runs on under the fade");
         GunAnimator.Sample s = at(a, 3.1F);
         assertEquals(GunAction.FIRE, s.action, "fire interrupts inspect; fireLast -> fire");
         assertEquals(3.2F, s.time, E, "speed 2");
@@ -143,5 +145,60 @@ class GunAnimatorTest {
         assertEquals(30.05F, s.time, E);
         assertTrue(s.weight < 1, "base change fades");
         assertEquals(30.5F, at(a, 8.5F).time, E, "sprint loops over its 2 s");
+    }
+
+    /** Scalar stand-in for the drawn pose: one linear clip => pose(t) = t, blended by weight. */
+    static float pose(GunAnimator.Sample s) {
+        float p = s.weight * s.time;
+        float w = s.weight;
+        for (int i = 0; i < s.fromCount; i++) {
+            p += s.fromWeight[i] * s.fromTime[i];
+            w += s.fromWeight[i];
+        }
+        assertEquals(1, w, E, "weights sum to 1");
+        return p;
+    }
+
+    @Test
+    void interruptedFadeContinuesFromThePoseOnScreen() {
+        GunAnimator a = new GunAnimator(with(anims()));
+        a.equip(false, 0);
+        at(a, 5);
+        a.play(GunAction.INSPECT, 5);
+        float before = pose(at(a, 5.07F));
+        a.play(GunAction.RELOAD_TACTICAL, 5.07F);
+        GunAnimator.Sample s = at(a, 5.07F);
+        assertEquals(2, s.fromCount, "idle -> inspect fade kept under the new one");
+        assertEquals(before, pose(s), E, "no pop at the interrupt");
+        before = pose(at(a, 5.1F));
+        a.play(GunAction.FIRE, 5.1F);
+        assertEquals(before, pose(at(a, 5.1F)), E);
+        assertEquals(0, at(a, 5.1F + GunAnimator.FIRE_FADE_S + 1e-3F).fromCount, "full cover drops the stack");
+    }
+
+    @Test
+    void outgoingClipHoldsAtItsSegmentEnd() {
+        GunAnimator a = new GunAnimator(with(anims()));
+        a.equip(false, 0);
+        at(a, 5);
+        a.play(GunAction.INSPECT, 5);
+        a.play(GunAction.RELOAD_TACTICAL, 8.95F);
+        GunAnimator.Sample s = at(a, 8.97F);
+        assertEquals(13.97F, s.fromTime[0], E, "runs on");
+        s = at(a, 9.05F);
+        assertEquals(14, s.fromTime[0], E, "never past inspect's end into the next action on the timeline");
+    }
+
+    @Test
+    void scrubbedAimIsHeldUnderAFade() {
+        GunAnimator a = new GunAnimator(with(anims()));
+        a.equip(false, 0);
+        at(a, 5);
+        a.base(Base.AIM, 5);
+        a.hints(0.5F, 0);
+        a.sample(5.5F, 0.5F, 0, new GunAnimator.Sample());
+        a.play(GunAction.FIRE, 6);
+        GunAnimator.Sample s = a.sample(6.02F, 0.5F, 0, new GunAnimator.Sample());
+        assertEquals(20.5F, s.fromTime[0], E);
     }
 }
