@@ -9,10 +9,12 @@ import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.client.ClientConfig;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.client.fx.MuzzleFx;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -33,7 +35,9 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -58,10 +62,7 @@ public final class ViewmodelRenderer {
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f VM = new Matrix4f();
-    private static final Matrix4f INV = new Matrix4f();
     private static final Vector3f TIP = new Vector3f();
-    private static final Vector3f DIR = new Vector3f();
-    private static final Vector3f UP = new Vector3f();
     private static final Vector4f P = new Vector4f();
     private static final PoseStack ARM = new PoseStack();
     private static final float[] OFFSET = new float[2];
@@ -75,6 +76,8 @@ public final class ViewmodelRenderer {
     @Nullable
     private static GunDef.Placement sight;
 
+    /** Eye to muzzle, blocks, for first-person FX (arm's length; the viewmodel has no metric scale). */
+    static final float MUZZLE_DEPTH = 0.8F;
     /** This frame's view-space muzzle socket (FX); valid while {@link #muzzleValid}. */
     public static final Matrix4f MUZZLE = new Matrix4f();
     public static boolean muzzleValid;
@@ -147,20 +150,34 @@ public final class ViewmodelRenderer {
             muzzleValid = true;
         }
         arms(p, rig, m, e.getMultiBufferSource(), light);
-        if (LocalGun.flash(now) && !MuzzleFlash.hidden(def, s)) {
-            // Hand pose stack = inverse camera rotation (1.21 renderItemInHand) => world axes; forward = look.
-            Vector3f look = mc.gameRenderer.getMainCamera().getLookVector();
-            m.invert(INV).transformDirection(DIR.set(look)).normalize();
-            INV.transformDirection(UP.set(mc.gameRenderer.getMainCamera().getUpVector())).normalize();
-            float gun = MuzzleFlash.tip(rig.model.bounds(), rig.palette, rig.flashSlot(), DIR, UP, TIP);
-            if (muzzleValid) {
-                MUZZLE.getTranslation(TIP);
-            } else {
-                m.transformPosition(TIP);
+        Camera cam = mc.gameRenderer.getMainCamera();
+        Vec3 muzzle = null;
+        Vec3 eject = null;
+        if (muzzleValid) {
+            float depth = MUZZLE_DEPTH / MUZZLE.getTranslation(TIP).length();
+            muzzle = toWorld(cam, TIP, depth);
+            if (rig.eject >= 0) {
+                eject = toWorld(cam, VM.set(m).mul(rig.palette[rig.eject]).getTranslation(TIP), depth);
             }
-            MuzzleFlash.drawNow(TIP.x, TIP.y, TIP.z, look.x, look.y, look.z,
-                    gun * MuzzleFlash.OF_GUN * m.getScale(DIR).x);
         }
+        Vector3f left = cam.getLeftVector();
+        MuzzleFx.drawn(p, def, s, muzzle, eject, new Vec3(cam.getLookVector()), new Vec3(-left.x, -left.y, -left.z),
+                pt);
+    }
+
+    /**
+     * Hand-pass point (camera-relative, world axes: 1.21 {@code renderItemInHand} pose = camera rotation) -> world
+     * point drawn at the same pixel: view x, y scaled {@code tan(worldFov/2) / tan(handFov/2)}, then scaled
+     * {@code depth} toward the eye (pixel kept; hand units are not metric: M4 muzzle 28 hand units out). Bob ignored
+     * (both passes apply it).
+     */
+    static Vec3 toWorld(Camera cam, Vector3f p, float depth) {
+        Quaternionf q = cam.rotation();
+        q.transformInverse(p);
+        float k = (float) (Math.tan(Math.toRadians(worldFov) / 2) / Math.tan(Math.toRadians(handFov) / 2));
+        p.mul(k * depth, k * depth, depth);
+        q.transform(p);
+        return cam.getPosition().add(p.x, p.y, p.z);
     }
 
     /** Undoes {@code renderHandsWithItems}' xBob/yBob lag; {@code bobView} faded out by ADS. */

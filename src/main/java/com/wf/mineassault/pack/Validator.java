@@ -440,6 +440,9 @@ final class Validator {
                     err(d, "model: socket node '" + n + "' carries a mesh (drawn)");
                 }
             }
+            if (g.flash() != GunDef.Flash.NONE && !info.nodes.contains(SOCKETS.getFirst())) {
+                err(d, "flash " + g.flash().key() + ": model has no node " + SOCKETS.getFirst());
+            }
         }
         for (String n : g.hide()) {
             node(d, nodes, n, "hide");

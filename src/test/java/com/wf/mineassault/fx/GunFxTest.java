@@ -2,6 +2,7 @@ package com.wf.mineassault.fx;
 
 import com.wf.mineassault.client.fx.RangedSounds;
 import com.wf.mineassault.client.fx.Suppression;
+import com.wf.mineassault.net.HitConfirm;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunAction;
@@ -32,6 +33,24 @@ class GunFxTest {
         assertSame(fire, GunSoundKeys.fire(RIFLE, true, false), "no fireSuppressed => fire");
         assertSame(fire, GunSoundKeys.fire(RIFLE, false, true), "no fireLast => fire");
         assertNull(GunSoundKeys.fire(C.guns().get(ResourceLocation.parse("matestg:lmg")), false, false));
+    }
+
+    /** kill > hitHead > hit; kill without its own key plays the hit chain. */
+    @Test
+    void hitKeysFallBack() {
+        GunDef.Sound hit = RIFLE.sounds().get("hit");
+        assertSame(hit, GunSoundKeys.hit(RIFLE, HitConfirm.Kind.HIT));
+        assertSame(RIFLE.sounds().get("hitHead"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.HEAD));
+        assertSame(RIFLE.sounds().get("kill"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.KILL));
+        java.util.Map<String, GunDef.Sound> onlyHit = java.util.Map.of("hit", hit);
+        GunDef plain = new GunDef(RIFLE.id(), RIFLE.display(), RIFLE.feed(), RIFLE.action(), RIFLE.fireModes(),
+                RIFLE.burst(), RIFLE.rpm(), RIFLE.velocityFactor(), RIFLE.damageFactor(), RIFLE.spread(),
+                RIFLE.recoil(), RIFLE.ads(), RIFLE.viewmodel(), RIFLE.hide(), RIFLE.slots(), RIFLE.animations(),
+                onlyHit, RIFLE.massKg(), RIFLE.coopReload(), RIFLE.bipod(), RIFLE.poseSet(), RIFLE.flash(),
+                RIFLE.magazines());
+        assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.KILL), "no kill, no hitHead => hit");
+        assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.HEAD), "no hitHead => hit");
+        assertNull(GunSoundKeys.hit(C.guns().get(ResourceLocation.parse("matestg:shotgun")), HitConfirm.Kind.KILL));
     }
 
     @Test
