@@ -47,6 +47,15 @@ public final class RigCheck {
     private static double gripMax;
     private static double gripSum;
     private static int gripN;
+    /** Drawn right hand end (px (-1, 10, 0)) and arm axis (+y), camera-relative. */
+    private static final Vector3f HAND = new Vector3f();
+    private static final Vector3f ARM = new Vector3f();
+    /** Last held-gun draw: body box world extents along model x y z, blocks; arm-to-long-axis angle, deg; hand-to-box distance, blocks. */
+    private static final double[] HELD = new double[5];
+    private static int heldN;
+    /** Last {@code GROUND} / {@code FIXED} draw: longest body box side, world blocks. */
+    private static double ground;
+    private static double frame;
 
     private RigCheck() {
     }
@@ -55,6 +64,8 @@ public final class RigCheck {
         FRAMES.clear();
         gripN = 0;
         gripMax = gripSum = 0;
+        heldN = 0;
+        ground = frame = 0;
         on = true;
         return "on";
     }
@@ -92,6 +103,10 @@ public final class RigCheck {
             ps.last().pose().set(pose.last().pose());
             parts[i].translateAndRotate(ps);
             M.set(ps.last().pose());
+            if (i == 3) {
+                M.transformPosition(-1 / 16F, 10 / 16F, 0, HAND);
+                M.transformDirection(0, 1, 0, ARM).normalize();
+            }
             ModelPart.Cube cube = parts[i].getRandomCube(RANDOM);
             for (int k = 0; k < 8; k++) {
                 M.transformPosition(((k & 1) != 0 ? cube.maxX : cube.minX) / 16F,
@@ -161,6 +176,9 @@ public final class RigCheck {
         b.append(hitreg());
         b.append(String.format(Locale.ROOT, "frames=%d grip=%.4f/%.4f gripN=%d", FRAMES.size(), gripMax,
                 gripN == 0 ? 0 : gripSum / gripN, gripN));
+        b.append(String.format(Locale.ROOT, " held=%.4f,%.4f,%.4f armDeg=%.1f hand=%.4f heldN=%d", HELD[0], HELD[1],
+                HELD[2], HELD[3], HELD[4], heldN));
+        b.append(String.format(Locale.ROOT, " ground=%.4f frame=%.4f", ground, frame));
         return b.toString();
     }
 
@@ -273,5 +291,46 @@ public final class RigCheck {
         gripMax = Math.max(gripMax, d);
         gripSum += d;
         gripN++;
+    }
+
+    /**
+     * Third-person item draw of {@code p}: {@code at} = camera-relative gun model frame, {@code body} = idle body box
+     * (min xyz, max xyz).
+     */
+    public static void held(Player p, Matrix4f at, float[] body) {
+        if (!watched(p)) {
+            return;
+        }
+        Vector3f d = new Vector3f();
+        int longest = 0;
+        for (int a = 0; a < 3; a++) {
+            d.zero().setComponent(a, body[a + 3] - body[a]);
+            HELD[a] = at.transformDirection(d).length();
+            longest = body[a + 3] - body[a] > body[longest + 3] - body[longest] ? a : longest;
+        }
+        d.zero().setComponent(longest, 1);
+        at.transformDirection(d).normalize();
+        HELD[3] = Math.toDegrees(Math.acos(Math.min(1, Math.abs(d.dot(-ARM.x, -ARM.y, -ARM.z)))));
+        Vector3f h = new Matrix4f(at).invert().transformPosition(HAND, new Vector3f());
+        Vector3f q = new Vector3f();
+        for (int a = 0; a < 3; a++) {
+            q.setComponent(a, Math.clamp(h.get(a), body[a], body[a + 3]));
+        }
+        HELD[4] = at.transformPosition(q).distance(HAND);
+        heldN++;
+    }
+
+    /** {@code GROUND} / {@code FIXED} item draw: {@code at} = gun model frame, world scale. */
+    public static void placed(boolean fixed, Matrix4f at, float[] body) {
+        double len = 0;
+        Vector3f d = new Vector3f();
+        for (int a = 0; a < 3; a++) {
+            len = Math.max(len, at.transformDirection(d.zero().setComponent(a, body[a + 3] - body[a])).length());
+        }
+        if (fixed) {
+            frame = len;
+        } else {
+            ground = len;
+        }
     }
 }
