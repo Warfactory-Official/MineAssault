@@ -24,6 +24,7 @@ public final class GunRig {
     static final String FLASH = "flashModel";
     static final String MAG = "ammoModel";
     static final String MUZZLE = "socket_muzzle";
+    static final String EJECT = "socket_eject";
 
     final GemRenderGltfModel model;
     final GunDef def;
@@ -43,6 +44,7 @@ public final class GunRig {
     final int leftArmSlim;
     final int aim;
     final int muzzle;
+    final int eject;
     private final int flash;
     private final int mag;
     private final int[] hidden;
@@ -70,14 +72,10 @@ public final class GunRig {
         leftArmSlim = table.slotOfName("leftArmSlimModel");
         aim = def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
         muzzle = table.slotOfName(MUZZLE);
+        eject = table.slotOfName(EJECT);
         flash = table.slotOfName(FLASH);
         mag = table.slotOfName(MAG);
         hidden = def.hide().stream().mapToInt(this::require).toArray();
-    }
-
-    /** {@code flashModel} slot (collapsed in {@link #palette}), -1 none. */
-    int flashSlot() {
-        return flash;
     }
 
     private int require(String node) {
@@ -116,7 +114,7 @@ public final class GunRig {
     }
 
     /**
-     * Pose -> {@link #palette}; the flash mesh never drawn there ({@link MuzzleFlash} at {@link #flashNode}).
+     * Pose -> {@link #palette}; the MW flash mesh never drawn (muzzle FX at {@link #muzzle}).
      * {@code extraHide}: slots, first {@code extraCount} used.
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount) {

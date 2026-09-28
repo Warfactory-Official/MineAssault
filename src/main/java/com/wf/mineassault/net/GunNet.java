@@ -25,18 +25,21 @@ public final class GunNet {
     };
     private static Consumer<TuneResult> onTune = e -> {
     };
+    private static Consumer<HitConfirm> onHit = e -> {
+    };
 
     private GunNet() {
     }
 
     public static void clientHandlers(Consumer<ShotAck.Batch> ack, Consumer<GunActionResult> actionResult,
                                       Consumer<GunEvent> event, Consumer<GunSound> sound,
-                                      Consumer<TuneResult> tune) {
+                                      Consumer<TuneResult> tune, Consumer<HitConfirm> hit) {
         onAck = ack;
         onActionResult = actionResult;
         onEvent = event;
         onSound = sound;
         onTune = tune;
+        onHit = hit;
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
@@ -62,5 +65,6 @@ public final class GunNet {
         r.playToClient(GunEvent.TYPE, GunEvent.CODEC, (a, ctx) -> onEvent.accept(a));
         r.playToClient(GunSound.TYPE, GunSound.CODEC, (a, ctx) -> onSound.accept(a));
         r.playToClient(TuneResult.TYPE, TuneResult.CODEC, (a, ctx) -> onTune.accept(a));
+        r.playToClient(HitConfirm.TYPE, HitConfirm.CODEC, (a, ctx) -> onHit.accept(a));
     }
 }

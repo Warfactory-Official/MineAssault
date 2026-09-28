@@ -17,6 +17,7 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.Rounds;
@@ -37,7 +38,8 @@ import java.util.Locale;
 
 /**
  * Op test commands (level 2): drive another player's gun + stance from the server (harness bots have no client).
- * {@code shoot} launches rounds along the shooter's look with the full fire FX (sounds, trackers' {@code GunEvent}).
+ * {@code shoot <shooter> <round> <count> [shots]}: {@code shots} shots of {@code count} rounds along the look, one tick,
+ * full fire FX (sounds, trackers' {@code GunEvent}).
  */
 public final class DebugCommands {
     private DebugCommands() {
@@ -56,7 +58,13 @@ public final class DebugCommands {
                                                 .executes(c -> shoot(c.getSource(),
                                                         EntityArgument.getPlayer(c, "shooter"),
                                                         ResourceLocationArgument.getId(c, "round"),
-                                                        IntegerArgumentType.getInteger(c, "count")))))))
+                                                        IntegerArgumentType.getInteger(c, "count"), 1))
+                                                .then(Commands.argument("shots", IntegerArgumentType.integer(1, 16))
+                                                        .executes(c -> shoot(c.getSource(),
+                                                                EntityArgument.getPlayer(c, "shooter"),
+                                                                ResourceLocationArgument.getId(c, "round"),
+                                                                IntegerArgumentType.getInteger(c, "count"),
+                                                                IntegerArgumentType.getInteger(c, "shots"))))))))
                 .then(Commands.literal("stance")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("posture", StringArgumentType.word())
@@ -92,7 +100,7 @@ public final class DebugCommands {
                                                 StringArgumentType.getString(c, "kind")))))));
     }
 
-    private static int shoot(CommandSourceStack src, ServerPlayer p, ResourceLocation round, int count) {
+    private static int shoot(CommandSourceStack src, ServerPlayer p, ResourceLocation round, int count, int shots) {
         KineticPreset preset = KineticPresetRegistry.get(round);
         if (preset == null) {
             src.sendFailure(Component.literal("no round preset " + round));
@@ -100,14 +108,17 @@ public final class DebugCommands {
         }
         Vec3 eye = p.getEyePosition();
         Vec3 v = p.getLookAngle().scale(preset.muzzleSpeed());
-        for (int i = 0; i < count; i++) {
-            Rounds.launch(p.serverLevel(), preset, eye, v, p, null, 1.0F, 0, Rounds.NO_SEQ);
+        RoundDef def = MineAssault.content().rounds().get(round);
+        for (int k = 0; k < shots; k++) {
+            for (int i = 0; i < count; i++) {
+                Rounds.launch(p.serverLevel(), preset, eye, v, p, null, 1.0F, 0, Rounds.NO_SEQ);
+            }
+            if (p.getMainHandItem().getItem() instanceof GunItem g && def != null) {
+                ServerGunFx.fired(p, g.def(), Guns.state(p.getMainHandItem()), false, def);
+            }
         }
-        if (p.getMainHandItem().getItem() instanceof GunItem g) {
-            ServerGunFx.fired(p, g.def(), Guns.state(p.getMainHandItem()), false);
-        }
-        src.sendSuccess(() -> Component.literal("shot " + count), false);
-        return count;
+        src.sendSuccess(() -> Component.literal("shot " + shots + " x " + count), false);
+        return count * shots;
     }
 
     private static int stance(CommandSourceStack src, Collection<ServerPlayer> ps, String posture, float lean,

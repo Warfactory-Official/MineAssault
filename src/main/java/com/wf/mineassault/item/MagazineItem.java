@@ -11,6 +11,9 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import com.wf.mineassault.entity.DroppedGear;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.Level;
 
 /** Use: load loose rounds; sneak-use: unload. */
@@ -39,6 +42,17 @@ public final class MagazineItem extends Item implements PackItem {
         }
         int moved = player.isShiftKeyDown() ? Magazines.unload(player, stack) : Magazines.fill(player, stack);
         return moved > 0 ? InteractionResultHolder.consume(stack) : InteractionResultHolder.pass(stack);
+    }
+
+    @Override
+    public boolean hasCustomEntity(ItemStack stack) {
+        return true;
+    }
+
+    @Nullable
+    @Override
+    public Entity createEntity(Level level, Entity location, ItemStack stack) {
+        return DroppedGear.replace(level, location, stack);
     }
 
     @Override

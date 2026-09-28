@@ -7,11 +7,17 @@ import com.wf.mineassault.ModContent;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.net.GunNet;
 import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.fx.FxWorld;
+import com.wf.mineassault.client.fx.GunAudio;
 import com.wf.mineassault.client.fx.ImpactFx;
+import com.wf.mineassault.client.fx.MuzzleFx;
+import com.wf.mineassault.client.fx.NearMiss;
 import com.wf.mineassault.client.fx.Suppression;
 import com.wf.mineassault.client.hud.GunHud;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
+import com.wf.mineassault.client.item.DroppedGearRenderer;
 import com.wf.mineassault.client.item.PackItemAppearance;
+import com.wf.mineassault.entity.ModEntities;
 import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
@@ -35,12 +41,16 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /** Client wiring; class-loaded only on the client dist. */
 public final class MineAssaultClient {
@@ -59,14 +69,21 @@ public final class MineAssaultClient {
             ThirdPersonAnim.register();
             Suppression.register();
             ImpactFx.register();
+            NearMiss.register();
         }));
         modBus.addListener(Suppression::onRegisterShaders);
+        modBus.addListener(FxWorld::onReload);
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
+                e -> e.registerEntityRenderer(ModEntities.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         NeoForge.EVENT_BUS.addListener(Suppression::onTick);
         NeoForge.EVENT_BUS.addListener(Suppression::onRenderLevel);
-        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.MuzzleFlash::onRenderLevel);
         GunNet.clientHandlers(LocalGun::onAck, LocalGun::onActionResult, GunFx::onEvent, GunFx::onSound,
-                LocalGun::onTune);
+                LocalGun::onTune, GunFx::onHit);
         NeoForge.EVENT_BUS.addListener(GunFx::onTick);
+        NeoForge.EVENT_BUS.addListener(FxWorld::onTick);
+        NeoForge.EVENT_BUS.addListener(GunAudio::onTickPre);
+        NeoForge.EVENT_BUS.addListener(GunAudio::onFrame);
+        NeoForge.EVENT_BUS.addListener(MuzzleFx::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.RigCheck::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayerPost);
@@ -86,13 +103,23 @@ public final class MineAssaultClient {
         });
     }
 
+    private static final Map<Item, PackItemAppearance> APPEARANCES = new IdentityHashMap<>();
+
     private static void onClientExtensions(RegisterClientExtensionsEvent e) {
         ModContent.items().values().forEach(item -> {
             Display d = display(item);
             if (d != null && d.model() != null) {
-                e.registerItem(new Extensions(d, item instanceof GunItem g ? g.def() : null), item);
+                PackItemAppearance a = new PackItemAppearance(d, item instanceof GunItem g ? g.def() : null);
+                APPEARANCES.put(item, a);
+                e.registerItem(new Extensions(a, item instanceof GunItem g ? g.def() : null), item);
             }
         });
+    }
+
+    /** glTF item's appearance; null => flat item. */
+    @Nullable
+    public static PackItemAppearance appearance(Item item) {
+        return APPEARANCES.get(item);
     }
 
     @Nullable
@@ -108,27 +135,26 @@ public final class MineAssaultClient {
 
     /** GemRender item renderer (created on first use: needs a live Minecraft) + rifle arm poses. */
     private static final class Extensions implements IClientItemExtensions {
-        private final Display display;
+        private final PackItemAppearance appearance;
         @Nullable
         private final GunDef gun;
         @Nullable
         private GemRenderItemRenderer renderer;
 
-        Extensions(Display display, @Nullable GunDef gun) {
-            this.display = display;
+        Extensions(PackItemAppearance appearance, @Nullable GunDef gun) {
+            this.appearance = appearance;
             this.gun = gun;
         }
 
         @Override
         public BlockEntityWithoutLevelRenderer getCustomRenderer() {
             if (renderer == null) {
-                PackItemAppearance look = new PackItemAppearance(display, gun);
-                renderer = new GemRenderItemRenderer(look) {
+                renderer = new GemRenderItemRenderer(appearance) {
                     @Override
                     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
                                              MultiBufferSource buffers, int light, int overlay) {
                         super.renderByItem(stack, ctx, pose, buffers, light, overlay);
-                        look.mounts(stack, ctx, light, overlay);
+                        appearance.mounts(stack, ctx, light, overlay);
                     }
                 };
             }

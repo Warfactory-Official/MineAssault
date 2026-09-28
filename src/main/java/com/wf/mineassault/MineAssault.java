@@ -7,7 +7,9 @@ import com.wf.mineassault.client.MineAssaultClient;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.compat.wfweight.WFWeightCompat;
 import com.wf.mineassault.coop.CoopReload;
+import com.wf.mineassault.entity.ModEntities;
 import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.fx.ServerHits;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.net.GunNet;
@@ -68,6 +70,7 @@ public final class MineAssault {
         modBus.addListener(FMLLoadCompleteEvent.class,
                 e -> e.enqueueWork(() -> PackLoader.checkWarheads(c, WarheadRegistry::exists)));
         ModComponents.REGISTER.register(modBus);
+        ModEntities.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerStopped);
         NeoForge.EVENT_BUS.addListener(ServerFire::onServerTick);
@@ -76,6 +79,8 @@ public final class MineAssault {
         NeoForge.EVENT_BUS.addListener(CoopReload::onDamage);
         NeoForge.EVENT_BUS.addListener(CoopReload::onServerTick);
         NeoForge.EVENT_BUS.addListener(CoopReload::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(ServerHits::onDamage);
+        NeoForge.EVENT_BUS.addListener(ServerHits::onServerTick);
         NeoForge.EVENT_BUS.addListener(DebugCommands::onRegister);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.anim.RigProbe::onServerTick);
         container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);

@@ -11,6 +11,22 @@
   },
   {
    "name": "mount"
+  },
+  {
+   "name": "socket_muzzle",
+   "translation": [
+    0,
+    0.2,
+    5.0
+   ]
+  },
+  {
+   "name": "socket_eject",
+   "translation": [
+    0.3,
+    0.4,
+    1.0
+   ]
   }
  ],
  "animations": [

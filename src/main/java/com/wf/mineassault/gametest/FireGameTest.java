@@ -25,6 +25,7 @@ import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.GunEvent;
@@ -561,7 +562,7 @@ public final class FireGameTest {
     /**
      * Fire sound by range, split at {@code fire.range} 64: {@code fire3p} (own range 48) to players 10 and 55 away,
      * {@code fireDistant} (256, volume 0.8, reach kept) 100 away, nothing 300 away or to the shooter; {@link GunEvent}
-     * to a tracker, never to the shooter.
+     * (with the round's case) to a tracker, never to the shooter.
      */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void soundsAndEventsReachByRange(GameTestHelper h) {
@@ -590,6 +591,9 @@ public final class FireGameTest {
                                 "mid: fireDistant " + m);
                         h.assertTrue(sounds(far, s.p).isEmpty() && sounds(s, s.p).isEmpty(), "far / shooter");
                         h.assertTrue(events(near, s.p).equals(List.of(GunAction.FIRE)), "tracker " + events(near, s.p));
+                        h.assertTrue(near.sent.stream().filter(GunEvent.class::isInstance).map(GunEvent.class::cast)
+                                .filter(g -> g.entity() == s.p.getId()).map(GunEvent::casing).toList()
+                                .equals(List.of(RoundDef.Casing.RIFLE)), "fired round's case on the event");
                         h.assertTrue(events(s, s.p).isEmpty(), "shooter got its own GunEvent");
                     } finally {
                         cleanUp(h, near);

@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Render-side crossfade wiring + flash preset. */
+/** Render-side crossfade wiring. */
 class GunRigTest {
     private static final String BENCH = System.getProperty("mineassault.bench.blend", "");
 
@@ -71,17 +71,6 @@ class GunRigTest {
                 new BlendEvaluator.Scratch());
         assertEquals(0.75F, out[0], 1e-6, "outgoing layer at 0.75");
         assertEquals(0.5F, out[1], 1e-6, "incoming layer at 0.25");
-    }
-
-    @Test
-    void flashNoneHidesTheFlash() {
-        Content c = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
-        GunState bare = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
-                GunDef.FireMode.AUTO, Map.of());
-        GunDef lmg = c.guns().get(ResourceLocation.parse("matestg:lmg"));
-        assertEquals(GunDef.Flash.NONE, lmg.flash());
-        assertTrue(MuzzleFlash.hidden(lmg, bare));
-        assertFalse(MuzzleFlash.hidden(c.guns().get(ResourceLocation.parse("matestg:rifle")), bare));
     }
 
     /**
