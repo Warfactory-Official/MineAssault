@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FitTest {
-    static final Content C = PackLoader.link(PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef CARBINE = C.guns().get(ResourceLocation.parse("matestg:carbine"));
     static final Map<String, Holder<Item>> ITEMS = new HashMap<>();
 

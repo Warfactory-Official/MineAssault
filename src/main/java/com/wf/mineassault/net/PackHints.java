@@ -18,15 +18,19 @@ public final class PackHints {
     /** Empty => every unknown namespace is a mod id. */
     public static String hint(Collection<? extends ResourceKey<?>> unknown, Predicate<String> isModId,
                               List<ContentPack> local) {
-        TreeMap<String, String> localNs = new TreeMap<>();
+        TreeMap<String, ContentPack> localNs = new TreeMap<>();
         for (ContentPack p : local) {
-            p.defs().forEach(id -> localNs.putIfAbsent(id.getNamespace(), p.id()));
+            p.defs().forEach(id -> localNs.putIfAbsent(id.getNamespace(), p));
         }
         Set<String> absent = new TreeSet<>(), stale = new TreeSet<>();
+        boolean jar = false, dir = false;
         for (ResourceKey<?> k : unknown) {
             String ns = k.location().getNamespace();
-            if (localNs.containsKey(ns)) {
-                stale.add(ns + " (pack " + localNs.get(ns) + ")");
+            ContentPack p = localNs.get(ns);
+            if (p != null) {
+                stale.add(ns + " (" + (p.builtin() ? "built-in pack " : "pack ") + p.id() + ")");
+                jar |= p.builtin();
+                dir |= !p.builtin();
             } else if (!isModId.test(ns)) {
                 absent.add(ns);
             }
@@ -41,6 +45,13 @@ public final class PackHints {
         if (!stale.isEmpty()) {
             b.append("\nInstalled pack differs from the server's: ").append(String.join(", ", stale)).append('.');
         }
-        return b.append("\nCopy the server's <game dir>/mineassault/packs.").toString();
+        // Absent: built into the server's jar or in its packs dir; unknown which.
+        if (jar || !absent.isEmpty()) {
+            b.append("\nUse the server's MineAssault version (built-in packs).");
+        }
+        if (dir || !absent.isEmpty()) {
+            b.append("\nCopy the server's <game dir>/mineassault/packs.");
+        }
+        return b.toString();
     }
 }

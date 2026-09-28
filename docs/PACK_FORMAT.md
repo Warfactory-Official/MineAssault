@@ -18,7 +18,7 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 <pack>/mineassault/<ns>/attachments/<path>.json
 <pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
 ```
-- Pack = dir or zip under `<gamedir>/mineassault/packs/`.
+- Pack = dir or zip under `<gamedir>/mineassault/packs/`, or built-in dir `mineassault_packs/<dir>/` in the mod jar (id clash between them => load error).
 - Several namespaces per pack allowed; several packs per namespace allowed (lang, sounds.json merge as resource packs).
 
 ### pack.mcmeta
