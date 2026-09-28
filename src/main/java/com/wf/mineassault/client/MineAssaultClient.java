@@ -19,9 +19,12 @@ import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunDef;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -61,7 +64,8 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(Suppression::onTick);
         NeoForge.EVENT_BUS.addListener(Suppression::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.MuzzleFlash::onRenderLevel);
-        GunNet.clientHandlers(LocalGun::onAck, LocalGun::onActionResult, GunFx::onEvent, GunFx::onSound);
+        GunNet.clientHandlers(LocalGun::onAck, LocalGun::onActionResult, GunFx::onEvent, GunFx::onSound,
+                LocalGun::onTune);
         NeoForge.EVENT_BUS.addListener(GunFx::onTick);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.RigCheck::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayer);
@@ -118,7 +122,15 @@ public final class MineAssaultClient {
         @Override
         public BlockEntityWithoutLevelRenderer getCustomRenderer() {
             if (renderer == null) {
-                renderer = new GemRenderItemRenderer(new PackItemAppearance(display, gun));
+                PackItemAppearance look = new PackItemAppearance(display, gun);
+                renderer = new GemRenderItemRenderer(look) {
+                    @Override
+                    public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
+                                             MultiBufferSource buffers, int light, int overlay) {
+                        super.renderByItem(stack, ctx, pose, buffers, light, overlay);
+                        look.mounts(stack, ctx, light, overlay);
+                    }
+                };
             }
             return renderer;
         }

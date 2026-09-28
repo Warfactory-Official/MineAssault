@@ -11,6 +11,7 @@ import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.pack.def.Slot;
 import com.wf.wflib.round.effect.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -405,11 +406,15 @@ final class Validator {
     }
 
     private void attachment(RawDef d, AttachmentDef a, @Nullable Model m) {
+        Set<String> nodes = m == null ? null : m.nodes;
+        if (a.magnifier() != null && a.slot() != Slot.MAGNIFIER) {
+            err(d, "magnifier: slot " + a.slot().key() + " (magnifier slot only)");
+        }
+        slots(d, a.slots(), nodes, Map.of());
         AttachmentDef.Sight s = a.sight();
         if (s == null) {
             return;
         }
-        Set<String> nodes = m == null ? null : m.nodes;
         if (s.aimNode() != null) {
             node(d, nodes, s.aimNode(), "sight.aimNode");
         }
@@ -424,6 +429,69 @@ final class Validator {
                 ref(d, "sight.reticle", o);
             }
         }
+    }
+
+    /**
+     * Gun slots or an attachment's own ({@code rails} empty). Rail slots: rail declared, every accepted attachment has
+     * a {@code mount} no longer than the rail; defaults on one rail fit side by side.
+     */
+    private void slots(RawDef d, Map<Slot, GunDef.SlotDef> slots, @Nullable Set<String> nodes,
+                       Map<String, GunDef.Rail> rails) {
+        Map<String, Float> defaultLength = new HashMap<>();
+        slots.forEach((slot, sd) -> {
+            String where = "slots." + slot.key();
+            if (sd.node() != null) {
+                node(d, nodes, sd.node(), where + ".node");
+            }
+            GunDef.Rail rail = sd.rail() == null ? null : rails.get(sd.rail());
+            if (sd.rail() != null && rail == null) {
+                err(d, where + ".rail: no rail '" + sd.rail() + "'");
+            }
+            if (rail != null && sd.height() != null) {
+                err(d, where + ".height: rail slot takes the rail's height");
+            }
+            for (ResourceLocation a : sd.accepts()) {
+                if (!(defs.get(a) instanceof AttachmentDef ad)) {
+                    err(d, where + ".accepts " + a + ": no such attachment");
+                } else if (ad.slot() != slot) {
+                    err(d, where + ".accepts " + a + ": attachment slot " + ad.slot().key());
+                } else {
+                    ref(d, where, raw.get(a).pack());
+                    if (rail != null && (ad.mountLength() <= 0 || ad.mountLength() > rail.length())) {
+                        err(d, where + ".accepts " + a + ": mount length " + ad.mountLength() + " mm off rail "
+                                + sd.rail() + " (" + rail.length() + " mm)");
+                    }
+                }
+            }
+            if (sd.defaultAttachment() != null && !sd.accepts().contains(sd.defaultAttachment())) {
+                err(d, where + ".default: not in accepts");
+            } else if (rail != null && sd.defaultAttachment() != null
+                    && defs.get(sd.defaultAttachment()) instanceof AttachmentDef ad) {
+                defaultLength.merge(sd.rail(), ad.mountLength(), Float::sum);
+            }
+            sd.placement().forEach((a, pl) -> {
+                if (!sd.accepts().contains(a)) {
+                    err(d, where + ".placement " + a + ": not in accepts");
+                }
+                if (pl.node() != null) {
+                    node(d, nodes, pl.node(), where + ".placement." + a + ".node");
+                }
+                if (pl.aimNode() != null && defs.get(a) instanceof AttachmentDef ad) {
+                    if (ad.sight() == null) {
+                        err(d, where + ".placement." + a + ".aimNode: " + a + " has no sight");
+                    } else {
+                        node(d, nodesOf(ad), pl.aimNode(), where + ".placement." + a + ".aimNode");
+                    }
+                }
+                pl.hide().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
+                pl.show().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
+            });
+        });
+        defaultLength.forEach((r, len) -> {
+            if (len > rails.get(r).length()) {
+                err(d, "slots: defaults on rail " + r + " need " + len + " mm, rail " + rails.get(r).length());
+            }
+        });
     }
 
     private void gun(RawDef d, GunDef g, @Nullable Model info) {
@@ -447,32 +515,11 @@ final class Validator {
         if (g.ads().aimNode() != null) {
             node(d, nodes, g.ads().aimNode(), "ads.aimNode");
         }
-        g.slots().forEach((slot, sd) -> {
-            String where = "slots." + slot.key();
-            node(d, nodes, sd.node(), where + ".node");
-            for (ResourceLocation a : sd.accepts()) {
-                if (!(defs.get(a) instanceof AttachmentDef ad)) {
-                    err(d, where + ".accepts " + a + ": no such attachment");
-                } else if (ad.slot() != slot) {
-                    err(d, where + ".accepts " + a + ": attachment slot " + ad.slot().key());
-                } else {
-                    ref(d, where, raw.get(a).pack());
-                }
-            }
-            if (sd.defaultAttachment() != null && !sd.accepts().contains(sd.defaultAttachment())) {
-                err(d, where + ".default: not in accepts");
-            }
-            sd.placement().forEach((a, pl) -> {
-                if (!sd.accepts().contains(a)) {
-                    err(d, where + ".placement " + a + ": not in accepts");
-                }
-                if (pl.node() != null) {
-                    node(d, nodes, pl.node(), where + ".placement." + a + ".node");
-                }
-                pl.hide().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
-                pl.show().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
-            });
+        g.rails().forEach((name, r) -> {
+            node(d, nodes, r.start(), "rails." + name + ".start");
+            node(d, nodes, r.end(), "rails." + name + ".end");
         });
+        slots(d, g.slots(), nodes, g.rails());
         if (!g.animations().isEmpty() && info == null) {
             err(d, "animations: animations without model");
         }
@@ -513,6 +560,16 @@ final class Validator {
                 }
             }
         }
+    }
+
+    /** Attachment model nodes; null: no model, or missing / unreadable (reported on the attachment). */
+    @Nullable
+    private Set<String> nodesOf(AttachmentDef a) {
+        ResourceLocation model = a.display().model();
+        RawDef r = raw.get(a.id());
+        Pack owner = model == null ? null : ownerOfAsset(r.pack(), model, "");
+        Model m = owner == null ? null : model(owner, owner.asset(model, ""), r);
+        return m == null ? null : m.nodes;
     }
 
     private void node(RawDef d, @Nullable Set<String> nodes, String n, String where) {

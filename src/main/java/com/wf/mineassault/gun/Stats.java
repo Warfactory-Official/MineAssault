@@ -18,7 +18,7 @@ public final class Stats {
         float add = 0;
         float pct = 0;
         float mul = 1;
-        for (Holder<Item> a : s.attachments().values()) {
+        for (Holder<Item> a : s.fitted()) {
             AttachmentDef.Modifier m = ((AttachmentItem) a.value()).def().modifiers().get(stat);
             if (m != null) {
                 add += m.addend();

@@ -52,7 +52,7 @@ public final class MuzzleFlash {
         if (def.flash() == GunDef.Flash.NONE) {
             return true;
         }
-        for (Holder<Item> a : s.attachments().values()) {
+        for (Holder<Item> a : s.fitted()) {
             if (a.value() instanceof AttachmentItem ai && ai.def().hideFlash()) {
                 return true;
             }

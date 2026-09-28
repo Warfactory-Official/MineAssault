@@ -6,16 +6,22 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 
+/** {@code mountLength}: mm a rail slot gives it, 0 = none. {@code slots}: nested, never rails. */
 public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
-                            @Nullable Sight sight, boolean suppressor, boolean hideFlash, float massKg) {
+                            @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
+                            boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots) {
 
     /** {@code (base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)}. */
     public record Modifier(float addend, float percent, float multiplier) {
     }
 
-    /** zoom = FOV divisor; {@code zoom[0]} initial. */
+    /** zoom = FOV divisor; {@code zoom[0]} initial. {@code height}: mm, sight line above the mount base. */
     public record Sight(List<Float> zoom, boolean pip, @Nullable String aimNode, @Nullable String lensNode,
-                        @Nullable ResourceLocation reticle) {
+                        @Nullable ResourceLocation reticle, float height, List<Float> zeros) {
+    }
+
+    /** Flip magnifier: {@code zoom} x the sights it sits behind while up; {@code folded} drawn while down. */
+    public record Magnifier(float zoom, Transform folded) {
     }
 
     public enum Stat implements Named {

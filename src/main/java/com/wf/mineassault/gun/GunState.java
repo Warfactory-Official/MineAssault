@@ -3,7 +3,6 @@ package com.wf.mineassault.gun;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.pack.def.GunDef.FireMode;
 import com.wf.mineassault.pack.def.Slot;
@@ -13,13 +12,21 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
+
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** {@code mag}: magazine / belt feeds. {@code internal}: internal feed, links 1. */
+/**
+ * {@code mag}: magazine / belt feeds. {@code internal}: internal feed, links 1. {@code sight}: active entry of
+ * {@code Sights.list}. {@code ironZero}: zero index of the iron sight. {@code magnifier}: flip magnifier up.
+ */
 public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Holder<Item>> chamber, Bolt bolt,
-                       FireMode mode, Map<Slot, Holder<Item>> attachments) {
+                       FireMode mode, Map<Slot, Mount> attachments, int sight, int ironZero, boolean magnifier) {
     public static final Codec<GunState> CODEC = RecordCodecBuilder.create(i -> i.group(
             MagRef.CODEC.optionalFieldOf("mag").forGetter(GunState::mag),
             MagContents.CODEC.validate(c -> c.links() == 1 ? DataResult.success(c)
@@ -28,8 +35,11 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Hold
             Codecs.item(RoundItem.class).optionalFieldOf("chamber").forGetter(GunState::chamber),
             Codecs.named(Bolt.values()).optionalFieldOf("bolt", Bolt.READY).forGetter(GunState::bolt),
             Codecs.named(FireMode.values()).fieldOf("mode").forGetter(GunState::mode),
-            Codec.unboundedMap(Codecs.named(Slot.values()), Codecs.item(AttachmentItem.class))
-                    .optionalFieldOf("attachments", Map.of()).forGetter(GunState::attachments)
+            Codec.unboundedMap(Codecs.named(Slot.values()), Mount.CODEC)
+                    .optionalFieldOf("attachments", Map.of()).forGetter(GunState::attachments),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("sight", 0).forGetter(GunState::sight),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("ironZero", 0).forGetter(GunState::ironZero),
+            Codec.BOOL.optionalFieldOf("magnifier", false).forGetter(GunState::magnifier)
     ).apply(i, GunState::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GunState> STREAM_CODEC = StreamCodec.composite(
@@ -37,10 +47,10 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Hold
             MagContents.STREAM_CODEC, GunState::internal,
             ByteBufCodecs.optional(Codecs.ROUND_STREAM), GunState::chamber,
             Codecs.ordinal(Bolt.values()), GunState::bolt,
-            Codecs.ordinal(FireMode.values()), GunState::mode,
-            ByteBufCodecs.<RegistryFriendlyByteBuf, Slot, Holder<Item>, Map<Slot, Holder<Item>>>map(HashMap::new,
-                    Codecs.ordinal(Slot.values()).cast(), Codecs.ATTACHMENT_STREAM), GunState::attachments,
-            GunState::new);
+            ByteBufCodecs.<RegistryFriendlyByteBuf, Slot, Mount, Map<Slot, Mount>>map(HashMap::new,
+                    Codecs.ordinal(Slot.values()).cast(), Mount.STREAM_CODEC), GunState::attachments,
+            Settings.STREAM_CODEC, Settings::of,
+            GunState::of);
 
     public GunState {
         if (internal.links() != 1) {
@@ -49,19 +59,89 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Hold
         attachments = Map.copyOf(attachments);
     }
 
+    public GunState(Optional<MagRef> mag, MagContents internal, Optional<Holder<Item>> chamber, Bolt bolt,
+                    FireMode mode, Map<Slot, Mount> attachments) {
+        this(mag, internal, chamber, bolt, mode, attachments, 0, 0, false);
+    }
+
+    /** Mode + sight choice; one stream field (composite takes at most 6). */
+    record Settings(FireMode mode, int sight, int ironZero, boolean magnifier) {
+        static final StreamCodec<ByteBuf, Settings> STREAM_CODEC = StreamCodec.composite(
+                Codecs.ordinal(FireMode.values()), Settings::mode,
+                ByteBufCodecs.VAR_INT.map(Settings::nonNegative, n -> n), Settings::sight,
+                ByteBufCodecs.VAR_INT.map(Settings::nonNegative, n -> n), Settings::ironZero,
+                ByteBufCodecs.BOOL, Settings::magnifier,
+                Settings::new);
+
+        static Settings of(GunState s) {
+            return new Settings(s.mode, s.sight, s.ironZero, s.magnifier);
+        }
+
+        private static int nonNegative(int n) {
+            if (n < 0) {
+                throw new DecoderException("negative gun setting " + n);
+            }
+            return n;
+        }
+    }
+
+    private static GunState of(Optional<MagRef> mag, MagContents internal, Optional<Holder<Item>> chamber, Bolt bolt,
+                               Map<Slot, Mount> attachments, Settings st) {
+        return new GunState(mag, internal, chamber, bolt, st.mode, attachments, st.sight, st.ironZero, st.magnifier);
+    }
+
+    /** Every fitted attachment item, depth first. */
+    public List<Holder<Item>> fitted() {
+        if (attachments.isEmpty()) {
+            return List.of();
+        }
+        List<Holder<Item>> out = new ArrayList<>();
+        collect(attachments, out);
+        return out;
+    }
+
+    private static void collect(Map<Slot, Mount> m, List<Holder<Item>> out) {
+        for (Mount x : m.values()) {
+            out.add(x.item());
+            collect(x.children(), out);
+        }
+    }
+
     public GunState withMag(Optional<MagRef> m) {
-        return new GunState(m, internal, chamber, bolt, mode, attachments);
+        return new GunState(m, internal, chamber, bolt, mode, attachments, sight, ironZero, magnifier);
     }
 
     public GunState withInternal(MagContents c) {
-        return new GunState(mag, c, chamber, bolt, mode, attachments);
+        return new GunState(mag, c, chamber, bolt, mode, attachments, sight, ironZero, magnifier);
     }
 
     public GunState withChamber(Optional<Holder<Item>> c, Bolt b) {
-        return new GunState(mag, internal, c, b, mode, attachments);
+        return new GunState(mag, internal, c, b, mode, attachments, sight, ironZero, magnifier);
     }
 
     public GunState withMode(FireMode m) {
-        return new GunState(mag, internal, chamber, bolt, m, attachments);
+        return new GunState(mag, internal, chamber, bolt, m, attachments, sight, ironZero, magnifier);
+    }
+
+    /** New tree => sight 0 (the list changed). */
+    public GunState withAttachments(Map<Slot, Mount> a) {
+        return new GunState(mag, internal, chamber, bolt, mode, a, 0, ironZero, magnifier);
+    }
+
+    /** Same sights (notch / zero change): sight kept. */
+    public GunState withTree(Map<Slot, Mount> a) {
+        return new GunState(mag, internal, chamber, bolt, mode, a, sight, ironZero, magnifier);
+    }
+
+    public GunState withSight(int s) {
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, s, ironZero, magnifier);
+    }
+
+    public GunState withIronZero(int z) {
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, z, magnifier);
+    }
+
+    public GunState withMagnifier(boolean up) {
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, ironZero, up);
     }
 }
