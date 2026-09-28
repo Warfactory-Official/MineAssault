@@ -1,0 +1,9 @@
+{
+ "calibre": "matest:556",
+ "caliberMm": 5.56,
+ "speed": 900,
+ "projectileMassKg": 0.004,
+ "damagePerKJ": 5,
+ "tracer": "#ff8000",
+ "massKg": 0.012
+}

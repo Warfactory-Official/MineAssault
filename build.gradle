@@ -1,0 +1,259 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.143'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// MC's bundled OpenAL has no PipeWire backend.
+def systemOpenAl = [
+        '/usr/lib/libopenal.so.1',
+        '/usr/lib64/libopenal.so.1',
+        '/usr/lib/x86_64-linux-gnu/libopenal.so.1',
+        '/usr/local/lib/libopenal.so.1',
+].collect { file(it) }.find { it.exists() }
+
+neoForge {
+    version = neo_version
+
+    parchment {
+        mappingsVersion = parchment_mappings_version
+        minecraftVersion = parchment_minecraft_version
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
+
+    runs {
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
+        client {
+            client()
+            gameDirectory = project.file('run/client')
+            if (systemOpenAl != null) {
+                systemProperty 'org.lwjgl.openal.libname', systemOpenAl.absolutePath
+            }
+            if (project.hasProperty('quickPlay')) {
+                programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
+            }
+            if (project.hasProperty('quickJoin')) {
+                programArguments.addAll '--quickPlayMultiplayer', project.property('quickJoin').toString()
+            }
+        }
+        server {
+            server()
+            gameDirectory = project.file('run/server')
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest')
+        }
+    }
+}
+
+repositories {
+    maven {
+        name = 'createmod maven'
+        url = 'https://maven.createmod.net'
+        content { includeGroupAndSubgroups 'dev.engine-room' }
+    }
+    maven {
+        name = 'ParchmentMC'
+        url = 'https://maven.parchmentmc.org'
+    }
+    maven {
+        name = 'KosmX'
+        url = 'https://maven.kosmx.dev/'
+        content { includeGroup 'dev.kosmx.player-anim' }
+    }
+    mavenCentral()
+}
+
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    implementation files("libs/${wflib_jar}")
+    // Optional at runtime (ModList-gated); on dev runs so the weight gametest runs.
+    compileOnly files("libs/${wfweight_jar}")
+    localRuntime files("libs/${wfweight_jar}")
+    implementation files("libs/${ahf_jar}")
+    // Client-only mod (client mixins); harmless on server runs.
+    implementation "dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}"
+
+    // Client-only (Flywheel inside); a server run must not see it => installClientMods, not run classpath.
+    compileOnly files("libs/${gemrender_jar}")
+    compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
+
+    testImplementation platform("org.junit:junit-bom:${junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+def gemRenderJar = file("libs/${gemrender_jar}")
+def clientRunDirs = [file('run/client')]
+def installClientMods = tasks.register('installClientMods') {
+    group = 'mineassault'
+    description = 'Puts GemRender in every client run mods/ directory.'
+    inputs.file(gemRenderJar)
+    outputs.files(clientRunDirs.collect { new File(it, "mods/${gemRenderJar.name}") })
+    doLast {
+        clientRunDirs.each { runDir ->
+            File mods = new File(runDir, 'mods')
+            mods.mkdirs()
+            mods.listFiles()?.each { jar ->
+                if (jar.name.startsWith('gemrender-') && jar.name != gemRenderJar.name) {
+                    jar.delete()
+                }
+            }
+            File target = new File(mods, gemRenderJar.name)
+            if (!target.exists() || !Arrays.equals(target.bytes, gemRenderJar.bytes)) {
+                target.bytes = gemRenderJar.bytes
+            }
+        }
+    }
+}
+neoForge.ideSyncTask(installClientMods)
+tasks.named('prepareClientRun').configure { dependsOn installClientMods }
+
+// dev_pack + mineassault.requires closure, found by id among packs_source_dir/<group>/<pack>. Id -> dir.
+def devPacks = {
+    File root = file(packs_source_dir)
+    Map<String, File> byId = [:]
+    root.eachDir { group ->
+        group.eachDir { pack ->
+            File meta = new File(pack, 'pack.mcmeta')
+            def id = meta.isFile() ? new JsonSlurper().parse(meta)?.mineassault?.id : null
+            if (id != null) {
+                if (byId.containsKey(id)) {
+                    throw new GradleException("pack id ${id}: ${byId[id]} and ${pack}")
+                }
+                byId[id] = pack
+            }
+        }
+    }
+    File start = new File(root, dev_pack)
+    Map<String, File> out = [:]
+    List<File> todo = [start]
+    while (!todo.isEmpty()) {
+        File p = todo.remove(0)
+        def meta = new JsonSlurper().parse(new File(p, 'pack.mcmeta')).mineassault
+        if (out.containsKey(meta.id)) {
+            continue
+        }
+        out[meta.id] = p
+        meta.requires?.each { r ->
+            File q = byId[r]
+            if (q == null) {
+                throw new GradleException("${p}: requires ${r}, not found under ${root}")
+            }
+            todo << q
+        }
+    }
+    out
+}
+
+// Per-pack sync: packs a person dropped into the run dir survive.
+['client', 'server'].each { run ->
+    def stage = tasks.register("stage${run.capitalize()}Packs", Sync) {
+        group = 'mineassault'
+        description = "Syncs ${dev_pack} and its requires into run/${run}/mineassault/packs."
+        def packs = devPacks()
+        packs.each { id, p -> from(p) { into id } }
+        into "run/${run}/mineassault/packs"
+        preserve {
+            include '**'
+            packs.keySet().each { id -> exclude "${id}/**" }
+        }
+    }
+    tasks.named("prepare${run.capitalize()}Run").configure { dependsOn stage }
+}
+
+// Gametests: synthetic packs from src/test/packs; -PwithDevPacks adds the dev pack set.
+def stageGameTestPacks = tasks.register('stageGameTestPacks', Sync) {
+    group = 'mineassault'
+    from 'src/test/packs'
+    if (project.hasProperty('withDevPacks')) {
+        devPacks().each { id, p -> from(p) { into id } }
+    }
+    into 'run/gametest/mineassault/packs'
+}
+tasks.named('prepareGameTestServerRun').configure { dependsOn stageGameTestPacks }
+
+tasks.register('prepareDedicatedServer') {
+    group = 'mineassault'
+    description = 'Accepts the EULA and forces offline mode for the dev dedicated server.'
+    doLast {
+        File runDir = file('run/server')
+        runDir.mkdirs()
+        new File(runDir, 'eula.txt').text = 'eula=true\n'
+        File props = new File(runDir, 'server.properties')
+        def overrides = ['online-mode': 'false', 'enforce-secure-profile': 'false']
+        def lines = props.exists() ? props.readLines() : []
+        overrides.each { key, value ->
+            def i = lines.findIndexOf { it ==~ /\s*\Q${key}\E\s*=.*/ }
+            if (i >= 0) { lines[i] = "${key}=${value}" } else { lines << "${key}=${value}" }
+        }
+        props.text = lines.join('\n').stripTrailing() + '\n'
+    }
+}
+tasks.named('prepareServerRun').configure { dependsOn 'prepareDedicatedServer' }
+
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            wflib_version_range    : wflib_version_range,
+            mod_id                 : mod_id, mod_name: mod_name, mod_license: mod_license,
+            mod_version            : mod_version, mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    systemProperty 'mineassault.testPacks', file('src/test/packs').absolutePath
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = project.hasProperty('testOutput')
+    }
+}
+
+tasks.register('checkAll') {
+    group = 'verification'
+    description = 'JUnit + gametests.'
+    dependsOn 'test', 'runGameTestServer'
+}
+tasks.named('runGameTestServer').configure { mustRunAfter 'test' }

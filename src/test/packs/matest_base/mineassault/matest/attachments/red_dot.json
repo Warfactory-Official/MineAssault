@@ -1,0 +1,14 @@
+{
+ "slot": "sight",
+ "sight": {
+  "zoom": [
+   1.5
+  ]
+ },
+ "modifiers": {
+  "adsTime": {
+   "multiplier": 0.9
+  }
+ },
+ "massKg": 0.2
+}

@@ -1,0 +1,203 @@
+# Pack format
+
+Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate_pack.py`.
+
+## Layout
+```
+<pack>/pack.mcmeta
+<pack>/CREDITS.md                                   optional
+<pack>/assets/<ns>/models/**.gltf|.bin              GemRender glTF
+<pack>/assets/<ns>/textures/**.png
+<pack>/assets/<ns>/sounds.json + sounds/**.ogg
+<pack>/assets/<ns>/lang/en_us.json                  item.<ns>.<path, '/' -> '.'>
+<pack>/mineassault/<ns>/rounds/<path>.json
+<pack>/mineassault/<ns>/magazines/<path>.json
+<pack>/mineassault/<ns>/guns/<path>.json
+<pack>/mineassault/<ns>/attachments/<path>.json
+<pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
+```
+- Pack = dir or zip under `<gamedir>/mineassault/packs/`.
+- Several namespaces per pack allowed; several packs per namespace allowed (lang, sounds.json merge as resource packs).
+
+### pack.mcmeta
+| field | type | req | rule |
+|---|---|---|---|
+| `pack.pack_format` | int | y | 34 |
+| `pack.description` | string | y | |
+| `mineassault.id` | string | y | `[a-z0-9_.-]+`; handshake key; unique across installed packs |
+| `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models); missing => load error |
+
+## Ids
+- Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
+- `ns` `[a-z0-9_.-]+`, `path` `[a-z0-9_.-/]+`. Uppercase => load error, never lowercased. `ns` = loaded mod id => load error.
+- Every def registers one item under its id => ids unique across all four types.
+- RL fields (`calibre`, `model`, textures, sound `event`, warheads) same charset.
+- Unknown field, duplicate key => load error. Absent optional field => default.
+
+## Shared
+| type | form |
+|---|---|
+| `vec3` | `[x, y, z]` |
+| `transform` | `{translate: vec3 = 0, rotate: vec3 deg XYZ = 0, scale: vec3 = 1}` |
+| `modelRef` | RL to `.gltf` under `assets/<ns>/` (`ns:models/.../x.gltf`) |
+| `skin` | `{name: string, texture: RL .png, glow: RL .png?}` = GemRender variant: glTF base image -> `texture`, emissive image -> `glow` (absent => none); each size == the glTF image it replaces (no emissive => base); `skins[0]` default |
+| `display` | `{gui, ground, frame, thirdPerson: transform}`, each optional; model units |
+
+Display fields on every def type (all optional; absent `model` => flat item icon `<ns>:item/<path>`, pack texture absent => MineAssault silhouette of the def kind):
+
+| field | type |
+|---|---|
+| `model` | modelRef |
+| `skins` | skin[] |
+| `display` | display |
+
+## Round
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `calibre` | RL | | | y |
+| `caliberMm` | float > 0 | mm | | y |
+| `speed` | float > 0 | m/s at muzzle, `velocityFactor` 1 | | y |
+| `projectileMassKg` | float > 0 | kg per projectile | | y |
+| `drag` | float [0,1) | fraction of v lost per tick | 0 | n |
+| `quadraticDrag` | float >= 0 | 1/m; per tick `v -= k v^2`, v blocks/tick | 0 | n |
+| `gravity` | float >= 0 | m/s^2 | 9.8 | n |
+| `damagePerKJ` | float >= 0 | HP per kJ at impact | | y |
+| `pellets` | int 1..256 | projectiles per round | 1 | n |
+| `tracer` | string `#rrggbb`, not `#000000` (WFLib 0 = none) | | none | n |
+| `pierce` | `{dt: float >= 0 HP, dr: float [0,1]}` | armour pierce | none | n |
+| `explosive` | `{warhead: RL, size: float blocks}` | `size <= 0` => warhead's own | none | n |
+| `motor` | `{accel: float m/s^2, burn: float s}` | rocket => `RocketEntity` | none | n |
+| `massKg` | float >= 0 | carried mass per round | 0 | n |
+| `blockPen` | float >= 0 | mm steel-equivalent defeated at muzzle speed (WFLib `KineticPreset.blockPen`, guide §29b); not with `motor` | 0 | n |
+
+- Damage `= 0.5 * projectileMassKg * v^2 / 1000 * damagePerKJ * gun.ballistics.damageFactor`, v m/s at impact, per pellet.
+- WFLib units: speed / 20 blocks/tick; gravity / 400 blocks/tick^2; `quadraticDrag` 1 block = 1 m => unchanged.
+- WFLib `penetration` (drill, destroys blocks) = 0 always. `caliberMm < 20` => SMALL_ARMS threat.
+- `explosive.warhead` unknown after common setup => load error (WFLib falls back to HE silently).
+- `motor` requires `explosive`.
+
+## Magazine
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `calibre` | RL | | | y |
+| `capacity` | int >= 1 | rounds per link | | y |
+| `feed` | `box` / `belt` | | `box` | n |
+| `maxLinks` | int >= 1 | `belt` only | 1 | n |
+| `massKg` | float >= 0 | empty | 0 | n |
+| `hudShape` | vec2[3..32] | closed polygon in [0,1]^2, y up; filled bottom -> top | from `feed` | n |
+
+- Accepts any round with equal `calibre`.
+
+## Gun
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `feed` | feed | | | y |
+| `action` | `open` / `closed` / `manual` | | `closed` | n |
+| `fireModes` | (`semi` / `auto` / `burst`)[] | unique, non-empty; `[0]` = initial | | y |
+| `burst` | int >= 2 | rounds per burst | 3 | n |
+| `rpm` | float > 0 | rounds/min | | y |
+| `ballistics` | `{velocityFactor: float > 0 = 1, damageFactor: float >= 0 = 1}` | | 1 / 1 | n |
+| `spread` | `{stand, kneel, prone, move, ads}` float >= 0 each | deg, cone half-angle | | y |
+| `recoil` | recoil | | | y |
+| `ads` | `{time: float > 0 s, zoom: float >= 1 = 1, aimNode: string?}` | zoom = FOV divisor | | y |
+| `viewmodel` | `{base, hip, aim, sprint: transform}` | model units, MW enhanced order: `Ry90 S(0.5) Ry90 T(base) S(base) Ry-90 R(base; Y,X,Z)`, then `R(hip + sprint*s*(1-a) + aim*a; X,Y,Z) T(same)`; additive, not poses; hip/aim/sprint `scale` ignored | identity | n |
+| `hide` | string[] | glTF nodes hidden by default | [] | n |
+| `slots` | map slot -> slotDef | | {} | n |
+| `animations` | map action -> segment / segment[] | | {} | n |
+| `sounds` | map key -> sound | | {} | n |
+| `massKg` | float >= 0 | unloaded, no attachments | | y |
+| `coopReload` | bool | | `feed.belt` present or every accepted round has `explosive` | n |
+| `bipod` | bool | | false | n |
+| `thirdPerson` | `{animation: RL}` | third-person body set: `mineassault:rifle_default` / `pistol_default` / `minigun` (TACZ player-animator sets) | `rifle_default` | n |
+
+- First-person arms: vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
+- Node conventions: `flashModel` shown only on fire frames; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = muzzle socket. `ads.aimNode` => node centred on the view axis at full ADS (else `viewmodel.aim`).
+- `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`.
+- `placement.aimOffset` / `aimRotate`: `T(aimOffset*a) R(aimRotate*a; Y,X,Z)` after the viewmodel transform.
+
+### feed (exactly one key)
+| key | value |
+|---|---|
+| `magazine` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: box` |
+| `belt` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: belt` |
+| `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true}`; tube / cylinder / launcher (`capacity: 1`) |
+
+- `#<ns>:<tag>` = `mineassault/<ns>/tags/<tag>.json` in some pack, read with the defs (never a vanilla item tag: packs load as resource packs, `/reload` must not change defs). Missing tag, cycle, or non-magazine member => load error. RL[] entries must name magazine defs.
+- `action: closed` => +1 chamber.
+
+### recoil
+| field | type | unit | default |
+|---|---|---|---|
+| `pitch`, `yaw` | curve | deg camera offset after one shot | req |
+| `ads` | float >= 0 | factor while ADS | 1 |
+| `kneel` | float >= 0 | factor | 1 |
+| `prone` | `{pitch, yaw}` float >= 0 | factor | 1 / 1 |
+| `recovery` | `{delay: float s >= 0, rate: float 1/s >= 0}` | accumulated offset `*= exp(-rate dt)` after `delay` since last shot | 0 / 0 |
+
+- curve = `[{time: float s >= 0, value: [min, max] deg}]`, >= 1 key, time strictly ascending; per shot one uniform draw `u` per axis, offset(t) = piecewise-linear over `lerp(min, max, u)`; hold last key.
+
+### slotDef
+| field | type | default | req |
+|---|---|---|---|
+| `accepts` | RL[] attachment defs, non-empty | | y |
+| `node` | glTF node the slot parents to | `gunModel` | n |
+| `transform` | transform, slot-wide | identity | n |
+| `default` | RL in `accepts`, fitted when crafted | none | n |
+| `placement` | map attachment RL -> placement | {} | n |
+
+placement: `{node: string?, transform, aimOffset: vec3?, aimRotate: vec3 deg?, hide: string[], show: string[]}`; `node` overrides slot `node`; `hide`/`show` = gun nodes while fitted; `aimOffset`/`aimRotate` = viewmodel `aim` delta while this sight is fitted.
+
+Slots: `sight`, `barrel`, `grip`, `stock`, `laser`, `flashlight`, `slide`, `charm`, `skin`. Attachment `slot` must equal the slot key.
+
+### animations
+segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: float > 0 = 1}`.
+- `clip` = glTF animation name in the gun `model`; `"*"` = every animation of the model on one timeline.
+- `start`/`end` = clip time; `speed` = playback rate, 1 = real time. Duration `(end - start) / speed`; `start == end` => static pose held `1 / speed` s. Time past the clip's last key holds the last key.
+- segment[] = played in order.
+
+| action | when |
+|---|---|
+| `draw` | equip |
+| `drawEmpty` | equip, nothing chambered; fallback `draw` |
+| `idle` | loop / pose |
+| `idleEmpty` | nothing chambered; fallback `idle` |
+| `fire` | shot |
+| `fireLast` | shot emptying the gun; fallback `fire` |
+| `reloadTactical` | magazine swap, round chambered |
+| `reloadEmpty` | magazine swap, nothing chambered; fallback `reloadTactical` |
+| `loadStart`, `loadLoop`, `loadEnd` | internal: per round (`loadLoop` x n; absent => every round at end of `loadStart`); magazine feed: insert into empty gun |
+| `unload` | remove magazine / rounds |
+| `cycle` | bolt / pump after shot (`action: manual`) |
+| `modeSwitch` | fire mode change |
+| `inspect` | inspect |
+| `inspectEmpty` | fallback `inspect` |
+| `aim` | ADS in; reversed out |
+| `sprint` | sprint pose |
+| `beltLink` | co-op link, gunner side |
+| `bipod` | bipod deploy; reversed stow |
+
+### sounds
+sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks = 16, delay: float s >= 0 = 0}`; `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).
+
+| key | when |
+|---|---|
+| `fire` | shot |
+| `fireSuppressed` | shot, `suppressor` fitted; fallback `fire` |
+| `fireDistant` | shot, listener beyond `fire.range` |
+| `fireLast` | last shot; fallback `fire` |
+| `dryFire` | trigger, empty |
+| `<action>` | start of action `<action>`, clip or not |
+| `<action>.<i>` | start of segment `i` (0-based) of a segment[] action |
+
+## Attachment
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `slot` | slot name | | | y |
+| `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?}` | zoom = FOV divisor; `[0]` initial | none | n |
+| `suppressor` | bool | | false | n |
+| `hideFlash` | bool | | false | n |
+| `massKg` | float >= 0 | | 0 | n |
+
+- Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`.
+- Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.

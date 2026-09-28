@@ -1,0 +1,142 @@
+package com.wf.mineassault.client;
+
+import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.StanceState;
+import com.wf.gemrender.direct.GemRenderItemRenderer;
+import com.wf.mineassault.ModContent;
+import com.wf.mineassault.compat.medical.Medical;
+import com.wf.mineassault.net.GunNet;
+import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.fx.ImpactFx;
+import com.wf.mineassault.client.fx.Suppression;
+import com.wf.mineassault.client.hud.GunHud;
+import com.wf.mineassault.client.third.ThirdPersonAnim;
+import com.wf.mineassault.client.item.PackItemAppearance;
+import com.wf.mineassault.client.view.ViewmodelRenderer;
+import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.item.MagazineItem;
+import com.wf.mineassault.item.RoundItem;
+import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.pack.def.GunDef;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.Nullable;
+
+/** Client wiring; class-loaded only on the client dist. */
+public final class MineAssaultClient {
+    private MineAssaultClient() {
+    }
+
+    public static void init(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        modBus.addListener(RegisterKeyMappingsEvent.class, GunKeys::register);
+        modBus.addListener(RegisterKeyMappingsEvent.class, StanceInput::register);
+        modBus.addListener(RegisterGuiLayersEvent.class, GunHud::register);
+        modBus.addListener(RegisterClientExtensionsEvent.class, MineAssaultClient::onClientExtensions);
+        modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> {
+            Medical.suppressSway(p -> p.getMainHandItem().getItem() instanceof GunItem);
+            CoopProbe.register();
+            ThirdPersonAnim.register();
+            Suppression.register();
+            ImpactFx.register();
+        }));
+        modBus.addListener(Suppression::onRegisterShaders);
+        NeoForge.EVENT_BUS.addListener(Suppression::onTick);
+        NeoForge.EVENT_BUS.addListener(Suppression::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.MuzzleFlash::onRenderLevel);
+        GunNet.clientHandlers(LocalGun::onAck, LocalGun::onActionResult, GunFx::onEvent, GunFx::onSound);
+        NeoForge.EVENT_BUS.addListener(GunFx::onTick);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.RigCheck::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayerPost);
+        NeoForge.EVENT_BUS.addListener(StanceInput::onTick);
+        NeoForge.EVENT_BUS.addListener(StanceInput::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(LocalGun::onTick);
+        NeoForge.EVENT_BUS.addListener(LocalGun::onFrame);
+        NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFrame);
+        NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
+        NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);
+        NeoForge.EVENT_BUS.addListener(GunHud::onLayer);
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            LocalGun.reset();
+            StanceInput.reset();
+            GunFx.reset();
+        });
+    }
+
+    private static void onClientExtensions(RegisterClientExtensionsEvent e) {
+        ModContent.items().values().forEach(item -> {
+            Display d = display(item);
+            if (d != null && d.model() != null) {
+                e.registerItem(new Extensions(d, item instanceof GunItem g ? g.def() : null), item);
+            }
+        });
+    }
+
+    @Nullable
+    private static Display display(Item item) {
+        return switch (item) {
+            case GunItem g -> g.def().display();
+            case MagazineItem m -> m.def().display();
+            case RoundItem r -> r.def().display();
+            case AttachmentItem a -> a.def().display();
+            default -> null;
+        };
+    }
+
+    /** GemRender item renderer (created on first use: needs a live Minecraft) + rifle arm poses. */
+    private static final class Extensions implements IClientItemExtensions {
+        private final Display display;
+        @Nullable
+        private final GunDef gun;
+        @Nullable
+        private GemRenderItemRenderer renderer;
+
+        Extensions(Display display, @Nullable GunDef gun) {
+            this.display = display;
+            this.gun = gun;
+        }
+
+        @Override
+        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+            if (renderer == null) {
+                renderer = new GemRenderItemRenderer(new PackItemAppearance(display, gun));
+            }
+            return renderer;
+        }
+
+        @Nullable
+        @Override
+        public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+            if (gun == null || hand != InteractionHand.MAIN_HAND || !(entity instanceof Player p)) {
+                return null;
+            }
+            boolean ads;
+            if (p == Minecraft.getInstance().player) {
+                ads = LocalGun.ads(0) > 0.5F;
+            } else {
+                StanceState s = AhfStance.get(p);
+                ads = s != null && s.ads();
+            }
+            return ads ? HumanoidModel.ArmPose.BOW_AND_ARROW : HumanoidModel.ArmPose.CROSSBOW_HOLD;
+        }
+    }
+}

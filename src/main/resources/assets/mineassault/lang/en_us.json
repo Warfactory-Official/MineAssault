@@ -1,0 +1,22 @@
+{
+  "key.categories.mineassault": "MineAssault",
+  "key.mineassault.reload": "Reload",
+  "key.mineassault.unload": "Unload",
+  "key.mineassault.fire_mode": "Fire mode",
+  "key.mineassault.cycle": "Cycle action",
+  "key.mineassault.inspect": "Inspect",
+  "key.mineassault.mag_check": "Magazine check",
+  "key.mineassault.lean_left": "Lean left",
+  "key.mineassault.lean_right": "Lean right",
+  "key.mineassault.kneel": "Kneel / slide",
+  "key.mineassault.prone": "Prone",
+  "key.mineassault.bipod": "Deploy bipod",
+  "probe.mineassault.coop.action": "Co-op reload",
+  "probe.mineassault.coop.link": "Link belt",
+  "probe.mineassault.coop.load": "Load round",
+  "probe.mineassault.coop.no_gunner": "No co-op gun",
+  "probe.mineassault.coop.hands": "Hands busy",
+  "probe.mineassault.coop.busy": "Gunner is reloading",
+  "probe.mineassault.coop.full": "Gun is full",
+  "probe.mineassault.coop.no_ammo": "No ammunition for this gun"
+}

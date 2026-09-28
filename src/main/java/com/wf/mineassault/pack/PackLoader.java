@@ -1,0 +1,415 @@
+package com.wf.mineassault.pack;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.wf.mineassault.pack.JsonIn.Obj;
+import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.RoundDef;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/** Scans {@code <gamedir>/mineassault/packs}; every problem across all packs => one {@link PackException}. */
+public final class PackLoader {
+    public static final int PACK_FORMAT = 34;
+    static final List<String> TYPES = List.of("rounds", "magazines", "guns", "attachments");
+    private static final Pattern PACK_ID = Pattern.compile("[a-z0-9_.-]+");
+
+    private final List<String> problems = new ArrayList<>();
+    private final List<Pack> packs = new ArrayList<>();
+    private final Predicate<String> isModId;
+
+    private PackLoader(Predicate<String> isModId) {
+        this.isModId = isModId;
+    }
+
+    /** Missing dir => {@link Content#EMPTY}. {@code isModId}: def namespaces it accepts => load error. */
+    public static Content load(Path packsDir, Predicate<String> isModId) {
+        if (!Files.isDirectory(packsDir)) {
+            return Content.EMPTY;
+        }
+        PackLoader l = new PackLoader(isModId);
+        List<FileSystem> zips = new ArrayList<>();
+        try {
+            return l.run(packsDir, zips);
+        } finally {
+            for (FileSystem fs : zips) {
+                try {
+                    fs.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    /** Unknown {@code explosive.warhead} => throws. Call after common setup: warheads register until then. */
+    public static void checkWarheads(Content c, Predicate<ResourceLocation> exists) {
+        List<String> problems = new ArrayList<>();
+        for (ContentPack p : c.packs()) {
+            for (ResourceLocation id : p.defs()) {
+                RoundDef r = c.rounds().get(id);
+                if (r != null && r.explosive() != null && !exists.test(r.explosive().warhead())) {
+                    problems.add(p.id() + ": mineassault/" + id.getNamespace() + "/rounds/" + id.getPath()
+                            + ".json: explosive.warhead: warhead " + r.explosive().warhead() + " unknown");
+                }
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new PackException(problems);
+        }
+    }
+
+    /** Installed pack during load. */
+    static final class Pack {
+        final Path source;
+        final boolean zip;
+        final Path root;
+        String id;
+        String description = "";
+        List<String> requires = List.of();
+        String sha256 = "";
+        final List<RawDef> defs = new ArrayList<>();
+        final List<RawDef> tags = new ArrayList<>();
+        final Map<ResourceLocation, JsonObject> sounds = new HashMap<>();
+        final Set<String> lang = new HashSet<>();
+
+        Pack(Path source, boolean zip, Path root) {
+            this.source = source;
+            this.zip = zip;
+            this.root = root;
+            this.id = source.getFileName().toString();
+        }
+
+        Path asset(ResourceLocation rl, String kind) {
+            return root.resolve("assets").resolve(rl.getNamespace()).resolve(kind.isEmpty() ? rl.getPath()
+                    : kind + "/" + rl.getPath());
+        }
+    }
+
+    /** {@code type}: "tags" or a {@link #TYPES} entry. */
+    record RawDef(Pack pack, String type, ResourceLocation id, String file, JsonElement json) {
+    }
+
+    Sink sink(Pack p, String file) {
+        return (path, msg) -> problems.add(p.id + ": " + file + (path.isEmpty() ? "" : ": " + path) + ": " + msg);
+    }
+
+    void problem(Pack p, String file, String msg) {
+        problems.add(p.id + ": " + file + ": " + msg);
+    }
+
+    private void check() {
+        if (!problems.isEmpty()) {
+            throw new PackException(problems);
+        }
+    }
+
+    private Content run(Path dir, List<FileSystem> zips) {
+        List<Path> entries;
+        try (Stream<Path> s = Files.list(dir)) {
+            entries = s.filter(p -> !p.getFileName().toString().startsWith(".")).sorted().toList();
+        } catch (IOException e) {
+            throw new PackException(List.of(dir + ": " + e));
+        }
+        for (Path e : entries) {
+            String name = e.getFileName().toString();
+            if (Files.isDirectory(e)) {
+                packs.add(new Pack(e, false, e));
+            } else if (name.endsWith(".zip")) {
+                try {
+                    FileSystem fs = FileSystems.newFileSystem(e);
+                    zips.add(fs);
+                    packs.add(new Pack(e, true, fs.getPath("/")));
+                } catch (IOException ex) {
+                    problems.add(name + ": unreadable zip: " + ex);
+                }
+            } else {
+                problems.add(name + ": not a pack (directory or .zip)");
+            }
+        }
+        check();
+        for (Pack p : packs) {
+            read(p);
+        }
+        check();
+        Map<String, Pack> byId = new HashMap<>();
+        for (Pack p : packs) {
+            Pack other = byId.putIfAbsent(p.id, p);
+            if (other != null) {
+                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + other.source.getFileName());
+            }
+        }
+        for (Pack p : packs) {
+            for (String r : p.requires) {
+                if (!byId.containsKey(r)) {
+                    problem(p, "pack.mcmeta", "requires " + r + " not installed");
+                }
+            }
+        }
+        // Schema.
+        Map<ResourceLocation, RawDef> raw = new LinkedHashMap<>();
+        Map<ResourceLocation, Object> parsed = new LinkedHashMap<>();
+        Map<ResourceLocation, Boolean> coop = new HashMap<>();
+        for (Pack p : packs) {
+            for (RawDef d : p.defs) {
+                RawDef prev = raw.putIfAbsent(d.id, d);
+                if (prev != null) {
+                    problem(p, d.file, "id " + d.id + " also defined as " + prev.type + " in " + prev.pack.id);
+                    continue;
+                }
+                Sink s = sink(p, d.file);
+                switch (d.type) {
+                    case "rounds" -> parsed.put(d.id, DefParser.round(d.id, d.json, s));
+                    case "magazines" -> parsed.put(d.id, DefParser.magazine(d.id, d.json, s));
+                    case "attachments" -> parsed.put(d.id, DefParser.attachment(d.id, d.json, s));
+                    case "guns" -> {
+                        DefParser.ParsedGun g = DefParser.gun(d.id, d.json, s);
+                        parsed.put(d.id, g.def());
+                        if (g.coopReload() != null) {
+                            coop.put(d.id, g.coopReload());
+                        }
+                    }
+                    default -> throw new IllegalStateException(d.type);
+                }
+                String key = "item." + d.id.getNamespace() + "." + d.id.getPath().replace('/', '.');
+                if (packs.stream().noneMatch(q -> q.lang.contains(key))) {
+                    problem(p, d.file, "lang key " + key + " missing");
+                }
+            }
+        }
+        Map<ResourceLocation, Validator.Tag> tags = new LinkedHashMap<>();
+        for (Pack p : packs) {
+            for (RawDef t : p.tags) {
+                Validator.Tag prev = tags.get(t.id);
+                if (prev != null) {
+                    problem(p, t.file, "tag " + t.id + " also defined in " + prev.pack().id);
+                    continue;
+                }
+                tags.put(t.id, new Validator.Tag(p, t.file, DefParser.tag(t.json, sink(p, t.file))));
+            }
+        }
+        check();
+        // Cross-references.
+        Validator v = new Validator(this, packs, raw, parsed, tags);
+        v.run();
+        check();
+        return build(raw, parsed, coop, v);
+    }
+
+    private Content build(Map<ResourceLocation, RawDef> raw, Map<ResourceLocation, Object> parsed,
+                          Map<ResourceLocation, Boolean> coop, Validator v) {
+        Map<ResourceLocation, RoundDef> rounds = new LinkedHashMap<>();
+        Map<ResourceLocation, MagazineDef> mags = new LinkedHashMap<>();
+        Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
+        Map<ResourceLocation, AttachmentDef> atts = new LinkedHashMap<>();
+        parsed.forEach((id, d) -> {
+            switch (d) {
+                case RoundDef r -> rounds.put(id, r);
+                case MagazineDef m -> mags.put(id, m);
+                case AttachmentDef a -> atts.put(id, a);
+                case GunDef g -> {
+                }
+                default -> throw new IllegalStateException(d.toString());
+            }
+        });
+        parsed.forEach((id, d) -> {
+            if (d instanceof GunDef g) {
+                List<ResourceLocation> magazines = g.feed() instanceof GunDef.Feed.Internal ? List.of()
+                        : v.acceptedMagazines(g);
+                Boolean explicit = coop.get(id);
+                guns.put(id, g.resolved(magazines, explicit != null ? explicit
+                        : defaultCoop(g, magazines, rounds, mags)));
+            }
+        });
+        List<ContentPack> out = new ArrayList<>();
+        for (Pack p : packs) {
+            out.add(new ContentPack(p.id, p.description, p.requires, p.source, p.zip, p.sha256,
+                    p.defs.stream().map(RawDef::id).toList()));
+        }
+        return new Content(List.copyOf(out), Collections.unmodifiableMap(rounds), Collections.unmodifiableMap(mags),
+                Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts));
+    }
+
+    /** Belt feed, or every round of an accepted calibre explosive. */
+    static boolean defaultCoop(GunDef g, List<ResourceLocation> magazines, Map<ResourceLocation, RoundDef> rounds,
+                               Map<ResourceLocation, MagazineDef> mags) {
+        if (g.feed() instanceof GunDef.Feed.Belt) {
+            return true;
+        }
+        Set<ResourceLocation> calibres = new HashSet<>();
+        if (g.feed() instanceof GunDef.Feed.Internal in) {
+            calibres.addAll(in.calibres());
+        } else {
+            magazines.forEach(m -> calibres.add(mags.get(m).calibre()));
+        }
+        List<RoundDef> accepted = rounds.values().stream().filter(r -> calibres.contains(r.calibre())).toList();
+        return !accepted.isEmpty() && accepted.stream().allMatch(r -> r.explosive() != null);
+    }
+
+    // ------------------------------------------------------------------ reading one pack
+
+    private void read(Pack p) {
+        Path meta = p.root.resolve("pack.mcmeta");
+        if (!Files.isRegularFile(meta)) {
+            problem(p, "pack.mcmeta", "missing");
+            return;
+        }
+        JsonElement m = json(p, "pack.mcmeta", meta);
+        if (m != null) {
+            mcmeta(p, m);
+        }
+        Path base = p.root.resolve("mineassault");
+        // Key '/'-separated: native '\' > '0' => OS-dependent order and hash.
+        TreeMap<String, Path> files = new TreeMap<>();
+        if (Files.isDirectory(base)) {
+            try (Stream<Path> s = Files.walk(base)) {
+                s.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".json"))
+                        .forEach(f -> files.put(base.relativize(f).toString().replace('\\', '/'), f));
+            } catch (IOException e) {
+                problem(p, "mineassault", e.toString());
+                return;
+            }
+        }
+        MessageDigest digest = sha256();
+        for (Map.Entry<String, Path> en : files.entrySet()) {
+            String rel = en.getKey();
+            Path f = en.getValue();
+            String file = "mineassault/" + rel;
+            byte[] bytes;
+            try {
+                bytes = Files.readAllBytes(f);
+            } catch (IOException e) {
+                problem(p, file, e.toString());
+                continue;
+            }
+            byte[] name = rel.getBytes(StandardCharsets.UTF_8);
+            digest.update(name);
+            digest.update((byte) 0);
+            digest.update(ByteBuffer.allocate(8).putLong(bytes.length).flip());
+            digest.update(bytes);
+            String[] parts = rel.split("/");
+            if (parts.length < 3 || !(TYPES.contains(parts[1]) || parts[1].equals("tags"))) {
+                problem(p, file, "not mineassault/<ns>/<type>/<path>.json");
+                continue;
+            }
+            String path = String.join("/", List.of(parts).subList(2, parts.length));
+            path = path.substring(0, path.length() - ".json".length());
+            if (!JsonIn.NAMESPACE.matcher(parts[0]).matches() || !JsonIn.PATH.matcher(path).matches()) {
+                problem(p, file, "id " + parts[0] + ":" + path + " not [a-z0-9_.-]:[a-z0-9_.-/]");
+                continue;
+            }
+            if (isModId.test(parts[0])) {
+                problem(p, file, "namespace " + parts[0] + " is a mod id");
+                continue;
+            }
+            JsonElement json = json(p, file, new String(bytes, StandardCharsets.UTF_8));
+            if (json == null) {
+                continue;
+            }
+            RawDef d = new RawDef(p, parts[1], ResourceLocation.fromNamespaceAndPath(parts[0], path), file, json);
+            (d.type.equals("tags") ? p.tags : p.defs).add(d);
+        }
+        p.sha256 = HexFormat.of().formatHex(digest.digest());
+        Path assets = p.root.resolve("assets");
+        if (Files.isDirectory(assets)) {
+            try (Stream<Path> s = Files.list(assets)) {
+                for (Path ns : s.filter(Files::isDirectory).sorted().toList()) {
+                    String n = ns.getFileName().toString().replace("/", "");
+                    Path sj = ns.resolve("sounds.json");
+                    if (Files.isRegularFile(sj) && json(p, "assets/" + n + "/sounds.json", sj) instanceof JsonObject o) {
+                        o.entrySet().forEach(en -> {
+                            if (JsonIn.isRl(n + ":" + en.getKey()) && en.getValue() instanceof JsonObject v) {
+                                p.sounds.put(ResourceLocation.fromNamespaceAndPath(n, en.getKey()), v);
+                            }
+                        });
+                    }
+                    Path lj = ns.resolve("lang/en_us.json");
+                    if (Files.isRegularFile(lj) && json(p, "assets/" + n + "/lang/en_us.json", lj) instanceof JsonObject o) {
+                        p.lang.addAll(o.keySet());
+                    }
+                }
+            } catch (IOException e) {
+                problem(p, "assets", e.toString());
+            }
+        }
+    }
+
+    private void mcmeta(Pack p, JsonElement m) {
+        Sink s = sink(p, "pack.mcmeta");
+        Obj o = Obj.of(m, "", s);
+        // id first: later problems carry it.
+        Obj ma = o.reqObj("mineassault");
+        JsonElement id = ma.required("id");
+        if (id != null) {
+            if (id instanceof JsonPrimitive i && i.isString() && PACK_ID.matcher(i.getAsString()).matches()) {
+                p.id = i.getAsString();
+            } else {
+                s.add("mineassault.id", "invalid pack id " + JsonIn.show(id));
+            }
+        }
+        p.requires = ma.list("requires", JsonIn::string, false, true);
+        ma.end();
+        Obj pk = o.reqObj("pack");
+        JsonElement fmt = pk.required("pack_format");
+        if (fmt != null && !(fmt instanceof JsonPrimitive f && f.isNumber() && f.getAsString().equals("" + PACK_FORMAT))) {
+            s.add("pack.pack_format", JsonIn.show(fmt) + " != " + PACK_FORMAT);
+        }
+        p.description = pk.reqStr("description");
+        pk.end();
+        o.end();
+    }
+
+    @Nullable
+    private JsonElement json(Pack p, String file, Path path) {
+        try {
+            return json(p, file, Files.readString(path));
+        } catch (IOException e) {
+            problem(p, file, e.toString());
+            return null;
+        }
+    }
+
+    @Nullable
+    private JsonElement json(Pack p, String file, String text) {
+        try {
+            return JsonIn.parse(text);
+        } catch (Exception e) {
+            problem(p, file, "invalid JSON: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

@@ -1,0 +1,601 @@
+package com.wf.mineassault.client;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.norwood.ahf.client.StanceClient;
+import com.norwood.ahf.config.AhfConfig;
+import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.Posture;
+import com.norwood.ahf.stance.Rest;
+import com.norwood.ahf.stance.StanceRequest;
+import com.norwood.ahf.stance.StanceState;
+import com.wf.mineassault.ServerConfig;
+import com.wf.mineassault.aim.AdsRamp;
+import com.wf.mineassault.aim.AimMath;
+import com.wf.mineassault.aim.AimState;
+import com.wf.mineassault.aim.Deadzone;
+import com.wf.mineassault.aim.Recoil;
+import com.wf.mineassault.aim.RecoilCamera;
+import com.wf.mineassault.aim.Sway;
+import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.client.compat.WeightClient;
+import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.compat.medical.Medical;
+import com.wf.mineassault.fire.FireMath;
+import com.wf.mineassault.fx.GunSoundKeys;
+import com.wf.mineassault.gun.Gates;
+import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.Stats;
+import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.item.RoundItem;
+import com.wf.mineassault.net.FireShot;
+import com.wf.mineassault.net.GunActionResult;
+import com.wf.mineassault.net.GunCommand;
+import com.wf.mineassault.net.ShotAck;
+import com.wf.mineassault.pack.def.AttachmentDef.Stat;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.kinetic.KineticPreset;
+import com.wf.wflib.kinetic.KineticPresetRegistry;
+import com.wf.wflib.round.client.ClientRounds;
+import com.wf.mineassault.pack.def.Slot;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Holder;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The local player's held gun: equip, keys, ADS, predicted timed actions and shots, aim offsets, recoil camera.
+ * Client thread. {@link #clock}: client ticks in world, monotonic per session (pause stops it) = fire + sway time.
+ * Shots predicted on an overlay state until every seq is acked: per ack batch, the stack's (server) state with the
+ * still-unacked shots consumed again.
+ */
+public final class LocalGun {
+    static final float SPRINT_RATE = 0.15F;
+    static final float HUD_SHOW_S = 3.0F;
+    static final float HUD_FADE_S = 0.6F;
+    public static final float FLASH_S = 0.05F;
+    /** Degrees per {@code Entity.turn} unit. */
+    private static final float TURN_DEG = 0.15F;
+    private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
+
+    /** Rebased to 0 on equip: float {@link #now} keeps sub-tick precision. */
+    private static int ticks;
+    private static long clock;
+    private static int seq;
+    private static int unacked;
+    /** Refused shots, session total. */
+    private static int rejected;
+    @Nullable
+    private static GunState pred;
+    private static double nextShot;
+    private static boolean triggerWas;
+    private static int burstLeft;
+    private static final List<FireShot.Shot> SHOTS = new ArrayList<>();
+    private static int slot = -1;
+    @Nullable
+    private static GunItem held;
+    @Nullable
+    private static GunAnimator anim;
+    private static boolean adsWanted;
+    private static boolean useDown;
+    private static boolean adsTarget;
+    private static float ads;
+    private static float adsO;
+    private static float sprint;
+    private static float sprintO;
+    private static float zoom = 1;
+    private static final float[] deadzone = new float[2];
+    private static final float[] cam = new float[2];
+    private static final float[] tmp = new float[2];
+    private static final float[] tmp2 = new float[2];
+    private static final AimState aim = new AimState();
+    private static final RecoilCamera recoil = new RecoilCamera();
+    private static long seed;
+    /** Per sent packet (ring, one per tick): first seq, send tick -> {@link #rttTicks} on its ack. */
+    private static final int[] SENT_SEQ = new int[64];
+    private static final int[] SENT_TICK = new int[64];
+    private static int packets;
+    private static int ticksTotal;
+    private static int rttTicks = 10;
+    static final int MAX_RTT_TICKS = 40;
+    static final int ADOPT_SLACK_TICKS = 2;
+    private static float hudUntil = -1;
+    private static float flashUntil = -1;
+
+    private LocalGun() {
+    }
+
+    @Nullable
+    public static GunItem held() {
+        return held;
+    }
+
+    @Nullable
+    public static GunAnimator animator() {
+        return anim;
+    }
+
+    public static float now(float partialTick) {
+        return (ticks + partialTick) / 20F;
+    }
+
+    /** Linear ADS progress at {@code pt}; sway + recoil take this, viewmodel + zoom ease it. */
+    public static float ads(float pt) {
+        return Mth.lerp(pt, adsO, ads);
+    }
+
+    public static float sprint(float pt) {
+        return Mth.lerp(pt, sprintO, sprint);
+    }
+
+    /** Current world zoom (FOV divisor). */
+    public static float zoom(float pt) {
+        return 1 + (zoom - 1) * com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt));
+    }
+
+    public static boolean flash(float now) {
+        return now < flashUntil;
+    }
+
+    /** HUD opacity [0, 1]: timed actions and mag check show it, then it fades. */
+    public static float hudAlpha(float now) {
+        return hudUntil + HUD_FADE_S <= now ? 0 : now < hudUntil ? 1 : 1 - (now - hudUntil) / HUD_FADE_S;
+    }
+
+    /** Held gun's state: predicted overlay while shots are unacked, else the stack's (server) state. */
+    public static GunState state(ItemStack stack) {
+        return pred != null && stack.getItem() == held ? pred : Guns.state(stack);
+    }
+
+    /** Weapon offset from the camera, degrees {@code [yaw, pitch]}: sway + deadzone + recoil lead. */
+    public static void offset(Minecraft mc, float pt, float[] out) {
+        offsetAt(clock + pt, ads(pt), out);
+    }
+
+    private static void offsetAt(double time, float adsNow, float[] out) {
+        aim.ads = adsNow;
+        Sway.sway(aim, time, seed, out);
+        recoil.lead(tmp);
+        out[0] += deadzone[0] + tmp[0];
+        out[1] += deadzone[1] + tmp[1];
+    }
+
+    /**
+     * Local tracer: the unspread round leaves now ({@code ClientRounds.predict}); the server round of this seq adopts
+     * it, none within RTT + 2 ticks (refused) => gone. Rockets: entity, not predicted.
+     */
+    private static void predict(LocalPlayer p, GunState s, GunDef def, RoundDef rd, int shotSeq, float[] off) {
+        KineticPreset preset = KineticPresetRegistry.get(rd.id());
+        if (rd.motor() != null || preset == null) {
+            return;
+        }
+        double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
+        Entity root = p.getRootVehicle();
+        Vec3 v = Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]).scale(speed)
+                .add(root == p ? Vec3.ZERO : root.getDeltaMovement());
+        ClientRounds.predict(rd.id(), p.getId(), shotSeq, p.getEyePosition(), v, rttTicks + ADOPT_SLACK_TICKS);
+    }
+
+    /** One predicted round left the gun {@code sub} ticks after this tick. */
+    private static void shot(GunState s, boolean last, float sub) {
+        float now = now(sub);
+        GunDef def = held.def();
+        Posture posture = AhfStance.posture(Minecraft.getInstance().player);
+        recoil.shot(def.recoil(), seed, now,
+                Recoil.pitchFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1),
+                Recoil.yawFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1));
+        flashUntil = now + FLASH_S;
+        anim.play(last ? GunAction.FIRE_LAST : GunAction.FIRE, now);
+        GunFx.shot(Minecraft.getInstance().player, def, GunSoundKeys.suppressed(s), last, true);
+    }
+
+    /** Sounds + third-person clip of the action {@link #anim} just queued. */
+    private static void cues(LocalPlayer p) {
+        GunDef def = held.def();
+        anim.steps((a, off) -> GunFx.action(p, def, a, off));
+    }
+
+    /**
+     * Shots due in {@code [clock, clock + 1)} at the fractional rpm accumulator: SEMI one per press, BURST
+     * {@code burst} per press, AUTO while held. One {@link FireShot} per tick.
+     */
+    private static void fire(Minecraft mc, LocalPlayer p, ItemStack stack, GunDef def, boolean allowed) {
+        boolean trigger = allowed && mc.options.keyAttack.isDown() && mc.screen == null;
+        boolean press = trigger && !triggerWas;
+        triggerWas = trigger;
+        GunState s = state(stack);
+        if (press) {
+            burstLeft = s.mode() == GunDef.FireMode.BURST ? def.burst() : 1;
+        }
+        boolean auto = s.mode() == GunDef.FireMode.AUTO;
+        if (!trigger || !auto && burstLeft == 0 || nextShot < clock) {
+            nextShot = Math.max(nextShot, clock);
+        }
+        if (!trigger || !auto && burstLeft == 0) {
+            return;
+        }
+        if (p.isSprinting()) {
+            p.setSprinting(false);
+            return;
+        }
+        double interval = FireMath.interval(Stats.eval(s, Stat.RPM, def.rpm()));
+        SHOTS.clear();
+        while (nextShot < clock + 1 && (auto || burstLeft > 0) && SHOTS.size() < FireShot.MAX_SHOTS) {
+            GunLogic.Shot sh = GunLogic.consume(def, s);
+            if (sh == null) {
+                GunDef.Sound dry = def.sounds().get("dryFire");
+                if (press && SHOTS.isEmpty() && dry != null) {
+                    GunFx.play(p, dry);
+                }
+                burstLeft = 0;
+                break;
+            }
+            float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
+            offsetAt(clock + (double) sub, ads, tmp2);
+            predict(p, s, def, ((RoundItem) sh.round().value()).def(), seq + SHOTS.size(), tmp2);
+            SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1]));
+            s = sh.after();
+            shot(s, GunLogic.roundsLeft(def, s) == 0, sub);
+            nextShot += interval;
+            if (!auto) {
+                burstLeft--;
+            }
+        }
+        if (SHOTS.isEmpty()) {
+            return;
+        }
+        pred = s;
+        PacketDistributor.sendToServer(new FireShot(seq, clock,
+                mc.level.getGameTime() - AhfConfig.lagCompInterpTicks(), List.copyOf(SHOTS)));
+        int k = packets++ & (SENT_SEQ.length - 1);
+        SENT_SEQ[k] = seq;
+        SENT_TICK[k] = ticksTotal;
+        seq += SHOTS.size();
+        unacked += SHOTS.size();
+    }
+
+    static void onAck(ShotAck.Batch b) {
+        int last = b.acks().getLast().seq();
+        for (int i = 1; i <= Math.min(packets, SENT_SEQ.length); i++) {
+            int k = (packets - i) & (SENT_SEQ.length - 1);
+            if (SENT_SEQ[k] <= last) {
+                rttTicks = Math.min(ticksTotal - SENT_TICK[k], MAX_RTT_TICKS);
+                break;
+            }
+        }
+        for (ShotAck a : b.acks()) {
+            if (!a.accepted()) {
+                rejected++;
+            }
+        }
+        unacked = Math.max(unacked - b.acks().size(), 0);
+        pred = unacked == 0 || held == null ? null : replay(Minecraft.getInstance().player.getMainHandItem());
+    }
+
+    /** Stack state (server's, synced before this tick's acks) with the still-unacked shots consumed. */
+    @Nullable
+    private static GunState replay(ItemStack stack) {
+        if (stack.getItem() != held) {
+            return null;
+        }
+        GunState s = Guns.state(stack);
+        for (int i = 0; i < unacked; i++) {
+            GunLogic.Shot sh = GunLogic.consume(held.def(), s);
+            if (sh == null) {
+                break;
+            }
+            s = sh.after();
+        }
+        return s;
+    }
+
+    /** Server refused a timed action the client already animates. */
+    static void onActionResult(GunActionResult r) {
+        if (!r.ok() && anim != null) {
+            anim.cancel(now(0));
+            GunFx.cancel(Minecraft.getInstance().player);
+        }
+    }
+
+    static void reset() {
+        held = null;
+        anim = null;
+        slot = -1;
+        adsTarget = adsWanted = useDown = false;
+        ads = adsO = sprint = sprintO = 0;
+        deadzone[0] = deadzone[1] = 0;
+        recoil.reset();
+        hudUntil = flashUntil = -1;
+        clock = 0;
+        seq = 0;
+        unacked = 0;
+        pred = null;
+        nextShot = 0;
+        triggerWas = false;
+        packets = 0;
+    }
+
+    static void onTick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null || mc.level == null) {
+            reset();
+            return;
+        }
+        if (mc.isPaused()) {
+            GunKeys.drain();
+            return;
+        }
+        ticks++;
+        clock++;
+        ticksTotal++;
+        ItemStack stack = p.getMainHandItem();
+        GunItem g = stack.getItem() instanceof GunItem gi ? gi : null;
+        int sel = p.getInventory().selected;
+        if (g != held || sel != slot) {
+            equip(p, g, stack, sel);
+        }
+        if (held == null) {
+            GunKeys.drain();
+            return;
+        }
+        float now = ticks / 20F;
+        GunDef def = held.def();
+        GunState s = state(stack);
+        boolean blocked = Gates.blocked(p);
+        keys(p, def, s, blocked, now);
+        GunAction act = anim.action(now);
+        if (act != null && GunAnimator.reloading(act)) {
+            hudUntil = Math.max(hudUntil, now + HUD_SHOW_S);
+        }
+
+        boolean down = mc.options.keyUse.isDown() && mc.screen == null;
+        if (ClientConfig.ADS_MODE.get() == ClientConfig.AdsMode.TOGGLE) {
+            if (down && !useDown) {
+                adsWanted = !adsWanted;
+            }
+        } else {
+            adsWanted = down;
+        }
+        useDown = down;
+        boolean target = adsWanted && !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
+                || act == GunAction.CYCLE || act == GunAction.MODE_SWITCH);
+        if (target && p.isSprinting()) {
+            p.setSprinting(false);
+        }
+        requestAds(p, target);
+
+        readAim(p);
+        adsO = ads;
+        ads = approach(ads, target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
+        sprintO = sprint;
+        sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
+        zoom = zoomOf(def, s);
+        act = anim.action(now);
+        fire(mc, p, stack, def, !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
+                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
+        s = state(stack);
+        boolean empty = !GunLogic.tactical(def, s);
+        boolean bipod = aim.rest == Rest.BIPOD;
+        anim.base(bipod && def.animations().containsKey(GunAction.BIPOD) ? GunAnimator.Base.BIPOD
+                : ads > 0 && def.animations().containsKey(GunAction.AIM) ? GunAnimator.Base.AIM
+                : sprint > 0.5F ? GunAnimator.Base.SPRINT : empty ? GunAnimator.Base.IDLE_EMPTY
+                : GunAnimator.Base.IDLE, now);
+        anim.hints(ads, bipod ? 1 : 0);
+    }
+
+    /** Frame start: recoil camera per frame (view rotation is not tick-lerped => a tick step would saw-tooth the sight). */
+    static void onFrame(RenderFrameEvent.Pre e) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null || held == null || mc.isPaused()) {
+            return;
+        }
+        recoil.step(held.def().recoil(), seed, now(e.getPartialTick().getGameTimeDeltaPartialTick(false)), tmp);
+        if (tmp[0] != 0 || tmp[1] != 0) {
+            float x = Mth.clamp(p.getXRot() + tmp[1], -90, 90);
+            p.xRotO += x - p.getXRot();
+            p.yRotO += tmp[0];
+            p.setXRot(x);
+            p.setYRot(p.getYRot() + tmp[0]);
+        }
+    }
+
+    /** Equip resets the clock, timers and shot index (server recompute follows the same rule). */
+    private static void equip(LocalPlayer p, @Nullable GunItem g, ItemStack stack, int sel) {
+        if (adsTarget) {
+            requestAds(p, false);
+        }
+        GunFx.cancel(p);
+        float shift = (ticks - 1) / 20F;
+        hudUntil -= shift;
+        flashUntil -= shift;
+        ticks = 1;
+        held = g;
+        slot = sel;
+        ads = adsO = 0;
+        adsWanted = false;
+        deadzone[0] = deadzone[1] = 0;
+        recoil.reset();
+        pred = null;
+        triggerWas = true;
+        burstLeft = 0;
+        seed = AimMath.playerSeed(p.getUUID());
+        if (g == null) {
+            anim = null;
+            return;
+        }
+        anim = new GunAnimator(g.def());
+        anim.equip(!GunLogic.tactical(g.def(), Guns.state(stack)), now(0));
+        cues(p);
+    }
+
+    private static void keys(LocalPlayer p, GunDef def, GunState s, boolean blocked, float now) {
+        while (GunKeys.MAG_CHECK.consumeClick()) {
+            hudUntil = now + HUD_SHOW_S;
+        }
+        GunAction act = anim.action(now);
+        boolean free = !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
+                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY);
+        while (GunKeys.RELOAD.consumeClick()) {
+            if (free && reload(p.getInventory(), def, s, now)) {
+                cues(p);
+                send(GunActions.Kind.RELOAD);
+                free = false;
+            }
+        }
+        while (GunKeys.UNLOAD.consumeClick()) {
+            if (free && !(GunLogic.internalFeed(def) ? s.internal().isEmpty() : s.mag().isEmpty())) {
+                anim.play(GunAction.UNLOAD, now);
+                cues(p);
+                send(GunActions.Kind.UNLOAD);
+                hudUntil = now + HUD_SHOW_S;
+                free = false;
+            }
+        }
+        while (GunKeys.MODE.consumeClick()) {
+            if (free && def.fireModes().size() > 1) {
+                anim.play(GunAction.MODE_SWITCH, now);
+                cues(p);
+                send(GunActions.Kind.MODE);
+                free = false;
+            }
+        }
+        while (GunKeys.CYCLE.consumeClick()) {
+            if (free && def.action() == GunDef.Action.MANUAL) {
+                anim.play(GunAction.CYCLE, now);
+                cues(p);
+                send(GunActions.Kind.CYCLE);
+                free = false;
+            }
+        }
+        while (GunKeys.INSPECT.consumeClick()) {
+            if (free && act == null) {
+                anim.play(GunLogic.tactical(def, s) ? GunAction.INSPECT : GunAction.INSPECT_EMPTY, now);
+                cues(p);
+                free = false;
+            }
+        }
+    }
+
+    /** Predicts the server's choice in {@code GunActions.start}; false => server would refuse. */
+    static boolean reload(Inventory inv, GunDef def, GunState s, float now) {
+        if (def.feed() instanceof GunDef.Feed.Internal in) {
+            int free = GunLogic.internalFree(def, s);
+            int have = acceptedRounds(inv, def);
+            if (free == 0 || have == 0) {
+                return false;
+            }
+            boolean perRound = in.perRound() && (def.animations().containsKey(GunAction.LOAD_LOOP)
+                    || !def.animations().containsKey(GunAction.LOAD_START));
+            anim.load(perRound ? Math.min(free, have) : 0, now);
+        } else {
+            if (GunActions.bestMagazine(inv, def, s) < 0) {
+                return false;
+            }
+            if (s.mag().isEmpty() && def.animations().containsKey(GunAction.LOAD_START)) {
+                anim.load(0, now);
+            } else {
+                anim.play(s.mag().isPresent() && GunLogic.tactical(def, s) ? GunAction.RELOAD_TACTICAL
+                        : GunAction.RELOAD_EMPTY, now);
+            }
+        }
+        hudUntil = now + HUD_SHOW_S;
+        return true;
+    }
+
+    private static int acceptedRounds(Inventory inv, GunDef def) {
+        int n = inv.offhand.getFirst().getItem() instanceof RoundItem r && GunLogic.acceptsRound(def, r.def())
+                ? inv.offhand.getFirst().getCount() : 0;
+        for (int i = 0; i < inv.items.size(); i++) {
+            ItemStack st = inv.items.get(i);
+            if (st.getItem() instanceof RoundItem r && GunLogic.acceptsRound(def, r.def())) {
+                n += st.getCount();
+            }
+        }
+        return n;
+    }
+
+    private static void send(GunActions.Kind k) {
+        PacketDistributor.sendToServer(new GunCommand(k, -1));
+    }
+
+    private static void requestAds(LocalPlayer p, boolean target) {
+        if (target == adsTarget) {
+            return;
+        }
+        adsTarget = target;
+        StanceState cur = AhfStance.get(p);
+        StanceClient.request(cur == null ? new StanceRequest(Posture.STAND, 0, Rest.NONE, target, 0, 0)
+                : new StanceRequest(cur.requested(), cur.leanTarget(), cur.rest(), target, cur.aimYaw(),
+                cur.aimPitch()));
+    }
+
+    private static void readAim(LocalPlayer p) {
+        aim.posture = AhfStance.posture(p);
+        StanceState st = AhfStance.get(p);
+        aim.rest = st == null ? Rest.NONE : st.rest();
+        if (WEIGHT) {
+            WeightClient.read(aim);
+        }
+        aim.pain = Medical.painIntensity(p);
+        aim.painAmpDeg = Medical.amplitudeDeg();
+    }
+
+    private static float zoomOf(GunDef def, GunState s) {
+        Holder<Item> sight = s.attachments().get(Slot.SIGHT);
+        if (sight != null && sight.value() instanceof AttachmentItem ai) {
+            AttachmentDef.Sight sd = ai.def().sight();
+            if (sd != null) {
+                return sd.zoom().getFirst();
+            }
+        }
+        return def.ads().zoom();
+    }
+
+    private static float approach(float from, float to, float step) {
+        return from < to ? Math.min(from + step, to) : Math.max(from - step, to);
+    }
+
+    /** Mouse turn with a gun: zoom-scaled, through the deadzone. */
+    public static void turn(LocalPlayer p, double yRot, double xRot, Operation<Void> op) {
+        if (held == null) {
+            op.call(p, yRot, xRot);
+            return;
+        }
+        float z = zoom(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
+                ServerConfig.DEADZONE_CAP.get().floatValue());
+        Deadzone.move(deadzone, (float) yRot * TURN_DEG / z, (float) xRot * TURN_DEG / z, r, cam);
+        op.call(p, (double) (cam[0] / TURN_DEG), (double) (cam[1] / TURN_DEG));
+    }
+
+    /** Use / attack with a gun never reach vanilla (ADS / future fire). */
+    static void onInteract(InputEvent.InteractionKeyMappingTriggered e) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null && p.getMainHandItem().getItem() instanceof GunItem && (e.isUseItem() || e.isAttack())) {
+            e.setCanceled(true);
+            e.setSwingHand(false);
+        }
+    }
+}

@@ -1,0 +1,281 @@
+package com.wf.mineassault.client.view;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.wf.gemrender.direct.DirectPass;
+import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.texture.Paint;
+import com.wf.gemrender.texture.VariantUv;
+import com.wf.mineassault.client.ClientConfig;
+import com.wf.mineassault.client.LocalGun;
+import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+import java.util.Map;
+
+/**
+ * First-person gun: {@link RenderHandEvent} main hand cancelled, gun submitted to GemRender's HAND pass (flushed at
+ * the tail of {@code renderHandsWithItems}), vanilla arms at the gun's arm nodes. Allocation-free per frame.
+ */
+public final class ViewmodelRenderer {
+    /**
+     * Vanilla arm cube (px, part at origin, vertices /16) -> MW arm-node mesh frame: mesh X = arm length (vanilla Y),
+     * mesh Y = -0.7 vanilla X, mesh Z = 0.7 vanilla Z. Fitted from the stripped MW meshes' UVs; 36/47 MW guns share
+     * these bounds.
+     */
+    static final Matrix4f ARM_MAP = new Matrix4f(
+            0, -0.7F * 16, 0, 0,
+            16, 0, 0, 0,
+            0, 0, 0.7F * 16, 0,
+            0, 0, 0, 1);
+
+    private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
+    private static final Matrix4f VIEW = new Matrix4f();
+    private static final Matrix4f VM = new Matrix4f();
+    private static final Matrix4f INV = new Matrix4f();
+    private static final Vector3f TIP = new Vector3f();
+    private static final Vector3f DIR = new Vector3f();
+    private static final Vector3f UP = new Vector3f();
+    private static final Vector4f P = new Vector4f();
+    private static final PoseStack ARM = new PoseStack();
+    private static final float[] OFFSET = new float[2];
+    private static final int[] HIDE = new int[32];
+    // Fitted-attachment derived data; recomputed when the attachment map or rig changes.
+    @Nullable
+    private static Map<Slot, Holder<Item>> fitted;
+    @Nullable
+    private static GunRig fittedRig;
+    private static int hideCount;
+    @Nullable
+    private static GunDef.Placement sight;
+
+    /** This frame's view-space muzzle socket (FX); valid while {@link #muzzleValid}. */
+    public static final Matrix4f MUZZLE = new Matrix4f();
+    public static boolean muzzleValid;
+    /** World / hand projection FOV, degrees, this frame. */
+    private static float worldFov = 70;
+    private static float handFov = 70;
+
+    private ViewmodelRenderer() {
+    }
+
+    /** Hand event is skipped in third person, F1, sleeping => muzzle cleared per frame, set only by a drawn hand. */
+    public static void onFrame(RenderFrameEvent.Pre e) {
+        muzzleValid = false;
+    }
+
+    public static void onRenderHand(RenderHandEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        GunItem held = LocalGun.held();
+        if (p == null || held == null || !(p.getMainHandItem().getItem() instanceof GunItem)) {
+            return;
+        }
+        e.setCanceled(true);
+        // Hotbar change between ticks: held (tick) != stack (frame) => skip until LocalGun re-equips.
+        if (e.getHand() == InteractionHand.OFF_HAND || p.getMainHandItem().getItem() != held) {
+            return;
+        }
+        GunDef def = held.def();
+        GunRig rig = GunModels.rig(def);
+        GunAnimator anim = LocalGun.animator();
+        if (rig == null || anim == null) {
+            return;
+        }
+        float pt = e.getPartialTick();
+        float now = LocalGun.now(pt);
+        float ads = ViewmodelMath.ease(LocalGun.ads(pt));
+        float sprint = ViewmodelMath.ease(LocalGun.sprint(pt));
+        ItemStack stack = p.getMainHandItem();
+        GunState s = LocalGun.state(stack);
+
+        anim.sample(now, ads, 0, SAMPLE);
+        if (s.attachments() != fitted || rig != fittedRig) {
+            fitted = s.attachments();
+            fittedRig = rig;
+            hideCount = placementHides(rig, def, s);
+            sight = placement(def, s, Slot.SIGHT);
+        }
+        rig.pose(SAMPLE, GunAnimator.showsMag(s.mag().isPresent(), SAMPLE.action), HIDE, hideCount);
+
+        Matrix4f m = VIEW.set(e.getPoseStack().last().pose());
+        counterVanilla(p, pt, ads, m);
+        LocalGun.offset(mc, pt, OFFSET);
+        m.rotateY(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[0], worldFov, handFov)))
+                .rotateX(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[1], worldFov, handFov)));
+
+        ViewmodelMath.viewmodel(def.viewmodel(), ads, sprint, sight == null ? null : sight.aimOffset(),
+                sight == null ? null : sight.aimRotate(), VM);
+        if (rig.aim >= 0 && ads > 0) {
+            // aimNode onto the view axis.
+            VM.transform(rig.palette[rig.aim].transform(P.set(0, 0, 0, 1)));
+            m.translate(-P.x * ads, -P.y * ads, 0);
+        }
+        m.mul(VM);
+
+        int light = e.getPackedLight();
+        DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
+                DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+        if (rig.muzzle >= 0) {
+            MUZZLE.set(m).mul(rig.palette[rig.muzzle]);
+            muzzleValid = true;
+        }
+        arms(p, rig, m, e.getMultiBufferSource(), light);
+        if (LocalGun.flash(now) && !MuzzleFlash.hidden(s)) {
+            // Hand pose stack = inverse camera rotation (1.21 renderItemInHand) => world axes; forward = look.
+            Vector3f look = mc.gameRenderer.getMainCamera().getLookVector();
+            m.invert(INV).transformDirection(DIR.set(look)).normalize();
+            INV.transformDirection(UP.set(mc.gameRenderer.getMainCamera().getUpVector())).normalize();
+            float gun = MuzzleFlash.tip(rig.model.bounds(), rig.palette, rig.flashSlot(), DIR, UP, TIP);
+            if (muzzleValid) {
+                MUZZLE.getTranslation(TIP);
+            } else {
+                m.transformPosition(TIP);
+            }
+            MuzzleFlash.drawNow(TIP.x, TIP.y, TIP.z, look.x, look.y, look.z,
+                    gun * MuzzleFlash.OF_GUN * m.getScale(DIR).x);
+        }
+    }
+
+    /** Undoes {@code renderHandsWithItems}' xBob/yBob lag; {@code bobView} faded out by ADS. */
+    private static void counterVanilla(LocalPlayer p, float pt, float ads, Matrix4f m) {
+        float xBob = Mth.lerp(pt, p.xBobO, p.xBob);
+        float yBob = Mth.lerp(pt, p.yBobO, p.yBob);
+        m.rotateY(ViewmodelMath.rad(-(p.getViewYRot(pt) - yBob) * 0.1F))
+                .rotateX(ViewmodelMath.rad(-(p.getViewXRot(pt) - xBob) * 0.1F));
+        if (ads > 0 && Minecraft.getInstance().options.bobView().get()) {
+            float d = p.walkDist - p.walkDistO;
+            float w = -(p.walkDist + d * pt) * Mth.PI;
+            float b = Mth.lerp(pt, p.oBob, p.bob) * ads;
+            // Inverse of GameRenderer.bobView, applied after it => pre-multiplied order reversed.
+            m.rotateX(ViewmodelMath.rad(-Math.abs(Mth.cos(w - 0.2F) * b) * 5))
+                    .rotateZ(ViewmodelMath.rad(-Mth.sin(w) * b * 3))
+                    .translate(-Mth.sin(w) * b * 0.5F, Math.abs(Mth.cos(w) * b), 0);
+        }
+    }
+
+    @Nullable
+    private static GunDef.Placement placement(GunDef def, GunState s, Slot slot) {
+        Holder<Item> fitted = s.attachments().get(slot);
+        GunDef.SlotDef sd = def.slots().get(slot);
+        if (fitted == null || sd == null) {
+            return null;
+        }
+        return sd.placement().get(fitted.unwrapKey().orElseThrow().location());
+    }
+
+    /** Placement {@code hide} of fitted attachments; {@code show} not yet (TODO: default-hidden nodes). */
+    private static int placementHides(GunRig rig, GunDef def, GunState s) {
+        int n = 0;
+        for (var en : s.attachments().entrySet()) {
+            GunDef.SlotDef sd = def.slots().get(en.getKey());
+            if (sd == null) {
+                continue;
+            }
+            GunDef.Placement pl = sd.placement().get(en.getValue().unwrapKey().orElseThrow().location());
+            if (pl == null) {
+                continue;
+            }
+            for (String node : pl.hide()) {
+                int slot = rig.slot(node);
+                if (slot >= 0 && n < HIDE.length) {
+                    HIDE[n++] = slot;
+                }
+            }
+        }
+        return n;
+    }
+
+    /** Both arms, then both sleeves: one RenderType switch (each switch ends a batch). */
+    private static void arms(LocalPlayer p, GunRig rig, Matrix4f m, MultiBufferSource buffers, int light) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer r)) {
+            return;
+        }
+        PlayerModel<AbstractClientPlayer> model = r.getModel();
+        boolean slim = p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
+        ResourceLocation skin = p.getSkin().texture();
+        int right = slim && rig.rightArmSlim >= 0 ? rig.rightArmSlim : rig.rightArm;
+        int left = slim && rig.leftArmSlim >= 0 ? rig.leftArmSlim : rig.leftArm;
+        VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(skin));
+        arm(model.rightArm, right, rig, m, solid, light);
+        arm(model.leftArm, left, rig, m, solid, light);
+        VertexConsumer sleeves = buffers.getBuffer(RenderType.entityTranslucent(skin));
+        if (p.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) {
+            arm(model.rightSleeve, right, rig, m, sleeves, light);
+        }
+        if (p.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) {
+            arm(model.leftSleeve, left, rig, m, sleeves, light);
+        }
+    }
+
+    private static void arm(ModelPart part, int node, GunRig rig, Matrix4f m, VertexConsumer vc, int light) {
+        if (node < 0) {
+            return;
+        }
+        PoseStack.Pose pose = ARM.last();
+        pose.pose().set(m).mul(rig.palette[node]).mul(ARM_MAP);
+        pose.pose().normalize3x3(pose.normal());
+        draw(part, vc, light);
+    }
+
+    /** Part posed at the origin, restored after. */
+    private static void draw(ModelPart part, VertexConsumer vc, int light) {
+        float x = part.x, y = part.y, z = part.z, xr = part.xRot, yr = part.yRot, zr = part.zRot;
+        float xs = part.xScale, ys = part.yScale, zs = part.zScale;
+        boolean vis = part.visible;
+        part.setPos(0, 0, 0);
+        part.setRotation(0, 0, 0);
+        part.xScale = part.yScale = part.zScale = 1;
+        part.visible = true;
+        part.render(ARM, vc, light, OverlayTexture.NO_OVERLAY);
+        part.setPos(x, y, z);
+        part.setRotation(xr, yr, zr);
+        part.xScale = xs;
+        part.yScale = ys;
+        part.zScale = zs;
+        part.visible = vis;
+    }
+
+    /** World zoom (configured FOV) and viewmodel FOV (hand projection); both recorded for {@link ViewmodelMath#handAngle}. */
+    public static void onFov(ViewportEvent.ComputeFov e) {
+        if (LocalGun.held() == null) {
+            return;
+        }
+        float pt = (float) e.getPartialTick();
+        if (e.usedConfiguredFov()) {
+            e.setFOV(e.getFOV() / LocalGun.zoom(pt));
+            worldFov = (float) e.getFOV();
+        } else {
+            float ads = ViewmodelMath.ease(LocalGun.ads(pt));
+            double fov = Mth.lerp(ads, ClientConfig.VIEWMODEL_FOV.get(), ClientConfig.ADS_VIEWMODEL_FOV.get());
+            e.setFOV(e.getFOV() * fov / 70.0);
+            handFov = (float) e.getFOV();
+        }
+    }
+}

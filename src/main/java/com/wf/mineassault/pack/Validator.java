@@ -1,0 +1,530 @@
+package com.wf.mineassault.pack;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.wf.mineassault.pack.PackLoader.Pack;
+import com.wf.mineassault.pack.PackLoader.RawDef;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.RoundDef;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/** Cross-reference checks over schema-valid defs. A reference into another pack needs it in {@code requires}. */
+final class Validator {
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
+
+    record Tag(Pack pack, String file, List<String> values) {
+    }
+
+    /** Model facts; {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
+    private record Model(Set<String> nodes, List<String> animations, @Nullable String texture,
+                         @Nullable String glow, List<String> files) {
+    }
+
+    private final PackLoader loader;
+    private final List<Pack> packs;
+    private final Map<String, Pack> byId = new HashMap<>();
+    private final Map<ResourceLocation, RawDef> raw;
+    private final Map<ResourceLocation, Object> defs;
+    private final Map<ResourceLocation, Tag> tags;
+    private final Map<ResourceLocation, List<ResourceLocation>> calibres = new HashMap<>();
+    private final Map<Path, Model> models = new HashMap<>();
+    private final Map<Pack, Set<String>> closures = new HashMap<>();
+
+    Validator(PackLoader loader, List<Pack> packs, Map<ResourceLocation, RawDef> raw,
+              Map<ResourceLocation, Object> defs, Map<ResourceLocation, Tag> tags) {
+        this.loader = loader;
+        this.packs = packs;
+        this.raw = raw;
+        this.defs = defs;
+        this.tags = tags;
+        packs.forEach(p -> byId.put(p.id, p));
+        defs.forEach((id, d) -> {
+            if (d instanceof RoundDef r) {
+                calibres.computeIfAbsent(r.calibre(), k -> new ArrayList<>()).add(id);
+            }
+        });
+    }
+
+    void run() {
+        tags.forEach((id, t) -> tag(t, List.of(id), new HashSet<>()));
+        defs.forEach((id, d) -> {
+            RawDef r = raw.get(id);
+            switch (d) {
+                case RoundDef x -> {
+                    display(r, x.display());
+                    round(r, x);
+                }
+                case MagazineDef x -> {
+                    display(r, x.display());
+                    magazine(r, x);
+                }
+                case AttachmentDef x -> attachment(r, x, display(r, x.display()));
+                case GunDef x -> gun(r, x, display(r, x.display()));
+                default -> throw new IllegalStateException(d.toString());
+            }
+        });
+    }
+
+    private void err(RawDef d, String msg) {
+        loader.problem(d.pack(), d.file(), msg);
+    }
+
+    private void ref(RawDef d, String where, @Nullable Pack owner) {
+        if (unrequired(d.pack(), owner)) {
+            err(d, where + ": references pack " + owner.id + " not in mineassault.requires");
+        }
+    }
+
+    private static boolean unrequired(Pack from, @Nullable Pack owner) {
+        return owner != null && owner != from && !from.requires.contains(owner.id);
+    }
+
+    /** Several packs may ship one path: {@code from}, then its requires, then its closure, then any. */
+    @Nullable
+    private Pack owner(Pack from, Predicate<Pack> has) {
+        if (has.test(from)) {
+            return from;
+        }
+        Set<String> c = closure(from);
+        Pack inClosure = null, any = null;
+        for (Pack p : packs) {
+            if (!has.test(p)) {
+                continue;
+            }
+            if (from.requires.contains(p.id)) {
+                return p;
+            }
+            if (inClosure == null && c.contains(p.id)) {
+                inClosure = p;
+            }
+            if (any == null) {
+                any = p;
+            }
+        }
+        return inClosure != null ? inClosure : any;
+    }
+
+    @Nullable
+    private Pack ownerOfAsset(Pack from, ResourceLocation rl, String kind) {
+        return owner(from, p -> Files.isRegularFile(p.asset(rl, kind)));
+    }
+
+    private Set<String> closure(Pack p) {
+        return closures.computeIfAbsent(p, k -> {
+            Set<String> seen = new HashSet<>(Set.of(p.id));
+            Deque<Pack> todo = new ArrayDeque<>(List.of(p));
+            while (!todo.isEmpty()) {
+                for (String r : todo.pop().requires) {
+                    Pack q = byId.get(r);
+                    if (q != null && seen.add(r)) {
+                        todo.push(q);
+                    }
+                }
+            }
+            return seen;
+        });
+    }
+
+    /** Calibres are open sets: one round of {@code cal} in the pack's requires closure suffices. */
+    private void reachableRound(RawDef d, ResourceLocation cal, String where) {
+        Set<String> c = closure(d.pack());
+        if (calibres.getOrDefault(cal, List.of()).stream().noneMatch(r -> c.contains(raw.get(r).pack().id))) {
+            err(d, where + ": no round of calibre " + cal + " in pack or its requires");
+        }
+    }
+
+    // ------------------------------------------------------------------ display
+
+    /** Null: no model, or model missing / unreadable (reported). */
+    @Nullable
+    private Model display(RawDef d, Display disp) {
+        ResourceLocation model = disp.model();
+        if (model == null) {
+            if (!disp.skins().isEmpty()) {
+                err(d, "skins: skins without model");
+            }
+            return null;
+        }
+        Pack owner = ownerOfAsset(d.pack(), model, "");
+        if (owner == null || !model.getPath().endsWith(".gltf")) {
+            err(d, "model: " + model + " missing");
+            return null;
+        }
+        ref(d, "model", owner);
+        Model m = model(owner, owner.asset(model, ""), d);
+        if (m == null) {
+            return null;
+        }
+        for (String f : m.files) {
+            if (!JsonIn.isRl(f) || !Files.isRegularFile(owner.asset(ResourceLocation.parse(f), ""))) {
+                err(d, "model: file " + f + " missing");
+            }
+        }
+        int[] texture = size(owner, m.texture), glow = size(owner, m.glow);
+        for (Display.Skin s : disp.skins()) {
+            skinImage(d, s, "texture", s.texture(), texture);
+            if (s.glow() != null) {
+                skinImage(d, s, "glow", s.glow(), glow);
+            }
+        }
+        return m;
+    }
+
+    private void skinImage(RawDef d, Display.Skin s, String kind, ResourceLocation rl, @Nullable int[] expected) {
+        Pack o = ownerOfAsset(d.pack(), rl, "");
+        if (o == null) {
+            err(d, "skins: skin " + s.name() + " " + kind + " " + rl + " missing");
+            return;
+        }
+        ref(d, "skins", o);
+        if (expected != null && !Arrays.equals(png(o.asset(rl, "")), expected)) {
+            err(d, "skins: skin " + s.name() + " " + kind + " size != glTF " + kind + " image "
+                    + Arrays.toString(expected));
+        }
+    }
+
+    @Nullable
+    private int[] size(Pack from, @Nullable String rl) {
+        if (rl == null || !JsonIn.isRl(rl)) {
+            return null;
+        }
+        Pack o = ownerOfAsset(from, ResourceLocation.parse(rl), "");
+        return o == null ? null : png(o.asset(ResourceLocation.parse(rl), ""));
+    }
+
+    @Nullable
+    private static int[] png(Path p) {
+        byte[] h = new byte[24];
+        try (InputStream in = Files.newInputStream(p)) {
+            if (in.readNBytes(h, 0, 24) != 24 || !Arrays.equals(Arrays.copyOf(h, 8), PNG)) {
+                return null;
+            }
+        } catch (IOException e) {
+            return null;
+        }
+        ByteBuffer b = ByteBuffer.wrap(h, 16, 8);
+        return new int[]{b.getInt(), b.getInt()};
+    }
+
+    @Nullable
+    private Model model(Pack owner, Path path, RawDef d) {
+        if (models.containsKey(path)) {
+            return models.get(path);
+        }
+        Model m = null;
+        try {
+            JsonObject g = JsonIn.parse(Files.readString(path)).getAsJsonObject();
+            Set<String> nodes = new HashSet<>();
+            array(g, "nodes").forEach(n -> {
+                String name = str(n, "name");
+                if (name != null) {
+                    nodes.add(name);
+                }
+            });
+            List<String> anims = new ArrayList<>();
+            array(g, "animations").forEach(a -> anims.add(str(a, "name")));
+            String base = null, glow = null;
+            for (JsonElement mat : array(g, "materials")) {
+                JsonObject pbr = obj(mat, "pbrMetallicRoughness");
+                JsonObject t = pbr == null ? null : obj(pbr, "baseColorTexture");
+                if (t != null) {
+                    base = image(g, t);
+                    JsonObject e = obj(mat, "emissiveTexture");
+                    if (e != null) {
+                        glow = image(g, e);
+                    }
+                    break;
+                }
+            }
+            List<String> files = new ArrayList<>();
+            for (String k : new String[]{"buffers", "images"}) {
+                array(g, k).forEach(b -> {
+                    JsonObject ex = obj(b, "extras");
+                    String r = ex == null ? null : str(ex, "resourceLocation");
+                    if (r != null) {
+                        files.add(r);
+                    }
+                });
+            }
+            m = new Model(nodes, anims, base, glow != null ? glow : base, files);
+        } catch (Exception e) {
+            loader.problem(owner, "assets/" + owner.root.relativize(path), "invalid glTF: " + e);
+            err(d, "model: unreadable");
+        }
+        models.put(path, m);
+        return m;
+    }
+
+    @Nullable
+    private static String image(JsonObject g, JsonObject textureRef) {
+        JsonObject tex = array(g, "textures").get(textureRef.get("index").getAsInt()).getAsJsonObject();
+        JsonObject img = array(g, "images").get(tex.get("source").getAsInt()).getAsJsonObject();
+        JsonObject ex = obj(img, "extras");
+        return ex == null ? null : str(ex, "resourceLocation");
+    }
+
+    private static JsonArray array(JsonObject o, String k) {
+        return o.get(k) instanceof JsonArray a ? a : new JsonArray();
+    }
+
+    @Nullable
+    private static JsonObject obj(JsonElement o, String k) {
+        return o instanceof JsonObject j && j.get(k) instanceof JsonObject v ? v : null;
+    }
+
+    @Nullable
+    private static String str(JsonElement o, String k) {
+        return o instanceof JsonObject j && j.has(k) && j.get(k).isJsonPrimitive() ? j.get(k).getAsString() : null;
+    }
+
+    // ------------------------------------------------------------------ types
+
+    private void round(RawDef d, RoundDef r) {
+        if (r.motor() != null && r.explosive() == null) {
+            err(d, "motor: motor without explosive");
+        }
+        if (r.motor() != null && r.blockPen() > 0) {
+            err(d, "blockPen: rockets never pierce");
+        }
+    }
+
+    private void magazine(RawDef d, MagazineDef m) {
+        reachableRound(d, m.calibre(), "calibre");
+        if (m.feed() != MagazineDef.Feed.BELT && m.maxLinks() != 1) {
+            err(d, "maxLinks: maxLinks on a box magazine");
+        }
+    }
+
+    /** Tag members expanded; duplicates dropped, first wins. */
+    List<ResourceLocation> acceptedMagazines(GunDef g) {
+        Set<ResourceLocation> out = new LinkedHashSet<>();
+        members(values(accepts(g)), List.of(), out);
+        return List.copyOf(out);
+    }
+
+    private static GunDef.Accepts accepts(GunDef g) {
+        return g.feed() instanceof GunDef.Feed.Magazine m ? m.accepts() : ((GunDef.Feed.Belt) g.feed()).accepts();
+    }
+
+    private static List<String> values(GunDef.Accepts a) {
+        return a.tag() != null ? List.of("#" + a.tag()) : a.ids().stream().map(Object::toString).toList();
+    }
+
+    /** Resolution only: missing tags and cycles skipped, reported by {@link #tag}. */
+    private void members(List<String> values, List<ResourceLocation> stack, Set<ResourceLocation> out) {
+        for (String v : values) {
+            if (!v.startsWith("#")) {
+                out.add(ResourceLocation.parse(v));
+                continue;
+            }
+            ResourceLocation tid = ResourceLocation.parse(v.substring(1));
+            Tag t = tags.get(tid);
+            if (t != null && !stack.contains(tid)) {
+                List<ResourceLocation> next = new ArrayList<>(stack);
+                next.add(tid);
+                members(t.values(), next, out);
+            }
+        }
+    }
+
+    /** Every tag once, referenced or not; problems charged to the tag's own pack. {@code stack}: path from it. */
+    private void tag(Tag root, List<ResourceLocation> stack, Set<ResourceLocation> seen) {
+        Tag t = tags.get(stack.getLast());
+        boolean top = stack.size() == 1;
+        for (String v : t.values()) {
+            if (!v.startsWith("#")) {
+                if (top) {
+                    RawDef m = raw.get(ResourceLocation.parse(v));
+                    if (!(m != null && defs.get(m.id()) instanceof MagazineDef)) {
+                        tagErr(root, v + ": no such magazine");
+                    } else if (unrequired(root.pack(), m.pack())) {
+                        tagErr(root, v + ": references pack " + m.pack().id + " not in mineassault.requires");
+                    }
+                }
+                continue;
+            }
+            ResourceLocation tid = ResourceLocation.parse(v.substring(1));
+            Tag next = tags.get(tid);
+            if (top && next == null) {
+                tagErr(root, "tag " + v + " missing");
+            } else if (top && unrequired(root.pack(), next.pack())) {
+                tagErr(root, "tag " + v + ": references pack " + next.pack().id + " not in mineassault.requires");
+            }
+            if (stack.getFirst().equals(tid)) {
+                List<String> chain = new ArrayList<>(stack.stream().map(Object::toString).toList());
+                chain.add(tid.toString());
+                tagErr(root, "tag cycle " + String.join(" -> ", chain));
+            } else if (next != null && seen.add(tid)) {
+                List<ResourceLocation> deeper = new ArrayList<>(stack);
+                deeper.add(tid);
+                tag(root, deeper, seen);
+            }
+        }
+    }
+
+    private void tagErr(Tag t, String msg) {
+        loader.problem(t.pack(), t.file(), "values: " + msg);
+    }
+
+    private void attachment(RawDef d, AttachmentDef a, @Nullable Model m) {
+        AttachmentDef.Sight s = a.sight();
+        if (s == null) {
+            return;
+        }
+        Set<String> nodes = m == null ? null : m.nodes;
+        if (s.aimNode() != null) {
+            node(d, nodes, s.aimNode(), "sight.aimNode");
+        }
+        if (s.lensNode() != null) {
+            node(d, nodes, s.lensNode(), "sight.lensNode");
+        }
+        if (s.reticle() != null) {
+            Pack o = ownerOfAsset(d.pack(), s.reticle(), "");
+            if (o == null || !s.reticle().getPath().endsWith(".png")) {
+                err(d, "sight.reticle: " + s.reticle() + " missing");
+            } else {
+                ref(d, "sight.reticle", o);
+            }
+        }
+    }
+
+    private void gun(RawDef d, GunDef g, @Nullable Model info) {
+        switch (g.feed()) {
+            case GunDef.Feed.Internal in -> in.calibres()
+                    .forEach(c -> reachableRound(d, c, "feed.internal calibre " + c));
+            case GunDef.Feed.Magazine m -> magazineFeed(d, "magazine", m.accepts(), MagazineDef.Feed.BOX);
+            case GunDef.Feed.Belt b -> magazineFeed(d, "belt", b.accepts(), MagazineDef.Feed.BELT);
+        }
+        Set<String> nodes = info == null ? null : info.nodes;
+        for (String n : g.hide()) {
+            node(d, nodes, n, "hide");
+        }
+        if (g.ads().aimNode() != null) {
+            node(d, nodes, g.ads().aimNode(), "ads.aimNode");
+        }
+        g.slots().forEach((slot, sd) -> {
+            String where = "slots." + slot.key();
+            node(d, nodes, sd.node(), where + ".node");
+            for (ResourceLocation a : sd.accepts()) {
+                if (!(defs.get(a) instanceof AttachmentDef ad)) {
+                    err(d, where + ".accepts " + a + ": no such attachment");
+                } else if (ad.slot() != slot) {
+                    err(d, where + ".accepts " + a + ": attachment slot " + ad.slot().key());
+                } else {
+                    ref(d, where, raw.get(a).pack());
+                }
+            }
+            if (sd.defaultAttachment() != null && !sd.accepts().contains(sd.defaultAttachment())) {
+                err(d, where + ".default: not in accepts");
+            }
+            sd.placement().forEach((a, pl) -> {
+                if (!sd.accepts().contains(a)) {
+                    err(d, where + ".placement " + a + ": not in accepts");
+                }
+                if (pl.node() != null) {
+                    node(d, nodes, pl.node(), where + ".placement." + a + ".node");
+                }
+                pl.hide().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
+                pl.show().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
+            });
+        });
+        if (!g.animations().isEmpty() && info == null) {
+            err(d, "animations: animations without model");
+        }
+        for (Map.Entry<GunAction, List<GunDef.Segment>> en : g.animations().entrySet()) {
+            List<GunDef.Segment> segs = en.getValue();
+            for (int i = 0; i < segs.size(); i++) {
+                String clip = segs.get(i).clip();
+                if (info != null && !clip.equals("*") && !info.animations.contains(clip)) {
+                    err(d, "animations." + en.getKey().key() + "[" + i + "]: clip '" + clip + "' not in model "
+                            + info.animations);
+                }
+            }
+        }
+        g.sounds().forEach((k, s) -> sound(d, k, s));
+    }
+
+    private void sound(RawDef d, String key, GunDef.Sound s) {
+        Pack owner = owner(d.pack(), q -> q.sounds.containsKey(s.event()));
+        if (owner == null) {
+            err(d, "sounds." + key + ": event " + s.event() + " in no sounds.json");
+            return;
+        }
+        ref(d, "sounds." + key, owner);
+        if (owner.sounds.get(s.event()).get("sounds") instanceof JsonArray a) {
+            for (JsonElement e : a) {
+                String name;
+                if (e.isJsonPrimitive()) {
+                    name = e.getAsString();
+                } else if (e instanceof JsonObject o && !"event".equals(str(o, "type")) && str(o, "name") != null) {
+                    name = str(o, "name");
+                } else {
+                    continue;
+                }
+                String full = name.contains(":") ? name : "minecraft:" + name;
+                if (!JsonIn.isRl(full + ".ogg")
+                        || ownerOfAsset(owner, ResourceLocation.parse(full + ".ogg"), "sounds") == null) {
+                    err(d, "sounds." + key + ": " + full + ".ogg missing");
+                }
+            }
+        }
+    }
+
+    private void node(RawDef d, @Nullable Set<String> nodes, String n, String where) {
+        if (nodes != null && !nodes.contains(n)) {
+            err(d, where + ": node '" + n + "' not in model");
+        }
+    }
+
+    /** Tag members: existence and requires checked per tag; feed kind and calibre here. */
+    private void magazineFeed(RawDef d, String key, GunDef.Accepts a, MagazineDef.Feed feed) {
+        if (a.tag() != null) {
+            Tag t = tags.get(a.tag());
+            if (t == null) {
+                err(d, "feed: tag #" + a.tag() + " missing");
+                return;
+            }
+            ref(d, "feed tag #" + a.tag(), t.pack());
+        }
+        Set<ResourceLocation> members = new LinkedHashSet<>();
+        members(values(a), List.of(), members);
+        for (ResourceLocation m : members) {
+            if (!(defs.get(m) instanceof MagazineDef md)) {
+                if (a.tag() == null) {
+                    err(d, "feed." + key + ".accepts " + m + ": no such magazine");
+                }
+                continue;
+            }
+            if (md.feed() != feed) {
+                err(d, "feed." + key + ".accepts " + m + ": magazine feed " + md.feed().key());
+            }
+            if (a.tag() == null) {
+                ref(d, "feed", raw.get(m).pack());
+            }
+            reachableRound(d, md.calibre(), "feed." + key + ".accepts " + m);
+        }
+    }
+}

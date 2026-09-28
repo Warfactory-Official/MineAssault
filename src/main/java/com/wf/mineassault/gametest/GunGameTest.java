@@ -1,0 +1,318 @@
+package com.wf.mineassault.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.DynamicOps;
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.GunActions.Kind;
+import com.wf.mineassault.gun.GunActions.Result;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.LoadPreset;
+import com.wf.mineassault.gun.MagContents;
+import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.gun.Magazines;
+import com.wf.mineassault.gun.ModComponents;
+import com.wf.mineassault.gun.Run;
+import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Server gun state machine on a FakePlayer; main hand = slot 0. */
+@GameTestHolder(MineAssault.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class GunGameTest {
+    static final ResourceLocation RIFLE = ResourceLocation.parse("matestg:rifle");
+    static final ResourceLocation LMG = ResourceLocation.parse("matestg:lmg");
+    static final ResourceLocation SHOTGUN = ResourceLocation.parse("matestg:shotgun");
+    static final ResourceLocation STANAG = ResourceLocation.parse("matest:stanag");
+    static final ResourceLocation BELT = ResourceLocation.parse("matest:belt100");
+
+    private GunGameTest() {
+    }
+
+    static Holder<Item> item(String id) {
+        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)).builtInRegistryHolder();
+    }
+
+    static Holder<Item> ball() {
+        return item("matest:r556");
+    }
+
+    static Holder<Item> ap() {
+        return item("matest:r556_ap");
+    }
+
+    static FakePlayer player(GameTestHelper h, ResourceLocation gun) {
+        PackGameTest.testContent(h);
+        FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "ma_gunner"));
+        p.getInventory().clearContent();
+        p.getInventory().selected = 0;
+        p.getInventory().items.set(0, new ItemStack(item(gun.toString())));
+        return p;
+    }
+
+    static ItemStack magazine(ResourceLocation id, MagContents c) {
+        return new MagRef(item(id.toString()), c).toStack();
+    }
+
+    static MagContents runs(int links, Holder<Item> round, int n) {
+        return new MagContents(List.of(new Run(round, n)), links);
+    }
+
+    static GunState state(FakePlayer p) {
+        return Guns.state(p.getMainHandItem());
+    }
+
+    @GameTest(template = "empty")
+    public static void defaultComponents(GameTestHelper h) {
+        PackGameTest.testContent(h);
+        GunState s = Guns.state(new ItemStack(item(RIFLE.toString())));
+        h.assertTrue(s.mode() == GunDef.FireMode.SEMI, "initial mode = fireModes[0]");
+        h.assertTrue(s.attachments().equals(Map.of(Slot.SIGHT, item("matest:red_dot"))), "default sight fitted");
+        h.assertTrue(s.mag().isEmpty() && s.chamber().isEmpty() && s.bolt() == Bolt.READY, "empty");
+        h.assertTrue(Guns.contents(new ItemStack(item(STANAG.toString()))).equals(MagContents.EMPTY), "mag empty");
+        ItemStack a = new ItemStack(item(RIFLE.toString()));
+        ItemStack b = a.copy();
+        Guns.set(b, s.withMode(GunDef.FireMode.AUTO));
+        GunItem g = (GunItem) a.getItem();
+        h.assertFalse(g.shouldCauseReequipAnimation(a, b, false), "same gun, new state => no re-equip");
+        h.assertTrue(g.shouldCauseReequipAnimation(a, new ItemStack(item("matestg:pistol")), false), "other gun");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void componentCodecsRoundTrip(GameTestHelper h) {
+        PackGameTest.testContent(h);
+        GunState s = new GunState(Optional.of(new MagRef(item(STANAG.toString()),
+                new MagContents(List.of(new Run(ball(), 10), new Run(ap(), 3)), 1))),
+                MagContents.EMPTY, Optional.of(ap()), Bolt.SPENT, GunDef.FireMode.AUTO,
+                Map.of(Slot.SIGHT, item("matest:red_dot")));
+        DynamicOps<Tag> ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        Tag tag = GunState.CODEC.encodeStart(ops, s).getOrThrow();
+        h.assertTrue(GunState.CODEC.parse(ops, tag).getOrThrow().equals(s), "codec round trip");
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+        GunState.STREAM_CODEC.encode(buf, s);
+        h.assertTrue(GunState.STREAM_CODEC.decode(buf).equals(s), "stream codec round trip");
+        CompoundTag stone = ((CompoundTag) tag).copy();
+        stone.putString("chamber", "minecraft:stone");
+        h.assertTrue(GunState.CODEC.parse(ops, stone).isError(), "non-round chamber refused");
+        CompoundTag links = ((CompoundTag) tag).copy();
+        links.put("internal", MagContents.CODEC.encodeStart(ops, runs(2, ball(), 1)).getOrThrow());
+        h.assertTrue(GunState.CODEC.parse(ops, links).isError(), "internal links 2 => error, not throw");
+        // Stream encode is unchecked => a client can send these; decode must refuse.
+        for (GunState wrong : List.of(s.withChamber(Optional.of(Items.STONE.builtInRegistryHolder()), Bolt.READY),
+                s.withMag(Optional.of(new MagRef(Items.DIRT.builtInRegistryHolder(), MagContents.EMPTY))),
+                s.withInternal(runs(1, Items.STONE.builtInRegistryHolder(), 1)),
+                new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
+                        GunDef.FireMode.SEMI, Map.of(Slot.SIGHT, ball())))) {
+            RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            GunState.STREAM_CODEC.encode(b, wrong);
+            try {
+                GunState.STREAM_CODEC.decode(b);
+                h.fail("stream decode accepted " + wrong);
+            } catch (DecoderException expected) {
+            }
+        }
+        h.succeed();
+    }
+
+    /** Empty gun: insert (reloadTactical fallback 45 t), chamber; then AP swap: ejected mag keeps its rounds. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void reloadSwapKeepsRounds(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        p.getInventory().items.set(1, magazine(STANAG, runs(1, ball(), 30)));
+        p.getInventory().items.set(2, magazine(STANAG, runs(1, ap(), 30)));
+        p.getInventory().items.set(3, magazine(STANAG, runs(1, ap(), 5)));
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.STARTED, "reload started");
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.BUSY, "busy");
+        h.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> h.assertTrue(state(p).mag().isEmpty(), "applied before its 45 ticks"))
+                .thenIdle(7)
+                .thenExecute(() -> {
+                    GunState s = state(p);
+                    h.assertTrue(s.chamber().equals(Optional.of(ball())), "closed bolt chambered");
+                    h.assertTrue(s.mag().orElseThrow().contents().equals(runs(1, ball(), 29)), "29 in mag");
+                    h.assertTrue(p.getInventory().items.get(1).isEmpty(), "inserted mag left slot 1");
+                    h.assertTrue(GunActions.start(p, Kind.RELOAD, -1) == Result.STARTED, "AP swap started");
+                })
+                .thenIdle(47)
+                .thenExecute(() -> {
+                    GunState s = state(p);
+                    h.assertTrue(s.mag().orElseThrow().contents().equals(runs(1, ap(), 30)), "fullest picked: AP 30");
+                    h.assertTrue(s.chamber().equals(Optional.of(ball())), "tactical keeps the chambered round");
+                    h.assertTrue(Guns.contents(p.getInventory().items.get(2)).equals(runs(1, ball(), 29)),
+                            "ejected mag keeps 29 rounds in the freed slot");
+                    ItemStack same = magazine(STANAG, runs(1, ap(), 30));
+                    p.getInventory().items.set(4, same);
+                    h.assertTrue(GunActions.start(p, Kind.RELOAD, 4) == Result.REFUSED, "identical mag refused");
+                    p.getInventory().items.set(1, magazine(STANAG, MagContents.EMPTY));
+                    h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.REFUSED, "empty mag refused");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void switchingItemCancels(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        p.getInventory().items.set(1, magazine(STANAG, runs(1, ball(), 30)));
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.STARTED, "started");
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> p.getInventory().selected = 5)
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertFalse(GunActions.busy(p), "cancelled");
+                    p.getInventory().selected = 0;
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    h.assertTrue(state(p).mag().isEmpty(), "nothing applied");
+                    h.assertFalse(p.getInventory().items.get(1).isEmpty(), "mag still in inventory");
+                })
+                .thenSucceed();
+    }
+
+    /** loadStart 4 t, loadLoop 5 t per round, loadEnd 4 t, then chamber. 3 shells for 4 slots. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void internalLoadsPerRound(GameTestHelper h) {
+        FakePlayer p = player(h, SHOTGUN);
+        p.getInventory().items.set(1, new ItemStack(item("matest:r12g"), 3));
+        p.getInventory().offhand.set(0, new ItemStack(ball(), 10));
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, -1) == Result.STARTED, "load started");
+        h.startSequence()
+                .thenIdle(7)
+                .thenExecute(() -> h.assertTrue(state(p).internal().isEmpty(), "none before first loop ends"))
+                .thenIdle(5)
+                .thenExecute(() -> h.assertTrue(state(p).internal().total() == 1, "one per loop: "
+                        + state(p).internal().total()))
+                .thenIdle(18)
+                .thenExecute(() -> {
+                    GunState s = state(p);
+                    h.assertFalse(GunActions.busy(p), "done");
+                    h.assertTrue(s.chamber().equals(Optional.of(item("matest:r12g"))), "chambered at end");
+                    h.assertTrue(s.internal().total() == 2, "2 in tube");
+                    h.assertTrue(p.getInventory().items.get(1).isEmpty(), "shells consumed");
+                    h.assertTrue(p.getInventory().offhand.getFirst().getCount() == 10, "wrong calibre untouched");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void manualActionCycles(GameTestHelper h) {
+        FakePlayer p = player(h, SHOTGUN);
+        Holder<Item> shell = item("matest:r12g");
+        Guns.set(p.getMainHandItem(), state(p).withInternal(runs(1, shell, 2))
+                .withChamber(Optional.of(shell), Bolt.READY));
+        h.assertTrue(shell.equals(Guns.consumeNextRound(p.getMainHandItem())), "fires chamber");
+        h.assertTrue(state(p).bolt() == Bolt.SPENT, "spent");
+        h.assertTrue(Guns.consumeNextRound(p.getMainHandItem()) == null, "no second shot uncycled");
+        h.assertTrue(GunActions.start(p, Kind.CYCLE, -1) == Result.STARTED, "cycle started");
+        h.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> h.assertTrue(state(p).bolt() == Bolt.SPENT, "cycle takes 10 t"))
+                .thenIdle(7)
+                .thenExecute(() -> {
+                    GunState s = state(p);
+                    h.assertTrue(s.bolt() == Bolt.READY && s.chamber().equals(Optional.of(shell)), "cycled");
+                    h.assertTrue(s.internal().total() == 1, "fed from tube");
+                    h.assertTrue(shell.equals(Guns.consumeNextRound(p.getMainHandItem())), "fires again");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void modeSwitchWithoutClipIsInstant(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        h.assertTrue(GunActions.start(p, Kind.MODE, -1) == Result.DONE, "instant");
+        h.assertTrue(state(p).mode() == GunDef.FireMode.AUTO, "semi -> auto");
+        FakePlayer q = player(h, SHOTGUN);
+        h.assertTrue(GunActions.start(q, Kind.MODE, -1) == Result.REFUSED, "one mode");
+        h.succeed();
+    }
+
+    /** 250 rounds in 3 links => 3 belt items, the partial one holds the top runs. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void beltUnloadSplits(GameTestHelper h) {
+        FakePlayer p = player(h, LMG);
+        MagContents belt = new MagContents(List.of(new Run(ap(), 150), new Run(ball(), 100)), 3);
+        Guns.set(p.getMainHandItem(), state(p).withMag(Optional.of(new MagRef(item(BELT.toString()), belt))));
+        h.assertTrue(GunActions.start(p, Kind.UNLOAD, -1) == Result.STARTED, "unload started");
+        h.startSequence()
+                .thenIdle(22)
+                .thenExecute(() -> {
+                    h.assertTrue(state(p).mag().isEmpty(), "belt out");
+                    List<MagContents> got = p.getInventory().items.stream().filter(Guns::isMagazine)
+                            .map(Guns::contents).toList();
+                    h.assertTrue(got.equals(List.of(runs(1, ap(), 100), new MagContents(
+                                    List.of(new Run(ap(), 50), new Run(ball(), 50)), 1), runs(1, ball(), 50))),
+                            "pieces " + got);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void magazineItemLoadsAndUnloads(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        ItemStack mag = magazine(STANAG, MagContents.EMPTY);
+        p.getInventory().items.set(0, mag);
+        p.getInventory().offhand.set(0, new ItemStack(ap(), 5));
+        p.getInventory().items.set(1, new ItemStack(ball(), 64));
+        p.getInventory().items.set(2, new ItemStack(item("matest:r12g"), 64));
+        mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(Guns.contents(mag).equals(runs(1, ap(), 5)), "offhand kind first");
+        mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(Guns.contents(mag).equals(new MagContents(List.of(new Run(ap(), 5), new Run(ball(), 25)), 1)),
+                "ball on top, stops at capacity: " + Guns.contents(mag));
+        h.assertTrue(p.getInventory().items.get(1).getCount() == 39, "25 taken");
+        h.assertTrue(p.getInventory().items.get(2).getCount() == 64, "other calibre untouched");
+        p.setShiftKeyDown(true);
+        mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        p.setShiftKeyDown(false);
+        h.assertTrue(Guns.contents(mag).isEmpty(), "unloaded");
+        h.assertTrue(p.getInventory().countItem(ball().value()) == 64, "ball back");
+        h.assertTrue(p.getInventory().countItem(ap().value()) == 5, "ap back");
+        LoadPreset tracer3 = new LoadPreset(ap(), new LoadPreset.Mix(ball(), LoadPreset.Pattern.EVERY_NTH, 3));
+        h.assertTrue(Magazines.fill(p, mag, tracer3) == 8, "stops when AP (5) runs out at position 9");
+        h.assertTrue(Guns.contents(mag).runs().equals(List.of(new Run(ball(), 1), new Run(ap(), 2),
+                new Run(ball(), 1), new Run(ap(), 2), new Run(ball(), 1), new Run(ap(), 1))),
+                "preset: " + Guns.contents(mag));
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void componentUpdateReachesStack(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        ItemStack gun = p.getMainHandItem();
+        Guns.set(gun, state(p).withMag(Optional.of(new MagRef(item(STANAG.toString()), runs(1, ball(), 2))))
+                .withChamber(Optional.of(ap()), Bolt.READY));
+        h.assertTrue(ap().equals(Guns.consumeNextRound(gun)), "chamber first");
+        h.assertTrue(gun.get(ModComponents.GUN_STATE.get()).chamber().equals(Optional.of(ball())), "rechambered");
+        h.succeed();
+    }
+}

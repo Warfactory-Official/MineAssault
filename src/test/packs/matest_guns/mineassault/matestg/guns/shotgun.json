@@ -1,0 +1,69 @@
+{
+ "feed": {
+  "internal": {
+   "capacity": 4,
+   "calibres": [
+    "matest:12g"
+   ]
+  }
+ },
+ "action": "manual",
+ "fireModes": [
+  "semi"
+ ],
+ "rpm": 60,
+ "spread": {
+  "stand": 3,
+  "kneel": 3,
+  "prone": 3,
+  "move": 4,
+  "ads": 2.5
+ },
+ "recoil": {
+  "pitch": [
+   {
+    "time": 0,
+    "value": [
+     2,
+     3
+    ]
+   }
+  ],
+  "yaw": [
+   {
+    "time": 0,
+    "value": [
+     -1,
+     1
+    ]
+   }
+  ]
+ },
+ "ads": {
+  "time": 0.3
+ },
+ "massKg": 3.4,
+ "model": "matestg:models/rifle.gltf",
+ "animations": {
+  "loadStart": {
+   "clip": "reload",
+   "start": 0,
+   "end": 0.2
+  },
+  "loadLoop": {
+   "clip": "reload",
+   "start": 0.2,
+   "end": 0.45
+  },
+  "loadEnd": {
+   "clip": "reload",
+   "start": 0.45,
+   "end": 0.65
+  },
+  "cycle": {
+   "clip": "reload",
+   "start": 0,
+   "end": 0.5
+  }
+ }
+}

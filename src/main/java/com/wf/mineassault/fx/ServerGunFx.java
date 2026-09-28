@@ -1,0 +1,56 @@
+package com.wf.mineassault.fx;
+
+import com.norwood.ahf.lagcomp.EntityHistory;
+import com.norwood.ahf.pose.GunPoses;
+import com.wf.mineassault.anim.PoseSets;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.net.GunEvent;
+import com.wf.mineassault.net.GunSound;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Shooter-side events for everyone else: fire sound by range (the shooter predicts its own), {@link GunEvent} to
+ * trackers. Server thread.
+ */
+public final class ServerGunFx {
+    private ServerGunFx() {
+    }
+
+    /** One accepted shot: {@code fire} within its range, else {@code fireDistant} within its range. */
+    public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last) {
+        GunDef.Sound near = GunSoundKeys.fire(def, GunSoundKeys.suppressed(after), last);
+        GunDef.Sound far = def.sounds().get("fireDistant");
+        long stamp = EntityHistory.broadcastTick(p.serverLevel());
+        if (near != null || far != null) {
+            long seed = p.getRandom().nextLong();
+            float u = p.getRandom().nextFloat();
+            for (ServerPlayer q : p.serverLevel().players()) {
+                if (q == p) {
+                    continue;
+                }
+                double d = q.distanceTo(p);
+                GunDef.Sound s = near != null && d <= near.range() ? near : far != null && d <= far.range() ? far : null;
+                if (s != null) {
+                    PacketDistributor.sendToPlayer(q, new GunSound(s.event(), p.getX(), p.getEyeY(), p.getZ(),
+                            s.volume(), s.pitch() + u * s.pitchRandom(), s.range(), seed, stamp));
+                }
+            }
+        }
+        GunPoses.playOnce(p, GunPoses.Once.FIRE);
+        PacketDistributor.sendToPlayersTrackingEntity(p, new GunEvent(p.getId(),
+                last ? GunAction.FIRE_LAST : GunAction.FIRE, stamp));
+    }
+
+    /** A timed-action step started (reload, load phase, unload, cycle, mode switch). */
+    public static void action(ServerPlayer p, GunAction action) {
+        GunPoses.Once once = PoseSets.once(action);
+        if (once != null) {
+            GunPoses.playOnce(p, once);
+        }
+        PacketDistributor.sendToPlayersTrackingEntity(p, new GunEvent(p.getId(), action,
+                EntityHistory.broadcastTick(p.serverLevel())));
+    }
+}

@@ -1,0 +1,459 @@
+package com.wf.mineassault.pack;
+
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.wf.mineassault.anim.PoseSets;
+import com.wf.mineassault.net.ShotAck;
+import com.wf.mineassault.pack.JsonIn.Obj;
+import com.wf.mineassault.pack.JsonIn.Range;
+import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.Named;
+import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.pack.def.Transform;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector2f;
+import org.joml.Vector2fc;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/** JSON -> def records; schema only. Cross-references: {@link Validator}. */
+final class DefParser {
+    static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire");
+    private static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)");
+    private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
+
+    private DefParser() {
+    }
+
+    /** {@code coopReload} as written; null => default rule. */
+    record ParsedGun(GunDef def, @Nullable Boolean coopReload) {
+    }
+
+    // ------------------------------------------------------------------ display
+
+    static Display display(Obj o) {
+        ResourceLocation model = o.rl("model");
+        List<Display.Skin> skins = o.list("skins", DefParser::skin, true, false);
+        Obj d = o.obj("display");
+        Transform gui = null, ground = null, frame = null, third = null;
+        if (d != null) {
+            gui = d.optTransform("gui");
+            ground = d.optTransform("ground");
+            frame = d.optTransform("frame");
+            third = d.optTransform("thirdPerson");
+            d.end();
+        }
+        return new Display(model, skins, gui, ground, frame, third);
+    }
+
+    @Nullable
+    private static Display.Skin skin(JsonElement e, String path, Sink s) {
+        Obj o = Obj.of(e, path, s);
+        String name = o.reqStr("name");
+        ResourceLocation texture = o.reqRl("texture");
+        ResourceLocation glow = o.rl("glow");
+        o.end();
+        return texture == null ? null : new Display.Skin(name, texture, glow);
+    }
+
+    // ------------------------------------------------------------------ round
+
+    static RoundDef round(ResourceLocation id, JsonElement e, Sink s) {
+        Obj o = Obj.of(e, "", s);
+        Display display = display(o);
+        ResourceLocation calibre = o.reqRl("calibre");
+        float caliberMm = o.reqNum("caliberMm", Range.POS);
+        float speed = o.reqNum("speed", Range.POS);
+        float mass = o.reqNum("projectileMassKg", Range.POS);
+        float drag = o.num("drag", 0, Range.UNIT_OPEN);
+        float quadraticDrag = o.num("quadraticDrag", 0, Range.NONNEG);
+        float gravity = o.num("gravity", 9.8, Range.NONNEG);
+        float damagePerKJ = o.reqNum("damagePerKJ", Range.NONNEG);
+        int pellets = o.integer("pellets", 1, 1);
+        if (pellets > ShotAck.MAX_KEYS) {
+            s.add("pellets", pellets + " above " + ShotAck.MAX_KEYS + " (keys one shot ack carries)");
+            pellets = ShotAck.MAX_KEYS;
+        }
+        int tracer = -1;
+        JsonElement t = o.get("tracer");
+        if (t != null) {
+            if (t instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
+                tracer = Integer.parseInt(p.getAsString().substring(1), 16);
+                if (tracer == 0) {
+                    s.add("tracer", "#000000 draws nothing; omit for no tracer");
+                }
+            } else {
+                s.add("tracer", "expected #rrggbb, got " + JsonIn.show(t));
+            }
+        }
+        RoundDef.Pierce pierce = null;
+        Obj po = o.obj("pierce");
+        if (po != null) {
+            pierce = new RoundDef.Pierce(po.reqNum("dt", Range.NONNEG), po.reqNum("dr", Range.UNIT));
+            po.end();
+        }
+        RoundDef.Explosive explosive = null;
+        Obj eo = o.obj("explosive");
+        if (eo != null) {
+            ResourceLocation warhead = eo.reqRl("warhead");
+            float size = eo.reqNum("size", Range.ANY);
+            eo.end();
+            if (warhead != null) {
+                explosive = new RoundDef.Explosive(warhead, size);
+            }
+        }
+        RoundDef.Motor motor = null;
+        Obj mo = o.obj("motor");
+        if (mo != null) {
+            motor = new RoundDef.Motor(mo.reqNum("accel", Range.NONNEG), mo.reqNum("burn", Range.NONNEG));
+            mo.end();
+        }
+        float massKg = o.num("massKg", 0, Range.NONNEG);
+        float blockPen = o.num("blockPen", 0, Range.NONNEG);
+        o.end();
+        return new RoundDef(id, display, calibre, caliberMm, speed, mass, drag, quadraticDrag, gravity, damagePerKJ,
+                pellets, tracer, pierce, explosive, motor, massKg, blockPen);
+    }
+
+    // ------------------------------------------------------------------ magazine
+
+    static MagazineDef magazine(ResourceLocation id, JsonElement e, Sink s) {
+        Obj o = Obj.of(e, "", s);
+        Display display = display(o);
+        ResourceLocation calibre = o.reqRl("calibre");
+        int capacity = o.reqInt("capacity", 1);
+        MagazineDef.Feed feed = o.choice("feed", MagazineDef.Feed.class, MagazineDef.Feed.BOX);
+        int maxLinks = o.integer("maxLinks", 1, 1);
+        float massKg = o.num("massKg", 0, Range.NONNEG);
+        List<Vector2fc> hud = List.of();
+        JsonElement h = o.get("hudShape");
+        if (h != null) {
+            hud = JsonIn.list(h, o.at("hudShape"), s, DefParser::point, false, false);
+            if (h instanceof JsonArray a && (a.size() < 3 || a.size() > MagazineDef.MAX_HUD_POINTS)) {
+                s.add("hudShape", "polygon needs 3.." + MagazineDef.MAX_HUD_POINTS + " points");
+            }
+        }
+        o.end();
+        return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud);
+    }
+
+    @Nullable
+    private static Vector2fc point(JsonElement e, String path, Sink s) {
+        if (!(e instanceof JsonArray a) || a.size() != 2) {
+            s.add(path, "expected [x, y], got " + JsonIn.show(e));
+            return null;
+        }
+        return new Vector2f((float) JsonIn.num(a.get(0), path + "[0]", s, Range.UNIT, 0),
+                (float) JsonIn.num(a.get(1), path + "[1]", s, Range.UNIT, 0));
+    }
+
+    // ------------------------------------------------------------------ attachment
+
+    static AttachmentDef attachment(ResourceLocation id, JsonElement e, Sink s) {
+        Obj o = Obj.of(e, "", s);
+        Display display = display(o);
+        Slot slot = o.reqChoice("slot", Slot.class, Slot.SIGHT);
+        Map<AttachmentDef.Stat, AttachmentDef.Modifier> modifiers = new EnumMap<>(AttachmentDef.Stat.class);
+        modifiers.putAll(o.map("modifiers", named(AttachmentDef.Stat.class), (me, mp, ms) -> {
+            Obj m = Obj.of(me, mp, ms);
+            AttachmentDef.Modifier mod = new AttachmentDef.Modifier(m.num("addend", 0, Range.ANY),
+                    m.num("percent", 0, Range.ANY), m.num("multiplier", 1, Range.ANY));
+            m.end();
+            return mod;
+        }));
+        AttachmentDef.Sight sight = null;
+        Obj so = o.obj("sight");
+        if (so != null) {
+            List<Float> zoom = so.reqList("zoom", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.GE1, 1), true,
+                    false);
+            sight = new AttachmentDef.Sight(zoom, so.bool("pip", false), so.str("aimNode"), so.str("lensNode"),
+                    so.rl("reticle"));
+            so.end();
+        }
+        boolean suppressor = o.bool("suppressor", false);
+        boolean hideFlash = o.bool("hideFlash", false);
+        float massKg = o.num("massKg", 0, Range.NONNEG);
+        o.end();
+        return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, suppressor, hideFlash, massKg);
+    }
+
+    // ------------------------------------------------------------------ gun
+
+    static ParsedGun gun(ResourceLocation id, JsonElement e, Sink s) {
+        Obj o = Obj.of(e, "", s);
+        Display display = display(o);
+        GunDef.Feed feed = feed(o);
+        GunDef.Action action = o.choice("action", GunDef.Action.class, GunDef.Action.CLOSED);
+        List<GunDef.FireMode> modes = o.reqList("fireModes",
+                (me, mp, ms) -> JsonIn.choice(me, mp, ms, GunDef.FireMode.class, null), true, true);
+        int burst = o.integer("burst", 3, 2);
+        if (o.has("burst") && !modes.contains(GunDef.FireMode.BURST)) {
+            s.add("burst", "burst without burst fire mode");
+        }
+        float rpm = o.reqNum("rpm", Range.POS);
+        float velocityFactor = 1, damageFactor = 1;
+        Obj b = o.obj("ballistics");
+        if (b != null) {
+            velocityFactor = b.num("velocityFactor", 1, Range.POS);
+            damageFactor = b.num("damageFactor", 1, Range.NONNEG);
+            b.end();
+        }
+        Obj sp = o.reqObj("spread");
+        GunDef.Spread spread = new GunDef.Spread(sp.reqNum("stand", Range.NONNEG), sp.reqNum("kneel", Range.NONNEG),
+                sp.reqNum("prone", Range.NONNEG), sp.reqNum("move", Range.NONNEG), sp.reqNum("ads", Range.NONNEG));
+        sp.end();
+        GunDef.Recoil recoil = recoil(o.reqObj("recoil"));
+        Obj a = o.reqObj("ads");
+        GunDef.Ads ads = new GunDef.Ads(a.reqNum("time", Range.POS), a.num("zoom", 1, Range.GE1), a.str("aimNode"));
+        a.end();
+        GunDef.Viewmodel viewmodel;
+        Obj v = o.obj("viewmodel");
+        if (v != null) {
+            viewmodel = new GunDef.Viewmodel(v.transform("base"), v.transform("hip"), v.transform("aim"),
+                    v.transform("sprint"));
+            v.end();
+        } else {
+            viewmodel = new GunDef.Viewmodel(Transform.IDENTITY, Transform.IDENTITY, Transform.IDENTITY,
+                    Transform.IDENTITY);
+        }
+        List<String> hide = o.list("hide", JsonIn::string, false, true);
+        Map<Slot, GunDef.SlotDef> slots = new EnumMap<>(Slot.class);
+        slots.putAll(o.map("slots", named(Slot.class), DefParser::slot));
+        Map<GunAction, List<GunDef.Segment>> animations = new EnumMap<>(GunAction.class);
+        animations.putAll(o.map("animations", named(GunAction.class), (se, sp2, ss) -> se instanceof JsonArray
+                ? JsonIn.list(se, sp2, ss, DefParser::segment, true, false)
+                : single(segment(se, sp2, ss))));
+        Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::soundKey, DefParser::sound);
+        float massKg = o.reqNum("massKg", Range.NONNEG);
+        Boolean coop = o.optBool("coopReload");
+        boolean bipod = o.bool("bipod", false);
+        ResourceLocation poseSet = PoseSets.RIFLE;
+        Obj tp = o.obj("thirdPerson");
+        if (tp != null) {
+            ResourceLocation anim = tp.rl("animation");
+            if (anim != null) {
+                if (PoseSets.IDS.contains(anim)) {
+                    poseSet = anim;
+                } else {
+                    s.add("thirdPerson.animation", "unknown pose set " + anim + ", known " + PoseSets.IDS);
+                }
+            }
+            tp.end();
+        }
+        o.end();
+        for (String axis : new String[]{"pitch", "yaw"}) {
+            List<GunDef.CurveKey> c = axis.equals("pitch") ? recoil.pitch() : recoil.yaw();
+            for (int i = 1; i < c.size(); i++) {
+                if (c.get(i).time() <= c.get(i - 1).time()) {
+                    s.add("recoil." + axis, "times not strictly ascending");
+                    break;
+                }
+            }
+        }
+        JsonElement rawAnims = o.json.get("animations");
+        sounds.keySet().forEach(k -> {
+            var m = SEGMENT_SOUND.matcher(k);
+            if (m.matches()) {
+                int idx = Integer.parseInt(m.group(2));
+                JsonElement segs = rawAnims instanceof JsonObject ao ? ao.get(m.group(1)) : null;
+                if (!(segs instanceof JsonArray arr) || idx >= arr.size()) {
+                    s.add("sounds." + k, "no segment " + idx + " in animations." + m.group(1));
+                }
+            }
+        });
+        animations.forEach((act, segs) -> {
+            for (int i = 0; i < segs.size(); i++) {
+                if (segs.get(i).end() < segs.get(i).start()) {
+                    s.add("animations." + act.key() + "[" + i + "]", "end < start");
+                }
+            }
+        });
+        GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
+                recoil, ads, viewmodel, hide, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
+                false, bipod, poseSet, List.of());
+        return new ParsedGun(def, coop);
+    }
+
+    @Nullable
+    private static <T> List<T> single(@Nullable T t) {
+        return t == null ? null : List.of(t);
+    }
+
+    private static GunDef.Feed feed(Obj o) {
+        JsonElement e = o.required("feed");
+        GunDef.Feed fallback = new GunDef.Feed.Internal(1, List.of(), true);
+        if (e == null) {
+            return fallback;
+        }
+        String path = o.at("feed");
+        if (!(e instanceof JsonObject f) || f.size() != 1) {
+            o.sink.add(path, "expected exactly one of [belt, internal, magazine]");
+            return fallback;
+        }
+        Map.Entry<String, JsonElement> en = f.entrySet().iterator().next();
+        String p = path + "." + en.getKey();
+        switch (en.getKey()) {
+            case "magazine", "belt" -> {
+                Obj a = Obj.of(en.getValue(), p, o.sink);
+                GunDef.Accepts accepts = accepts(a);
+                a.end();
+                return en.getKey().equals("belt") ? new GunDef.Feed.Belt(accepts) : new GunDef.Feed.Magazine(accepts);
+            }
+            case "internal" -> {
+                Obj i = Obj.of(en.getValue(), p, o.sink);
+                GunDef.Feed.Internal in = new GunDef.Feed.Internal(i.reqInt("capacity", 1),
+                        i.reqList("calibres", JsonIn::rl, true, true), i.bool("perRound", true));
+                i.end();
+                return in;
+            }
+            default -> {
+                o.sink.add(path, "'" + en.getKey() + "' not in [belt, internal, magazine]");
+                return fallback;
+            }
+        }
+    }
+
+    private static GunDef.Accepts accepts(Obj a) {
+        JsonElement e = a.required("accepts");
+        if (e == null) {
+            return new GunDef.Accepts(null, List.of());
+        }
+        if (e instanceof JsonPrimitive) {
+            return new GunDef.Accepts(JsonIn.tag(e, a.at("accepts"), a.sink), List.of());
+        }
+        return new GunDef.Accepts(null, JsonIn.list(e, a.at("accepts"), a.sink, JsonIn::rl, true, true));
+    }
+
+    private static GunDef.Recoil recoil(Obj r) {
+        List<GunDef.CurveKey> pitch = r.reqList("pitch", DefParser::curveKey, true, false);
+        List<GunDef.CurveKey> yaw = r.reqList("yaw", DefParser::curveKey, true, false);
+        float ads = r.num("ads", 1, Range.NONNEG);
+        float kneel = r.num("kneel", 1, Range.NONNEG);
+        float pp = 1, py = 1, delay = 0, rate = 0;
+        Obj p = r.obj("prone");
+        if (p != null) {
+            pp = p.reqNum("pitch", Range.NONNEG);
+            py = p.reqNum("yaw", Range.NONNEG);
+            p.end();
+        }
+        Obj rec = r.obj("recovery");
+        if (rec != null) {
+            delay = rec.reqNum("delay", Range.NONNEG);
+            rate = rec.reqNum("rate", Range.NONNEG);
+            rec.end();
+        }
+        r.end();
+        return new GunDef.Recoil(pitch, yaw, ads, kneel, pp, py, delay, rate);
+    }
+
+    @Nullable
+    private static GunDef.CurveKey curveKey(JsonElement e, String path, Sink s) {
+        Obj o = Obj.of(e, path, s);
+        float time = o.reqNum("time", Range.NONNEG);
+        JsonElement v = o.required("value");
+        o.end();
+        if (v == null) {
+            return null;
+        }
+        if (!(v instanceof JsonArray a) || a.size() != 2) {
+            s.add(o.at("value"), "expected [min, max], got " + JsonIn.show(v));
+            return null;
+        }
+        return new GunDef.CurveKey(time, (float) JsonIn.num(a.get(0), o.at("value") + "[0]", s, Range.ANY, 0),
+                (float) JsonIn.num(a.get(1), o.at("value") + "[1]", s, Range.ANY, 0));
+    }
+
+    private static GunDef.SlotDef slot(JsonElement e, String path, Sink s) {
+        Obj o = Obj.of(e, path, s);
+        List<ResourceLocation> accepts = o.reqList("accepts", JsonIn::rl, true, true);
+        String node = o.str("node");
+        Transform transform = o.transform("transform");
+        ResourceLocation def = o.rl("default");
+        Map<ResourceLocation, GunDef.Placement> placement = o.map("placement", JsonIn::rl, (pe, pp, ps) -> {
+            Obj p = Obj.of(pe, pp, ps);
+            GunDef.Placement pl = new GunDef.Placement(p.str("node"), p.transform("transform"), p.optVec3("aimOffset"),
+                    p.optVec3("aimRotate"), p.list("hide", JsonIn::string, false, false),
+                    p.list("show", JsonIn::string, false, false));
+            p.end();
+            return pl;
+        });
+        o.end();
+        return new GunDef.SlotDef(accepts, node == null ? "gunModel" : node, transform, def, Map.copyOf(placement));
+    }
+
+    @Nullable
+    private static GunDef.Segment segment(JsonElement e, String path, Sink s) {
+        Obj o = Obj.of(e, path, s);
+        GunDef.Segment seg = new GunDef.Segment(o.reqStr("clip"), o.reqNum("start", Range.NONNEG),
+                o.reqNum("end", Range.NONNEG), o.num("speed", 1, Range.POS));
+        o.end();
+        return seg;
+    }
+
+    @Nullable
+    private static String soundKey(JsonElement e, String path, Sink s) {
+        String k = e.getAsString();
+        var m = SEGMENT_SOUND.matcher(k);
+        if (SOUND_KEYS.contains(k) || action(k) != null || (m.matches() && action(m.group(1)) != null)) {
+            return k;
+        }
+        s.add(path, "sound key '" + k + "' invalid");
+        return null;
+    }
+
+    @Nullable
+    static GunAction action(String key) {
+        for (GunAction a : GunAction.values()) {
+            if (a.key().equals(key)) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static GunDef.Sound sound(JsonElement e, String path, Sink s) {
+        Obj o = Obj.of(e, path, s);
+        ResourceLocation event = o.reqRl("event");
+        GunDef.Sound snd = new GunDef.Sound(event, o.num("volume", 1, Range.NONNEG), o.num("pitch", 1, Range.POS),
+                o.num("pitchRandom", 0, Range.NONNEG), o.num("range", 16, Range.NONNEG), o.num("delay", 0, Range.NONNEG));
+        o.end();
+        return event == null ? null : snd;
+    }
+
+    private static <E extends Enum<E> & Named> JsonIn.Item<E> named(Class<E> type) {
+        return (e, path, s) -> JsonIn.choice(e, path, s, type, null);
+    }
+
+    // ------------------------------------------------------------------ tag
+
+    /** {@code values}: RL or {@code #RL}; tag entries prefixed '#'. */
+    static List<String> tag(JsonElement e, Sink s) {
+        Obj o = Obj.of(e, "", s);
+        List<String> values = o.reqList("values", (ve, vp, vs) -> {
+            if (ve instanceof JsonPrimitive p && p.isString() && p.getAsString().startsWith("#")) {
+                ResourceLocation t = JsonIn.tag(ve, vp, vs);
+                return t == null ? null : "#" + t;
+            }
+            ResourceLocation r = JsonIn.rl(ve, vp, vs);
+            return r == null ? null : r.toString();
+        }, true, true);
+        o.end();
+        return new ArrayList<>(values);
+    }
+}

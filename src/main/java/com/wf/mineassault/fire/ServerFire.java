@@ -1,0 +1,394 @@
+package com.wf.mineassault.fire;
+
+import com.norwood.ahf.lagcomp.EntityHistory;
+import com.norwood.ahf.lagcomp.RttProbe;
+import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.Posture;
+import com.norwood.ahf.stance.Rest;
+import com.norwood.ahf.stance.StanceRequest;
+import com.norwood.ahf.stance.StanceState;
+import com.wf.mineassault.ServerConfig;
+import com.wf.mineassault.aim.AdsRamp;
+import com.wf.mineassault.aim.AimMath;
+import com.wf.mineassault.aim.Recoil;
+import com.wf.mineassault.aim.Sway;
+import com.wf.mineassault.compat.medical.Medical;
+import com.wf.mineassault.compat.wfweight.WeightServer;
+import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.mineassault.gun.Gates;
+import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.Stats;
+import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.item.RoundItem;
+import com.wf.mineassault.net.FireShot;
+import com.wf.mineassault.net.ShotAck;
+import com.wf.mineassault.pack.def.AttachmentDef.Stat;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.stance.RestLogic;
+import com.wf.wflib.kinetic.KineticPreset;
+import com.wf.wflib.kinetic.KineticPresetRegistry;
+import com.wf.wflib.round.RocketEntity;
+import com.wf.wflib.round.Rounds;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Server half of the fire netcode: validate each {@link FireShot} shot, consume, launch, ack. Server thread only.
+ * Sway / recoil recomputed from server-known state; what the server cannot know (WFWeight load, the owner's ADS ramp
+ * phase) widens the accepted band instead.
+ */
+public final class ServerFire {
+    /** Beyond the deadzone cap: frame-vs-tick recoil sampling, pain/fatigue sync lag. */
+    static final float SLACK_DEG = 0.75F;
+    /** Owner ADS ramp vs the server's, ticks: intent and shot share a connection, not a tick. */
+    static final int ADS_JITTER_TICKS = 3;
+    /** Horizontal blocks/tick above which the shooter counts as moving (spread). */
+    static final double MOVING = 0.03;
+    /** Packets per 50 ms of wall, and the burst a stalled connection may deliver at once. */
+    static final double PACKET_BURST = 10;
+    /** Shot budget burst: this many ticks of the gun's rpm, + 1. */
+    static final double SHOT_BURST_TICKS = 10;
+    private static final long SECRET = new SecureRandom().nextLong();
+    private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
+    /** Server-owned shot serial (spread seed); per process, never repeats. */
+    private static long serial;
+
+    public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, EMPTY}
+
+    private static final Map<UUID, Shooter> SHOOTERS = new HashMap<>();
+    private static final Map<ServerPlayer, List<ShotAck>> ACKS = new IdentityHashMap<>();
+
+    private ServerFire() {
+    }
+
+    static final class Shooter {
+        int nextSeq;
+        long lastClientTick = Long.MIN_VALUE;
+        final FireMath.ClientClock clock = new FireMath.ClientClock();
+        final FireMath.Budget packets = new FireMath.Budget();
+        final FireMath.Budget shots = new FireMath.Budget();
+        /** Ticks the stored rest has lacked support. */
+        int restStale;
+        double lastShot = Double.NaN;
+        int slot = -1;
+        Item item;
+        final ShotRing ring = new ShotRing();
+        final FireMath.AdsTrack ads = new FireMath.AdsTrack();
+        Vec3 lastPos;
+        boolean moving;
+
+        /** Client rule: shot index + recoil restart when the held item or slot changes. */
+        void equip(ServerPlayer p) {
+            int sel = p.getInventory().selected;
+            Item now = p.getMainHandItem().getItem();
+            if (sel != slot || now != item) {
+                slot = sel;
+                item = now;
+                ring.reset();
+                ads.reset();
+            }
+        }
+    }
+
+    private static Shooter shooter(ServerPlayer p) {
+        return SHOOTERS.computeIfAbsent(p.getUUID(), u -> new Shooter());
+    }
+
+    /**
+     * One verdict per shot; acks queued for {@link #onServerTick}. Seq: equal => in order; ahead => refused and
+     * resynced forward; behind (replay) => refused, expected seq kept. Client ticks strictly rise per packet.
+     */
+    public static List<Verdict> handle(ServerPlayer p, FireShot f) {
+        Shooter st = shooter(p);
+        long now = System.nanoTime();
+        Verdict packet = null;
+        if (f.seq() != st.nextSeq) {
+            if (f.seq() - st.nextSeq > 0) {
+                st.nextSeq = f.seq() + f.shots().size();
+            }
+            packet = Verdict.SEQ;
+        } else {
+            st.nextSeq += f.shots().size();
+            if (f.clientTick() <= st.lastClientTick) {
+                packet = Verdict.CLOCK;
+            } else if (!st.packets.take(now, 1, PACKET_BURST)) {
+                packet = Verdict.RATE;
+            } else if (!st.clock.accept(f.clientTick(), now)) {
+                packet = Verdict.CLOCK;
+            } else {
+                st.lastClientTick = f.clientTick();
+            }
+        }
+        List<Verdict> out = new ArrayList<>(f.shots().size());
+        List<ShotAck> acks = ACKS.computeIfAbsent(p, k -> new ArrayList<>());
+        for (int i = 0; i < f.shots().size(); i++) {
+            Launch l = packet != null ? Launch.refused(packet) : fire(p, st, f, i, now);
+            out.add(l.verdict);
+            if (acks.size() < ShotAck.Batch.MAX_ACKS) {
+                acks.add(new ShotAck(f.seq() + i, l.verdict == Verdict.FIRED, l.keys));
+            }
+        }
+        return out;
+    }
+
+    private record Launch(Verdict verdict, long[] keys) {
+        static final long[] NONE = new long[0];
+
+        static Launch refused(Verdict v) {
+            return new Launch(v, NONE);
+        }
+    }
+
+    private static Launch fire(ServerPlayer p, Shooter st, FireShot f, int i, long nowNanos) {
+        FireShot.Shot s = f.shots().get(i);
+        if (!s.finite()) {
+            return Launch.refused(Verdict.MALFORMED);
+        }
+        ItemStack gun = p.getMainHandItem();
+        if (!(gun.getItem() instanceof GunItem g) || !p.isAlive() || p.isSpectator()) {
+            return Launch.refused(Verdict.NO_GUN);
+        }
+        if (Gates.blocked(p)) {
+            return Launch.refused(Verdict.BLOCKED);
+        }
+        if (GunActions.busy(p)) {
+            return Launch.refused(Verdict.BUSY);
+        }
+        st.equip(p);
+        GunDef def = g.def();
+        GunState gs = Guns.state(gun);
+        double t = f.clientTick() + (double) s.subTick();
+        double interval = FireMath.interval(Stats.eval(gs, Stat.RPM, def.rpm()));
+        if (!FireMath.cadenceOk(st.lastShot, t, interval)) {
+            return Launch.refused(Verdict.CADENCE);
+        }
+        // Every shot past cadence costs a token, refused or not: rate in wall time, and aimOk cost, stay bounded.
+        if (!st.shots.take(nowNanos, 1 / interval, SHOT_BURST_TICKS / interval + 1)) {
+            return Launch.refused(Verdict.RATE);
+        }
+        StanceState stance = AhfStance.get(p);
+        Posture posture = AhfStance.posture(p);
+        Rest rest = stance == null ? Rest.NONE : stance.rest();
+        float fast = AdsRamp.step(def, gs, 0, 0);
+        float lo = st.ads.lo(ADS_JITTER_TICKS, fast);
+        float hi = st.ads.hi(ADS_JITTER_TICKS, fast);
+        long seed = AimMath.playerSeed(p.getUUID());
+        if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)) {
+            return Launch.refused(Verdict.DIRECTION);
+        }
+        GunLogic.Shot shot = GunLogic.consume(def, gs);
+        if (shot == null) {
+            return Launch.refused(Verdict.EMPTY);
+        }
+        Guns.set(gun, shot.after());
+        ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0);
+        st.lastShot = t;
+        st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
+                pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
+        return new Launch(Verdict.FIRED, launch(p, st, f, i, def, gs, ((RoundItem) shot.round().value()).def(),
+                (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2));
+    }
+
+    private static float pitch(GunDef def, GunState gs, float ads, Posture posture, Rest rest) {
+        return Recoil.pitchFactor(def.recoil(), ads, posture, rest) * Stats.eval(gs, Stat.RECOIL_PITCH, 1);
+    }
+
+    private static float yaw(GunDef def, GunState gs, float ads, Posture posture, Rest rest) {
+        return Recoil.yawFactor(def.recoil(), ads, posture, rest) * Stats.eval(gs, Stat.RECOIL_YAW, 1);
+    }
+
+    private static final float[] PATTERN = new float[2];
+    private static final float[] PAIN = new float[2];
+    private static final float[] LEAD_LO = new float[2];
+    private static final float[] LEAD_HI = new float[2];
+
+    /** {@code |offset - pain - recoil lead - a * pattern| <= cap + slack} for some sway amplitude {@code a} in range. */
+    private static boolean aimOk(ServerPlayer p, Shooter st, GunDef def, double t, FireShot.Shot s, Posture posture,
+                                 Rest rest, float adsLo, float adsHi, long seed) {
+        float fatigue = WEIGHT ? WeightServer.fatigue(p) : 0;
+        float loadMax = WEIGHT ? Sway.LOAD_CAP : 0;
+        Rest now = RestLogic.target(p, rest == Rest.BIPOD, posture.lying());
+        float rMin = Math.min(Sway.restFactor(rest), Sway.restFactor(now));
+        float rMax = Math.max(Sway.restFactor(rest), Sway.restFactor(now));
+        float aMin = Sway.amplitude(adsHi, posture, rMin, 0, fatigue);
+        float aMax = Sway.amplitude(adsLo, posture, rMax, loadMax, fatigue);
+        Sway.pattern(fatigue, t, seed, PATTERN);
+        PAIN[0] = PAIN[1] = 0;
+        Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
+        st.ring.lead(def.recoil(), seed, t, false, LEAD_LO);
+        st.ring.lead(def.recoil(), seed, t, true, LEAD_HI);
+        float dx = s.dYaw() - PAIN[0] - (LEAD_LO[0] + LEAD_HI[0]) / 2;
+        float dy = s.dPitch() - PAIN[1] - (LEAD_LO[1] + LEAD_HI[1]) / 2;
+        float leadSlack = (float) Math.hypot(LEAD_LO[0] - LEAD_HI[0], LEAD_LO[1] - LEAD_HI[1]) / 2;
+        float res = FireMath.residual(dx, dy, PATTERN[0], PATTERN[1], aMin, aMax);
+        return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack;
+    }
+
+    /** Cone half-angle, degrees: posture (or moving) blended to ADS, then attachments. */
+    static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving) {
+        GunDef.Spread sp = def.spread();
+        float base = moving ? sp.move() : switch (posture) {
+            case STAND -> sp.stand();
+            case KNEEL -> sp.kneel();
+            case PRONE, DOWNED -> sp.prone();
+        };
+        return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads);
+    }
+
+    private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs, RoundDef rd,
+                                 float ads) {
+        ServerLevel level = p.serverLevel();
+        KineticPreset preset = KineticPresetRegistry.get(rd.id());
+        FireShot.Shot s = f.shots().get(i);
+        int seq = f.seq() + i;
+        Vec3 eye = p.getEyePosition();
+        Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw());
+        float cone = spread(def, gs, AhfStance.posture(p), ads, st.moving);
+        long seed = FireMath.shotSeed(SECRET, p.getUUID(), serial++);
+        Entity root = p.getRootVehicle();
+        Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
+        long[] keys = new long[rd.pellets()];
+        if (rd.motor() != null) {
+            for (int k = 0; k < keys.length; k++) {
+                keys[k] = RocketEntity.fire(level, preset, eye, FireMath.spread(aim, cone, seed, k), 0, carrier, p,
+                        null, null).getId();
+            }
+            return keys;
+        }
+        long now = EntityHistory.broadcastTick(level);
+        int rewind = (int) (now - RttProbe.boundViewTick(p, f.viewTick(), now));
+        double speed = preset.muzzleSpeed() * Stats.eval(gs, Stat.VELOCITY, def.velocityFactor());
+        // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
+        float damage = rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0;
+        for (int k = 0; k < keys.length; k++) {
+            Vec3 v = FireMath.spread(aim, cone, seed, k).scale(speed).add(carrier);
+            keys[k] = Rounds.launch(level, preset, eye, v, p, null, damage, rewind, seq);
+        }
+        return keys;
+    }
+
+    /** Equip tracking, ADS bounds, rest support, motion; then acks, after this tick's inventory sync went out. */
+    public static void onServerTick(ServerTickEvent.Post e) {
+        MinecraftServer server = e.getServer();
+        for (ServerLevel level : server.getAllLevels()) {
+            for (ServerPlayer p : level.players()) {
+                track(p);
+            }
+        }
+        flushAcks();
+    }
+
+    static void track(ServerPlayer p) {
+        if (p instanceof FakePlayer) {
+            return;
+        }
+        ItemStack held = p.getMainHandItem();
+        Shooter st = SHOOTERS.get(p.getUUID());
+        if (!(held.getItem() instanceof GunItem g)) {
+            if (st != null) {
+                st.equip(p);
+            }
+            return;
+        }
+        if (st == null) {
+            st = shooter(p);
+        }
+        st.equip(p);
+        GunState gs = Guns.state(held);
+        StanceState stance = AhfStance.get(p);
+        boolean blocked = Gates.blocked(p);
+        if (stance != null && !blocked) {
+            rest(p, st, stance);
+        }
+        if (stance != null && stance.ads() && blocked) {
+            AhfStance.request(p, new StanceRequest(stance.requested(), stance.leanTarget(), stance.rest(), false,
+                    stance.aimYaw(), stance.aimPitch()));
+        }
+        boolean target = stance != null && stance.ads() && !blocked;
+        float fatigue = WEIGHT ? WeightServer.fatigue(p) : 0;
+        st.ads.tick(target, AdsRamp.step(g.def(), gs, 0, fatigue),
+                AdsRamp.step(g.def(), gs, WEIGHT ? Sway.LOAD_CAP : 0, fatigue));
+        Vec3 pos = p.position();
+        st.moving = st.lastPos != null && horizontalSqr(pos, st.lastPos) > MOVING * MOVING;
+        st.lastPos = pos;
+    }
+
+    private static double horizontalSqr(Vec3 a, Vec3 b) {
+        double dx = a.x - b.x;
+        double dz = a.z - b.z;
+        return dx * dx + dz * dz;
+    }
+
+    /**
+     * Rest is the owner's request; support lost for more than {@link #ADS_JITTER_TICKS} (owner's own downgrade in
+     * flight) => the server downgrades it (a client never releasing BIPOD kept its sway and recoil band).
+     */
+    private static void rest(ServerPlayer p, Shooter st, StanceState stance) {
+        Rest stored = stance.rest();
+        if (stored == Rest.NONE) {
+            st.restStale = 0;
+            return;
+        }
+        Rest now = RestLogic.target(p, stored == Rest.BIPOD, AhfStance.posture(p).lying());
+        if (Sway.restFactor(now) <= Sway.restFactor(stored)) {
+            st.restStale = 0;
+            return;
+        }
+        if (++st.restStale > ADS_JITTER_TICKS) {
+            st.restStale = 0;
+            AhfStance.request(p, new StanceRequest(stance.requested(), stance.leanTarget(), now, stance.ads(),
+                    stance.aimYaw(), stance.aimPitch()));
+        }
+    }
+
+    public static void flushAcks() {
+        if (ACKS.isEmpty()) {
+            return;
+        }
+        ACKS.forEach((p, list) -> {
+            if (!list.isEmpty()) {
+                PacketDistributor.sendToPlayer(p, new ShotAck.Batch(list));
+            }
+        });
+        ACKS.clear();
+    }
+
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
+        SHOOTERS.remove(e.getEntity().getUUID());
+        ACKS.remove(e.getEntity());
+    }
+
+    public static void onServerStopped(ServerStoppedEvent e) {
+        SHOOTERS.clear();
+        ACKS.clear();
+    }
+
+    /** Test seam: a fresh session for {@code p} (seq 0, clock unanchored). */
+    public static void forget(ServerPlayer p) {
+        SHOOTERS.remove(p.getUUID());
+        ACKS.remove(p);
+    }
+}

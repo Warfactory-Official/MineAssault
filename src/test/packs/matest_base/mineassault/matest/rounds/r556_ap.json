@@ -1,0 +1,13 @@
+{
+ "calibre": "matest:556",
+ "caliberMm": 5.56,
+ "speed": 950,
+ "projectileMassKg": 0.0036,
+ "damagePerKJ": 5,
+ "drag": 0.01,
+ "blockPen": 10,
+ "pierce": {
+  "dt": 2,
+  "dr": 0.3
+ }
+}

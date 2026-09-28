@@ -1,0 +1,7 @@
+{
+ "gun.fire": {
+  "sounds": [
+   "matest:gun/fire"
+  ]
+ }
+}

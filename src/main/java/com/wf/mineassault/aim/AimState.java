@@ -1,0 +1,31 @@
+package com.wf.mineassault.aim;
+
+import com.norwood.ahf.stance.Posture;
+import com.norwood.ahf.stance.Rest;
+
+/** Sway inputs; every field synced or derivable server-side. Mutable, reused per player. */
+public final class AimState {
+    /** ADS progress [0, 1], linear (not the viewmodel's smoothstep). */
+    public float ads;
+    public Posture posture = Posture.STAND;
+    public Rest rest = Rest.NONE;
+    /** Carried / capacity, >= 0; 0 without WFWeight. */
+    public float load;
+    /** 1 - stamina fraction, [0, 1]; 0 without WFWeight. */
+    public float fatigue;
+    /** WFMedical pain sway intensity [0, 1]; 0 without WFMedical. */
+    public float pain;
+    /** WFMedical peak pain sway at intensity 1, degrees. */
+    public float painAmpDeg;
+
+    public AimState set(AimState o) {
+        ads = o.ads;
+        posture = o.posture;
+        rest = o.rest;
+        load = o.load;
+        fatigue = o.fatigue;
+        pain = o.pain;
+        painAmpDeg = o.painAmpDeg;
+        return this;
+    }
+}

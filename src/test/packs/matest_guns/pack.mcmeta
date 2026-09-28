@@ -1,0 +1,12 @@
+{
+ "pack": {
+  "pack_format": 34,
+  "description": "MineAssault test: guns"
+ },
+ "mineassault": {
+  "id": "matest.guns",
+  "requires": [
+   "matest.base"
+  ]
+ }
+}

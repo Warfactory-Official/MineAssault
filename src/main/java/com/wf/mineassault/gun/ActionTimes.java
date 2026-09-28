@@ -1,0 +1,48 @@
+package com.wf.mineassault.gun;
+
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/** Action duration = its animation's segments; no animation => {@link #FALLBACK_S}. */
+public final class ActionTimes {
+    // TODO(pack format): no duration field for guns without clips; TACZ defaults (reload 2.0 / 2.5 s) otherwise guessed.
+    static final Map<GunAction, Float> FALLBACK_S = new EnumMap<>(Map.of(
+            GunAction.RELOAD_TACTICAL, 2.0f, GunAction.RELOAD_EMPTY, 2.5f,
+            GunAction.LOAD_START, 0.4f, GunAction.LOAD_LOOP, 0.5f, GunAction.LOAD_END, 0.4f,
+            GunAction.UNLOAD, 1.0f, GunAction.CYCLE, 0.6f, GunAction.MODE_SWITCH, 0f, GunAction.BELT_LINK, 2.0f));
+
+    private ActionTimes() {
+    }
+
+    public static boolean has(GunDef def, GunAction a) {
+        return def.animations().containsKey(a);
+    }
+
+    public static float seconds(List<GunDef.Segment> segments) {
+        float t = 0;
+        for (GunDef.Segment s : segments) {
+            t += s.start() == s.end() ? 1 / s.speed() : (s.end() - s.start()) / s.speed();
+        }
+        return t;
+    }
+
+    /** Fallback duration of an action without clips, seconds. */
+    public static float fallbackSeconds(GunAction a) {
+        return FALLBACK_S.getOrDefault(a, 0f);
+    }
+
+    /** First animated of {@code chain}; none => fallback of {@code chain[0]}. */
+    public static int ticks(GunDef def, GunAction... chain) {
+        for (GunAction a : chain) {
+            List<GunDef.Segment> s = def.animations().get(a);
+            if (s != null) {
+                return Math.round(seconds(s) * 20);
+            }
+        }
+        return Math.round(FALLBACK_S.get(chain[0]) * 20);
+    }
+}
