@@ -190,7 +190,7 @@ float[] m (= blocks), strictly ascending, non-empty; `[0]` initial; default `[10
 | `height` | float mm >= 0: mount base above the parent's (gun: above the bore), along the slot's `cant`; not with `rail` | rail `height`; else gun slot `ads.heightOverBore`, attachment slot 0 | n |
 | `cant` | float deg [-180, 180]: roll about the bore, clockwise from behind | 0 | n |
 
-placement: `{node: string?, transform, aimOffset: vec3?, aimRotate: vec3 deg?, hide: string[], show: string[]}`; `node` overrides slot `node`; `hide`/`show` = gun nodes while fitted; `aimOffset`/`aimRotate` = viewmodel `aim` delta while this sight (gun slot) is fitted.
+placement: `{node: string?, transform, aimNode: string?, aimOffset: vec3?, aimRotate: vec3 deg?, hide: string[], show: string[]}`; `node` overrides slot `node`; `aimNode` = node of the attachment's model on the view axis on this gun (attachment needs `sight`); `hide`/`show` = gun nodes while fitted; `aimOffset`/`aimRotate` = viewmodel `aim` delta while this sight (gun slot) is fitted.
 - Frame: `node` (rail: `node` orientation, origin on `start -> end` at the notch) x slot `transform` x placement `transform`, each `T S Ry Rx Rz` (MW `applyTransform`).
 - Rail slots: fit needs `notch * 10 + mount.length <= length`; attachments on one rail never overlap (`[notch * 10, + mount.length)`). Server-checked.
 - Slots: `sight`, `barrel`, `grip`, `stock`, `laser`, `flashlight`, `slide`, `charm`, `skin`, `magnifier`, `mount`. Attachment `slot` must equal the slot key. Nesting depth <= 4.
@@ -255,5 +255,6 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `massKg` | float >= 0 | | 0 | n |
 
 - Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`; over the whole mounted tree.
-- Sight list (ADS cycle order): iron (no gun-level `sight` fitted) first, then every mounted `sight` depth first, slots in the table order above. Aim point: `sight.aimNode` > placement `aimOffset` (gun `ads.aimNode` + offset, MW / TACZ) > attachment bounds centre.
+- Sight list (ADS cycle order): iron (no gun-level `sight` fitted, or no mounted `sight` at all) first, then every mounted `sight` depth first, slots in the table order above. Never empty. Aim point: placement `aimNode` > `sight.aimNode` > placement `aimOffset` (gun `ads.aimNode` + offset, MW / TACZ) > attachment bounds centre.
+- `sight.height` MUST equal the drawn aim point's height over the mount base: ballistic sight line (zero) != drawn one otherwise.
 - Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.

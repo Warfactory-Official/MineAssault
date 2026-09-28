@@ -238,6 +238,10 @@ class PackLoaderTest {
                         "animations.fire[0]: end < start"),
                 new Case("bad node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
                         "node 'noSuchNode' not in model"),
+                new Case("placement aimNode", copyFile(GUNS + "assets/matestg/models/rifle.gltf", BASE + "assets/matest/models/dot.gltf", false)
+                        .andThen(edit(RED_DOT, o -> o.addProperty("model", "matest:models/dot.gltf")))
+                        .andThen(edit(RIFLE, o -> placement(o).addProperty("aimNode", "noAim"))), RIFLE,
+                        "slots.sight.placement.matest:red_dot.aimNode: node 'noAim' not in model"),
                 new Case("sound event", edit(RIFLE, o -> sound(o, "fire").addProperty("event", "matest:missing")), RIFLE,
                         "sounds.fire: event matest:missing in no sounds.json"),
                 new Case("sound segment", edit(RIFLE, o -> o.getAsJsonObject("sounds").add("reloadTactical.5", sound(o, "fire"))),

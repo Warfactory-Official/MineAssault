@@ -476,6 +476,13 @@ final class Validator {
                 if (pl.node() != null) {
                     node(d, nodes, pl.node(), where + ".placement." + a + ".node");
                 }
+                if (pl.aimNode() != null && defs.get(a) instanceof AttachmentDef ad) {
+                    if (ad.sight() == null) {
+                        err(d, where + ".placement." + a + ".aimNode: " + a + " has no sight");
+                    } else {
+                        node(d, nodesOf(ad), pl.aimNode(), where + ".placement." + a + ".aimNode");
+                    }
+                }
                 pl.hide().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
                 pl.show().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
             });
@@ -553,6 +560,16 @@ final class Validator {
                 }
             }
         }
+    }
+
+    /** Attachment model nodes; null: no model, or missing / unreadable (reported on the attachment). */
+    @Nullable
+    private Set<String> nodesOf(AttachmentDef a) {
+        ResourceLocation model = a.display().model();
+        RawDef r = raw.get(a.id());
+        Pack owner = model == null ? null : ownerOfAsset(r.pack(), model, "");
+        Model m = owner == null ? null : model(owner, owner.asset(model, ""), r);
+        return m == null ? null : m.nodes;
     }
 
     private void node(RawDef d, @Nullable Set<String> nodes, String n, String where) {

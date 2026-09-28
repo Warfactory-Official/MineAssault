@@ -124,7 +124,7 @@ public final class SightControl {
             pendingZero = -1;
         }
         List<Sights.Sight> l = list(def, tuned);
-        int a = tuned.sight() < l.size() ? tuned.sight() : 0;
+        int a = Sights.index(l, tuned);
         List<List<Slot>> p = l.stream().map(Sights.Sight::path).toList();
         if (!p.equals(paths)) {
             paths = p;
@@ -150,7 +150,7 @@ public final class SightControl {
         if (l.size() < 2) {
             return;
         }
-        int next = (Math.min(s.sight(), l.size() - 1) + 1) % l.size();
+        int next = (Sights.index(l, s) + 1) % l.size();
         pendingSight = next;
         sightTicks = 0;
         PacketDistributor.sendToServer(new GunTune(GunTune.Op.SIGHT, List.of(), next, 0));
@@ -158,7 +158,8 @@ public final class SightControl {
 
     /** Active sight's zero one step up / down. */
     static void zero(GunDef def, GunState s, int step) {
-        Sights.Sight sight = list(def, s).get(Math.min(s.sight(), list(def, s).size() - 1));
+        List<Sights.Sight> l = list(def, s);
+        Sights.Sight sight = l.get(Sights.index(l, s));
         int z = Math.min(Math.max(sight.zero() + step, 0), sight.zeros().size() - 1);
         if (z == sight.zero()) {
             return;

@@ -115,7 +115,7 @@ public final class MountRender {
             }
             if (aims != null && a.sight() != null && aims.count < aims.points.length) {
                 int k = aims.count++;
-                String aim = a.sight().aimNode();
+                String aim = pl != null && pl.aimNode() != null ? pl.aimNode() : a.sight().aimNode();
                 int as = model == null || aim == null ? -1 : model.layout().nodeTable().slotOfName(aim);
                 aims.valid[k] = as >= 0 || model != null && (pl == null || pl.aimOffset() == null);
                 if (as >= 0) {

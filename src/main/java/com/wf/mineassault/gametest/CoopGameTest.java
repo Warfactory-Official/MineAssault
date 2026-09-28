@@ -4,11 +4,13 @@ import com.mojang.authlib.GameProfile;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.coop.CoopReload;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Run;
+import com.wf.mineassault.net.GunActionResult;
 import com.wf.mineassault.net.GunEvent;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.wflib.probe.ProbeActions;
@@ -122,7 +124,10 @@ public final class CoopGameTest {
                 .thenSucceed();
     }
 
-    /** Link start => the gunner's own client gets {@code BELT_LINK} (it sent no command to predict from). */
+    /**
+     * Link start => the gunner's own client gets {@code BELT_LINK} (it sent no command to predict from); link cancelled
+     * => {@code CANCELLED}, its clip stops.
+     */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void beltLinkClipReachesTheGunner(GameTestHelper h) {
         FireGameTest.Shooter gunner = FireGameTest.player(h, GunGameTest.LMG, h.absoluteVec(new Vec3(1.5, 2, 1.5)));
@@ -131,16 +136,36 @@ public final class CoopGameTest {
                 new MagRef(item(GunGameTest.BELT.toString()), runs(1, ball(), 60)))));
         mate.getInventory().items.set(3, belt(runs(1, ap(), 100)));
         ProbeActions.performEntity(mate, gunner.p(), CoopReload.ACTION, 0);
+        Runnable done = () -> {
+            FireGameTest.cleanUp(h, gunner);
+            mate.discard();
+        };
         try {
             h.assertTrue(ProbeJobs.busy(mate), "link started");
             h.assertTrue(gunner.sent().stream().anyMatch(c -> c instanceof GunEvent e && e.entity() == gunner.p().getId()
                     && e.action() == GunAction.BELT_LINK), "gunner told " + gunner.sent());
-        } finally {
+            h.assertFalse(cancelled(gunner), "not cancelled while running");
+        } catch (RuntimeException e) {
             ProbeJobs.cancelOn(gunner.p(), ProbeJobs.Reason.TARGET_HURT);
-            FireGameTest.cleanUp(h, gunner);
-            mate.discard();
+            done.run();
+            throw e;
         }
-        h.succeed();
+        ProbeJobs.cancelOn(gunner.p(), ProbeJobs.Reason.TARGET_HURT);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(cancelled(gunner), "gunner clip cancelled " + gunner.sent());
+                    } finally {
+                        done.run();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    private static boolean cancelled(FireGameTest.Shooter gunner) {
+        return gunner.sent().stream().anyMatch(c -> c instanceof GunActionResult r
+                && r.result() == GunActions.Result.CANCELLED);
     }
 
     /** Fired-out launcher (chamber empty, bolt spent): the assistant's round goes in and is chambered. */

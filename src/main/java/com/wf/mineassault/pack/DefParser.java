@@ -489,8 +489,8 @@ final class DefParser {
         ResourceLocation def = o.rl("default");
         Map<ResourceLocation, GunDef.Placement> placement = o.map("placement", JsonIn::rl, (pe, pp, ps) -> {
             Obj p = Obj.of(pe, pp, ps);
-            GunDef.Placement pl = new GunDef.Placement(p.str("node"), p.transform("transform"), p.optVec3("aimOffset"),
-                    p.optVec3("aimRotate"), p.list("hide", JsonIn::string, false, false),
+            GunDef.Placement pl = new GunDef.Placement(p.str("node"), p.transform("transform"), p.str("aimNode"),
+                    p.optVec3("aimOffset"), p.optVec3("aimRotate"), p.list("hide", JsonIn::string, false, false),
                     p.list("show", JsonIn::string, false, false));
             p.end();
             return pl;

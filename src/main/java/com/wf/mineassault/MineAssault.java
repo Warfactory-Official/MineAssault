@@ -74,6 +74,8 @@ public final class MineAssault {
         NeoForge.EVENT_BUS.addListener(ServerFire::onLogout);
         NeoForge.EVENT_BUS.addListener(ServerFire::onServerStopped);
         NeoForge.EVENT_BUS.addListener(CoopReload::onDamage);
+        NeoForge.EVENT_BUS.addListener(CoopReload::onServerTick);
+        NeoForge.EVENT_BUS.addListener(CoopReload::onServerStopped);
         NeoForge.EVENT_BUS.addListener(DebugCommands::onRegister);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.anim.RigProbe::onServerTick);
         container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
