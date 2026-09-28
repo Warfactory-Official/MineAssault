@@ -68,6 +68,28 @@ public final class FxGameTest {
                 .thenSucceed();
     }
 
+    /** {@code /give}: the display-only item it spawns ({@code makeFakeItem} after the join) must not stay as gear. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void giveDisplayItemLeavesNoGear(GameTestHelper h) {
+        FireGameTest.Shooter s = shooter(h, FireGameTest.RIFLE);
+        AABB near = new AABB(s.p().blockPosition()).inflate(4);
+        ItemEntity shown = s.p().drop(new ItemStack(item(GunGameTest.STANAG.toString())), false);
+        h.assertTrue(shown != null, "drop spawned nothing");
+        shown.makeFakeItem();
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    try {
+                        List<ItemEntity> items = h.getLevel().getEntitiesOfClass(ItemEntity.class, near);
+                        h.assertTrue(items.isEmpty(), "display item left behind (dupe): " + items);
+                    } finally {
+                        h.getLevel().getEntitiesOfClass(ItemEntity.class, near).forEach(ItemEntity::discard);
+                        cleanUp(h, s);
+                    }
+                })
+                .thenSucceed();
+    }
+
     /** Round hits a husk: body => {@code HIT}, head => {@code HEAD}; a killing hit => {@code KILL} (not the hit too). */
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void hitsAreConfirmedToTheShooter(GameTestHelper h) {
