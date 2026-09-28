@@ -6,5 +6,9 @@
  "item.matest.stanag": "stanag",
  "item.matest.belt100": "belt100",
  "item.matest.red_dot": "red_dot",
- "item.matest.r12g": "r12g"
+ "item.matest.r12g": "r12g",
+ "item.matest.fx_ignite": "fx_ignite",
+ "item.matest.fx_damage": "fx_damage",
+ "item.matest.fx_explode": "fx_explode",
+ "item.matest.fx_thermal": "fx_thermal"
 }
