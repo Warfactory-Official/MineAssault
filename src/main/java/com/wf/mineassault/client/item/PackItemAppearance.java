@@ -125,7 +125,7 @@ public final class PackItemAppearance implements ItemAppearance {
         }
         var palette = m.newPalette();
         GltfPose.evaluate(m.layout(), with(idle, hide), idleTime, palette);
-        for (int slot : body(m.bounds(), palette, body)) {
+        for (int slot : body(m.bounds(), palette, t, body)) {
             hide.add(NodeHide.of(t, slot));
             hideMag.add(NodeHide.of(t, slot));
         }
@@ -152,9 +152,10 @@ public final class PackItemAppearance implements ItemAppearance {
 
     /**
      * Posed boxes connected to the largest one (gaps under a quarter of its diagonal bridged) = the body; {@code out}
-     * = its box (min xyz, max xyz). Returns the slots whose every box lies off the body (parked parts).
+     * = its box (min xyz, max xyz). Returns the slots whose every box lies off the body (parked parts). {@code socket_*}
+     * boxes left out (TACZ hand markers: meshes TACZ never draws).
      */
-    static List<Integer> body(SkinnedBounds b, Matrix4f[] palette, float[] out) {
+    static List<Integer> body(SkinnedBounds b, Matrix4f[] palette, NodeTable t, float[] out) {
         int n = b.size();
         float[][] lo = new float[n][3];
         float[][] hi = new float[n][3];
@@ -163,9 +164,12 @@ public final class PackItemAppearance implements ItemAppearance {
         int main = 0;
         float best = -1;
         for (int i = 0; i < n; i++) {
-            b.box(i, box);
+            if (t.nodeName(b.slot(i)).startsWith("socket_")) {
+                continue; // lo = hi = 0: empty, neither body nor parked
+            }
             java.util.Arrays.fill(lo[i], Float.POSITIVE_INFINITY);
             java.util.Arrays.fill(hi[i], Float.NEGATIVE_INFINITY);
+            b.box(i, box);
             for (int k = 0; k < 8; k++) {
                 palette[b.slot(i)].transformPosition(box[(k & 1) != 0 ? 3 : 0], box[(k & 2) != 0 ? 4 : 1],
                         box[(k & 4) != 0 ? 5 : 2], c);
@@ -264,6 +268,9 @@ public final class PackItemAppearance implements ItemAppearance {
     public void transform(ItemStack stack, ItemDisplayContext ctx, PoseStack pose) {
         transformInner(stack, ctx, pose);
         placed.set(pose.last().pose());
+        if (RigCheck.on() && (ctx == ItemDisplayContext.GROUND || ctx == ItemDisplayContext.FIXED)) {
+            RigCheck.placed(ctx == ItemDisplayContext.FIXED, placed, body);
+        }
     }
 
     private void transformInner(ItemStack stack, ItemDisplayContext ctx, PoseStack pose) {
@@ -289,7 +296,11 @@ public final class PackItemAppearance implements ItemAppearance {
      * hand end (px (-1, 10, 0)) through {@code ViewmodelRenderer.ARM_MAP}. Entity pose stack = camera-relative.
      */
     private void grip(Matrix4f at) {
-        if (!RigCheck.on() || rightArm == null || !(ThirdPersonAnim.drawing() instanceof Player p)) {
+        if (!RigCheck.on() || !(ThirdPersonAnim.drawing() instanceof Player p)) {
+            return;
+        }
+        RigCheck.held(p, at, body);
+        if (rightArm == null) {
             return;
         }
         Vector3f g = scratch.set(at).mul(rightArm).transformPosition(GRIP.set(10, 0.7F, 0));
