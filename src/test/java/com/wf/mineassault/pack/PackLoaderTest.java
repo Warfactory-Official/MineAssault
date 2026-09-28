@@ -52,6 +52,7 @@ class PackLoaderTest {
     static final String OPTIC = BASE + "mineassault/matest/attachments/optic.json";
     static final String MAGNIFIER = BASE + "mineassault/matest/attachments/magnifier.json";
     static final String CARBINE = GUNS + "mineassault/matestg/guns/carbine.json";
+    static final String SPREAD = GUNS + "assets/matestg/player_animator/spread.json";
     static final String FX_IGNITE = BASE + "mineassault/matest/rounds/fx_ignite.json";
     static final String FX_DAMAGE = BASE + "mineassault/matest/rounds/fx_damage.json";
     static final String FX_EXPLODE = BASE + "mineassault/matest/rounds/fx_explode.json";
@@ -80,6 +81,10 @@ class PackLoaderTest {
         assertEquals(7, c.guns().size());
         assertEquals(7, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
+        assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
+        assertEquals(rl("matestg:spread"), c.guns().get(rl("matestg:carbine")).poseSet());
+        assertEquals(rl("mineassault:minigun"), c.guns().get(rl("matestg:lmg")).poseSet());
+        assertEquals(rl("mineassault:rifle_default"), c.guns().get(rl("matestg:rifle")).poseSet());
 
         RoundDef r = c.rounds().get(rl("matest:r556"));
         assertEquals(0xff8000, r.tracer());
@@ -160,6 +165,21 @@ class PackLoaderTest {
         Content after = load(dir);
         assertNotEquals(before0, after.packs().get(0).sha256());
         assertEquals(before1, after.packs().get(1).sha256());
+    }
+
+    @Test
+    void hashTracksPoseSets() {
+        Path dir = copy();
+        String before = load(dir).packs().get(1).sha256();
+        edit(SPREAD, o -> o.addProperty("format_version", "1.8.1")).accept(dir);
+        assertNotEquals(before, load(dir).packs().get(1).sha256());
+    }
+
+    @Test
+    void bareBuiltInPoseSet() {
+        Path dir = copy();
+        edit(PISTOL, o -> o.add("thirdPerson", obj("{\"animation\":\"pistol_default\"}"))).accept(dir);
+        assertEquals(rl("mineassault:pistol_default"), load(dir).guns().get(rl("matestg:pistol")).poseSet());
     }
 
     static JsonObject slotOf(JsonObject gun, String slot) {
@@ -362,6 +382,25 @@ class PackLoaderTest {
                         JsonParser.parseString("[300, 100]"))), OPTIC, "sight.zeros: not strictly ascending"),
                 new Case("magnifier slot", edit(MAGNIFIER, o -> o.addProperty("slot", "sight")), MAGNIFIER,
                         "magnifier: slot sight (magnifier slot only)"),
+                new Case("pose clip missing", edit(SPREAD, o -> o.getAsJsonObject("animations").remove("hold_lower")),
+                        SPREAD, "missing clip 'hold_lower'"),
+                new Case("pose bone", edit(SPREAD, o -> o.getAsJsonObject("animations").getAsJsonObject("hold_upper")
+                        .getAsJsonObject("bones").add("tail", obj("{\"rotation\":[0,0,0]}"))), SPREAD,
+                        "invalid clip: hold_upper: unknown bone tail"),
+                new Case("pose no animations", write(SPREAD, "{}"), SPREAD, "no 'animations' object"),
+                new Case("pose built-in namespace", move(SPREAD, GUNS + "assets/mineassault/player_animator/rifle_default.json"),
+                        GUNS + "assets/mineassault/player_animator/rifle_default.json",
+                        "namespace mineassault is a mod id"),
+                new Case("pose set twice", copyFile(SPREAD, BASE + "assets/matestg/player_animator/spread.json", false),
+                        SPREAD, "pose set matestg:spread also in matest.base"),
+                new Case("pose set unknown", edit(CARBINE, o -> o.getAsJsonObject("thirdPerson")
+                        .addProperty("animation", "matestg:nope")), CARBINE,
+                        "thirdPerson.animation: no pose set matestg:nope (assets/matestg/player_animator/nope.json)"),
+                new Case("pose built-in unknown", edit(CARBINE, o -> o.getAsJsonObject("thirdPerson")
+                        .addProperty("animation", "nope")), CARBINE, "thirdPerson.animation: unknown pose set nope"),
+                new Case("pose set unrequired", write("aaa/pack.mcmeta", MCMETA.formatted("aaa", ""))
+                        .andThen(move(SPREAD, "aaa/assets/matestg/player_animator/spread.json")), CARBINE,
+                        "thirdPerson.animation: references pack aaa not in mineassault.requires"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
     }
 

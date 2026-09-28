@@ -79,5 +79,8 @@
     "matest:suppressor"
    ]
   }
+ },
+ "thirdPerson": {
+  "animation": "matestg:spread"
  }
 }

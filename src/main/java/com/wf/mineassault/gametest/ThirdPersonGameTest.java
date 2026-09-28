@@ -24,7 +24,7 @@ import static com.wf.mineassault.gametest.StanceGameTest.stander;
 /**
  * Server rig = AHF pose library (TACZ player-animator clips at rest frame), no PlayerAnimator on the server.
  * Rifle = {@code mineassault:rifle_default}; test LMG = {@code mineassault:minigun} (no {@code lie*} clips =>
- * procedural PRONE).
+ * procedural PRONE); test carbine = pack set {@code matestg:spread} (arms out sideways).
  */
 @GameTestHolder(MineAssault.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -39,6 +39,22 @@ public final class ThirdPersonGameTest {
         try {
             Vec3 arm = HumanoidRig.compute(p).rightArm.axisY();
             h.assertTrue(Math.abs(arm.x) < 0.1 && arm.z > 0.95, "right arm not hold_upper: " + arm);
+        } finally {
+            p.discard();
+        }
+        h.succeed();
+    }
+
+    /** Pack pose set: hold_upper roll +-90 => arms horizontal sideways; rifle's forward. */
+    @GameTest(template = "empty")
+    public static void packPoseSetDrivesTheRig(GameTestHelper h) {
+        FakePlayer p = stander(h, GunGameTest.RIFLE);
+        try {
+            Vec3 rifle = HumanoidRig.compute(p).rightArm.axisY();
+            p.getInventory().items.set(0, new ItemStack(item("matestg:carbine")));
+            Vec3 spread = HumanoidRig.compute(p).rightArm.axisY();
+            h.assertTrue(rifle.z > 0.95, "rifle right arm " + rifle);
+            h.assertTrue(Math.abs(spread.x) > 0.95, "matestg:spread right arm not sideways: " + spread);
         } finally {
             p.discard();
         }

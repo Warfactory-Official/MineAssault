@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.norwood.ahf.hook.AhfHooks;
 import com.norwood.ahf.pose.GunPoses;
+import com.norwood.ahf.pose.PoseClip;
 import com.norwood.ahf.pose.PoseLibrary;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.item.GunItem;
@@ -16,33 +17,44 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Third-person body animation sets: TACZ default player-animator files, shipped at
- * {@code assets/mineassault/player_animator/}. Registered with AHF's pose library at construction on both sides (the
- * rig reads them on a dedicated server); the client also plays them through PlayerAnimator.
+ * {@code assets/mineassault/player_animator/}, plus pack sets ({@code Content.poseSets}). Registered with AHF's pose
+ * library at construction on both sides (the rig reads them on a dedicated server); the client also plays them through
+ * PlayerAnimator.
  */
 public final class PoseSets {
     public static final ResourceLocation RIFLE = MineAssault.id("rifle_default");
     public static final ResourceLocation PISTOL = MineAssault.id("pistol_default");
     public static final ResourceLocation MINIGUN = MineAssault.id("minigun");
     public static final Set<ResourceLocation> IDS = Set.of(RIFLE, PISTOL, MINIGUN);
+    /** {@link GunPoses#fallback} roots of the standing selection; absent => no body pose while standing. */
+    public static final List<String> REQUIRED = List.of("hold_upper", "hold_lower");
 
     private static final Map<ResourceLocation, JsonObject> FILES = new LinkedHashMap<>();
 
     private PoseSets() {
     }
 
-    /** Once, mod construction. */
-    public static void register() {
+    /** Once, mod construction; {@code packSets} validated by {@link #problems}. */
+    public static void register(Map<ResourceLocation, JsonObject> packSets) {
         for (ResourceLocation id : IDS) {
             JsonObject json = read(id);
+            List<String> p = problems(json);
+            if (!p.isEmpty()) {
+                throw new IllegalStateException(id + ": " + p);
+            }
             FILES.put(id, json);
-            PoseLibrary.register(id, json);
         }
+        FILES.putAll(packSets);
+        FILES.forEach(PoseLibrary::register);
         AhfHooks.addHeldGun(stack -> stack.getItem() instanceof GunItem);
         AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof GunItem g ? g.def().poseSet() : null);
     }
@@ -55,6 +67,34 @@ public final class PoseSets {
             case RELOAD_TACTICAL, RELOAD_EMPTY, LOAD_START, LOAD_LOOP, BELT_LINK, UNLOAD -> GunPoses.Once.RELOAD;
             default -> null;
         };
+    }
+
+    /** Built-in and pack ids, registration order. */
+    public static Set<ResourceLocation> ids() {
+        return Collections.unmodifiableSet(FILES.keySet());
+    }
+
+    /** Load errors of a player-animator file; empty => {@link PoseLibrary#register} accepts it. */
+    public static List<String> problems(JsonObject file) {
+        if (!(file.get("animations") instanceof JsonObject anims)) {
+            return List.of("no 'animations' object");
+        }
+        Map<String, PoseClip> clips;
+        try {
+            clips = PoseClip.parseFile(file);
+        } catch (RuntimeException e) {
+            return List.of("invalid clip: " + (e.getMessage() != null ? e.getMessage() : e.toString()));
+        }
+        List<String> out = new ArrayList<>();
+        if (clips.size() != anims.size()) {
+            out.add("clip names collide ignoring case");
+        }
+        for (String r : REQUIRED) {
+            if (!clips.containsKey(r)) {
+                out.add("missing clip '" + r + "'");
+            }
+        }
+        return out;
     }
 
     /** Parsed file (client PlayerAnimator reads the same tree). */

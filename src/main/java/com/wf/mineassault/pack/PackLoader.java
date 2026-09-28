@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.JsonIn.Obj;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -40,6 +41,7 @@ import java.util.stream.Stream;
 public final class PackLoader {
     public static final int PACK_FORMAT = 34;
     static final List<String> TYPES = List.of("rounds", "magazines", "guns", "attachments");
+    static final String POSES = "player_animator";
     private static final Pattern PACK_ID = Pattern.compile("[a-z0-9_.-]+");
 
     private final List<String> problems = new ArrayList<>();
@@ -113,6 +115,7 @@ public final class PackLoader {
         final List<RawDef> tags = new ArrayList<>();
         final Map<ResourceLocation, JsonObject> sounds = new HashMap<>();
         final Set<String> lang = new HashSet<>();
+        final Map<ResourceLocation, RawDef> poses = new LinkedHashMap<>();
 
         Pack(Path source, boolean zip, Path root) {
             this.source = source;
@@ -127,7 +130,7 @@ public final class PackLoader {
         }
     }
 
-    /** {@code type}: "tags" or a {@link #TYPES} entry. */
+    /** {@code type}: "tags", "poses" or a {@link #TYPES} entry. */
     record RawDef(Pack pack, String type, ResourceLocation id, String file, JsonElement json) {
     }
 
@@ -187,6 +190,15 @@ public final class PackLoader {
                 }
             }
         }
+        Map<ResourceLocation, RawDef> poseSets = new LinkedHashMap<>();
+        for (Pack p : packs) {
+            for (RawDef d : p.poses.values()) {
+                RawDef prev = poseSets.putIfAbsent(d.id, d);
+                if (prev != null) {
+                    problem(p, d.file, "pose set " + d.id + " also in " + prev.pack.id);
+                }
+            }
+        }
         // Schema.
         Map<ResourceLocation, RawDef> raw = new LinkedHashMap<>();
         Map<ResourceLocation, Object> parsed = new LinkedHashMap<>();
@@ -234,11 +246,11 @@ public final class PackLoader {
         Validator v = new Validator(this, packs, raw, parsed, tags);
         v.run();
         check();
-        return build(raw, parsed, coop, v);
+        return build(parsed, coop, v, poseSets);
     }
 
-    private Content build(Map<ResourceLocation, RawDef> raw, Map<ResourceLocation, Object> parsed,
-                          Map<ResourceLocation, Boolean> coop, Validator v) {
+    private Content build(Map<ResourceLocation, Object> parsed, Map<ResourceLocation, Boolean> coop, Validator v,
+                          Map<ResourceLocation, RawDef> poseSets) {
         Map<ResourceLocation, RoundDef> rounds = new LinkedHashMap<>();
         Map<ResourceLocation, MagazineDef> mags = new LinkedHashMap<>();
         Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
@@ -268,7 +280,14 @@ public final class PackLoader {
                     p.defs.stream().map(RawDef::id).toList()));
         }
         return new Content(List.copyOf(out), Collections.unmodifiableMap(rounds), Collections.unmodifiableMap(mags),
-                Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts));
+                Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
+                Collections.unmodifiableMap(poseSets(poseSets)));
+    }
+
+    private static Map<ResourceLocation, JsonObject> poseSets(Map<ResourceLocation, RawDef> raw) {
+        Map<ResourceLocation, JsonObject> out = new LinkedHashMap<>();
+        raw.forEach((id, d) -> out.put(id, (JsonObject) d.json));
+        return out;
     }
 
     /** Belt feed, or every round of an accepted calibre explosive. */
@@ -314,20 +333,11 @@ public final class PackLoader {
         MessageDigest digest = sha256();
         for (Map.Entry<String, Path> en : files.entrySet()) {
             String rel = en.getKey();
-            Path f = en.getValue();
             String file = "mineassault/" + rel;
-            byte[] bytes;
-            try {
-                bytes = Files.readAllBytes(f);
-            } catch (IOException e) {
-                problem(p, file, e.toString());
+            byte[] bytes = hash(p, file, rel, en.getValue(), digest);
+            if (bytes == null) {
                 continue;
             }
-            byte[] name = rel.getBytes(StandardCharsets.UTF_8);
-            digest.update(name);
-            digest.update((byte) 0);
-            digest.update(ByteBuffer.allocate(8).putLong(bytes.length).flip());
-            digest.update(bytes);
             String[] parts = rel.split("/");
             if (parts.length < 3 || !(TYPES.contains(parts[1]) || parts[1].equals("tags"))) {
                 problem(p, file, "not mineassault/<ns>/<type>/<path>.json");
@@ -350,12 +360,20 @@ public final class PackLoader {
             RawDef d = new RawDef(p, parts[1], ResourceLocation.fromNamespaceAndPath(parts[0], path), file, json);
             (d.type.equals("tags") ? p.tags : p.defs).add(d);
         }
-        p.sha256 = HexFormat.of().formatHex(digest.digest());
         Path assets = p.root.resolve("assets");
+        TreeMap<String, Path> poses = new TreeMap<>();
         if (Files.isDirectory(assets)) {
             try (Stream<Path> s = Files.list(assets)) {
                 for (Path ns : s.filter(Files::isDirectory).sorted().toList()) {
                     String n = ns.getFileName().toString().replace("/", "");
+                    Path pa = ns.resolve(POSES);
+                    if (Files.isDirectory(pa)) {
+                        try (Stream<Path> w = Files.walk(pa)) {
+                            w.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".json"))
+                                    .forEach(f -> poses.put(n + "/" + POSES + "/"
+                                            + pa.relativize(f).toString().replace('\\', '/'), f));
+                        }
+                    }
                     Path sj = ns.resolve("sounds.json");
                     if (Files.isRegularFile(sj) && json(p, "assets/" + n + "/sounds.json", sj) instanceof JsonObject o) {
                         o.entrySet().forEach(en -> {
@@ -373,6 +391,61 @@ public final class PackLoader {
                 problem(p, "assets", e.toString());
             }
         }
+        for (Map.Entry<String, Path> en : poses.entrySet()) {
+            String rel = en.getKey();
+            String file = "assets/" + rel;
+            byte[] bytes = hash(p, file, file, en.getValue(), digest);
+            if (bytes != null) {
+                pose(p, rel, file, bytes);
+            }
+        }
+        p.sha256 = HexFormat.of().formatHex(digest.digest());
+    }
+
+    /** {@code rel} = {@code <ns>/player_animator/<path>.json}. */
+    private void pose(Pack p, String rel, String file, byte[] bytes) {
+        String ns = rel.substring(0, rel.indexOf('/'));
+        String path = rel.substring(ns.length() + POSES.length() + 2, rel.length() - ".json".length());
+        if (!JsonIn.NAMESPACE.matcher(ns).matches() || !JsonIn.PATH.matcher(path).matches()) {
+            problem(p, file, "id " + ns + ":" + path + " not [a-z0-9_.-]:[a-z0-9_.-/]");
+            return;
+        }
+        if (isModId.test(ns)) {
+            problem(p, file, "namespace " + ns + " is a mod id (built-in sets cannot be overridden)");
+            return;
+        }
+        JsonElement json = json(p, file, new String(bytes, StandardCharsets.UTF_8));
+        if (json == null) {
+            return;
+        }
+        if (!(json instanceof JsonObject o)) {
+            problem(p, file, "not a JSON object");
+            return;
+        }
+        List<String> bad = PoseSets.problems(o);
+        if (!bad.isEmpty()) {
+            bad.forEach(m -> problem(p, file, m));
+            return;
+        }
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
+        p.poses.put(id, new RawDef(p, "poses", id, file, o));
+    }
+
+    /** Feeds {@code name \0 length bytes}; null => unreadable (reported). */
+    @Nullable
+    private byte[] hash(Pack p, String file, String name, Path f, MessageDigest digest) {
+        byte[] bytes;
+        try {
+            bytes = Files.readAllBytes(f);
+        } catch (IOException e) {
+            problem(p, file, e.toString());
+            return null;
+        }
+        digest.update(name.getBytes(StandardCharsets.UTF_8));
+        digest.update((byte) 0);
+        digest.update(ByteBuffer.allocate(8).putLong(bytes.length).flip());
+        digest.update(bytes);
+        return bytes;
     }
 
     private void mcmeta(Pack p, JsonElement m) {
