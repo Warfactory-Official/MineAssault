@@ -307,6 +307,25 @@ public final class GunGameTest {
         h.succeed();
     }
 
+    /** {@code FillMag} handler: main-hand magazine by preset; wrong calibre or no magazine refused. */
+    @GameTest(template = "empty")
+    public static void loadPresetRequest(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        p.getInventory().items.set(1, new ItemStack(ball(), 20));
+        p.getInventory().items.set(2, new ItemStack(ap(), 20));
+        p.getInventory().items.set(3, new ItemStack(item("matest:r12g"), 20));
+        LoadPreset mix = new LoadPreset(ball(), new LoadPreset.Mix(ap(), LoadPreset.Pattern.LAST_N, 4));
+        h.assertTrue(Magazines.fillRequested(p, mix) == -1, "gun in hand");
+        p.getInventory().items.set(0, magazine(STANAG, MagContents.EMPTY));
+        h.assertTrue(Magazines.fillRequested(p, LoadPreset.of(item("matest:r12g"))) == -1, "12g in a 5.56 magazine");
+        h.assertTrue(Magazines.fillRequested(p, new LoadPreset(ball(), new LoadPreset.Mix(item("matest:r12g"),
+                LoadPreset.Pattern.LAST_N, 4))) == -1, "12g mix");
+        h.assertTrue(Magazines.fillRequested(p, mix) == 24, "20 ball on 4 ap");
+        h.assertTrue(Guns.contents(p.getMainHandItem()).runs().equals(List.of(new Run(ap(), 4), new Run(ball(), 20))),
+                "last 4 = bottom = ap: " + Guns.contents(p.getMainHandItem()));
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void componentUpdateReachesStack(GameTestHelper h) {
         FakePlayer p = player(h, RIFLE);

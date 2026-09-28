@@ -3,6 +3,8 @@ package com.wf.mineassault.net;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.Magazines;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -46,6 +48,14 @@ public final class GunNet {
         r.playToServer(GunTune.TYPE, GunTune.CODEC, (t, ctx) -> PacketDistributor.sendToPlayer(
                 (ServerPlayer) ctx.player(), new TuneResult(t.op(),
                         Optional.ofNullable(AttachServer.handle((ServerPlayer) ctx.player(), t)))));
+        r.playToServer(FillMag.TYPE, FillMag.CODEC, (f, ctx) -> {
+            if (f.mix().isPresent() && f.count() < 1) {
+                return;
+            }
+            int n = Magazines.fillRequested(ctx.player(), f.preset());
+            ctx.player().displayClientMessage(n < 0 ? Component.translatable("mineassault.load.refused")
+                    : Component.translatable("mineassault.load.done", n), true);
+        });
         r.playToServer(FireShot.TYPE, FireShot.CODEC, (f, ctx) -> ServerFire.handle((ServerPlayer) ctx.player(), f));
         r.playToClient(ShotAck.Batch.TYPE, ShotAck.Batch.CODEC, (a, ctx) -> onAck.accept(a));
         r.playToClient(GunActionResult.TYPE, GunActionResult.CODEC, (a, ctx) -> onActionResult.accept(a));

@@ -1,6 +1,7 @@
 package com.wf.mineassault.coop;
 
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
@@ -145,6 +146,9 @@ public final class CoopReload {
                 if (p == null) {
                     player.displayClientMessage(reason(why[0]), true);
                     return 0;
+                }
+                if (p.kind == Kind.LINK && entity instanceof ServerPlayer gunner) {
+                    ServerGunFx.coopLink(gunner);
                 }
                 return Math.max(p.ticks, 1);
             }
