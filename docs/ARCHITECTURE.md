@@ -154,7 +154,7 @@ NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib `[1.7.1,2)` required, AHF `[
 - Debug: `/mineassault tune <player> <op> "<path>" a b`, `/mineassault downed <players> <bool>`.
 
 ## Client
-- Viewmodel: `RenderHandEvent` main hand cancelled + submit via `DirectRenderer.submit(palette)`; offhand event cancelled; vanilla xBob/yBob countered, `bobView` x ADS. FOV: world `/ zoom`, hand projection = client `viewmodelFov` -> `adsViewmodelFov`. Weapon offset drawn under hand projection: `tan h = tan w * f_world / f_hand`, `f = 1/tan(fov/2)`, zoomed world FOV => sight lands where the server-validated offset points.
+- Viewmodel: `RenderHandEvent` main hand cancelled + submit via `DirectRenderer.submit(palette)`; offhand event cancelled; vanilla xBob/yBob + `bobView` countered, own walk sway (`ViewBob`) instead; `bobHurt` kept (world tilts with it). FOV: world `/ zoom`, hand projection = client `viewmodelFov` -> `adsViewmodelFov`. Weapon offset drawn under hand projection: `tan h = tan w * f_world / f_hand`, `f = 1/tan(fov/2)`, zoomed world FOV => sight lands where the server-validated offset points.
 - Recoil camera: stepped per frame (view rot not tick-lerped); per shot camera gets `kick(t) - applied`, weapon leads `total - applied`. Shot index = shots since equip / slot change; server recompute resets on the same rule.
 - Timed actions: client predicts animation from the same rules as `GunActions.start` + sends `GunCommand`; refusal => `GunActionResult` cancels the clip.
 - Animator states: draw, idle, fire, fireLast, reload tactical/empty, load start/loop/end, unload, cycle (bolt/pump), mode switch, inspect, aim, sprint, belt link, bipod.
