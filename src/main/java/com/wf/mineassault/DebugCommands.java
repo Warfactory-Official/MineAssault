@@ -9,10 +9,14 @@ import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.Posture;
 import com.norwood.ahf.stance.Rest;
 import com.norwood.ahf.stance.StanceRequest;
+import com.wf.mineassault.attach.AttachServer;
+import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.net.GunTune;
+import com.wf.mineassault.pack.def.Slot;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.Rounds;
@@ -26,7 +30,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -61,6 +67,23 @@ public final class DebugCommands {
                                                                 StringArgumentType.getString(c, "posture"),
                                                                 FloatArgumentType.getFloat(c, "lean"),
                                                                 BoolArgumentType.getBool(c, "ads"))))))))
+                .then(Commands.literal("downed")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("downed", BoolArgumentType.bool())
+                                        .executes(c -> downed(c.getSource(), EntityArgument.getPlayers(c, "targets"),
+                                                BoolArgumentType.getBool(c, "downed"))))))
+                .then(Commands.literal("tune")
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .then(Commands.argument("op", StringArgumentType.word())
+                                        .then(Commands.argument("path", StringArgumentType.string())
+                                                .then(Commands.argument("a", IntegerArgumentType.integer())
+                                                        .then(Commands.argument("b", IntegerArgumentType.integer())
+                                                                .executes(c -> tune(c.getSource(),
+                                                                        EntityArgument.getPlayer(c, "target"),
+                                                                        StringArgumentType.getString(c, "op"),
+                                                                        StringArgumentType.getString(c, "path"),
+                                                                        IntegerArgumentType.getInteger(c, "a"),
+                                                                        IntegerArgumentType.getInteger(c, "b")))))))))
                 .then(Commands.literal("action")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("kind", StringArgumentType.word())
@@ -99,6 +122,22 @@ public final class DebugCommands {
         int n = ok;
         src.sendSuccess(() -> Component.literal("stance " + n + "/" + ps.size()), false);
         return ok;
+    }
+
+    private static int downed(CommandSourceStack src, Collection<ServerPlayer> ps, boolean downed) {
+        ps.forEach(p -> AhfStance.setDowned(p, downed));
+        src.sendSuccess(() -> Component.literal("downed " + downed + " x" + ps.size()), false);
+        return ps.size();
+    }
+
+    /** {@code GunTune} as the target sent it; path {@code sight/sight}, {@code -} = empty. */
+    private static int tune(CommandSourceStack src, ServerPlayer p, String op, String path, int a, int b) {
+        List<Slot> slots = path.equals("-") ? List.of() : Arrays.stream(path.split("/"))
+                .map(k -> Slot.valueOf(k.toUpperCase(Locale.ROOT))).toList();
+        Fit.Refusal r = AttachServer.handle(p, new GunTune(GunTune.Op.valueOf(op.toUpperCase(Locale.ROOT)), slots, a,
+                b));
+        src.sendSuccess(() -> Component.literal("tune " + (r == null ? "ok" : r)), false);
+        return r == null ? 1 : 0;
     }
 
     private static int action(CommandSourceStack src, Collection<ServerPlayer> ps, String kind) {
