@@ -1,0 +1,10 @@
+{
+ "slot": "magnifier",
+ "magnifier": {
+  "zoom": 3
+ },
+ "mount": {
+  "length": 50
+ },
+ "massKg": 0.3
+}

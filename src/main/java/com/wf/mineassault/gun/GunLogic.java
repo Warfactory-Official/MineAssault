@@ -1,5 +1,7 @@
 package com.wf.mineassault.gun;
 
+import com.wf.mineassault.attach.Fit;
+import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunDef.Action;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -10,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -33,14 +36,34 @@ public final class GunLogic {
 
     /** Empty; slot defaults fitted; {@code fireModes[0]}. */
     public static GunState initial(GunDef def, Function<ResourceLocation, Item> items) {
-        Map<Slot, Holder<Item>> att = new EnumMap<>(Slot.class);
-        def.slots().forEach((slot, s) -> {
-            if (s.defaultAttachment() != null) {
-                att.put(slot, items.apply(s.defaultAttachment()).builtInRegistryHolder());
-            }
-        });
+        Map<Slot, Mount> att = new EnumMap<>(Slot.class);
+        defaults(def, def.slots(), List.of(), att, items);
         return new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                 def.fireModes().getFirst(), att);
+    }
+
+    /** Slot defaults at {@code prefix}, each at its first free notch, then its own slots' defaults. */
+    private static Map<Slot, Mount> defaults(GunDef gun, Map<Slot, GunDef.SlotDef> slots, List<Slot> prefix,
+                                             Map<Slot, Mount> tree, Function<ResourceLocation, Item> items) {
+        for (Slot slot : Slot.values()) {
+            GunDef.SlotDef sd = slots.get(slot);
+            if (sd == null || sd.defaultAttachment() == null) {
+                continue;
+            }
+            Holder<Item> h = items.apply(sd.defaultAttachment()).builtInRegistryHolder();
+            List<Slot> path = new ArrayList<>(prefix);
+            path.add(slot);
+            // Rails are gun-level only => tree = the gun tree here.
+            int notch = sd.rail() == null ? 0
+                    : Fit.firstNotch(gun, tree, path, ((AttachmentItem) h.value()).def());
+            if (notch < 0) {
+                throw new IllegalStateException(gun.id() + ": default " + sd.defaultAttachment() + " fits no notch");
+            }
+            Map<Slot, Mount> kids = new EnumMap<>(Slot.class);
+            defaults(gun, ((AttachmentItem) h.value()).def().slots(), path, kids, items);
+            tree.put(slot, new Mount(h, notch, 0, kids));
+        }
+        return tree;
     }
 
     public static boolean internalFeed(GunDef def) {

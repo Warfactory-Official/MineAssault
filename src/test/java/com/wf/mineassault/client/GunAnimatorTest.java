@@ -29,7 +29,7 @@ class GunAnimatorTest {
     static GunDef with(Map<GunAction, List<Segment>> a) {
         GunDef d = RIFLE;
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
-                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(),
+                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
                 d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.magazines());
     }
 
