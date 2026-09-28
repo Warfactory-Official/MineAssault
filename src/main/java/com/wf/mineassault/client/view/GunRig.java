@@ -10,7 +10,9 @@ import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,6 +52,10 @@ public final class GunRig {
     final int eject;
     /** {@code parts.camera} node; -1 none. */
     final int camera;
+    /** Inverse rest rotation (model space) of {@link #camera}. */
+    final Quaternionf cameraRestInv = new Quaternionf();
+    /** {@code parts.magazineRender} hide / show slots by magazine. */
+    final Map<ResourceLocation, MagNodes> magNodes;
     /** Model has player-skin texture slots => its arm meshes replace vanilla arm cubes. */
     final boolean skinnedArms;
     final boolean slimArms;
@@ -90,6 +96,13 @@ public final class GunRig {
         mag = table.slotOfName(MAG);
         hidden = def.hide().stream().mapToInt(this::require).toArray();
         camera = def.parts().camera() == null ? -1 : require(def.parts().camera().node());
+        if (camera >= 0) {
+            MountRender.rest(model)[camera].getNormalizedRotation(cameraRestInv).conjugate();
+        }
+        Map<ResourceLocation, MagNodes> mn = new HashMap<>();
+        def.parts().magazineRender().forEach((id, r) -> mn.put(id, new MagNodes(
+                r.hide().stream().mapToInt(this::require).toArray(), r.show().stream().mapToInt(this::require).toArray())));
+        magNodes = Map.copyOf(mn);
         skinnedArms = !model.slotMeshes().isEmpty();
         slimArms = model.slots().contains("player_arm_slim");
         roundSlots = def.parts().roundNodes().keySet().stream().mapToInt(this::require).toArray();
@@ -145,23 +158,37 @@ public final class GunRig {
         BlendEvaluator.evaluate(table, blend, out, scratch);
     }
 
+    boolean hasMagNode() {
+        return mag >= 0;
+    }
+
+    record MagNodes(int[] hide, int[] show) {
+    }
+
     /**
      * Pose -> {@link #palette}; the MW flash mesh never drawn (muzzle FX at {@link #muzzle}).
-     * {@code extraHide}: slots, first {@code extraCount} used; {@code show}: {@code def.hide} slots drawn anyway.
-     * {@code rounds} / {@code spent}: feed counts for round / shell nodes. {@code magPose} non-null: the magazine
-     * node's pose as if drawn (a magazine model sits there, the gun's own mesh hidden).
+     * {@code extraHide}: slots, first {@code extraCount} used; {@code mag}: seated magazine's {@code show} beats
+     * {@code def.hide}. {@code rounds} / {@code spent}: feed counts for round / shell nodes. {@code magPose} non-null
+     * (needs {@link #hasMagNode}, {@code showMag}): the magazine node's pose (a magazine model sits there, the gun's own
+     * mesh hidden).
      */
-    void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount, int[] show, int showCount,
+    void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount, @Nullable MagNodes magNodes,
               int rounds, int spent, @Nullable Matrix4f magPose) {
         blend(table, blend, s, clipOf, a, blendScratch);
+        int[] show = magNodes == null ? NONE : magNodes.show;
         hidden:
         for (int h : hidden) {
-            for (int i = 0; i < showCount; i++) {
-                if (show[i] == h) {
+            for (int v : show) {
+                if (v == h) {
                     continue hidden;
                 }
             }
             table.setScale(a, h, 0, 0, 0);
+        }
+        if (magNodes != null) {
+            for (int h : magNodes.hide) {
+                table.setScale(a, h, 0, 0, 0);
+            }
         }
         for (int i = 0; i < roundSlots.length; i++) {
             if (rounds <= roundCounts[i]) {
@@ -176,7 +203,7 @@ public final class GunRig {
         for (int i = 0; i < extraCount; i++) {
             table.setScale(a, extraHide[i], 0, 0, 0);
         }
-        if (magPose != null && mag >= 0) {
+        if (magPose != null) {
             table.localTransform(a, mag, MAG_LOCAL);
         }
         if (mag >= 0 && (!showMag || magPose != null)) {
@@ -187,14 +214,11 @@ public final class GunRig {
             palette[flash].zero();
         }
         if (magPose != null) {
-            int parent = mag < 0 ? -1 : table.parentSlots()[mag];
-            if (mag < 0 || !showMag) {
-                magPose.zero();
-            } else {
-                (parent < 0 ? magPose.identity() : magPose.set(palette[parent])).mul(MAG_LOCAL);
-            }
+            int parent = table.parentSlots()[mag];
+            (parent < 0 ? magPose.identity() : magPose.set(palette[parent])).mul(MAG_LOCAL);
         }
     }
 
     private static final Matrix4f MAG_LOCAL = new Matrix4f();
+    private static final int[] NONE = {};
 }

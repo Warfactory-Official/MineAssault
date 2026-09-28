@@ -377,6 +377,9 @@ class PackLoaderTest {
                 new Case("magazineRender without model", edit(DUAL, o -> o.getAsJsonObject("magazineRender")
                         .getAsJsonObject("matest:dual").add("transforms", JsonParser.parseString("[{},{}]"))), DUAL,
                         "magazine has no model"),
+                new Case("magazine model without ammoModel", edit(BASE + "mineassault/matest/magazines/dual.json",
+                        o -> o.addProperty("model", "matestg:models/rifle.gltf")), DUAL,
+                        "magazineRender.matest:dual: magazine model drawn at ammoModel, not in gun model"),
                 new Case("reloadQuick uncoupled", edit(DUAL, o -> {
                     o.add("feed", obj("{\"magazine\":{\"accepts\":[\"matest:stanag\"]}}"));
                     o.remove("magazineRender");

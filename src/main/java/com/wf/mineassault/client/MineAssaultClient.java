@@ -73,6 +73,7 @@ public final class MineAssaultClient {
         }));
         modBus.addListener(Suppression::onRegisterShaders);
         modBus.addListener(FxWorld::onReload);
+        modBus.addListener(com.wf.mineassault.client.view.GunModels::onReload);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(ModEntities.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         NeoForge.EVENT_BUS.addListener(Suppression::onTick);

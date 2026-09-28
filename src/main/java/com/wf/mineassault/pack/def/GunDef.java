@@ -22,8 +22,8 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      Effects effects, List<ResourceLocation> magazines) {
 
     /** glTF material {@code extras.textureSlot} names the first-person renderer binds to the player's skin. */
-    public static final List<String> TEXTURE_SLOTS = List.of("player_arm", "player_arm_slim", "player_sleeve",
-            "player_sleeve_slim");
+    public static final List<String> TEXTURE_SLOTS = List.of("player_arm", "player_arm_slim", "player_sleeve_left",
+            "player_sleeve_right", "player_sleeve_left_slim", "player_sleeve_right_slim");
 
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,

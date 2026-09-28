@@ -17,6 +17,11 @@ public record MagazineDef(ResourceLocation id, Display display, ResourceLocation
     public static final int MAX_HUD_POINTS = 32;
     public static final int MAX_COUPLED = 8;
 
+    /** Rounds one link holds: {@code capacity} per coupled magazine. */
+    public int perLink() {
+        return capacity * coupled;
+    }
+
     public enum Feed implements Named {
         BOX("box"), BELT("belt");
 

@@ -367,6 +367,17 @@ public final class GunGameTest {
         h.succeed();
     }
 
+    /** Coupled magazine loads {@code capacity} per half; its bar reads the whole pair. */
+    @GameTest(template = "empty")
+    public static void coupledMagazineFillsEveryHalf(GameTestHelper h) {
+        FakePlayer p = player(h, DUAL_GUN);
+        p.getInventory().items.set(1, new ItemStack(ball(), 64));
+        ItemStack mag = magazine(DUAL, MagContents.EMPTY);
+        h.assertTrue(Magazines.fill(p, mag, LoadPreset.of(ball())) == 60, "60: " + Guns.contents(mag));
+        h.assertTrue(!mag.isBarVisible(), "full bar");
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void componentUpdateReachesStack(GameTestHelper h) {
         FakePlayer p = player(h, RIFLE);

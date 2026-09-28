@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
@@ -101,20 +102,43 @@ class ScopeMathTest {
 
     /**
      * PiP culling at the narrowest picture: vanilla's camera-cell fit ends (no bound in it: a narrower FOV spins the
-     * render thread for good). Picture = square target, far = render distance x 4.
+     * render thread for good). Square picture, far = render distance x 64; camera anywhere in its cell (corners are the
+     * worst case), any direction.
      */
     @Test
     void narrowestPictureStillCulls() {
-        for (float far : new float[]{128, 768, 2048}) {
-            float fov = ScopeMath.minFovDeg(far);
-            for (float yaw = 0; yaw < 360; yaw += 37) {
-                Matrix4f view = new Matrix4f().rotateX((float) Math.toRadians(13)).rotateY((float) Math.toRadians(yaw));
-                Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(fov), 1, 0.05F, far);
-                Frustum f = new Frustum(view, proj);
-                f.prepare(3.3, -58.4, 7.9);
-                assertTimeoutPreemptively(Duration.ofSeconds(1), () -> f.offsetToFullyIncludeCameraCube(8),
-                        "far " + far + " fov " + fov + " yaw " + yaw);
+        Random rnd = new Random(7);
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+            for (int chunks : new int[]{2, 3, 4, 8, 12, 32}) {
+                float far = chunks * 64;
+                float fov = ScopeMath.minFovDeg(far);
+                for (int i = 0; i < 4000; i++) {
+                    // even i: camera hugging a cell corner (worst case)
+                    double e = 1e-3;
+                    double x = i % 2 == 0 ? rnd.nextInt(2) * (8 - 2 * e) + e : rnd.nextDouble() * 8;
+                    double y = i % 2 == 0 ? rnd.nextInt(2) * (8 - 2 * e) + e : rnd.nextDouble() * 8;
+                    double z = i % 2 == 0 ? rnd.nextInt(2) * (8 - 2 * e) + e : rnd.nextDouble() * 8;
+                    float yaw = rnd.nextFloat() * 360, pitch = rnd.nextFloat() * 170 - 85;
+                    Matrix4f view = new Matrix4f().rotateX((float) Math.toRadians(pitch))
+                            .rotateY((float) Math.toRadians(yaw));
+                    Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(fov), 1, 0.05F, far);
+                    Frustum f = new Frustum(view, proj);
+                    f.prepare(x + 64, y - 64, z + 8);
+                    f.offsetToFullyIncludeCameraCube(8);
+                }
             }
-        }
+        });
+    }
+
+    /** Pass widened to the floor, lens shows its centre: same angle across the lens => same magnification. */
+    @Test
+    void cropKeepsMagnification() {
+        float far = 2 * 64;
+        float fov = 1.4F;
+        float pass = ScopeMath.passFovDeg(fov, far);
+        assertEquals(ScopeMath.minFovDeg(far), pass);
+        float k = ScopeMath.crop(fov, pass);
+        assertEquals(Math.tan(Math.toRadians(fov) / 2), k * Math.tan(Math.toRadians(pass) / 2), 1e-7);
+        assertEquals(1, ScopeMath.crop(20, ScopeMath.passFovDeg(20, far)), 0, "above the floor: whole picture");
     }
 }

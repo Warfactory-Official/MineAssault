@@ -12,11 +12,9 @@ import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.client.SightControl;
 import com.wf.mineassault.client.fx.MuzzleFx;
-import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
@@ -48,7 +46,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -76,11 +73,10 @@ public final class ViewmodelRenderer {
     private static final PoseStack ARM = new PoseStack();
     private static final float[] OFFSET = new float[2];
     private static final int[] HIDE = new int[32];
-    private static final int[] SHOW = new int[16];
     private static final Matrix4f MAG_POSE = new Matrix4f();
     private static final Matrix4f DRAW = new Matrix4f();
     private static final ArmSkin ARM_SKIN = new ArmSkin();
-    private static final Map<MagazineDef, MagRig> MAG_RIGS = new IdentityHashMap<>();
+    private static final float[] SHAKE_DEG = new float[3];
     /** View-space camera shake of the last drawn hand frame ({@code parts.camera}); frame counter it was set in. */
     private static final Quaternionf SHAKE = new Quaternionf();
     private static final Quaternionf Q = new Quaternionf();
@@ -136,49 +132,40 @@ public final class ViewmodelRenderer {
         frame++;
     }
 
-    /** Magazine model rig (null until loaded); rebuilt when a reload swaps the model. */
-    @Nullable
-    private static MagRig magRig(MagazineDef def) {
-        if (def.display().model() == null) {
-            return null;
-        }
-        GemRenderGltfModel model = GunModels.model(def.display().model());
-        if (model == null) {
-            return null;
-        }
-        MagRig r = MAG_RIGS.get(def);
-        if (r == null || r.model != model) {
-            r = new MagRig(model, def);
-            MAG_RIGS.put(def, r);
-        }
-        return r;
-    }
-
     /**
-     * {@code parts.camera}: node rotation (model space, MW global) slerped by {@code scale} from identity, into view
-     * space through the drawn gun's rotation; applied to the next camera (MW turns the view by it and counter-rotates
-     * the gun; its translation = MW ADS framing, dropped).
+     * {@code parts.camera}: node rotation (model space, MW global) relative to its rest, slerped by {@code scale} from
+     * identity, into view space through the drawn gun's rotation; applied to the next camera (MW: absolute rotation,
+     * turns the view by it and counter-rotates the gun; its translation = MW ADS framing, dropped).
      */
     private static void camera(GunRig rig, Matrix4f m) {
         if (rig.camera < 0) {
             return;
         }
-        rig.palette[rig.camera].getNormalizedRotation(Q);
+        rig.palette[rig.camera].getNormalizedRotation(Q).mul(rig.cameraRestInv);
         IDENTITY.identity().slerp(Q, rig.def.parts().camera().scale(), Q);
         m.getNormalizedRotation(R);
         SHAKE.set(R).mul(Q).mul(R.conjugate());
         shakeFrame = frame;
     }
 
-    /** Camera shake of the previous hand frame, small angles. */
-    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles e) {
+    /** Previous hand frame's camera shake, degrees {@code {yaw, pitch, roll}} taken off the camera; false => none. */
+    static boolean shake(float[] out) {
         if (shakeFrame < frame - 1) {
-            return;
+            return false;
         }
         SHAKE.getEulerAnglesYXZ(EULER);
-        e.setYaw(e.getYaw() - (float) Math.toDegrees(EULER.y));
-        e.setPitch(e.getPitch() - (float) Math.toDegrees(EULER.x));
-        e.setRoll(e.getRoll() - (float) Math.toDegrees(EULER.z));
+        out[0] = (float) Math.toDegrees(EULER.y);
+        out[1] = (float) Math.toDegrees(EULER.x);
+        out[2] = (float) Math.toDegrees(EULER.z);
+        return true;
+    }
+
+    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles e) {
+        if (shake(SHAKE_DEG)) {
+            e.setYaw(e.getYaw() - SHAKE_DEG[0]);
+            e.setPitch(e.getPitch() - SHAKE_DEG[1]);
+            e.setRoll(e.getRoll() - SHAKE_DEG[2]);
+        }
     }
 
     public static void onRenderHand(RenderHandEvent e) {
@@ -217,28 +204,15 @@ public final class ViewmodelRenderer {
         long p0 = System.nanoTime();
         MagRef mag = s.mag().orElse(null);
         GunDef.MagRender mr = mag == null ? null : def.parts().magazineRender().get(mag.def().id());
-        int n = hideCount, shows = 0;
-        if (mr != null) {
-            for (String node : mr.hide()) {
-                int slot = rig.slot(node);
-                if (slot >= 0 && n < HIDE.length) {
-                    HIDE[n++] = slot;
-                }
-            }
-            for (String node : mr.show()) {
-                int slot = rig.slot(node);
-                if (slot >= 0 && shows < SHOW.length) {
-                    SHOW[shows++] = slot;
-                }
-            }
-        }
-        MagRig magRig = mr != null ? magRig(mag.def()) : null;
+        boolean showMag = GunAnimator.showsMag(mag != null, SAMPLE.action);
+        MagRig magRig = mr != null && showMag ? GunModels.magRig(rig, mag.def()) : null;
         int rounds = mag != null ? mag.live() : GunLogic.internalFeed(def) ? s.internal().total() : 0;
         int capacity = mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
         long parts = System.nanoTime() - p0;
-        rig.pose(SAMPLE, GunAnimator.showsMag(mag != null, SAMPLE.action), HIDE, n, SHOW, shows, rounds,
-                capacity - rounds, magRig == null ? null : MAG_POSE);
+        // MW: a drawn magazine model's rounds replace the gun's bulletModel_ nodes.
+        rig.pose(SAMPLE, showMag, HIDE, hideCount, mr == null ? null : rig.magNodes.get(mag.def().id()),
+                magRig == null ? rounds : 0, capacity - rounds, magRig == null ? null : MAG_POSE);
         MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
         reference = anim.base() == GunAnimator.Base.IDLE_EMPTY ? rig.referenceEmpty : rig.reference;
         MountRender.draw(def, s, rig.table, reference, null, 0, 0, DirectPass.HAND, REF_AIMS);
@@ -273,9 +247,9 @@ public final class ViewmodelRenderer {
             magRig.pose(mag.contents().total());
             DRAW.set(m).mul(MAG_POSE);
             if (!mr.transforms().isEmpty()) {
-                MountRender.mw(DRAW, mr.transforms().get(Math.min(mag.half(), mr.transforms().size() - 1)));
+                MountRender.mw(DRAW, mr.transforms().get(mag.half()));
             }
-            DirectRenderer.submit(magRig.model, magRig.palette, null, DRAW, light, OverlayTexture.NO_OVERLAY,
+            DirectRenderer.submit(magRig.model, magRig.palette, magRig.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
                     0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
         }
         camera(rig, m);

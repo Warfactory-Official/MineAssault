@@ -16,7 +16,7 @@ final class MagRig {
     private final int[] slots;
     private final int[] counts;
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
-    private final float[] morphs;
+    final float[] morphs;
 
     MagRig(GemRenderGltfModel model, MagazineDef def) {
         this.model = model;
