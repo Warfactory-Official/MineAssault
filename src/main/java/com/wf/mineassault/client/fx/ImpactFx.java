@@ -6,7 +6,7 @@ import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.round.Round;
 import com.wf.wflib.round.RoundEnd;
 import com.wf.wflib.round.RoundNetwork;
 import com.wf.wflib.round.client.ClientRounds;
@@ -197,9 +197,9 @@ public final class ImpactFx implements RoundObserver {
         particles(surface, pos, state, p, n, dir, true);
     }
 
-    /** Round {@code impact.<surface>} > {@code impact} at {@code at}; round not a pack round / no key => silent. */
+    /** Round {@code impact.<surface>} > {@code impact} at {@code at}; not an ammo variant / no key => silent. */
     static void sound(ResourceLocation round, Surface surface, Vec3 at) {
-        RoundDef def = MineAssault.content().rounds().get(round);
+        Round def = Round.orNull(round);
         if (def == null) {
             return;
         }

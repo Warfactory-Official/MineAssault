@@ -1,18 +1,17 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.item.RoundItem;
-import com.wf.mineassault.pack.def.RoundDef;
-import net.minecraft.core.Holder;
+import com.wf.wflib.ammo.AmmoItems;
+import com.wf.wflib.ammo.AmmoVariant;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Player inventory access for loading; offhand searched first. */
+/** Player inventory access for loading; offhand searched first. Rounds = WFLib cartridge stacks by variant. */
 public final class Inv {
     private Inv() {
     }
@@ -22,20 +21,27 @@ public final class Inv {
     }
 
     @Nullable
-    public static Holder<Item> firstRound(Inventory inv, Predicate<RoundDef> ok) {
+    private static ResourceLocation variant(ItemStack s) {
+        AmmoVariant v = AmmoItems.variantOf(s);
+        return v == null ? null : v.id();
+    }
+
+    @Nullable
+    public static ResourceLocation firstRound(Inventory inv, Predicate<AmmoVariant> ok) {
         for (int i = -1; i < inv.items.size(); i++) {
-            if (at(inv, i).getItem() instanceof RoundItem r && ok.test(r.def())) {
-                return r.builtInRegistryHolder();
+            AmmoVariant v = AmmoItems.variantOf(at(inv, i));
+            if (v != null && ok.test(v)) {
+                return v.id();
             }
         }
         return null;
     }
 
-    public static int count(Inventory inv, Holder<Item> round) {
+    public static int count(Inventory inv, ResourceLocation round) {
         int n = 0;
         for (int i = -1; i < inv.items.size(); i++) {
             ItemStack s = at(inv, i);
-            if (s.is(round)) {
+            if (round.equals(variant(s))) {
                 n += s.getCount();
             }
         }
@@ -43,11 +49,11 @@ public final class Inv {
     }
 
     /** Removes up to {@code n}; returns removed. */
-    public static int take(Inventory inv, Holder<Item> round, int n) {
+    public static int take(Inventory inv, ResourceLocation round, int n) {
         int left = n;
         for (int i = -1; i < inv.items.size() && left > 0; i++) {
             ItemStack s = at(inv, i);
-            if (s.is(round)) {
+            if (round.equals(variant(s))) {
                 int t = Math.min(left, s.getCount());
                 s.shrink(t);
                 left -= t;
@@ -65,6 +71,17 @@ public final class Inv {
     }
 
     public static void giveRuns(Player p, List<Run> runs) {
-        runs.forEach(r -> give(p, new ItemStack(r.round(), r.count())));
+        runs.forEach(r -> giveRounds(p, r.round(), r.count()));
+    }
+
+    /** Split into max-size stacks. */
+    public static void giveRounds(Player p, ResourceLocation round, int n) {
+        while (n > 0) {
+            ItemStack s = AmmoItems.stack(round, 1);
+            int k = Math.min(n, s.getMaxStackSize());
+            s.setCount(k);
+            give(p, s);
+            n -= k;
+        }
     }
 }

@@ -5,22 +5,41 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.ammo.Calibre;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Every installed pack's defs; read once per launch, never reloaded. Maps iterate in registration order.
- * {@code poseSets}: {@code assets/<ns>/player_animator/<path>.json} player-animator files, validated.
+ * {@code calibres} / {@code rounds}: pack-added WFLib ammo ({@link PackLoader#registerAmmo}) + references;
+ * {@code roundSounds}: variant id -> merged round sounds. {@code poseSets}:
+ * {@code assets/<ns>/player_animator/<path>.json} player-animator files, validated. {@code unlinked}: non-null
+ * until {@link PackLoader#link} (WFLib ammo final); unlinked guns' default {@code coopReload} is false.
  */
-public record Content(List<ContentPack> packs, Map<ResourceLocation, RoundDef> rounds,
-                      Map<ResourceLocation, MagazineDef> magazines, Map<ResourceLocation, GunDef> guns,
-                      Map<ResourceLocation, AttachmentDef> attachments, Map<ResourceLocation, JsonObject> poseSets) {
+public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> calibres,
+                      Map<ResourceLocation, RoundDef> rounds,
+                      Map<ResourceLocation, Map<String, GunDef.Sound>> roundSounds,
+                      Map<ResourceLocation, MagazineDef> magazines,
+                      Map<ResourceLocation, GunDef> guns, Map<ResourceLocation, AttachmentDef> attachments,
+                      Map<ResourceLocation, JsonObject> poseSets, @Nullable Unlinked unlinked) {
 
-    public static final Content EMPTY = new Content(List.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+    public static final Content EMPTY = new Content(List.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
+            Map.of(), Map.of(), new Unlinked(List.of(), Set.of()));
 
+    /** Reference to WFLib ammo registered outside the packs; {@code problem}: load error text if absent. */
+    public record WflibRef(String problem, ResourceLocation id, boolean calibre) {
+    }
+
+    /** {@code defaultCoop}: guns without an explicit {@code coopReload}. */
+    public record Unlinked(List<WflibRef> refs, Set<ResourceLocation> defaultCoop) {
+    }
+
+    /** Item-registering defs. */
     public int defCount() {
-        return rounds.size() + magazines.size() + guns.size() + attachments.size();
+        return magazines.size() + guns.size() + attachments.size();
     }
 }

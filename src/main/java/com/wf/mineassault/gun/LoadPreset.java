@@ -1,21 +1,20 @@
 package com.wf.mineassault.gun;
 
-import net.minecraft.core.Holder;
-import net.minecraft.world.item.Item;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /** Round kind per position; position 1 = bottom = fired last. {@code mix == null} => all {@code primary}. */
-public record LoadPreset(Holder<Item> primary, @Nullable Mix mix) {
+public record LoadPreset(ResourceLocation primary, @Nullable Mix mix) {
 
-    public static LoadPreset of(Holder<Item> primary) {
+    public static LoadPreset of(ResourceLocation primary) {
         return new LoadPreset(primary, null);
     }
 
-    public Holder<Item> roundAt(int position) {
+    public ResourceLocation roundAt(int position) {
         return mix != null && mix.pattern().matches(position, mix.count()) ? mix.round() : primary;
     }
 
-    public record Mix(Holder<Item> round, Pattern pattern, int count) {
+    public record Mix(ResourceLocation round, Pattern pattern, int count) {
         public Mix {
             if (count < 1) {
                 throw new IllegalArgumentException("mix count " + count + " < 1");

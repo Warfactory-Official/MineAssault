@@ -1,6 +1,6 @@
 {
- "calibre": "matest:rocket",
- "caliberMm": 84,
+ "calibre": "matest:rocket84",
+ "name": "rocket",
  "speed": 100,
  "projectileMassKg": 3,
  "damagePerKJ": 0.5,

@@ -1,8 +1,6 @@
 package com.wf.mineassault.gun;
 
-import net.minecraft.core.Holder;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -14,24 +12,24 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Vanilla items stand in for rounds: the math only compares holders. */
+/** Variant ids; the math only compares them. */
 class MagContentsTest {
-    static final Holder<Item> BALL = Items.IRON_NUGGET.builtInRegistryHolder();
-    static final Holder<Item> TRACER = Items.GOLD_NUGGET.builtInRegistryHolder();
-    static final Holder<Item> AP = Items.FLINT.builtInRegistryHolder();
+    static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
+    static final ResourceLocation TRACER = ResourceLocation.parse("wflib:5.56x45/tracer");
+    static final ResourceLocation AP = ResourceLocation.parse("wflib:5.56x45/ap");
 
     static MagContents mag(int links, Object... kindCount) {
         List<Run> runs = new ArrayList<>();
         for (int i = 0; i < kindCount.length; i += 2) {
-            @SuppressWarnings("unchecked") Holder<Item> h = (Holder<Item>) kindCount[i];
+            ResourceLocation h = (ResourceLocation) kindCount[i];
             runs.add(new Run(h, (Integer) kindCount[i + 1]));
         }
         return MagContents.of(runs, links);
     }
 
     /** Fired order, top first. */
-    static List<Holder<Item>> drain(MagContents c) {
-        List<Holder<Item>> out = new ArrayList<>();
+    static List<ResourceLocation> drain(MagContents c) {
+        List<ResourceLocation> out = new ArrayList<>();
         while (!c.isEmpty()) {
             out.add(c.top());
             c = c.pop();
@@ -107,7 +105,7 @@ class MagContentsTest {
         LoadPreset p = new LoadPreset(BALL, new LoadPreset.Mix(TRACER, LoadPreset.Pattern.LAST_N, 3));
         MagContents c = MagContents.EMPTY.load(p, 30, 30);
         assertEquals(List.of(new Run(TRACER, 3), new Run(BALL, 27)), c.runs());
-        List<Holder<Item>> fired = drain(c);
+        List<ResourceLocation> fired = drain(c);
         assertEquals(List.of(TRACER, TRACER, TRACER), fired.subList(27, 30));
     }
 
@@ -155,8 +153,8 @@ class MagContentsTest {
     @Test
     void splitKeepsFireOrder() {
         MagContents belt = mag(3, AP, 30, BALL, 170, TRACER, 50);
-        List<Holder<Item>> whole = drain(belt);
-        List<Holder<Item>> pieces = new ArrayList<>();
+        List<ResourceLocation> whole = drain(belt);
+        List<ResourceLocation> pieces = new ArrayList<>();
         belt.split(100).reversed().forEach(p -> pieces.addAll(drain(p)));
         assertEquals(whole, pieces);
     }

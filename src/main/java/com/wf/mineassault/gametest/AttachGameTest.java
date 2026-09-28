@@ -1,5 +1,6 @@
 package com.wf.mineassault.gametest;
 
+import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.attach.Fit;
@@ -157,8 +158,8 @@ public final class AttachGameTest {
         }
         double[] ranges = {100, 300, 800};
         List<Flight> flights = new ArrayList<>();
-        GunState base = s.state().withMag(Optional.of(stanag(runs(1, item("matest:r556_match"), 30))))
-                .withChamber(Optional.of(item("matest:r556_match")), Bolt.READY);
+        GunState base = s.state().withMag(Optional.of(stanag(runs(1, GunGameTest.rl("matest:r556_match"), 30))))
+                .withChamber(Optional.of(GunGameTest.rl("matest:r556_match")), Bolt.READY);
         for (int i = 0; i < cases.size(); i++) {
             Case c = cases.get(i);
             s.set(base.withAttachments(c.tree).withSight(c.sight).withIronZero(c.name.equals("iron") ? c.zero : 0));

@@ -8,7 +8,7 @@ import com.wf.gemrender.particle.ParticleLook;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.ammo.Casing;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -138,7 +138,7 @@ public final class MuzzleFx {
     }
 
     /** A shot: flash + (open / closed action) its case. */
-    public static void shot(Entity shooter, GunDef def, GunState s, RoundDef.Casing casing) {
+    public static void shot(Entity shooter, GunDef def, GunState s, Casing casing) {
         Pending p = PENDING.computeIfAbsent(shooter.getId(), k -> new Pending());
         p.def = def;
         p.flash = preset(def, s);

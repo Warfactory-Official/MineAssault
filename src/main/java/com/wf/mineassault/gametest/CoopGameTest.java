@@ -1,6 +1,7 @@
 package com.wf.mineassault.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.coop.CoopReload;
 import com.wf.mineassault.gun.Bolt;
@@ -173,10 +174,10 @@ public final class CoopGameTest {
     public static void launcherLoadViaCoopAction(GameTestHelper h) {
         FakePlayer gunner = gunner(h, ResourceLocation.parse("matestg:launcher"));
         FakePlayer mate = player(h, "ma_mate", 0.5, 0.5);
-        Holder<Item> grenade = item("matest:r40mm");
+        ResourceLocation grenade = GunGameTest.rl("matest:r40mm");
         Guns.set(gunner.getMainHandItem(), Guns.state(gunner.getMainHandItem()).withChamber(Optional.empty(),
                 Bolt.SPENT));
-        mate.getInventory().items.set(2, new ItemStack(grenade, 2));
+        mate.getInventory().items.set(2, AmmoItems.stack(grenade, 2));
         ProbeActions.performEntity(mate, gunner, CoopReload.ACTION, 0);
         h.assertTrue(ProbeJobs.busy(mate), "load started");
         h.startSequence()
