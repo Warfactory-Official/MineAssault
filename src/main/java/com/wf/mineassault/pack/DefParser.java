@@ -237,8 +237,9 @@ final class DefParser {
         if (so != null) {
             List<Float> zoom = so.reqList("zoom", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.GE1, 1), true,
                     false);
+            Float eyeRelief = so.has("eyeRelief") ? so.num("eyeRelief", 0, Range.POS) : null;
             sight = new AttachmentDef.Sight(zoom, so.bool("pip", false), so.str("aimNode"), so.str("lensNode"),
-                    so.rl("reticle"));
+                    so.rl("reticle"), eyeRelief);
             so.end();
         }
         boolean suppressor = o.bool("suppressor", false);

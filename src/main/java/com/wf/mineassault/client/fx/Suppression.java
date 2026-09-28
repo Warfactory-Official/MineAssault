@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.wf.mineassault.MineAssault;
 import com.wf.wflib.round.client.ClientRounds;
 import com.wf.wflib.round.client.RoundObserver;
+import com.wf.wflib.client.cam.FeedPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -149,7 +150,7 @@ public final class Suppression implements RoundObserver {
     }
 
     public static void onRenderLevel(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || down == null) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || down == null || FeedPass.active()) {
             return;
         }
         float s = level(e.getPartialTick().getGameTimeDeltaPartialTick(false));

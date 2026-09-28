@@ -454,6 +454,9 @@ public final class LocalGun {
         while (GunKeys.MAG_CHECK.consumeClick()) {
             hudUntil = now + HUD_SHOW_S;
         }
+        while (GunKeys.ZOOM.consumeClick()) {
+            com.wf.mineassault.client.view.PipScope.cycle(1);
+        }
         GunAction act = anim.action(now);
         boolean free = !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
                 || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY);
@@ -567,7 +570,8 @@ public final class LocalGun {
         if (sight != null && sight.value() instanceof AttachmentItem ai) {
             AttachmentDef.Sight sd = ai.def().sight();
             if (sd != null) {
-                return sd.zoom().getFirst();
+                // PiP: magnification lives in the scope picture; the world keeps the gun's own ADS zoom.
+                return com.wf.mineassault.client.view.PipScope.pip(sd) ? def.ads().zoom() : sd.zoom().getFirst();
             }
         }
         return def.ads().zoom();
@@ -583,7 +587,9 @@ public final class LocalGun {
             op.call(p, yRot, xRot);
             return;
         }
-        float z = zoom(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float z = Math.max(zoom(pt), com.wf.mineassault.client.view.PipScope.turnZoom(
+                com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt))));
         float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
                 ServerConfig.DEADZONE_CAP.get().floatValue());
         Deadzone.move(deadzone, (float) yRot * TURN_DEG / z, (float) xRot * TURN_DEG / z, r, cam);

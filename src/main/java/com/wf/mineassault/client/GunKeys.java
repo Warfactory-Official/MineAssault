@@ -15,7 +15,8 @@ public final class GunKeys {
     public static final KeyMapping CYCLE = key("cycle", GLFW.GLFW_KEY_B);
     public static final KeyMapping INSPECT = key("inspect", GLFW.GLFW_KEY_H);
     public static final KeyMapping MAG_CHECK = key("mag_check", GLFW.GLFW_KEY_G);
-    private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK};
+    public static final KeyMapping ZOOM = key("zoom", GLFW.GLFW_KEY_O);
+    private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, ZOOM};
 
     private GunKeys() {
     }
