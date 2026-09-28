@@ -83,8 +83,10 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                           @Nullable String rail, @Nullable Float height, float cant) {
     }
 
-    public record Placement(@Nullable String node, Transform transform, @Nullable Vector3fc aimOffset,
-                            @Nullable Vector3fc aimRotate, List<String> hide, List<String> show) {
+    /** {@code aimNode}: attachment node on the view axis on this gun; over {@code sight.aimNode}. */
+    public record Placement(@Nullable String node, Transform transform, @Nullable String aimNode,
+                            @Nullable Vector3fc aimOffset, @Nullable Vector3fc aimRotate, List<String> hide,
+                            List<String> show) {
     }
 
     /** {@code clip == "*"}: every animation of the model on one timeline. */

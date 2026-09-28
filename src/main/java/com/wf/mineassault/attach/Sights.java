@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Sights the mounted tree offers, both sides: iron (no top-level {@code sight} mount) first, then every mounted
- * sight depth first, slots in {@link Slot} order.
+ * Sights the mounted tree offers, both sides: iron (no top-level {@code sight} mount, or no mounted sight at all)
+ * first, then every mounted sight depth first, slots in {@link Slot} order. Never empty.
  */
 public final class Sights {
     private Sights() {
@@ -38,21 +38,25 @@ public final class Sights {
 
     public static List<Sight> list(GunDef gun, GunState s) {
         List<Sight> out = new ArrayList<>(2);
-        if (!s.attachments().containsKey(Slot.SIGHT)) {
-            out.add(new Sight(null, gun.ads().zoom(), 0, false, 0, -gun.ads().heightOverBore(), gun.ads().zeros(),
-                    s.ironZero()));
-        }
         Mount mag = s.attachments().get(Slot.MAGNIFIER);
         float magnify = s.magnifier() && mag != null && mag.def().magnifier() != null
                 ? mag.def().magnifier().zoom() : 1;
         walk(gun, gun.slots(), s.attachments(), new ArrayList<>(), 0, 0, 0, magnify, out);
+        if (out.isEmpty() || !s.attachments().containsKey(Slot.SIGHT)) {
+            out.addFirst(new Sight(null, gun.ads().zoom(), 0, false, 0, -gun.ads().heightOverBore(),
+                    gun.ads().zeros(), s.ironZero()));
+        }
         return out;
     }
 
-    /** Entry {@code s.sight()}; out of range => 0. */
+    /** Index of {@code s.sight()} in {@code l}; out of range => 0. */
+    public static int index(List<Sight> l, GunState s) {
+        return s.sight() < l.size() ? s.sight() : 0;
+    }
+
     public static Sight active(GunDef gun, GunState s) {
         List<Sight> l = list(gun, s);
-        return l.get(s.sight() < l.size() ? s.sight() : 0);
+        return l.get(index(l, s));
     }
 
     /**

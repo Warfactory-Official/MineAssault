@@ -20,8 +20,11 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Run;
+import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.GunEvent;
@@ -723,8 +726,10 @@ public final class FireGameTest {
                 h.assertTrue(v.equals(List.of(Verdict.FIRED)), "shot " + k + ": " + v);
                 long key = s.acks().getLast().roundKeys()[0];
                 KineticPreset preset = Rounds.preset(level, key);
-                Vec3 zeroed = Zeroing.sighted(((GunItem) s.p.getMainHandItem().getItem()).def(), before, preset,
-                        Vec3.directionFromRotation(s.p.getXRot(), s.p.getYRot()), preset.muzzleSpeed()).dir();
+                GunDef def = ((GunItem) s.p.getMainHandItem().getItem()).def();
+                Vec3 zeroed = Zeroing.sighted(def, before, preset, Vec3.directionFromRotation(s.p.getXRot(),
+                        s.p.getYRot()), preset.muzzleSpeed() * Stats.eval(before, AttachmentDef.Stat.VELOCITY,
+                        def.velocityFactor())).dir();
                 double deg = Math.toDegrees(Math.acos(Math.min(1, Rounds.velocity(level, key).normalize()
                         .dot(zeroed))));
                 worst[0] = Math.max(worst[0], deg);

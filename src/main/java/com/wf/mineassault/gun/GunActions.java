@@ -25,7 +25,8 @@ import java.util.Optional;
 public final class GunActions {
     public enum Kind {RELOAD, UNLOAD, CYCLE, MODE}
 
-    public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED}
+    /** {@code CANCELLED}: co-op step on the holder's gun ended unfinished. */
+    public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED, CANCELLED}
 
     private enum Phase {MAIN, LOAD_START, LOAD_LOOP, LOAD_END}
 

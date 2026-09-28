@@ -2,7 +2,12 @@ package com.wf.mineassault.attach;
 
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;
+import net.minecraft.core.Holder;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -10,6 +15,7 @@ import java.util.Map;
 
 import static com.wf.mineassault.attach.FitTest.CARBINE;
 import static com.wf.mineassault.attach.FitTest.at;
+import static com.wf.mineassault.attach.FitTest.def;
 import static com.wf.mineassault.attach.FitTest.state;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -67,6 +73,22 @@ class SightsTest {
         assertEquals(List.of(1F, 1F), Sights.list(CARBINE, s).stream().map(Sights.Sight::zoom).toList(), "down");
         assertEquals(List.of(3F, 1F), Sights.list(CARBINE, s.withMagnifier(true)).stream().map(Sights.Sight::zoom)
                 .toList(), "up: top sight x3, canted untouched");
+    }
+
+    /** Sight-slot attachment without {@code sight} and no mounted sight below it => irons, never an empty list. */
+    @Test
+    void sightlessTopMountKeepsIrons() {
+        AttachmentDef o = def("optic");
+        AttachmentDef riser = new AttachmentDef(o.id(), o.display(), o.slot(), o.modifiers(), null, null, false, false,
+                o.massKg(), o.mountLength(), o.slots());
+        ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
+        Map<Slot, Mount> t = Map.of(Slot.SIGHT, new Mount(Holder.direct(new AttachmentItem(riser)), 0, 0, Map.of()));
+        GunState s = state(t).withSight(3);
+        assertNull(Sights.active(CARBINE, s).path());
+        Map<Slot, Mount> piggy = Map.of(Slot.SIGHT, new Mount(Holder.direct(new AttachmentItem(riser)), 0, 0,
+                Map.of(Slot.SIGHT, at("rmr", 0, Map.of()))));
+        assertEquals(List.of(Slot.SIGHT, Slot.SIGHT), Sights.list(CARBINE, state(piggy)).getFirst().path(),
+                "a sight below the riser still hides irons");
     }
 
     @Test
