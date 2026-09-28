@@ -17,7 +17,7 @@ public final class GunSoundKeys {
     }
 
     public static boolean suppressed(GunState s) {
-        for (Holder<Item> a : s.attachments().values()) {
+        for (Holder<Item> a : s.fitted()) {
             if (a.value() instanceof AttachmentItem ai && ai.def().suppressor()) {
                 return true;
             }

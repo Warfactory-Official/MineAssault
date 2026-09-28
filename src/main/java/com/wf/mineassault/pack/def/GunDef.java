@@ -15,14 +15,15 @@ import java.util.Map;
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
                      int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
-                     Ads ads, Viewmodel viewmodel, List<String> hide, Map<Slot, SlotDef> slots,
+                     Ads ads, Viewmodel viewmodel, List<String> hide, Map<String, Rail> rails,
+                     Map<Slot, SlotDef> slots,
                      Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
                      boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash,
                      List<ResourceLocation> magazines) {
 
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
-                recoil, ads, viewmodel, hide, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
+                recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
                 List.copyOf(magazines));
     }
 
@@ -53,14 +54,33 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public record CurveKey(float time, float min, float max) {
     }
 
-    public record Ads(float time, float zoom, @Nullable String aimNode) {
+    /** {@code heightOverBore}: mm, iron sight line above the bore. {@code zeros}: m, ascending; {@code [0]} initial. */
+    public record Ads(float time, float zoom, @Nullable String aimNode, float heightOverBore, List<Float> zeros) {
+        public static final List<Float> DEFAULT_ZEROS = List.of(100F, 200F, 300F, 400F, 500F, 600F, 700F, 800F);
+        public static final float DEFAULT_HEIGHT_MM = 65;
+    }
+
+    /** Mount segment {@code start -> end} (glTF nodes), {@code length} mm, top {@code height} mm above the bore. */
+    public record Rail(String start, String end, float length, float height) {
+        public static final float PITCH_MM = 10;
+
+        /** Notches 0..n-1, notch k at {@code k * PITCH_MM} from {@code start}. */
+        public int notches() {
+            return (int) Math.floor(length / PITCH_MM + 1e-4) + 1;
+        }
     }
 
     public record Viewmodel(Transform base, Transform hip, Transform aim, Transform sprint) {
     }
 
-    public record SlotDef(List<ResourceLocation> accepts, String node, Transform transform,
-                          @Nullable ResourceLocation defaultAttachment, Map<ResourceLocation, Placement> placement) {
+    /**
+     * {@code node} null: attachment slot at the attachment's root. {@code height} mm: mount base above the parent's
+     * (gun: above the bore); null => rail height, else gun {@code ads.heightOverBore}. {@code cant}: deg roll about the
+     * bore, clockwise seen from behind.
+     */
+    public record SlotDef(List<ResourceLocation> accepts, @Nullable String node, Transform transform,
+                          @Nullable ResourceLocation defaultAttachment, Map<ResourceLocation, Placement> placement,
+                          @Nullable String rail, @Nullable Float height, float cant) {
     }
 
     public record Placement(@Nullable String node, Transform transform, @Nullable Vector3fc aimOffset,

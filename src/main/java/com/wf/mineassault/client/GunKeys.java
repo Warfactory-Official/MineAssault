@@ -15,7 +15,13 @@ public final class GunKeys {
     public static final KeyMapping CYCLE = key("cycle", GLFW.GLFW_KEY_B);
     public static final KeyMapping INSPECT = key("inspect", GLFW.GLFW_KEY_H);
     public static final KeyMapping MAG_CHECK = key("mag_check", GLFW.GLFW_KEY_G);
-    private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK};
+    public static final KeyMapping SIGHT = key("sight", GLFW.GLFW_KEY_K);
+    public static final KeyMapping ZERO_UP = key("zero_up", GLFW.GLFW_KEY_PAGE_UP);
+    public static final KeyMapping ZERO_DOWN = key("zero_down", GLFW.GLFW_KEY_PAGE_DOWN);
+    public static final KeyMapping MAGNIFIER = key("magnifier", GLFW.GLFW_KEY_M);
+    public static final KeyMapping ATTACHMENTS = key("attachments", GLFW.GLFW_KEY_U);
+    private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
+            ZERO_DOWN, MAGNIFIER, ATTACHMENTS};
 
     private GunKeys() {
     }

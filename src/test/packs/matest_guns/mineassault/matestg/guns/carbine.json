@@ -1,0 +1,83 @@
+{
+ "feed": {
+  "magazine": {
+   "accepts": "#matest:stanag_like"
+  }
+ },
+ "fireModes": [
+  "semi",
+  "auto"
+ ],
+ "rpm": 1200,
+ "spread": {
+  "stand": 0,
+  "kneel": 0,
+  "prone": 0,
+  "move": 0,
+  "ads": 0
+ },
+ "recoil": {
+  "pitch": [
+   {
+    "time": 0,
+    "value": [
+     0,
+     0
+    ]
+   }
+  ],
+  "yaw": [
+   {
+    "time": 0,
+    "value": [
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "ads": {
+  "time": 0.25,
+  "heightOverBore": 60,
+  "zeros": [
+   100,
+   300,
+   800
+  ]
+ },
+ "massKg": 3,
+ "rails": {
+  "top": {
+   "start": "rail_rear",
+   "end": "rail_front",
+   "length": 200,
+   "height": 50
+  }
+ },
+ "slots": {
+  "sight": {
+   "rail": "top",
+   "accepts": [
+    "matest:optic",
+    "matest:rmr"
+   ]
+  },
+  "magnifier": {
+   "rail": "top",
+   "accepts": [
+    "matest:magnifier"
+   ]
+  },
+  "mount": {
+   "rail": "top",
+   "accepts": [
+    "matest:offset_mount"
+   ]
+  },
+  "barrel": {
+   "accepts": [
+    "matest:suppressor"
+   ]
+  }
+ }
+}

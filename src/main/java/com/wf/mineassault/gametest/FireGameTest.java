@@ -9,11 +9,13 @@ import com.norwood.ahf.stance.StanceRequest;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fire.ServerFire.Verdict;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.MagRef;
@@ -26,6 +28,7 @@ import com.wf.mineassault.net.GunEvent;
 import com.wf.mineassault.net.GunSound;
 import com.wf.mineassault.net.ShotAck;
 import com.wf.wflib.api.StrikeContext;
+import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.round.RocketEntity;
 import com.wf.wflib.round.RoundEnd;
 import com.wf.wflib.round.RoundNetwork;
@@ -602,9 +605,9 @@ public final class FireGameTest {
         Shooter s = shooter(h, RIFLE);
         GunState st = s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()),
                 Bolt.READY);
-        Map<Slot, Holder<Item>> att = new HashMap<>(st.attachments());
-        att.put(Slot.BARREL, item("matest:suppressor"));
-        s.set(new GunState(st.mag(), st.internal(), st.chamber(), st.bolt(), st.mode(), att));
+        Map<Slot, Mount> att = new HashMap<>(st.attachments());
+        att.put(Slot.BARREL, Mount.of(item("matest:suppressor"), 0));
+        s.set(st.withAttachments(att));
         Shooter near = player(h, RIFLE, lane(h, 11.5, 0.5));
         Shooter mid = player(h, RIFLE, lane(h, 101.5, 0.5));
         h.startSequence()
@@ -715,11 +718,15 @@ public final class FireGameTest {
             int k = i;
             // Fresh session per shot (clock anchor, recoil ring); its ADS track ramps from 0 over the idle.
             seq.thenExecute(() -> ServerFire.forget(s.p)).thenIdle(20).thenExecute(() -> {
+                GunState before = s.state();
                 List<Verdict> v = s.fire(0, 100, aim(0));
                 h.assertTrue(v.equals(List.of(Verdict.FIRED)), "shot " + k + ": " + v);
                 long key = s.acks().getLast().roundKeys()[0];
-                Vec3 look = Vec3.directionFromRotation(s.p.getXRot(), s.p.getYRot());
-                double deg = Math.toDegrees(Math.acos(Math.min(1, Rounds.velocity(level, key).normalize().dot(look))));
+                KineticPreset preset = Rounds.preset(level, key);
+                Vec3 zeroed = Zeroing.sighted(((GunItem) s.p.getMainHandItem().getItem()).def(), before, preset,
+                        Vec3.directionFromRotation(s.p.getXRot(), s.p.getYRot()), preset.muzzleSpeed()).dir();
+                double deg = Math.toDegrees(Math.acos(Math.min(1, Rounds.velocity(level, key).normalize()
+                        .dot(zeroed))));
                 worst[0] = Math.max(worst[0], deg);
             });
         }

@@ -9,7 +9,10 @@ import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.client.ClientConfig;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.client.SightControl;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -37,6 +40,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -66,14 +70,18 @@ public final class ViewmodelRenderer {
     private static final PoseStack ARM = new PoseStack();
     private static final float[] OFFSET = new float[2];
     private static final int[] HIDE = new int[32];
-    // Fitted-attachment derived data; recomputed when the attachment map or rig changes.
+    // Placement hides of the fitted tree; recomputed when the tree or rig changes.
     @Nullable
-    private static Map<Slot, Holder<Item>> fitted;
+    private static Map<Slot, Mount> fitted;
     @Nullable
     private static GunRig fittedRig;
     private static int hideCount;
-    @Nullable
-    private static GunDef.Placement sight;
+    private static final MountRender.Aims AIMS = new MountRender.Aims();
+    private static final Vector3f OFF = new Vector3f();
+    private static final Vector3f ROT = new Vector3f();
+    private static final Vector3f[] POINT = {new Vector3f(), new Vector3f()};
+    private static final boolean[] HAS_POINT = new boolean[2];
+    private static final float[] WEIGHT = new float[2];
 
     /** This frame's view-space muzzle socket (FX); valid while {@link #muzzleValid}. */
     public static final Matrix4f MUZZLE = new Matrix4f();
@@ -120,28 +128,21 @@ public final class ViewmodelRenderer {
             fitted = s.attachments();
             fittedRig = rig;
             hideCount = placementHides(rig, def, s);
-            sight = placement(def, s, Slot.SIGHT);
         }
         rig.pose(SAMPLE, GunAnimator.showsMag(s.mag().isPresent(), SAMPLE.action), HIDE, hideCount);
+        MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
 
         Matrix4f m = VIEW.set(e.getPoseStack().last().pose());
         counterVanilla(p, pt, ads, m);
         LocalGun.offset(mc, pt, OFFSET);
         m.rotateY(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[0], worldFov, handFov)))
                 .rotateX(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[1], worldFov, handFov)));
-
-        ViewmodelMath.viewmodel(def.viewmodel(), ads, sprint, sight == null ? null : sight.aimOffset(),
-                sight == null ? null : sight.aimRotate(), VM);
-        if (rig.aim >= 0 && ads > 0) {
-            // aimNode onto the view axis.
-            VM.transform(rig.palette[rig.aim].transform(P.set(0, 0, 0, 1)));
-            m.translate(-P.x * ads, -P.y * ads, 0);
-        }
-        m.mul(VM);
+        align(def, s, rig, ads, sprint, now, m);
 
         int light = e.getPackedLight();
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                 DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+        MountRender.draw(def, s, rig.table, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
         if (rig.muzzle >= 0) {
             MUZZLE.set(m).mul(rig.palette[rig.muzzle]);
             muzzleValid = true;
@@ -180,14 +181,62 @@ public final class ViewmodelRenderer {
         }
     }
 
+    /**
+     * Viewmodel + sight alignment: active sight's aim point on the view axis, view rolled by its cant (upright), both
+     * blended from the previous sight over {@link SightControl#SWITCH_S}. Aim point: mounted sight {@code sight.aimNode},
+     * else gun {@code ads.aimNode}; top-level sight placement {@code aimOffset} / {@code aimRotate} on top (MW, TACZ).
+     */
+    private static void align(GunDef def, GunState s, GunRig rig, float ads, float sprint, float now, Matrix4f m) {
+        List<Sights.Sight> list = SightControl.list(def, s);
+        int prev = SightControl.previous();
+        float w = prev < 0 || prev >= list.size() ? 1 : SightControl.blend(now);
+        OFF.zero();
+        ROT.zero();
+        float roll = 0;
+        boolean iron = list.getFirst().path() == null;
+        for (int k = 0; k < 2; k++) {
+            int i = k == 0 ? Math.min(Math.max(SightControl.active(), 0), list.size() - 1) : prev;
+            WEIGHT[k] = i < 0 || i >= list.size() ? 0 : k == 0 ? w : 1 - w;
+            HAS_POINT[k] = false;
+            if (WEIGHT[k] == 0) {
+                continue;
+            }
+            Sights.Sight sight = list.get(i);
+            roll += sight.cant() * WEIGHT[k];
+            GunDef.Placement pl = sight.path() != null && sight.path().size() == 1
+                    ? placement(def, s, sight.path().getFirst()) : null;
+            if (pl != null && pl.aimOffset() != null) {
+                OFF.fma(WEIGHT[k], pl.aimOffset());
+            }
+            if (pl != null && pl.aimRotate() != null) {
+                ROT.fma(WEIGHT[k], pl.aimRotate());
+            }
+            int a = sight.path() == null ? -1 : i - (iron ? 1 : 0);
+            if (a >= 0 && a < AIMS.count && AIMS.valid[a]) {
+                HAS_POINT[k] = true;
+                POINT[k].set(AIMS.points[a]);
+            } else if (rig.aim >= 0) {
+                HAS_POINT[k] = true;
+                rig.palette[rig.aim].getTranslation(POINT[k]);
+            }
+        }
+        ViewmodelMath.viewmodel(def.viewmodel(), ads, sprint, OFF, ROT, VM);
+        float cx = 0, cy = 0;
+        for (int k = 0; k < 2; k++) {
+            if (HAS_POINT[k]) {
+                VM.transformPosition(POINT[k], TIP);
+                cx += TIP.x * WEIGHT[k];
+                cy += TIP.y * WEIGHT[k];
+            }
+        }
+        m.rotateZ(ViewmodelMath.rad(roll * ads)).translate(-cx * ads, -cy * ads, 0).mul(VM);
+    }
+
     @Nullable
     private static GunDef.Placement placement(GunDef def, GunState s, Slot slot) {
-        Holder<Item> fitted = s.attachments().get(slot);
+        Mount fitted = s.attachments().get(slot);
         GunDef.SlotDef sd = def.slots().get(slot);
-        if (fitted == null || sd == null) {
-            return null;
-        }
-        return sd.placement().get(fitted.unwrapKey().orElseThrow().location());
+        return fitted == null || sd == null ? null : sd.placement().get(fitted.def().id());
     }
 
     /** Placement {@code hide} of fitted attachments; {@code show} not yet (TODO: default-hidden nodes). */
@@ -198,7 +247,7 @@ public final class ViewmodelRenderer {
             if (sd == null) {
                 continue;
             }
-            GunDef.Placement pl = sd.placement().get(en.getValue().unwrapKey().orElseThrow().location());
+            GunDef.Placement pl = sd.placement().get(en.getValue().def().id());
             if (pl == null) {
                 continue;
             }

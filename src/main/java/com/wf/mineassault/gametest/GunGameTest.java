@@ -8,6 +8,7 @@ import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunActions.Kind;
 import com.wf.mineassault.gun.GunActions.Result;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.LoadPreset;
 import com.wf.mineassault.gun.MagContents;
@@ -93,7 +94,7 @@ public final class GunGameTest {
         PackGameTest.testContent(h);
         GunState s = Guns.state(new ItemStack(item(RIFLE.toString())));
         h.assertTrue(s.mode() == GunDef.FireMode.SEMI, "initial mode = fireModes[0]");
-        h.assertTrue(s.attachments().equals(Map.of(Slot.SIGHT, item("matest:red_dot"))), "default sight fitted");
+        h.assertTrue(s.attachments().equals(Map.of(Slot.SIGHT, Mount.of(item("matest:red_dot"), 0))), "default sight fitted");
         h.assertTrue(s.mag().isEmpty() && s.chamber().isEmpty() && s.bolt() == Bolt.READY, "empty");
         h.assertTrue(Guns.contents(new ItemStack(item(STANAG.toString()))).equals(MagContents.EMPTY), "mag empty");
         ItemStack a = new ItemStack(item(RIFLE.toString()));
@@ -111,7 +112,8 @@ public final class GunGameTest {
         GunState s = new GunState(Optional.of(new MagRef(item(STANAG.toString()),
                 new MagContents(List.of(new Run(ball(), 10), new Run(ap(), 3)), 1))),
                 MagContents.EMPTY, Optional.of(ap()), Bolt.SPENT, GunDef.FireMode.AUTO,
-                Map.of(Slot.SIGHT, item("matest:red_dot")));
+                Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 3, 2, Map.of(Slot.SIGHT,
+                        Mount.of(item("matest:red_dot"), 0)))), 1, 2, true);
         DynamicOps<Tag> ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         Tag tag = GunState.CODEC.encodeStart(ops, s).getOrThrow();
         h.assertTrue(GunState.CODEC.parse(ops, tag).getOrThrow().equals(s), "codec round trip");
@@ -129,7 +131,7 @@ public final class GunGameTest {
                 s.withMag(Optional.of(new MagRef(Items.DIRT.builtInRegistryHolder(), MagContents.EMPTY))),
                 s.withInternal(runs(1, Items.STONE.builtInRegistryHolder(), 1)),
                 new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
-                        GunDef.FireMode.SEMI, Map.of(Slot.SIGHT, ball())))) {
+                        GunDef.FireMode.SEMI, Map.of(Slot.SIGHT, Mount.of(ball(), 0))))) {
             RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
             GunState.STREAM_CODEC.encode(b, wrong);
             try {

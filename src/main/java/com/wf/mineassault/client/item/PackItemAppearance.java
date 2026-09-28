@@ -2,6 +2,7 @@ package com.wf.mineassault.client.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.third.RigCheck;
@@ -15,6 +16,7 @@ import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.PoseDriver;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.mineassault.client.view.GunModels;
+import com.wf.mineassault.client.view.MountRender;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
@@ -67,6 +69,8 @@ public final class PackItemAppearance implements ItemAppearance {
     @Nullable
     private Matrix4f rightArm;
     private final Matrix4f scratch = new Matrix4f();
+    /** Pose of the last {@link #transform}: gun model space for {@link #mounts}. */
+    private final Matrix4f placed = new Matrix4f();
     private static final Vector3f DIR = new Vector3f();
     private static final Vector3f UP = new Vector3f();
     private static final Vector3f TIP = new Vector3f();
@@ -233,8 +237,27 @@ public final class PackItemAppearance implements ItemAppearance {
         return idleTime;
     }
 
+    /** Fitted attachments on the idle gun, at the pose {@link #transform} just placed it. */
+    public void mounts(ItemStack stack, ItemDisplayContext ctx, int light, int overlay) {
+        if (gun == null || cached == null || idlePalette == null) {
+            return;
+        }
+        DirectPass pass = switch (ctx) {
+            case GUI -> DirectPass.GUI;
+            case FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND -> DirectPass.HAND;
+            default -> DirectPass.LEVEL;
+        };
+        MountRender.draw(gun, Guns.state(stack), cached.layout().nodeTable(), idlePalette, placed, light, overlay,
+                pass, null);
+    }
+
     @Override
     public void transform(ItemStack stack, ItemDisplayContext ctx, PoseStack pose) {
+        transformInner(stack, ctx, pose);
+        placed.set(pose.last().pose());
+    }
+
+    private void transformInner(ItemStack stack, ItemDisplayContext ctx, PoseStack pose) {
         switch (ctx) {
             case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
                 // Back to the arm frame: undo ItemInHandLayer's Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625).

@@ -1,0 +1,18 @@
+{
+ "slot": "sight",
+ "sight": {
+  "zoom": [
+   1
+  ],
+  "height": 20,
+  "zeros": [
+   100,
+   300,
+   800
+  ]
+ },
+ "mount": {
+  "length": 20
+ },
+ "massKg": 0.05
+}

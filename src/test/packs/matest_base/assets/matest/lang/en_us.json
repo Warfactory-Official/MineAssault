@@ -11,5 +11,10 @@
  "item.matest.fx_damage": "fx_damage",
  "item.matest.fx_explode": "fx_explode",
  "item.matest.fx_thermal": "fx_thermal",
- "item.matest.suppressor": "suppressor"
+ "item.matest.suppressor": "suppressor",
+ "item.matest.optic": "optic",
+ "item.matest.rmr": "rmr",
+ "item.matest.offset_mount": "offset_mount",
+ "item.matest.magnifier": "magnifier",
+ "item.matest.r556_match": "r556_match"
 }
