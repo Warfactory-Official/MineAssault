@@ -54,6 +54,28 @@ class GunAnimatorTest {
     }
 
     @Test
+    void referenceIsAimEndElseIdleStart() {
+        GunAnimator.Sample s = new GunAnimator.Sample();
+        GunAnimator.reference(with(anims()), true, s);
+        assertEquals("clip", s.clip);
+        assertEquals(21, s.time, E);
+        assertEquals(1, s.weight);
+        assertEquals(0, s.fromCount);
+        Map<GunAction, List<Segment>> a = anims();
+        a.remove(GunAction.AIM);
+        a.put(GunAction.IDLE, List.of(seg(7, 9)));
+        GunAnimator.reference(with(a), false, s);
+        assertEquals(7, s.time, E);
+        GunAnimator.reference(with(a), true, s);
+        assertEquals(7, s.time, E, "no idleEmpty: idle");
+        a.put(GunAction.IDLE_EMPTY, List.of(seg(12, 13)));
+        GunAnimator.reference(with(a), true, s);
+        assertEquals(12, s.time, E);
+        GunAnimator.reference(with(new EnumMap<>(GunAction.class)), false, s);
+        assertNull(s.clip);
+    }
+
+    @Test
     void drawThenIdleWithCrossfade() {
         GunAnimator a = new GunAnimator(with(anims()));
         a.equip(false, 0);
