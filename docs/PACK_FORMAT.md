@@ -10,6 +10,7 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 <pack>/assets/<ns>/textures/**.png
 <pack>/assets/<ns>/sounds.json + sounds/**.ogg
 <pack>/assets/<ns>/lang/en_us.json                  item.<ns>.<path, '/' -> '.'>
+<pack>/assets/<ns>/player_animator/<path>.json      pose set <ns>:<path> (PlayerAnimator / TACZ JSON)
 <pack>/mineassault/<ns>/rounds/<path>.json
 <pack>/mineassault/<ns>/magazines/<path>.json
 <pack>/mineassault/<ns>/guns/<path>.json
@@ -25,7 +26,7 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 | `pack.pack_format` | int | y | 34 |
 | `pack.description` | string | y | |
 | `mineassault.id` | string | y | `[a-z0-9_.-]+`; handshake key; unique across installed packs |
-| `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models); missing => load error |
+| `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models, pose sets); missing => load error |
 
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
@@ -144,7 +145,7 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `coopReload` | bool | | `feed.belt` present or every accepted round has `explosive` | n |
 | `bipod` | bool | | false | n |
 | `flash` | `none` / `pistol` / `rifle` / `shotgun` / `mg` / `sniper` / `launcher` / `suppressed` | muzzle effect preset at `socket_muzzle`; `none` => no flash; `suppressor` attachment => `suppressed` | `rifle` | n |
-| `thirdPerson` | `{animation: RL}` | third-person body set: `mineassault:rifle_default` / `pistol_default` / `minigun` (TACZ player-animator sets) | `rifle_default` | n |
+| `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)) | `rifle_default` | n |
 
 - First-person arms: vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
 - Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit, `socket_eject` = ejection port (positions; orientation unread). Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => node centred on the view axis at full ADS (else `viewmodel.aim`).
@@ -240,6 +241,14 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `dryFire` | trigger, empty |
 | `<action>` | start of action `<action>`, clip or not |
 | `<action>.<i>` | start of segment `i` (0-based) of a segment[] action |
+
+### pose sets
+`assets/<ns>/player_animator/<path>.json`, id `<ns>:<path>`; TACZ `player_animator` format. Loaded both sides from pack files at construction: server rig == client render.
+- Required clips: `hold_upper`, `hold_lower`. Optional: AHF `GunPoses.select` / `fallback` / `onceClip` names (absent => fallback chain; no `lie*` => procedural prone; no fire/reload clip => none).
+- Load error: no `animations`; required clip missing; names colliding ignoring case; bone outside PA's six + `body`; `*_bend`; channel != `rotation`/`position`; `easingArgs`; easing != linear/constant/inoutsine.
+- `ns` = mod id => load error: built-ins (`mineassault:*`) never overridden; a gun opts into a pack set by id.
+- One id per install (two packs => load error). Gun in another pack => `requires`.
+- In pack `sha256` (handshake): pose drift => refused.
 
 ## Attachment
 | field | type | unit | default | req |

@@ -1,0 +1,20 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "hold_upper": {
+   "loop": true,
+   "animation_length": 1.0,
+   "bones": {
+    "right_arm": {"rotation": [0, 0, 90]},
+    "left_arm": {"rotation": [0, 0, -90]}
+   }
+  },
+  "hold_lower": {
+   "loop": true,
+   "animation_length": 1.0,
+   "bones": {
+    "right_leg": {"rotation": [0, 0, 0]}
+   }
+  }
+ }
+}
