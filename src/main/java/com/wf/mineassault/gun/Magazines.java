@@ -1,12 +1,12 @@
 package com.wf.mineassault.gun;
 
 import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.item.RoundItem;
+import com.wf.wflib.ammo.Ammo;
+import com.wf.wflib.ammo.AmmoVariant;
+import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.pack.def.MagazineDef;
-import net.minecraft.core.Holder;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,11 +28,11 @@ public final class Magazines {
         }
         MagContents c = Guns.contents(mag);
         Inventory inv = p.getInventory();
-        Map<Holder<Item>, Integer> avail = new HashMap<>();
+        Map<ResourceLocation, Integer> avail = new HashMap<>();
         int free = c.free(def.capacity());
         int n = 0;
         while (n < free) {
-            Holder<Item> k = preset.roundAt(c.total() + n + 1);
+            ResourceLocation k = preset.roundAt(c.total() + n + 1);
             int a = avail.computeIfAbsent(k, h -> Inv.count(inv, h));
             if (a == 0) {
                 break;
@@ -62,14 +62,15 @@ public final class Magazines {
         return fill(p, mag, preset);
     }
 
-    private static boolean fits(MagazineDef def, Holder<Item> round) {
-        return round.value() instanceof RoundItem r && GunLogic.acceptsRound(def, r.def());
+    private static boolean fits(MagazineDef def, ResourceLocation round) {
+        AmmoVariant v = Ammo.variant(round);
+        return v != null && GunLogic.acceptsRound(def, v);
     }
 
     /** Single kind: the first calibre match in the inventory. */
     public static int fill(Player p, ItemStack mag) {
         MagazineDef def = ((MagazineItem) mag.getItem()).def();
-        Holder<Item> r = Inv.firstRound(p.getInventory(), d -> GunLogic.acceptsRound(def, d));
+        ResourceLocation r = Inv.firstRound(p.getInventory(), d -> GunLogic.acceptsRound(def, d));
         return r == null ? 0 : fill(p, mag, LoadPreset.of(r));
     }
 
@@ -94,9 +95,9 @@ public final class Magazines {
         return List.of(m.toStack());
     }
 
-    private static void requireCalibre(MagazineDef def, Holder<Item> round) {
-        if (!(round.value() instanceof RoundItem r) || !GunLogic.acceptsRound(def, r.def())) {
-            throw new IllegalArgumentException(round.getRegisteredName() + " does not fit " + def.id());
+    private static void requireCalibre(MagazineDef def, ResourceLocation round) {
+        if (!fits(def, round)) {
+            throw new IllegalArgumentException(round + " does not fit " + def.id());
         }
     }
 }

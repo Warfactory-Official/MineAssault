@@ -17,7 +17,7 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.round.Round;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.Rounds;
@@ -108,7 +108,7 @@ public final class DebugCommands {
         }
         Vec3 eye = p.getEyePosition();
         Vec3 v = p.getLookAngle().scale(preset.muzzleSpeed());
-        RoundDef def = MineAssault.content().rounds().get(round);
+        Round def = Round.orNull(round);
         for (int k = 0; k < shots; k++) {
             for (int i = 0; i < count; i++) {
                 Rounds.launch(p.serverLevel(), preset, eye, v, p, null, 1.0F, 0, Rounds.NO_SEQ);

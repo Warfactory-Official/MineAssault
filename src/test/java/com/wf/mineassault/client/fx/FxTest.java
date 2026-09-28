@@ -4,6 +4,8 @@ import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.round.Round;
+import com.wf.wflib.ammo.Ammo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -76,9 +78,11 @@ class FxTest {
 
     @Test
     void passSoundBySpeedAndCalibre() {
-        RoundDef r556 = C.rounds().get(ResourceLocation.parse("matest:r556"));
+        RoundDef d556 = C.rounds().get(ResourceLocation.parse("matest:r556"));
+        Round r556 = new Round(d556.variant(), Ammo.calibre(d556.variant().calibre()), d556.sounds());
         assertSame(r556.sounds().get("crack"), NearMiss.passSound(r556, 900), "pack crack");
-        RoundDef r12g = C.rounds().get(ResourceLocation.parse("matest:r12g"));
+        RoundDef d12g = C.rounds().get(ResourceLocation.parse("matest:r12g"));
+        Round r12g = new Round(d12g.variant(), C.calibres().get(d12g.variant().calibre()), d12g.sounds());
         assertNull(r12g.sounds().get("crack"));
         assertSame(NearMiss.defaultCrack(r12g.caliberMm()), NearMiss.passSound(r12g, 400), "built-in crack");
         assertNull(NearMiss.passSound(r12g, 300), "subsonic, no flyby => none");

@@ -33,6 +33,8 @@ import java.util.Set;
  * texture path for packs that ship none.
  */
 public final class GeneratedModels implements PackResources {
+    /** Pack calibre items: WFLib template (GemRender cartridge renderer). */
+    static final byte[] CARTRIDGE = "{\"parent\":\"wflib:item/cartridge\"}".getBytes(StandardCharsets.UTF_8);
     static final byte[] BUILTIN_ENTITY = "{\"parent\":\"builtin/entity\",\"gui_light\":\"side\"}"
             .getBytes(StandardCharsets.UTF_8);
 
@@ -51,7 +53,8 @@ public final class GeneratedModels implements PackResources {
         Map<ResourceLocation, byte[]> out = new LinkedHashMap<>();
         c.guns().forEach((id, d) -> add(out, id, d.display(), "gun"));
         c.magazines().forEach((id, d) -> add(out, id, d.display(), "magazine"));
-        c.rounds().forEach((id, d) -> add(out, id, d.display(), "round"));
+        c.calibres().values().forEach(cal -> out.put(cal.itemId().withPath(p -> "models/item/" + p + ".json"),
+                CARTRIDGE));
         c.attachments().forEach((id, d) -> add(out, id, d.display(), "attachment"));
         return out;
     }

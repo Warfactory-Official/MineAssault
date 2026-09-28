@@ -125,11 +125,11 @@ class GunLogicTest {
     @Test
     void calibreAcceptance() {
         GunDef sg = gun("matestg:shotgun");
-        assertTrue(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r12g"))));
-        assertFalse(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r556"))));
+        assertTrue(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r12g")).variant()));
+        assertFalse(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r556")).variant()));
         var stanag = C.magazines().get(ResourceLocation.parse("matest:stanag"));
-        assertTrue(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r556_ap"))));
-        assertFalse(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r12g"))));
+        assertTrue(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r556_ap")).variant()));
+        assertFalse(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r12g")).variant()));
         assertTrue(GunLogic.acceptsMagazine(gun("matestg:rifle"), stanag));
         assertFalse(GunLogic.acceptsMagazine(gun("matestg:lmg"), stanag));
         assertFalse(GunLogic.acceptsMagazine(sg, stanag));

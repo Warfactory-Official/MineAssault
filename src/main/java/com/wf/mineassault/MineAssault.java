@@ -46,8 +46,10 @@ public final class MineAssault {
         Path dir = packsDir();
         long t0 = System.nanoTime();
         content = PackLoader.load(dir, ModList.get()::isLoaded);
-        LOG.info("Content packs from {}: {} packs, {} rounds, {} magazines, {} guns, {} attachments, {} pose sets in {} ms",
-                dir, content.packs().size(), content.rounds().size(), content.magazines().size(), content.guns().size(),
+        PackLoader.registerAmmo(content);
+        LOG.info("Content packs from {}: {} packs, {} calibres, {} rounds, {} magazines, {} guns, {} attachments, {} pose"
+                        + " sets in {} ms", dir, content.packs().size(), content.calibres().size(), content.rounds().size(),
+                content.magazines().size(), content.guns().size(),
                 content.attachments().size(), content.poseSets().size(), (System.nanoTime() - t0) / 1_000_000);
         for (ContentPack p : content.packs()) {
             LOG.info("  {} ({}): {} defs, sha256 {}", p.id(), p.source().getFileName(), p.defs().size(), p.sha256());

@@ -1,0 +1,10 @@
+{
+ "name": "40mm grenade (test)",
+ "kind": "grenade",
+ "bulletMm": 40,
+ "caseLengthMm": 46,
+ "caseMm": 43.5,
+ "overallMm": 99,
+ "projectileLengthMm": 70,
+ "caseMaterial": "aluminium"
+}

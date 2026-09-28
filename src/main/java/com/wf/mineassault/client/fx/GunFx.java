@@ -12,7 +12,7 @@ import com.wf.mineassault.net.GunSound;
 import com.wf.mineassault.net.HitConfirm;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.ammo.Casing;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -58,7 +58,7 @@ public final class GunFx {
      * A shot from {@code shooter} (predicted local or a tracker's {@link GunEvent}): muzzle FX, fire sound when
      * local (others' travel as {@link GunSound}), tail.
      */
-    public static void shot(Player shooter, GunDef def, GunState state, RoundDef.Casing casing, boolean last,
+    public static void shot(Player shooter, GunDef def, GunState state, Casing casing, boolean last,
                             boolean local) {
         boolean suppressed = GunSoundKeys.suppressed(def, state);
         if (local) {

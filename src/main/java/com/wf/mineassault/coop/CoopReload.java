@@ -59,7 +59,7 @@ public final class CoopReload {
     public enum Kind {LINK, LOAD}
 
     /** {@code slot}: assistant inventory slot of the belt; {@code round}: LOAD's round. */
-    public record Plan(Kind kind, int ticks, int slot, @Nullable Holder<Item> round) {
+    public record Plan(Kind kind, int ticks, int slot, @Nullable ResourceLocation round) {
     }
 
     /** Null => nothing to do; {@code why} gets the reason key when given. */
@@ -82,7 +82,7 @@ public final class CoopReload {
             if (GunLogic.internalFree(def, s) == 0) {
                 return refuse(why, "full");
             }
-            Holder<Item> round = Inv.firstRound(inv, d -> GunLogic.acceptsRound(def, d));
+            ResourceLocation round = Inv.firstRound(inv, d -> GunLogic.acceptsRound(def, d));
             return round == null ? refuse(why, "no_ammo")
                     : new Plan(Kind.LOAD, Math.round(LOAD_S * 20), -1, round);
         }

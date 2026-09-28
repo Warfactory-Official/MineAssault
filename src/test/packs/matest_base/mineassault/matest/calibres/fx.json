@@ -1,0 +1,10 @@
+{
+ "name": "Effect test round",
+ "kind": "rifle",
+ "bulletMm": 7.62,
+ "caseLengthMm": 51,
+ "caseMm": 11.9,
+ "neckMm": 8.8,
+ "overallMm": 71,
+ "projectileLengthMm": 29
+}

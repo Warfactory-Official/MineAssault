@@ -11,7 +11,8 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 <pack>/assets/<ns>/sounds.json + sounds/**.ogg
 <pack>/assets/<ns>/lang/en_us.json                  item.<ns>.<path, '/' -> '.'>
 <pack>/assets/<ns>/player_animator/<path>.json      pose set <ns>:<path> (PlayerAnimator / TACZ JSON)
-<pack>/mineassault/<ns>/rounds/<path>.json
+<pack>/mineassault/<ns>/calibres/<path>.json               WFLib calibre <ns>:<path>
+<pack>/mineassault/<ns>/rounds/<path>.json                 WFLib variant <ns>:<path>, or a reference to one
 <pack>/mineassault/<ns>/magazines/<path>.json
 <pack>/mineassault/<ns>/guns/<path>.json
 <pack>/mineassault/<ns>/attachments/<path>.json
@@ -31,8 +32,8 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
 - `ns` `[a-z0-9_.-]+`, `path` `[a-z0-9_.-/]+`. Uppercase => load error, never lowercased. `ns` = loaded mod id => load error.
-- Every def registers one item under its id => ids unique across all four types.
-- RL fields (`calibre`, `model`, textures, sound `event`, warheads) same charset.
+- Magazine, gun, attachment def => one item under its id; calibre, round => WFLib ammo (no item, no lang key). Ids unique across all five types (WFLib ammo: one id space for calibres + variants).
+- RL fields (`calibre`, `variant`, `model`, textures, sound `event`, warheads) same charset.
 - Unknown field, duplicate key => load error. Absent optional field => default.
 
 ## Shared
@@ -44,7 +45,7 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 | `skin` | `{name: string, texture: RL .png, glow: RL .png?}` = GemRender variant: glTF base image -> `texture`, emissive image -> `glow` (absent => none); each size == the glTF image it replaces (no emissive => base); `skins[0]` default |
 | `display` | `{gui, ground, frame, thirdPerson: transform}`, each optional; model units |
 
-Display fields on every def type (all optional; absent `model` => flat item icon `<ns>:item/<path>`, pack texture absent => MineAssault silhouette of the def kind):
+Display fields on magazine, gun, attachment defs (all optional; absent `model` => flat item icon `<ns>:item/<path>`, pack texture absent => MineAssault silhouette of the def kind):
 
 | field | type |
 |---|---|
@@ -52,11 +53,34 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `skins` | skin[] |
 | `display` | display |
 
-## Round
+## Calibre
+WFLib catalogue (`wflib:<id>`, WFLib guide §31a) needs no def. Pack calibre = shape + carried data; one WFLib cartridge item `<ns>:cartridge_<path, . / - -> _>`, variant = item component.
+
 | field | type | unit | default | req |
 |---|---|---|---|---|
-| `calibre` | RL | | | y |
-| `caliberMm` | float > 0 | mm | | y |
+| `name` | string | shown before the variant name | | y |
+| `kind` | `pistol` / `rifle` / `shotshell` / `grenade` / `autocannon` / `tank` / `rocket` | | | y |
+| `bulletMm` | float > 0 | mm; `< 20` => SMALL_ARMS threat | | y |
+| `caseLengthMm`, `caseMm` | float > 0 | mm; case head diameter | | y |
+| `neckMm`, `rimMm` | float > 0 | mm; `neckMm <= caseMm` | `caseMm` | n |
+| `overallMm` | float >= `caseLengthMm` | mm | | y |
+| `projectileLengthMm` | float > 0 | mm, whole projectile | | y |
+| `caseMaterial` | `brass` / `steel` / `aluminium` / `polymer` / `combustible` / `none` | cartridge model | `brass` | n |
+| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` | spent case at gun `socket_eject` | kind + `bulletMm` (`>= 12` large; grenade, autocannon, tank, rocket none) | n |
+| `massKg` | float >= 0 | carried per cartridge | 0 | n |
+| `stackSize` | int 1..99 | | pistol/rifle 64, shotshell 32, grenade/autocannon 16, tank/rocket 4 | n |
+
+- No round of the calibre in any pack => load error (WFLib: every calibre has a variant; `[0]` = item default).
+
+## Round
+Exactly one form:
+- reference `{variant: RL, sounds?}`: sounds for an existing variant (WFLib, or another pack's round: `requires`).
+- variant: fields below, registered with WFLib as `<ns>:<path>` (source = pack id).
+
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `calibre` | RL | WFLib calibre or pack calibre (`requires`) | | y |
+| `name` | string | after the calibre name on the cartridge | | y |
 | `speed` | float > 0 | m/s at muzzle, `velocityFactor` 1 | | y |
 | `projectileMassKg` | float > 0 | kg per projectile | | y |
 | `drag` | float [0,1) | fraction of v lost per tick | 0 | n |
@@ -65,14 +89,17 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `damagePerKJ` | float >= 0 | HP per kJ at impact | | y |
 | `pellets` | int 1..256 | projectiles per round | 1 | n |
 | `tracer` | string `#rrggbb`, not `#000000` (WFLib 0 = none) | | none | n |
+| `tip` | string `#rrggbb` | cartridge + projectile tip paint | none | n |
 | `pierce` | `{dt: float >= 0 HP, dr: float [0,1]}` | armour pierce | none | n |
 | `explosive` | `{warhead: RL, size: float blocks}` | `size <= 0` => warhead's own | none | n |
 | `motor` | `{accel: float m/s^2, burn: float s}` | rocket => `RocketEntity` | none | n |
-| `massKg` | float >= 0 | carried mass per round | 0 | n |
 | `blockPen` | float >= 0 | mm steel-equivalent defeated at muzzle speed (WFLib `KineticPreset.blockPen`, guide §29b); not with `motor` | 0 | n |
+| `armorPenMm` | float >= 0 | vehicle armour (WFLib `armorPenetration`) | 0 | n |
 | `effects` | `effect[]` | WFLib impact effects (guide §29c), in order | none | n |
-| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` | spent case model ejected at gun `socket_eject` | `none` | n |
+| `look` | look | projectile in flight (WFLib guide §31b) | calibre defaults | n |
 | `sounds` | map key -> sound (Gun `sounds` form) | [round sounds](#round-sounds); not with `explosive` | {} | n |
+
+look = `{visible: bool, shape: bullet|shell|grenade|dart|finned|rocket, model: RL .gltf|.glb (nose +Z, 1 unit = 1 block), length: mm, diameter: mm, body: #rrggbb, band: #rrggbb, spin: rev/s >= 0, trail: bool, flame: bool}`, each optional; default visible: calibre kind grenade/autocannon/tank/rocket, `bulletMm >= 20`, or `motor`.
 
 `effect` = `{id: RL, on: hit|block|pierceIn|pierceOut|end, chance: float (0,1] = 1, ...params}`; params = the effect's own keys, every one read by it or load error. WFLib built-ins:
 
@@ -85,18 +112,22 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 
 - Damage `= 0.5 * projectileMassKg * v^2 / 1000 * damagePerKJ * gun.ballistics.damageFactor`, v m/s at impact, per pellet.
 - WFLib units: speed / 20 blocks/tick; gravity / 400 blocks/tick^2; `quadraticDrag` 1 block = 1 m => unchanged.
-- WFLib `penetration` (drill, destroys blocks) = 0 always. `caliberMm < 20` => SMALL_ARMS threat.
+- WFLib `penetration` (drill, destroys blocks) = 0 always.
+- Casing, carried mass: the calibre's.
 - `explosive.warhead` unknown after common setup => load error (WFLib falls back to HE silently).
 - `motor` requires `explosive`.
-- `effects`: `wflib:*` param shape checked at load; other mods' ids at item registration (load error there); `explode` warhead unknown after common setup => load error; `damage` type unregistered => server start refused (WFLib). `pierceIn`/`pierceOut` need `blockPen > 0` and no `motor`; fire on loaded blocks only. `end` at an unloaded point: none (a stop there fires `block` + `end` once its chunk loads).
+- `effects`: `wflib:*` param shape checked at load; other mods' ids at WFLib item registration (load error there); `explode` warhead unknown after common setup => load error; `damage` type unregistered => server start refused (WFLib). `pierceIn`/`pierceOut` need `blockPen > 0` and no `motor`; fire on loaded blocks only. `end` at an unloaded point: none (a stop there fires `block` + `end` once its chunk loads).
+- Variant id already registered with WFLib (another mod) => load error naming both sources.
 
 ### round sounds
+Per variant: every round def naming it (the variant def + references), load order; per key the first pack wins.
+
 | key | when |
 |---|---|
 | `impact.<surface>` | round stops or pierces at `<surface>` |
 | `impact` | surface without own key |
 | `flyby` | near miss: closest approach to listener != shooter <= 8 blocks, <= 343 m/s there; once per listener per shot while any of its rounds live at the pass flies (pellets fold); absent => none |
-| `crack` | same, > 343 m/s; absent => built-in `mineassault:crack.<small|medium|large>` (`caliberMm` < 6.5 / < 10 / else); never `flyby` |
+| `crack` | same, > 343 m/s; absent => built-in `mineassault:crack.<small|medium|large>` (calibre `bulletMm` < 6.5 / < 10 / else); never `flyby` |
 
 - Pass: sound `range` = audibility only. Every round / gun sound of another source starts after its travel time at 343 m/s.
 - MW `crack` (played at block hit in MW) => impact layer, not `crack`. Diverges from SOUND_PROPOSAL.
@@ -114,14 +145,14 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 ## Magazine
 | field | type | unit | default | req |
 |---|---|---|---|---|
-| `calibre` | RL | | | y |
+| `calibre` | RL | WFLib calibre or pack calibre (`requires`) | | y |
 | `capacity` | int >= 1 | rounds per link | | y |
 | `feed` | `box` / `belt` | | `box` | n |
 | `maxLinks` | int >= 1 | `belt` only | 1 | n |
 | `massKg` | float >= 0 | empty | 0 | n |
 | `hudShape` | vec2[3..32] | closed polygon in [0,1]^2, y up; filled bottom -> top | from `feed` | n |
 
-- Accepts any round with equal `calibre`.
+- Accepts every variant of `calibre` (WFLib catalogue, packs, other mods); runs of different variants mix.
 
 ## Gun
 | field | type | unit | default | req |

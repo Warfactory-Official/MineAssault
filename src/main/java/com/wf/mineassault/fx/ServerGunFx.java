@@ -8,7 +8,8 @@ import com.wf.mineassault.net.GunEvent;
 import com.wf.mineassault.net.GunSound;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.round.Round;
+import com.wf.wflib.ammo.Casing;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -21,7 +22,7 @@ public final class ServerGunFx {
     }
 
     /** One accepted shot: {@link GunSoundKeys#fire3p} within {@code fire.range}, else {@code fireDistant}. */
-    public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, RoundDef round) {
+    public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, Round round) {
         boolean suppressed = GunSoundKeys.suppressed(def, after);
         GunDef.Sound near = GunSoundKeys.fire3p(def, suppressed, last);
         GunDef.Sound far = GunSoundKeys.fireDistant(def, suppressed);
@@ -51,7 +52,7 @@ public final class ServerGunFx {
     /** Co-op belt link started on {@code gunner}: its own client plays {@code beltLink} too (it never sent a command). */
     public static void coopLink(ServerPlayer gunner) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(gunner, new GunEvent(gunner.getId(), GunAction.BELT_LINK,
-                EntityHistory.broadcastTick(gunner.serverLevel()), RoundDef.Casing.NONE));
+                EntityHistory.broadcastTick(gunner.serverLevel()), Casing.NONE));
     }
 
     /** A timed-action step started (reload, load phase, unload, cycle, mode switch). */
@@ -61,6 +62,6 @@ public final class ServerGunFx {
             GunPoses.playOnce(p, once);
         }
         PacketDistributor.sendToPlayersTrackingEntity(p, new GunEvent(p.getId(), action,
-                EntityHistory.broadcastTick(p.serverLevel()), RoundDef.Casing.NONE));
+                EntityHistory.broadcastTick(p.serverLevel()), Casing.NONE));
     }
 }

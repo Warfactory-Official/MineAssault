@@ -15,7 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** glTF def => builtin/entity; no model => flat icon of its own texture path + a fallback silhouette there. */
+/**
+ * glTF def => builtin/entity; no model => flat icon of its own texture path + a fallback silhouette there; pack calibre
+ * => WFLib cartridge template.
+ */
 class GeneratedModelsTest {
     static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
 
@@ -30,6 +33,8 @@ class GeneratedModelsTest {
         byte[] png = f.get(ResourceLocation.parse("matest:textures/item/stanag.png"));
         assertNotNull(png, "no fallback texture");
         assertEquals((byte) 0x89, png[0], "not a PNG");
-        assertNotNull(f.get(ResourceLocation.parse("matest:textures/item/r556.png")), "round fallback");
+        assertNull(f.get(ResourceLocation.parse("matest:textures/item/r556.png")), "rounds are WFLib variants: no item");
+        assertEquals("{\"parent\":\"wflib:item/cartridge\"}", new String(f.get(ResourceLocation.parse(
+                "matest:models/item/cartridge_12g.json")), StandardCharsets.UTF_8), "pack calibre cartridge model");
     }
 }
