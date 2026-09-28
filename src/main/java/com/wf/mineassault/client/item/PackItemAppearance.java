@@ -53,6 +53,11 @@ public final class PackItemAppearance implements ItemAppearance {
     private float idleTime;
     /** Idle-pose body box, model space: min xyz, max xyz. */
     private final float[] body = new float[6];
+    /** {@link #groundBox} of model {@code groundBoxOf} (a reload swaps the model). */
+    @Nullable
+    private float[] groundBox;
+    @Nullable
+    private GemRenderGltfModel groundBoxOf;
     /** Cell fraction the body's longest side spans. */
     static final float GUI_FILL = 0.95F;
     /** Idle-pose muzzle / ejection sockets; null => none. */
@@ -296,12 +301,17 @@ public final class PackItemAppearance implements ItemAppearance {
     /** Idle body box through the {@code GROUND} transform (min xyz, max xyz); null => model not loaded yet. */
     @Nullable
     public float[] groundBox(ItemStack stack) {
-        if (model(stack, ItemDisplayContext.GROUND) == null) {
+        GemRenderGltfModel m = model(stack, ItemDisplayContext.GROUND);
+        if (m == null) {
             return null;
         }
-        PoseStack p = new PoseStack();
-        mw(p, display.ground());
-        return box(p.last().pose(), body);
+        if (groundBoxOf != m) {
+            PoseStack p = new PoseStack();
+            mw(p, display.ground());
+            groundBox = box(p.last().pose(), body);
+            groundBoxOf = m;
+        }
+        return groundBox;
     }
 
     /** Axis-aligned box of {@code b} (min xyz, max xyz) through {@code m}. */
