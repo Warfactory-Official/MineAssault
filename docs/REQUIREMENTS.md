@@ -43,7 +43,6 @@ Not done in any mod (user). Reference: Bellum.
 ## Open
 - HUD ammo: always shown vs on mag check / reload only; fill quantization step; spare-magazine display.
 - Co-op reload: assistant range; gunner state (bipod/prone) required?
-- Scope render cost: PiP = second level render/frame.
 
 ## Risks
 - GemRender posed-bone translation dropped (ywzj loader); clip translation unverified => slides/bolts.

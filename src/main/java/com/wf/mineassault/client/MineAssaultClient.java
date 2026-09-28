@@ -71,6 +71,9 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(LocalGun::onTick);
         NeoForge.EVENT_BUS.addListener(LocalGun::onFrame);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFrame);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onFrame);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onScroll);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onLogout);
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);

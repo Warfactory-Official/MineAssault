@@ -235,7 +235,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 |---|---|---|---|---|
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
-| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?}` | zoom = FOV divisor; `[0]` initial | none | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?, eyeRelief: float > 0?}` | zoom = FOV divisor, `[0]` initial; `pip` + `lensNode` => zoom in the scope picture on the lens, world keeps gun `ads.zoom`; `eyeRelief` blocks, eye to lens for the full picture (absent: full-ADS eye distance); `reticle` fills the picture square | none | n |
 | `suppressor` | bool | | false | n |
 | `hideFlash` | bool | | false | n |
 | `massKg` | float >= 0 | | 0 | n |

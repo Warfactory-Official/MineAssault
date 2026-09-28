@@ -13,9 +13,9 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     public record Modifier(float addend, float percent, float multiplier) {
     }
 
-    /** zoom = FOV divisor; {@code zoom[0]} initial. */
+    /** zoom = FOV divisor; {@code zoom[0]} initial. {@code eyeRelief}: view units (blocks); null = full-ADS eye distance. */
     public record Sight(List<Float> zoom, boolean pip, @Nullable String aimNode, @Nullable String lensNode,
-                        @Nullable ResourceLocation reticle) {
+                        @Nullable ResourceLocation reticle, @Nullable Float eyeRelief) {
     }
 
     public enum Stat implements Named {
