@@ -19,6 +19,9 @@ import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.view.PipScope;
+import com.wf.mineassault.client.view.ScopeMath;
+import com.wf.mineassault.client.view.ViewmodelMath;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fire.Zeroing;
@@ -144,7 +147,7 @@ public final class LocalGun {
 
     /** Current world zoom (FOV divisor): active sight's, blended while switching. */
     public static float zoom(float pt) {
-        return 1 + (SightControl.zoom(now(pt)) - 1) * com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt));
+        return 1 + (SightControl.zoom(now(pt)) - 1) * ViewmodelMath.ease(ads(pt));
     }
 
     /** HUD opacity [0, 1]: timed actions and mag check show it, then it fades. */
@@ -472,6 +475,9 @@ public final class LocalGun {
         while (GunKeys.MAG_CHECK.consumeClick()) {
             hudUntil = now + HUD_SHOW_S;
         }
+        while (GunKeys.ZOOM.consumeClick()) {
+            PipScope.cycle(1);
+        }
         GunAction act = anim.action(now);
         boolean free = !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
                 || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY);
@@ -609,7 +615,9 @@ public final class LocalGun {
             op.call(p, yRot, xRot);
             return;
         }
-        float z = zoom(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float z = ScopeMath.turnZoom(zoom(pt), PipScope.magnification(), ViewmodelMath.ease(ads(pt)),
+                PipScope.shown());
         float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
                 ServerConfig.DEADZONE_CAP.get().floatValue());
         Deadzone.move(deadzone, (float) yRot * TURN_DEG / z, (float) xRot * TURN_DEG / z, r, cam);

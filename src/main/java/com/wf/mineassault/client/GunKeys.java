@@ -21,8 +21,9 @@ public final class GunKeys {
     public static final KeyMapping MAGNIFIER = key("magnifier", GLFW.GLFW_KEY_M);
     public static final KeyMapping ATTACHMENTS = key("attachments", GLFW.GLFW_KEY_U);
     public static final KeyMapping LOAD_PRESET = key("load_preset", GLFW.GLFW_KEY_I);
+    public static final KeyMapping ZOOM = key("zoom", GLFW.GLFW_KEY_O);
     private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
-            ZERO_DOWN, MAGNIFIER, ATTACHMENTS, LOAD_PRESET};
+            ZERO_DOWN, MAGNIFIER, ATTACHMENTS, LOAD_PRESET, ZOOM};
 
     private GunKeys() {
     }

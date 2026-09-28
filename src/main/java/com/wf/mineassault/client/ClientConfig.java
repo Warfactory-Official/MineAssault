@@ -13,6 +13,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue DEADZONE;
     public static final ModConfigSpec.DoubleValue VIEWMODEL_FOV;
     public static final ModConfigSpec.DoubleValue ADS_VIEWMODEL_FOV;
+    public static final ModConfigSpec.IntValue SCOPE_RESOLUTION;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -22,6 +23,7 @@ public final class ClientConfig {
                 .defineInRange("deadzoneDeg", 0.0, 0.0, 30.0);
         VIEWMODEL_FOV = b.defineInRange("viewmodelFov", 70.0, 30.0, 110.0);
         ADS_VIEWMODEL_FOV = b.defineInRange("adsViewmodelFov", 55.0, 20.0, 110.0);
+        SCOPE_RESOLUTION = b.comment("PiP scope picture, px square.").defineInRange("scopeResolution", 512, 128, 2048);
         SPEC = b.build();
     }
 

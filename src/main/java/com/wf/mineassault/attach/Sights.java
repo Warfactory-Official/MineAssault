@@ -1,5 +1,6 @@
 package com.wf.mineassault.attach;
 
+import com.wf.mineassault.client.view.ScopeMath;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -22,7 +23,8 @@ public final class Sights {
     /**
      * {@code path} null = iron sight. {@code cant}: deg, total roll of the sight about the bore (clockwise from
      * behind). {@code boreX}, {@code boreY}: mm, bore relative to the sight line in the sight's frame (x right, y up).
-     * {@code zoom}: FOV divisor incl. a raised magnifier.
+     * {@code zoom}: world FOV divisor incl. a raised magnifier; PiP => gun {@code ads.zoom} (magnification in the
+     * picture, no magnifier).
      */
     public record Sight(@Nullable List<Slot> path, float zoom, float cant, boolean pip, float boreX, float boreY,
                         List<Float> zeros, int zero) {
@@ -85,9 +87,10 @@ public final class Sights {
                 // Bore - sight line = (-sx, -sy), gun frame; sight frame = gun frame rolled by c.
                 float bx = (float) (-sx * Math.cos(rc) + sy * Math.sin(rc));
                 float by = (float) (-sx * Math.sin(rc) - sy * Math.cos(rc));
-                float zoom = a.sight().zoom().getFirst()
-                        * (path.size() == 1 && slot == Slot.SIGHT && c == 0 ? magnify : 1);
-                out.add(new Sight(List.copyOf(path), zoom, c, a.sight().pip(), bx, by, a.sight().zeros(), m.zero()));
+                boolean pip = ScopeMath.pip(a.sight());
+                float zoom = ScopeMath.worldZoom(gun.ads().zoom(), a.sight())
+                        * (!pip && path.size() == 1 && slot == Slot.SIGHT && c == 0 ? magnify : 1);
+                out.add(new Sight(List.copyOf(path), zoom, c, pip, bx, by, a.sight().zeros(), m.zero()));
             }
             walk(gun, a.slots(), m.children(), path, x, y, c, magnify, out);
             path.removeLast();

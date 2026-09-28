@@ -75,6 +75,17 @@ class SightsTest {
                 .toList(), "up: top sight x3, canted untouched");
     }
 
+    /** PiP: world keeps the gun's ADS zoom (magnification lives in the picture), raised magnifier not applied. */
+    @Test
+    void pipSightKeepsGunZoom() {
+        Map<Slot, Mount> t = Map.of(Slot.SIGHT, at("pip_scope", 0, Map.of()), Slot.MAGNIFIER,
+                at("magnifier", 9, Map.of()));
+        GunState s = state(t).withMagnifier(true);
+        Sights.Sight pip = Sights.list(CARBINE, s).getFirst();
+        assertEquals(true, pip.pip());
+        assertEquals(CARBINE.ads().zoom(), pip.zoom());
+    }
+
     /** Sight-slot attachment without {@code sight} and no mounted sight below it => irons, never an empty list. */
     @Test
     void sightlessTopMountKeepsIrons() {
