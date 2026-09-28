@@ -212,7 +212,7 @@ class PackLoaderTest {
             PackException e = assertThrows(PackException.class,
                     () -> PackLoader.load(fs.getPath("/mineassault_packs"), copy(), MODS));
             assertEquals(List.of("matest.base: pack.mcmeta: id matest.base also used by built-in pack matest_base "
-                    + "(mod jar)"), e.problems());
+                    + "(mod jar; remove matest_base)"), e.problems());
         }
     }
 

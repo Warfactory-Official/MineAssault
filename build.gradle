@@ -190,21 +190,29 @@ def devPacks = {
 }
 
 // Built-in packs: builtin_packs (comma list of dirs under builtin_packs_source_dir) -> jar mineassault_packs/<id>/.
+// Source dir unset => none. Id -> dir, parsed once.
+Map<String, File> builtinPacksCache = null
 def builtinPacks = {
-    Map<String, File> out = [:]
-    builtin_packs.split(',').collect { it.trim() }.findAll { !it.isEmpty() }.each { rel ->
-        File p = new File(file(builtin_packs_source_dir), rel)
-        File meta = new File(p, 'pack.mcmeta')
-        if (!meta.isFile()) {
-            throw new GradleException("builtin_packs: ${p} has no pack.mcmeta (builtin_packs_source_dir=" +
-                    "${builtin_packs_source_dir}; -Pbuiltin_packs= builds without built-in packs)")
-        }
-        def id = new JsonSlurper().parse(meta)?.mineassault?.id
-        if (id == null || out.containsKey(id)) {
-            throw new GradleException("builtin_packs: ${p}: mineassault.id ${id} missing or listed twice")
-        }
-        out[id] = p
+    if (builtinPacksCache != null) {
+        return builtinPacksCache
     }
+    Map<String, File> out = [:]
+    if (!builtin_packs_source_dir.trim().isEmpty()) {
+        builtin_packs.split(',').collect { it.trim() }.findAll { !it.isEmpty() }.each { rel ->
+            File p = new File(file(builtin_packs_source_dir), rel)
+            File meta = new File(p, 'pack.mcmeta')
+            if (!meta.isFile()) {
+                throw new GradleException("builtin_packs: ${p} has no pack.mcmeta (builtin_packs_source_dir=" +
+                        "${builtin_packs_source_dir}; empty => no built-in packs)")
+            }
+            def id = new JsonSlurper().parse(meta)?.mineassault?.id
+            if (id == null || out.containsKey(id)) {
+                throw new GradleException("builtin_packs: ${p}: mineassault.id ${id} missing or listed twice")
+            }
+            out[id] = p
+        }
+    }
+    builtinPacksCache = out
     out
 }
 def builtinDir = layout.buildDirectory.dir('generated/builtinPacks')
@@ -212,6 +220,7 @@ def stageBuiltinPacks = tasks.register('stageBuiltinPacks', Sync) {
     group = 'mineassault'
     description = 'Syncs builtin_packs into the jar resource dir mineassault_packs/<pack id>.'
     inputs.property('builtin_packs', builtin_packs)
+    inputs.property('builtin_packs_source_dir', builtin_packs_source_dir)
     builtinPacks().each { id, p -> from(p) { into "mineassault_packs/${id}" } }
     into builtinDir
 }
@@ -240,7 +249,8 @@ tasks.named('jar', Jar).configure {
     def stage = tasks.register("stage${run.capitalize()}Packs", Sync) {
         group = 'mineassault'
         description = "Syncs ${dev_pack} and its requires into run/${run}/mineassault/packs."
-        def packs = devPacks().findAll { id, p -> !builtinPacks().containsKey(id) }
+        def builtin = builtinPacks()
+        def packs = devPacks().findAll { id, p -> !builtin.containsKey(id) }
         packs.each { id, p -> from(p) { into id } }
         into "run/${run}/mineassault/packs"
         preserve {
@@ -256,7 +266,8 @@ def stageGameTestPacks = tasks.register('stageGameTestPacks', Sync) {
     group = 'mineassault'
     from 'src/test/packs'
     if (project.hasProperty('withDevPacks')) {
-        devPacks().findAll { id, p -> !builtinPacks().containsKey(id) }.each { id, p -> from(p) { into id } }
+        def builtin = builtinPacks()
+        devPacks().findAll { id, p -> !builtin.containsKey(id) }.each { id, p -> from(p) { into id } }
     }
     into 'run/gametest/mineassault/packs'
 }
@@ -306,6 +317,7 @@ tasks.named('test', Test).configure {
     systemProperty 'mineassault.testPacks', file('src/test/packs').absolutePath
     systemProperty 'mineassault.bench.blend', project.findProperty('blendBench') ?: ''
     systemProperty 'mineassault.bench.out', file('build/blend-bench.md').absolutePath
+    systemProperty 'mineassault.bench.jar', project.findProperty('benchJar') ?: ''
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'

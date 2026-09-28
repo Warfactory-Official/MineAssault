@@ -64,7 +64,7 @@ public final class GunFx {
         if (local) {
             GunDef.Sound s = GunSoundKeys.fire(def, suppressed, last);
             if (s != null) {
-                play(shooter, s);
+                play(shooter, s, GunAudio.Kind.FIRE);
             }
         }
         GunDef.Sound tail = suppressed ? null : def.sounds().get("fireTail");
@@ -81,7 +81,7 @@ public final class GunFx {
     private static SoundInstance tail(Player shooter, GunDef.Sound s, boolean local) {
         SoundInstance i = RangedSounds.following(shooter, s, s.pitch() + shooter.getRandom().nextFloat() * s.pitchRandom());
         if (local) {
-            Minecraft.getInstance().getSoundManager().play(i);
+            GunAudio.started(GunAudio.Kind.TAIL, i);
         } else {
             GunAudio.at(GunAudio.Kind.TAIL, i, s.delay(), "");
         }
@@ -175,13 +175,17 @@ public final class GunFx {
         GunAudio.reset();
     }
 
-    /** Local player's sounds at once; others' after their travel time. */
     public static void play(Entity e, GunDef.Sound s) {
+        play(e, s, GunAudio.Kind.ACTION);
+    }
+
+    /** Local player's sounds at once; others' after their travel time. */
+    static void play(Entity e, GunDef.Sound s, GunAudio.Kind kind) {
         SoundInstance i = RangedSounds.following(e, s, s.pitch() + e.getRandom().nextFloat() * s.pitchRandom());
         if (e == Minecraft.getInstance().player) {
-            Minecraft.getInstance().getSoundManager().play(i);
+            GunAudio.started(kind, i);
         } else {
-            GunAudio.at(GunAudio.Kind.ACTION, i, 0, "");
+            GunAudio.at(kind, i, 0, "");
         }
     }
 
@@ -198,9 +202,8 @@ public final class GunFx {
         }
         GunDef.Sound s = GunSoundKeys.hit(g.def(), h.kind());
         if (s != null) {
-            Minecraft.getInstance().getSoundManager().play(RangedSounds.following(p, s,
+            GunAudio.started(GunAudio.Kind.HIT, RangedSounds.following(p, s,
                     s.pitch() + p.getRandom().nextFloat() * s.pitchRandom()));
-            GunAudio.STARTED[GunAudio.Kind.HIT.ordinal()]++;
         }
     }
 }

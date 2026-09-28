@@ -38,8 +38,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Built-in packs (mod jar {@code mineassault_packs/<dir>}) then {@code <gamedir>/mineassault/packs}; every problem
- * across all packs => one {@link PackException}.
+ * Built-in packs (mod jar {@code mineassault_packs/<dir>}) then {@code <gamedir>/mineassault/packs}; problems of one
+ * stage across all packs => one {@link PackException}. Duplicate pack id => stop before defs.
  */
 public final class PackLoader {
     public static final int PACK_FORMAT = 34;
@@ -206,8 +206,8 @@ public final class PackLoader {
         for (Pack p : packs) {
             Pack other = byId.putIfAbsent(p.id, p);
             if (other != null) {
-                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + (other.builtin
-                        ? "built-in pack " + name(other.source) + " (mod jar)" : name(other.source)));
+                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + (other.builtin ? "built-in pack "
+                        + name(other.source) + " (mod jar; remove " + name(p.source) + ")" : name(other.source)));
             }
         }
         check();
