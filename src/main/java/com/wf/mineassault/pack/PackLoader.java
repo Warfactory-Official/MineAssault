@@ -10,6 +10,9 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.ammo.Ammo;
+import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.ammo.Calibre;
 import com.wf.wflib.round.effect.ImpactEffects;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -40,9 +43,11 @@ import java.util.stream.Stream;
 /** Scans {@code <gamedir>/mineassault/packs}; every problem across all packs => one {@link PackException}. */
 public final class PackLoader {
     public static final int PACK_FORMAT = 34;
-    static final List<String> TYPES = List.of("rounds", "magazines", "guns", "attachments");
+    static final List<String> TYPES = List.of("calibres", "rounds", "magazines", "guns", "attachments");
     static final String POSES = "player_animator";
     private static final Pattern PACK_ID = Pattern.compile("[a-z0-9_.-]+");
+    /** Def types registered into WFLib ammo, not as items. */
+    static final Set<String> ITEMLESS = Set.of("calibres", "rounds");
 
     private final List<String> problems = new ArrayList<>();
     private final List<Pack> packs = new ArrayList<>();
@@ -80,15 +85,16 @@ public final class PackLoader {
         for (ContentPack p : c.packs()) {
             for (ResourceLocation id : p.defs()) {
                 RoundDef r = c.rounds().get(id);
-                if (r == null) {
+                if (r == null || !r.adds()) {
                     continue;
                 }
                 String file = p.id() + ": mineassault/" + id.getNamespace() + "/rounds/" + id.getPath() + ".json: ";
-                if (r.explosive() != null && !exists.test(r.explosive().warhead())) {
-                    problems.add(file + "explosive.warhead: warhead " + r.explosive().warhead() + " unknown");
+                AmmoVariant v = r.variant();
+                if (v.explosive() != null && !exists.test(v.explosive().warhead())) {
+                    problems.add(file + "explosive.warhead: warhead " + v.explosive().warhead() + " unknown");
                 }
-                for (int k = 0; k < r.effects().size(); k++) {
-                    RoundDef.Effect e = r.effects().get(k);
+                for (int k = 0; k < v.effects().size(); k++) {
+                    AmmoVariant.Effect e = v.effects().get(k);
                     ResourceLocation w = e.id().equals(ImpactEffects.EXPLODE) && e.params().get("warhead")
                             instanceof JsonPrimitive j ? ResourceLocation.tryParse(j.getAsString()) : null;
                     if (w != null && !exists.test(w)) {
@@ -212,7 +218,8 @@ public final class PackLoader {
                 }
                 Sink s = sink(p, d.file);
                 switch (d.type) {
-                    case "rounds" -> parsed.put(d.id, DefParser.round(d.id, d.json, s));
+                    case "calibres" -> putParsed(parsed, d.id, DefParser.calibre(d.id, d.json, s));
+                    case "rounds" -> putParsed(parsed, d.id, DefParser.round(d.id, d.json, s));
                     case "magazines" -> parsed.put(d.id, DefParser.magazine(d.id, d.json, s));
                     case "attachments" -> parsed.put(d.id, DefParser.attachment(d.id, d.json, s));
                     case "guns" -> {
@@ -225,7 +232,7 @@ public final class PackLoader {
                     default -> throw new IllegalStateException(d.type);
                 }
                 String key = "item." + d.id.getNamespace() + "." + d.id.getPath().replace('/', '.');
-                if (packs.stream().noneMatch(q -> q.lang.contains(key))) {
+                if (!ITEMLESS.contains(d.type) && packs.stream().noneMatch(q -> q.lang.contains(key))) {
                     problem(p, d.file, "lang key " + key + " missing");
                 }
             }
@@ -249,14 +256,34 @@ public final class PackLoader {
         return build(parsed, coop, v, poseSets);
     }
 
+    /** Sounds per variant over every def naming it, load order; per key the first pack wins. */
+    static Map<ResourceLocation, Map<String, GunDef.Sound>> roundSounds(Map<ResourceLocation, RoundDef> rounds) {
+        Map<ResourceLocation, Map<String, GunDef.Sound>> out = new LinkedHashMap<>();
+        rounds.values().forEach(r -> {
+            Map<String, GunDef.Sound> m = out.computeIfAbsent(r.ref(), k -> new LinkedHashMap<>());
+            r.sounds().forEach(m::putIfAbsent);
+        });
+        out.replaceAll((k, v) -> Map.copyOf(v));
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** Null (schema error, reported) => absent. */
+    private static void putParsed(Map<ResourceLocation, Object> parsed, ResourceLocation id, @Nullable Object d) {
+        if (d != null) {
+            parsed.put(id, d);
+        }
+    }
+
     private Content build(Map<ResourceLocation, Object> parsed, Map<ResourceLocation, Boolean> coop, Validator v,
                           Map<ResourceLocation, RawDef> poseSets) {
+        Map<ResourceLocation, Calibre> calibres = new LinkedHashMap<>();
         Map<ResourceLocation, RoundDef> rounds = new LinkedHashMap<>();
         Map<ResourceLocation, MagazineDef> mags = new LinkedHashMap<>();
         Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
         Map<ResourceLocation, AttachmentDef> atts = new LinkedHashMap<>();
         parsed.forEach((id, d) -> {
             switch (d) {
+                case Calibre c -> calibres.put(id, c);
                 case RoundDef r -> rounds.put(id, r);
                 case MagazineDef m -> mags.put(id, m);
                 case AttachmentDef a -> atts.put(id, a);
@@ -279,7 +306,8 @@ public final class PackLoader {
             out.add(new ContentPack(p.id, p.description, p.requires, p.source, p.zip, p.sha256,
                     p.defs.stream().map(RawDef::id).toList()));
         }
-        return new Content(List.copyOf(out), Collections.unmodifiableMap(rounds), Collections.unmodifiableMap(mags),
+        return new Content(List.copyOf(out), Collections.unmodifiableMap(calibres), Collections.unmodifiableMap(rounds),
+                roundSounds(rounds), Collections.unmodifiableMap(mags),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
                 Collections.unmodifiableMap(poseSets(poseSets)));
     }
@@ -290,7 +318,7 @@ public final class PackLoader {
         return out;
     }
 
-    /** Belt feed, or every round of an accepted calibre explosive. */
+    /** Belt feed, or every variant (WFLib registered + pack) of an accepted calibre explosive. */
     static boolean defaultCoop(GunDef g, List<ResourceLocation> magazines, Map<ResourceLocation, RoundDef> rounds,
                                Map<ResourceLocation, MagazineDef> mags) {
         if (g.feed() instanceof GunDef.Feed.Belt) {
@@ -302,8 +330,49 @@ public final class PackLoader {
         } else {
             magazines.forEach(m -> calibres.add(mags.get(m).calibre()));
         }
-        List<RoundDef> accepted = rounds.values().stream().filter(r -> calibres.contains(r.calibre())).toList();
-        return !accepted.isEmpty() && accepted.stream().allMatch(r -> r.explosive() != null);
+        List<AmmoVariant> accepted = new ArrayList<>();
+        Ammo.variants().stream().filter(x -> calibres.contains(x.calibre())).forEach(accepted::add);
+        rounds.values().stream().filter(RoundDef::adds).map(RoundDef::variant)
+                .filter(x -> calibres.contains(x.calibre()))
+                .forEach(accepted::add);
+        return !accepted.isEmpty() && accepted.stream().allMatch(x -> x.explosive() != null);
+    }
+
+    /**
+     * Pack calibres, then pack rounds, into WFLib ammo, source = pack id; mod construction. Id already registered
+     * (another mod) => {@link PackException} naming both.
+     */
+    public static void registerAmmo(Content c) {
+        List<String> problems = new ArrayList<>();
+        for (ContentPack p : c.packs()) {
+            for (ResourceLocation id : p.defs()) {
+                Calibre cal = c.calibres().get(id);
+                if (cal != null) {
+                    try {
+                        Ammo.register(cal, p.id());
+                    } catch (IllegalStateException e) {
+                        problems.add(p.id() + ": mineassault/" + id.getNamespace() + "/calibres/" + id.getPath()
+                                + ".json: " + e.getMessage());
+                    }
+                }
+            }
+        }
+        for (ContentPack p : c.packs()) {
+            for (ResourceLocation id : p.defs()) {
+                RoundDef r = c.rounds().get(id);
+                if (r != null && r.adds()) {
+                    try {
+                        Ammo.register(r.variant(), p.id());
+                    } catch (IllegalStateException e) {
+                        problems.add(p.id() + ": mineassault/" + id.getNamespace() + "/rounds/" + id.getPath()
+                                + ".json: " + e.getMessage());
+                    }
+                }
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new PackException(problems);
+        }
     }
 
     // ------------------------------------------------------------------ reading one pack

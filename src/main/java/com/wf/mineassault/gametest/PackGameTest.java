@@ -5,7 +5,7 @@ import com.wf.mineassault.ModContent;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.item.RoundItem;
+import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.net.PackHandshake;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
@@ -57,16 +57,17 @@ public final class PackGameTest {
     @GameTest(template = "empty")
     public static void itemsRegisteredPerDef(GameTestHelper h) {
         Content c = testContent(h);
-        c.rounds().forEach((id, d) -> check(h, id, i -> i instanceof RoundItem r && r.def() == d));
         c.magazines().forEach((id, d) -> check(h, id, i -> i instanceof MagazineItem m && m.def() == d));
         c.guns().forEach((id, d) -> check(h, id, i -> i instanceof GunItem g && g.def() == d));
         c.attachments().forEach((id, d) -> check(h, id, i -> i instanceof AttachmentItem a && a.def() == d));
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
-        h.assertTrue(test == 26, "matest items registered: " + test + " != 26");
+        // 16 defs + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84)
+        h.assertTrue(test == 20, "matest items registered: " + test + " != 20");
         h.assertTrue(BuiltInRegistries.ITEM.get(RIFLE).getDescriptionId().equals("item.matestg.rifle"),
                 "description id");
-        h.assertTrue(BuiltInRegistries.ITEM.get(R556).getDefaultMaxStackSize() == 64, "round stack size");
+        h.assertFalse(BuiltInRegistries.ITEM.containsKey(R556), "round = variant, no item");
+        h.assertTrue(AmmoItems.stack(R556, 1).getMaxStackSize() == 64, "round stack size");
         h.assertTrue(BuiltInRegistries.ITEM.get(RIFLE).getDefaultMaxStackSize() == 1, "gun stack size");
         h.succeed();
     }
@@ -82,15 +83,17 @@ public final class PackGameTest {
         Content c = testContent(h);
         for (ContentPack p : c.packs()) {
             boolean has = BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(ModContent.tabId(p));
-            h.assertTrue(has == !p.defs().isEmpty(), p.id() + ": tab " + has + ", defs " + p.defs().size());
+            long shown = p.defs().stream().filter(d -> !c.calibres().containsKey(d)
+                    && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds())).count();
+            h.assertTrue(has == shown > 0, p.id() + ": tab " + has + ", defs " + shown);
             if (!has) {
                 continue;
             }
             CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ModContent.tabId(p));
             tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.DEFAULT_FLAGS, false,
                     h.getLevel().registryAccess()));
-            h.assertTrue(tab.getDisplayItems().size() == p.defs().size(),
-                    p.id() + " tab shows " + tab.getDisplayItems().size() + " != " + p.defs().size());
+            h.assertTrue(tab.getDisplayItems().size() == shown,
+                    p.id() + " tab shows " + tab.getDisplayItems().size() + " != " + shown);
         }
         h.succeed();
     }
@@ -115,14 +118,29 @@ public final class PackGameTest {
         h.succeed();
     }
 
+    /** Pack rounds are WFLib ammo registered under the pack id: a second source of the id => both named. */
+    @GameTest(template = "empty")
+    public static void duplicateAmmoIdNamesBothSources(GameTestHelper h) {
+        testContent(h);
+        h.assertTrue("matest.base".equals(com.wf.wflib.ammo.Ammo.source(R556)), "source " + com.wf.wflib.ammo.Ammo.source(R556));
+        try {
+            com.wf.wflib.ammo.Ammo.register(com.wf.wflib.ammo.Ammo.variant(R556), "other.pack");
+            h.fail("duplicate variant accepted");
+        } catch (IllegalStateException e) {
+            h.assertTrue(e.getMessage().contains("other.pack") && e.getMessage().contains("matest.base"), e.getMessage());
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void presetPerRound(GameTestHelper h) {
         Content c = testContent(h);
-        for (RoundDef r : c.rounds().values()) {
+        for (RoundDef r : c.rounds().values().stream().filter(RoundDef::adds).toList()) {
             KineticPreset p = KineticPresetRegistry.get(r.id());
             h.assertTrue(p != null, r.id() + " has no WFLib preset");
-            h.assertTrue(Math.abs(p.muzzleSpeed() - r.speed() / 20f) < 1e-4, r.id() + " speed");
-            h.assertTrue(Math.abs(p.caliberMm() - r.caliberMm()) < 1e-4, r.id() + " caliber");
+            h.assertTrue(Math.abs(p.muzzleSpeed() - r.variant().speed() / 20f) < 1e-4, r.id() + " speed");
+            h.assertTrue(Math.abs(p.caliberMm() - com.wf.wflib.ammo.Ammo.calibre(r.variant().calibre()).bulletMm())
+                    < 1e-4, r.id() + " caliber");
         }
         h.succeed();
     }

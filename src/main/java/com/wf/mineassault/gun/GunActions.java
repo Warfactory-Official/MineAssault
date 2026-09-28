@@ -5,6 +5,7 @@ import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -42,7 +43,7 @@ public final class GunActions {
         /** RELOAD, internal feed. */
         boolean perRound;
         @Nullable
-        Holder<Item> round;
+        ResourceLocation round;
 
         Running(Kind kind, int slot, Item gun, Phase phase, int left) {
             this.kind = kind;
@@ -160,7 +161,7 @@ public final class GunActions {
 
     @Nullable
     private static Running startLoad(ServerPlayer p, GunItem g, GunDef def, GunState s) {
-        Holder<Item> round = nextRound(p.getInventory(), def, null);
+        ResourceLocation round = nextRound(p.getInventory(), def, null);
         if (round == null || GunLogic.internalFree(def, s) == 0) {
             return null;
         }
@@ -179,7 +180,7 @@ public final class GunActions {
 
     /** Keeps {@code prefer} while the inventory has it. */
     @Nullable
-    private static Holder<Item> nextRound(Inventory inv, GunDef def, @Nullable Holder<Item> prefer) {
+    private static ResourceLocation nextRound(Inventory inv, GunDef def, @Nullable ResourceLocation prefer) {
         if (prefer != null && Inv.count(inv, prefer) > 0) {
             return prefer;
         }
@@ -221,7 +222,7 @@ public final class GunActions {
                     GunLogic.Cycled c = GunLogic.cycle(def, s);
                     Guns.set(gun, c.after());
                     if (c.ejected() != null) {
-                        Inv.give(p, new ItemStack(c.ejected()));
+                        Inv.giveRounds(p, c.ejected(), 1);
                     }
                     return true;
                 }

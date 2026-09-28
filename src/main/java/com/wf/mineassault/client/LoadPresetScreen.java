@@ -3,17 +3,17 @@ package com.wf.mineassault.client;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.LoadPreset;
 import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.item.RoundItem;
+import com.wf.wflib.ammo.AmmoItems;
+import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.mineassault.net.FillMag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -22,7 +22,7 @@ import java.util.List;
 
 /** Main-hand magazine: primary round kind, optional mix kind every nth / last n, then load (server fills). */
 public final class LoadPresetScreen extends Screen {
-    private final List<Holder<Item>> kinds = new ArrayList<>();
+    private final List<ResourceLocation> kinds = new ArrayList<>();
     private int primary;
     /** -1 = no mix. */
     private int mix = -1;
@@ -44,9 +44,9 @@ public final class LoadPresetScreen extends Screen {
         Inventory inv = p.getInventory();
         for (int i = -1; i < inv.items.size(); i++) {
             ItemStack st = i < 0 ? inv.offhand.getFirst() : inv.items.get(i);
-            if (st.getItem() instanceof RoundItem r && GunLogic.acceptsRound(m.def(), r.def())
-                    && !kinds.contains(st.getItemHolder())) {
-                kinds.add(st.getItemHolder());
+            AmmoVariant v = AmmoItems.variantOf(st);
+            if (v != null && GunLogic.acceptsRound(m.def(), v) && !kinds.contains(v.id())) {
+                kinds.add(v.id());
             }
         }
         rebuild();
@@ -89,7 +89,7 @@ public final class LoadPresetScreen extends Screen {
     }
 
     private Component name(int i) {
-        return new ItemStack(kinds.get(i)).getHoverName();
+        return AmmoItems.stack(kinds.get(i), 1).getHoverName();
     }
 
     @Override

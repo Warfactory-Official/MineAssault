@@ -6,6 +6,7 @@ import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.Posture;
 import com.norwood.ahf.stance.Rest;
 import com.norwood.ahf.stance.StanceRequest;
+import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.ServerFire;
@@ -214,6 +215,22 @@ public final class FireGameTest {
 
     static MagRef stanag(MagContents c) {
         return new MagRef(item(GunGameTest.STANAG.toString()), c);
+    }
+
+    /** Catalogue variant fired from a pack gun: preset = variant id, its tracer on the wire. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void catalogueVariantFires(GameTestHelper h) {
+        Shooter s = shooter(h, RIFLE);
+        ResourceLocation tracer = ResourceLocation.parse("wflib:5.56x45/tracer");
+        s.set(s.state().withMag(Optional.of(stanag(new MagContents(List.of(new Run(tracer, 2)), 1))))
+                .withChamber(Optional.of(tracer), Bolt.READY));
+        face(s.p, lane(h, 1.5, 3.0).add(0, 1.0, 0));
+        List<Verdict> v = s.fire(0, 100, aim(0));
+        h.assertTrue(v.equals(List.of(Verdict.FIRED)), "verdict " + v);
+        long key = s.acks().getFirst().roundKeys()[0];
+        h.assertTrue(tracer.equals(Rounds.preset(h.getLevel(), key).id()), "preset " + Rounds.preset(h.getLevel(), key).id());
+        h.assertTrue(Rounds.preset(h.getLevel(), key).tracerColor() == 0xFF5020, "catalogue tracer colour");
+        h.succeed();
     }
 
     /** Chamber first, then the magazine's top; preset = round id; shooter + seq on the wire; damage x damageFactor. */
@@ -427,7 +444,7 @@ public final class FireGameTest {
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void spreadIsNotKeyedOnTheClientSeq(GameTestHelper h) {
         Shooter s = shooter(h, GunGameTest.SHOTGUN);
-        Holder<Item> shell = item("matest:r12g");
+        ResourceLocation shell = GunGameTest.rl("matest:r12g");
         long[][] keys = new long[2][];
         h.startSequence()
                 .thenExecute(() -> {
@@ -593,7 +610,7 @@ public final class FireGameTest {
                         h.assertTrue(events(near, s.p).equals(List.of(GunAction.FIRE)), "tracker " + events(near, s.p));
                         h.assertTrue(near.sent.stream().filter(GunEvent.class::isInstance).map(GunEvent.class::cast)
                                 .filter(g -> g.entity() == s.p.getId()).map(GunEvent::casing).toList()
-                                .equals(List.of(RoundDef.Casing.RIFLE)), "fired round's case on the event");
+                                .equals(List.of(com.wf.wflib.ammo.Casing.RIFLE)), "fired round's case on the event");
                         h.assertTrue(events(s, s.p).isEmpty(), "shooter got its own GunEvent");
                     } finally {
                         cleanUp(h, near);
@@ -753,7 +770,7 @@ public final class FireGameTest {
     public static void pelletsAndRockets(GameTestHelper h) {
         Shooter s = shooter(h, GunGameTest.SHOTGUN);
         ServerLevel level = h.getLevel();
-        Holder<Item> shell = item("matest:r12g");
+        ResourceLocation shell = GunGameTest.rl("matest:r12g");
         s.set(s.state().withChamber(Optional.of(shell), Bolt.READY));
         h.assertTrue(s.fire(0, 100, aim(0)).equals(List.of(Verdict.FIRED)), "shotgun");
         ShotAck a = s.acks().getFirst();
@@ -762,7 +779,7 @@ public final class FireGameTest {
             h.assertTrue(Rounds.preset(level, k).id().equals(ResourceLocation.parse("matest:r12g")), "pellet preset");
         }
         Shooter r = shooter(h, ResourceLocation.parse("matestg:rpg"));
-        Holder<Item> rocket = item("matest:rocket");
+        ResourceLocation rocket = GunGameTest.rl("matest:rocket");
         r.set(r.state().withInternal(runs(1, rocket, 1)));
         h.assertTrue(r.fire(0, 100, aim(0)).equals(List.of(Verdict.FIRED)), "rpg");
         Entity e = level.getEntity((int) r.acks().getFirst().roundKeys()[0]);

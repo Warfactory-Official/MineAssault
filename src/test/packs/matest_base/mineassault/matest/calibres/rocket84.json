@@ -1,0 +1,10 @@
+{
+ "name": "Test rocket",
+ "kind": "rocket",
+ "bulletMm": 84,
+ "caseLengthMm": 1,
+ "caseMm": 40,
+ "overallMm": 900,
+ "projectileLengthMm": 900,
+ "caseMaterial": "none"
+}

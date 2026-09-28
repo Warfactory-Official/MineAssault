@@ -2,11 +2,10 @@ package com.wf.mineassault.gun;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.Item;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -35,7 +34,7 @@ public record MagContents(List<Run> runs, int links) {
         runs = List.copyOf(runs);
         for (int i = 1; i < runs.size(); i++) {
             if (runs.get(i - 1).round().equals(runs.get(i).round())) {
-                throw new IllegalArgumentException("adjacent runs of " + runs.get(i).round().getRegisteredName());
+                throw new IllegalArgumentException("adjacent runs of " + runs.get(i).round());
             }
         }
     }
@@ -47,7 +46,7 @@ public record MagContents(List<Run> runs, int links) {
         return new MagContents(out, links);
     }
 
-    private static void append(List<Run> out, Holder<Item> round, int n) {
+    private static void append(List<Run> out, ResourceLocation round, int n) {
         int last = out.size() - 1;
         if (last >= 0 && out.get(last).round().equals(round)) {
             out.set(last, new Run(round, out.get(last).count() + n));
@@ -78,7 +77,7 @@ public record MagContents(List<Run> runs, int links) {
 
     /** Next round to fire; null when empty. */
     @Nullable
-    public Holder<Item> top() {
+    public ResourceLocation top() {
         return runs.isEmpty() ? null : runs.getLast().round();
     }
 
@@ -94,7 +93,7 @@ public record MagContents(List<Run> runs, int links) {
         return new MagContents(out, links);
     }
 
-    public MagContents loadTop(Holder<Item> round, int n, int perLink) {
+    public MagContents loadTop(ResourceLocation round, int n, int perLink) {
         if (n < 1 || n > free(perLink)) {
             throw new IllegalArgumentException("load " + n + " into " + free(perLink) + " free");
         }

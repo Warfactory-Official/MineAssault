@@ -1,6 +1,6 @@
 {
  "calibre": "matest:40mm",
- "caliberMm": 40,
+ "name": "r40mm",
  "speed": 76,
  "gravity": 9.8,
  "projectileMassKg": 0.23,

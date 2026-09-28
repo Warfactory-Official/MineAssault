@@ -22,7 +22,6 @@ import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunDef;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -130,7 +129,6 @@ public final class MineAssaultClient {
         return switch (item) {
             case GunItem g -> g.def().display();
             case MagazineItem m -> m.def().display();
-            case RoundItem r -> r.def().display();
             case AttachmentItem a -> a.def().display();
             default -> null;
         };

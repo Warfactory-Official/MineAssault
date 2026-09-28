@@ -4,7 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.item.RoundItem;
+import com.wf.wflib.ammo.Ammo;
+import com.wf.wflib.ammo.AmmoItems;
+import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.pack.def.Named;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
@@ -22,7 +24,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 final class Codecs {
-    static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> ROUND_STREAM = itemStream(RoundItem.class);
+    /** WFLib ammo variant id; unknown => decode error. */
+    static final Codec<ResourceLocation> ROUND = AmmoItems.VARIANT_CODEC;
+    /** Unknown variant => {@link DecoderException}. */
+    static final StreamCodec<ByteBuf, ResourceLocation> ROUND_STREAM = ResourceLocation.STREAM_CODEC.map(id -> {
+        if (Ammo.variant(id) == null) {
+            throw new DecoderException("unknown ammo variant " + id);
+        }
+        return id;
+    }, id -> id);
     static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> MAGAZINE_STREAM = itemStream(MagazineItem.class);
     static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> ATTACHMENT_STREAM =
             itemStream(AttachmentItem.class);

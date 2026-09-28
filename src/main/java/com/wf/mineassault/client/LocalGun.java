@@ -33,7 +33,6 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.GunActionResult;
 import com.wf.mineassault.net.GunCommand;
@@ -42,7 +41,9 @@ import com.wf.mineassault.net.TuneResult;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.round.Round;
+import com.wf.wflib.ammo.AmmoItems;
+import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.client.ClientRounds;
@@ -181,7 +182,7 @@ public final class LocalGun {
      * Local tracer: the unspread round leaves now ({@code ClientRounds.predict}); the server round of this seq adopts
      * it, none within RTT + 2 ticks (refused) => gone. Rockets: entity, not predicted.
      */
-    private static void predict(LocalPlayer p, GunState s, GunDef def, RoundDef rd, int shotSeq, float[] off) {
+    private static void predict(LocalPlayer p, GunState s, GunDef def, Round rd, int shotSeq, float[] off) {
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         if (rd.motor() != null || preset == null) {
             return;
@@ -196,7 +197,7 @@ public final class LocalGun {
     }
 
     /** One predicted round ({@code round}) left the gun {@code sub} ticks after this tick. */
-    private static void shot(GunState s, RoundDef round, boolean last, float sub) {
+    private static void shot(GunState s, Round round, boolean last, float sub) {
         float now = now(sub);
         GunDef def = held.def();
         Posture posture = AhfStance.posture(Minecraft.getInstance().player);
@@ -250,7 +251,7 @@ public final class LocalGun {
             }
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
-            RoundDef round = ((RoundItem) sh.round().value()).def();
+            Round round = Round.of(sh.round());
             predict(p, s, def, round, seq + SHOTS.size(), tmp2);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1]));
             s = sh.after();
@@ -568,11 +569,11 @@ public final class LocalGun {
     }
 
     private static int acceptedRounds(Inventory inv, GunDef def) {
-        int n = inv.offhand.getFirst().getItem() instanceof RoundItem r && GunLogic.acceptsRound(def, r.def())
-                ? inv.offhand.getFirst().getCount() : 0;
-        for (int i = 0; i < inv.items.size(); i++) {
-            ItemStack st = inv.items.get(i);
-            if (st.getItem() instanceof RoundItem r && GunLogic.acceptsRound(def, r.def())) {
+        int n = 0;
+        for (int i = -1; i < inv.items.size(); i++) {
+            ItemStack st = i < 0 ? inv.offhand.getFirst() : inv.items.get(i);
+            AmmoVariant v = AmmoItems.variantOf(st);
+            if (v != null && GunLogic.acceptsRound(def, v)) {
                 n += st.getCount();
             }
         }

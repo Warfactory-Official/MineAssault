@@ -1,0 +1,9 @@
+{
+ "variant": "wflib:5.56x45/ball",
+ "sounds": {
+  "impact": {
+   "event": "matest:round.impact",
+   "range": 7
+  }
+ }
+}

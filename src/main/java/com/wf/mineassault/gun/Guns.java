@@ -3,6 +3,7 @@ package com.wf.mineassault.gun;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +37,7 @@ public final class Guns {
 
     /** Fire-path API: pops the next round, writes the state. Null => cannot fire. */
     @Nullable
-    public static Holder<Item> consumeNextRound(ItemStack gun) {
+    public static ResourceLocation consumeNextRound(ItemStack gun) {
         GunLogic.Shot shot = GunLogic.consume(((GunItem) gun.getItem()).def(), state(gun));
         if (shot == null) {
             return null;

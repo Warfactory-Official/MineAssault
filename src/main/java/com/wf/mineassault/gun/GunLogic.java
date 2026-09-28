@@ -5,7 +5,7 @@ import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunDef.Action;
 import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -24,11 +24,11 @@ public final class GunLogic {
     private GunLogic() {
     }
 
-    public record Shot(Holder<Item> round, GunState after) {
+    public record Shot(ResourceLocation round, GunState after) {
     }
 
     /** {@code ejected}: live round thrown out of the chamber, or null. */
-    public record Cycled(@Nullable Holder<Item> ejected, GunState after) {
+    public record Cycled(@Nullable ResourceLocation ejected, GunState after) {
     }
 
     public record Swapped(Optional<MagRef> ejected, GunState after) {
@@ -74,11 +74,12 @@ public final class GunLogic {
         return !internalFeed(gun) && gun.magazines().contains(mag.id());
     }
 
-    public static boolean acceptsRound(MagazineDef mag, RoundDef round) {
+    /** Any variant of the magazine's calibre. */
+    public static boolean acceptsRound(MagazineDef mag, AmmoVariant round) {
         return mag.calibre().equals(round.calibre());
     }
 
-    public static boolean acceptsRound(GunDef gun, RoundDef round) {
+    public static boolean acceptsRound(GunDef gun, AmmoVariant round) {
         return gun.feed() instanceof GunDef.Feed.Internal in && in.calibres().contains(round.calibre());
     }
 
@@ -161,7 +162,7 @@ public final class GunLogic {
         return new Swapped(s.mag(), s.withMag(Optional.empty()));
     }
 
-    public static GunState loadInternal(GunDef def, GunState s, Holder<Item> round, int n) {
+    public static GunState loadInternal(GunDef def, GunState s, ResourceLocation round, int n) {
         int cap = ((GunDef.Feed.Internal) def.feed()).capacity();
         return s.withInternal(s.internal().loadTop(round, n, cap));
     }

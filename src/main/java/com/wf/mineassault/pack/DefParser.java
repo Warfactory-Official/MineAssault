@@ -19,6 +19,12 @@ import com.wf.mineassault.pack.def.Named;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
+import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.ammo.Calibre;
+import com.wf.wflib.ammo.CalibreKind;
+import com.wf.wflib.ammo.CaseMaterial;
+import com.wf.wflib.ammo.Casing;
+import com.wf.wflib.ammo.ProjectileLook;
 import com.wf.wflib.round.effect.ImpactEffects;
 import com.wf.wflib.round.effect.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
@@ -90,9 +96,14 @@ final class DefParser {
 
     static RoundDef round(ResourceLocation id, JsonElement e, Sink s) {
         Obj o = Obj.of(e, "", s);
-        Display display = display(o);
+        if (o.has("variant")) {
+            ResourceLocation ref = o.reqRl("variant");
+            Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::roundSoundKey, DefParser::sound);
+            o.end();
+            return ref == null ? null : new RoundDef(id, ref, null, Map.copyOf(sounds));
+        }
         ResourceLocation calibre = o.reqRl("calibre");
-        float caliberMm = o.reqNum("caliberMm", Range.POS);
+        String name = o.reqStr("name");
         float speed = o.reqNum("speed", Range.POS);
         float mass = o.reqNum("projectileMassKg", Range.POS);
         float drag = o.num("drag", 0, Range.UNIT_OPEN);
@@ -104,56 +115,159 @@ final class DefParser {
             s.add("pellets", pellets + " above " + ShotAck.MAX_KEYS + " (keys one shot ack carries)");
             pellets = ShotAck.MAX_KEYS;
         }
-        int tracer = -1;
-        JsonElement t = o.get("tracer");
-        if (t != null) {
-            if (t instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
-                tracer = Integer.parseInt(p.getAsString().substring(1), 16);
-                if (tracer == 0) {
-                    s.add("tracer", "#000000 draws nothing; omit for no tracer");
-                }
-            } else {
-                s.add("tracer", "expected #rrggbb, got " + JsonIn.show(t));
-            }
-        }
-        RoundDef.Pierce pierce = null;
+        int tracer = rgb(o, "tracer", s, true);
+        int tip = rgb(o, "tip", s, false);
+        AmmoVariant.Pierce pierce = null;
         Obj po = o.obj("pierce");
         if (po != null) {
-            pierce = new RoundDef.Pierce(po.reqNum("dt", Range.NONNEG), po.reqNum("dr", Range.UNIT));
+            pierce = new AmmoVariant.Pierce(po.reqNum("dt", Range.NONNEG), po.reqNum("dr", Range.UNIT));
             po.end();
         }
-        RoundDef.Explosive explosive = null;
+        AmmoVariant.Explosive explosive = null;
         Obj eo = o.obj("explosive");
         if (eo != null) {
             ResourceLocation warhead = eo.reqRl("warhead");
             float size = eo.reqNum("size", Range.ANY);
             eo.end();
             if (warhead != null) {
-                explosive = new RoundDef.Explosive(warhead, size);
+                explosive = new AmmoVariant.Explosive(warhead, size);
             }
         }
-        RoundDef.Motor motor = null;
+        AmmoVariant.Motor motor = null;
         Obj mo = o.obj("motor");
         if (mo != null) {
-            motor = new RoundDef.Motor(mo.reqNum("accel", Range.NONNEG), mo.reqNum("burn", Range.NONNEG));
+            motor = new AmmoVariant.Motor(mo.reqNum("accel", Range.NONNEG), mo.reqNum("burn", Range.NONNEG));
             mo.end();
         }
-        float massKg = o.num("massKg", 0, Range.NONNEG);
         float blockPen = o.num("blockPen", 0, Range.NONNEG);
-        List<RoundDef.Effect> effects = o.list("effects", DefParser::effect, false, false);
-        RoundDef.Casing casing = o.choice("casing", RoundDef.Casing.class, RoundDef.Casing.NONE);
+        float armorPen = o.num("armorPenMm", 0, Range.NONNEG);
+        List<AmmoVariant.Effect> effects = o.list("effects", DefParser::effect, false, false);
+        ProjectileLook.Override look = look(o.obj("look"), s);
         Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::roundSoundKey, DefParser::sound);
         if (explosive != null && !sounds.isEmpty()) {
             s.add("sounds", "explosive round: impacts are the warhead's");
         }
+        if (motor != null && explosive == null) {
+            s.add("motor", "motor without explosive");
+        }
+        if (motor != null && blockPen > 0) {
+            s.add("blockPen", "rockets never pierce");
+        }
         o.end();
-        return new RoundDef(id, display, calibre, caliberMm, speed, mass, drag, quadraticDrag, gravity, damagePerKJ,
-                pellets, tracer, pierce, explosive, motor, massKg, blockPen, effects, casing, Map.copyOf(sounds));
+        if (calibre == null || name == null) {
+            return null;
+        }
+        try {
+            return new RoundDef(id, id, new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity,
+                    damagePerKJ, pellets, tracer, tip, pierce, explosive, motor, blockPen, armorPen, effects, look),
+                    Map.copyOf(sounds));
+        } catch (IllegalArgumentException x) {
+            s.add("", x.getMessage());
+            return null;
+        }
+    }
+
+    /** {@code #rrggbb} -> rgb; absent => -1. */
+    private static int rgb(Obj o, String key, Sink s, boolean tracer) {
+        JsonElement t = o.get(key);
+        if (t == null) {
+            return AmmoVariant.NONE;
+        }
+        if (t instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
+            int v = Integer.parseInt(p.getAsString().substring(1), 16);
+            if (tracer && v == 0) {
+                s.add(key, "#000000 draws nothing; omit for no tracer");
+            }
+            return v;
+        }
+        s.add(key, "expected #rrggbb, got " + JsonIn.show(t));
+        return AmmoVariant.NONE;
+    }
+
+    private static ProjectileLook.Override look(@Nullable Obj l, Sink s) {
+        if (l == null) {
+            return ProjectileLook.Override.NONE;
+        }
+        Boolean visible = l.optBool("visible");
+        String shapeKey = l.str("shape");
+        ProjectileLook.Shape shape = null;
+        if (shapeKey != null) {
+            try {
+                shape = ProjectileLook.Shape.byKey(shapeKey);
+            } catch (IllegalArgumentException x) {
+                s.add(l.at("shape"), x.getMessage());
+            }
+        }
+        ResourceLocation model = l.rl("model");
+        Float length = l.has("length") ? l.reqNum("length", Range.POS) : null;
+        Float diameter = l.has("diameter") ? l.reqNum("diameter", Range.POS) : null;
+        Integer body = l.has("body") ? rgb(l, "body", s, false) : null;
+        Integer band = l.has("band") ? rgb(l, "band", s, false) : null;
+        Float spin = l.has("spin") ? l.reqNum("spin", Range.NONNEG) : null;
+        Boolean trail = l.optBool("trail");
+        Boolean flame = l.optBool("flame");
+        l.end();
+        return new ProjectileLook.Override(visible, shape, model, length, diameter, body, band, spin, trail, flame);
+    }
+
+    // ------------------------------------------------------------------ calibre
+
+    static Calibre calibre(ResourceLocation id, JsonElement e, Sink s) {
+        Obj o = Obj.of(e, "", s);
+        String name = o.reqStr("name");
+        String kindKey = o.reqStr("kind");
+        CalibreKind kind = null;
+        if (kindKey != null) {
+            try {
+                kind = CalibreKind.byKey(kindKey);
+            } catch (IllegalArgumentException x) {
+                s.add("kind", x.getMessage());
+            }
+        }
+        float bullet = o.reqNum("bulletMm", Range.POS);
+        float caseLen = o.reqNum("caseLengthMm", Range.POS);
+        float caseMm = o.reqNum("caseMm", Range.POS);
+        float neck = o.num("neckMm", caseMm, Range.POS);
+        float rim = o.num("rimMm", caseMm, Range.POS);
+        float overall = o.reqNum("overallMm", Range.POS);
+        float projectile = o.reqNum("projectileLengthMm", Range.POS);
+        CaseMaterial material = CaseMaterial.BRASS;
+        String mat = o.str("caseMaterial");
+        if (mat != null) {
+            try {
+                material = CaseMaterial.byKey(mat);
+            } catch (IllegalArgumentException x) {
+                s.add("caseMaterial", x.getMessage());
+            }
+        }
+        Casing casing = null;
+        String cas = o.str("casing");
+        if (cas != null) {
+            try {
+                casing = Casing.byKey(cas);
+            } catch (IllegalArgumentException x) {
+                s.add("casing", x.getMessage());
+            }
+        }
+        float massKg = o.num("massKg", 0, Range.NONNEG);
+        int stack = o.has("stackSize") ? o.integer("stackSize", 64, 1) : -1;
+        o.end();
+        if (name == null || kind == null) {
+            return null;
+        }
+        try {
+            return new Calibre(id, name, kind, bullet, caseLen, caseMm, neck, rim, overall, projectile, material,
+                    casing != null ? casing : Calibre.defaultCasing(kind, bullet), massKg,
+                    stack > 0 ? stack : Calibre.defaultStack(kind));
+        } catch (IllegalArgumentException x) {
+            s.add("", x.getMessage());
+            return null;
+        }
     }
 
     /** Registered id => params bound now (WFLib built-ins always); else at preset build. */
     @Nullable
-    private static RoundDef.Effect effect(JsonElement e, String path, Sink s) {
+    private static AmmoVariant.Effect effect(JsonElement e, String path, Sink s) {
         if (!(e instanceof JsonObject j)) {
             s.add(path, "expected object, got " + JsonIn.show(e));
             return null;
@@ -190,7 +304,7 @@ final class DefParser {
                 return null;
             }
         }
-        return new RoundDef.Effect(id, on, chance, params);
+        return new AmmoVariant.Effect(id, on, chance, params);
     }
 
     // ------------------------------------------------------------------ magazine

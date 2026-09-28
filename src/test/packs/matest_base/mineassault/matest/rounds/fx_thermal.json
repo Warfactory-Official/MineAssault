@@ -1,6 +1,6 @@
 {
  "calibre": "matest:fx",
- "caliberMm": 7.62,
+ "name": "fx_thermal",
  "speed": 800,
  "projectileMassKg": 0.01,
  "damagePerKJ": 0.001,

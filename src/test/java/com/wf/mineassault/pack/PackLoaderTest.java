@@ -9,6 +9,10 @@ import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
+import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.ammo.Calibre;
+import com.wf.wflib.ammo.CalibreKind;
+import com.wf.wflib.ammo.Casing;
 import com.wf.wflib.round.effect.ImpactTrigger;
 import com.wf.wflib.warhead.WarheadRegistry;
 import net.minecraft.resources.ResourceLocation;
@@ -23,6 +27,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -76,7 +81,10 @@ class PackLoaderTest {
         Content c = load(PACKS);
         assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
         assertEquals(List.of("matest.base"), c.packs().get(1).requires());
-        assertEquals(10, c.rounds().size());
+        assertEquals(11, c.rounds().size());
+        assertEquals(10, c.rounds().values().stream().filter(RoundDef::adds).count());
+        assertEquals(Set.of(rl("matest:12g"), rl("matest:40mm"), rl("matest:fx"), rl("matest:rocket84")),
+                c.calibres().keySet());
         assertEquals(2, c.magazines().size());
         assertEquals(7, c.guns().size());
         assertEquals(7, c.attachments().size());
@@ -86,20 +94,31 @@ class PackLoaderTest {
         assertEquals(rl("mineassault:minigun"), c.guns().get(rl("matestg:lmg")).poseSet());
         assertEquals(rl("mineassault:rifle_default"), c.guns().get(rl("matestg:rifle")).poseSet());
 
-        RoundDef r = c.rounds().get(rl("matest:r556"));
+        RoundDef rd = c.rounds().get(rl("matest:r556"));
+        AmmoVariant r = rd.variant();
+        assertEquals(rl("matest:r556"), r.id());
+        assertEquals(rl("wflib:5.56x45"), r.calibre(), "pack variant of a WFLib calibre");
+        assertEquals("r556", r.name());
         assertEquals(0xff8000, r.tracer());
         assertEquals(0f, r.drag());
         assertEquals(9.8f, r.gravity());
         assertEquals(1, r.pellets());
         assertNull(r.explosive());
-        assertEquals(-1, c.rounds().get(rl("matest:r556_ap")).tracer());
-        assertEquals(new RoundDef.Pierce(2, 0.3f), c.rounds().get(rl("matest:r556_ap")).pierce());
-        assertEquals(new RoundDef.Motor(200, 0.5f), c.rounds().get(rl("matest:rocket")).motor());
+        assertEquals(-1, c.rounds().get(rl("matest:r556_ap")).variant().tracer());
+        assertEquals(new AmmoVariant.Pierce(2, 0.3f), c.rounds().get(rl("matest:r556_ap")).variant().pierce());
+        assertEquals(new AmmoVariant.Motor(200, 0.5f), c.rounds().get(rl("matest:rocket")).variant().motor());
         assertEquals(List.of(), r.effects());
-        assertEquals(List.of(new RoundDef.Effect(rl("wflib:ignite"), ImpactTrigger.HIT, 1f, obj("{\"seconds\":3}"))),
-                c.rounds().get(rl("matest:fx_ignite")).effects());
-        assertEquals(List.of(new RoundDef.Effect(rl("wflib:explode"), ImpactTrigger.BLOCK, 1f,
-                obj("{\"warhead\":\"wflib:standard\",\"size\":3}"))), c.rounds().get(rl("matest:fx_explode")).effects());
+        assertEquals(List.of(new AmmoVariant.Effect(rl("wflib:ignite"), ImpactTrigger.HIT, 1f,
+                obj("{\"seconds\":3}"))), c.rounds().get(rl("matest:fx_ignite")).variant().effects());
+        assertEquals(List.of(new AmmoVariant.Effect(rl("wflib:explode"), ImpactTrigger.BLOCK, 1f,
+                obj("{\"warhead\":\"wflib:standard\",\"size\":3}"))),
+                c.rounds().get(rl("matest:fx_explode")).variant().effects());
+        Calibre g12 = c.calibres().get(rl("matest:12g"));
+        assertEquals(CalibreKind.SHOTSHELL, g12.kind());
+        assertEquals(Casing.SHOTSHELL, g12.casing(), "absent casing => kind default");
+        assertEquals(22.8f, g12.rimMm());
+        assertEquals(g12.caseMm(), g12.neckMm(), "absent neck => case");
+        assertEquals(Casing.NONE, c.calibres().get(rl("matest:40mm")).casing());
 
         MagazineDef stanag = c.magazines().get(rl("matest:stanag"));
         assertEquals(MagazineDef.Feed.BOX, stanag.feed());
@@ -129,10 +148,13 @@ class PackLoaderTest {
         assertEquals(GunDef.Flash.RIFLE, rifle.flash(), "absent flash => rifle");
         assertEquals(GunDef.Flash.PISTOL, c.guns().get(rl("matestg:pistol")).flash());
         assertEquals(0.5f, rifle.sounds().get("casing").delay());
-        assertEquals(RoundDef.Casing.RIFLE, r.casing());
-        assertEquals(RoundDef.Casing.NONE, c.rounds().get(rl("matest:r556_ap")).casing(), "absent casing => none");
-        assertEquals(Set.of("impact", "impact.stone", "crack", "flyby"), r.sounds().keySet());
-        assertEquals(24f, r.sounds().get("crack").range());
+        assertEquals(Set.of("impact", "impact.stone", "crack", "flyby"), rd.sounds().keySet());
+        RoundDef ref = c.rounds().get(rl("matest:ref_ball"));
+        assertFalse(ref.adds());
+        assertEquals(rl("wflib:5.56x45/ball"), ref.ref());
+        assertEquals(7f, c.roundSounds().get(rl("wflib:5.56x45/ball")).get("impact").range(), "reference sounds");
+        assertEquals(rd.sounds(), c.roundSounds().get(rl("matest:r556")));
+        assertEquals(24f, rd.sounds().get("crack").range());
         assertEquals(rl("mineassault:minigun"), c.guns().get(rl("matestg:lmg")).poseSet());
     }
 
@@ -231,7 +253,41 @@ class PackLoaderTest {
                 new Case("pellets over the ack", edit(R556, o -> o.addProperty("pellets", 257)), R556,
                         "pellets: 257 above 256"),
                 new Case("orphan calibre", edit(STANAG, o -> o.addProperty("calibre", "matest:none")), STANAG,
-                        "calibre: no round of calibre matest:none"),
+                        "calibre: calibre matest:none unknown (no pack calibre, not in WFLib)"),
+                new Case("round calibre", edit(R556, o -> o.addProperty("calibre", "matest:none")), R556,
+                        "calibre: calibre matest:none unknown (no pack calibre, not in WFLib)"),
+                new Case("calibre without round", write(BASE + "mineassault/matest/calibres/lonely.json",
+                        "{\"name\":\"x\",\"kind\":\"rifle\",\"bulletMm\":5,\"caseLengthMm\":40,\"caseMm\":9,"
+                                + "\"overallMm\":55,\"projectileLengthMm\":20}"),
+                        BASE + "mineassault/matest/calibres/lonely.json", "no round of calibre matest:lonely in any pack"),
+                new Case("calibre kind", edit(BASE + "mineassault/matest/calibres/12g.json",
+                        o -> o.addProperty("kind", "cannon")), BASE + "mineassault/matest/calibres/12g.json",
+                        "kind: calibre kind 'cannon' not one of"),
+                new Case("calibre casing", edit(BASE + "mineassault/matest/calibres/12g.json",
+                        o -> o.addProperty("casing", "brass")), BASE + "mineassault/matest/calibres/12g.json",
+                        "casing: casing 'brass' not one of none, pistol, rifle, large, shotshell"),
+                new Case("calibre dims", edit(BASE + "mineassault/matest/calibres/12g.json",
+                        o -> o.addProperty("overallMm", 10)), BASE + "mineassault/matest/calibres/12g.json",
+                        "overallMm 10.0 < caseLengthMm 65.0"),
+                new Case("round name", edit(R556, o -> o.remove("name")), R556, "missing required 'name'"),
+                new Case("caliberMm gone", edit(R556, o -> o.addProperty("caliberMm", 5.56)), R556,
+                        "unknown field 'caliberMm'"),
+                new Case("look model", edit(R556, o -> o.add("look", obj("{\"model\":\"matest:models/nope.gltf\"}"))),
+                        R556, "look.model: matest:models/nope.gltf missing"),
+                new Case("look shape", edit(R556, o -> o.add("look", obj("{\"shape\":\"cube\"}"))), R556,
+                        "look.shape: look shape 'cube' not one of"),
+                new Case("reference unknown", edit(BASE + "mineassault/matest/rounds/ref_ball.json",
+                        o -> o.addProperty("variant", "wflib:5.56x45/nope")), BASE + "mineassault/matest/rounds/ref_ball.json",
+                        "variant: wflib:5.56x45/nope unknown (no pack round, not in WFLib)"),
+                new Case("reference to a reference", edit(BASE + "mineassault/matest/rounds/ref_ball.json",
+                        o -> o.addProperty("variant", "matest:ref_ball")), BASE + "mineassault/matest/rounds/ref_ball.json",
+                        "variant: matest:ref_ball is itself a reference"),
+                new Case("reference with ballistics", edit(BASE + "mineassault/matest/rounds/ref_ball.json",
+                        o -> o.addProperty("speed", 900)), BASE + "mineassault/matest/rounds/ref_ball.json",
+                        "unknown field 'speed'"),
+                new Case("round redefined by another pack", write("aaa/pack.mcmeta", MCMETA.formatted("aaa", ""))
+                        .andThen(copyFile(R556, "aaa/mineassault/matest/rounds/r556.json", false)),
+                        R556, "id matest:r556 also defined as rounds in aaa"),
                 new Case("box maxLinks", edit(STANAG, o -> o.addProperty("maxLinks", 2)), STANAG,
                         "maxLinks on a box magazine"),
                 new Case("bad hudShape", edit(STANAG, o -> o.add("hudShape", JsonParser.parseString("[[0,0],[1,1]]"))),
@@ -247,7 +303,7 @@ class PackLoaderTest {
                 new Case("feed kind", edit(PISTOL, o -> o.add("feed", obj("{\"magazine\":{\"accepts\":[\"matest:belt100\"]}}"))),
                         PISTOL, "matest:belt100: magazine feed belt"),
                 new Case("internal calibre", edit(LAUNCHER, o -> o.add("feed", obj("{\"internal\":{\"capacity\":1,\"calibres\":[\"matest:none\"]}}"))),
-                        LAUNCHER, "feed.internal calibre matest:none: no round of calibre"),
+                        LAUNCHER, "feed.internal calibre matest:none: calibre matest:none unknown"),
                 new Case("pose set", edit(RIFLE, o -> o.add("thirdPerson", obj("{\"animation\":\"mineassault:nope\"}"))),
                         RIFLE, "thirdPerson.animation: unknown pose set mineassault:nope"),
                 new Case("bad clip", edit(RIFLE, o -> anim(o, "fire").addProperty("clip", "nope")), RIFLE,
@@ -313,8 +369,8 @@ class PackLoaderTest {
                 new Case("duplicate def id", write(BASE + "mineassault/matest/magazines/r556.json",
                         "{\"calibre\":\"matest:556\",\"capacity\":1}"), R556,
                         "id matest:r556 also defined as magazines in matest.base"),
-                new Case("lang", edit(BASE + "assets/matest/lang/en_us.json", o -> o.remove("item.matest.r556")), R556,
-                        "lang key item.matest.r556 missing"),
+                new Case("lang", edit(BASE + "assets/matest/lang/en_us.json", o -> o.remove("item.matest.stanag")), STANAG,
+                        "lang key item.matest.stanag missing"),
                 new Case("model", edit(RIFLE, o -> o.addProperty("model", "matestg:models/nope.gltf")), RIFLE,
                         "model: matestg:models/nope.gltf missing"),
                 new Case("skins without model", edit(PISTOL, o -> o.add("skins",
@@ -349,8 +405,8 @@ class PackLoaderTest {
                 new Case("explosive round sounds", edit(BASE + "mineassault/matest/rounds/r40mm.json",
                         o -> o.add("sounds", obj("{\"impact\":{\"event\":\"matest:round.impact\"}}"))),
                         BASE + "mineassault/matest/rounds/r40mm.json", "explosive round: impacts are the warhead's"),
-                new Case("casing kind", edit(R556, o -> o.addProperty("casing", "brass")), R556,
-                        "casing: \"brass\" not in [none, pistol, rifle, large, shotshell]"),
+                new Case("casing on a round", edit(R556, o -> o.addProperty("casing", "rifle")), R556,
+                        "unknown field 'casing'"),
                 new Case("flash preset", edit(RIFLE, o -> o.addProperty("flash", "laser")), RIFLE,
                         "flash: \"laser\" not in [none, pistol, rifle, shotgun, mg, sniper, launcher, suppressed]"),
                 new Case("flash without muzzle socket", edit(GUNS + "assets/matestg/models/rifle.gltf",
@@ -406,7 +462,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(26, load(copy()).defCount());
+        assertEquals(16, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -420,6 +476,30 @@ class PackLoaderTest {
         PackException e = assertThrows(PackException.class, () -> PackLoader.checkWarheads(c, WarheadRegistry::exists));
         assertEquals(List.of("matest.base: mineassault/matest/rounds/r556.json: explosive.warhead: warhead "
                 + "wflib:not_yet unknown"), e.problems());
+    }
+
+    /** WFLib refusals (duplicate id from another mod, registry frozen: this JUnit game) => one entry per def file. */
+    @Test
+    void ammoRefusalNamesTheDefFile() {
+        PackException e = assertThrows(PackException.class, () -> PackLoader.registerAmmo(load(copy())));
+        assertTrue(e.problems().contains("matest.base: mineassault/matest/rounds/r556.json: variant matest:r556 from"
+                + " matest.base: registry frozen at item registration"), e.problems().toString());
+        assertTrue(e.problems().contains("matest.base: mineassault/matest/calibres/12g.json: calibre matest:12g from"
+                + " matest.base: registry frozen at item registration"), e.problems().toString());
+        assertEquals(14, e.problems().size(), "10 variants + 4 calibres; the reference registers nothing");
+    }
+
+    /** Two packs name one variant's sound: first pack (dir order) wins per key, other keys merge. */
+    @Test
+    void referenceSoundsFirstPackWins() {
+        Path dir = copy();
+        write("aaa/pack.mcmeta", MCMETA.formatted("aaa", ",\"requires\":[\"matest.base\"]")).accept(dir);
+        write("aaa/mineassault/aaa/rounds/b.json", "{\"variant\":\"wflib:5.56x45/ball\",\"sounds\":{\"impact\":"
+                + "{\"event\":\"matest:round.impact\",\"range\":3},\"flyby\":{\"event\":\"matest:round.impact\"}}}")
+                .accept(dir);
+        Map<String, GunDef.Sound> s = load(dir).roundSounds().get(rl("wflib:5.56x45/ball"));
+        assertEquals(3f, s.get("impact").range(), "aaa sorts first");
+        assertEquals(Set.of("impact", "flyby"), s.keySet());
     }
 
     /** Pack B's tag nests pack C's: B requires C; A (gun) requires only B. */
@@ -440,7 +520,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(26, load(dir).defCount());
+        assertEquals(16, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")

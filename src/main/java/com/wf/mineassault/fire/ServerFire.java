@@ -22,12 +22,11 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.ShotAck;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.round.Round;
 import com.wf.mineassault.stance.RestLogic;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
@@ -204,7 +203,7 @@ public final class ServerFire {
             return Launch.refused(Verdict.EMPTY);
         }
         Guns.set(gun, shot.after());
-        RoundDef round = ((RoundItem) shot.round().value()).def();
+        Round round = Round.of(shot.round());
         ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0, round);
         st.lastShot = t;
         st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
@@ -259,7 +258,7 @@ public final class ServerFire {
         return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads);
     }
 
-    private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs, RoundDef rd,
+    private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs, Round rd,
                                  float ads) {
         ServerLevel level = p.serverLevel();
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
