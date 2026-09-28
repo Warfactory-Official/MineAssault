@@ -47,6 +47,12 @@ public final class ServerGunFx {
                 last ? GunAction.FIRE_LAST : GunAction.FIRE, stamp));
     }
 
+    /** Co-op belt link started on {@code gunner}: its own client plays {@code beltLink} too (it never sent a command). */
+    public static void coopLink(ServerPlayer gunner) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(gunner, new GunEvent(gunner.getId(), GunAction.BELT_LINK,
+                EntityHistory.broadcastTick(gunner.serverLevel())));
+    }
+
     /** A timed-action step started (reload, load phase, unload, cycle, mode switch). */
     public static void action(ServerPlayer p, GunAction action) {
         GunPoses.Once once = PoseSets.once(action);

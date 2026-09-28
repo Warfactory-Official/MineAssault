@@ -30,6 +30,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.GunActionResult;
@@ -311,6 +312,15 @@ public final class LocalGun {
         return s;
     }
 
+    /** Server-started step on the held gun (co-op belt link): clip + its cues now. */
+    public static void ownAction(GunAction a) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (held != null && anim != null && p != null) {
+            anim.play(a, now(0));
+            cues(p);
+        }
+    }
+
     /** Server refused a timed action the client already animates. */
     static void onActionResult(GunActionResult r) {
         if (!r.ok() && anim != null) {
@@ -364,6 +374,9 @@ public final class LocalGun {
             equip(p, g, stack, sel);
         }
         if (held == null) {
+            if (stack.getItem() instanceof MagazineItem && mc.screen == null && GunKeys.LOAD_PRESET.consumeClick()) {
+                mc.setScreen(new LoadPresetScreen());
+            }
             GunKeys.drain();
             return;
         }
