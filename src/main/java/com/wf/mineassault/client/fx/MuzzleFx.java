@@ -78,6 +78,8 @@ public final class MuzzleFx {
     static int flashes;
     static int casings;
     static int fallbacks;
+    /** Harness: ejection-port puffs ({@code ejectSmoke}). */
+    static int ejectSmokes;
     /** Harness: spawn time (flash + smoke + sparks, casings), ns. */
     static long nanos;
     /** Harness: last flash and casing spawn points. */
@@ -148,7 +150,8 @@ public final class MuzzleFx {
         if (def.action() == GunDef.Action.MANUAL) {
             CHAMBERED.put(shooter.getId(), k);
         } else if (k != null) {
-            queue(shooter, p, new Case(k, GunFx.now(0), ticks));
+            float delay = def.effects().ejectDelay();
+            queue(shooter, p, new Case(k, GunFx.now(0) + delay, ticks + Math.round(delay * 20)));
         }
     }
 
@@ -167,6 +170,7 @@ public final class MuzzleFx {
         }
         Pending p = PENDING.computeIfAbsent(shooter.getId(), i -> new Pending());
         p.def = def;
+        at += def.effects().ejectDelay();
         queue(shooter, p, new Case(k, at, ticks + Math.round((at - GunFx.now(0)) * 20)));
     }
 
@@ -187,7 +191,7 @@ public final class MuzzleFx {
         if (GunFx.forceFlash && muzzle != null) {
             Preset f = preset(def, s);
             if (f != null) {
-                flash(level, new Preset(f.size, f.life, f.petals, 0, 0, f.tint), muzzle, dir, u);
+                flash(level, new Preset(f.size, f.life, f.petals, 0, 0, f.tint), muzzle, dir, u, 1);
             }
         }
         Pending p = PENDING.get(shooter.getId());
@@ -196,7 +200,7 @@ public final class MuzzleFx {
             return;
         }
         if (p.flashes > 0 && muzzle != null) {
-            flash(level, p.flash, muzzle, dir, u);
+            flash(level, p.flash, muzzle, dir, u, p.def.effects().smoke());
             p.flashes--;
         }
         if (eject != null) {
@@ -211,7 +215,8 @@ public final class MuzzleFx {
         nanos += System.nanoTime() - t0;
     }
 
-    static void flash(ClientLevel level, Preset f, Vec3 at, Vec3 d, Vec3 u) {
+    /** {@code smokeFactor}: gun {@code smoke}, puffs rounded. */
+    static void flash(ClientLevel level, Preset f, Vec3 at, Vec3 d, Vec3 u, float smokeFactor) {
         flashes++;
         if (captureFlash != null && captureFrames == 0) {
             captureFrames = 2;
@@ -233,7 +238,8 @@ public final class MuzzleFx {
         }
         ParticleEmitter smoke = FxWorld.emitter(FxKind.SMOKE, at.x, at.y, at.z);
         int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
-        for (int i = 0; i < f.smoke; i++) {
+        int puffs = Math.round(f.smoke * smokeFactor);
+        for (int i = 0; i < puffs; i++) {
             double s = 0.6 + RANDOM.nextFloat();
             smoke.spawn(at.x + d.x * 0.06, at.y + d.y * 0.06, at.z + d.z * 0.06,
                     u.x + d.x * s + RANDOM.nextGaussian() * 0.2, u.y + d.y * s + 0.15 + RANDOM.nextGaussian() * 0.2,
@@ -265,10 +271,16 @@ public final class MuzzleFx {
         double vx = u.x + right.x * r - d.x * back;
         double vy = u.y + right.y * r - d.y * back + up;
         double vz = u.z + right.z * r - d.z * back;
+        int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
         ParticleCollision.Contact c = em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz,
                 FxKind.CASING_LIFE, FxKind.CASING_SCALE, (RANDOM.nextFloat() - 0.5F) * 0.8F, 1,
-                kind.radius * FxKind.CASING_SCALE,
-                ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE));
+                kind.radius * FxKind.CASING_SCALE, look);
+        if (def.effects().ejectSmoke()) {
+            ejectSmokes++;
+            FxWorld.emitter(FxKind.SMOKE, at.x, at.y, at.z).spawn(at.x, at.y, at.z,
+                    u.x + right.x * 0.4, u.y + right.y * 0.4 + 0.2, u.z + right.z * 0.4, 0.6F + 0.3F * RANDOM.nextFloat(),
+                    0.25F, RANDOM.nextFloat() * 6.2832F, 1, look);
+        }
         GunDef.Sound s = def.sounds().get("casing");
         if (s == null || !c.hits()) {
             return;

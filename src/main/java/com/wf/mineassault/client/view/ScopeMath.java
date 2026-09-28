@@ -34,6 +34,32 @@ public final class ScopeMath {
     }
 
     /**
+     * Narrowest square-picture FOV vanilla's culling survives: {@code Frustum.offsetToFullyIncludeCameraCube} backs the
+     * camera off 4 blocks a step until its 8-block cell fits, no bound => a cell that never fits spins forever.
+     * Sufficient for every camera position and direction: corner offsets {@code |c| <= D = 8 sqrt3} =>
+     * {@code s_min <= D sqrt(1 + t^2) / t}, {@code s_max >= far - D}; window {@code >= STEP} =>
+     * {@code t = D / sqrt(W^2 - D^2)}, {@code W = far - D - STEP}.
+     */
+    public static float minFovDeg(float far) {
+        double w = far - CELL_DIAGONAL - STEP;
+        return (float) Math.toDegrees(2 * Math.atan(CELL_DIAGONAL / Math.sqrt(w * w - CELL_DIAGONAL * CELL_DIAGONAL)));
+    }
+
+    static final double CELL_DIAGONAL = 8 * Math.sqrt(3);
+    /** Camera step {@code 4 (far + near) / (far - near)}, far >= 8, near 0.05. */
+    private static final double STEP = 4.1;
+
+    /** Picture FOV actually rendered: {@code fovDeg} raised to {@link #minFovDeg}. */
+    public static float passFovDeg(float fovDeg, float far) {
+        return Math.max(fovDeg, minFovDeg(far));
+    }
+
+    /** Centre part of a {@code passFovDeg} picture spanning {@code fovDeg}: magnification kept, fewer texels. */
+    public static float crop(float fovDeg, float passFovDeg) {
+        return (float) (Math.tan(Math.toRadians(fovDeg) / 2) / Math.tan(Math.toRadians(passFovDeg) / 2));
+    }
+
+    /**
      * Vertical FOV of the (square) scope picture filling the lens disc.
      *
      * @param lensTan tan of the lens angular radius under the hand projection

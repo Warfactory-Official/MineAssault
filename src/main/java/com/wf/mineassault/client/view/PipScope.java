@@ -24,6 +24,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -51,10 +52,14 @@ public final class PipScope {
     private static final float MIN_ADS = 0.02F;
     /** Disc pulled toward the eye: the ocular mesh at the same depth would z-fight. */
     private static final float PULL = 0.98F;
+    /** Reticle + mask over the disc, pulled a little more (coplanar => z-fight). */
+    private static final float OVERLAY_PULL = 0.999F;
     /** Shadow edge width, lens radii. */
     private static final float SOFT = 0.08F;
     /** Magnification approach rate between zoom levels, 1/s. */
     private static final float LEVEL_RATE = 10F;
+    /** Picture FOV above, degrees => no pass (lens at the eye). */
+    static final float MAX_FOV = 150F;
     /** GPU timestamp pairs in flight; read when available. */
     private static final int FRAMES = 4;
     /** No pass this long => view + target freed. */
@@ -65,6 +70,9 @@ public final class PipScope {
     @Nullable
     private static TextureTarget target;
     private static final float[] OFF = new float[2];
+    private static final float[] SHAKE = new float[3];
+    /** Share of the rendered picture the lens shows ({@link ScopeMath#crop}); harness. */
+    static float crop = 1;
 
     // Last hand frame.
     private static boolean lensValid;
@@ -87,7 +95,7 @@ public final class PipScope {
     private static final Matrix4f FL = new Matrix4f();
     private static final Matrix4f G = new Matrix4f();
     private static final Matrix4f VMF = new Matrix4f();
-    private static final Matrix4f ORTHO = new Matrix4f().setOrtho(-1, 1, -1, 1, -1, 1);
+    private static final Matrix4f ORTHO = new Matrix4f();
     private static final Vector3f C = new Vector3f();
     private static final Vector3f V = new Vector3f();
     private static final Vector3f A = new Vector3f();
@@ -197,13 +205,22 @@ public final class PipScope {
         }
 
         float fov = ScopeMath.fovDeg(lensTan, handFov, mc.options.fov().get(), magnification);
+        if (!(fov < MAX_FOV)) {
+            return;
+        }
+        float pass = ScopeMath.passFovDeg(fov, mc.gameRenderer.getDepthFar());
+        crop = ScopeMath.crop(fov, pass);
         // Same call GameRenderer makes this frame (idempotent); a fresh Camera never ticks => eye height 0.
         Camera cam = mc.gameRenderer.getMainCamera();
         cam.setup(mc.level, mc.getCameraEntity() != null ? mc.getCameraEntity() : p, false, false, camPt);
         LocalGun.offset(mc, pt, OFF);
+        // ComputeCameraAngles (shake) runs after this pass.
+        if (!ViewmodelRenderer.shake(SHAKE)) {
+            SHAKE[0] = SHAKE[1] = SHAKE[2] = 0;
+        }
         Vec3 pos = cam.getPosition();
-        rendered = view.render(p, pos, cam.getYRot() + OFF[0], cam.getXRot() + OFF[1],
-                AhfStance.cameraRoll(p, camPt), fov, target, e.getPartialTick());
+        rendered = view.render(p, pos, cam.getYRot() + OFF[0] - SHAKE[0], cam.getXRot() + OFF[1] - SHAKE[1],
+                AhfStance.cameraRoll(p, camPt) - SHAKE[2], pass, target, e.getPartialTick());
         if (rendered) {
             compose(mc);
         }
@@ -218,13 +235,14 @@ public final class PipScope {
         }
     }
 
-    /** Reticle, then shadow, over the level picture; main target bound after. */
+    /** Shadow over the lens part ({@link #crop}) of the level picture; main target bound after. */
     private static void compose(Minecraft mc) {
         TextureTarget t = target;
         t.bindWrite(true);
         Matrix4f savedProjection = RenderSystem.getProjectionMatrix();
         VertexSorting savedSorting = RenderSystem.getVertexSorting();
-        RenderSystem.setProjectionMatrix(ORTHO, VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.setProjectionMatrix(ORTHO.setOrtho(-1 / crop, 1 / crop, -1 / crop, 1 / crop, -1, 1),
+                VertexSorting.ORTHOGRAPHIC_Z);
         var mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
         mv.identity();
@@ -240,19 +258,6 @@ public final class PipScope {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         try {
-            AttachmentDef.Sight s = sight.sight();
-            if (s.reticle() != null) {
-                RenderSystem.setShader(GameRenderer::getPositionTexShader);
-                RenderSystem.setShaderTexture(0, s.reticle());
-                BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-                b.addVertex(-1, -1, 0).setUv(0, 1);
-                b.addVertex(1, -1, 0).setUv(1, 1);
-                b.addVertex(1, 1, 0).setUv(1, 0);
-                b.addVertex(-1, 1, 0).setUv(0, 0);
-                BufferUploader.drawWithShader(b.buildOrThrow());
-            } else {
-                duplex();
-            }
             shadow(HOLE[0], HOLE[1], HOLE[2]);
         } finally {
             RenderSystem.disableBlend();
@@ -264,6 +269,21 @@ public final class PipScope {
             RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
             mc.getMainRenderTarget().bindWrite(true);
         }
+    }
+
+    /** Texture over the unit lens disc (lens coordinates), alpha blended; image top = +y. */
+    private static void lensTexture(ResourceLocation texture) {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, texture);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX);
+        b.addVertex(0, 0, 0).setUv(0.5F, 0.5F);
+        for (int i = 0; i <= SEGMENTS; i++) {
+            double t = 2 * Math.PI * i / SEGMENTS;
+            float c = (float) Math.cos(t);
+            float s = (float) Math.sin(t);
+            b.addVertex(c, s, 0).setUv(0.5F + 0.5F * c, 0.5F - 0.5F * s);
+        }
+        BufferUploader.drawWithShader(b.buildOrThrow());
     }
 
     /** Default reticle: fine cross, heavy posts from 0.35 to the rim. */
@@ -405,7 +425,10 @@ public final class PipScope {
         return false;
     }
 
-    /** Scope picture on the lens-plane disc (centre {@link #C}, axes {@link #X} / {@link #Y}), view space. */
+    /**
+     * Scope picture on the lens-plane disc (centre {@link #C}, axes {@link #X} / {@link #Y}), view space; reticle +
+     * mask over it at screen resolution (the picture may be a {@link #crop} of fewer texels).
+     */
     private static void disc(float r) {
         var mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
@@ -424,9 +447,26 @@ public final class PipScope {
             float s = (float) Math.sin(t) * r;
             // Colour attachment origin bottom-left = picture +y up.
             b.addVertex((C.x + c * X.x + s * Y.x) * PULL, (C.y + c * X.y + s * Y.y) * PULL,
-                    (C.z + c * X.z + s * Y.z) * PULL).setUv(0.5F + 0.5F * c / r, 0.5F + 0.5F * s / r);
+                    (C.z + c * X.z + s * Y.z) * PULL).setUv(0.5F + 0.5F * crop * c / r, 0.5F + 0.5F * crop * s / r);
         }
         BufferUploader.drawWithShader(b.buildOrThrow());
+        float k = PULL * OVERLAY_PULL, rk = r * k;
+        mv.set(X.x * rk, X.y * rk, X.z * rk, 0, Y.x * rk, Y.y * rk, Y.z * rk, 0, 0, 0, 1, 0, C.x * k, C.y * k, C.z * k, 1);
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        AttachmentDef.Sight s = sight.sight();
+        if (s.reticle() != null) {
+            lensTexture(s.reticle());
+        } else {
+            duplex();
+        }
+        if (s.mask() != null) {
+            lensTexture(s.mask());
+        }
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
         mv.popMatrix();
         RenderSystem.applyModelViewMatrix();
     }

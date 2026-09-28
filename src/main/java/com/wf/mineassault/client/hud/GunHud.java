@@ -87,7 +87,7 @@ public final class GunHud {
         if (s.mag().isPresent()) {
             MagRef m = s.mag().get();
             draw(g, MagShape.of(m.def()), x, y, MAIN_W, MAIN_H,
-                    MagShape.quantize(m.contents().total(), m.contents().capacity(m.def().capacity())), alpha);
+                    MagShape.quantize(m.live(), m.contents().capacity(m.def().capacity())), alpha);
         } else {
             draw(g, MagShape.BOX, x, y, MAIN_W, MAIN_H, 0, alpha * 0.6F);
         }
@@ -100,7 +100,7 @@ public final class GunHud {
                 MagContents c = Guns.contents(st);
                 sx -= SPARE_W + 3;
                 draw(g, MagShape.of(mi.def()), sx, y + MAIN_H - SPARE_H, SPARE_W, SPARE_H,
-                        MagShape.quantize(c.total(), c.capacity(mi.def().capacity())), alpha);
+                        MagShape.quantize(c.total(), c.capacity(mi.def().perLink())), alpha);
                 spares++;
             }
         }

@@ -18,13 +18,41 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      Ads ads, Viewmodel viewmodel, List<String> hide, Map<String, Rail> rails,
                      Map<Slot, SlotDef> slots,
                      Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
-                     boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash,
-                     List<ResourceLocation> magazines) {
+                     boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
+                     Effects effects, List<ResourceLocation> magazines) {
+
+    /** glTF material {@code extras.textureSlot} names the first-person renderer binds to the player's skin. */
+    public static final List<String> TEXTURE_SLOTS = List.of("player_arm", "player_arm_slim", "player_sleeve_left",
+            "player_sleeve_right", "player_sleeve_left_slim", "player_sleeve_right_slim");
 
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
-                List.copyOf(magazines));
+                parts, effects, List.copyOf(magazines));
+    }
+
+    /**
+     * Model-driven drawing. {@code camera}: animated node whose rotation shakes the view. {@code roundNodes} /
+     * {@code shellNodes}: node drawn while feed rounds / spent ({@code capacity - rounds}) exceed its count.
+     * {@code magazineRender}: per accepted magazine, gun nodes hidden / shown while seated and, for a magazine with
+     * a model, its pose at {@code ammoModel} per fed half.
+     */
+    public record Parts(@Nullable Camera camera, Map<String, Integer> roundNodes, Map<String, Integer> shellNodes,
+                        Map<ResourceLocation, MagRender> magazineRender) {
+        public static final Parts NONE = new Parts(null, Map.of(), Map.of(), Map.of());
+    }
+
+    /** {@code scale}: fraction of the node's rotation applied to the camera. */
+    public record Camera(String node, float scale) {
+    }
+
+    /** {@code transforms}: one per coupled magazine half, empty = at the node. */
+    public record MagRender(List<Transform> transforms, List<String> hide, List<String> show) {
+    }
+
+    /** {@code ejectDelay}: s from shot (manual: cycle start) to case release; {@code smoke}: muzzle smoke factor. */
+    public record Effects(float ejectDelay, boolean ejectSmoke, float smoke) {
+        public static final Effects NONE = new Effects(0, false, 1);
     }
 
     public sealed interface Feed {

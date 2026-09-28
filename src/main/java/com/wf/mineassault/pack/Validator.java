@@ -45,7 +45,7 @@ final class Validator {
 
     /** {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
     private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations, @Nullable String texture,
-                         @Nullable String glow, List<String> files) {
+                         @Nullable String glow, List<String> files, Set<String> textureSlots) {
     }
 
     static final List<String> SOCKETS = List.of("socket_muzzle", "socket_eject");
@@ -92,10 +92,7 @@ final class Validator {
             switch (d) {
                 case Calibre x -> calibre(r, x);
                 case RoundDef x -> round(r, x);
-                case MagazineDef x -> {
-                    display(r, x.display());
-                    magazine(r, x);
-                }
+                case MagazineDef x -> magazine(r, x, display(r, x.display()));
                 case AttachmentDef x -> attachment(r, x, display(r, x.display()));
                 case GunDef x -> gun(r, x, display(r, x.display()));
                 default -> throw new IllegalStateException(d.toString());
@@ -276,6 +273,14 @@ final class Validator {
             List<String> anims = new ArrayList<>();
             array(g, "animations").forEach(a -> anims.add(str(a, "name")));
             String base = null, glow = null;
+            Set<String> slots = new HashSet<>();
+            for (JsonElement mat : array(g, "materials")) {
+                JsonObject ex = obj(mat, "extras");
+                String slot = ex == null ? null : str(ex, "textureSlot");
+                if (slot != null) {
+                    slots.add(slot);
+                }
+            }
             for (JsonElement mat : array(g, "materials")) {
                 JsonObject pbr = obj(mat, "pbrMetallicRoughness");
                 JsonObject t = pbr == null ? null : obj(pbr, "baseColorTexture");
@@ -298,7 +303,7 @@ final class Validator {
                     }
                 });
             }
-            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files);
+            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files, slots);
         } catch (Exception e) {
             loader.problem(owner, "assets/" + owner.root.relativize(path), "invalid glTF: " + e);
             err(d, "model: unreadable");
@@ -378,10 +383,16 @@ final class Validator {
         }
     }
 
-    private void magazine(RawDef d, MagazineDef m) {
+    private void magazine(RawDef d, MagazineDef m, @Nullable Model info) {
         reachableRound(d, m.calibre(), "calibre");
         if (m.feed() != MagazineDef.Feed.BELT && m.maxLinks() != 1) {
             err(d, "maxLinks: maxLinks on a box magazine");
+        }
+        if (!m.roundNodes().isEmpty() && m.display().model() == null) {
+            err(d, "roundNodes: roundNodes without model");
+        }
+        for (String n : m.roundNodes().keySet()) {
+            node(d, info == null ? null : info.nodes, n, "roundNodes");
         }
     }
 
@@ -472,13 +483,19 @@ final class Validator {
         if (s.lensNode() != null) {
             node(d, nodes, s.lensNode(), "sight.lensNode");
         }
-        if (s.reticle() != null) {
-            Pack o = ownerOfAsset(d.pack(), s.reticle(), "");
-            if (o == null || !s.reticle().getPath().endsWith(".png")) {
-                err(d, "sight.reticle: " + s.reticle() + " missing");
-            } else {
-                ref(d, "sight.reticle", o);
-            }
+        png(d, s.reticle(), "sight.reticle");
+        png(d, s.mask(), "sight.mask");
+    }
+
+    private void png(RawDef d, @Nullable ResourceLocation rl, String where) {
+        if (rl == null) {
+            return;
+        }
+        Pack o = ownerOfAsset(d.pack(), rl, "");
+        if (o == null || !rl.getPath().endsWith(".png")) {
+            err(d, where + ": " + rl + " missing");
+        } else {
+            ref(d, where, o);
         }
     }
 
@@ -574,6 +591,7 @@ final class Validator {
         for (String n : g.hide()) {
             node(d, nodes, n, "hide");
         }
+        parts(d, g, info);
         if (g.ads().aimNode() != null) {
             node(d, nodes, g.ads().aimNode(), "ads.aimNode");
         }
@@ -596,6 +614,54 @@ final class Validator {
             }
         }
         g.sounds().forEach((k, s) -> sound(d, k, s));
+    }
+
+    /** Camera / round / shell nodes, magazine render per accepted magazine, texture slots, reloadQuick. */
+    private void parts(RawDef d, GunDef g, @Nullable Model info) {
+        Set<String> nodes = info == null ? null : info.nodes;
+        GunDef.Parts p = g.parts();
+        if (p.camera() != null) {
+            node(d, nodes, p.camera().node(), "camera.node");
+        }
+        p.roundNodes().keySet().forEach(n -> node(d, nodes, n, "roundNodes"));
+        p.shellNodes().keySet().forEach(n -> node(d, nodes, n, "shellNodes"));
+        Set<ResourceLocation> accepted = g.feed() instanceof GunDef.Feed.Internal ? Set.of()
+                : new LinkedHashSet<>(acceptedMagazines(g));
+        boolean coupled = false;
+        for (ResourceLocation m : accepted) {
+            coupled |= defs.get(m) instanceof MagazineDef md && md.coupled() > 1;
+        }
+        p.magazineRender().forEach((m, r) -> {
+            String where = "magazineRender." + m;
+            if (!accepted.contains(m)) {
+                err(d, where + ": not an accepted magazine");
+                return;
+            }
+            r.hide().forEach(n -> node(d, nodes, n, where + ".hide"));
+            r.show().forEach(n -> node(d, nodes, n, where + ".show"));
+            if (defs.get(m) instanceof MagazineDef md && md.display().model() != null && nodes != null
+                    && !nodes.contains("ammoModel")) {
+                err(d, where + ": magazine model drawn at ammoModel, not in gun model");
+            }
+            if (defs.get(m) instanceof MagazineDef md && !r.transforms().isEmpty()) {
+                if (md.display().model() == null) {
+                    err(d, where + ".transforms: magazine has no model");
+                }
+                if (r.transforms().size() != md.coupled()) {
+                    err(d, where + ".transforms: " + r.transforms().size() + " for coupled " + md.coupled());
+                }
+            }
+        });
+        if (g.animations().containsKey(GunAction.RELOAD_QUICK) && !coupled) {
+            err(d, "animations.reloadQuick: no coupled magazine accepted");
+        }
+        if (info != null) {
+            for (String slot : info.textureSlots) {
+                if (!GunDef.TEXTURE_SLOTS.contains(slot)) {
+                    err(d, "model: texture slot '" + slot + "' unknown, bound " + GunDef.TEXTURE_SLOTS);
+                }
+            }
+        }
     }
 
     private void sound(RawDef d, String key, GunDef.Sound s) {

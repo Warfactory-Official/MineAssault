@@ -109,6 +109,7 @@ look = `{visible: bool, shape: bullet|shell|grenade|dart|finned|rocket, model: R
 | `wflib:damage` | `type` damage type RL, `amount` float > 0 | `hit` |
 | `wflib:explode` | `warhead` RL, `size` float = warhead's, `breaksBlocks` bool = true | any |
 | `wflib:thermal` | `pen` mm = 0 (vehicle armour), `wear` x >= 1 = 1 (WFLib plate/insert wear) | `hit` |
+| `mineassault:potion` | `effect` mob effect RL (unregistered => server start refused), `seconds` float = 5, `amplifier` int 0..255 = 0 | `hit` |
 
 - Damage `= 0.5 * projectileMassKg * v^2 / 1000 * damagePerKJ * gun.ballistics.damageFactor`, v m/s at impact, per pellet.
 - WFLib units: speed / 20 blocks/tick; gravity / 400 blocks/tick^2; `quadraticDrag` 1 block = 1 m => unchanged.
@@ -152,8 +153,11 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `maxLinks` | int >= 1 | `belt` only | 1 | n |
 | `massKg` | float >= 0 | empty | 0 | n |
 | `hudShape` | vec2[3..32] | closed polygon in [0,1]^2, y up; filled bottom -> top | from `feed` | n |
+| `coupled` | int 1..8 | magazines taped together, `capacity` each; not with `feed: belt` | 1 | n |
+| `roundNodes` | map node -> int >= 0 | own model; node `n` drawn while its half (`n / capacity`, fed order) holds more than `n % capacity`; uncoupled: while rounds > `n` | {} | n |
 
 - Accepts every variant of `calibre` (WFLib catalogue, packs, other mods); runs of different variants mix.
+- Coupled: half `h` (fed order) = bottom-up positions `(capacity (c-1-h), capacity (c-h)]`; seating feeds the top half holding rounds; the fed half dry, rounds left => `reloadQuick` flips to the next (no swap).
 
 ## Gun
 | field | type | unit | default | req |
@@ -178,8 +182,15 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `bipod` | bool | | false | n |
 | `flash` | `none` / `pistol` / `rifle` / `shotgun` / `mg` / `sniper` / `launcher` / `suppressed` | muzzle effect preset at `socket_muzzle`; `none` => no flash; `suppressor` attachment => `suppressed` | `rifle` | n |
 | `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)) | `rifle_default` | n |
+| `camera` | `{node: string, scale: float [0,1] = 0.25}` | node's animated rotation (model space) x `scale` turns the first-person camera; translation ignored | none | n |
+| `roundNodes` | map node -> int >= 0 | node drawn while the fed rounds (magazine: fed half; internal) exceed its count | {} | n |
+| `shellNodes` | map node -> int >= 0 | node drawn while spent (`capacity - rounds`) exceeds its count | {} | n |
+| `magazineRender` | map magazine RL -> `{transforms: transform[], hide: string[], show: string[]}` | while that magazine is seated: `hide` / `show` gun nodes (`show` overrides `hide`); magazine with a `model` => drawn at `ammoModel` (gun mesh hidden, gun `roundNodes` not drawn; gun model without `ammoModel` => load error) x `transforms[fed half]`, one per `coupled` half | {} | n |
+| `ejectDelay` | float s >= 0 | case leaves `socket_eject` this long after the shot (`manual`: after `cycle` start) | 0 | n |
+| `ejectSmoke` | bool | puff at `socket_eject` per case | false | n |
+| `smoke` | float >= 0 | muzzle smoke puffs x | 1 | n |
 
-- First-person arms: vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
+- First-person arms: model with texture slots (glTF material `extras.textureSlot`: `player_arm`, `player_arm_slim`, `player_sleeve_left`, `player_sleeve_right`, `player_sleeve_left_slim`, `player_sleeve_right_slim`) => those meshes wear the local player's skin (slim model => `_slim` slots when present; each sleeve while its layer is shown), vanilla arm cubes not drawn; other slot names => load error; drawn in first person only. Else vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
 - Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit, `socket_eject` = ejection port (positions; orientation unread). Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => aim frame (-Z line of sight, +Y up) on the view axis, upright, at full ADS; pose = `aim` end, else `idle` (empty: `idleEmpty`) start; mounted sights keep its axes (rolled by their cant) through their own aim point. Absent: `viewmodel.aim` alone.
 - `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`. Frame unit, blocks: arm 0.9375 (player model scale), ground 1, item frame 0.5 => real-size gun: scale = `real / (length * 0.1 * unit)`.
 - Body box (gui fit, dropped gear, parked-part hiding): `socket_*` node meshes left out.
@@ -255,6 +266,11 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `sprint` | sprint pose |
 | `beltLink` | co-op link, gunner side |
 | `bipod` | bipod deploy; reversed stow |
+| `takedown` | unequip: plays before the next item draws (client) |
+| `takedownEmpty` | nothing chambered; fallback `takedown` |
+| `reloadQuick` | coupled magazine flip; fallback `reloadEmpty` > `reloadTactical`; needs an accepted `coupled` magazine |
+| `fireAds` | shot at ADS > 0.5; fallback `fire` |
+| `fireLastAds` | last shot at ADS > 0.5; fallback `fireLast` > `fireAds` > `fire` |
 
 ### sounds
 sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks = 16, delay: float s >= 0 = 0}`; `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).
@@ -288,7 +304,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 |---|---|---|---|---|
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
-| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?, height: float mm >= 0 = 0, zeros: zeros, eyeRelief: float > 0?}` | zoom = FOV divisor, `[0]` initial; `height` = sight line above the mount base; `pip` + `lensNode` => zoom in the scope picture on the lens, world keeps gun `ads.zoom`, no magnifier; `eyeRelief` blocks, eye to lens for the full picture (absent: full-ADS eye distance); `reticle` fills the picture square | none | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?, height: float mm >= 0 = 0, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?}` | zoom = FOV divisor, `[0]` initial; `height` = sight line above the mount base; `pip` + `lensNode` => zoom in the scope picture on the lens, world keeps gun `ads.zoom`, no magnifier; `eyeRelief` blocks, eye to lens for the full picture (absent: full-ADS eye distance); `reticle` fills the picture square; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow | none | n |
 | `magnifier` | `{zoom: float >= 1, folded: transform}` | `magnifier` slot only; flipped up: x `zoom` on an upright gun-level non-PiP `sight`; down: `folded` after the placement | none | n |
 | `mount` | `{length: float mm > 0}` | rail footprint; required in rail slots | none | n |
 | `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
