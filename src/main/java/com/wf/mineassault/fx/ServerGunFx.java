@@ -22,7 +22,7 @@ public final class ServerGunFx {
 
     /** One accepted shot: {@link GunSoundKeys#fire3p} within {@code fire.range}, else {@code fireDistant}. */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, RoundDef round) {
-        boolean suppressed = GunSoundKeys.suppressed(after);
+        boolean suppressed = GunSoundKeys.suppressed(def, after);
         GunDef.Sound near = GunSoundKeys.fire3p(def, suppressed, last);
         GunDef.Sound far = GunSoundKeys.fireDistant(def, suppressed);
         long stamp = EntityHistory.broadcastTick(p.serverLevel());

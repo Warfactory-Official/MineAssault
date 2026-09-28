@@ -64,14 +64,15 @@ public final class FxGameTest {
                 .thenSucceed();
     }
 
-    /** Round hits a husk: shooter gets one {@code HIT}; a killing hit => {@code KILL} (not the hit too). */
-    @GameTest(template = "empty", timeoutTicks = 60)
+    /** Round hits a husk: body => {@code HIT}, head => {@code HEAD}; a killing hit => {@code KILL} (not the hit too). */
+    @GameTest(template = "empty", timeoutTicks = 80)
     public static void hitsAreConfirmedToTheShooter(GameTestHelper h) {
         FireGameTest.Shooter s = shooter(h, FireGameTest.RIFLE);
         s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()),
                 Bolt.READY));
         Husk husk = target(h, lane(h, 1.5, 3.0));
         Vec3 chest = husk.position().add(0, 1.0, 0);
+        Vec3 head = husk.position().add(0, husk.getEyeHeight(), 0);
         h.startSequence()
                 .thenExecute(() -> {
                     face(s.p(), chest);
@@ -82,9 +83,18 @@ public final class FxGameTest {
                 .thenExecute(() -> {
                     h.assertTrue(confirms(s).equals(List.of(HitConfirm.Kind.HIT)), "hit: " + confirms(s));
                     s.sent().clear();
+                    husk.setHealth(husk.getMaxHealth());
+                    face(s.p(), head);
+                    List<Verdict> v = s.fire(1, 102, aim(0));
+                    h.assertTrue(v.equals(List.of(Verdict.FIRED)), "fired at head " + v);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    h.assertTrue(confirms(s).equals(List.of(HitConfirm.Kind.HEAD)), "head: " + confirms(s));
+                    s.sent().clear();
                     husk.setHealth(1);
                     face(s.p(), chest);
-                    List<Verdict> v = s.fire(1, 102, aim(0));
+                    List<Verdict> v = s.fire(2, 104, aim(0));
                     h.assertTrue(v.equals(List.of(Verdict.FIRED)), "fired again " + v);
                 })
                 .thenIdle(4)

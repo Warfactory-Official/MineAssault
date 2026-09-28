@@ -69,6 +69,9 @@ public final class ImpactFx implements RoundObserver {
     static int marks;
     static long nanos;
     static Vec3 lastImpact = Vec3.ZERO;
+    /** Harness: water clips (in-range round steps) and their time, ns. */
+    static int clips;
+    static long clipNanos;
 
     private ImpactFx() {
     }
@@ -102,8 +105,11 @@ public final class ImpactFx implements RoundObserver {
             return;
         }
         // Water only: a round stopped in a block past the water ends outside it.
+        long t0 = System.nanoTime();
         BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER,
                 CollisionContext.empty()));
+        clipNanos += System.nanoTime() - t0;
+        clips++;
         if (hit.getType() != HitResult.Type.BLOCK || !level.getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) {
             return;
         }

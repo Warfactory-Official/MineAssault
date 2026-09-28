@@ -12,9 +12,13 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /**
  * {@link DroppedGear}: the {@code GROUND} item render laid on its largest face (thinnest box axis vertical), resting
@@ -25,6 +29,8 @@ public final class DroppedGearRenderer extends EntityRenderer<DroppedGear> {
     /** Flat item sprite, item units: 1 x 1 x 1/16 about the origin. */
     static final float[] SPRITE = {-0.5F, -0.5F, -1 / 32F, 0.5F, 0.5F, 1 / 32F};
     private final Matrix4f lie = new Matrix4f();
+    /** Flat-sprite boxes per item; renderer rebuilt on resource reload. */
+    private final Map<Item, float[]> sprites = new IdentityHashMap<>();
 
     public DroppedGearRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -71,11 +77,15 @@ public final class DroppedGearRenderer extends EntityRenderer<DroppedGear> {
     }
 
     /** {@code GROUND}-frame box; null => glTF not loaded yet. */
-    static float[] box(ItemStack stack) {
+    float[] box(ItemStack stack) {
         PackItemAppearance a = MineAssaultClient.appearance(stack.getItem());
         if (a != null) {
             return a.groundBox(stack);
         }
+        return sprites.computeIfAbsent(stack.getItem(), i -> spriteBox(stack));
+    }
+
+    static float[] spriteBox(ItemStack stack) {
         BakedModel m = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0);
         PoseStack p = new PoseStack();
         m.getTransforms().getTransform(ItemDisplayContext.GROUND).apply(false, p);

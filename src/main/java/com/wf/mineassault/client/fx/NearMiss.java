@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.fx;
 
+import com.mojang.logging.LogUtils;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.RoundDef;
@@ -7,23 +8,26 @@ import com.wf.wflib.round.RoundEnd;
 import com.wf.wflib.round.Rounds;
 import com.wf.wflib.round.client.ClientRounds;
 import com.wf.wflib.round.client.RoundObserver;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.util.Locale;
 
 /**
  * Pass of another shooter's round near the listener (camera): closest approach of its step <= {@link #RADIUS} =>
  * {@code crack} (speed > {@link Acoustics#C}; absent => built-in {@code mineassault:crack.<class>}) or {@code flyby}.
- * Once per shot while its first round flies (pellets fold) per listener. Crack emitted {@link Acoustics#emissionBack}
+ * Once per shot per listener while any of its rounds live at the pass flies (pellets fold: {@link Fold}). Crack emitted {@link Acoustics#emissionBack}
  * before the closest point, heard {@link Acoustics#crackAfterClosest} after it; flyby from the closest point. Step spans
  * render time {@code [tick, tick + 1]} (drawn position = lerp(previous, position, pt)). Client thread.
  */
 public final class NearMiss implements RoundObserver {
+    private static final Logger LOG = LogUtils.getLogger();
     static final double RADIUS = 8;
     /** Built-in crack class bounds, calibre mm: < 6.5 small, < 10 medium, else large (SOUND_PROPOSAL). */
     static final float SMALL_BELOW = 6.5F;
@@ -32,8 +36,17 @@ public final class NearMiss implements RoundObserver {
     static final GunDef.Sound CRACK_MEDIUM = builtIn("medium");
     static final GunDef.Sound CRACK_LARGE = builtIn("large");
 
-    private static final LongOpenHashSet HEARD = new LongOpenHashSet();
+    private static final Fold HEARD = new Fold();
     private static final double[] C = new double[2];
+    /** Harness: per frame, drawn distance of the last passed round to the camera; {@code MA_PASS} past its minimum / at its end, with the longest frame between. */
+    public static volatile boolean probe;
+    @Nullable
+    private static ClientRounds.Round probed;
+    private static double probedClosest;
+    private static double probeMin;
+    private static double probeAt;
+    private static double probeLast;
+    private static double probeFrame;
 
     private NearMiss() {
     }
@@ -45,6 +58,34 @@ public final class NearMiss implements RoundObserver {
     public static void register() {
         ClientRounds.addObserver(new NearMiss());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> HEARD.clear());
+        NeoForge.EVENT_BUS.addListener(NearMiss::onFrame);
+    }
+
+    /**
+     * Shots passed, value = rounds of the shot live at the pass; each end of one decrements. Absent => not heard.
+     * Pellets ending before the pass never counted.
+     */
+    static final class Fold {
+        private final Long2IntOpenHashMap live = new Long2IntOpenHashMap();
+
+        /** First pass of shot {@code key} with {@code rounds} live => true. */
+        boolean pass(long key, int rounds) {
+            return live.putIfAbsent(key, rounds) == 0;
+        }
+
+        void ended(long key) {
+            if (live.addTo(key, -1) <= 1) {
+                live.remove(key);
+            }
+        }
+
+        boolean heard(long key) {
+            return live.containsKey(key);
+        }
+
+        void clear() {
+            live.clear();
+        }
     }
 
     static GunDef.Sound defaultCrack(float caliberMm) {
@@ -83,7 +124,7 @@ public final class NearMiss implements RoundObserver {
         }
         RoundDef def = MineAssault.content().rounds().get(r.preset().id());
         long key = shotKey(r);
-        if (def == null || HEARD.contains(key)) {
+        if (def == null || HEARD.heard(key)) {
             return;
         }
         double speed = r.velocity().length() * 20;
@@ -91,7 +132,7 @@ public final class NearMiss implements RoundObserver {
         if (s == null) {
             return;
         }
-        HEARD.add(key);
+        HEARD.pass(key, r.seq() == Rounds.NO_SEQ ? 1 : ClientRounds.byShot(r.shooterId(), r.seq()).size());
         Vec3 dir = b.subtract(a).normalize();
         Vec3 closest = a.add(b.subtract(a).scale(f));
         double tClosest = GunAudio.now(0) + f / 20;
@@ -99,6 +140,13 @@ public final class NearMiss implements RoundObserver {
         Vec3 from = crack ? closest.subtract(dir.scale(Acoustics.emissionBack(d, speed))) : closest;
         double heard = tClosest + (crack ? Acoustics.crackAfterClosest(d, speed) : Acoustics.delay(d));
         double travel = from.distanceTo(ear);
+        if (probe) {
+            probed = r;
+            probedClosest = tClosest;
+            probeMin = Double.MAX_VALUE;
+            probeLast = Double.NaN;
+            probeFrame = 0;
+        }
         GunAudio.schedule(crack ? GunAudio.Kind.CRACK : GunAudio.Kind.FLYBY,
                 GunAudio.point(s, from.x, from.y, from.z), heard - Acoustics.delay(travel), travel,
                 !GunAudio.log ? "" : String.format(Locale.ROOT, "miss=%.3f speed=%.1f closest=%.4f closedForm=%.4f", d,
@@ -107,6 +155,39 @@ public final class NearMiss implements RoundObserver {
 
     @Override
     public void ended(ClientRounds.Round r, Vec3 at, RoundEnd reason) {
-        HEARD.remove(shotKey(r));
+        long key = shotKey(r);
+        if (HEARD.heard(key)) {
+            HEARD.ended(key);
+        }
+        if (r == probed) {
+            logProbe();
+        }
+    }
+
+    private static void logProbe() {
+        LOG.info(String.format(Locale.ROOT, "MA_PASS closest=%.4f drawn=%.4f miss=%.3f frame=%.4f", probedClosest,
+                probeAt, probeMin, probeFrame));
+        probed = null;
+    }
+
+    private static void onFrame(RenderFrameEvent.Post e) {
+        ClientRounds.Round r = probed;
+        if (r == null) {
+            return;
+        }
+        float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 drawn = r.previous().lerp(r.position(), pt);
+        double d = drawn.distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        double now = GunAudio.now(pt);
+        if (!Double.isNaN(probeLast)) {
+            probeFrame = Math.max(probeFrame, now - probeLast);
+        }
+        probeLast = now;
+        if (d < probeMin) {
+            probeMin = d;
+            probeAt = now;
+        } else if (d > probeMin + 2 * RADIUS) {
+            logProbe();
+        }
     }
 }
