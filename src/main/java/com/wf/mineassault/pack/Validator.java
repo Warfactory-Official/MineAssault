@@ -13,7 +13,6 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.wflib.ammo.Calibre;
 import com.wf.wflib.round.effect.ImpactTrigger;
@@ -60,6 +59,7 @@ final class Validator {
     private final Map<ResourceLocation, List<ResourceLocation>> calibres = new HashMap<>();
     private final Map<Path, Model> models = new HashMap<>();
     private final Map<Pack, Set<String>> closures = new HashMap<>();
+    private final List<Content.WflibRef> wflibRefs = new ArrayList<>();
 
     Validator(PackLoader loader, List<Pack> packs, Map<ResourceLocation, RawDef> raw,
               Map<ResourceLocation, Object> defs, Map<ResourceLocation, Tag> tags) {
@@ -74,6 +74,15 @@ final class Validator {
                 calibres.computeIfAbsent(r.variant().calibre(), k -> new ArrayList<>()).add(id);
             }
         });
+    }
+
+    /** References resolved against WFLib at {@link PackLoader#link}. */
+    List<Content.WflibRef> wflibRefs() {
+        return List.copyOf(wflibRefs);
+    }
+
+    private void wflib(RawDef d, ResourceLocation id, boolean calibre, String msg) {
+        wflibRefs.add(new Content.WflibRef(d.pack().id + ": " + d.file() + ": " + msg, id, calibre));
     }
 
     void run() {
@@ -156,13 +165,11 @@ final class Validator {
 
     /**
      * Pack calibre: defined in a pack of the closure, and one of its rounds there (calibres are open sets). Else a
-     * calibre WFLib has (catalogue, other mods registered so far).
+     * WFLib calibre, checked at {@link PackLoader#link}.
      */
     private void reachableRound(RawDef d, ResourceLocation cal, String where) {
         if (!(defs.get(cal) instanceof Calibre)) {
-            if (Ammo.calibre(cal) == null) {
-                err(d, where + ": calibre " + cal + " unknown (no pack calibre, not in WFLib)");
-            }
+            wflib(d, cal, true, where + ": calibre " + cal + " unknown (no pack calibre, not in WFLib)");
             return;
         }
         Set<String> c = closure(d.pack());
@@ -337,8 +344,8 @@ final class Validator {
                 ref(d, "variant", raw.get(r.ref()).pack());
             } else if (defs.get(r.ref()) instanceof RoundDef) {
                 err(d, "variant: " + r.ref() + " is itself a reference");
-            } else if (Ammo.variant(r.ref()) == null) {
-                err(d, "variant: " + r.ref() + " unknown (no pack round, not in WFLib)");
+            } else {
+                wflib(d, r.ref(), false, "variant: " + r.ref() + " unknown (no pack round, not in WFLib)");
             }
             return;
         }
@@ -346,8 +353,8 @@ final class Validator {
         ResourceLocation cal = v.calibre();
         if (defs.get(cal) instanceof Calibre) {
             ref(d, "calibre", raw.get(cal).pack());
-        } else if (Ammo.calibre(cal) == null) {
-            err(d, "calibre: calibre " + cal + " unknown (no pack calibre, not in WFLib)");
+        } else {
+            wflib(d, cal, true, "calibre: calibre " + cal + " unknown (no pack calibre, not in WFLib)");
         }
         for (int k = 0; k < v.effects().size(); k++) {
             ImpactTrigger on = v.effects().get(k).on();

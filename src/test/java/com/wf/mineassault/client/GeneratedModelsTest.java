@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * => WFLib cartridge template.
  */
 class GeneratedModelsTest {
-    static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+    static final Content C = PackLoader.link(PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
 
     @Test
     void flatIconsGetAModelAndAFallbackTexture() {

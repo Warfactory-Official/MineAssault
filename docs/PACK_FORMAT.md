@@ -54,7 +54,7 @@ Display fields on magazine, gun, attachment defs (all optional; absent `model` =
 | `display` | display |
 
 ## Calibre
-WFLib catalogue (`wflib:<id>`, WFLib guide §31a) needs no def. Pack calibre = shape + carried data; one WFLib cartridge item `<ns>:cartridge_<path, . / - -> _>`, variant = item component.
+WFLib catalogue (`wflib:<id>`, WFLib guide §31a) or another mod's calibre needs no def; resolved at WFLib item registration (every mod's ammo registered), load error there. Pack calibre = shape + carried data; one WFLib cartridge item `<ns>:cartridge_<path, . / - -> _>`, variant = item component.
 
 | field | type | unit | default | req |
 |---|---|---|---|---|
@@ -117,7 +117,8 @@ look = `{visible: bool, shape: bullet|shell|grenade|dart|finned|rocket, model: R
 - `explosive.warhead` unknown after common setup => load error (WFLib falls back to HE silently).
 - `motor` requires `explosive`.
 - `effects`: `wflib:*` param shape checked at load; other mods' ids at WFLib item registration (load error there); `explode` warhead unknown after common setup => load error; `damage` type unregistered => server start refused (WFLib). `pierceIn`/`pierceOut` need `blockPen > 0` and no `motor`; fire on loaded blocks only. `end` at an unloaded point: none (a stop there fires `block` + `end` once its chunk loads).
-- Variant id already registered with WFLib (another mod) => load error naming both sources.
+- Variant id already registered with WFLib (another mod) => load error naming the def file + both sources.
+- Reference / `calibre` to a non-pack id: checked at WFLib item registration (mod order free).
 
 ### round sounds
 Per variant: every round def naming it (the variant def + references), load order; per key the first pack wins.
@@ -173,7 +174,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `animations` | map action -> segment / segment[] | | {} | n |
 | `sounds` | map key -> sound | | {} | n |
 | `massKg` | float >= 0 | unloaded, no attachments | | y |
-| `coopReload` | bool | | `feed.belt` present or every accepted round has `explosive` | n |
+| `coopReload` | bool | | `feed.belt` present or every accepted round (all mods' variants, item registration) has `explosive` | n |
 | `bipod` | bool | | false | n |
 | `flash` | `none` / `pistol` / `rifle` / `shotgun` / `mg` / `sniper` / `launcher` / `suppressed` | muzzle effect preset at `socket_muzzle`; `none` => no flash; `suppressor` attachment => `suppressed` | `rifle` | n |
 | `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)) | `rifle_default` | n |

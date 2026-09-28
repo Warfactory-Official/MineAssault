@@ -291,7 +291,7 @@ public final class GunGameTest {
         h.succeed();
     }
 
-    /** Belt runs of three variants (catalogue, pack, catalogue) fire top first, each as its own variant. */
+    /** Belt runs of three variants (catalogue, pack, catalogue): codec round trip, drained top first. Fired: FireGameTest. */
     @GameTest(template = "empty")
     public static void mixedBeltAcrossVariants(GameTestHelper h) {
         FakePlayer p = player(h, LMG);

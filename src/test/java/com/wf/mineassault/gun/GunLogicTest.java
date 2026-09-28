@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GunLogicTest {
-    static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+    static final Content C = PackLoader.link(PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final Holder<Item> MAG = Items.BOOK.builtInRegistryHolder();
 
     static GunDef gun(String id) {

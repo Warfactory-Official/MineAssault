@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -292,13 +293,16 @@ public final class PackLoader {
                 default -> throw new IllegalStateException(d.toString());
             }
         });
+        Set<ResourceLocation> defaultCoop = new LinkedHashSet<>();
         parsed.forEach((id, d) -> {
             if (d instanceof GunDef g) {
                 List<ResourceLocation> magazines = g.feed() instanceof GunDef.Feed.Internal ? List.of()
                         : v.acceptedMagazines(g);
                 Boolean explicit = coop.get(id);
-                guns.put(id, g.resolved(magazines, explicit != null ? explicit
-                        : defaultCoop(g, magazines, rounds, mags)));
+                if (explicit == null) {
+                    defaultCoop.add(id);
+                }
+                guns.put(id, g.resolved(magazines, explicit != null && explicit));
             }
         });
         List<ContentPack> out = new ArrayList<>();
@@ -309,7 +313,33 @@ public final class PackLoader {
         return new Content(List.copyOf(out), Collections.unmodifiableMap(calibres), Collections.unmodifiableMap(rounds),
                 roundSounds(rounds), Collections.unmodifiableMap(mags),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
-                Collections.unmodifiableMap(poseSets(poseSets)));
+                Collections.unmodifiableMap(poseSets(poseSets)),
+                new Content.Unlinked(v.wflibRefs(), Collections.unmodifiableSet(defaultCoop)));
+    }
+
+    /**
+     * After every mod's WFLib ammo registration (item {@code RegisterEvent}, {@link Ammo#freeze}): WFLib references
+     * resolve (else {@link PackException}, one entry per def file), default {@code coopReload} from every accepted
+     * variant. Linked content => {@link IllegalStateException}.
+     */
+    public static Content link(Content c) {
+        if (c.unlinked() == null) {
+            throw new IllegalStateException("content already linked");
+        }
+        List<String> problems = new ArrayList<>();
+        for (Content.WflibRef r : c.unlinked().refs()) {
+            if ((r.calibre() ? Ammo.calibre(r.id()) : Ammo.variant(r.id())) == null) {
+                problems.add(r.problem());
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new PackException(problems);
+        }
+        Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
+        c.guns().forEach((id, g) -> guns.put(id, c.unlinked().defaultCoop().contains(id)
+                ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g));
+        return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
+                Collections.unmodifiableMap(guns), c.attachments(), c.poseSets(), null);
     }
 
     private static Map<ResourceLocation, JsonObject> poseSets(Map<ResourceLocation, RawDef> raw) {
