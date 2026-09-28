@@ -10,8 +10,24 @@ import org.jetbrains.annotations.Nullable;
 
 /** Dropped gun / magazine: an item entity drawn lying flat ({@code DroppedGearRenderer}); vanilla item physics. */
 public final class DroppedGear extends ItemEntity {
+    /** Replaced vanilla entity, until the first tick: its spawner may still write it after the join. */
+    @Nullable
+    private ItemEntity source;
+
     public DroppedGear(EntityType<? extends DroppedGear> type, Level level) {
         super(type, level);
+    }
+
+    /** {@code /give} {@code makeFakeItem}s the entity it spawned (the replaced one) => this copy is display-only too. */
+    @Override
+    public void tick() {
+        if (source != null) {
+            if (source.getAge() == source.getItem().getEntityLifespan(level()) - 1) {
+                makeFakeItem();
+            }
+            source = null;
+        }
+        super.tick();
     }
 
     /** {@code ItemPickupParticle} draws this copy through the type's renderer: must stay a {@link DroppedGear}. */
@@ -33,6 +49,7 @@ public final class DroppedGear extends ItemEntity {
         DroppedGear g = new DroppedGear(ModEntities.DROPPED_GEAR.get(), level);
         g.load(item.saveWithoutId(new CompoundTag()));
         g.setItem(stack);
+        g.source = item;
         return g;
     }
 }
