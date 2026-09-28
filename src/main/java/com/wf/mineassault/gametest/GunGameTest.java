@@ -2,8 +2,10 @@ package com.wf.mineassault.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.DynamicOps;
+import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunActions.Kind;
 import com.wf.mineassault.gun.GunActions.Result;
@@ -38,6 +40,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,12 +63,17 @@ public final class GunGameTest {
         return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)).builtInRegistryHolder();
     }
 
-    static Holder<Item> ball() {
-        return item("matest:r556");
+    static ResourceLocation rl(String id) {
+        return ResourceLocation.parse(id);
     }
 
-    static Holder<Item> ap() {
-        return item("matest:r556_ap");
+    /** Pack variants of {@code wflib:5.56x45}. */
+    static ResourceLocation ball() {
+        return rl("matest:r556");
+    }
+
+    static ResourceLocation ap() {
+        return rl("matest:r556_ap");
     }
 
     static FakePlayer player(GameTestHelper h, ResourceLocation gun) {
@@ -81,7 +89,7 @@ public final class GunGameTest {
         return new MagRef(item(id.toString()), c).toStack();
     }
 
-    static MagContents runs(int links, Holder<Item> round, int n) {
+    static MagContents runs(int links, ResourceLocation round, int n) {
         return new MagContents(List.of(new Run(round, n)), links);
     }
 
@@ -127,11 +135,11 @@ public final class GunGameTest {
         links.put("internal", MagContents.CODEC.encodeStart(ops, runs(2, ball(), 1)).getOrThrow());
         h.assertTrue(GunState.CODEC.parse(ops, links).isError(), "internal links 2 => error, not throw");
         // Stream encode is unchecked => a client can send these; decode must refuse.
-        for (GunState wrong : List.of(s.withChamber(Optional.of(Items.STONE.builtInRegistryHolder()), Bolt.READY),
+        for (GunState wrong : List.of(s.withChamber(Optional.of(rl("minecraft:stone")), Bolt.READY),
                 s.withMag(Optional.of(new MagRef(Items.DIRT.builtInRegistryHolder(), MagContents.EMPTY))),
-                s.withInternal(runs(1, Items.STONE.builtInRegistryHolder(), 1)),
+                s.withInternal(runs(1, rl("wflib:5.56x45"), 1)),
                 new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
-                        GunDef.FireMode.SEMI, Map.of(Slot.SIGHT, Mount.of(ball(), 0))))) {
+                        GunDef.FireMode.SEMI, Map.of(Slot.SIGHT, Mount.of(item(STANAG.toString()), 0))))) {
             RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
             GunState.STREAM_CODEC.encode(b, wrong);
             try {
@@ -204,8 +212,8 @@ public final class GunGameTest {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void internalLoadsPerRound(GameTestHelper h) {
         FakePlayer p = player(h, SHOTGUN);
-        p.getInventory().items.set(1, new ItemStack(item("matest:r12g"), 3));
-        p.getInventory().offhand.set(0, new ItemStack(ball(), 10));
+        p.getInventory().items.set(1, AmmoItems.stack(rl("matest:r12g"), 3));
+        p.getInventory().offhand.set(0, AmmoItems.stack(ball(), 10));
         h.assertTrue(GunActions.start(p, Kind.RELOAD, -1) == Result.STARTED, "load started");
         h.startSequence()
                 .thenIdle(7)
@@ -217,7 +225,7 @@ public final class GunGameTest {
                 .thenExecute(() -> {
                     GunState s = state(p);
                     h.assertFalse(GunActions.busy(p), "done");
-                    h.assertTrue(s.chamber().equals(Optional.of(item("matest:r12g"))), "chambered at end");
+                    h.assertTrue(s.chamber().equals(Optional.of(rl("matest:r12g"))), "chambered at end");
                     h.assertTrue(s.internal().total() == 2, "2 in tube");
                     h.assertTrue(p.getInventory().items.get(1).isEmpty(), "shells consumed");
                     h.assertTrue(p.getInventory().offhand.getFirst().getCount() == 10, "wrong calibre untouched");
@@ -228,7 +236,7 @@ public final class GunGameTest {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void manualActionCycles(GameTestHelper h) {
         FakePlayer p = player(h, SHOTGUN);
-        Holder<Item> shell = item("matest:r12g");
+        ResourceLocation shell = rl("matest:r12g");
         Guns.set(p.getMainHandItem(), state(p).withInternal(runs(1, shell, 2))
                 .withChamber(Optional.of(shell), Bolt.READY));
         h.assertTrue(shell.equals(Guns.consumeNextRound(p.getMainHandItem())), "fires chamber");
@@ -258,6 +266,54 @@ public final class GunGameTest {
         h.succeed();
     }
 
+    /** One WFLib cartridge item per calibre: catalogue + pack variants of 5.56 share it; box + belt both take it. */
+    @GameTest(template = "empty")
+    public static void oneCartridgeItemFitsEveryMagazineOfItsCalibre(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        ResourceLocation wBall = rl("wflib:5.56x45/ball");
+        ItemStack catalogue = AmmoItems.stack(wBall, 64);
+        h.assertTrue(catalogue.getItem() == AmmoItems.stack(ball(), 1).getItem()
+                        && catalogue.getItem() == AmmoItems.stack(ap(), 1).getItem(),
+                "catalogue + pack 5.56 variants share one item");
+        h.assertTrue(BuiltInRegistries.ITEM.getKey(catalogue.getItem()).equals(rl("wflib:cartridge_5_56x45")),
+                "item id " + BuiltInRegistries.ITEM.getKey(catalogue.getItem()));
+        ItemStack box = magazine(STANAG, MagContents.EMPTY);
+        ItemStack belt = magazine(BELT, MagContents.EMPTY);
+        p.getInventory().items.set(1, catalogue);
+        p.getInventory().items.set(2, AmmoItems.stack(rl("matest:r12g"), 20));
+        h.assertTrue(Magazines.fill(p, box) == 30, "box filled from the one stack");
+        h.assertTrue(Magazines.fill(p, belt) == 34, "belt takes the rest of it: " + Guns.contents(belt));
+        h.assertTrue(Guns.contents(box).equals(runs(1, wBall, 30)) && Guns.contents(belt).equals(runs(1, wBall, 34)),
+                "catalogue variant in both");
+        h.assertTrue(p.getInventory().items.get(1).isEmpty() && p.getInventory().items.get(2).getCount() == 20,
+                "12 gauge (pack calibre item) untouched");
+        h.assertTrue(Magazines.fillRequested(p, LoadPreset.of(rl("matest:r12g"))) == -1, "12 gauge refused");
+        h.succeed();
+    }
+
+    /** Belt runs of three variants (catalogue, pack, catalogue): codec round trip, drained top first. Fired: FireGameTest. */
+    @GameTest(template = "empty")
+    public static void mixedBeltAcrossVariants(GameTestHelper h) {
+        FakePlayer p = player(h, LMG);
+        ResourceLocation wBall = rl("wflib:5.56x45/ball"), wTracer = rl("wflib:5.56x45/tracer");
+        MagContents belt = new MagContents(List.of(new Run(wBall, 2), new Run(ap(), 2), new Run(wTracer, 2)), 1);
+        ItemStack mag = magazine(BELT, belt);
+        h.assertTrue(ItemStack.isSameItemSameComponents(mag, magazine(BELT, MagContents.CODEC.parse(
+                h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                MagContents.CODEC.encodeStart(h.getLevel().registryAccess().createSerializationContext(
+                        net.minecraft.nbt.NbtOps.INSTANCE), belt).getOrThrow()).getOrThrow())), "mixed belt codec");
+        Guns.set(p.getMainHandItem(), state(p).withMag(Optional.of(new MagRef(item(BELT.toString()), belt))));
+        List<ResourceLocation> fired = new ArrayList<>();
+        for (ResourceLocation r; (r = Guns.consumeNextRound(p.getMainHandItem())) != null; ) {
+            fired.add(r);
+        }
+        h.assertTrue(fired.equals(List.of(wTracer, wTracer, ap(), ap(), wBall, wBall)), "order " + fired);
+        h.assertTrue(com.wf.wflib.kinetic.KineticPresetRegistry.get(wTracer).tracerColor() != 0
+                        && com.wf.wflib.kinetic.KineticPresetRegistry.get(wBall).tracerColor() == 0,
+                "each variant its own preset");
+        h.succeed();
+    }
+
     /** 250 rounds in 3 links => 3 belt items, the partial one holds the top runs. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void beltUnloadSplits(GameTestHelper h) {
@@ -283,9 +339,9 @@ public final class GunGameTest {
         FakePlayer p = player(h, RIFLE);
         ItemStack mag = magazine(STANAG, MagContents.EMPTY);
         p.getInventory().items.set(0, mag);
-        p.getInventory().offhand.set(0, new ItemStack(ap(), 5));
-        p.getInventory().items.set(1, new ItemStack(ball(), 64));
-        p.getInventory().items.set(2, new ItemStack(item("matest:r12g"), 64));
+        p.getInventory().offhand.set(0, AmmoItems.stack(ap(), 5));
+        p.getInventory().items.set(1, AmmoItems.stack(ball(), 64));
+        p.getInventory().items.set(2, AmmoItems.stack(rl("matest:r12g"), 64));
         mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         h.assertTrue(Guns.contents(mag).equals(runs(1, ap(), 5)), "offhand kind first");
         mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
@@ -297,8 +353,8 @@ public final class GunGameTest {
         mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         p.setShiftKeyDown(false);
         h.assertTrue(Guns.contents(mag).isEmpty(), "unloaded");
-        h.assertTrue(p.getInventory().countItem(ball().value()) == 64, "ball back");
-        h.assertTrue(p.getInventory().countItem(ap().value()) == 5, "ap back");
+        h.assertTrue(Inv.count(p.getInventory(), ball()) == 64, "ball back");
+        h.assertTrue(Inv.count(p.getInventory(), ap()) == 5, "ap back");
         LoadPreset tracer3 = new LoadPreset(ap(), new LoadPreset.Mix(ball(), LoadPreset.Pattern.EVERY_NTH, 3));
         h.assertTrue(Magazines.fill(p, mag, tracer3) == 8, "stops when AP (5) runs out at position 9");
         h.assertTrue(Guns.contents(mag).runs().equals(List.of(new Run(ball(), 1), new Run(ap(), 2),
@@ -311,14 +367,14 @@ public final class GunGameTest {
     @GameTest(template = "empty")
     public static void loadPresetRequest(GameTestHelper h) {
         FakePlayer p = player(h, RIFLE);
-        p.getInventory().items.set(1, new ItemStack(ball(), 20));
-        p.getInventory().items.set(2, new ItemStack(ap(), 20));
-        p.getInventory().items.set(3, new ItemStack(item("matest:r12g"), 20));
+        p.getInventory().items.set(1, AmmoItems.stack(ball(), 20));
+        p.getInventory().items.set(2, AmmoItems.stack(ap(), 20));
+        p.getInventory().items.set(3, AmmoItems.stack(rl("matest:r12g"), 20));
         LoadPreset mix = new LoadPreset(ball(), new LoadPreset.Mix(ap(), LoadPreset.Pattern.LAST_N, 4));
         h.assertTrue(Magazines.fillRequested(p, mix) == -1, "gun in hand");
         p.getInventory().items.set(0, magazine(STANAG, MagContents.EMPTY));
-        h.assertTrue(Magazines.fillRequested(p, LoadPreset.of(item("matest:r12g"))) == -1, "12g in a 5.56 magazine");
-        h.assertTrue(Magazines.fillRequested(p, new LoadPreset(ball(), new LoadPreset.Mix(item("matest:r12g"),
+        h.assertTrue(Magazines.fillRequested(p, LoadPreset.of(rl("matest:r12g"))) == -1, "12g in a 5.56 magazine");
+        h.assertTrue(Magazines.fillRequested(p, new LoadPreset(ball(), new LoadPreset.Mix(rl("matest:r12g"),
                 LoadPreset.Pattern.LAST_N, 4))) == -1, "12g mix");
         h.assertTrue(Magazines.fillRequested(p, mix) == 24, "20 ball on 4 ap");
         h.assertTrue(Guns.contents(p.getMainHandItem()).runs().equals(List.of(new Run(ap(), 4), new Run(ball(), 20))),

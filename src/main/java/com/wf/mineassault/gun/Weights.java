@@ -3,7 +3,9 @@ package com.wf.mineassault.gun;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.item.RoundItem;
+import com.wf.mineassault.round.Round;
+import com.wf.wflib.ammo.CartridgeItem;
+import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import net.minecraft.core.Holder;
@@ -22,7 +24,7 @@ public final class Weights {
         return switch (s.getItem()) {
             case GunItem g -> OptionalDouble.of(gun(g.def(), Guns.state(s)));
             case MagazineItem m -> OptionalDouble.of(magazine(m.def(), Guns.contents(s)));
-            case RoundItem r -> OptionalDouble.of(r.def().massKg());
+            case CartridgeItem c -> OptionalDouble.of(c.calibre().massKg());
             case AttachmentItem a -> OptionalDouble.of(a.def().massKg());
             default -> OptionalDouble.empty();
         };
@@ -51,7 +53,7 @@ public final class Weights {
         return m;
     }
 
-    private static double round(Holder<Item> h) {
-        return ((RoundItem) h.value()).def().massKg();
+    private static double round(ResourceLocation id) {
+        return Round.of(id).massKg();
     }
 }

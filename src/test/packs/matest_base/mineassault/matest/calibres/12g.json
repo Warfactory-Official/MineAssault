@@ -1,0 +1,12 @@
+{
+ "name": "12 gauge (test)",
+ "kind": "shotshell",
+ "bulletMm": 18.5,
+ "caseLengthMm": 65,
+ "caseMm": 20.2,
+ "rimMm": 22.8,
+ "overallMm": 65,
+ "projectileLengthMm": 18,
+ "caseMaterial": "polymer",
+ "massKg": 0.04
+}

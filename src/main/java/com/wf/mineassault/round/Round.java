@@ -1,0 +1,77 @@
+package com.wf.mineassault.round;
+
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.ammo.Ammo;
+import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.ammo.Calibre;
+import com.wf.wflib.ammo.Casing;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** WFLib variant + its calibre + pack round sounds (none when no pack round def names it). */
+public record Round(AmmoVariant variant, Calibre calibre, Map<String, GunDef.Sound> sounds) {
+    private static final Map<ResourceLocation, Round> CACHE = new ConcurrentHashMap<>();
+
+    /** Unknown variant => {@link IllegalArgumentException}. */
+    public static Round of(ResourceLocation id) {
+        Round r = orNull(id);
+        if (r == null) {
+            throw new IllegalArgumentException("unknown ammo variant " + id);
+        }
+        return r;
+    }
+
+    @Nullable
+    public static Round orNull(ResourceLocation id) {
+        Round r = CACHE.get(id);
+        if (r != null) {
+            return r;
+        }
+        AmmoVariant v = Ammo.variant(id);
+        if (v == null) {
+            return null;
+        }
+        r = new Round(v, Ammo.calibre(v.calibre()), MineAssault.content().roundSounds().getOrDefault(id, Map.of()));
+        CACHE.put(id, r);
+        return r;
+    }
+
+    public ResourceLocation id() {
+        return variant.id();
+    }
+
+    public float caliberMm() {
+        return calibre.bulletMm();
+    }
+
+    public Casing casing() {
+        return calibre.casing();
+    }
+
+    public int pellets() {
+        return variant.pellets();
+    }
+
+    @Nullable
+    public AmmoVariant.Motor motor() {
+        return variant.motor();
+    }
+
+    @Nullable
+    public AmmoVariant.Explosive explosive() {
+        return variant.explosive();
+    }
+
+    public float damagePerKJ() {
+        return variant.damagePerKJ();
+    }
+
+    /** Carried mass per round. */
+    public float massKg() {
+        return calibre.massKg();
+    }
+}

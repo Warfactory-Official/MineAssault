@@ -13,6 +13,8 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.ammo.Calibre;
 import com.wf.wflib.round.effect.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -57,6 +59,7 @@ final class Validator {
     private final Map<ResourceLocation, List<ResourceLocation>> calibres = new HashMap<>();
     private final Map<Path, Model> models = new HashMap<>();
     private final Map<Pack, Set<String>> closures = new HashMap<>();
+    private final List<Content.WflibRef> wflibRefs = new ArrayList<>();
 
     Validator(PackLoader loader, List<Pack> packs, Map<ResourceLocation, RawDef> raw,
               Map<ResourceLocation, Object> defs, Map<ResourceLocation, Tag> tags) {
@@ -67,10 +70,19 @@ final class Validator {
         this.tags = tags;
         packs.forEach(p -> byId.put(p.id, p));
         defs.forEach((id, d) -> {
-            if (d instanceof RoundDef r) {
-                calibres.computeIfAbsent(r.calibre(), k -> new ArrayList<>()).add(id);
+            if (d instanceof RoundDef r && r.adds()) {
+                calibres.computeIfAbsent(r.variant().calibre(), k -> new ArrayList<>()).add(id);
             }
         });
+    }
+
+    /** References resolved against WFLib at {@link PackLoader#link}. */
+    List<Content.WflibRef> wflibRefs() {
+        return List.copyOf(wflibRefs);
+    }
+
+    private void wflib(RawDef d, ResourceLocation id, boolean calibre, String msg) {
+        wflibRefs.add(new Content.WflibRef(d.pack().id + ": " + d.file() + ": " + msg, id, calibre));
     }
 
     void run() {
@@ -78,10 +90,8 @@ final class Validator {
         defs.forEach((id, d) -> {
             RawDef r = raw.get(id);
             switch (d) {
-                case RoundDef x -> {
-                    display(r, x.display());
-                    round(r, x);
-                }
+                case Calibre x -> calibre(r, x);
+                case RoundDef x -> round(r, x);
                 case MagazineDef x -> {
                     display(r, x.display());
                     magazine(r, x);
@@ -153,9 +163,19 @@ final class Validator {
         });
     }
 
-    /** Calibres are open sets: one round of {@code cal} in the pack's requires closure suffices. */
+    /**
+     * Pack calibre: defined in a pack of the closure, and one of its rounds there (calibres are open sets). Else a
+     * WFLib calibre, checked at {@link PackLoader#link}.
+     */
     private void reachableRound(RawDef d, ResourceLocation cal, String where) {
+        if (!(defs.get(cal) instanceof Calibre)) {
+            wflib(d, cal, true, where + ": calibre " + cal + " unknown (no pack calibre, not in WFLib)");
+            return;
+        }
         Set<String> c = closure(d.pack());
+        if (!c.contains(raw.get(cal).pack().id)) {
+            err(d, where + ": calibre " + cal + " in pack " + raw.get(cal).pack().id + " not in requires");
+        }
         if (calibres.getOrDefault(cal, List.of()).stream().noneMatch(r -> c.contains(raw.get(r).pack().id))) {
             err(d, where + ": no round of calibre " + cal + " in pack or its requires");
         }
@@ -311,21 +331,51 @@ final class Validator {
 
     // ------------------------------------------------------------------ types
 
+    private void calibre(RawDef d, Calibre c) {
+        if (calibres.getOrDefault(c.id(), List.of()).isEmpty()) {
+            err(d, "no round of calibre " + c.id() + " in any pack");
+        }
+    }
+
     private void round(RawDef d, RoundDef r) {
-        if (r.motor() != null && r.explosive() == null) {
-            err(d, "motor: motor without explosive");
+        r.sounds().forEach((k, s) -> sound(d, k, s));
+        if (!r.adds()) {
+            if (defs.get(r.ref()) instanceof RoundDef target && target.adds()) {
+                ref(d, "variant", raw.get(r.ref()).pack());
+            } else if (defs.get(r.ref()) instanceof RoundDef) {
+                err(d, "variant: " + r.ref() + " is itself a reference");
+            } else {
+                wflib(d, r.ref(), false, "variant: " + r.ref() + " unknown (no pack round, not in WFLib)");
+            }
+            return;
         }
-        if (r.motor() != null && r.blockPen() > 0) {
-            err(d, "blockPen: rockets never pierce");
+        AmmoVariant v = r.variant();
+        ResourceLocation cal = v.calibre();
+        if (defs.get(cal) instanceof Calibre) {
+            ref(d, "calibre", raw.get(cal).pack());
+        } else {
+            wflib(d, cal, true, "calibre: calibre " + cal + " unknown (no pack calibre, not in WFLib)");
         }
-        for (int k = 0; k < r.effects().size(); k++) {
-            ImpactTrigger on = r.effects().get(k).on();
+        for (int k = 0; k < v.effects().size(); k++) {
+            ImpactTrigger on = v.effects().get(k).on();
             if ((on == ImpactTrigger.PIERCE_IN || on == ImpactTrigger.PIERCE_OUT)
-                    && (r.blockPen() <= 0 || r.motor() != null)) {
+                    && (v.blockPen() <= 0 || v.motor() != null)) {
                 err(d, "effects[" + k + "].on: " + on.key + " never fires without blockPen (rockets never pierce)");
             }
         }
-        r.sounds().forEach((k, s) -> sound(d, k, s));
+        ResourceLocation model = v.look().model();
+        if (model != null) {
+            if (!model.getPath().endsWith(".gltf") && !model.getPath().endsWith(".glb")) {
+                err(d, "look.model: " + model + " not a .gltf / .glb");
+            } else {
+                Pack owner = ownerOfAsset(d.pack(), model, "");
+                if (owner == null) {
+                    err(d, "look.model: " + model + " missing");
+                } else {
+                    ref(d, "look.model", owner);
+                }
+            }
+        }
     }
 
     private void magazine(RawDef d, MagazineDef m) {

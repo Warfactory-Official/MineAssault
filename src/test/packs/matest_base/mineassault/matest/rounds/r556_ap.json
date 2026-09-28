@@ -1,6 +1,6 @@
 {
- "calibre": "matest:556",
- "caliberMm": 5.56,
+ "calibre": "wflib:5.56x45",
+ "name": "r556_ap",
  "speed": 950,
  "projectileMassKg": 0.0036,
  "damagePerKJ": 5,

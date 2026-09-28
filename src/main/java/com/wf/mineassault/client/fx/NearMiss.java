@@ -3,7 +3,7 @@ package com.wf.mineassault.client.fx;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.round.Round;
 import com.wf.wflib.round.RoundEnd;
 import com.wf.wflib.round.Rounds;
 import com.wf.wflib.round.client.ClientRounds;
@@ -95,7 +95,7 @@ public final class NearMiss implements RoundObserver {
 
     /** Pass sound of {@code r} at {@code speed} m/s; null => none. */
     @Nullable
-    static GunDef.Sound passSound(RoundDef r, double speed) {
+    static GunDef.Sound passSound(Round r, double speed) {
         if (speed > Acoustics.C) {
             GunDef.Sound s = r.sounds().get("crack");
             return s != null ? s : defaultCrack(r.caliberMm());
@@ -123,7 +123,7 @@ public final class NearMiss implements RoundObserver {
         if (f < 0 || f >= 1 || d > RADIUS) {
             return;
         }
-        RoundDef def = MineAssault.content().rounds().get(r.preset().id());
+        Round def = Round.orNull(r.preset().id());
         long key = shotKey(r);
         if (def == null || HEARD.heard(key)) {
             return;

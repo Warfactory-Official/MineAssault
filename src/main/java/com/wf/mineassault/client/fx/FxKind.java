@@ -8,7 +8,7 @@ import com.wf.gemrender.particle.ParticleModels;
 import com.wf.gemrender.particle.ParticleStyle;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.client.view.GunModels;
-import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.ammo.Casing;
 import dev.engine_room.flywheel.api.instance.InstanceType;
 import dev.engine_room.flywheel.api.model.Model;
 import net.minecraft.resources.ResourceLocation;
@@ -80,10 +80,10 @@ enum FxKind {
             .alpha(0.95F, 1)
             .fadeOut(0.55F)
             .build(), "hole", Material.DECAL),
-    CASING_PISTOL(128, RoundDef.Casing.PISTOL, 0.005F),
-    CASING_RIFLE(256, RoundDef.Casing.RIFLE, 0.0048F),
-    CASING_LARGE(64, RoundDef.Casing.LARGE, 0.0102F),
-    CASING_SHOTSHELL(64, RoundDef.Casing.SHOTSHELL, 0.0111F);
+    CASING_PISTOL(128, Casing.PISTOL, 0.005F),
+    CASING_RIFLE(256, Casing.RIFLE, 0.0048F),
+    CASING_LARGE(64, Casing.LARGE, 0.0102F),
+    CASING_SHOTSHELL(64, Casing.SHOTSHELL, 0.0111F);
 
     enum Material {
         ADDITIVE, TRANSLUCENT, CUTOUT, DECAL, RIGID
@@ -101,7 +101,7 @@ enum FxKind {
     @Nullable
     final ResourceLocation texture;
     @Nullable
-    final RoundDef.Casing casing;
+    final Casing casing;
     /** Case radius (m, glTF): the drawn centre rests this x {@link #CASING_SCALE} off a surface. */
     final float radius;
     private int styleId = -1;
@@ -117,7 +117,7 @@ enum FxKind {
         this.radius = 0;
     }
 
-    FxKind(int ring, RoundDef.Casing casing, float radius) {
+    FxKind(int ring, Casing casing, float radius) {
         this.ring = ring;
         this.type = GemRenderParticleTypes.BODY;
         this.style = () -> ParticleStyle.builder()
@@ -127,7 +127,7 @@ enum FxKind {
                 .fadeOut(0.9F)
                 .build();
         this.material = Material.RIGID;
-        this.texture = MineAssault.id("models/casing/" + casing.key() + ".gltf");
+        this.texture = MineAssault.id("models/casing/" + casing.key + ".gltf");
         this.casing = casing;
         this.radius = radius;
     }
@@ -159,7 +159,7 @@ enum FxKind {
     }
 
     @Nullable
-    static FxKind of(RoundDef.Casing c) {
+    static FxKind of(Casing c) {
         return switch (c) {
             case NONE -> null;
             case PISTOL -> CASING_PISTOL;

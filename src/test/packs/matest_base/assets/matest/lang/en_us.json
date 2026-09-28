@@ -1,21 +1,11 @@
 {
- "item.matest.r556": "r556",
- "item.matest.r556_ap": "r556_ap",
- "item.matest.r40mm": "r40mm",
- "item.matest.rocket": "rocket",
  "item.matest.stanag": "stanag",
  "item.matest.belt100": "belt100",
  "item.matest.red_dot": "red_dot",
- "item.matest.r12g": "r12g",
- "item.matest.fx_ignite": "fx_ignite",
- "item.matest.fx_damage": "fx_damage",
- "item.matest.fx_explode": "fx_explode",
- "item.matest.fx_thermal": "fx_thermal",
  "item.matest.suppressor": "suppressor",
  "item.matest.optic": "optic",
  "item.matest.pip_scope": "pip scope",
  "item.matest.rmr": "rmr",
  "item.matest.offset_mount": "offset_mount",
- "item.matest.magnifier": "magnifier",
- "item.matest.r556_match": "r556_match"
+ "item.matest.magnifier": "magnifier"
 }

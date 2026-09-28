@@ -2,6 +2,7 @@ package com.wf.mineassault.gametest;
 
 import com.warfactory.ultimateweight.api.WeightCompatRegistry;
 import com.warfactory.ultimateweight.v1211.WeightViews1211;
+import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.compat.wfweight.WFWeightCompat;
 import com.wf.mineassault.gun.Bolt;
@@ -9,6 +10,7 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Run;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -33,25 +35,28 @@ public final class WeightGameTest {
         h.assertTrue(Math.abs(got - want) < 1e-6, what + ": " + got + " != " + want);
     }
 
+    /** {@code wflib:5.56x45} carried mass per cartridge. */
+    static final double CART = 0.0123F;
+
     @GameTest(template = "empty")
     public static void providerWeighsContents(GameTestHelper h) {
         PackGameTest.testContent(h);
         h.assertTrue(WeightCompatRegistry.providers().stream().anyMatch(p -> p instanceof WFWeightCompat),
                 "provider registered");
-        near(h, WeightViews1211.weightOf(new ItemStack(ball(), 10)), 0.12, "10 rounds");
+        near(h, WeightViews1211.weightOf(AmmoItems.stack(ball(), 10)), 10 * CART, "10 rounds: calibre mass");
         near(h, WeightViews1211.weightOf(new ItemStack(item("matest:red_dot"))), 0.2, "attachment");
 
         ItemStack mag = new MagRef(item("matest:stanag"), new MagContents(
                 List.of(new Run(ball(), 20), new Run(ap(), 10)), 1)).toStack();
-        near(h, WeightViews1211.weightOf(mag), 0.13 + 20 * 0.012, "mag: r556_ap massKg 0");
+        near(h, WeightViews1211.weightOf(mag), 0.13 + 30 * CART, "mag: every 5.56 variant weighs the calibre's");
 
         ItemStack gun = new ItemStack(item("matestg:rifle"));
         near(h, WeightViews1211.weightOf(gun), 3.3, "empty gun + default sight");
         Guns.set(gun, Guns.state(gun).withMag(Optional.of(new MagRef(item("matest:stanag"),
                 new MagContents(List.of(new Run(ball(), 29)), 1)))).withChamber(Optional.of(ball()), Bolt.READY));
-        near(h, WeightViews1211.weightOf(gun), 3.3 + 0.13 + 30 * 0.012, "loaded gun");
+        near(h, WeightViews1211.weightOf(gun), 3.3 + 0.13 + 30 * CART, "loaded gun");
         Guns.consumeNextRound(gun);
-        near(h, WeightViews1211.weightOf(gun), 3.3 + 0.13 + 29 * 0.012, "one round fired");
+        near(h, WeightViews1211.weightOf(gun), 3.3 + 0.13 + 29 * CART, "one round fired");
         h.succeed();
     }
 }
