@@ -11,6 +11,7 @@ import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.round.effect.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -308,6 +309,13 @@ final class Validator {
         }
         if (r.motor() != null && r.blockPen() > 0) {
             err(d, "blockPen: rockets never pierce");
+        }
+        for (int k = 0; k < r.effects().size(); k++) {
+            ImpactTrigger on = r.effects().get(k).on();
+            if ((on == ImpactTrigger.PIERCE_IN || on == ImpactTrigger.PIERCE_OUT)
+                    && (r.blockPen() <= 0 || r.motor() != null)) {
+                err(d, "effects[" + k + "].on: " + on.key + " never fires without blockPen (rockets never pierce)");
+            }
         }
     }
 

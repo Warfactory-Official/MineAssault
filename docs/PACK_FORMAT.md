@@ -69,12 +69,23 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `motor` | `{accel: float m/s^2, burn: float s}` | rocket => `RocketEntity` | none | n |
 | `massKg` | float >= 0 | carried mass per round | 0 | n |
 | `blockPen` | float >= 0 | mm steel-equivalent defeated at muzzle speed (WFLib `KineticPreset.blockPen`, guide §29b); not with `motor` | 0 | n |
+| `effects` | `effect[]` | WFLib impact effects (guide §29c), in order | none | n |
+
+`effect` = `{id: RL, on: hit|block|pierceIn|pierceOut|end, chance: float (0,1] = 1, ...params}`; params = the effect's own keys, every one read by it or load error. WFLib built-ins:
+
+| `id` | params | `on` |
+|---|---|---|
+| `wflib:ignite` | `seconds` float = 5 | `hit`: target burns; else fire on the open side of the block |
+| `wflib:damage` | `type` damage type RL, `amount` float > 0 | `hit` |
+| `wflib:explode` | `warhead` RL, `size` float = warhead's, `breaksBlocks` bool = true | any |
+| `wflib:thermal` | `pen` mm = 0 (vehicle armour), `wear` x >= 1 = 1 (WFLib plate/insert wear) | `hit` |
 
 - Damage `= 0.5 * projectileMassKg * v^2 / 1000 * damagePerKJ * gun.ballistics.damageFactor`, v m/s at impact, per pellet.
 - WFLib units: speed / 20 blocks/tick; gravity / 400 blocks/tick^2; `quadraticDrag` 1 block = 1 m => unchanged.
 - WFLib `penetration` (drill, destroys blocks) = 0 always. `caliberMm < 20` => SMALL_ARMS threat.
 - `explosive.warhead` unknown after common setup => load error (WFLib falls back to HE silently).
 - `motor` requires `explosive`.
+- `effects`: `wflib:*` param shape checked at load; other mods' ids at item registration (load error there); `explode` warhead unknown after common setup => load error; `damage` type unregistered => server start refused (WFLib). `pierceIn`/`pierceOut` need `blockPen > 0` and no `motor`; fire on loaded blocks only. `end` at an unloaded point: none (a stop there fires `block` + `end` once its chunk loads).
 
 ## Magazine
 | field | type | unit | default | req |
