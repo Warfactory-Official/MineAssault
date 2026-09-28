@@ -83,6 +83,10 @@ public final class ViewmodelRenderer {
     private static final Vector3f[] POINT = {new Vector3f(), new Vector3f()};
     private static final boolean[] HAS_POINT = new boolean[2];
     private static final float[] WEIGHT = new float[2];
+    /** This frame's world {@code bobView} inverse (view space); identity with the option off. */
+    private static final Matrix4f UNBOB = new Matrix4f();
+    private static float swayAction = 1;
+    private static float swayAt;
 
     /** Eye to muzzle, blocks, for first-person FX (arm's length; the viewmodel has no metric scale). */
     static final float MUZZLE_DEPTH = 0.8F;
@@ -136,7 +140,19 @@ public final class ViewmodelRenderer {
         MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
 
         Matrix4f m = VIEW.set(e.getPoseStack().last().pose());
-        counterVanilla(p, pt, ads, m);
+        counterVanilla(p, pt, m);
+        boolean bobView = mc.options.bobView().get();
+        float walk = p.walkDist + (p.walkDist - p.walkDistO) * pt;
+        float bob = Mth.lerp(pt, p.oBob, p.bob);
+        UNBOB.identity();
+        if (bobView) {
+            ViewBob.unbob(walk, bob, m);
+            ViewBob.unbob(walk, bob, UNBOB);
+        }
+        swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action),
+                Mth.clamp(now - swayAt, 0, 0.25F));
+        swayAt = now;
+        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction), sprint, m);
         LocalGun.offset(mc, pt, OFFSET);
         m.rotateY(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[0], worldFov, handFov)))
                 .rotateX(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[1], worldFov, handFov)));
@@ -172,33 +188,25 @@ public final class ViewmodelRenderer {
     /**
      * Hand-pass point (camera-relative, world axes: 1.21 {@code renderItemInHand} pose = camera rotation) -> world
      * point drawn at the same pixel: view x, y scaled {@code tan(worldFov/2) / tan(handFov/2)}, then scaled
-     * {@code depth} toward the eye (pixel kept; hand units are not metric: M4 muzzle 28 hand units out). Bob ignored
-     * (both passes apply it).
+     * {@code depth} toward the eye (pixel kept; hand units are not metric: M4 muzzle 28 hand units out), then world
+     * bob undone. Hurt tilt ignored (both passes apply it).
      */
     static Vec3 toWorld(Camera cam, Vector3f p, float depth) {
         Quaternionf q = cam.rotation();
         q.transformInverse(p);
         float k = (float) (Math.tan(Math.toRadians(worldFov) / 2) / Math.tan(Math.toRadians(handFov) / 2));
         p.mul(k * depth, k * depth, depth);
+        UNBOB.transformPosition(p);
         q.transform(p);
         return cam.getPosition().add(p.x, p.y, p.z);
     }
 
-    /** Undoes {@code renderHandsWithItems}' xBob/yBob lag; {@code bobView} faded out by ADS. */
-    private static void counterVanilla(LocalPlayer p, float pt, float ads, Matrix4f m) {
+    /** Undoes {@code renderHandsWithItems}' xBob/yBob lag. */
+    private static void counterVanilla(LocalPlayer p, float pt, Matrix4f m) {
         float xBob = Mth.lerp(pt, p.xBobO, p.xBob);
         float yBob = Mth.lerp(pt, p.yBobO, p.yBob);
         m.rotateY(ViewmodelMath.rad(-(p.getViewYRot(pt) - yBob) * 0.1F))
                 .rotateX(ViewmodelMath.rad(-(p.getViewXRot(pt) - xBob) * 0.1F));
-        if (ads > 0 && Minecraft.getInstance().options.bobView().get()) {
-            float d = p.walkDist - p.walkDistO;
-            float w = -(p.walkDist + d * pt) * Mth.PI;
-            float b = Mth.lerp(pt, p.oBob, p.bob) * ads;
-            // Inverse of GameRenderer.bobView, applied after it => pre-multiplied order reversed.
-            m.rotateX(ViewmodelMath.rad(-Math.abs(Mth.cos(w - 0.2F) * b) * 5))
-                    .rotateZ(ViewmodelMath.rad(-Mth.sin(w) * b * 3))
-                    .translate(-Mth.sin(w) * b * 0.5F, Math.abs(Mth.cos(w) * b), 0);
-        }
     }
 
     /**
