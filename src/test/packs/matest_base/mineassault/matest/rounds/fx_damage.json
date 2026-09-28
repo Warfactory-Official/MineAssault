@@ -1,0 +1,16 @@
+{
+ "calibre": "matest:fx",
+ "caliberMm": 7.62,
+ "speed": 800,
+ "projectileMassKg": 0.01,
+ "damagePerKJ": 0.001,
+ "gravity": 0,
+ "effects": [
+  {
+   "id": "wflib:damage",
+   "on": "hit",
+   "type": "minecraft:in_fire",
+   "amount": 4
+  }
+ ]
+}

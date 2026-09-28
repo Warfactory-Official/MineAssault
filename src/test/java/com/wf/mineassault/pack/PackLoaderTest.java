@@ -9,6 +9,7 @@ import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
+import com.wf.wflib.round.effect.ImpactTrigger;
 import com.wf.wflib.warhead.WarheadRegistry;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,9 @@ class PackLoaderTest {
     static final String LAUNCHER = GUNS + "mineassault/matestg/guns/launcher.json";
     static final String TAG = BASE + "mineassault/matest/tags/stanag_like.json";
     static final String RED_DOT = BASE + "mineassault/matest/attachments/red_dot.json";
+    static final String FX_IGNITE = BASE + "mineassault/matest/rounds/fx_ignite.json";
+    static final String FX_DAMAGE = BASE + "mineassault/matest/rounds/fx_damage.json";
+    static final String FX_EXPLODE = BASE + "mineassault/matest/rounds/fx_explode.json";
     static final String MCMETA = "{\"pack\":{\"pack_format\":34,\"description\":\"d\"},\"mineassault\":{\"id\":\"%s\"%s}}";
 
     @TempDir
@@ -68,7 +72,7 @@ class PackLoaderTest {
         Content c = load(PACKS);
         assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
         assertEquals(List.of("matest.base"), c.packs().get(1).requires());
-        assertEquals(5, c.rounds().size());
+        assertEquals(9, c.rounds().size());
         assertEquals(2, c.magazines().size());
         assertEquals(6, c.guns().size());
         assertEquals(1, c.attachments().size());
@@ -83,6 +87,11 @@ class PackLoaderTest {
         assertEquals(-1, c.rounds().get(rl("matest:r556_ap")).tracer());
         assertEquals(new RoundDef.Pierce(2, 0.3f), c.rounds().get(rl("matest:r556_ap")).pierce());
         assertEquals(new RoundDef.Motor(200, 0.5f), c.rounds().get(rl("matest:rocket")).motor());
+        assertEquals(List.of(), r.effects());
+        assertEquals(List.of(new RoundDef.Effect(rl("wflib:ignite"), ImpactTrigger.HIT, 1f, obj("{\"seconds\":3}"))),
+                c.rounds().get(rl("matest:fx_ignite")).effects());
+        assertEquals(List.of(new RoundDef.Effect(rl("wflib:explode"), ImpactTrigger.BLOCK, 1f,
+                obj("{\"warhead\":\"wflib:standard\",\"size\":3}"))), c.rounds().get(rl("matest:fx_explode")).effects());
 
         MagazineDef stanag = c.magazines().get(rl("matest:stanag"));
         assertEquals(MagazineDef.Feed.BOX, stanag.feed());
@@ -278,12 +287,26 @@ class PackLoaderTest {
                 new Case("model file", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("images").get(0)
                         .getAsJsonObject().getAsJsonObject("extras").addProperty("resourceLocation", "matestg:textures/nope.png")),
                         RIFLE, "model: file matestg:textures/nope.png missing"),
+                new Case("effect param", edit(FX_IGNITE, o -> effect0(o).addProperty("secs", 3)), FX_IGNITE,
+                        "effects[0]: wflib:ignite: unknown param 'secs'"),
+                new Case("effect trigger", edit(FX_IGNITE, o -> effect0(o).addProperty("on", "impact")), FX_IGNITE,
+                        "effects[0].on: expected one of hit|block|pierceIn|pierceOut|end"),
+                new Case("effect chance", edit(FX_IGNITE, o -> effect0(o).addProperty("chance", 0)), FX_IGNITE,
+                        "effects[0].chance: 0.0 below"),
+                new Case("effect id", edit(FX_IGNITE, o -> effect0(o).remove("id")), FX_IGNITE,
+                        "effects[0]: missing required 'id'"),
+                new Case("damage on a block", edit(FX_DAMAGE, o -> effect0(o).addProperty("on", "block")), FX_DAMAGE,
+                        "wflib:damage: needs on: hit"),
+                new Case("pierce trigger without blockPen", edit(FX_IGNITE, o -> effect0(o).addProperty("on",
+                        "pierceOut")), FX_IGNITE, "effects[0].on: pierceOut never fires without blockPen"),
+                new Case("effect warhead", edit(FX_EXPLODE, o -> effect0(o).addProperty("warhead", "wflib:nope")),
+                        FX_EXPLODE, "effects[0].warhead: warhead wflib:nope unknown"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
     }
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(14, load(copy()).defCount());
+        assertEquals(18, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -317,7 +340,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(14, load(dir).defCount());
+        assertEquals(18, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -354,6 +377,10 @@ class PackLoaderTest {
             }
         }
         return dir;
+    }
+
+    static JsonObject effect0(JsonObject round) {
+        return round.getAsJsonArray("effects").get(0).getAsJsonObject();
     }
 
     static JsonObject obj(String json) {

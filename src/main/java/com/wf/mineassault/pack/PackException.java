@@ -8,7 +8,7 @@ public final class PackException extends RuntimeException {
 
     private final List<String> problems;
 
-    PackException(List<String> problems) {
+    public PackException(List<String> problems) {
         super(message(problems));
         this.problems = List.copyOf(problems);
     }
