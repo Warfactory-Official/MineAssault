@@ -1,6 +1,6 @@
 # Architecture
 
-NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib `[1.7.1,2)` required, AHF `[1.0.4,2)` required, GemRender `[0.1.4,1)` required CLIENT, PlayerAnimator required CLIENT, WFMedical + WFWeight optional.
+NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib `[1.7.2,2)` required, AHF `[1.0.4,2)` required, GemRender `[0.1.4,1)` required CLIENT, PlayerAnimator required CLIENT, WFMedical + WFWeight optional.
 
 ## Repos touched
 | repo | role |
