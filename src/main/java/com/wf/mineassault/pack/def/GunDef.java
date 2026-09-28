@@ -99,7 +99,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
     public enum Flash implements Named {
         NONE("none"), PISTOL("pistol"), RIFLE("rifle"), SHOTGUN("shotgun"), MG("mg"), SNIPER("sniper"),
-        LAUNCHER("launcher");
+        LAUNCHER("launcher"), SUPPRESSED("suppressed");
 
         private final String key;
 

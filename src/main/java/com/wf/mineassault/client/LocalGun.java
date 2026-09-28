@@ -22,7 +22,6 @@ import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fire.Zeroing;
-import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
@@ -71,7 +70,6 @@ public final class LocalGun {
     static final float SPRINT_RATE = 0.15F;
     static final float HUD_SHOW_S = 3.0F;
     static final float HUD_FADE_S = 0.6F;
-    public static final float FLASH_S = 0.05F;
     /** Degrees per {@code Entity.turn} unit. */
     private static final float TURN_DEG = 0.15F;
     private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
@@ -117,7 +115,6 @@ public final class LocalGun {
     static final int MAX_RTT_TICKS = 40;
     static final int ADOPT_SLACK_TICKS = 2;
     private static float hudUntil = -1;
-    private static float flashUntil = -1;
 
     private LocalGun() {
     }
@@ -148,10 +145,6 @@ public final class LocalGun {
     /** Current world zoom (FOV divisor): active sight's, blended while switching. */
     public static float zoom(float pt) {
         return 1 + (SightControl.zoom(now(pt)) - 1) * com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt));
-    }
-
-    public static boolean flash(float now) {
-        return now < flashUntil;
     }
 
     /** HUD opacity [0, 1]: timed actions and mag check show it, then it fades. */
@@ -199,17 +192,16 @@ public final class LocalGun {
                 rttTicks + ADOPT_SLACK_TICKS);
     }
 
-    /** One predicted round left the gun {@code sub} ticks after this tick. */
-    private static void shot(GunState s, boolean last, float sub) {
+    /** One predicted round ({@code round}) left the gun {@code sub} ticks after this tick. */
+    private static void shot(GunState s, RoundDef round, boolean last, float sub) {
         float now = now(sub);
         GunDef def = held.def();
         Posture posture = AhfStance.posture(Minecraft.getInstance().player);
         recoil.shot(def.recoil(), seed, now,
                 Recoil.pitchFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1),
                 Recoil.yawFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1));
-        flashUntil = now + FLASH_S;
         anim.play(last ? GunAction.FIRE_LAST : GunAction.FIRE, now);
-        GunFx.shot(Minecraft.getInstance().player, def, GunSoundKeys.suppressed(s), last, true);
+        GunFx.shot(Minecraft.getInstance().player, def, s, round.casing(), last, true);
     }
 
     /** Sounds + third-person clip of the action {@link #anim} just queued. */
@@ -255,10 +247,11 @@ public final class LocalGun {
             }
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
-            predict(p, s, def, ((RoundItem) sh.round().value()).def(), seq + SHOTS.size(), tmp2);
+            RoundDef round = ((RoundItem) sh.round().value()).def();
+            predict(p, s, def, round, seq + SHOTS.size(), tmp2);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1]));
             s = sh.after();
-            shot(s, GunLogic.roundsLeft(def, s) == 0, sub);
+            shot(s, round, GunLogic.roundsLeft(def, s) == 0, sub);
             nextShot += interval;
             if (!auto) {
                 burstLeft--;
@@ -343,7 +336,7 @@ public final class LocalGun {
         ads = adsO = sprint = sprintO = 0;
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
-        hudUntil = flashUntil = -1;
+        hudUntil = -1;
         clock = 0;
         seq = 0;
         unacked = 0;
@@ -448,9 +441,12 @@ public final class LocalGun {
             requestAds(p, false);
         }
         GunFx.cancel(p);
+        GunDef.Sound holster = held == null ? null : held.def().sounds().get("holster");
+        if (holster != null) {
+            GunFx.play(p, holster);
+        }
         float shift = (ticks - 1) / 20F;
         hudUntil -= shift;
-        flashUntil -= shift;
         ticks = 1;
         held = g;
         slot = sel;
