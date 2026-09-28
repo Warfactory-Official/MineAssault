@@ -691,14 +691,19 @@ public final class FireGameTest {
         h.succeed();
     }
 
-    /** Belt [ball 2 | ap 3] (top last): ap ap ap ball ball, one packet per 2 ticks at 800 rpm. */
+    /**
+     * Belt [catalogue ball 2 | pack ap 2 | catalogue tracer 1] (top last): tracer ap ap ball ball, one packet per 2
+     * ticks at 800 rpm; each launched under its own variant preset (tracer colour on the tracer only).
+     */
     @GameTest(template = "empty", timeoutTicks = 2000)
     public static void mixedMagazineFiresRunsInOrder(GameTestHelper h) {
         Shooter s = shooter(h, LMG);
         ServerLevel level = h.getLevel();
+        ResourceLocation wBall = ResourceLocation.parse("wflib:5.56x45/ball");
+        ResourceLocation wTracer = ResourceLocation.parse("wflib:5.56x45/tracer");
         s.set(s.state().withMag(Optional.of(new MagRef(item(GunGameTest.BELT.toString()),
-                new MagContents(List.of(new Run(ball(), 2), new Run(ap(), 3)), 1)))));
-        List<ResourceLocation> fired = new ArrayList<>();
+                new MagContents(List.of(new Run(wBall, 2), new Run(ap(), 2), new Run(wTracer, 1)), 1)))));
+        List<KineticPreset> fired = new ArrayList<>();
         long t0 = System.nanoTime();
         GameTestSequence seq = h.startSequence();
         for (int i = 0; i < 6; i++) {
@@ -710,15 +715,17 @@ public final class FireGameTest {
                 h.assertTrue(v.equals(List.of(k < 5 ? Verdict.FIRED : Verdict.EMPTY)), "shot " + k + ": " + v);
                 ShotAck a = s.acks().getLast();
                 if (a.accepted()) {
-                    fired.add(Rounds.preset(level, a.roundKeys()[0]).id());
+                    fired.add(Rounds.preset(level, a.roundKeys()[0]));
                 }
             });
         }
         seq.thenExecute(() -> {
             try {
                 ResourceLocation apId = ResourceLocation.parse("matest:r556_ap");
-                h.assertTrue(fired.equals(List.of(apId, apId, apId, PackGameTest.R556, PackGameTest.R556)),
-                        "order " + fired);
+                List<ResourceLocation> ids = fired.stream().map(KineticPreset::id).toList();
+                h.assertTrue(ids.equals(List.of(wTracer, apId, apId, wBall, wBall)), "order " + ids);
+                List<Boolean> tracers = fired.stream().map(p -> p.tracerColor() != 0).toList();
+                h.assertTrue(tracers.equals(List.of(true, false, false, false, false)), "tracers " + tracers);
             } finally {
                 cleanUp(h, s);
             }

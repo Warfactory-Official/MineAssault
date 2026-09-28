@@ -69,7 +69,7 @@ class PackLoaderTest {
     static final Predicate<String> MODS = Set.of("minecraft", "neoforge", "mineassault", "wflib")::contains;
 
     static Content load(Path dir) {
-        return PackLoader.load(dir, MODS);
+        return PackLoader.link(PackLoader.load(dir, MODS));
     }
 
     static ResourceLocation rl(String s) {
@@ -160,7 +160,7 @@ class PackLoaderTest {
 
     @Test
     void missingDirIsEmpty() {
-        assertSame(Content.EMPTY, load(tmp.resolve("absent")));
+        assertSame(Content.EMPTY, PackLoader.load(tmp.resolve("absent"), MODS));
     }
 
     @Test
@@ -476,6 +476,36 @@ class PackLoaderTest {
         PackException e = assertThrows(PackException.class, () -> PackLoader.checkWarheads(c, WarheadRegistry::exists));
         assertEquals(List.of("matest.base: mineassault/matest/rounds/r556.json: explosive.warhead: warhead "
                 + "wflib:not_yet unknown"), e.problems());
+    }
+
+    /** WFLib references resolve at link (every mod's ammo registered), not at load; coop default likewise. */
+    @Test
+    void wflibReferencesResolveAtLink() {
+        Path dir = copy();
+        String ref = BASE + "mineassault/matest/rounds/ref_ball.json";
+        edit(ref, o -> o.addProperty("variant", "wflib:5.56x45/late")).accept(dir);
+        Content c = PackLoader.load(dir, MODS);
+        String problem = "matest.base: mineassault/matest/rounds/ref_ball.json: variant: wflib:5.56x45/late unknown (no"
+                + " pack round, not in WFLib)";
+        assertTrue(c.unlinked().refs().contains(new Content.WflibRef(problem, rl("wflib:5.56x45/late"), false)),
+                c.unlinked().refs().toString());
+        assertFalse(c.guns().get(rl("matestg:launcher")).coopReload(), "coop default waits for link");
+        PackException e = assertThrows(PackException.class, () -> PackLoader.link(c));
+        assertEquals(List.of(problem), e.problems());
+        Content linked = PackLoader.link(PackLoader.load(PACKS, MODS));
+        assertNull(linked.unlinked());
+        assertThrows(IllegalStateException.class, () -> PackLoader.link(linked));
+    }
+
+    /** Pack id already registered (here the catalogue) => entry on the def file naming both sources. */
+    @Test
+    void duplicateAmmoIdNamesTheDefFileAndBothSources() {
+        Path dir = copy();
+        copyFile(R556, BASE + "mineassault/wflib/rounds/5.56x45/ball.json", false).accept(dir);
+        Content c = PackLoader.link(PackLoader.load(dir, ns -> false));
+        PackException e = assertThrows(PackException.class, () -> PackLoader.registerAmmo(c));
+        assertTrue(e.problems().contains("matest.base: mineassault/wflib/rounds/5.56x45/ball.json: variant"
+                + " wflib:5.56x45/ball: registered by matest.base and by wflib"), e.problems().toString());
     }
 
     /** WFLib refusals (duplicate id from another mod, registry frozen: this JUnit game) => one entry per def file. */

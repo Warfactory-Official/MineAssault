@@ -18,7 +18,9 @@ import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.stance.StanceRules;
+import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.warhead.WarheadRegistry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -55,8 +57,13 @@ public final class MineAssault {
             LOG.info("  {} ({}): {} defs, sha256 {}", p.id(), p.source().getFileName(), p.defs().size(), p.sha256());
         }
         PoseSets.register(content.poseSets());
-        Content c = content;
-        modBus.addListener(RegisterEvent.class, e -> ModContent.register(e, c));
+        modBus.addListener(RegisterEvent.class, e -> {
+            if (e.getRegistryKey().equals(Registries.ITEM)) {
+                Ammo.freeze();
+                content = PackLoader.link(content);
+            }
+            ModContent.register(e, content);
+        });
         modBus.addListener(PackHandshake::onRegisterPayloads);
         modBus.addListener(PackHandshake::onRegisterTasks);
         modBus.addListener(GunNet::onRegisterPayloads);
@@ -70,7 +77,7 @@ public final class MineAssault {
             CoopReload.register();
         }));
         modBus.addListener(FMLLoadCompleteEvent.class,
-                e -> e.enqueueWork(() -> PackLoader.checkWarheads(c, WarheadRegistry::exists)));
+                e -> e.enqueueWork(() -> PackLoader.checkWarheads(content, WarheadRegistry::exists)));
         ModComponents.REGISTER.register(modBus);
         ModEntities.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
@@ -96,7 +103,7 @@ public final class MineAssault {
         return FMLPaths.GAMEDIR.get().resolve(MOD_ID).resolve("packs");
     }
 
-    /** Installed packs; fixed after mod construction. */
+    /** Installed packs; fixed at item registration ({@link PackLoader#link}). */
     public static Content content() {
         return content;
     }
