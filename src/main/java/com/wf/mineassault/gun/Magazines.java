@@ -29,7 +29,7 @@ public final class Magazines {
         MagContents c = Guns.contents(mag);
         Inventory inv = p.getInventory();
         Map<ResourceLocation, Integer> avail = new HashMap<>();
-        int free = c.free(def.capacity());
+        int free = c.free(def.perLink());
         int n = 0;
         while (n < free) {
             ResourceLocation k = preset.roundAt(c.total() + n + 1);
@@ -43,7 +43,7 @@ public final class Magazines {
         if (n == 0) {
             return 0;
         }
-        MagContents loaded = c.load(preset, n, def.capacity());
+        MagContents loaded = c.load(preset, n, def.perLink());
         avail.forEach((k, left) -> Inv.take(inv, k, Inv.count(inv, k) - left));
         mag.set(ModComponents.MAG_CONTENTS.get(), loaded);
         return n;

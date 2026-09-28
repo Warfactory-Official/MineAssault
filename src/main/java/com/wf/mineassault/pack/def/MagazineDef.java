@@ -4,11 +4,23 @@ import net.minecraft.resources.ResourceLocation;
 import org.joml.Vector2fc;
 
 import java.util.List;
+import java.util.Map;
 
-/** {@code hudShape} empty => generated from {@code feed}. */
+/**
+ * {@code hudShape} empty => generated from {@code feed}. {@code coupled}: magazines taped together, {@code capacity}
+ * each; one feeds at a time ({@code MagRef.half}). {@code roundNodes}: own model node -> round index
+ * ({@code capacity * half + i}), drawn while that half holds more than {@code i}.
+ */
 public record MagazineDef(ResourceLocation id, Display display, ResourceLocation calibre, int capacity, Feed feed,
-                          int maxLinks, float massKg, List<Vector2fc> hudShape) {
+                          int maxLinks, float massKg, List<Vector2fc> hudShape, int coupled,
+                          Map<String, Integer> roundNodes) {
     public static final int MAX_HUD_POINTS = 32;
+    public static final int MAX_COUPLED = 8;
+
+    /** Rounds one link holds: {@code capacity} per coupled magazine. */
+    public int perLink() {
+        return capacity * coupled;
+    }
 
     public enum Feed implements Named {
         BOX("box"), BELT("belt");

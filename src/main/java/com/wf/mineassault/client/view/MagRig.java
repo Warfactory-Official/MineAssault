@@ -1,0 +1,61 @@
+package com.wf.mineassault.client.view;
+
+import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.gemrender.gltf.GltfPose;
+import com.wf.gemrender.gltf.NodeTable;
+import com.wf.mineassault.pack.def.MagazineDef;
+import org.joml.Matrix4f;
+
+/** Magazine model at rest, its {@code roundNodes} drawn by the rounds each coupled half holds. */
+final class MagRig {
+    final GemRenderGltfModel model;
+    final MagazineDef def;
+    final Matrix4f[] palette;
+    private final NodeTable table;
+    private final float[] a;
+    private final int[] slots;
+    private final int[] counts;
+    private final GltfPose.Scratch scratch = new GltfPose.Scratch();
+    final float[] morphs;
+
+    MagRig(GemRenderGltfModel model, MagazineDef def) {
+        this.model = model;
+        this.def = def;
+        table = model.layout().nodeTable();
+        a = table.newScratch();
+        palette = model.newPalette();
+        morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
+        slots = new int[def.roundNodes().size()];
+        counts = new int[slots.length];
+        int i = 0;
+        for (var en : def.roundNodes().entrySet()) {
+            slots[i] = table.slotOfName(en.getKey());
+            if (slots[i] < 0) {
+                throw new IllegalStateException(def.id() + ": node " + en.getKey() + " not in " + model.atlas());
+            }
+            counts[i++] = en.getValue();
+        }
+    }
+
+    /**
+     * Round node of count {@code n}, {@code total} rounds bottom-up: coupled => half {@code n / capacity} (fed order),
+     * drawn while it holds more than {@code n % capacity}; else while {@code total > n} (MW {@code bulletModel_}).
+     */
+    static boolean drawn(int total, int capacity, int coupled, int n) {
+        if (coupled <= 1) {
+            return total > n;
+        }
+        int h = n / capacity;
+        return Math.clamp(total - capacity * (coupled - 1 - h), 0, capacity) > n % capacity;
+    }
+
+    void pose(int total) {
+        table.resetToRest(a);
+        for (int i = 0; i < slots.length; i++) {
+            if (!drawn(total, def.capacity(), def.coupled(), counts[i])) {
+                table.setScale(a, slots[i], 0, 0, 0);
+            }
+        }
+        GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
+    }
+}

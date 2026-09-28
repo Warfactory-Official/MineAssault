@@ -7,5 +7,6 @@
  "item.matest.pip_scope": "pip scope",
  "item.matest.rmr": "rmr",
  "item.matest.offset_mount": "offset_mount",
- "item.matest.magnifier": "magnifier"
+ "item.matest.magnifier": "magnifier",
+ "item.matest.dual": "dual"
 }

@@ -316,6 +316,14 @@ final class DefParser {
         int capacity = o.reqInt("capacity", 1);
         MagazineDef.Feed feed = o.choice("feed", MagazineDef.Feed.class, MagazineDef.Feed.BOX);
         int maxLinks = o.integer("maxLinks", 1, 1);
+        int coupled = o.integer("coupled", 1, 1);
+        if (coupled > MagazineDef.MAX_COUPLED) {
+            s.add("coupled", coupled + " above " + MagazineDef.MAX_COUPLED);
+        }
+        if (coupled > 1 && feed == MagazineDef.Feed.BELT) {
+            s.add("coupled", "coupled belt");
+        }
+        Map<String, Integer> roundNodes = nodeCounts(o, "roundNodes");
         float massKg = o.num("massKg", 0, Range.NONNEG);
         List<Vector2fc> hud = List.of();
         JsonElement h = o.get("hudShape");
@@ -326,7 +334,12 @@ final class DefParser {
             }
         }
         o.end();
-        return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud);
+        return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud, coupled, roundNodes);
+    }
+
+    /** {@code node -> count >= 0}. */
+    private static Map<String, Integer> nodeCounts(Obj o, String key) {
+        return Map.copyOf(o.map(key, JsonIn::string, (ve, vp, vs) -> JsonIn.integer(ve, vp, vs, 0, 0)));
     }
 
     @Nullable
@@ -359,8 +372,13 @@ final class DefParser {
             List<Float> zoom = so.reqList("zoom", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.GE1, 1), true,
                     false);
             Float eyeRelief = so.has("eyeRelief") ? so.num("eyeRelief", 0, Range.POS) : null;
-            sight = new AttachmentDef.Sight(zoom, so.bool("pip", false), so.str("aimNode"), so.str("lensNode"),
-                    so.rl("reticle"), so.num("height", 0, Range.NONNEG), zeros(so), eyeRelief);
+            boolean pip = so.bool("pip", false);
+            ResourceLocation mask = so.rl("mask");
+            if (mask != null && !pip) {
+                s.add("sight.mask", "mask without pip");
+            }
+            sight = new AttachmentDef.Sight(zoom, pip, so.str("aimNode"), so.str("lensNode"), so.rl("reticle"), mask,
+                    so.num("height", 0, Range.NONNEG), zeros(so), eyeRelief);
             so.end();
         }
         AttachmentDef.Magnifier magnifier = null;
@@ -466,6 +484,25 @@ final class DefParser {
         Boolean coop = o.optBool("coopReload");
         boolean bipod = o.bool("bipod", false);
         GunDef.Flash flash = o.choice("flash", GunDef.Flash.class, GunDef.Flash.RIFLE);
+        GunDef.Camera camera = null;
+        Obj co = o.obj("camera");
+        if (co != null) {
+            String node = co.reqStr("node");
+            camera = node == null ? null : new GunDef.Camera(node, co.num("scale", 0.25, Range.UNIT));
+            co.end();
+        }
+        Map<ResourceLocation, GunDef.MagRender> magRender = Map.copyOf(o.map("magazineRender", JsonIn::rl,
+                (me, mp, ms) -> {
+                    Obj m = Obj.of(me, mp, ms);
+                    GunDef.MagRender r = new GunDef.MagRender(m.list("transforms", JsonIn::transform, true, false),
+                            m.list("hide", JsonIn::string, false, true), m.list("show", JsonIn::string, false, true));
+                    m.end();
+                    return r;
+                }));
+        GunDef.Parts parts = new GunDef.Parts(camera, nodeCounts(o, "roundNodes"), nodeCounts(o, "shellNodes"),
+                magRender);
+        GunDef.Effects effects = new GunDef.Effects(o.num("ejectDelay", 0, Range.NONNEG), o.bool("ejectSmoke", false),
+                o.num("smoke", 1, Range.NONNEG));
         ResourceLocation poseSet = PoseSets.RIFLE;
         Obj tp = o.obj("thirdPerson");
         if (tp != null) {
@@ -511,7 +548,7 @@ final class DefParser {
         });
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, flash, List.of());
+                false, bipod, poseSet, flash, parts, effects, List.of());
         return new ParsedGun(def, coop);
     }
 

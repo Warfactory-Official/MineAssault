@@ -82,7 +82,7 @@ public final class GunAnimator {
 
     public static boolean reloading(GunAction a) {
         return switch (a) {
-            case RELOAD_TACTICAL, RELOAD_EMPTY, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK -> true;
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK -> true;
             default -> false;
         };
     }
@@ -122,13 +122,17 @@ public final class GunAnimator {
     public void play(GunAction a, float now) {
         GunAction chosen = switch (a) {
             case FIRE_LAST -> pick(GunAction.FIRE_LAST, GunAction.FIRE);
+            case FIRE_ADS -> pick(GunAction.FIRE_ADS, GunAction.FIRE);
+            case FIRE_LAST_ADS -> pick(GunAction.FIRE_LAST_ADS, GunAction.FIRE_LAST, GunAction.FIRE_ADS, GunAction.FIRE);
             case RELOAD_EMPTY -> pick(GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL);
+            case RELOAD_QUICK -> pick(GunAction.RELOAD_QUICK, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL);
+            case TAKEDOWN_EMPTY -> pick(GunAction.TAKEDOWN_EMPTY, GunAction.TAKEDOWN);
             case INSPECT_EMPTY -> pick(GunAction.INSPECT_EMPTY, GunAction.INSPECT);
             case DRAW_EMPTY -> pick(GunAction.DRAW_EMPTY, GunAction.DRAW);
             case IDLE_EMPTY -> pick(GunAction.IDLE_EMPTY, GunAction.IDLE);
             default -> a;
         };
-        start(now, a == GunAction.FIRE || a == GunAction.FIRE_LAST ? FIRE_FADE_S : FADE_S);
+        start(now, firing(a) ? FIRE_FADE_S : FADE_S);
         steps.add(step(chosen == null ? a : chosen));
         actionEnd = now + steps.getFirst().duration;
     }
@@ -433,9 +437,31 @@ public final class GunAnimator {
         return GunSoundKeys.duration(s);
     }
 
+    /** First with a clip; none => null. */
     @Nullable
-    private GunAction pick(GunAction a, GunAction fallback) {
-        return def.animations().containsKey(a) ? a : def.animations().containsKey(fallback) ? fallback : null;
+    private GunAction pick(GunAction... chain) {
+        for (GunAction a : chain) {
+            if (def.animations().containsKey(a)) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    public static boolean firing(@Nullable GunAction a) {
+        return a == GunAction.FIRE || a == GunAction.FIRE_LAST || a == GunAction.FIRE_ADS
+                || a == GunAction.FIRE_LAST_ADS;
+    }
+
+    /** Shot clip: ADS variants while aimed past half (MW {@code aimState} at the shot). */
+    public static GunAction shotAction(boolean last, boolean aimed) {
+        return aimed ? last ? GunAction.FIRE_LAST_ADS : GunAction.FIRE_ADS : last ? GunAction.FIRE_LAST : GunAction.FIRE;
+    }
+
+    /** Takedown clip length (empty variant by {@code empty}); 0 => none authored. */
+    public float takedown(boolean empty) {
+        GunAction a = empty ? pick(GunAction.TAKEDOWN_EMPTY, GunAction.TAKEDOWN) : pick(GunAction.TAKEDOWN);
+        return a == null ? 0 : ActionTimes.seconds(def.animations().get(a));
     }
 
     private Step step(GunAction a) {

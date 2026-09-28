@@ -63,7 +63,14 @@ class PackLoaderTest {
     static final String FX_IGNITE = BASE + "mineassault/matest/rounds/fx_ignite.json";
     static final String FX_DAMAGE = BASE + "mineassault/matest/rounds/fx_damage.json";
     static final String FX_EXPLODE = BASE + "mineassault/matest/rounds/fx_explode.json";
+    static final String DUAL = GUNS + "mineassault/matestg/guns/dual.json";
     static final String MCMETA = "{\"pack\":{\"pack_format\":34,\"description\":\"d\"},\"mineassault\":{\"id\":\"%s\"%s}}";
+
+    static {
+        if (!com.wf.wflib.round.effect.ImpactEffects.exists(com.wf.mineassault.round.PotionEffect.ID)) {
+            com.wf.mineassault.round.PotionEffect.register();
+        }
+    }
 
     @TempDir
     Path tmp;
@@ -87,8 +94,8 @@ class PackLoaderTest {
         assertEquals(10, c.rounds().values().stream().filter(RoundDef::adds).count());
         assertEquals(Set.of(rl("matest:12g"), rl("matest:40mm"), rl("matest:fx"), rl("matest:rocket84")),
                 c.calibres().keySet());
-        assertEquals(2, c.magazines().size());
-        assertEquals(7, c.guns().size());
+        assertEquals(3, c.magazines().size());
+        assertEquals(8, c.guns().size());
         assertEquals(7, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
@@ -158,6 +165,19 @@ class PackLoaderTest {
         assertEquals(rd.sounds(), c.roundSounds().get(rl("matest:r556")));
         assertEquals(24f, rd.sounds().get("crack").range());
         assertEquals(rl("mineassault:minigun"), c.guns().get(rl("matestg:lmg")).poseSet());
+
+        assertEquals(2, c.magazines().get(rl("matest:dual")).coupled());
+        assertEquals(1, stanag.coupled());
+        GunDef dual = c.guns().get(rl("matestg:dual"));
+        assertEquals(new GunDef.Camera("gunModel", 0.5F), dual.parts().camera());
+        assertEquals(java.util.Map.of("mount", 0), dual.parts().roundNodes());
+        assertEquals(java.util.Map.of("mount", 3), dual.parts().shellNodes());
+        assertEquals(List.of("mount"), dual.parts().magazineRender().get(rl("matest:dual")).hide());
+        assertEquals(new GunDef.Effects(0.05F, true, 2), dual.effects());
+        assertEquals(2, dual.animations().get(GunAction.RELOAD_QUICK).size());
+        assertTrue(dual.animations().containsKey(GunAction.TAKEDOWN));
+        assertEquals(GunDef.Parts.NONE, rifle.parts());
+        assertEquals(GunDef.Effects.NONE, rifle.effects());
     }
 
     @Test
@@ -224,7 +244,7 @@ class PackLoaderTest {
             Content c = PackLoader.load(fs.getPath("/mineassault_packs"), dir, MODS);
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(true, false), c.packs().stream().map(ContentPack::builtin).toList());
-            assertEquals(16, c.defCount());
+            assertEquals(18, c.defCount());
         }
     }
 
@@ -476,6 +496,41 @@ class PackLoaderTest {
                         BASE + "mineassault/matest/rounds/r40mm.json", "explosive round: impacts are the warhead's"),
                 new Case("casing on a round", edit(R556, o -> o.addProperty("casing", "rifle")), R556,
                         "unknown field 'casing'"),
+                new Case("magazineRender not accepted", edit(DUAL, o -> o.add("magazineRender",
+                        obj("{\"matest:belt100\":{\"hide\":[\"mount\"]}}"))), DUAL, "not an accepted magazine"),
+                new Case("magazineRender transforms per half", edit(DUAL, o -> o.getAsJsonObject("magazineRender")
+                        .getAsJsonObject("matest:dual").add("transforms", JsonParser.parseString("[{}]"))), DUAL,
+                        "1 for coupled 2"),
+                new Case("magazineRender without model", edit(DUAL, o -> o.getAsJsonObject("magazineRender")
+                        .getAsJsonObject("matest:dual").add("transforms", JsonParser.parseString("[{},{}]"))), DUAL,
+                        "magazine has no model"),
+                new Case("magazine model without ammoModel", edit(BASE + "mineassault/matest/magazines/dual.json",
+                        o -> o.addProperty("model", "matestg:models/rifle.gltf")), DUAL,
+                        "magazineRender.matest:dual: magazine model drawn at ammoModel, not in gun model"),
+                new Case("reloadQuick uncoupled", edit(DUAL, o -> {
+                    o.add("feed", obj("{\"magazine\":{\"accepts\":[\"matest:stanag\"]}}"));
+                    o.remove("magazineRender");
+                }),
+                        DUAL, "no coupled magazine accepted"),
+                new Case("camera node", edit(DUAL, o -> o.getAsJsonObject("camera").addProperty("node", "nope")), DUAL,
+                        "camera.node: node 'nope' not in model"),
+                new Case("camera scale", edit(DUAL, o -> o.getAsJsonObject("camera").addProperty("scale", 2)), DUAL,
+                        "camera.scale"),
+                new Case("round node", edit(DUAL, o -> o.add("roundNodes", obj("{\"nope\":1}"))), DUAL,
+                        "roundNodes: node 'nope' not in model"),
+                new Case("round node count", edit(DUAL, o -> o.add("roundNodes", obj("{\"mount\":-1}"))), DUAL,
+                        "roundNodes.mount"),
+                new Case("coupled belt", edit(BASE + "mineassault/matest/magazines/belt100.json",
+                        o -> o.addProperty("coupled", 2)), BASE + "mineassault/matest/magazines/belt100.json",
+                        "coupled belt"),
+                new Case("mask without pip", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("mask",
+                        "matest:textures/nope.png")), RED_DOT, "mask without pip"),
+                new Case("texture slot", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("materials")
+                        .get(0).getAsJsonObject().add("extras", obj("{\"textureSlot\":\"player_tail\"}"))), RIFLE,
+                        "texture slot 'player_tail' unknown"),
+                new Case("potion trigger", edit(FX_DAMAGE, o -> o.add("effects", JsonParser.parseString(
+                        "[{\"id\":\"mineassault:potion\",\"on\":\"block\",\"effect\":\"minecraft:slowness\"}]"))),
+                        FX_DAMAGE, "on hit only"),
                 new Case("flash preset", edit(RIFLE, o -> o.addProperty("flash", "laser")), RIFLE,
                         "flash: \"laser\" not in [none, pistol, rifle, shotgun, mg, sniper, launcher, suppressed]"),
                 new Case("flash without muzzle socket", edit(GUNS + "assets/matestg/models/rifle.gltf",
@@ -531,7 +586,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(16, load(copy()).defCount());
+        assertEquals(18, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -619,7 +674,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(16, load(dir).defCount());
+        assertEquals(18, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")

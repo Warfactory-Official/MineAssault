@@ -30,7 +30,8 @@ class GunAnimatorTest {
         GunDef d = RIFLE;
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
                 d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
-                d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.magazines());
+                d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
+                d.effects(), d.magazines());
     }
 
     static Segment seg(float start, float end) {
@@ -222,5 +223,35 @@ class GunAnimatorTest {
         a.play(GunAction.FIRE, 6);
         GunAnimator.Sample s = a.sample(6.02F, 0.5F, 0, new GunAnimator.Sample());
         assertEquals(20.5F, s.fromTime[0], E);
+    }
+
+    /** MW Shining states: takedown(Empty), reloadQuick, ADS fire; fallbacks per PACK_FORMAT. */
+    @Test
+    void shiningStatesFallBack() {
+        Map<GunAction, List<Segment>> m = anims();
+        GunAnimator a = new GunAnimator(with(m));
+        a.equip(false, 0);
+        a.play(GunAction.RELOAD_QUICK, 5);
+        assertEquals(GunAction.RELOAD_TACTICAL, at(a, 5.5F).action, "no reloadQuick / reloadEmpty => tactical");
+        a.play(GunAction.FIRE_LAST_ADS, 8);
+        assertEquals(GunAction.FIRE, at(a, 8.1F).action, "fireLastAds -> fireLast -> fireAds -> fire");
+        assertEquals(0, a.takedown(false), "no takedown clip => none");
+        m.put(GunAction.TAKEDOWN, List.of(seg(40, 41.5F)));
+        m.put(GunAction.FIRE_ADS, List.of(seg(50, 50.2F)));
+        m.put(GunAction.RELOAD_EMPTY, List.of(seg(60, 62)));
+        a = new GunAnimator(with(m));
+        a.equip(false, 0);
+        assertEquals(1.5F, a.takedown(true), E, "takedownEmpty -> takedown");
+        a.play(GunAction.TAKEDOWN_EMPTY, 3);
+        assertEquals(GunAction.TAKEDOWN, at(a, 3.2F).action);
+        assertEquals(40.2F, at(a, 3.2F).time, E);
+        a.play(GunAction.FIRE_LAST_ADS, 6);
+        assertEquals(GunAction.FIRE_ADS, at(a, 6.1F).action);
+        a.play(GunAction.RELOAD_QUICK, 7);
+        assertEquals(GunAction.RELOAD_EMPTY, at(a, 7.5F).action, "reloadQuick -> reloadEmpty");
+        assertEquals(ActionTimes.ticks(with(m), com.wf.mineassault.gun.GunActions.QUICK), 40, "server time = clip");
+        assertTrue(GunAnimator.reloading(GunAction.RELOAD_QUICK));
+        assertEquals(GunAction.FIRE_LAST_ADS, GunAnimator.shotAction(true, true));
+        assertEquals(GunAction.FIRE, GunAnimator.shotAction(false, false));
     }
 }

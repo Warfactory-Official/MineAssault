@@ -72,6 +72,7 @@ public final class MineAssaultClient {
         }));
         modBus.addListener(Suppression::onRegisterShaders);
         modBus.addListener(FxWorld::onReload);
+        modBus.addListener(com.wf.mineassault.client.view.GunModels::onReload);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(ModEntities.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         NeoForge.EVENT_BUS.addListener(Suppression::onTick);
@@ -97,6 +98,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);
+        NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(GunHud::onLayer);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             LocalGun.reset();

@@ -13,7 +13,8 @@ public final class ActionTimes {
     static final Map<GunAction, Float> FALLBACK_S = new EnumMap<>(Map.of(
             GunAction.RELOAD_TACTICAL, 2.0f, GunAction.RELOAD_EMPTY, 2.5f,
             GunAction.LOAD_START, 0.4f, GunAction.LOAD_LOOP, 0.5f, GunAction.LOAD_END, 0.4f,
-            GunAction.UNLOAD, 1.0f, GunAction.CYCLE, 0.6f, GunAction.MODE_SWITCH, 0f, GunAction.BELT_LINK, 2.0f));
+            GunAction.UNLOAD, 1.0f, GunAction.CYCLE, 0.6f, GunAction.MODE_SWITCH, 0f, GunAction.BELT_LINK, 2.0f,
+            GunAction.RELOAD_QUICK, 1.0f));
 
     private ActionTimes() {
     }
