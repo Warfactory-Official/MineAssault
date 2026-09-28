@@ -148,7 +148,7 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)) | `rifle_default` | n |
 
 - First-person arms: vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
-- Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit, `socket_eject` = ejection port (positions; orientation unread). Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => node centred on the view axis at full ADS (else `viewmodel.aim`).
+- Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit, `socket_eject` = ejection port (positions; orientation unread). Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => aim frame (-Z line of sight, +Y up) on the view axis, upright, at full ADS; pose = `aim` end, else `idle` (empty: `idleEmpty`) start; mounted sights keep its axes (rolled by their cant) through their own aim point. Absent: `viewmodel.aim` alone.
 - `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`. Frame unit, blocks: arm 0.9375 (player model scale), ground 1, item frame 0.5 => real-size gun: scale = `real / (length * 0.1 * unit)`.
 - Body box (gui fit, dropped gear, parked-part hiding): `socket_*` node meshes left out.
 - `placement.aimOffset` / `aimRotate`: `T(aimOffset*a) R(aimRotate*a; Y,X,Z)` after the viewmodel transform.
@@ -265,6 +265,6 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `massKg` | float >= 0 | | 0 | n |
 
 - Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`; over the whole mounted tree.
-- Sight list (ADS cycle order): iron (no gun-level `sight` fitted, or no mounted `sight` at all) first, then every mounted `sight` depth first, slots in the table order above. Never empty. Aim point: placement `aimNode` > `sight.aimNode` > placement `aimOffset` (gun `ads.aimNode` + offset, MW / TACZ) > attachment bounds centre.
+- Sight list (ADS cycle order): iron (no gun-level `sight` fitted, or no mounted `sight` at all) first, then every mounted `sight` depth first, slots in the table order above. Never empty. Aim point: placement `aimNode` > `sight.aimNode` > placement `aimOffset` (view as authored, not aligned: MW / TACZ) > attachment bounds centre.
 - `sight.height` MUST equal the drawn aim point's height over the mount base: ballistic sight line (zero) != drawn one otherwise.
 - Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.
