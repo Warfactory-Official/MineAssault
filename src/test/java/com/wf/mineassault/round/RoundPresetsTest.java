@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RoundPresetsTest {
-    static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+    static final Content C = PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
 
     static RoundDef round(String id) {
         return C.rounds().get(ResourceLocation.parse(id));

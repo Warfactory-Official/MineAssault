@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Sound keys + cue times (both sides), suppression near-miss math. */
 class GunFxTest {
-    static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+    static final Content C = PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
 
     @Test

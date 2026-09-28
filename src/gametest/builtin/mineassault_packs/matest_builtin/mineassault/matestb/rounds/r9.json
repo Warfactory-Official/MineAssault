@@ -1,0 +1,9 @@
+{
+ "calibre": "matestb:9",
+ "caliberMm": 9.0,
+ "speed": 400,
+ "projectileMassKg": 0.008,
+ "damagePerKJ": 5,
+ "massKg": 0.012,
+ "casing": "pistol"
+}

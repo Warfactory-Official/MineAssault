@@ -37,7 +37,10 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** Scans {@code <gamedir>/mineassault/packs}; every problem across all packs => one {@link PackException}. */
+/**
+ * Built-in packs (mod jar {@code mineassault_packs/<dir>}) then {@code <gamedir>/mineassault/packs}; every problem
+ * across all packs => one {@link PackException}.
+ */
 public final class PackLoader {
     public static final int PACK_FORMAT = 34;
     static final List<String> TYPES = List.of("rounds", "magazines", "guns", "attachments");
@@ -52,15 +55,19 @@ public final class PackLoader {
         this.isModId = isModId;
     }
 
-    /** Missing dir => {@link Content#EMPTY}. {@code isModId}: def namespaces it accepts => load error. */
-    public static Content load(Path packsDir, Predicate<String> isModId) {
-        if (!Files.isDirectory(packsDir)) {
+    /**
+     * Missing dirs => {@link Content#EMPTY}. {@code builtin}: dirs only, null => none. {@code isModId}: def namespaces
+     * it accepts => load error.
+     */
+    public static Content load(@Nullable Path builtin, Path packsDir, Predicate<String> isModId) {
+        boolean hasBuiltin = builtin != null && Files.isDirectory(builtin);
+        if (!hasBuiltin && !Files.isDirectory(packsDir)) {
             return Content.EMPTY;
         }
         PackLoader l = new PackLoader(isModId);
         List<FileSystem> zips = new ArrayList<>();
         try {
-            return l.run(packsDir, zips);
+            return l.run(hasBuiltin ? builtin : null, packsDir, zips);
         } finally {
             for (FileSystem fs : zips) {
                 try {
@@ -106,6 +113,7 @@ public final class PackLoader {
     static final class Pack {
         final Path source;
         final boolean zip;
+        final boolean builtin;
         final Path root;
         String id;
         String description = "";
@@ -117,11 +125,12 @@ public final class PackLoader {
         final Set<String> lang = new HashSet<>();
         final Map<ResourceLocation, RawDef> poses = new LinkedHashMap<>();
 
-        Pack(Path source, boolean zip, Path root) {
+        Pack(Path source, boolean zip, boolean builtin, Path root) {
             this.source = source;
             this.zip = zip;
+            this.builtin = builtin;
             this.root = root;
-            this.id = source.getFileName().toString();
+            this.id = name(source);
         }
 
         Path asset(ResourceLocation rl, String kind) {
@@ -148,22 +157,39 @@ public final class PackLoader {
         }
     }
 
-    private Content run(Path dir, List<FileSystem> zips) {
-        List<Path> entries;
+    private static List<Path> entries(@Nullable Path dir) {
+        if (dir == null || !Files.isDirectory(dir)) {
+            return List.of();
+        }
         try (Stream<Path> s = Files.list(dir)) {
-            entries = s.filter(p -> !p.getFileName().toString().startsWith(".")).sorted().toList();
+            return s.filter(p -> !name(p).startsWith(".")).sorted().toList();
         } catch (IOException e) {
             throw new PackException(List.of(dir + ": " + e));
         }
-        for (Path e : entries) {
-            String name = e.getFileName().toString();
+    }
+
+    /** Union / zip file system paths may end in '/'. */
+    private static String name(Path p) {
+        return p.getFileName().toString().replace("/", "");
+    }
+
+    private Content run(@Nullable Path builtin, Path dir, List<FileSystem> zips) {
+        for (Path e : entries(builtin)) {
             if (Files.isDirectory(e)) {
-                packs.add(new Pack(e, false, e));
+                packs.add(new Pack(e, false, true, e));
+            } else {
+                problems.add("built-in " + name(e) + ": not a pack directory");
+            }
+        }
+        for (Path e : entries(dir)) {
+            String name = name(e);
+            if (Files.isDirectory(e)) {
+                packs.add(new Pack(e, false, false, e));
             } else if (name.endsWith(".zip")) {
                 try {
                     FileSystem fs = FileSystems.newFileSystem(e);
                     zips.add(fs);
-                    packs.add(new Pack(e, true, fs.getPath("/")));
+                    packs.add(new Pack(e, true, false, fs.getPath("/")));
                 } catch (IOException ex) {
                     problems.add(name + ": unreadable zip: " + ex);
                 }
@@ -180,9 +206,11 @@ public final class PackLoader {
         for (Pack p : packs) {
             Pack other = byId.putIfAbsent(p.id, p);
             if (other != null) {
-                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + other.source.getFileName());
+                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + (other.builtin
+                        ? "built-in pack " + name(other.source) + " (mod jar)" : name(other.source)));
             }
         }
+        check();
         for (Pack p : packs) {
             for (String r : p.requires) {
                 if (!byId.containsKey(r)) {
@@ -276,7 +304,7 @@ public final class PackLoader {
         });
         List<ContentPack> out = new ArrayList<>();
         for (Pack p : packs) {
-            out.add(new ContentPack(p.id, p.description, p.requires, p.source, p.zip, p.sha256,
+            out.add(new ContentPack(p.id, p.description, p.requires, p.source, p.zip, p.builtin, p.sha256,
                     p.defs.stream().map(RawDef::id).toList()));
         }
         return new Content(List.copyOf(out), Collections.unmodifiableMap(rounds), Collections.unmodifiableMap(mags),

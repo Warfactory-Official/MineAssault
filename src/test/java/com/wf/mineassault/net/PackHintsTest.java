@@ -20,7 +20,7 @@ class PackHintsTest {
 
     @Test
     void namesPackNamespaces() {
-        ContentPack local = new ContentPack("mwarchive.x", "", List.of(), Path.of("x"), false, "00",
+        ContentPack local = new ContentPack("mwarchive.x", "", List.of(), Path.of("x"), false, false, "00",
                 List.of(ResourceLocation.parse("mwarchive:x/gun")));
         String h = PackHints.hint(List.of(item("mwwarzone:w/m4"), item("mwarchive:x/other"), item("somemod:thing")),
                 Set.of("minecraft", "somemod")::contains, List.of(local));

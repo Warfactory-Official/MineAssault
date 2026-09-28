@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** glTF def => builtin/entity; no model => flat icon of its own texture path + a fallback silhouette there. */
 class GeneratedModelsTest {
-    static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+    static final Content C = PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
 
     @Test
     void flatIconsGetAModelAndAFallbackTexture() {

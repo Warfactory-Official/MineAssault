@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GunAnimatorTest {
-    static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+    static final Content C = PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
     static final float E = 1e-5F;
 

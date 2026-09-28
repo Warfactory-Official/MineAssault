@@ -19,8 +19,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Configuration task: server sends its {@code (packId, sha256)} list, client answers with its own, server compares.
@@ -32,12 +35,13 @@ public final class PackHandshake {
     private PackHandshake() {
     }
 
-    public record Entry(String id, String sha256) {
+    /** {@code builtin}: pack in the sender's mod jar. */
+    public record Entry(String id, String sha256, boolean builtin) {
         static final StreamCodec<ByteBuf, Entry> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Entry::id,
-                ByteBufCodecs.STRING_UTF8, Entry::sha256, Entry::new);
+                ByteBufCodecs.STRING_UTF8, Entry::sha256, ByteBufCodecs.BOOL, Entry::builtin, Entry::new);
 
         public static Entry of(ContentPack p) {
-            return new Entry(p.id(), p.sha256());
+            return new Entry(p.id(), p.sha256(), p.builtin());
         }
     }
 
@@ -76,7 +80,7 @@ public final class PackHandshake {
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1")
+        event.registrar("2")
                 .configurationToClient(ServerPacks.TYPE, ServerPacks.CODEC,
                         (p, ctx) -> ctx.reply(new ClientPacks(local())))
                 .configurationToServer(ClientPacks.TYPE, ClientPacks.CODEC, PackHandshake::onClientPacks);
@@ -118,6 +122,9 @@ public final class PackHandshake {
         if (missing.isEmpty() && differ.isEmpty() && extra.isEmpty()) {
             return null;
         }
+        Set<String> builtin = new TreeSet<>();
+        Stream.concat(server.stream(), client.stream()).filter(Entry::builtin).map(Entry::id).forEach(builtin::add);
+        List<String> all = Stream.of(missing, differ, extra).flatMap(List::stream).toList();
         StringBuilder b = new StringBuilder("MineAssault content packs differ from the server.");
         Map<String, List<String>> parts = new LinkedHashMap<>();
         parts.put("Missing", missing);
@@ -128,6 +135,14 @@ public final class PackHandshake {
                 b.append('\n').append(k).append(": ").append(String.join(", ", v));
             }
         });
-        return b.append("\nInstall exactly the server's packs into <game dir>/mineassault/packs.").toString();
+        List<String> jar = all.stream().filter(builtin::contains).toList();
+        if (!jar.isEmpty()) {
+            b.append("\nBuilt-in (MineAssault jar): ").append(String.join(", ", jar))
+                    .append(". Use the server's MineAssault version.");
+        }
+        if (jar.size() < all.size()) {
+            b.append("\nInstall exactly the server's packs into <game dir>/mineassault/packs.");
+        }
+        return b.toString();
     }
 }

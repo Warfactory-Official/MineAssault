@@ -3,16 +3,23 @@ package com.wf.mineassault.gametest;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.ModContent;
 import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.MagContents;
+import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.gun.Run;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.net.PackHandshake;
+import com.wf.mineassault.net.ShotAck;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.Rounds;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,8 +41,11 @@ import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /** Needs {@code src/test/packs} staged into the gametest run (stageGameTestPacks). */
@@ -44,6 +54,9 @@ import java.util.function.Predicate;
 public final class PackGameTest {
     static final ResourceLocation R556 = ResourceLocation.parse("matest:r556");
     static final ResourceLocation RIFLE = ResourceLocation.parse("matestg:rifle");
+    static final String BUILTIN = "matest.builtin";
+    static final ResourceLocation PISTOL9 = ResourceLocation.parse("matestb:pistol9");
+    static final ResourceLocation R9 = ResourceLocation.parse("matestb:r9");
 
     private PackGameTest() {
     }
@@ -112,6 +125,43 @@ public final class PackGameTest {
                 PacketFlow.CLIENTBOUND) != null, "server_packs payload registered");
         h.assertTrue(NetworkRegistry.getCodec(PackHandshake.ClientPacks.TYPE.id(), ConnectionProtocol.CONFIGURATION,
                 PacketFlow.SERVERBOUND) != null, "client_packs payload registered");
+        h.succeed();
+    }
+
+    /** {@code src/gametest/builtin} = gametest mod model only: read from the mod file, never the packs dir. */
+    @GameTest(template = "empty")
+    public static void builtInPackFromTheModFile(GameTestHelper h) {
+        Content c = testContent(h);
+        List<String> ids = c.packs().stream().map(ContentPack::id).toList();
+        ContentPack b = c.packs().stream().filter(p -> p.id().equals(BUILTIN)).findFirst().orElse(null);
+        h.assertTrue(b != null && b.builtin() && !b.zip(), "built-in test pack: " + b);
+        Path root = ModList.get().getModFileById(MineAssault.MOD_ID).getFile().findResource(MineAssault.BUILTIN_PACKS);
+        h.assertTrue(b.source().getFileSystem() == root.getFileSystem() && b.source().startsWith(root),
+                "source " + b.source() + " not under the mod file's " + root);
+        h.assertTrue(!Files.exists(MineAssault.packsDir().resolve("matest_builtin")), "staged into the packs dir");
+        h.assertTrue(ids.indexOf(BUILTIN) < ids.indexOf("matest.base"), "built-ins first: " + ids);
+        h.assertTrue(c.packs().stream().filter(p -> !p.builtin()).allMatch(p -> p.source().startsWith(
+                MineAssault.packsDir())), "external packs from the packs dir");
+        h.assertTrue(c.guns().containsKey(PISTOL9) && BuiltInRegistries.ITEM.get(PISTOL9) instanceof GunItem,
+                "built-in gun registered");
+        h.assertTrue(PackHandshake.Entry.of(b).equals(new PackHandshake.Entry(BUILTIN, b.sha256(), true))
+                && b.sha256().length() == 64, "handshake entry " + PackHandshake.Entry.of(b));
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void builtInGunFires(GameTestHelper h) {
+        FireGameTest.Shooter s = FireGameTest.shooter(h, PISTOL9);
+        Holder<Item> r9 = GunGameTest.item(R9.toString());
+        s.set(s.state().withMag(Optional.of(new MagRef(GunGameTest.item("matestb:mag9"),
+                new MagContents(List.of(new Run(r9, 2)), 1)))).withChamber(Optional.of(r9), Bolt.READY));
+        List<ServerFire.Verdict> v = s.fire(0, 100, FireGameTest.aim(0));
+        h.assertTrue(v.equals(List.of(ServerFire.Verdict.FIRED)), "verdict " + v);
+        List<ShotAck> acks = s.acks();
+        h.assertTrue(acks.size() == 1 && acks.getFirst().accepted(), "ack " + acks);
+        h.assertTrue(R9.equals(Rounds.preset(h.getLevel(), acks.getFirst().roundKeys()[0]).id()), "built-in round");
+        h.assertTrue(s.left() == 2, "rounds left " + s.left());
+        FireGameTest.cleanUp(h, s);
         h.succeed();
     }
 
