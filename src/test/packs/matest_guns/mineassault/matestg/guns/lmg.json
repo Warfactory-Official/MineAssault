@@ -52,5 +52,6 @@
  "bipod": true,
  "thirdPerson": {
   "animation": "mineassault:minigun"
- }
+ },
+ "flash": "none"
 }

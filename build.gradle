@@ -108,6 +108,7 @@ dependencies {
     compileOnly files("libs/${gemrender_jar}")
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
 
+    testImplementation files("libs/${gemrender_jar}")
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -245,6 +246,8 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     systemProperty 'mineassault.testPacks', file('src/test/packs').absolutePath
+    systemProperty 'mineassault.bench.blend', project.findProperty('blendBench') ?: ''
+    systemProperty 'mineassault.bench.out', file('build/blend-bench.md').absolutePath
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'

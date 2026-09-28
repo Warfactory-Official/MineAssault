@@ -40,6 +40,9 @@ class GunFxTest {
         assertSame(RIFLE.sounds().get("fireSuppressed3p"), GunSoundKeys.fire3p(RIFLE, true, false));
         GunDef pistol = C.guns().get(ResourceLocation.parse("matestg:pistol"));
         assertNull(GunSoundKeys.fire3p(pistol, true, false));
+        GunDef shotgun = C.guns().get(ResourceLocation.parse("matestg:shotgun"));
+        assertSame(shotgun.sounds().get("fireSuppressed"), GunSoundKeys.fire3p(shotgun, true, false),
+                "fireSuppressed before fire3p");
         assertSame(RIFLE.sounds().get("fireDistant"), GunSoundKeys.fireDistant(RIFLE, false));
         assertNull(GunSoundKeys.fireDistant(RIFLE, true), "suppressor => no distant report");
     }

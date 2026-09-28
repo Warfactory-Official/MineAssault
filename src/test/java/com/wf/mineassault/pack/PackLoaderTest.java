@@ -71,7 +71,7 @@ class PackLoaderTest {
         assertEquals(5, c.rounds().size());
         assertEquals(2, c.magazines().size());
         assertEquals(6, c.guns().size());
-        assertEquals(1, c.attachments().size());
+        assertEquals(2, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
 
         RoundDef r = c.rounds().get(rl("matest:r556"));
@@ -307,7 +307,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(14, load(copy()).defCount());
+        assertEquals(15, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -341,7 +341,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(14, load(dir).defCount());
+        assertEquals(15, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")

@@ -38,8 +38,7 @@ final class Validator {
     record Tag(Pack pack, String file, List<String> values) {
     }
 
-    /** Model facts; {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
-    /** {@code meshNodes}: nodes carrying a mesh. */
+    /** {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
     private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations, @Nullable String texture,
                          @Nullable String glow, List<String> files) {
     }
