@@ -47,6 +47,7 @@ public final class NearMiss implements RoundObserver {
     private static double probeAt;
     private static double probeLast;
     private static double probeFrame;
+    private static int probeSamples;
 
     private NearMiss() {
     }
@@ -146,6 +147,7 @@ public final class NearMiss implements RoundObserver {
             probeMin = Double.MAX_VALUE;
             probeLast = Double.NaN;
             probeFrame = 0;
+            probeSamples = 0;
         }
         GunAudio.schedule(crack ? GunAudio.Kind.CRACK : GunAudio.Kind.FLYBY,
                 GunAudio.point(s, from.x, from.y, from.z), heard - Acoustics.delay(travel), travel,
@@ -160,13 +162,15 @@ public final class NearMiss implements RoundObserver {
             HEARD.ended(key);
         }
         if (r == probed) {
-            logProbe();
+            logProbe(true);
         }
     }
 
-    private static void logProbe() {
-        LOG.info(String.format(Locale.ROOT, "MA_PASS closest=%.4f drawn=%.4f miss=%.3f frame=%.4f", probedClosest,
-                probeAt, probeMin, probeFrame));
+    /** {@code ended}: round ended before its drawn distance grew past the minimum => pass not fully drawn. */
+    private static void logProbe(boolean ended) {
+        LOG.info(String.format(Locale.ROOT,
+                "MA_PASS closest=%.4f drawn=%.4f miss=%.3f frame=%.4f samples=%d ended=%b", probedClosest, probeAt,
+                probeMin, probeFrame, probeSamples, ended));
         probed = null;
     }
 
@@ -183,11 +187,12 @@ public final class NearMiss implements RoundObserver {
             probeFrame = Math.max(probeFrame, now - probeLast);
         }
         probeLast = now;
+        probeSamples++;
         if (d < probeMin) {
             probeMin = d;
             probeAt = now;
         } else if (d > probeMin + 2 * RADIUS) {
-            logProbe();
+            logProbe(false);
         }
     }
 }
