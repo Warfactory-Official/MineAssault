@@ -142,7 +142,7 @@ public final class ViewmodelRenderer {
         int light = e.getPackedLight();
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                 DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
-        PipScope.hand(def, s, rig, m, ads, OFFSET, worldFov, handFov, sight);
+        PipScope.hand(def, s, rig, m, handFov, sight);
         if (rig.muzzle >= 0) {
             MUZZLE.set(m).mul(rig.palette[rig.muzzle]);
             muzzleValid = true;

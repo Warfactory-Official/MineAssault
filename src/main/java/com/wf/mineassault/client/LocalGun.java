@@ -19,6 +19,9 @@ import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.view.PipScope;
+import com.wf.mineassault.client.view.ScopeMath;
+import com.wf.mineassault.client.view.ViewmodelMath;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fx.GunSoundKeys;
@@ -150,7 +153,7 @@ public final class LocalGun {
 
     /** Current world zoom (FOV divisor). */
     public static float zoom(float pt) {
-        return 1 + (zoom - 1) * com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt));
+        return 1 + (zoom - 1) * ViewmodelMath.ease(ads(pt));
     }
 
     public static boolean flash(float now) {
@@ -455,7 +458,7 @@ public final class LocalGun {
             hudUntil = now + HUD_SHOW_S;
         }
         while (GunKeys.ZOOM.consumeClick()) {
-            com.wf.mineassault.client.view.PipScope.cycle(1);
+            PipScope.cycle(1);
         }
         GunAction act = anim.action(now);
         boolean free = !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
@@ -570,8 +573,7 @@ public final class LocalGun {
         if (sight != null && sight.value() instanceof AttachmentItem ai) {
             AttachmentDef.Sight sd = ai.def().sight();
             if (sd != null) {
-                // PiP: magnification lives in the scope picture; the world keeps the gun's own ADS zoom.
-                return com.wf.mineassault.client.view.PipScope.pip(sd) ? def.ads().zoom() : sd.zoom().getFirst();
+                return ScopeMath.worldZoom(def.ads().zoom(), sd);
             }
         }
         return def.ads().zoom();
@@ -588,8 +590,8 @@ public final class LocalGun {
             return;
         }
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float z = Math.max(zoom(pt), com.wf.mineassault.client.view.PipScope.turnZoom(
-                com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt))));
+        float z = ScopeMath.turnZoom(zoom(pt), PipScope.magnification(), ViewmodelMath.ease(ads(pt)),
+                PipScope.shown());
         float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
                 ServerConfig.DEADZONE_CAP.get().floatValue());
         Deadzone.move(deadzone, (float) yRot * TURN_DEG / z, (float) xRot * TURN_DEG / z, r, cam);
