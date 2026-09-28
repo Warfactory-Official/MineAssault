@@ -147,7 +147,7 @@ public final class ViewmodelRenderer {
             muzzleValid = true;
         }
         arms(p, rig, m, e.getMultiBufferSource(), light);
-        if (LocalGun.flash(now) && !MuzzleFlash.hidden(s)) {
+        if (LocalGun.flash(now) && !MuzzleFlash.hidden(def, s)) {
             // Hand pose stack = inverse camera rotation (1.21 renderItemInHand) => world axes; forward = look.
             Vector3f look = mc.gameRenderer.getMainCamera().getLookVector();
             m.invert(INV).transformDirection(DIR.set(look)).normalize();

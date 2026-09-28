@@ -19,12 +19,15 @@ public final class ServerGunFx {
     private ServerGunFx() {
     }
 
-    /** One accepted shot: {@code fire} within its range, else {@code fireDistant} within its range. */
+    /** One accepted shot: {@link GunSoundKeys#fire3p} within {@code fire.range}, else {@code fireDistant}. */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last) {
-        GunDef.Sound near = GunSoundKeys.fire(def, GunSoundKeys.suppressed(after), last);
-        GunDef.Sound far = def.sounds().get("fireDistant");
+        boolean suppressed = GunSoundKeys.suppressed(after);
+        GunDef.Sound near = GunSoundKeys.fire3p(def, suppressed, last);
+        GunDef.Sound far = GunSoundKeys.fireDistant(def, suppressed);
         long stamp = EntityHistory.broadcastTick(p.serverLevel());
         if (near != null || far != null) {
+            GunDef.Sound fire = GunSoundKeys.fire(def, suppressed, last);
+            float split = fire != null ? fire.range() : near != null ? near.range() : 0;
             long seed = p.getRandom().nextLong();
             float u = p.getRandom().nextFloat();
             for (ServerPlayer q : p.serverLevel().players()) {
@@ -32,7 +35,7 @@ public final class ServerGunFx {
                     continue;
                 }
                 double d = q.distanceTo(p);
-                GunDef.Sound s = near != null && d <= near.range() ? near : far != null && d <= far.range() ? far : null;
+                GunDef.Sound s = d <= split ? near : far != null && d <= far.range() ? far : null;
                 if (s != null) {
                     PacketDistributor.sendToPlayer(q, new GunSound(s.event(), p.getX(), p.getEyeY(), p.getZ(),
                             s.volume(), s.pitch() + u * s.pitchRandom(), s.range(), seed, stamp));

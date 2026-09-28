@@ -5,6 +5,8 @@ import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.PoseDriver;
+import com.wf.gemrender.gltf.blend.AnimationBlend;
+import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /** Per-model posing state for one gun def: blended NodeTable states -> palette, once per frame. */
 public final class GunRig {
@@ -26,12 +29,14 @@ public final class GunRig {
     final GunDef def;
     final NodeTable table;
     private final float[] a;
-    private final float[] b;
+    private final AnimationBlend blend = new AnimationBlend(1 + GunAnimator.MAX_FADES);
+    private final BlendEvaluator.Scratch blendScratch = new BlendEvaluator.Scratch();
     final Matrix4f[] palette;
     @Nullable
     final float[] morphs;
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     private final Map<String, GltfAnimation> clips = new HashMap<>();
+    private final Function<String, GltfAnimation> clipOf = this::clip;
     final int rightArm;
     final int leftArm;
     final int rightArmSlim;
@@ -47,7 +52,6 @@ public final class GunRig {
         this.def = def;
         table = model.layout().nodeTable();
         a = table.newScratch();
-        b = table.newScratch();
         palette = model.newPalette();
         morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
         List<PoseDriver> all = new ArrayList<>();
@@ -100,24 +104,23 @@ public final class GunRig {
         return table.slotOfName(node);
     }
 
+    /** {@code s} (clip + outgoing layers) -> node state {@code out}. */
+    static void blend(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
+                      Function<String, GltfAnimation> clips, float[] out, BlendEvaluator.Scratch scratch) {
+        blend.clear();
+        blend.override(clips.apply(s.clip), s.time, s.weight);
+        for (int i = 0; i < s.fromCount; i++) {
+            blend.override(clips.apply(s.fromClip[i]), s.fromTime[i], s.fromWeight[i]);
+        }
+        BlendEvaluator.evaluate(table, blend, out, scratch);
+    }
+
     /**
      * Pose -> {@link #palette}; the flash mesh never drawn there ({@link MuzzleFlash} at {@link #flashNode}).
      * {@code extraHide}: slots, first {@code extraCount} used.
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount) {
-        table.resetToRest(a);
-        GltfAnimation clip = clip(s.clip);
-        if (clip != null) {
-            clip.apply(s.time, a);
-        }
-        if (s.weight < 1) {
-            table.resetToRest(b);
-            GltfAnimation from = clip(s.fromClip);
-            if (from != null) {
-                from.apply(s.fromTime, b);
-            }
-            PoseBlend.blend(b, a, s.weight, table.nodeCount(), table.scratchFloats(), a);
-        }
+        blend(table, blend, s, clipOf, a, blendScratch);
         for (int h : hidden) {
             table.setScale(a, h, 0, 0, 0);
         }

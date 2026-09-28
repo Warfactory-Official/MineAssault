@@ -37,7 +37,10 @@ import java.util.stream.Collectors;
 
 /** JSON -> def records; schema only. Cross-references: {@link Validator}. */
 final class DefParser {
-    static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire");
+    static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire",
+            "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill");
+    static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
+    static final Set<String> ROUND_SOUND_KEYS = Set.of("impact", "flyby", "crack");
     private static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)");
     private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Range CHANCE = new Range(0, true, 1, false);
@@ -131,9 +134,14 @@ final class DefParser {
         float massKg = o.num("massKg", 0, Range.NONNEG);
         float blockPen = o.num("blockPen", 0, Range.NONNEG);
         List<RoundDef.Effect> effects = o.list("effects", DefParser::effect, false, false);
+        RoundDef.Casing casing = o.choice("casing", RoundDef.Casing.class, RoundDef.Casing.NONE);
+        Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::roundSoundKey, DefParser::sound);
+        if (explosive != null && !sounds.isEmpty()) {
+            s.add("sounds", "explosive round: impacts are the warhead's");
+        }
         o.end();
         return new RoundDef(id, display, calibre, caliberMm, speed, mass, drag, quadraticDrag, gravity, damagePerKJ,
-                pellets, tracer, pierce, explosive, motor, massKg, blockPen, effects);
+                pellets, tracer, pierce, explosive, motor, massKg, blockPen, effects, casing, Map.copyOf(sounds));
     }
 
     /** Registered id => params bound now (WFLib built-ins always); else at preset build. */
@@ -290,6 +298,7 @@ final class DefParser {
         float massKg = o.reqNum("massKg", Range.NONNEG);
         Boolean coop = o.optBool("coopReload");
         boolean bipod = o.bool("bipod", false);
+        GunDef.Flash flash = o.choice("flash", GunDef.Flash.class, GunDef.Flash.RIFLE);
         ResourceLocation poseSet = PoseSets.RIFLE;
         Obj tp = o.obj("thirdPerson");
         if (tp != null) {
@@ -333,7 +342,7 @@ final class DefParser {
         });
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, List.of());
+                false, bipod, poseSet, flash, List.of());
         return new ParsedGun(def, coop);
     }
 
@@ -461,6 +470,16 @@ final class DefParser {
             return k;
         }
         s.add(path, "sound key '" + k + "' invalid");
+        return null;
+    }
+
+    @Nullable
+    private static String roundSoundKey(JsonElement e, String path, Sink s) {
+        String k = e.getAsString();
+        if (ROUND_SOUND_KEYS.contains(k) || k.startsWith("impact.") && SURFACES.contains(k.substring(7))) {
+            return k;
+        }
+        s.add(path, "round sound key '" + k + "' invalid");
         return null;
     }
 

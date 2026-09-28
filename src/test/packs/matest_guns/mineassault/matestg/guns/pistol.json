@@ -50,5 +50,6 @@
   "time": 0.15
  },
  "massKg": 0.9,
- "coopReload": false
+ "coopReload": false,
+ "flash": "pistol"
 }

@@ -2,45 +2,16 @@ package com.wf.mineassault.client;
 
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.hud.MagShape;
-import com.wf.mineassault.client.view.PoseBlend;
 import com.wf.mineassault.client.view.ViewmodelMath;
 import com.wf.mineassault.pack.def.GunAction;
-import org.joml.Quaternionf;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** PoseBlend, HUD silhouette, viewmodel projection math; GemRender-free. */
+/** HUD silhouette, viewmodel projection math; GemRender-free. */
 class ViewPureTest {
-    static float[] node(float tx, Quaternionf r, float s) {
-        return new float[]{tx, 0, 0, r.x, r.y, r.z, r.w, s, s, s, 0.25F};
-    }
-
-    @Test
-    void blendLerpsTranslationScaleAndSlerpsRotation() {
-        float[] a = node(0, new Quaternionf(), 1);
-        float[] b = node(2, new Quaternionf().rotationY((float) Math.toRadians(90)), 3);
-        b[10] = 0.75F;
-        float[] out = new float[11];
-        PoseBlend.blend(a, b, 0.5F, 1, 11, out);
-        Quaternionf half = new Quaternionf().rotationY((float) Math.toRadians(45));
-        assertArrayEquals(new float[]{1, 0, 0, half.x, half.y, half.z, half.w, 2, 2, 2, 0.5F}, out, 1e-5F);
-    }
-
-    @Test
-    void blendTakesTheShortArc() {
-        Quaternionf q = new Quaternionf().rotationY((float) Math.toRadians(80));
-        float[] a = node(0, new Quaternionf(), 1);
-        float[] b = node(0, new Quaternionf(-q.x, -q.y, -q.z, -q.w), 1);
-        float[] out = new float[11];
-        PoseBlend.blend(a, b, 0.5F, 1, 10, out);
-        Quaternionf got = new Quaternionf(out[3], out[4], out[5], out[6]);
-        assertEquals(Math.toRadians(40), got.angle(), 1e-4, "-q is q; lerping through 180 would be wrong");
-    }
-
     @Test
     void quantizeIsCoarseAndNeverLiesAboutEmptyOrFull() {
         assertEquals(0, MagShape.quantize(0, 30));

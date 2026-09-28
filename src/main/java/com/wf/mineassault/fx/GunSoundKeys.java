@@ -37,6 +37,25 @@ public final class GunSoundKeys {
         return s != null ? s : def.sounds().get(GunAction.FIRE.key());
     }
 
+    /** Listener != shooter. */
+    @Nullable
+    public static GunDef.Sound fire3p(GunDef def, boolean suppressed, boolean last) {
+        GunDef.Sound s = suppressed ? def.sounds().get("fireSuppressed3p") : null;
+        if (s == null && suppressed) {
+            s = def.sounds().get("fireSuppressed");
+        }
+        if (s == null) {
+            s = def.sounds().get("fire3p");
+        }
+        return s != null ? s : fire(def, suppressed, last);
+    }
+
+    /** Suppressor fitted => none. */
+    @Nullable
+    public static GunDef.Sound fireDistant(GunDef def, boolean suppressed) {
+        return suppressed ? null : def.sounds().get("fireDistant");
+    }
+
     /**
      * Sounds of one action step starting at {@code start} s: {@code <action>} at its start, {@code <action>.<i>} at
      * segment {@code i}'s start; clipless step => {@code <action>} only.
