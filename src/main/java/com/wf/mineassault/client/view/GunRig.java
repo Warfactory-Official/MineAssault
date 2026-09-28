@@ -33,6 +33,9 @@ public final class GunRig {
     private final AnimationBlend blend = new AnimationBlend(1 + GunAnimator.MAX_FADES);
     private final BlendEvaluator.Scratch blendScratch = new BlendEvaluator.Scratch();
     final Matrix4f[] palette;
+    /** Posed at {@link GunAnimator#reference}, loaded / empty: sight alignment (animations move the gun off it). */
+    final Matrix4f[] reference;
+    final Matrix4f[] referenceEmpty;
     @Nullable
     final float[] morphs;
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
@@ -76,6 +79,18 @@ public final class GunRig {
         flash = table.slotOfName(FLASH);
         mag = table.slotOfName(MAG);
         hidden = def.hide().stream().mapToInt(this::require).toArray();
+        reference = reference(false);
+        referenceEmpty = reference(true);
+    }
+
+    private Matrix4f[] reference(boolean empty) {
+        Matrix4f[] out = model.newPalette();
+        GunAnimator.Sample ref = new GunAnimator.Sample();
+        GunAnimator.reference(def, empty, ref);
+        blend(table, blend, ref, clipOf, a, blendScratch);
+        GltfPose.evaluate(model.layout(), a, out, model.morphs(), morphs == null ? null : new float[morphs.length],
+                scratch);
+        return out;
     }
 
     private int require(String node) {

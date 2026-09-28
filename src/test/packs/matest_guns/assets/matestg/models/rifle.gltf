@@ -7,7 +7,8 @@
    "name": "gunModel"
   },
   {
-   "name": "aim"
+   "name": "aim",
+   "rotation": [0, 1, 0, 0]
   },
   {
    "name": "mount"
