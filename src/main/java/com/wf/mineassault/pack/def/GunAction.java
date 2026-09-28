@@ -23,7 +23,12 @@ public enum GunAction implements Named {
     AIM("aim"),
     SPRINT("sprint"),
     BELT_LINK("beltLink"),
-    BIPOD("bipod");
+    BIPOD("bipod"),
+    TAKEDOWN("takedown"),
+    TAKEDOWN_EMPTY("takedownEmpty"),
+    RELOAD_QUICK("reloadQuick"),
+    FIRE_ADS("fireAds"),
+    FIRE_LAST_ADS("fireLastAds");
 
     private final String key;
 

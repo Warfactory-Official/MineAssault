@@ -24,6 +24,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -55,6 +56,8 @@ public final class PipScope {
     private static final float SOFT = 0.08F;
     /** Magnification approach rate between zoom levels, 1/s. */
     private static final float LEVEL_RATE = 10F;
+    /** Picture FOV above, degrees => no pass (lens at the eye). */
+    static final float MAX_FOV = 150F;
     /** GPU timestamp pairs in flight; read when available. */
     private static final int FRAMES = 4;
     /** No pass this long => view + target freed. */
@@ -197,6 +200,10 @@ public final class PipScope {
         }
 
         float fov = ScopeMath.fovDeg(lensTan, handFov, mc.options.fov().get(), magnification);
+        if (!(fov < MAX_FOV)) {
+            return;
+        }
+        fov = Math.max(fov, ScopeMath.minFovDeg(mc.gameRenderer.getDepthFar()));
         // Same call GameRenderer makes this frame (idempotent); a fresh Camera never ticks => eye height 0.
         Camera cam = mc.gameRenderer.getMainCamera();
         cam.setup(mc.level, mc.getCameraEntity() != null ? mc.getCameraEntity() : p, false, false, camPt);
@@ -242,16 +249,12 @@ public final class PipScope {
         try {
             AttachmentDef.Sight s = sight.sight();
             if (s.reticle() != null) {
-                RenderSystem.setShader(GameRenderer::getPositionTexShader);
-                RenderSystem.setShaderTexture(0, s.reticle());
-                BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-                b.addVertex(-1, -1, 0).setUv(0, 1);
-                b.addVertex(1, -1, 0).setUv(1, 1);
-                b.addVertex(1, 1, 0).setUv(1, 0);
-                b.addVertex(-1, 1, 0).setUv(0, 0);
-                BufferUploader.drawWithShader(b.buildOrThrow());
+                square(s.reticle());
             } else {
                 duplex();
+            }
+            if (s.mask() != null) {
+                square(s.mask());
             }
             shadow(HOLE[0], HOLE[1], HOLE[2]);
         } finally {
@@ -264,6 +267,18 @@ public final class PipScope {
             RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
             mc.getMainRenderTarget().bindWrite(true);
         }
+    }
+
+    /** Texture over the whole picture square, alpha blended. */
+    private static void square(ResourceLocation texture) {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, texture);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        b.addVertex(-1, -1, 0).setUv(0, 1);
+        b.addVertex(1, -1, 0).setUv(1, 1);
+        b.addVertex(1, 1, 0).setUv(1, 0);
+        b.addVertex(-1, 1, 0).setUv(0, 0);
+        BufferUploader.drawWithShader(b.buildOrThrow());
     }
 
     /** Default reticle: fine cross, heavy posts from 0.35 to the rim. */

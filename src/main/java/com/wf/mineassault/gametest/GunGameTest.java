@@ -12,6 +12,7 @@ import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.LoadPreset;
 import com.wf.mineassault.gun.MagContents;
+import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Magazines;
 import com.wf.mineassault.gun.ModComponents;
@@ -52,6 +53,8 @@ public final class GunGameTest {
     static final ResourceLocation SHOTGUN = ResourceLocation.parse("matestg:shotgun");
     static final ResourceLocation STANAG = ResourceLocation.parse("matest:stanag");
     static final ResourceLocation BELT = ResourceLocation.parse("matest:belt100");
+    static final ResourceLocation DUAL_GUN = ResourceLocation.parse("matestg:dual");
+    static final ResourceLocation DUAL = ResourceLocation.parse("matest:dual");
 
     private GunGameTest() {
     }
@@ -175,6 +178,44 @@ public final class GunGameTest {
                     h.assertTrue(GunActions.start(p, Kind.RELOAD, 4) == Result.REFUSED, "identical mag refused");
                     p.getInventory().items.set(1, magazine(STANAG, MagContents.EMPTY));
                     h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.REFUSED, "empty mag refused");
+                })
+                .thenSucceed();
+    }
+
+    /** Coupled magazine: seats feeding its top half; that half dry => reload flips (reloadQuick), no swap. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void coupledMagazineFlips(GameTestHelper h) {
+        FakePlayer p = player(h, DUAL_GUN);
+        GunDef def = ((GunItem) p.getMainHandItem().getItem()).def();
+        p.getInventory().items.set(1, magazine(DUAL, runs(1, ball(), 60)));
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.STARTED, "seat started");
+        h.startSequence()
+                .thenIdle(51)
+                .thenExecute(() -> {
+                    GunState s = state(p);
+                    MagRef m = s.mag().orElseThrow();
+                    h.assertTrue(m.reserve() == 30 && m.half() == 0 && m.live() == 29, "fed half 0: " + m);
+                    for (int i = 0; i < 30; i++) {
+                        s = GunLogic.consume(def, s).after();
+                    }
+                    h.assertTrue(GunLogic.consume(def, s) == null, "dry at the half boundary");
+                    Guns.set(p.getMainHandItem(), s);
+                    p.getInventory().items.set(2, magazine(DUAL, runs(1, ap(), 60)));
+                    h.assertTrue(GunActions.start(p, Kind.RELOAD, -1) == Result.STARTED, "quick started");
+                })
+                .thenIdle(15)
+                .thenExecute(() -> h.assertTrue(state(p).mag().orElseThrow().reserve() == 30, "not before the clip"))
+                .thenIdle(7)
+                .thenExecute(() -> {
+                    GunState s = state(p);
+                    MagRef m = s.mag().orElseThrow();
+                    h.assertTrue(m.reserve() == 0 && m.half() == 1, "flipped: " + m);
+                    h.assertTrue(s.chamber().equals(Optional.of(ball())) && m.contents().total() == 29, "chambered");
+                    h.assertTrue(Guns.contents(p.getInventory().items.get(2)).total() == 60, "no swap");
+                    DynamicOps<Tag> ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+                    MagRef held = new MagRef(item(DUAL.toString()), m.contents(), 30);
+                    h.assertTrue(MagRef.CODEC.parse(ops, MagRef.CODEC.encodeStart(ops, held).getOrThrow())
+                            .getOrThrow().equals(held), "reserve round trip");
                 })
                 .thenSucceed();
     }
