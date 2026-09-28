@@ -390,6 +390,22 @@ public final class GunAnimator {
         at(segs, now - baseStart, true, out);
     }
 
+    /** Idle full-ADS pose: {@code aim} at its end, else {@code idle} ({@code empty}: {@code idleEmpty}) at its start. */
+    public static void reference(GunDef def, boolean empty, Sample out) {
+        out.weight = 1;
+        out.fromCount = 0;
+        out.action = null;
+        List<GunDef.Segment> aim = def.animations().get(GunAction.AIM);
+        List<GunDef.Segment> idle = def.animations().get(GunAction.IDLE);
+        List<GunDef.Segment> segs = aim != null ? aim
+                : empty ? def.animations().getOrDefault(GunAction.IDLE_EMPTY, idle) : idle;
+        if (segs == null) {
+            out.clip = null;
+            return;
+        }
+        at(segs, aim != null ? ActionTimes.seconds(segs) : 0, false, out);
+    }
+
     /** Clip + clip time {@code e} s into {@code segs}; past the end holds the last segment's end. */
     static void at(List<GunDef.Segment> segs, float e, boolean loop, Sample out) {
         if (loop) {

@@ -78,11 +78,19 @@ public final class ViewmodelRenderer {
     private static GunRig fittedRig;
     private static int hideCount;
     private static final MountRender.Aims AIMS = new MountRender.Aims();
+    /** {@link #AIMS} on {@link GunRig#reference}: alignment (animations move the gun off it). */
+    private static final MountRender.Aims REF_AIMS = new MountRender.Aims();
+    private static final SightAlign ALIGN = new SightAlign();
+    /** This frame's {@link GunRig#reference} / {@link GunRig#referenceEmpty}, by the animator's base. */
+    private static Matrix4f[] reference;
+    private static final Matrix4f VIEW_ALIGN = new Matrix4f();
     private static final Vector3f OFF = new Vector3f();
     private static final Vector3f ROT = new Vector3f();
     private static final Vector3f[] POINT = {new Vector3f(), new Vector3f()};
-    private static final boolean[] HAS_POINT = new boolean[2];
-    private static final float[] WEIGHT = new float[2];
+    private static final Matrix4f[] FRAME = {new Matrix4f(), new Matrix4f()};
+    private static final int NONE = 0, POINT_ONLY = 1, ORIENTED = 2;
+    private static final int[] AIM = new int[2];
+    private static final float[] CANT = new float[2];
     /** This frame's world {@code bobView} inverse (view space); identity with the option off. */
     private static final Matrix4f UNBOB = new Matrix4f();
     private static float swayAction = 1;
@@ -138,6 +146,8 @@ public final class ViewmodelRenderer {
         }
         rig.pose(SAMPLE, GunAnimator.showsMag(s.mag().isPresent(), SAMPLE.action), HIDE, hideCount);
         MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
+        reference = anim.base() == GunAnimator.Base.IDLE_EMPTY ? rig.referenceEmpty : rig.reference;
+        MountRender.draw(def, s, rig.table, reference, null, 0, 0, DirectPass.HAND, REF_AIMS);
 
         Matrix4f m = VIEW.set(e.getPoseStack().last().pose());
         counterVanilla(p, pt, m);
@@ -210,9 +220,10 @@ public final class ViewmodelRenderer {
     }
 
     /**
-     * Viewmodel + sight alignment: active sight's aim point on the view axis, view rolled by its cant (upright), both
-     * blended from the previous sight over {@link SightControl#SWITCH_S}. Aim point: mounted sight {@code sight.aimNode},
-     * else gun {@code ads.aimNode}; top-level sight placement {@code aimOffset} / {@code aimRotate} on top (MW, TACZ).
+     * Viewmodel + sight alignment ({@link SightAlign}) on the reference pose: active sight's aim frame onto the view
+     * axis, upright (aim point only: point on the axis, view rolled by its cant), blended from the previous sight over
+     * {@link SightControl#SWITCH_S}. Aim: mounted sight {@code sight.aimNode}, else gun {@code ads.aimNode}; top-level
+     * sight placement {@code aimOffset} / {@code aimRotate} on top (MW, TACZ).
      */
     private static void align(GunDef def, GunState s, GunRig rig, float ads, float sprint, float now, Matrix4f m) {
         List<Sights.Sight> list = SightControl.list(def, s);
@@ -220,66 +231,70 @@ public final class ViewmodelRenderer {
         float w = prev < 0 || prev >= list.size() ? 1 : SightControl.blend(now);
         OFF.zero();
         ROT.zero();
-        float roll = 0;
         for (int k = 0; k < 2; k++) {
             int i = k == 0 ? Math.min(Math.max(SightControl.active(), 0), list.size() - 1) : prev;
-            WEIGHT[k] = i < 0 || i >= list.size() ? 0 : k == 0 ? w : 1 - w;
-            HAS_POINT[k] = false;
-            if (WEIGHT[k] == 0) {
+            float wk = k == 0 ? w : 1 - w;
+            AIM[k] = NONE;
+            CANT[k] = 0;
+            if (wk == 0 || i < 0 || i >= list.size()) {
                 continue;
             }
             Sights.Sight sight = list.get(i);
-            roll += sight.cant() * WEIGHT[k];
+            CANT[k] = sight.cant();
             GunDef.Placement pl = topPlacement(def, s, sight);
             if (pl != null && pl.aimOffset() != null) {
-                OFF.fma(WEIGHT[k], pl.aimOffset());
+                OFF.fma(wk, pl.aimOffset());
             }
             if (pl != null && pl.aimRotate() != null) {
-                ROT.fma(WEIGHT[k], pl.aimRotate());
+                ROT.fma(wk, pl.aimRotate());
             }
-            HAS_POINT[k] = aimPoint(rig, list, i, POINT[k]);
+            AIM[k] = aim(rig, list, i, FRAME[k], POINT[k]);
         }
         ViewmodelMath.viewmodel(def.viewmodel(), ads, sprint, OFF, ROT, VM);
-        float cx = 0, cy = 0;
-        for (int k = 0; k < 2; k++) {
-            if (HAS_POINT[k]) {
-                VM.transformPosition(POINT[k], TIP);
-                cx += TIP.x * WEIGHT[k];
-                cy += TIP.y * WEIGHT[k];
-            }
-        }
-        m.rotateZ(ViewmodelMath.rad(roll * ads)).translate(-cx * ads, -cy * ads, 0).mul(VM);
+        ALIGN.blend(VM, AIM[0] == ORIENTED ? FRAME[0] : null, AIM[0] == POINT_ONLY ? POINT[0] : null, CANT[0],
+                AIM[1] == ORIENTED ? FRAME[1] : null, AIM[1] == POINT_ONLY ? POINT[1] : null, CANT[1], w);
+        m.mul(ALIGN.apply(VM, ads, VIEW_ALIGN));
     }
 
     /**
      * Sight {@code i} at full ADS, no sprint, no switch blend: gun model space -> aligned view ({@link PipScope}
-     * frame F). {@link #AIMS} = this frame's.
+     * frame F). {@link #REF_AIMS} = this frame's.
      */
     static Matrix4f aligned(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i, Matrix4f out) {
         Sights.Sight sight = list.get(i);
         GunDef.Placement pl = topPlacement(def, s, sight);
         ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, pl == null ? null : pl.aimOffset(),
-                pl == null ? null : pl.aimRotate(), out);
-        if (aimPoint(rig, list, i, TIP)) {
-            out.transformPosition(TIP);
-        } else {
-            TIP.zero();
-        }
-        return out.translateLocal(-TIP.x, -TIP.y, 0).rotateLocalZ(ViewmodelMath.rad(sight.cant()));
+                pl == null ? null : pl.aimRotate(), VM);
+        int kind = aim(rig, list, i, FRAME[0], POINT[0]);
+        ALIGN.solve(VM, kind == ORIENTED ? FRAME[0] : null, kind == POINT_ONLY ? POINT[0] : null, sight.cant());
+        return ALIGN.apply(VM, 1, out);
     }
 
-    /** Aim point of sight {@code i}, gun model space: its {@link #AIMS} entry, else the gun's {@code aimNode}. */
-    private static boolean aimPoint(GunRig rig, List<Sights.Sight> list, int i, Vector3f out) {
-        int a = list.get(i).path() == null ? -1 : i - (list.getFirst().path() == null ? 1 : 0);
-        if (a >= 0 && a < AIMS.count && AIMS.valid[a]) {
-            out.set(AIMS.points[a]);
-            return true;
+    /**
+     * Aim of sight {@code i} on the reference pose, gun model space. Iron: gun {@code ads.aimNode} frame. Mounted:
+     * its {@link #REF_AIMS} point with the gun frame's axes rolled by the sight's cant (no gun frame: the point alone);
+     * no point (placement {@code aimOffset} view) => {@link #NONE}. -> {@link #ORIENTED} ({@code frame}),
+     * {@link #POINT_ONLY} ({@code point}) or {@link #NONE}.
+     */
+    private static int aim(GunRig rig, List<Sights.Sight> list, int i, Matrix4f frame, Vector3f point) {
+        Sights.Sight sight = list.get(i);
+        if (sight.path() == null) {
+            if (rig.aim < 0) {
+                return NONE;
+            }
+            frame.set(reference[rig.aim]);
+            return ORIENTED;
         }
-        if (rig.aim >= 0) {
-            rig.palette[rig.aim].getTranslation(out);
-            return true;
+        int a = i - (list.getFirst().path() == null ? 1 : 0);
+        if (a >= REF_AIMS.count || !REF_AIMS.valid[a]) {
+            return NONE;
         }
-        return false;
+        if (rig.aim < 0) {
+            point.set(REF_AIMS.points[a]);
+            return POINT_ONLY;
+        }
+        SightAlign.mounted(reference[rig.aim], REF_AIMS.points[a], sight.cant(), frame);
+        return ORIENTED;
     }
 
     @Nullable

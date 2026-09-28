@@ -126,6 +126,9 @@ public final class PackItemAppearance implements ItemAppearance {
         var palette = m.newPalette();
         GltfPose.evaluate(m.layout(), with(idle, hide), idleTime, palette);
         for (int slot : body(m.bounds(), palette, t, body)) {
+            if (!t.isPosable(slot)) {
+                continue; // skin palette slot or fixed node: no scale channel
+            }
             hide.add(NodeHide.of(t, slot));
             hideMag.add(NodeHide.of(t, slot));
         }
