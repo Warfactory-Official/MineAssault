@@ -238,14 +238,57 @@ final class DefParser {
             List<Float> zoom = so.reqList("zoom", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.GE1, 1), true,
                     false);
             sight = new AttachmentDef.Sight(zoom, so.bool("pip", false), so.str("aimNode"), so.str("lensNode"),
-                    so.rl("reticle"));
+                    so.rl("reticle"), so.num("height", 0, Range.NONNEG), zeros(so));
             so.end();
+        }
+        AttachmentDef.Magnifier magnifier = null;
+        Obj mo = o.obj("magnifier");
+        if (mo != null) {
+            magnifier = new AttachmentDef.Magnifier(mo.reqNum("zoom", Range.GE1), mo.transform("folded"));
+            mo.end();
         }
         boolean suppressor = o.bool("suppressor", false);
         boolean hideFlash = o.bool("hideFlash", false);
         float massKg = o.num("massKg", 0, Range.NONNEG);
+        float mount = 0;
+        Obj mt = o.obj("mount");
+        if (mt != null) {
+            mount = mt.reqNum("length", Range.POS);
+            mt.end();
+        }
+        Map<Slot, GunDef.SlotDef> slots = new EnumMap<>(Slot.class);
+        slots.putAll(o.map("slots", named(Slot.class), (se, sp, ss) -> slot(se, sp, ss, null)));
+        slots.forEach((k, sd) -> {
+            if (sd.rail() != null) {
+                s.add("slots." + k.key() + ".rail", "rails on attachment slots unsupported");
+            }
+        });
         o.end();
-        return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, suppressor, hideFlash, massKg);
+        return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
+                massKg, mount, Map.copyOf(slots));
+    }
+
+    /** {@code zeros}: m, strictly ascending, non-empty; absent => {@link GunDef.Ads#DEFAULT_ZEROS}. */
+    private static List<Float> zeros(Obj o) {
+        if (!o.has("zeros")) {
+            return GunDef.Ads.DEFAULT_ZEROS;
+        }
+        List<Float> z = o.list("zeros", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.POS, 100), true, true);
+        for (int i = 1; i < z.size(); i++) {
+            if (z.get(i) <= z.get(i - 1)) {
+                o.sink.add(o.at("zeros"), "not strictly ascending");
+                break;
+            }
+        }
+        return List.copyOf(z);
+    }
+
+    private static GunDef.Rail rail(JsonElement e, String path, Sink s) {
+        Obj o = Obj.of(e, path, s);
+        GunDef.Rail r = new GunDef.Rail(o.reqStr("start"), o.reqStr("end"), o.reqNum("length", Range.POS),
+                o.num("height", GunDef.Ads.DEFAULT_HEIGHT_MM, Range.NONNEG));
+        o.end();
+        return r;
     }
 
     // ------------------------------------------------------------------ gun
@@ -275,7 +318,8 @@ final class DefParser {
         sp.end();
         GunDef.Recoil recoil = recoil(o.reqObj("recoil"));
         Obj a = o.reqObj("ads");
-        GunDef.Ads ads = new GunDef.Ads(a.reqNum("time", Range.POS), a.num("zoom", 1, Range.GE1), a.str("aimNode"));
+        GunDef.Ads ads = new GunDef.Ads(a.reqNum("time", Range.POS), a.num("zoom", 1, Range.GE1), a.str("aimNode"),
+                a.num("heightOverBore", GunDef.Ads.DEFAULT_HEIGHT_MM, Range.NONNEG), zeros(a));
         a.end();
         GunDef.Viewmodel viewmodel;
         Obj v = o.obj("viewmodel");
@@ -288,8 +332,9 @@ final class DefParser {
                     Transform.IDENTITY);
         }
         List<String> hide = o.list("hide", JsonIn::string, false, true);
+        Map<String, GunDef.Rail> rails = Map.copyOf(o.map("rails", JsonIn::string, DefParser::rail));
         Map<Slot, GunDef.SlotDef> slots = new EnumMap<>(Slot.class);
-        slots.putAll(o.map("slots", named(Slot.class), DefParser::slot));
+        slots.putAll(o.map("slots", named(Slot.class), (se, sep, ss) -> slot(se, sep, ss, "gunModel")));
         Map<GunAction, List<GunDef.Segment>> animations = new EnumMap<>(GunAction.class);
         animations.putAll(o.map("animations", named(GunAction.class), (se, sp2, ss) -> se instanceof JsonArray
                 ? JsonIn.list(se, sp2, ss, DefParser::segment, true, false)
@@ -341,7 +386,7 @@ final class DefParser {
             }
         });
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
-                recoil, ads, viewmodel, hide, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
+                recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, List.of());
         return new ParsedGun(def, coop);
     }
@@ -435,7 +480,8 @@ final class DefParser {
                 (float) JsonIn.num(a.get(1), o.at("value") + "[1]", s, Range.ANY, 0));
     }
 
-    private static GunDef.SlotDef slot(JsonElement e, String path, Sink s) {
+    /** {@code defaultNode}: absent {@code node}; null => attachment root. */
+    private static GunDef.SlotDef slot(JsonElement e, String path, Sink s, @Nullable String defaultNode) {
         Obj o = Obj.of(e, path, s);
         List<ResourceLocation> accepts = o.reqList("accepts", JsonIn::rl, true, true);
         String node = o.str("node");
@@ -443,14 +489,18 @@ final class DefParser {
         ResourceLocation def = o.rl("default");
         Map<ResourceLocation, GunDef.Placement> placement = o.map("placement", JsonIn::rl, (pe, pp, ps) -> {
             Obj p = Obj.of(pe, pp, ps);
-            GunDef.Placement pl = new GunDef.Placement(p.str("node"), p.transform("transform"), p.optVec3("aimOffset"),
-                    p.optVec3("aimRotate"), p.list("hide", JsonIn::string, false, false),
+            GunDef.Placement pl = new GunDef.Placement(p.str("node"), p.transform("transform"), p.str("aimNode"),
+                    p.optVec3("aimOffset"), p.optVec3("aimRotate"), p.list("hide", JsonIn::string, false, false),
                     p.list("show", JsonIn::string, false, false));
             p.end();
             return pl;
         });
+        String rail = o.str("rail");
+        Float height = o.has("height") ? o.num("height", 0, Range.NONNEG) : null;
+        float cant = o.num("cant", 0, new Range(-180, false, 180, false));
         o.end();
-        return new GunDef.SlotDef(accepts, node == null ? "gunModel" : node, transform, def, Map.copyOf(placement));
+        return new GunDef.SlotDef(accepts, node == null ? defaultNode : node, transform, def, Map.copyOf(placement),
+                rail, height, cant);
     }
 
     @Nullable

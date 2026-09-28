@@ -49,6 +49,9 @@ class PackLoaderTest {
     static final String LAUNCHER = GUNS + "mineassault/matestg/guns/launcher.json";
     static final String TAG = BASE + "mineassault/matest/tags/stanag_like.json";
     static final String RED_DOT = BASE + "mineassault/matest/attachments/red_dot.json";
+    static final String OPTIC = BASE + "mineassault/matest/attachments/optic.json";
+    static final String MAGNIFIER = BASE + "mineassault/matest/attachments/magnifier.json";
+    static final String CARBINE = GUNS + "mineassault/matestg/guns/carbine.json";
     static final String FX_IGNITE = BASE + "mineassault/matest/rounds/fx_ignite.json";
     static final String FX_DAMAGE = BASE + "mineassault/matest/rounds/fx_damage.json";
     static final String FX_EXPLODE = BASE + "mineassault/matest/rounds/fx_explode.json";
@@ -72,10 +75,10 @@ class PackLoaderTest {
         Content c = load(PACKS);
         assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
         assertEquals(List.of("matest.base"), c.packs().get(1).requires());
-        assertEquals(9, c.rounds().size());
+        assertEquals(10, c.rounds().size());
         assertEquals(2, c.magazines().size());
-        assertEquals(6, c.guns().size());
-        assertEquals(2, c.attachments().size());
+        assertEquals(7, c.guns().size());
+        assertEquals(6, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
 
         RoundDef r = c.rounds().get(rl("matest:r556"));
@@ -159,6 +162,10 @@ class PackLoaderTest {
         assertEquals(before1, after.packs().get(1).sha256());
     }
 
+    static JsonObject slotOf(JsonObject gun, String slot) {
+        return gun.getAsJsonObject("slots").getAsJsonObject(slot);
+    }
+
     // ------------------------------------------------------------------ one case per error class
 
     record Case(String name, Consumer<Path> mutate, String where, String expect) {
@@ -231,6 +238,10 @@ class PackLoaderTest {
                         "animations.fire[0]: end < start"),
                 new Case("bad node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
                         "node 'noSuchNode' not in model"),
+                new Case("placement aimNode", copyFile(GUNS + "assets/matestg/models/rifle.gltf", BASE + "assets/matest/models/dot.gltf", false)
+                        .andThen(edit(RED_DOT, o -> o.addProperty("model", "matest:models/dot.gltf")))
+                        .andThen(edit(RIFLE, o -> placement(o).addProperty("aimNode", "noAim"))), RIFLE,
+                        "slots.sight.placement.matest:red_dot.aimNode: node 'noAim' not in model"),
                 new Case("sound event", edit(RIFLE, o -> sound(o, "fire").addProperty("event", "matest:missing")), RIFLE,
                         "sounds.fire: event matest:missing in no sounds.json"),
                 new Case("sound segment", edit(RIFLE, o -> o.getAsJsonObject("sounds").add("reloadTactical.5", sound(o, "fire"))),
@@ -325,12 +336,34 @@ class PackLoaderTest {
                 new Case("socket mesh", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("nodes")
                         .add(obj("{\"name\":\"socket_eject\",\"mesh\":0}"))), RIFLE,
                         "model: socket node 'socket_eject' carries a mesh (drawn)"),
+                new Case("unknown rail", edit(CARBINE, o -> slotOf(o, "magnifier").addProperty("rail", "side")),
+                        CARBINE, "slots.magnifier.rail: no rail 'side'"),
+                new Case("rail slot height", edit(CARBINE, o -> slotOf(o, "magnifier").addProperty("height", 5)),
+                        CARBINE, "slots.magnifier.height: rail slot takes the rail's height"),
+                new Case("rail without mount", edit(MAGNIFIER, o -> o.remove("mount")), CARBINE,
+                        "slots.magnifier.accepts matest:magnifier: mount length 0.0 mm off rail top (200.0 mm)"),
+                new Case("mount past rail", edit(MAGNIFIER, o -> o.add("mount", obj("{\"length\":201}"))), CARBINE,
+                        "slots.magnifier.accepts matest:magnifier: mount length 201.0 mm off rail top (200.0 mm)"),
+                new Case("defaults overflow rail", edit(CARBINE, o -> {
+                    slotOf(o, "sight").addProperty("default", "matest:optic");
+                    slotOf(o, "magnifier").addProperty("default", "matest:magnifier");
+                    o.getAsJsonObject("rails").getAsJsonObject("top").addProperty("length", 100);
+                }), CARBINE, "slots: defaults on rail top need 110.0 mm, rail 100.0"),
+                new Case("attachment rail", edit(OPTIC, o -> o.getAsJsonObject("slots").getAsJsonObject("sight")
+                        .addProperty("rail", "top")), OPTIC, "slots.sight.rail: rails on attachment slots unsupported"),
+                new Case("nested slot kind", edit(OPTIC, o -> o.getAsJsonObject("slots").getAsJsonObject("sight")
+                        .getAsJsonArray("accepts").add("matest:suppressor")), OPTIC,
+                        "slots.sight.accepts matest:suppressor: attachment slot barrel"),
+                new Case("zeros order", edit(OPTIC, o -> o.getAsJsonObject("sight").add("zeros",
+                        JsonParser.parseString("[300, 100]"))), OPTIC, "sight.zeros: not strictly ascending"),
+                new Case("magnifier slot", edit(MAGNIFIER, o -> o.addProperty("slot", "sight")), MAGNIFIER,
+                        "magnifier: slot sight (magnifier slot only)"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
     }
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(19, load(copy()).defCount());
+        assertEquals(25, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -364,7 +397,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(19, load(dir).defCount());
+        assertEquals(25, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")

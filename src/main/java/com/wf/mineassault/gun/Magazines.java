@@ -49,6 +49,23 @@ public final class Magazines {
         return n;
     }
 
+    /**
+     * {@code FillMag}: main-hand magazine by {@code preset}; -1 => refused (no magazine, a kind that is not a round of
+     * its calibre, mix count < 1). Else loaded.
+     */
+    public static int fillRequested(Player p, LoadPreset preset) {
+        ItemStack mag = p.getMainHandItem();
+        if (!(mag.getItem() instanceof MagazineItem m) || !fits(m.def(), preset.primary())
+                || preset.mix() != null && !fits(m.def(), preset.mix().round())) {
+            return -1;
+        }
+        return fill(p, mag, preset);
+    }
+
+    private static boolean fits(MagazineDef def, Holder<Item> round) {
+        return round.value() instanceof RoundItem r && GunLogic.acceptsRound(def, r.def());
+    }
+
     /** Single kind: the first calibre match in the inventory. */
     public static int fill(Player p, ItemStack mag) {
         MagazineDef def = ((MagazineItem) mag.getItem()).def();

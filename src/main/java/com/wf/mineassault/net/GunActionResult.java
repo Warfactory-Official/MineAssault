@@ -7,7 +7,10 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** S2C: server verdict on a {@link GunCommand}; anything but STARTED / DONE => the client cancels its clip. */
+/**
+ * S2C: server verdict on a {@link GunCommand}, or {@code CANCELLED} (co-op belt link on the holder ended unfinished);
+ * anything but STARTED / DONE => the client cancels its clip.
+ */
 public record GunActionResult(GunActions.Kind kind, GunActions.Result result) implements CustomPacketPayload {
     public static final Type<GunActionResult> TYPE = new Type<>(MineAssault.id("gun_action_result"));
     static final StreamCodec<ByteBuf, GunActionResult> CODEC = StreamCodec.composite(

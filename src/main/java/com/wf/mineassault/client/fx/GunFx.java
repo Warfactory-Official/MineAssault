@@ -86,6 +86,11 @@ public final class GunFx {
     }
 
     public static void onEvent(GunEvent ev) {
+        Player self = Minecraft.getInstance().player;
+        if (self != null && ev.entity() == self.getId()) {
+            LocalGun.ownAction(ev.action());
+            return;
+        }
         hold(new Held(ev.stamp(), () -> play(ev)));
     }
 

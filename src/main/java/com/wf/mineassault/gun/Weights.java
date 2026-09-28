@@ -30,7 +30,7 @@ public final class Weights {
 
     public static double gun(GunDef def, GunState s) {
         double m = def.massKg() + runs(s.internal()) + s.chamber().map(Weights::round).orElse(0.0);
-        for (Holder<Item> a : s.attachments().values()) {
+        for (Holder<Item> a : s.fitted()) {
             m += ((AttachmentItem) a.value()).def().massKg();
         }
         if (s.mag().isPresent()) {

@@ -1,0 +1,26 @@
+{
+ "slot": "sight",
+ "sight": {
+  "zoom": [
+   4
+  ],
+  "height": 40,
+  "zeros": [
+   100,
+   300,
+   800
+  ]
+ },
+ "mount": {
+  "length": 60
+ },
+ "slots": {
+  "sight": {
+   "accepts": [
+    "matest:rmr"
+   ],
+   "height": 55
+  }
+ },
+ "massKg": 0.5
+}

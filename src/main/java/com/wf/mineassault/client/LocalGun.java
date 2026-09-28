@@ -21,6 +21,7 @@ import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.FireMath;
+import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
@@ -28,30 +29,27 @@ import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
-import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.GunActionResult;
 import com.wf.mineassault.net.GunCommand;
 import com.wf.mineassault.net.ShotAck;
+import com.wf.mineassault.net.TuneResult;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
-import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.client.ClientRounds;
-import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -103,7 +101,6 @@ public final class LocalGun {
     private static float adsO;
     private static float sprint;
     private static float sprintO;
-    private static float zoom = 1;
     private static final float[] deadzone = new float[2];
     private static final float[] cam = new float[2];
     private static final float[] tmp = new float[2];
@@ -148,9 +145,9 @@ public final class LocalGun {
         return Mth.lerp(pt, sprintO, sprint);
     }
 
-    /** Current world zoom (FOV divisor). */
+    /** Current world zoom (FOV divisor): active sight's, blended while switching. */
     public static float zoom(float pt) {
-        return 1 + (zoom - 1) * com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt));
+        return 1 + (SightControl.zoom(now(pt)) - 1) * com.wf.mineassault.client.view.ViewmodelMath.ease(ads(pt));
     }
 
     public static boolean flash(float now) {
@@ -162,9 +159,13 @@ public final class LocalGun {
         return hudUntil + HUD_FADE_S <= now ? 0 : now < hudUntil ? 1 : 1 - (now - hudUntil) / HUD_FADE_S;
     }
 
-    /** Held gun's state: predicted overlay while shots are unacked, else the stack's (server) state. */
+    /**
+     * Held gun's state: predicted overlay while shots are unacked, else the stack's (server) state; unconfirmed sight
+     * choices on top ({@link SightControl#tuned}).
+     */
     public static GunState state(ItemStack stack) {
-        return pred != null && stack.getItem() == held ? pred : Guns.state(stack);
+        GunState s = pred != null && stack.getItem() == held ? pred : Guns.state(stack);
+        return stack.getItem() == held ? SightControl.tuned(s) : s;
     }
 
     /** Weapon offset from the camera, degrees {@code [yaw, pitch]}: sway + deadzone + recoil lead. */
@@ -191,9 +192,11 @@ public final class LocalGun {
         }
         double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
         Entity root = p.getRootVehicle();
-        Vec3 v = Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]).scale(speed)
-                .add(root == p ? Vec3.ZERO : root.getDeltaMovement());
-        ClientRounds.predict(rd.id(), p.getId(), shotSeq, p.getEyePosition(), v, rttTicks + ADOPT_SLACK_TICKS);
+        Zeroing.Solution z = Zeroing.sighted(def, s, preset,
+                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed);
+        Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
+        ClientRounds.predict(rd.id(), p.getId(), shotSeq, p.getEyePosition().add(z.origin()), v,
+                rttTicks + ADOPT_SLACK_TICKS);
     }
 
     /** One predicted round left the gun {@code sub} ticks after this tick. */
@@ -309,6 +312,15 @@ public final class LocalGun {
         return s;
     }
 
+    /** Server-started step on the held gun (co-op belt link): clip + its cues now. */
+    public static void ownAction(GunAction a) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (held != null && anim != null && p != null) {
+            anim.play(a, now(0));
+            cues(p);
+        }
+    }
+
     /** Server refused a timed action the client already animates. */
     static void onActionResult(GunActionResult r) {
         if (!r.ok() && anim != null) {
@@ -317,7 +329,13 @@ public final class LocalGun {
         }
     }
 
+    static void onTune(TuneResult r) {
+        SightControl.onResult(r);
+        AttachScreen.onResult(r);
+    }
+
     static void reset() {
+        SightControl.reset();
         held = null;
         anim = null;
         slot = -1;
@@ -356,6 +374,9 @@ public final class LocalGun {
             equip(p, g, stack, sel);
         }
         if (held == null) {
+            if (stack.getItem() instanceof MagazineItem && mc.screen == null && GunKeys.LOAD_PRESET.consumeClick()) {
+                mc.setScreen(new LoadPresetScreen());
+            }
             GunKeys.drain();
             return;
         }
@@ -390,7 +411,7 @@ public final class LocalGun {
         ads = approach(ads, target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
         sprintO = sprint;
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
-        zoom = zoomOf(def, s);
+        SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
         fire(mc, p, stack, def, !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
                 || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
@@ -441,6 +462,7 @@ public final class LocalGun {
         triggerWas = true;
         burstLeft = 0;
         seed = AimMath.playerSeed(p.getUUID());
+        SightControl.reset();
         if (g == null) {
             anim = null;
             return;
@@ -487,6 +509,25 @@ public final class LocalGun {
                 cues(p);
                 send(GunActions.Kind.CYCLE);
                 free = false;
+            }
+        }
+        while (GunKeys.SIGHT.consumeClick()) {
+            if (ads > 0.5F) {
+                SightControl.cycle(def, s);
+            }
+        }
+        while (GunKeys.ZERO_UP.consumeClick()) {
+            SightControl.zero(def, s, 1);
+        }
+        while (GunKeys.ZERO_DOWN.consumeClick()) {
+            SightControl.zero(def, s, -1);
+        }
+        while (GunKeys.MAGNIFIER.consumeClick()) {
+            SightControl.magnifier(s);
+        }
+        while (GunKeys.ATTACHMENTS.consumeClick()) {
+            if (free && act == null) {
+                Minecraft.getInstance().setScreen(new AttachScreen());
             }
         }
         while (GunKeys.INSPECT.consumeClick()) {
@@ -560,17 +601,6 @@ public final class LocalGun {
         }
         aim.pain = Medical.painIntensity(p);
         aim.painAmpDeg = Medical.amplitudeDeg();
-    }
-
-    private static float zoomOf(GunDef def, GunState s) {
-        Holder<Item> sight = s.attachments().get(Slot.SIGHT);
-        if (sight != null && sight.value() instanceof AttachmentItem ai) {
-            AttachmentDef.Sight sd = ai.def().sight();
-            if (sd != null) {
-                return sd.zoom().getFirst();
-            }
-        }
-        return def.ads().zoom();
     }
 
     private static float approach(float from, float to, float step) {

@@ -1,0 +1,222 @@
+package com.wf.mineassault.gametest;
+
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.attach.AttachServer;
+import com.wf.mineassault.attach.Fit;
+import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.fire.ServerFire.Verdict;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.net.GunTune;
+import com.wf.mineassault.net.GunTune.Op;
+import com.wf.mineassault.pack.def.Slot;
+import com.wf.wflib.round.Rounds;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static com.wf.mineassault.gametest.FireGameTest.aim;
+import static com.wf.mineassault.gametest.FireGameTest.cleanUp;
+import static com.wf.mineassault.gametest.FireGameTest.lane;
+import static com.wf.mineassault.gametest.FireGameTest.stanag;
+import static com.wf.mineassault.gametest.GunGameTest.item;
+import static com.wf.mineassault.gametest.GunGameTest.runs;
+
+/**
+ * Attachments through {@link AttachServer} (the {@link GunTune} handler) and zeroed fire through {@link ServerFire}.
+ * Carbine (PACK: test packs): 200 mm rail at 50 mm, irons 60 mm; optic 60 mm long, sight 40 mm, piggy slot 55 mm;
+ * rmr 20 mm long, sight 20 mm; magnifier 50 mm; offset mount 25 mm, its slot 30 mm at 45 deg.
+ */
+@GameTestHolder(MineAssault.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class AttachGameTest {
+    static final ResourceLocation CARBINE = ResourceLocation.parse("matestg:carbine");
+
+    private AttachGameTest() {
+    }
+
+    private static FakePlayer gunner(GameTestHelper h, String... inventory) {
+        FakePlayer p = GunGameTest.player(h, CARBINE);
+        for (int i = 0; i < inventory.length; i++) {
+            p.getInventory().items.set(1 + i, new ItemStack(item(inventory[i])));
+        }
+        return p;
+    }
+
+    @Nullable
+    private static Fit.Refusal tune(FakePlayer p, Op op, List<Slot> path, int a, int b) {
+        return AttachServer.handle(p, new GunTune(op, path, a, b));
+    }
+
+    private static int count(Inventory inv, String id) {
+        return inv.countItem(item(id).value());
+    }
+
+    /** Fit / slide refused past the rail and on overlap; accepted placements consume the item; remove returns the tree. */
+    @GameTest(template = "empty")
+    public static void railFitAndOverlapRefused(GameTestHelper h) {
+        FakePlayer p = gunner(h, "matest:optic", "matest:magnifier", "matest:offset_mount", "matest:rmr");
+        List<Slot> sight = List.of(Slot.SIGHT);
+        List<Slot> mag = List.of(Slot.MAGNIFIER);
+        List<Slot> mount = List.of(Slot.MOUNT);
+        List<Slot> piggy = List.of(Slot.SIGHT, Slot.SIGHT);
+        h.assertTrue(tune(p, Op.FIT, sight, 1, 0) == null, "optic at [0, 60)");
+        h.assertTrue(count(p.getInventory(), "matest:optic") == 0, "optic taken from the inventory");
+        h.assertTrue(tune(p, Op.FIT, mag, 2, 5) == Fit.Refusal.RAIL_OVERLAP, "magnifier [50, 100) overlaps");
+        h.assertTrue(count(p.getInventory(), "matest:magnifier") == 1, "refused fit keeps the item");
+        h.assertTrue(tune(p, Op.FIT, mag, 2, 16) == Fit.Refusal.RAIL_RANGE, "magnifier past the rail end");
+        h.assertTrue(tune(p, Op.FIT, mag, 2, 6) == null, "magnifier [60, 110)");
+        h.assertTrue(tune(p, Op.FIT, mount, 3, 18) == Fit.Refusal.RAIL_RANGE, "mount [180, 205) past 200");
+        h.assertTrue(tune(p, Op.FIT, mount, 3, 17) == null, "mount [170, 195)");
+        h.assertTrue(tune(p, Op.SLIDE, sight, 1, 0) == Fit.Refusal.RAIL_OVERLAP, "optic slid onto the magnifier");
+        h.assertTrue(tune(p, Op.SLIDE, mag, 13, 0) == Fit.Refusal.RAIL_OVERLAP, "magnifier [130, 180) onto the mount");
+        h.assertTrue(tune(p, Op.SLIDE, mag, 12, 0) == null, "magnifier [120, 170)");
+        h.assertTrue(tune(p, Op.SLIDE, sight, 6, 0) == null, "optic [60, 120)");
+        h.assertTrue(tune(p, Op.SLIDE, sight, -1, 0) == Fit.Refusal.RAIL_RANGE, "before the rail start");
+        h.assertTrue(tune(p, Op.SLIDE, List.of(Slot.BARREL), 0, 0) == Fit.Refusal.EMPTY, "nothing to slide");
+        h.assertTrue(tune(p, Op.FIT, piggy, 4, 0) == null, "rmr piggyback on the optic");
+        GunState s = Guns.state(p.getMainHandItem());
+        h.assertTrue(s.attachments().get(Slot.SIGHT).notch() == 6 && s.attachments().get(Slot.MAGNIFIER).notch() == 12
+                && s.attachments().get(Slot.MOUNT).notch() == 17, "notches " + s.attachments());
+        h.assertTrue(s.attachments().get(Slot.SIGHT).children().get(Slot.SIGHT).item().equals(item("matest:rmr")),
+                "piggyback in the tree");
+        h.assertTrue(tune(p, Op.REMOVE, sight, 0, 0) == null, "optic removed");
+        h.assertTrue(count(p.getInventory(), "matest:optic") == 1 && count(p.getInventory(), "matest:rmr") == 1,
+                "optic and its rmr back");
+        int rmr = p.getInventory().findSlotMatchingItem(new ItemStack(item("matest:rmr")));
+        h.assertTrue(tune(p, Op.FIT, piggy, rmr, 0) == Fit.Refusal.NO_SLOT, "no optic => no piggy slot");
+        h.assertTrue(tune(p, Op.FIT, List.of(Slot.GRIP), rmr, 0) == Fit.Refusal.NO_SLOT, "carbine has no grip slot");
+        h.assertTrue(tune(p, Op.FIT, sight, 0, 0) == Fit.Refusal.NO_ITEM, "slot 0 = the gun");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void sightSettingsChecked(GameTestHelper h) {
+        FakePlayer p = gunner(h, "matest:optic", "matest:magnifier");
+        h.assertTrue(tune(p, Op.SIGHT, List.of(), 1, 0) == Fit.Refusal.NO_SIGHT, "irons only");
+        h.assertTrue(tune(p, Op.ZERO, List.of(), 3, 0) == Fit.Refusal.NO_ZERO, "iron zeros 100/300/800");
+        h.assertTrue(tune(p, Op.ZERO, List.of(), 2, 0) == null, "iron zero 800");
+        h.assertTrue(tune(p, Op.MAGNIFIER, List.of(), 1, 0) == Fit.Refusal.NO_MAGNIFIER, "no magnifier");
+        h.assertTrue(tune(p, Op.FIT, List.of(Slot.SIGHT), 1, 0) == null, "optic");
+        h.assertTrue(tune(p, Op.ZERO, List.of(Slot.SIGHT), 1, 0) == null, "optic zero 300");
+        h.assertTrue(tune(p, Op.ZERO, List.of(Slot.MOUNT), 1, 0) == Fit.Refusal.NO_SIGHT, "nothing there");
+        h.assertTrue(tune(p, Op.FIT, List.of(Slot.MAGNIFIER), 2, 8) == null, "magnifier");
+        h.assertTrue(tune(p, Op.MAGNIFIER, List.of(), 1, 0) == null, "flip up");
+        GunState s = Guns.state(p.getMainHandItem());
+        h.assertTrue(s.ironZero() == 2 && s.attachments().get(Slot.SIGHT).zero() == 1 && s.magnifier(), "state " + s);
+        h.assertTrue(tune(p, Op.REMOVE, List.of(Slot.MAGNIFIER), 0, 0) == null && !Guns.state(p.getMainHandItem())
+                .magnifier(), "removing the magnifier folds it");
+        h.succeed();
+    }
+
+    /** One zeroed shot: sight setup, expected bore from the eye in the sight frame (mm), zero index. */
+    private record Case(String name, Map<Slot, Mount> tree, int sight, double boreX, double boreY, int zero) {
+    }
+
+    private record Flight(Case c, long key, Vec3 eye, Vec3 aim, double range, List<Vec3> path) {
+    }
+
+    /**
+     * Per sight (iron, optic, piggyback rmr, canted rmr) and zero 100 / 300 / 800: the round leaves the bore (sight
+     * frame offset) and crosses the sight line at the zero range within 1 cm (WFLib flight, dragged round).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void zeroHitsAtRangePerSight(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        FireGameTest.Shooter s = FireGameTest.player(h, CARBINE, lane(h, 1.5, 0.5));
+        s.p().setXRot(-15);
+        s.p().setYRot(0);
+        Mount optic = new Mount(item("matest:optic"), 0, 0, Map.of());
+        Mount rmr = Mount.of(item("matest:rmr"), 0);
+        double r45 = Math.toRadians(45);
+        double gx = 50 * Math.sin(r45), gy = 50 + 50 * Math.cos(r45);
+        List<Case> cases = new ArrayList<>();
+        for (int z = 0; z < 3; z++) {
+            cases.add(new Case("iron", Map.of(), 0, 0, -60, z));
+            cases.add(new Case("optic", Map.of(Slot.SIGHT, optic.withZero(z)), 0, 0, -90, z));
+            cases.add(new Case("piggyback", Map.of(Slot.SIGHT, optic.withChildren(Map.of(Slot.SIGHT, rmr.withZero(z)))),
+                    1, 0, -125, z));
+            cases.add(new Case("canted", Map.of(Slot.MOUNT, new Mount(item("matest:offset_mount"), 10, 0,
+                    Map.of(Slot.SIGHT, rmr.withZero(z)))), 1, -gx * Math.cos(r45) + gy * Math.sin(r45),
+                    -gx * Math.sin(r45) - gy * Math.cos(r45), z));
+        }
+        double[] ranges = {100, 300, 800};
+        List<Flight> flights = new ArrayList<>();
+        GunState base = s.state().withMag(Optional.of(stanag(runs(1, item("matest:r556_match"), 30))))
+                .withChamber(Optional.of(item("matest:r556_match")), Bolt.READY);
+        for (int i = 0; i < cases.size(); i++) {
+            Case c = cases.get(i);
+            s.set(base.withAttachments(c.tree).withSight(c.sight).withIronZero(c.name.equals("iron") ? c.zero : 0));
+            ServerFire.forget(s.p());
+            s.sent().clear();
+            Vec3 eye = s.p().getEyePosition();
+            List<Verdict> v = s.fire(0, 100, aim(0));
+            h.assertTrue(v.equals(List.of(Verdict.FIRED)), c.name + ": verdict " + v);
+            long key = s.acks().getFirst().roundKeys()[0];
+            Vec3 aim = Vec3.directionFromRotation(s.p().getXRot(), s.p().getYRot()).normalize();
+            Vec3 right = aim.cross(new Vec3(0, 1, 0)).normalize();
+            Vec3 up = right.cross(aim);
+            Vec3 bore = eye.add(right.scale(c.boreX / 1000)).add(up.scale(c.boreY / 1000));
+            Vec3 at = Rounds.position(level, key);
+            h.assertTrue(at.distanceTo(bore) < 1e-6, c.name + ": launched at " + at + ", bore " + bore);
+            List<Vec3> path = new ArrayList<>(List.of(at));
+            flights.add(new Flight(c, key, eye, aim, ranges[c.zero], path));
+        }
+        h.onEachTick(() -> {
+            for (Flight f : flights) {
+                Vec3 at = Rounds.position(level, f.key);
+                if (at != null && !at.equals(f.path.getLast())) {
+                    f.path.add(at);
+                }
+            }
+        });
+        h.succeedWhen(() -> {
+            for (Flight f : flights) {
+                Vec3 last = f.path.getLast();
+                if (last.subtract(f.eye).dot(f.aim) < f.range) {
+                    h.assertTrue(Rounds.position(level, f.key) != null, f.c.name + " zero " + f.range
+                            + ": round ended short at " + last);
+                    h.fail(f.c.name + " zero " + f.range + ": in flight");
+                }
+            }
+            try {
+                for (Flight f : flights) {
+                    Vec3 hit = crossing(f);
+                    Vec3 want = f.eye.add(f.aim.scale(f.range));
+                    h.assertTrue(hit.distanceTo(want) < 0.01, f.c.name + " zero " + f.range + ": crossed "
+                            + hit.distanceTo(want) + " off the sight line");
+                }
+            } finally {
+                flights.forEach(f -> Rounds.destroy(level, f.key));
+                cleanUp(h, s);
+            }
+        });
+    }
+
+    /** Sampled path (straight between ticks) through the plane {@code (x - eye) . aim = range}. */
+    private static Vec3 crossing(Flight f) {
+        for (int i = 1; i < f.path.size(); i++) {
+            double a = f.path.get(i - 1).subtract(f.eye).dot(f.aim) - f.range;
+            double b = f.path.get(i).subtract(f.eye).dot(f.aim) - f.range;
+            if (b >= 0) {
+                return f.path.get(i - 1).lerp(f.path.get(i), a / (a - b));
+            }
+        }
+        throw new IllegalStateException("never crossed");
+    }
+}

@@ -283,9 +283,11 @@ public final class ServerFire {
         double speed = preset.muzzleSpeed() * Stats.eval(gs, Stat.VELOCITY, def.velocityFactor());
         // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
         float damage = rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0;
+        Zeroing.Solution z = Zeroing.sighted(def, gs, preset, aim, speed);
+        Vec3 bore = eye.add(z.origin());
         for (int k = 0; k < keys.length; k++) {
-            Vec3 v = FireMath.spread(aim, cone, seed, k).scale(speed).add(carrier);
-            keys[k] = Rounds.launch(level, preset, eye, v, p, null, damage, rewind, seq);
+            Vec3 v = FireMath.spread(z.dir(), cone, seed, k).scale(speed).add(carrier);
+            keys[k] = Rounds.launch(level, preset, bore, v, p, null, damage, rewind, seq);
         }
         return keys;
     }

@@ -133,9 +133,10 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `ballistics` | `{velocityFactor: float > 0 = 1, damageFactor: float >= 0 = 1}` | | 1 / 1 | n |
 | `spread` | `{stand, kneel, prone, move, ads}` float >= 0 each | deg, cone half-angle | | y |
 | `recoil` | recoil | | | y |
-| `ads` | `{time: float > 0 s, zoom: float >= 1 = 1, aimNode: string?}` | zoom = FOV divisor | | y |
+| `ads` | `{time: float > 0 s, zoom: float >= 1 = 1, aimNode: string?, heightOverBore: float mm >= 0 = 65, zeros: zeros}` | iron sight; zoom = FOV divisor | | y |
 | `viewmodel` | `{base, hip, aim, sprint: transform}` | model units, MW enhanced order: `Ry90 S(0.5) Ry90 T(base) S(base) Ry-90 R(base; Y,X,Z)`, then `R(hip + sprint*s*(1-a) + aim*a; X,Y,Z) T(same)`; additive, not poses; hip/aim/sprint `scale` ignored | identity | n |
 | `hide` | string[] | glTF nodes hidden by default | [] | n |
+| `rails` | map name -> rail | | {} | n |
 | `slots` | map slot -> slotDef | | {} | n |
 | `animations` | map action -> segment / segment[] | | {} | n |
 | `sounds` | map key -> sound | | {} | n |
@@ -171,18 +172,28 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 
 - curve = `[{time: float s >= 0, value: [min, max] deg}]`, >= 1 key, time strictly ascending; per shot one uniform draw `u` per axis, offset(t) = piecewise-linear over `lerp(min, max, u)`; hold last key.
 
+### zeros
+float[] m (= blocks), strictly ascending, non-empty; `[0]` initial; default `[100, 200, ..., 800]`. Zero: shot direction solved so the WFLib path (drag, gravity) from the bore crosses the sight line at the range; bore = sight line + heightOverBore in the sight's frame. Rockets (`motor`) unzeroed.
+
+### rail
+`{start: node, end: node, length: float mm > 0, height: float mm >= 0 = 65}`: mount segment, top `height` above the bore; notch k at `10 k` mm from `start` (pitch 10 mm), `floor(length / 10) + 1` notches.
+
 ### slotDef
 | field | type | default | req |
 |---|---|---|---|
 | `accepts` | RL[] attachment defs, non-empty | | y |
-| `node` | glTF node the slot parents to | `gunModel` | n |
+| `node` | glTF node the slot parents to | gun `gunModel`; attachment slot: attachment root | n |
 | `transform` | transform, slot-wide | identity | n |
-| `default` | RL in `accepts`, fitted when crafted | none | n |
+| `default` | RL in `accepts`, fitted when crafted (rail: first free notch) | none | n |
 | `placement` | map attachment RL -> placement | {} | n |
+| `rail` | rail name (gun slots only) | none | n |
+| `height` | float mm >= 0: mount base above the parent's (gun: above the bore), along the slot's `cant`; not with `rail` | rail `height`; else gun slot `ads.heightOverBore`, attachment slot 0 | n |
+| `cant` | float deg [-180, 180]: roll about the bore, clockwise from behind | 0 | n |
 
-placement: `{node: string?, transform, aimOffset: vec3?, aimRotate: vec3 deg?, hide: string[], show: string[]}`; `node` overrides slot `node`; `hide`/`show` = gun nodes while fitted; `aimOffset`/`aimRotate` = viewmodel `aim` delta while this sight is fitted.
-
-Slots: `sight`, `barrel`, `grip`, `stock`, `laser`, `flashlight`, `slide`, `charm`, `skin`. Attachment `slot` must equal the slot key.
+placement: `{node: string?, transform, aimNode: string?, aimOffset: vec3?, aimRotate: vec3 deg?, hide: string[], show: string[]}`; `node` overrides slot `node`; `aimNode` = node of the attachment's model on the view axis on this gun (attachment needs `sight`); `hide`/`show` = gun nodes while fitted; `aimOffset`/`aimRotate` = viewmodel `aim` delta while this sight (gun slot) is fitted.
+- Frame: `node` (rail: `node` orientation, origin on `start -> end` at the notch) x slot `transform` x placement `transform`, each `T S Ry Rx Rz` (MW `applyTransform`).
+- Rail slots: fit needs `notch * 10 + mount.length <= length`; attachments on one rail never overlap (`[notch * 10, + mount.length)`). Server-checked.
+- Slots: `sight`, `barrel`, `grip`, `stock`, `laser`, `flashlight`, `slide`, `charm`, `skin`, `magnifier`, `mount`. Attachment `slot` must equal the slot key. Nesting depth <= 4.
 
 ### animations
 segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: float > 0 = 1}`.
@@ -235,10 +246,15 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 |---|---|---|---|---|
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
-| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?}` | zoom = FOV divisor; `[0]` initial | none | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?, height: float mm >= 0 = 0, zeros: zeros}` | zoom = FOV divisor; `[0]` initial; `height` = sight line above the mount base | none | n |
+| `magnifier` | `{zoom: float >= 1, folded: transform}` | `magnifier` slot only; flipped up: x `zoom` on an upright gun-level `sight`; down: `folded` after the placement | none | n |
+| `mount` | `{length: float mm > 0}` | rail footprint; required in rail slots | none | n |
+| `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
 | `suppressor` | bool | | false | n |
 | `hideFlash` | bool | | false | n |
 | `massKg` | float >= 0 | | 0 | n |
 
-- Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`.
+- Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`; over the whole mounted tree.
+- Sight list (ADS cycle order): iron (no gun-level `sight` fitted, or no mounted `sight` at all) first, then every mounted `sight` depth first, slots in the table order above. Never empty. Aim point: placement `aimNode` > `sight.aimNode` > placement `aimOffset` (gun `ads.aimNode` + offset, MW / TACZ) > attachment bounds centre.
+- `sight.height` MUST equal the drawn aim point's height over the mount base: ballistic sight line (zero) != drawn one otherwise.
 - Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.

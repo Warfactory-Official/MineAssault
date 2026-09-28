@@ -8,8 +8,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * S2C to a shooter's trackers (never the shooter): a shot ({@code FIRE} / {@code FIRE_LAST}) or a timed-action step
- * started server-side. Third-person body clip, muzzle flash, action sounds. Fire sounds travel as {@link GunSound}.
+ * S2C to a shooter's trackers (the shooter only for {@code BELT_LINK}, a co-op step it never commanded): a shot
+ * ({@code FIRE} / {@code FIRE_LAST}) or a timed-action step started server-side. Third-person body clip, muzzle flash, action sounds. Fire sounds travel as {@link GunSound}.
  * {@code stamp} = AHF history key of the server tick (played at the tracker's view tick, as stance updates).
  */
 public record GunEvent(int entity, GunAction action, long stamp) implements CustomPacketPayload {

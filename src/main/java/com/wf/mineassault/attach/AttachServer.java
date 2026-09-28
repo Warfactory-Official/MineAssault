@@ -1,0 +1,140 @@
+package com.wf.mineassault.attach;
+
+import com.wf.mineassault.gun.Gates;
+import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.Inv;
+import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.net.GunTune;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Map;
+
+/** Server side of {@link GunTune}: every change re-checked here; the client's own check is a preview. */
+public final class AttachServer {
+    private AttachServer() {
+    }
+
+    /** Null => applied. */
+    @Nullable
+    public static Fit.Refusal handle(ServerPlayer p, GunTune t) {
+        ItemStack gun = p.getMainHandItem();
+        if (!(gun.getItem() instanceof GunItem g) || !p.isAlive() || p.isSpectator()) {
+            return Fit.Refusal.NO_GUN;
+        }
+        GunDef def = g.def();
+        GunState s = Guns.state(gun);
+        boolean editsTree = t.op() == GunTune.Op.FIT || t.op() == GunTune.Op.REMOVE || t.op() == GunTune.Op.SLIDE;
+        if (editsTree && GunActions.busy(p)) {
+            return Fit.Refusal.BUSY;
+        }
+        if (editsTree && Gates.blocked(p)) {
+            return Fit.Refusal.BLOCKED;
+        }
+        Result r = switch (t.op()) {
+            case FIT -> fit(p.getInventory(), def, s, t.path(), t.a(), t.b());
+            case REMOVE -> remove(p, s, t.path());
+            case SLIDE -> slide(def, s, t.path(), t.a());
+            case SIGHT -> t.a() >= 0 && t.a() < Sights.list(def, s).size() ? ok(s.withSight(t.a()))
+                    : no(Fit.Refusal.NO_SIGHT);
+            case ZERO -> zero(def, s, t.path(), t.a());
+            case MAGNIFIER -> magnifier(s, t.a() != 0);
+        };
+        if (r.refusal == null) {
+            Guns.set(gun, r.state);
+        }
+        return r.refusal;
+    }
+
+    private record Result(@Nullable GunState state, @Nullable Fit.Refusal refusal) {
+    }
+
+    private static Result ok(GunState s) {
+        return new Result(s, null);
+    }
+
+    private static Result no(Fit.Refusal r) {
+        return new Result(null, r);
+    }
+
+    static Result fit(Inventory inv, GunDef def, GunState s, List<Slot> path, int invSlot, int notch) {
+        if (path.isEmpty() || invSlot < -1 || invSlot >= inv.items.size()) {
+            return no(Fit.Refusal.NO_ITEM);
+        }
+        ItemStack st = invSlot < 0 ? inv.offhand.getFirst() : inv.items.get(invSlot);
+        if (!(st.getItem() instanceof AttachmentItem a)) {
+            return no(Fit.Refusal.NO_ITEM);
+        }
+        Fit.Refusal why = Fit.check(def, s.attachments(), path, a.def(), notch, false);
+        if (why != null) {
+            return no(why);
+        }
+        Mount m = Mount.of(st.getItemHolder(), Tree.slot(def, s.attachments(), path).rail() == null ? 0 : notch);
+        st.shrink(1);
+        inv.setChanged();
+        return ok(s.withAttachments(Tree.with(s.attachments(), path, m)));
+    }
+
+    /** Mount + everything on it back to the inventory. */
+    static Result remove(ServerPlayer p, GunState s, List<Slot> path) {
+        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
+        if (m == null) {
+            return no(Fit.Refusal.EMPTY);
+        }
+        give(p, m);
+        GunState out = s.withAttachments(Tree.with(s.attachments(), path, null));
+        return ok(path.getFirst() == Slot.MAGNIFIER ? out.withMagnifier(false) : out);
+    }
+
+    private static void give(ServerPlayer p, Mount m) {
+        Inv.give(p, new ItemStack(m.item()));
+        m.children().values().forEach(c -> give(p, c));
+    }
+
+    static Result slide(GunDef def, GunState s, List<Slot> path, int notch) {
+        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
+        if (m == null) {
+            return no(Fit.Refusal.EMPTY);
+        }
+        if (Tree.slot(def, s.attachments(), path).rail() == null) {
+            return no(Fit.Refusal.NOT_RAIL);
+        }
+        Fit.Refusal why = Fit.check(def, s.attachments(), path, m.def(), notch, true);
+        if (why != null) {
+            return no(why);
+        }
+        Map<Slot, Mount> tree = Tree.with(s.attachments(), path, m.withNotch(notch));
+        return ok(s.withTree(tree));
+    }
+
+    static Result zero(GunDef def, GunState s, List<Slot> path, int zero) {
+        if (path.isEmpty()) {
+            return zero >= 0 && zero < def.ads().zeros().size() ? ok(s.withIronZero(zero)) : no(Fit.Refusal.NO_ZERO);
+        }
+        Mount m = Tree.mount(s.attachments(), path);
+        AttachmentDef.Sight sight = m == null ? null : m.def().sight();
+        if (sight == null) {
+            return no(Fit.Refusal.NO_SIGHT);
+        }
+        if (zero < 0 || zero >= sight.zeros().size()) {
+            return no(Fit.Refusal.NO_ZERO);
+        }
+        Map<Slot, Mount> tree = Tree.with(s.attachments(), path, m.withZero(zero));
+        return ok(s.withTree(tree));
+    }
+
+    static Result magnifier(GunState s, boolean up) {
+        Mount m = s.attachments().get(Slot.MAGNIFIER);
+        return m == null || m.def().magnifier() == null ? no(Fit.Refusal.NO_MAGNIFIER) : ok(s.withMagnifier(up));
+    }
+}

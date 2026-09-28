@@ -1,6 +1,7 @@
 package com.wf.mineassault.coop;
 
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
@@ -11,6 +12,7 @@ import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
+import com.wf.mineassault.net.GunActionResult;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -26,9 +28,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Co-op reload: an assistant links a belt into, or loads a round into, a gunner's {@code coopReload} gun through a
@@ -39,7 +47,13 @@ public final class CoopReload {
     /** Launcher round, no clip to time it by. */
     static final float LOAD_S = 1.5F;
 
+    /** Gunner -> belt link on them; ends without {@link #apply} => the gunner's own clip cancelled. */
+    private static final Map<UUID, Link> LINKS = new HashMap<>();
+
     private CoopReload() {
+    }
+
+    private record Link(ServerPlayer assistant, ServerPlayer gunner, int until) {
     }
 
     public enum Kind {LINK, LOAD}
@@ -146,6 +160,10 @@ public final class CoopReload {
                     player.displayClientMessage(reason(why[0]), true);
                     return 0;
                 }
+                if (p.kind == Kind.LINK && entity instanceof ServerPlayer gunner) {
+                    ServerGunFx.coopLink(gunner);
+                    LINKS.put(gunner.getUUID(), new Link(player, gunner, player.server.getTickCount() + p.ticks + 1));
+                }
                 return Math.max(p.ticks, 1);
             }
 
@@ -157,9 +175,40 @@ public final class CoopReload {
             @Override
             public boolean perform(ServerPlayer player, Entity entity, int arg) {
                 Plan p = plan(player, entity, null);
-                return p != null && apply(player, (Player) entity, p);
+                boolean ok = p != null && apply(player, (Player) entity, p);
+                Link l = LINKS.remove(entity.getUUID());
+                if (!ok && l != null) {
+                    cancelClip(l.gunner);
+                }
+                return ok;
             }
         });
+    }
+
+    /** Link job gone (cancelled, or overran) without finishing. */
+    public static void onServerTick(ServerTickEvent.Post e) {
+        if (LINKS.isEmpty()) {
+            return;
+        }
+        int now = e.getServer().getTickCount();
+        LINKS.values().removeIf(l -> {
+            boolean over = !ProbeJobs.busy(l.assistant) || now > l.until;
+            if (over) {
+                cancelClip(l.gunner);
+            }
+            return over;
+        });
+    }
+
+    public static void onServerStopped(ServerStoppedEvent e) {
+        LINKS.clear();
+    }
+
+    private static void cancelClip(ServerPlayer gunner) {
+        if (!gunner.hasDisconnected()) {
+            PacketDistributor.sendToPlayer(gunner, new GunActionResult(GunActions.Kind.RELOAD,
+                    GunActions.Result.CANCELLED));
+        }
     }
 
     /** Gunner hit => the assistant's job on them stops. */
