@@ -1,0 +1,67 @@
+package com.wf.mineassault.fx;
+
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.Item;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.function.BiConsumer;
+
+/** PACK_FORMAT {@code sounds} keys: which def sound a shot or an action step plays, both sides. */
+public final class GunSoundKeys {
+    private GunSoundKeys() {
+    }
+
+    public static boolean suppressed(GunState s) {
+        for (Holder<Item> a : s.attachments().values()) {
+            if (a.value() instanceof AttachmentItem ai && ai.def().suppressor()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code fireSuppressed} / {@code fireLast} with {@code fire} fallback; null => none. */
+    @Nullable
+    public static GunDef.Sound fire(GunDef def, boolean suppressed, boolean last) {
+        GunDef.Sound s = null;
+        if (suppressed) {
+            s = def.sounds().get("fireSuppressed");
+        } else if (last) {
+            s = def.sounds().get("fireLast");
+        }
+        return s != null ? s : def.sounds().get(GunAction.FIRE.key());
+    }
+
+    /**
+     * Sounds of one action step starting at {@code start} s: {@code <action>} at its start, {@code <action>.<i>} at
+     * segment {@code i}'s start; clipless step => {@code <action>} only.
+     */
+    public static void step(GunDef def, GunAction action, float start, BiConsumer<Float, GunDef.Sound> out) {
+        GunDef.Sound whole = def.sounds().get(action.key());
+        if (whole != null) {
+            out.accept(start + whole.delay(), whole);
+        }
+        List<GunDef.Segment> segs = def.animations().get(action);
+        if (segs == null) {
+            return;
+        }
+        float t = start;
+        for (int i = 0; i < segs.size(); i++) {
+            GunDef.Sound s = def.sounds().get(action.key() + "." + i);
+            if (s != null) {
+                out.accept(t + s.delay(), s);
+            }
+            t += duration(segs.get(i));
+        }
+    }
+
+    /** Segment playback seconds (static pose held {@code 1 / speed}). */
+    public static float duration(GunDef.Segment s) {
+        return s.start() == s.end() ? 1 / s.speed() : (s.end() - s.start()) / s.speed();
+    }
+}

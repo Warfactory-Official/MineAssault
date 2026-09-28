@@ -1,0 +1,54 @@
+{
+ "feed": {
+  "magazine": {
+   "accepts": [
+    "matest:stanag"
+   ]
+  }
+ },
+ "fireModes": [
+  "semi",
+  "burst"
+ ],
+ "burst": 2,
+ "rpm": 400,
+ "spread": {
+  "stand": 1,
+  "kneel": 0.7,
+  "prone": 0.5,
+  "move": 2,
+  "ads": 0.2
+ },
+ "recoil": {
+  "pitch": [
+   {
+    "time": 0,
+    "value": [
+     0,
+     0
+    ]
+   },
+   {
+    "time": 0.05,
+    "value": [
+     1,
+     1.2
+    ]
+   }
+  ],
+  "yaw": [
+   {
+    "time": 0,
+    "value": [
+     -0.5,
+     0.5
+    ]
+   }
+  ]
+ },
+ "ads": {
+  "time": 0.15
+ },
+ "massKg": 0.9,
+ "coopReload": false
+}

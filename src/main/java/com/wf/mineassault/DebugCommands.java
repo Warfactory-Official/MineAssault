@@ -1,0 +1,117 @@
+package com.wf.mineassault;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.Posture;
+import com.norwood.ahf.stance.Rest;
+import com.norwood.ahf.stance.StanceRequest;
+import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.item.GunItem;
+import com.wf.wflib.kinetic.KineticPreset;
+import com.wf.wflib.kinetic.KineticPresetRegistry;
+import com.wf.wflib.round.Rounds;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+import java.util.Collection;
+import java.util.Locale;
+
+/**
+ * Op test commands (level 2): drive another player's gun + stance from the server (harness bots have no client).
+ * {@code shoot} launches rounds along the shooter's look with the full fire FX (sounds, trackers' {@code GunEvent}).
+ */
+public final class DebugCommands {
+    private DebugCommands() {
+    }
+
+    public static void onRegister(RegisterCommandsEvent e) {
+        register(e.getDispatcher());
+    }
+
+    static void register(CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal(MineAssault.MOD_ID).requires(s -> s.hasPermission(2))
+                .then(Commands.literal("shoot")
+                        .then(Commands.argument("shooter", EntityArgument.player())
+                                .then(Commands.argument("round", ResourceLocationArgument.id())
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
+                                                .executes(c -> shoot(c.getSource(),
+                                                        EntityArgument.getPlayer(c, "shooter"),
+                                                        ResourceLocationArgument.getId(c, "round"),
+                                                        IntegerArgumentType.getInteger(c, "count")))))))
+                .then(Commands.literal("stance")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("posture", StringArgumentType.word())
+                                        .then(Commands.argument("lean", FloatArgumentType.floatArg(-1, 1))
+                                                .then(Commands.argument("ads", BoolArgumentType.bool())
+                                                        .executes(c -> stance(c.getSource(),
+                                                                EntityArgument.getPlayers(c, "targets"),
+                                                                StringArgumentType.getString(c, "posture"),
+                                                                FloatArgumentType.getFloat(c, "lean"),
+                                                                BoolArgumentType.getBool(c, "ads"))))))))
+                .then(Commands.literal("action")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .executes(c -> action(c.getSource(),
+                                                EntityArgument.getPlayers(c, "targets"),
+                                                StringArgumentType.getString(c, "kind")))))));
+    }
+
+    private static int shoot(CommandSourceStack src, ServerPlayer p, ResourceLocation round, int count) {
+        KineticPreset preset = KineticPresetRegistry.get(round);
+        if (preset == null) {
+            src.sendFailure(Component.literal("no round preset " + round));
+            return 0;
+        }
+        Vec3 eye = p.getEyePosition();
+        Vec3 v = p.getLookAngle().scale(preset.muzzleSpeed());
+        for (int i = 0; i < count; i++) {
+            Rounds.launch(p.serverLevel(), preset, eye, v, p, null, 1.0F, 0, Rounds.NO_SEQ);
+        }
+        if (p.getMainHandItem().getItem() instanceof GunItem g) {
+            ServerGunFx.fired(p, g.def(), Guns.state(p.getMainHandItem()), false);
+        }
+        src.sendSuccess(() -> Component.literal("shot " + count), false);
+        return count;
+    }
+
+    private static int stance(CommandSourceStack src, Collection<ServerPlayer> ps, String posture, float lean,
+                              boolean ads) {
+        Posture pos = Posture.valueOf(posture.toUpperCase(Locale.ROOT));
+        int ok = 0;
+        for (ServerPlayer p : ps) {
+            if (AhfStance.request(p, new StanceRequest(pos, lean, Rest.NONE, ads, 0, 0))) {
+                ok++;
+            }
+        }
+        int n = ok;
+        src.sendSuccess(() -> Component.literal("stance " + n + "/" + ps.size()), false);
+        return ok;
+    }
+
+    private static int action(CommandSourceStack src, Collection<ServerPlayer> ps, String kind) {
+        GunActions.Kind k = GunActions.Kind.valueOf(kind.toUpperCase(Locale.ROOT));
+        int ok = 0;
+        for (ServerPlayer p : ps) {
+            GunActions.Result r = GunActions.start(p, k, -1);
+            if (r == GunActions.Result.STARTED || r == GunActions.Result.DONE) {
+                ok++;
+            }
+        }
+        int n = ok;
+        src.sendSuccess(() -> Component.literal("action " + n + "/" + ps.size()), false);
+        return ok;
+    }
+}

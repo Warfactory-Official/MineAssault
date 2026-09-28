@@ -1,0 +1,51 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "nodes": [
+  {
+   "name": "gunModel"
+  },
+  {
+   "name": "aim"
+  },
+  {
+   "name": "mount"
+  }
+ ],
+ "animations": [
+  {
+   "name": "shots",
+   "channels": [],
+   "samplers": []
+  },
+  {
+   "name": "reload",
+   "channels": [],
+   "samplers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "skin",
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 0
+    }
+   }
+  }
+ ],
+ "textures": [
+  {
+   "source": 0
+  }
+ ],
+ "images": [
+  {
+   "uri": "../textures/rifle.png",
+   "extras": {
+    "resourceLocation": "matestg:textures/rifle.png"
+   }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+package com.wf.mineassault.client.compat;
+
+import com.warfactory.ultimateweight.v1211.client.UltimateWeightClientState1211;
+import com.warfactory.ultimateweight.v1211.network.StaminaUpdatePacket1211;
+import com.warfactory.ultimateweight.v1211.network.WeightUpdatePacket1211;
+import com.wf.mineassault.aim.AimState;
+
+/** Local player's load + fatigue from WFWeight's client state. Class-loaded only with wfweight present. */
+public final class WeightClient {
+    private WeightClient() {
+    }
+
+    public static void read(AimState s) {
+        WeightUpdatePacket1211 w = UltimateWeightClientState1211.latest();
+        s.load = w.carryCapacityKg() > 0 ? (float) (w.totalWeightKg() / w.carryCapacityKg()) : 0;
+        StaminaUpdatePacket1211 st = UltimateWeightClientState1211.latestStamina();
+        s.fatigue = st.staminaEnabled() && st.maxStamina() > 0
+                ? (float) Math.min(Math.max(1 - st.currentStamina() / st.maxStamina(), 0), 1) : 0;
+    }
+}

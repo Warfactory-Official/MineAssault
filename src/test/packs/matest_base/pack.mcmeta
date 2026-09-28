@@ -1,0 +1,9 @@
+{
+ "pack": {
+  "pack_format": 34,
+  "description": "MineAssault test: base"
+ },
+ "mineassault": {
+  "id": "matest.base"
+ }
+}

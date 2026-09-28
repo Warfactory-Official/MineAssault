@@ -1,0 +1,12 @@
+{
+ "calibre": "matest:40mm",
+ "caliberMm": 40,
+ "speed": 76,
+ "gravity": 9.8,
+ "projectileMassKg": 0.23,
+ "damagePerKJ": 1,
+ "explosive": {
+  "warhead": "wflib:standard",
+  "size": 3
+ }
+}

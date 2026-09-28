@@ -1,0 +1,46 @@
+package com.wf.mineassault.net;
+
+import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.gun.GunActions;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+import java.util.function.Consumer;
+
+/** Gun play payloads. Client handlers injected: this class loads on the dedicated server. */
+public final class GunNet {
+    private static Consumer<ShotAck.Batch> onAck = a -> {
+    };
+    private static Consumer<GunActionResult> onActionResult = r -> {
+    };
+    private static Consumer<GunEvent> onEvent = e -> {
+    };
+    private static Consumer<GunSound> onSound = e -> {
+    };
+
+    private GunNet() {
+    }
+
+    public static void clientHandlers(Consumer<ShotAck.Batch> ack, Consumer<GunActionResult> actionResult,
+                                      Consumer<GunEvent> event, Consumer<GunSound> sound) {
+        onAck = ack;
+        onActionResult = actionResult;
+        onEvent = event;
+        onSound = sound;
+    }
+
+    public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar r = event.registrar("4");
+        r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
+            ServerPlayer p = (ServerPlayer) ctx.player();
+            PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
+        });
+        r.playToServer(FireShot.TYPE, FireShot.CODEC, (f, ctx) -> ServerFire.handle((ServerPlayer) ctx.player(), f));
+        r.playToClient(ShotAck.Batch.TYPE, ShotAck.Batch.CODEC, (a, ctx) -> onAck.accept(a));
+        r.playToClient(GunActionResult.TYPE, GunActionResult.CODEC, (a, ctx) -> onActionResult.accept(a));
+        r.playToClient(GunEvent.TYPE, GunEvent.CODEC, (a, ctx) -> onEvent.accept(a));
+        r.playToClient(GunSound.TYPE, GunSound.CODEC, (a, ctx) -> onSound.accept(a));
+    }
+}

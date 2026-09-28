@@ -1,0 +1,150 @@
+package com.wf.mineassault.gun;
+
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.GunDef.Action;
+import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.pack.def.Slot;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+
+/** Gun state transitions; pure over defs + state. */
+public final class GunLogic {
+    private GunLogic() {
+    }
+
+    public record Shot(Holder<Item> round, GunState after) {
+    }
+
+    /** {@code ejected}: live round thrown out of the chamber, or null. */
+    public record Cycled(@Nullable Holder<Item> ejected, GunState after) {
+    }
+
+    public record Swapped(Optional<MagRef> ejected, GunState after) {
+    }
+
+    /** Empty; slot defaults fitted; {@code fireModes[0]}. */
+    public static GunState initial(GunDef def, Function<ResourceLocation, Item> items) {
+        Map<Slot, Holder<Item>> att = new EnumMap<>(Slot.class);
+        def.slots().forEach((slot, s) -> {
+            if (s.defaultAttachment() != null) {
+                att.put(slot, items.apply(s.defaultAttachment()).builtInRegistryHolder());
+            }
+        });
+        return new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
+                def.fireModes().getFirst(), att);
+    }
+
+    public static boolean internalFeed(GunDef def) {
+        return def.feed() instanceof GunDef.Feed.Internal;
+    }
+
+    public static boolean acceptsMagazine(GunDef gun, MagazineDef mag) {
+        return !internalFeed(gun) && gun.magazines().contains(mag.id());
+    }
+
+    public static boolean acceptsRound(MagazineDef mag, RoundDef round) {
+        return mag.calibre().equals(round.calibre());
+    }
+
+    public static boolean acceptsRound(GunDef gun, RoundDef round) {
+        return gun.feed() instanceof GunDef.Feed.Internal in && in.calibres().contains(round.calibre());
+    }
+
+    /** Null: magazine feed with nothing seated. */
+    @Nullable
+    public static MagContents feed(GunDef def, GunState s) {
+        return internalFeed(def) ? s.internal() : s.mag().map(MagRef::contents).orElse(null);
+    }
+
+    private static GunState withFeed(GunDef def, GunState s, MagContents c) {
+        return internalFeed(def) ? s.withInternal(c) : s.withMag(Optional.of(s.mag().orElseThrow().with(c)));
+    }
+
+    private static boolean feedEmpty(GunDef def, GunState s) {
+        MagContents f = feed(def, s);
+        return f == null || f.isEmpty();
+    }
+
+    public static int roundsLeft(GunDef def, GunState s) {
+        MagContents f = feed(def, s);
+        return (f == null ? 0 : f.total()) + (s.chamber().isPresent() ? 1 : 0);
+    }
+
+    public static int internalFree(GunDef def, GunState s) {
+        return ((GunDef.Feed.Internal) def.feed()).capacity() - s.internal().total();
+    }
+
+    /** Fire-path API. Null: cannot fire (empty, or manual action not cycled). */
+    @Nullable
+    public static Shot consume(GunDef def, GunState s) {
+        return switch (def.action()) {
+            case OPEN -> {
+                MagContents f = feed(def, s);
+                yield f == null || f.isEmpty() ? null : new Shot(f.top(), withFeed(def, s, f.pop()));
+            }
+            case CLOSED -> s.chamber().isEmpty() ? null
+                    : new Shot(s.chamber().get(), chamberIfEmpty(def, s.withChamber(Optional.empty(), Bolt.READY)));
+            case MANUAL -> s.chamber().isEmpty() || s.bolt() != Bolt.READY ? null
+                    : new Shot(s.chamber().get(), s.withChamber(Optional.empty(), Bolt.SPENT));
+        };
+    }
+
+    /** Non-open action, chamber empty, feed not empty => top round chambered, bolt READY. */
+    public static GunState chamberIfEmpty(GunDef def, GunState s) {
+        if (def.action() == Action.OPEN || s.chamber().isPresent() || feedEmpty(def, s)) {
+            return s;
+        }
+        MagContents f = feed(def, s);
+        return withFeed(def, s, f.pop()).withChamber(Optional.of(f.top()), Bolt.READY);
+    }
+
+    /** Manual action: live round ejected, next chambered, bolt READY. */
+    public static Cycled cycle(GunDef def, GunState s) {
+        if (def.action() != Action.MANUAL) {
+            throw new IllegalArgumentException(def.id() + ": cycle on " + def.action().key() + " action");
+        }
+        GunState open = s.withChamber(Optional.empty(), Bolt.READY);
+        return new Cycled(s.chamber().orElse(null), chamberIfEmpty(def, open));
+    }
+
+    /** reloadTactical vs reloadEmpty: open bolt => seated mag not empty; else chambered. */
+    public static boolean tactical(GunDef def, GunState s) {
+        return def.action() == Action.OPEN ? !feedEmpty(def, s) : s.chamber().isPresent();
+    }
+
+    /** Candidate differs from the seated mag (AP swap on a full mag allowed); empty candidates refused. */
+    public static boolean canSwapTo(GunDef def, GunState s, MagRef in) {
+        return acceptsMagazine(def, in.def()) && !in.contents().isEmpty() && !s.mag().equals(Optional.of(in));
+    }
+
+    public static Swapped swap(GunDef def, GunState s, MagRef in) {
+        if (!canSwapTo(def, s, in)) {
+            throw new IllegalArgumentException(def.id() + ": cannot swap to " + in.item().getRegisteredName());
+        }
+        return new Swapped(s.mag(), chamberIfEmpty(def, s.withMag(Optional.of(in))));
+    }
+
+    /** Magazine removed; chamber kept. */
+    public static Swapped unloadMag(GunState s) {
+        return new Swapped(s.mag(), s.withMag(Optional.empty()));
+    }
+
+    public static GunState loadInternal(GunDef def, GunState s, Holder<Item> round, int n) {
+        int cap = ((GunDef.Feed.Internal) def.feed()).capacity();
+        return s.withInternal(s.internal().loadTop(round, n, cap));
+    }
+
+    public static GunState nextMode(GunDef def, GunState s) {
+        List<GunDef.FireMode> modes = def.fireModes();
+        return s.withMode(modes.get((modes.indexOf(s.mode()) + 1) % modes.size()));
+    }
+}

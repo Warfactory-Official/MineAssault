@@ -1,0 +1,135 @@
+package com.wf.mineassault.client.view;
+
+import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.gemrender.gltf.GltfAnimation;
+import com.wf.gemrender.gltf.GltfPose;
+import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.gltf.PoseDriver;
+import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.pack.def.GunDef;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Per-model posing state for one gun def: blended NodeTable states -> palette, once per frame. */
+public final class GunRig {
+    /** MW node conventions (converter keeps names): muzzle flash mesh, seated magazine mesh. */
+    static final String FLASH = "flashModel";
+    static final String MAG = "ammoModel";
+    static final String MUZZLE = "socket_muzzle";
+
+    final GemRenderGltfModel model;
+    final GunDef def;
+    final NodeTable table;
+    private final float[] a;
+    private final float[] b;
+    final Matrix4f[] palette;
+    @Nullable
+    final float[] morphs;
+    private final GltfPose.Scratch scratch = new GltfPose.Scratch();
+    private final Map<String, GltfAnimation> clips = new HashMap<>();
+    final int rightArm;
+    final int leftArm;
+    final int rightArmSlim;
+    final int leftArmSlim;
+    final int aim;
+    final int muzzle;
+    private final int flash;
+    private final int mag;
+    private final int[] hidden;
+
+    GunRig(GemRenderGltfModel model, GunDef def) {
+        this.model = model;
+        this.def = def;
+        table = model.layout().nodeTable();
+        a = table.newScratch();
+        b = table.newScratch();
+        palette = model.newPalette();
+        morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
+        List<PoseDriver> all = new ArrayList<>();
+        model.animations().forEach((name, clip) -> {
+            clips.put(name, clip);
+            all.addAll(clip.drivers());
+        });
+        float longest = 0;
+        for (GltfAnimation c : model.animations().values()) {
+            longest = Math.max(longest, c.duration());
+        }
+        clips.put("*", new GltfAnimation("*", all, longest));
+        rightArm = table.slotOfName("rightArmModel");
+        leftArm = table.slotOfName("leftArmModel");
+        rightArmSlim = table.slotOfName("rightArmSlimModel");
+        leftArmSlim = table.slotOfName("leftArmSlimModel");
+        aim = def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
+        muzzle = table.slotOfName(MUZZLE);
+        flash = table.slotOfName(FLASH);
+        mag = table.slotOfName(MAG);
+        hidden = def.hide().stream().mapToInt(this::require).toArray();
+    }
+
+    /** {@code flashModel} slot (collapsed in {@link #palette}), -1 none. */
+    int flashSlot() {
+        return flash;
+    }
+
+    private int require(String node) {
+        int s = table.slotOfName(node);
+        if (s < 0) {
+            throw new IllegalStateException(def.id() + ": node " + node + " not in " + model.atlas());
+        }
+        return s;
+    }
+
+    @Nullable
+    GltfAnimation clip(@Nullable String name) {
+        if (name == null) {
+            return null;
+        }
+        GltfAnimation c = clips.get(name);
+        if (c == null) {
+            throw new IllegalStateException(def.id() + ": clip " + name + " not in its model");
+        }
+        return c;
+    }
+
+    int slot(String node) {
+        return table.slotOfName(node);
+    }
+
+    /**
+     * Pose -> {@link #palette}; the flash mesh never drawn there ({@link MuzzleFlash} at {@link #flashNode}).
+     * {@code extraHide}: slots, first {@code extraCount} used.
+     */
+    void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount) {
+        table.resetToRest(a);
+        GltfAnimation clip = clip(s.clip);
+        if (clip != null) {
+            clip.apply(s.time, a);
+        }
+        if (s.weight < 1) {
+            table.resetToRest(b);
+            GltfAnimation from = clip(s.fromClip);
+            if (from != null) {
+                from.apply(s.fromTime, b);
+            }
+            PoseBlend.blend(b, a, s.weight, table.nodeCount(), table.scratchFloats(), a);
+        }
+        for (int h : hidden) {
+            table.setScale(a, h, 0, 0, 0);
+        }
+        for (int i = 0; i < extraCount; i++) {
+            table.setScale(a, extraHide[i], 0, 0, 0);
+        }
+        if (mag >= 0 && !showMag) {
+            table.setScale(a, mag, 0, 0, 0);
+        }
+        GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
+        if (flash >= 0) {
+            palette[flash].zero();
+        }
+    }
+}

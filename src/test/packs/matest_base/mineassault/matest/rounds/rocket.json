@@ -1,0 +1,15 @@
+{
+ "calibre": "matest:rocket",
+ "caliberMm": 84,
+ "speed": 100,
+ "projectileMassKg": 3,
+ "damagePerKJ": 0.5,
+ "explosive": {
+  "warhead": "wflib:shaped_charge",
+  "size": 0
+ },
+ "motor": {
+  "accel": 200,
+  "burn": 0.5
+ }
+}

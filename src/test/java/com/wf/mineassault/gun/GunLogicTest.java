@@ -1,0 +1,149 @@
+package com.wf.mineassault.gun;
+
+import com.wf.mineassault.pack.Content;
+import com.wf.mineassault.pack.PackLoader;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Optional;
+
+import static com.wf.mineassault.gun.MagContentsTest.AP;
+import static com.wf.mineassault.gun.MagContentsTest.BALL;
+import static com.wf.mineassault.gun.MagContentsTest.mag;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class GunLogicTest {
+    static final Content C = PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+    static final Holder<Item> MAG = Items.BOOK.builtInRegistryHolder();
+
+    static GunDef gun(String id) {
+        return C.guns().get(ResourceLocation.parse(id));
+    }
+
+    static GunState withMag(GunDef def, MagContents c) {
+        return new GunState(Optional.of(new MagRef(MAG, c)), MagContents.EMPTY, Optional.empty(), Bolt.READY,
+                def.fireModes().getFirst(), Map.of());
+    }
+
+    static GunState internal(GunDef def, MagContents c) {
+        return new GunState(Optional.empty(), c, Optional.empty(), Bolt.READY, def.fireModes().getFirst(), Map.of());
+    }
+
+    @Test
+    void closedBoltChambersAndFiresChamberFirst() {
+        GunDef rifle = gun("matestg:rifle");
+        GunState s = GunLogic.chamberIfEmpty(rifle, withMag(rifle, mag(1, BALL, 1, AP, 2)));
+        assertEquals(Optional.of(AP), s.chamber());
+        assertEquals(2, s.mag().orElseThrow().contents().total());
+        assertEquals(3, GunLogic.roundsLeft(rifle, s));
+        assertTrue(GunLogic.tactical(rifle, s));
+        GunLogic.Shot a = GunLogic.consume(rifle, s);
+        assertEquals(AP, a.round());
+        assertEquals(Optional.of(AP), a.after().chamber());
+        GunLogic.Shot b = GunLogic.consume(rifle, a.after());
+        GunLogic.Shot c = GunLogic.consume(rifle, b.after());
+        assertEquals(BALL, c.round());
+        assertTrue(c.after().chamber().isEmpty());
+        assertFalse(GunLogic.tactical(rifle, c.after()));
+        assertNull(GunLogic.consume(rifle, c.after()), "dry");
+    }
+
+    @Test
+    void closedBoltWithoutChamberDoesNotFire() {
+        GunDef rifle = gun("matestg:rifle");
+        assertNull(GunLogic.consume(rifle, withMag(rifle, mag(1, BALL, 5))));
+    }
+
+    @Test
+    void openBoltFiresFromFeed() {
+        GunDef lmg = gun("matestg:lmg");
+        GunState s = GunLogic.chamberIfEmpty(lmg, withMag(lmg, mag(1, BALL, 2)));
+        assertTrue(s.chamber().isEmpty(), "open bolt never chambers");
+        assertTrue(GunLogic.tactical(lmg, s));
+        GunLogic.Shot a = GunLogic.consume(lmg, s);
+        assertEquals(BALL, a.round());
+        assertEquals(1, a.after().mag().orElseThrow().contents().total());
+        assertNull(GunLogic.consume(lmg, GunLogic.consume(lmg, a.after()).after()));
+    }
+
+    @Test
+    void manualActionNeedsCycle() {
+        GunDef sg = gun("matestg:shotgun");
+        GunState s = GunLogic.chamberIfEmpty(sg, internal(sg, mag(1, BALL, 2)));
+        assertEquals(1, s.internal().total());
+        GunLogic.Shot a = GunLogic.consume(sg, s);
+        assertEquals(Bolt.SPENT, a.after().bolt());
+        assertTrue(a.after().chamber().isEmpty());
+        assertNull(GunLogic.consume(sg, a.after()), "spent bolt");
+        GunLogic.Cycled cy = GunLogic.cycle(sg, a.after());
+        assertNull(cy.ejected());
+        assertEquals(Bolt.READY, cy.after().bolt());
+        assertEquals(Optional.of(BALL), cy.after().chamber());
+        assertEquals(0, cy.after().internal().total());
+    }
+
+    @Test
+    void cycleEjectsLiveRound() {
+        GunDef sg = gun("matestg:shotgun");
+        GunState s = GunLogic.chamberIfEmpty(sg, internal(sg, mag(1, BALL, 1, AP, 1)));
+        GunLogic.Cycled cy = GunLogic.cycle(sg, s);
+        assertEquals(AP, cy.ejected());
+        assertEquals(Optional.of(BALL), cy.after().chamber());
+        assertThrows(IllegalArgumentException.class, () -> GunLogic.cycle(gun("matestg:rifle"), s));
+    }
+
+    @Test
+    void internalLoadRefusesOverfill() {
+        GunDef sg = gun("matestg:shotgun");
+        GunState s = GunLogic.loadInternal(sg, internal(sg, MagContents.EMPTY), BALL, 4);
+        assertEquals(0, GunLogic.internalFree(sg, s));
+        GunState full = s;
+        assertThrows(IllegalArgumentException.class, () -> GunLogic.loadInternal(sg, full, BALL, 1));
+    }
+
+    @Test
+    void modeCycles() {
+        GunDef rifle = gun("matestg:rifle");
+        GunState s = withMag(rifle, MagContents.EMPTY);
+        assertEquals(GunDef.FireMode.SEMI, s.mode());
+        s = GunLogic.nextMode(rifle, s);
+        assertEquals(GunDef.FireMode.AUTO, s.mode());
+        assertEquals(GunDef.FireMode.SEMI, GunLogic.nextMode(rifle, s).mode());
+    }
+
+    @Test
+    void calibreAcceptance() {
+        GunDef sg = gun("matestg:shotgun");
+        assertTrue(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r12g"))));
+        assertFalse(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r556"))));
+        var stanag = C.magazines().get(ResourceLocation.parse("matest:stanag"));
+        assertTrue(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r556_ap"))));
+        assertFalse(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r12g"))));
+        assertTrue(GunLogic.acceptsMagazine(gun("matestg:rifle"), stanag));
+        assertFalse(GunLogic.acceptsMagazine(gun("matestg:lmg"), stanag));
+        assertFalse(GunLogic.acceptsMagazine(sg, stanag));
+    }
+
+    @Test
+    void actionTimesFromSegments() {
+        // reloadTactical: 1 s + 1.5 s / 1.2
+        assertEquals(45, ActionTimes.ticks(gun("matestg:rifle"), GunAction.RELOAD_TACTICAL));
+        assertEquals(45, ActionTimes.ticks(gun("matestg:rifle"), GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL));
+        assertEquals(50, ActionTimes.ticks(gun("matestg:pistol"), GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL));
+        GunDef sg = gun("matestg:shotgun");
+        assertEquals(4, ActionTimes.ticks(sg, GunAction.LOAD_START));
+        assertEquals(5, ActionTimes.ticks(sg, GunAction.LOAD_LOOP));
+        assertEquals(10, ActionTimes.ticks(sg, GunAction.CYCLE));
+    }
+}

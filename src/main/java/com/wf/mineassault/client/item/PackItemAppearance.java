@@ -1,0 +1,316 @@
+package com.wf.mineassault.client.item;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.wf.gemrender.direct.ItemAppearance;
+import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.third.RigCheck;
+import com.wf.mineassault.client.third.ThirdPersonAnim;
+import com.wf.mineassault.client.view.MuzzleFlash;
+import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.gemrender.gltf.GltfAnimation;
+import com.wf.gemrender.gltf.GltfPose;
+import com.wf.gemrender.gltf.NodeHide;
+import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.gltf.PoseDriver;
+import com.wf.gemrender.gltf.skin.SkinnedBounds;
+import com.wf.mineassault.client.view.GunModels;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Transform;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Every non-first-person context of a pack item with a glTF: gun = idle pose with MW default-hidden nodes (flash;
+ * magazine only while seated). Display transforms in MW enhanced order ({@code RenderGunEnhanced.drawThirdGun}):
+ * {@code T(pos) S(0.1 size) Ry(-y) Rx(-x) Rz(-z)}; GUI fits the posed body ({@link #fit}) to the cell. Parts parked
+ * off the body in the idle pose (reload spares, e.g. {@code wz.g17 ammoModel_1} at y -65) hidden here.
+ */
+public final class PackItemAppearance implements ItemAppearance {
+    static final float MW_UNIT = 0.1F;
+
+    private final Display display;
+    @Nullable
+    private final GunDef gun;
+    @Nullable
+    private GemRenderGltfModel cached;
+    @Nullable
+    private GltfAnimation withMag;
+    @Nullable
+    private GltfAnimation withoutMag;
+    private float idleTime;
+    /** Idle-pose body box, model space: min xyz, max xyz. */
+    private final float[] body = new float[6];
+    /** Cell fraction the body's longest side spans. */
+    static final float GUI_FILL = 0.95F;
+    /** Idle palette (flash tip), {@code flashModel} slot excluded; -1 none. */
+    @Nullable
+    private Matrix4f[] idlePalette;
+    private int flashSlot = -1;
+    /** Idle-pose muzzle socket (preferred over the drawn tip); null => none. */
+    @Nullable
+    private Matrix4f muzzle;
+    /** Idle-pose {@code rightArmModel} node (rigging test grip); null => none. */
+    @Nullable
+    private Matrix4f rightArm;
+    private final Matrix4f scratch = new Matrix4f();
+    private static final Vector3f DIR = new Vector3f();
+    private static final Vector3f UP = new Vector3f();
+    private static final Vector3f TIP = new Vector3f();
+    private static final Vector3f GRIP = new Vector3f();
+
+    public PackItemAppearance(Display display, @Nullable GunDef gun) {
+        this.display = display;
+        this.gun = gun;
+    }
+
+    @Nullable
+    @Override
+    public GemRenderGltfModel model(ItemStack stack, ItemDisplayContext ctx) {
+        GemRenderGltfModel m = GunModels.model(display.model());
+        if (m != null && m != cached) {
+            prepare(m);
+        }
+        return m;
+    }
+
+    private void prepare(GemRenderGltfModel m) {
+        cached = m;
+        NodeTable t = m.layout().nodeTable();
+        GltfAnimation idle = null;
+        idleTime = 0;
+        List<PoseDriver> hide = new ArrayList<>();
+        List<PoseDriver> hideMag = new ArrayList<>();
+        if (gun != null) {
+            List<GunDef.Segment> segs = gun.animations().get(GunAction.IDLE);
+            if (segs != null) {
+                GunDef.Segment s = segs.getFirst();
+                idle = s.clip().equals("*") ? null : m.animation(s.clip());
+                idleTime = s.start();
+            }
+            for (String n : gun.hide()) {
+                hide.add(NodeHide.of(t, t.slotOfName(n)));
+            }
+            int flash = t.slotOfName("flashModel");
+            if (flash >= 0) {
+                hide.add(NodeHide.of(t, flash));
+            }
+            hideMag.addAll(hide);
+            int mag = t.slotOfName("ammoModel");
+            if (mag >= 0) {
+                hideMag.add(NodeHide.of(t, mag));
+            }
+        }
+        var palette = m.newPalette();
+        GltfPose.evaluate(m.layout(), with(idle, hide), idleTime, palette);
+        for (int slot : body(m.bounds(), palette, body)) {
+            hide.add(NodeHide.of(t, slot));
+            hideMag.add(NodeHide.of(t, slot));
+        }
+        withMag = with(idle, hide);
+        withoutMag = with(idle, hideMag);
+        GltfPose.evaluate(m.layout(), withMag, idleTime, palette);
+        idlePalette = palette;
+        flashSlot = t.slotOfName("flashModel");
+        muzzle = null;
+        rightArm = null;
+        if (gun != null) {
+            int socket = t.slotOfName("socket_muzzle");
+            if (socket >= 0) {
+                muzzle = new Matrix4f(palette[socket]);
+            }
+            int arm = t.slotOfName("rightArmModel");
+            rightArm = arm >= 0 ? new Matrix4f(palette[arm]) : null;
+        }
+    }
+
+    /**
+     * Posed boxes connected to the largest one (gaps under a quarter of its diagonal bridged) = the body; {@code out}
+     * = its box (min xyz, max xyz). Returns the slots whose every box lies off the body (parked parts).
+     */
+    static List<Integer> body(SkinnedBounds b, Matrix4f[] palette, float[] out) {
+        int n = b.size();
+        float[][] lo = new float[n][3];
+        float[][] hi = new float[n][3];
+        float[] box = new float[6];
+        Vector3f c = new Vector3f();
+        int main = 0;
+        float best = -1;
+        for (int i = 0; i < n; i++) {
+            b.box(i, box);
+            java.util.Arrays.fill(lo[i], Float.POSITIVE_INFINITY);
+            java.util.Arrays.fill(hi[i], Float.NEGATIVE_INFINITY);
+            for (int k = 0; k < 8; k++) {
+                palette[b.slot(i)].transformPosition(box[(k & 1) != 0 ? 3 : 0], box[(k & 2) != 0 ? 4 : 1],
+                        box[(k & 4) != 0 ? 5 : 2], c);
+                for (int a = 0; a < 3; a++) {
+                    lo[i][a] = Math.min(lo[i][a], c.get(a));
+                    hi[i][a] = Math.max(hi[i][a], c.get(a));
+                }
+            }
+            float d = diag(lo[i], hi[i]);
+            if (d > best) {
+                best = d;
+                main = i;
+            }
+        }
+        float margin = best / 4;
+        float[] ulo = lo[main].clone();
+        float[] uhi = hi[main].clone();
+        boolean[] in = new boolean[n];
+        in[main] = true;
+        for (boolean grew = true; grew; ) {
+            grew = false;
+            for (int i = 0; i < n; i++) {
+                if (in[i] || diag(lo[i], hi[i]) < 1e-6F) {
+                    continue;
+                }
+                boolean touches = true;
+                for (int a = 0; a < 3; a++) {
+                    touches &= lo[i][a] <= uhi[a] + margin && hi[i][a] >= ulo[a] - margin;
+                }
+                if (touches) {
+                    in[i] = grew = true;
+                    for (int a = 0; a < 3; a++) {
+                        ulo[a] = Math.min(ulo[a], lo[i][a]);
+                        uhi[a] = Math.max(uhi[a], hi[i][a]);
+                    }
+                }
+            }
+        }
+        System.arraycopy(ulo, 0, out, 0, 3);
+        System.arraycopy(uhi, 0, out, 3, 3);
+        java.util.Set<Integer> onBody = new java.util.HashSet<>();
+        java.util.Set<Integer> off = new java.util.TreeSet<>();
+        for (int i = 0; i < n; i++) {
+            if (in[i]) {
+                onBody.add(b.slot(i));
+            } else if (diag(lo[i], hi[i]) >= 1e-6F) {
+                off.add(b.slot(i));
+            }
+        }
+        off.removeAll(onBody);
+        return new ArrayList<>(off);
+    }
+
+    private static float diag(float[] lo, float[] hi) {
+        float x = hi[0] - lo[0];
+        float y = hi[1] - lo[1];
+        float z = hi[2] - lo[2];
+        return (float) Math.sqrt(x * x + y * y + z * z);
+    }
+
+    @Nullable
+    private static GltfAnimation with(@Nullable GltfAnimation clip, List<PoseDriver> extra) {
+        if (extra.isEmpty()) {
+            return clip;
+        }
+        PoseDriver[] d = extra.toArray(PoseDriver[]::new);
+        return clip == null ? GltfAnimation.procedural("hide", d) : clip.with(d);
+    }
+
+    @Nullable
+    @Override
+    public GltfAnimation clip(ItemStack stack, ItemDisplayContext ctx) {
+        return gun != null && Guns.state(stack).mag().isEmpty() ? withoutMag : withMag;
+    }
+
+    @Override
+    public float seconds(ItemStack stack, ItemDisplayContext ctx, float partialTick) {
+        return idleTime;
+    }
+
+    @Override
+    public void transform(ItemStack stack, ItemDisplayContext ctx, PoseStack pose) {
+        switch (ctx) {
+            case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
+                // Back to the arm frame: undo ItemInHandLayer's Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625).
+                boolean left = ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+                pose.translate((left ? 1 : -1) / 16F, -0.125F, 0.625F);
+                pose.mulPose(Axis.YP.rotationDegrees(-180));
+                pose.mulPose(Axis.XP.rotationDegrees(90));
+                mw(pose, display.thirdPerson());
+                flash(stack, pose.last().pose());
+                grip(pose.last().pose());
+            }
+            case GROUND -> mw(pose, display.ground());
+            case FIXED -> mw(pose, display.frame());
+            default -> fit(pose, display.gui());
+        }
+    }
+
+    /**
+     * Rigging test: world point of the hand in the gun's {@code rightArmModel} frame, the vanilla right-arm cube's
+     * hand end (px (-1, 10, 0)) through {@code ViewmodelRenderer.ARM_MAP}. Entity pose stack = camera-relative.
+     */
+    private void grip(Matrix4f at) {
+        if (!RigCheck.on() || rightArm == null || !(ThirdPersonAnim.drawing() instanceof Player p)) {
+            return;
+        }
+        Vector3f g = scratch.set(at).mul(rightArm).transformPosition(GRIP.set(10, 0.7F, 0));
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        RigCheck.grip(p, cam.add(g.x, g.y, g.z));
+    }
+
+    /** Third-person muzzle flash of the entity being drawn ({@link ThirdPersonAnim#drawing}). */
+    private void flash(ItemStack stack, Matrix4f at) {
+        Entity e = ThirdPersonAnim.drawing();
+        if (gun == null || cached == null || e == null
+                || !GunFx.flashing(e, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))
+                || MuzzleFlash.hidden(Guns.state(stack))) {
+            return;
+        }
+        Vec3 look = e.getViewVector(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        Vector3f dir = scratch.set(at).invert().transformDirection(DIR.set(look.x, look.y, look.z)).normalize();
+        Vector3f up = scratch.transformDirection(UP.set(0, 1, 0)).normalize();
+        Vector3f tip = TIP;
+        float gun = MuzzleFlash.tip(cached.bounds(), idlePalette, flashSlot, dir, up, tip);
+        if (muzzle != null) {
+            muzzle.getTranslation(tip);
+        }
+        at.transformPosition(tip);
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        MuzzleFlash.queue(cam.x + tip.x, cam.y + tip.y, cam.z + tip.z, (float) look.x, (float) look.y, (float) look.z,
+                gun * MuzzleFlash.OF_GUN * at.getScale(dir).x);
+    }
+
+    private static void mw(PoseStack pose, @Nullable Transform t) {
+        if (t == null) {
+            pose.scale(MW_UNIT, MW_UNIT, MW_UNIT);
+            return;
+        }
+        pose.translate(t.translate().x(), t.translate().y(), t.translate().z());
+        pose.scale(MW_UNIT * t.scale().x(), MW_UNIT * t.scale().y(), MW_UNIT * t.scale().z());
+        pose.mulPose(Axis.YP.rotationDegrees(-t.rotate().y()));
+        pose.mulPose(Axis.XP.rotationDegrees(-t.rotate().x()));
+        pose.mulPose(Axis.ZP.rotationDegrees(-t.rotate().z()));
+    }
+
+    /** Body box centred, longest side = {@link #GUI_FILL} of the cell, then the gui transform about the centre. */
+    private void fit(PoseStack pose, @Nullable Transform t) {
+        if (t != null) {
+            pose.translate(t.translate().x(), t.translate().y(), t.translate().z());
+            pose.mulPose(Axis.XP.rotationDegrees(t.rotate().x()));
+            pose.mulPose(Axis.YP.rotationDegrees(t.rotate().y()));
+            pose.mulPose(Axis.ZP.rotationDegrees(t.rotate().z()));
+            pose.scale(t.scale().x(), t.scale().y(), t.scale().z());
+        }
+        float longest = Math.max(body[3] - body[0], Math.max(body[4] - body[1], body[5] - body[2]));
+        float k = longest > 0 ? GUI_FILL / longest : 1;
+        pose.scale(k, k, k);
+        pose.translate(-(body[0] + body[3]) / 2, -(body[1] + body[4]) / 2, -(body[2] + body[5]) / 2);
+    }
+}

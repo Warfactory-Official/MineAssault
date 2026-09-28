@@ -1,0 +1,68 @@
+package com.wf.mineassault.item;
+
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.MagContents;
+import com.wf.mineassault.gun.Magazines;
+import com.wf.mineassault.pack.def.MagazineDef;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/** Use: load loose rounds; sneak-use: unload. */
+public final class MagazineItem extends Item implements PackItem {
+    private final MagazineDef def;
+
+    public MagazineItem(MagazineDef def) {
+        super(new Item.Properties().stacksTo(1));
+        this.def = def;
+    }
+
+    public MagazineDef def() {
+        return def;
+    }
+
+    @Override
+    public ResourceLocation defId() {
+        return def.id();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide) {
+            return InteractionResultHolder.success(stack);
+        }
+        int moved = player.isShiftKeyDown() ? Magazines.unload(player, stack) : Magazines.fill(player, stack);
+        return moved > 0 ? InteractionResultHolder.consume(stack) : InteractionResultHolder.pass(stack);
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+
+    private float fill(ItemStack stack) {
+        MagContents c = Guns.contents(stack);
+        return (float) c.total() / c.capacity(def.capacity());
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return fill(stack) < 1;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.round(13 * fill(stack));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return Mth.hsvToRgb(fill(stack) / 3, 1, 1);
+    }
+}

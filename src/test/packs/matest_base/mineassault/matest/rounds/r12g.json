@@ -1,0 +1,9 @@
+{
+ "calibre": "matest:12g",
+ "caliberMm": 18.5,
+ "speed": 400,
+ "projectileMassKg": 0.0035,
+ "damagePerKJ": 5,
+ "pellets": 8,
+ "massKg": 0.04
+}
