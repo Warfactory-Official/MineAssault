@@ -56,6 +56,10 @@ public final class FxGameTest {
                                 && e.getType() == ModEntities.DROPPED_GEAR.get() && e.hasPickUpDelay()),
                                 "two dropped gear with pickup delay: " + items);
                         h.assertTrue(items.stream().anyMatch(e -> ItemStack.matches(e.getItem(), gun)), "gun kept");
+                        ItemEntity copy = items.getFirst().copy();
+                        h.assertTrue(copy instanceof DroppedGear && copy.getUUID().equals(items.getFirst().getUUID())
+                                && ItemStack.matches(copy.getItem(), items.getFirst().getItem()),
+                                "pickup-particle copy is dropped gear (renderer cast): " + copy);
                     } finally {
                         h.getLevel().getEntitiesOfClass(ItemEntity.class, near).forEach(ItemEntity::discard);
                         cleanUp(h, s);

@@ -14,6 +14,16 @@ public final class DroppedGear extends ItemEntity {
         super(type, level);
     }
 
+    /** {@code ItemPickupParticle} draws this copy through the type's renderer: must stay a {@link DroppedGear}. */
+    @Override
+    public ItemEntity copy() {
+        DroppedGear g = new DroppedGear(ModEntities.DROPPED_GEAR.get(), level());
+        g.setItem(getItem().copy());
+        g.copyPosition(this);
+        g.setUUID(getUUID());
+        return g;
+    }
+
     /** Server side: replaces the vanilla item entity {@code original} (state copied: pickup delay, owner, age). */
     @Nullable
     public static Entity replace(Level level, Entity original, ItemStack stack) {
