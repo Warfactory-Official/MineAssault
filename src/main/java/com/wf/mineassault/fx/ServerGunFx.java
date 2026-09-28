@@ -19,10 +19,11 @@ public final class ServerGunFx {
     private ServerGunFx() {
     }
 
-    /** One accepted shot: {@code fire} within its range, else {@code fireDistant} within its range. */
+    /** One accepted shot: {@link GunSoundKeys#fire3p} within its range, else {@code fireDistant} within its range. */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last) {
-        GunDef.Sound near = GunSoundKeys.fire(def, GunSoundKeys.suppressed(after), last);
-        GunDef.Sound far = def.sounds().get("fireDistant");
+        boolean suppressed = GunSoundKeys.suppressed(after);
+        GunDef.Sound near = GunSoundKeys.fire3p(def, suppressed, last);
+        GunDef.Sound far = GunSoundKeys.fireDistant(def, suppressed);
         long stamp = EntityHistory.broadcastTick(p.serverLevel());
         if (near != null || far != null) {
             long seed = p.getRandom().nextLong();

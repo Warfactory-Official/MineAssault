@@ -69,12 +69,32 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `motor` | `{accel: float m/s^2, burn: float s}` | rocket => `RocketEntity` | none | n |
 | `massKg` | float >= 0 | carried mass per round | 0 | n |
 | `blockPen` | float >= 0 | mm steel-equivalent defeated at muzzle speed (WFLib `KineticPreset.blockPen`, guide §29b); not with `motor` | 0 | n |
+| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` | spent case model ejected at gun `socket_eject` | `none` | n |
+| `sounds` | map key -> sound (Gun `sounds` form) | [round sounds](#round-sounds); not with `explosive` | {} | n |
 
 - Damage `= 0.5 * projectileMassKg * v^2 / 1000 * damagePerKJ * gun.ballistics.damageFactor`, v m/s at impact, per pellet.
 - WFLib units: speed / 20 blocks/tick; gravity / 400 blocks/tick^2; `quadraticDrag` 1 block = 1 m => unchanged.
 - WFLib `penetration` (drill, destroys blocks) = 0 always. `caliberMm < 20` => SMALL_ARMS threat.
 - `explosive.warhead` unknown after common setup => load error (WFLib falls back to HE silently).
 - `motor` requires `explosive`.
+
+### round sounds
+| key | when |
+|---|---|
+| `impact.<surface>` | round stops or pierces at `<surface>` |
+| `impact` | surface without own key |
+| `flyby` | pass within `range` of listener != shooter, <= 343 m/s at closest approach; once per listener per round |
+| `crack` | same, > 343 m/s; fallback `flyby` |
+
+| surface | hit |
+|---|---|
+| `stone` | block `SoundType` STONE, DEEPSLATE*, TUFF*, BASALT, CALCITE, DRIPSTONE_BLOCK, NETHERRACK, NETHER_BRICKS, MUD_BRICKS |
+| `wood` | WOOD, CHERRY_WOOD, BAMBOO_WOOD, NETHER_WOOD, BAMBOO, SCAFFOLDING, LADDER |
+| `metal` | METAL, ANVIL, CHAIN, COPPER*, LANTERN, NETHERITE_BLOCK, HEAVY_CORE, VAULT, TRIAL_SPAWNER |
+| `glass` | GLASS, AMETHYST* |
+| `water` | ray enters water |
+| `flesh` | `LivingEntity` |
+| `dirt` | any other block |
 
 ## Magazine
 | field | type | unit | default | req |
@@ -108,10 +128,11 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 | `massKg` | float >= 0 | unloaded, no attachments | | y |
 | `coopReload` | bool | | `feed.belt` present or every accepted round has `explosive` | n |
 | `bipod` | bool | | false | n |
+| `flash` | `none` / `pistol` / `rifle` / `shotgun` / `mg` / `sniper` / `launcher` | muzzle effect preset at `socket_muzzle`; `none` => no flash | `rifle` | n |
 | `thirdPerson` | `{animation: RL}` | third-person body set: `mineassault:rifle_default` / `pistol_default` / `minigun` (TACZ player-animator sets) | `rifle_default` | n |
 
 - First-person arms: vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
-- Node conventions: `flashModel` shown only on fire frames; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = muzzle socket. `ads.aimNode` => node centred on the view axis at full ADS (else `viewmodel.aim`).
+- Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit, `socket_eject` = ejection port (positions; orientation unread). Sockets meshless. `ads.aimNode` => node centred on the view axis at full ADS (else `viewmodel.aim`).
 - `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`.
 - `placement.aimOffset` / `aimRotate`: `T(aimOffset*a) R(aimRotate*a; Y,X,Z)` after the viewmodel transform.
 
@@ -183,8 +204,14 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 |---|---|
 | `fire` | shot |
 | `fireSuppressed` | shot, `suppressor` fitted; fallback `fire` |
-| `fireDistant` | shot, listener beyond `fire.range` |
+| `fireDistant` | shot, listener beyond `fire.range`; suppressor fitted => none |
 | `fireLast` | last shot; fallback `fire` |
+| `fire3p` | shot, listener != shooter; fallback `fire` chain |
+| `fireSuppressed3p` | same, `suppressor` fitted; fallback `fireSuppressed` > `fire3p` > `fire` |
+| `fireTail` | each shot, no suppressor; start stops this gun's previous tail |
+| `casing` | shot (`action` open/closed) or `cycle` start (`manual`); at shooter feet after `delay` |
+| `holster` | unequip |
+| `hit`, `hitHead`, `kill` | shooter only: hit / headshot / kill confirmed; `hitHead` fallback `hit` |
 | `dryFire` | trigger, empty |
 | `<action>` | start of action `<action>`, clip or not |
 | `<action>.<i>` | start of segment `i` (0-based) of a segment[] action |

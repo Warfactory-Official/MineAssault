@@ -12,7 +12,9 @@ import java.util.List;
 /**
  * First-person animation state of one held gun; pure over the def and a clock in seconds.
  * Base = idle / idleEmpty / sprint / aim (scrubbed by ADS) / bipod (scrubbed); one-shot action sequences over it.
- * Every switch crossfades from the frozen outgoing pose ({@link Sample#weight} of the incoming one).
+ * Every switch crossfades: outgoing poses stacked, newest first {@code w = remaining * smooth(progress)}, oldest
+ * takes the rest (GemRender {@code Crossfade} rule). Outgoing clip time runs on, held at its segment end; scrubbed
+ * and static poses held.
  */
 public final class GunAnimator {
     public static final float FADE_S = 0.15F;
@@ -20,18 +22,42 @@ public final class GunAnimator {
 
     public enum Base {IDLE, IDLE_EMPTY, SPRINT, AIM, BIPOD}
 
+    /** Outgoing poses kept; an older one is dropped (oldest takes the rest => its weight moves up one). */
+    public static final int MAX_FADES = 6;
+
     /** {@code clip == null} => rest pose. */
     public static final class Sample {
         @Nullable
         public String clip;
         public float time;
-        @Nullable
-        public String fromClip;
-        public float fromTime;
-        /** Weight of {@code clip} against {@code fromClip}; 1 => no blend. */
+        /** Weight of {@code clip}; 1 => no blend. */
         public float weight = 1;
         @Nullable
         public GunAction action;
+        /** Outgoing layers, newest first; weights sum to {@code 1 - weight}. */
+        public int fromCount;
+        public final String[] fromClip = new String[MAX_FADES];
+        public final float[] fromTime = new float[MAX_FADES];
+        public final float[] fromWeight = new float[MAX_FADES];
+        /** Clip-time rate at {@code time} (0 = held), and the clip time it holds at. */
+        float speed;
+        float holdAt;
+    }
+
+    /** Pose that was on top: {@code clip} at {@code time + (now - at) * speed}, held at {@code holdAt}. */
+    private static final class Fade {
+        @Nullable
+        String clip;
+        float time;
+        float speed;
+        float holdAt;
+        float at;
+        float fadeStart;
+        float fadeLen;
+
+        float progress(float now) {
+            return fadeLen <= 0 ? 1 : (now - fadeStart) / fadeLen;
+        }
     }
 
     /** {@code segs == null}: no clip, base pose shown for {@code duration}. */
@@ -44,12 +70,12 @@ public final class GunAnimator {
     private float actionEnd;
     private Base base = Base.IDLE;
     private float baseStart;
-    private boolean fading;
-    @Nullable
-    private String fadeClip;
-    private float fadeTime;
+    /** Top's own fade in. */
     private float fadeStart;
     private float fadeLen;
+    /** Oldest first. */
+    private final Fade[] fades = new Fade[MAX_FADES];
+    private int fadeCount;
     private final Sample scratch = new Sample();
     private float adsHint;
     private float bipodHint;
@@ -68,6 +94,9 @@ public final class GunAnimator {
 
     public GunAnimator(GunDef def) {
         this.def = def;
+        for (int i = 0; i < MAX_FADES; i++) {
+            fades[i] = new Fade();
+        }
     }
 
     public GunDef def() {
@@ -77,7 +106,8 @@ public final class GunAnimator {
     /** Equip: draw / drawEmpty, no fade in. */
     public void equip(boolean empty, float now) {
         steps.clear();
-        fading = false;
+        fadeCount = 0;
+        fadeLen = 0;
         base = empty ? Base.IDLE_EMPTY : Base.IDLE;
         baseStart = now;
         GunAction a = pick(empty ? GunAction.DRAW_EMPTY : GunAction.DRAW, GunAction.DRAW);
@@ -179,21 +209,81 @@ public final class GunAnimator {
     public Sample sample(float now, float ads, float bipod, Sample out) {
         if (!steps.isEmpty() && now >= actionEnd) {
             resolve(actionEnd, ads, bipod, out);
-            beginFade(out.clip, out.time, actionEnd, FADE_S);
+            push(out, actionEnd, FADE_S);
             steps.clear();
         }
         resolve(now, ads, bipod, out);
-        if (fading && now < fadeStart + fadeLen) {
-            float f = (now - fadeStart) / fadeLen;
-            out.fromClip = fadeClip;
-            out.fromTime = fadeTime;
-            out.weight = f * f * (3 - 2 * f);
-        } else {
-            fading = false;
-            out.fromClip = null;
+        prune(now);
+        out.fromCount = 0;
+        if (fadeCount == 0) {
             out.weight = 1;
+            return out;
+        }
+        out.weight = smooth(progress(now));
+        float remaining = 1 - out.weight;
+        for (int i = fadeCount - 1; i >= 0 && remaining > 0; i--) {
+            Fade f = fades[i];
+            float w = i == 0 ? remaining : remaining * smooth(f.progress(now));
+            remaining -= w;
+            int k = out.fromCount++;
+            out.fromClip[k] = f.clip;
+            out.fromTime[k] = f.speed == 0 ? f.time : Math.min(f.holdAt, f.time + (now - f.at) * f.speed);
+            out.fromWeight[k] = w;
         }
         return out;
+    }
+
+    private float progress(float now) {
+        return fadeLen <= 0 ? 1 : (now - fadeStart) / fadeLen;
+    }
+
+    private static float smooth(float f) {
+        if (f >= 1) {
+            return 1;
+        }
+        f = Math.max(0, f);
+        return f * f * (3 - 2 * f);
+    }
+
+    /** Fully faded-in layer => everything under it gone. */
+    private void prune(float now) {
+        if (progress(now) >= 1) {
+            fadeCount = 0;
+            return;
+        }
+        for (int i = fadeCount - 1; i > 0; i--) {
+            if (fades[i].progress(now) >= 1) {
+                drop(i);
+                return;
+            }
+        }
+    }
+
+    /** Drops the {@code n} oldest. */
+    private void drop(int n) {
+        for (int k = 0; k < n; k++) {
+            Fade gone = fades[0];
+            System.arraycopy(fades, 1, fades, 0, fadeCount - 1);
+            fades[--fadeCount] = gone;
+        }
+    }
+
+    /** Top pose {@code top} (resolved at {@code now}) goes under; new top fades in over {@code len}. */
+    private void push(Sample top, float now, float len) {
+        prune(now);
+        if (fadeCount == MAX_FADES) {
+            drop(1);
+        }
+        Fade f = fades[fadeCount++];
+        f.clip = top.clip;
+        f.time = top.time;
+        f.speed = top.speed;
+        f.holdAt = top.holdAt;
+        f.at = now;
+        f.fadeStart = fadeStart;
+        f.fadeLen = fadeLen;
+        fadeStart = now;
+        fadeLen = len;
     }
 
     private void start(float now, float fade) {
@@ -202,24 +292,16 @@ public final class GunAnimator {
         actionStart = now;
     }
 
-    /** Snapshot of what is on screen now becomes the fade source. */
+    /** What is on top now goes under the fade. */
     private void freeze(float now, float fade) {
         sample(now, adsHint, bipodHint, scratch);
-        beginFade(scratch.clip, scratch.time, now, fade);
+        push(scratch, now, fade);
     }
 
     /** Scrub inputs used for fade snapshots between frames. */
     public void hints(float ads, float bipod) {
         adsHint = ads;
         bipodHint = bipod;
-    }
-
-    private void beginFade(@Nullable String clip, float time, float at, float len) {
-        fading = true;
-        fadeClip = clip;
-        fadeTime = time;
-        fadeStart = at;
-        fadeLen = len;
     }
 
     private Step stepAt(float e) {
@@ -263,6 +345,7 @@ public final class GunAnimator {
         out.action = s.action;
         if (s.segs == null) {
             out.clip = null;
+            out.speed = 0;
             return;
         }
         at(s.segs, e, false, out);
@@ -275,6 +358,7 @@ public final class GunAnimator {
                 segs = def.animations().get(GunAction.AIM);
                 if (segs != null) {
                     at(segs, ads * ActionTimes.seconds(segs), false, out);
+                    out.speed = 0;
                     return;
                 }
             }
@@ -282,6 +366,7 @@ public final class GunAnimator {
                 segs = def.animations().get(GunAction.BIPOD);
                 if (segs != null) {
                     at(segs, bipod * ActionTimes.seconds(segs), false, out);
+                    out.speed = 0;
                     return;
                 }
             }
@@ -299,6 +384,7 @@ public final class GunAnimator {
                 def.animations().get(GunAction.IDLE)) : def.animations().get(GunAction.IDLE);
         if (segs == null) {
             out.clip = null;
+            out.speed = 0;
             return;
         }
         at(segs, now - baseStart, true, out);
@@ -315,6 +401,8 @@ public final class GunAnimator {
             if (e < d) {
                 out.clip = s.clip();
                 out.time = s.start() == s.end() ? s.start() : s.start() + e * s.speed();
+                out.speed = s.start() == s.end() ? 0 : s.speed();
+                out.holdAt = s.end();
                 return;
             }
             e -= d;
@@ -322,6 +410,7 @@ public final class GunAnimator {
         GunDef.Segment last = segs.getLast();
         out.clip = last.clip();
         out.time = last.end();
+        out.speed = 0;
     }
 
     static float duration(GunDef.Segment s) {

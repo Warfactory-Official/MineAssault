@@ -11,17 +11,18 @@ import java.util.Map;
  * {@code magazines}: {@code feed.accepts} with tags expanded, pack order; empty for {@link Feed.Internal}.
  * {@code coopReload}: explicit, else belt feed or every accepted round explosive.
  * {@code poseSet}: third-person body animation set ({@code thirdPerson.animation}, {@code PoseSets}).
+ * {@code flash}: muzzle effect preset at {@code socket_muzzle}.
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
                      int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
                      Ads ads, Viewmodel viewmodel, List<String> hide, Map<Slot, SlotDef> slots,
                      Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
-                     boolean coopReload, boolean bipod, ResourceLocation poseSet,
+                     boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash,
                      List<ResourceLocation> magazines) {
 
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
-                recoil, ads, viewmodel, hide, slots, animations, sounds, massKg, coopReload, bipod, poseSet,
+                recoil, ads, viewmodel, hide, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
                 List.copyOf(magazines));
     }
 
@@ -72,6 +73,22 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
     public record Sound(ResourceLocation event, float volume, float pitch, float pitchRandom, float range,
                         float delay) {
+    }
+
+    public enum Flash implements Named {
+        NONE("none"), PISTOL("pistol"), RIFLE("rifle"), SHOTGUN("shotgun"), MG("mg"), SNIPER("sniper"),
+        LAUNCHER("launcher");
+
+        private final String key;
+
+        Flash(String key) {
+            this.key = key;
+        }
+
+        @Override
+        public String key() {
+            return key;
+        }
     }
 
     public enum Action implements Named {

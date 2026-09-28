@@ -113,6 +113,36 @@
   },
   "reloadTactical.1": {
    "event": "matest:gun.fire"
+  },
+  "fire3p": {
+   "event": "matest:gun.fire3p",
+   "range": 64
+  },
+  "fireSuppressed3p": {
+   "event": "matest:gun.fire3p",
+   "volume": 0.5,
+   "range": 32
+  },
+  "fireTail": {
+   "event": "matest:gun.fire"
+  },
+  "holster": {
+   "event": "matest:gun.fire"
+  },
+  "hit": {
+   "event": "matest:gun.fire"
+  },
+  "hitHead": {
+   "event": "matest:gun.fire"
+  },
+  "kill": {
+   "event": "matest:gun.fire"
+  },
+  "casing": {
+   "event": "matest:gun.fire",
+   "volume": 0.8,
+   "range": 3,
+   "delay": 0.5
   }
  }
 }

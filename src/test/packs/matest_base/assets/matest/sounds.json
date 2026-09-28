@@ -3,5 +3,15 @@
   "sounds": [
    "matest:gun/fire"
   ]
+ },
+ "gun.fire3p": {
+  "sounds": [
+   "matest:gun/fire"
+  ]
+ },
+ "round.impact": {
+  "sounds": [
+   "matest:gun/fire"
+  ]
  }
 }

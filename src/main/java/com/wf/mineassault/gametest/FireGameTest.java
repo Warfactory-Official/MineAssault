@@ -551,7 +551,7 @@ public final class FireGameTest {
     }
 
     /**
-     * Fire sound by range: {@code fire} (64) to the player 10 away, {@code fireDistant} (256, volume 0.8, reach kept)
+     * Fire sound by range: {@code fire3p} (64) to the player 10 away, {@code fireDistant} (256, volume 0.8, reach kept)
      * 100 away, nothing 300 away or to the shooter; {@link GunEvent} to a tracker, never to the shooter.
      */
     @GameTest(template = "empty", timeoutTicks = 40)
@@ -572,7 +572,7 @@ public final class FireGameTest {
                         List<GunSound> n = sounds(near, s.p);
                         List<GunSound> m = sounds(mid, s.p);
                         h.assertTrue(n.size() == 1 && n.getFirst().range() == 64 && n.getFirst().volume() == 1
-                                && n.getFirst().event().equals(ResourceLocation.parse("matest:gun.fire")), "near " + n);
+                                && n.getFirst().event().equals(ResourceLocation.parse("matest:gun.fire3p")), "near " + n);
                         h.assertTrue(m.size() == 1 && m.getFirst().range() == 256 && m.getFirst().volume() == 0.8F,
                                 "mid: fireDistant " + m);
                         h.assertTrue(sounds(far, s.p).isEmpty() && sounds(s, s.p).isEmpty(), "far / shooter");
