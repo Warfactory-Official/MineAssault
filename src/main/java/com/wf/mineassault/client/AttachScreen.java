@@ -33,7 +33,7 @@ import java.util.Map;
 public final class AttachScreen extends Screen {
     static final int ROW = 22;
     static final int X = 12;
-    static final int PANEL_W = 330;
+    static final int PANEL_W = 400;
     @Nullable
     private static AttachScreen open;
     @Nullable
@@ -108,7 +108,7 @@ public final class AttachScreen extends Screen {
             List<Slot> here = List.copyOf(path);
             Mount m = level.get(slot);
             String indent = "  ".repeat(path.size() - 1);
-            int x = X + 150;
+            int x = X + 210;
             if (m != null) {
                 String notch = sd.rail() == null ? "" : " @" + m.notch() + "/" + (def.rails().get(sd.rail()).notches() - 1);
                 lines.add(new Line(y[0] + 6, Component.literal(indent + slot.key() + ": ")

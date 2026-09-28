@@ -4,6 +4,7 @@ import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.attach.Tree;
@@ -27,6 +28,7 @@ import java.util.Map;
  */
 public final class MountRender {
     private static final Map<GemRenderGltfModel, Matrix4f[]> REST = new IdentityHashMap<>();
+    private static final Map<GemRenderGltfModel, Vector3f> CENTRE = new IdentityHashMap<>();
     private static final Matrix4f[] FRAME = new Matrix4f[Tree.MAX_DEPTH + 1];
     private static final Matrix4f DRAW = new Matrix4f();
     private static final Vector3f A = new Vector3f();
@@ -115,9 +117,11 @@ public final class MountRender {
                 int k = aims.count++;
                 String aim = a.sight().aimNode();
                 int as = model == null || aim == null ? -1 : model.layout().nodeTable().slotOfName(aim);
-                aims.valid[k] = as >= 0;
+                aims.valid[k] = as >= 0 || model != null && (pl == null || pl.aimOffset() == null);
                 if (as >= 0) {
                     DRAW.set(f).mul(rest[as]).getTranslation(aims.points[k]);
+                } else if (aims.valid[k]) {
+                    f.transformPosition(centre(model, rest), aims.points[k]);
                 }
             }
             if (!m.children().isEmpty() && model != null) {
@@ -129,12 +133,37 @@ public final class MountRender {
         }
     }
 
+    /** Rest-pose bounds centre, model space: sight without {@code aimNode} or placement {@code aimOffset}. */
+    private static Vector3f centre(GemRenderGltfModel model, Matrix4f[] rest) {
+        Vector3f c = CENTRE.get(model);
+        if (c == null) {
+            SkinnedBounds b = model.bounds();
+            float[] box = new float[6];
+            Vector3f lo = new Vector3f(Float.POSITIVE_INFINITY);
+            Vector3f hi = new Vector3f(Float.NEGATIVE_INFINITY);
+            Vector3f q = new Vector3f();
+            for (int i = 0; i < b.size(); i++) {
+                b.box(i, box);
+                for (int k = 0; k < 8; k++) {
+                    rest[b.slot(i)].transformPosition(box[(k & 1) != 0 ? 3 : 0], box[(k & 2) != 0 ? 4 : 1],
+                            box[(k & 4) != 0 ? 5 : 2], q);
+                    lo.min(q);
+                    hi.max(q);
+                }
+            }
+            c = lo.add(hi).mul(0.5F);
+            CENTRE.put(model, c);
+        }
+        return c;
+    }
+
     /** Bounded: a resource reload replaces every model. */
     private static Matrix4f[] rest(GemRenderGltfModel model) {
         Matrix4f[] r = REST.get(model);
         if (r == null) {
             if (REST.size() > 256) {
                 REST.clear();
+                CENTRE.clear();
             }
             r = model.restPalette();
             REST.put(model, r);
