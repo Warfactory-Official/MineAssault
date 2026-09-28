@@ -5,5 +5,24 @@
  "projectileMassKg": 0.004,
  "damagePerKJ": 5,
  "tracer": "#ff8000",
- "massKg": 0.012
+ "massKg": 0.012,
+ "casing": "rifle",
+ "sounds": {
+  "impact": {
+   "event": "matest:round.impact",
+   "range": 10
+  },
+  "impact.stone": {
+   "event": "matest:round.impact",
+   "range": 12
+  },
+  "crack": {
+   "event": "matest:round.impact",
+   "range": 24
+  },
+  "flyby": {
+   "event": "matest:round.impact",
+   "range": 6
+  }
+ }
 }

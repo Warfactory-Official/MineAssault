@@ -75,7 +75,7 @@ class PackLoaderTest {
         assertEquals(9, c.rounds().size());
         assertEquals(2, c.magazines().size());
         assertEquals(6, c.guns().size());
-        assertEquals(1, c.attachments().size());
+        assertEquals(2, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
 
         RoundDef r = c.rounds().get(rl("matest:r556"));
@@ -118,6 +118,13 @@ class PackLoaderTest {
         assertFalse(c.guns().get(rl("matestg:pistol")).coopReload());
         assertEquals(2, c.guns().get(rl("matestg:pistol")).burst());
         assertEquals(rl("mineassault:rifle_default"), rifle.poseSet(), "absent thirdPerson => rifle set");
+        assertEquals(GunDef.Flash.RIFLE, rifle.flash(), "absent flash => rifle");
+        assertEquals(GunDef.Flash.PISTOL, c.guns().get(rl("matestg:pistol")).flash());
+        assertEquals(0.5f, rifle.sounds().get("casing").delay());
+        assertEquals(RoundDef.Casing.RIFLE, r.casing());
+        assertEquals(RoundDef.Casing.NONE, c.rounds().get(rl("matest:r556_ap")).casing(), "absent casing => none");
+        assertEquals(Set.of("impact", "impact.stone", "crack", "flyby"), r.sounds().keySet());
+        assertEquals(24f, r.sounds().get("crack").range());
         assertEquals(rl("mineassault:minigun"), c.guns().get(rl("matestg:lmg")).poseSet());
     }
 
@@ -172,7 +179,7 @@ class PackLoaderTest {
                         "pellets: expected int"),
                 new Case("bad tracer", edit(R556, o -> o.addProperty("tracer", "red")), R556,
                         "tracer: expected #rrggbb"),
-                new Case("bad warhead", edit(R556, o -> o.add("explosive", obj("{\"warhead\":\"wflib:nope\",\"size\":1}"))),
+                new Case("bad warhead", edit(R556, o -> explosive(o, obj("{\"warhead\":\"wflib:nope\",\"size\":1}"))),
                         R556, "explosive.warhead: warhead wflib:nope unknown"),
                 new Case("black tracer", edit(R556, o -> o.addProperty("tracer", "#000000")), R556,
                         "tracer: #000000 draws nothing"),
@@ -301,19 +308,36 @@ class PackLoaderTest {
                         "pierceOut")), FX_IGNITE, "effects[0].on: pierceOut never fires without blockPen"),
                 new Case("effect warhead", edit(FX_EXPLODE, o -> effect0(o).addProperty("warhead", "wflib:nope")),
                         FX_EXPLODE, "effects[0].warhead: warhead wflib:nope unknown"),
+                new Case("round sound key", edit(R556, o -> o.getAsJsonObject("sounds").add("impact.lava",
+                        o.getAsJsonObject("sounds").get("impact"))), R556, "round sound key 'impact.lava' invalid"),
+                new Case("gun sound key on a round", edit(R556, o -> o.getAsJsonObject("sounds").add("fire3p",
+                        o.getAsJsonObject("sounds").get("impact"))), R556, "round sound key 'fire3p' invalid"),
+                new Case("round sound event", edit(R556, o -> o.getAsJsonObject("sounds").getAsJsonObject("crack")
+                        .addProperty("event", "matest:missing")), R556,
+                        "sounds.crack: event matest:missing in no sounds.json"),
+                new Case("explosive round sounds", edit(BASE + "mineassault/matest/rounds/r40mm.json",
+                        o -> o.add("sounds", obj("{\"impact\":{\"event\":\"matest:round.impact\"}}"))),
+                        BASE + "mineassault/matest/rounds/r40mm.json", "explosive round: impacts are the warhead's"),
+                new Case("casing kind", edit(R556, o -> o.addProperty("casing", "brass")), R556,
+                        "casing: \"brass\" not in [none, pistol, rifle, large, shotshell]"),
+                new Case("flash preset", edit(RIFLE, o -> o.addProperty("flash", "laser")), RIFLE,
+                        "flash: \"laser\" not in [none, pistol, rifle, shotgun, mg, sniper, launcher]"),
+                new Case("socket mesh", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("nodes")
+                        .add(obj("{\"name\":\"socket_eject\",\"mesh\":0}"))), RIFLE,
+                        "model: socket node 'socket_eject' carries a mesh (drawn)"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
     }
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(18, load(copy()).defCount());
+        assertEquals(19, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
     @Test
     void warheadCheckedLater() {
         Path dir = copy();
-        edit(R556, o -> o.add("explosive", obj("{\"warhead\":\"wflib:not_yet\",\"size\":1}"))).accept(dir);
+        edit(R556, o -> explosive(o, obj("{\"warhead\":\"wflib:not_yet\",\"size\":1}"))).accept(dir);
         ResourceLocation late = rl("wflib:not_yet");
         Content c = load(dir);
         PackLoader.checkWarheads(c, id -> id.equals(late) || WarheadRegistry.exists(id));
@@ -340,7 +364,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(18, load(dir).defCount());
+        assertEquals(19, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -385,6 +409,12 @@ class PackLoaderTest {
 
     static JsonObject obj(String json) {
         return JsonParser.parseString(json).getAsJsonObject();
+    }
+
+    /** Sounds dropped: an explosive round has none. */
+    static void explosive(JsonObject round, JsonObject explosive) {
+        round.remove("sounds");
+        round.add("explosive", explosive);
     }
 
     static JsonObject anim(JsonObject gun, String action) {

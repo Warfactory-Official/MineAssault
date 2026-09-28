@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.item.AttachmentItem;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.Holder;
@@ -47,7 +48,10 @@ public final class MuzzleFlash {
     private MuzzleFlash() {
     }
 
-    public static boolean hidden(GunState s) {
+    public static boolean hidden(GunDef def, GunState s) {
+        if (def.flash() == GunDef.Flash.NONE) {
+            return true;
+        }
         for (Holder<Item> a : s.attachments().values()) {
             if (a.value() instanceof AttachmentItem ai && ai.def().hideFlash()) {
                 return true;

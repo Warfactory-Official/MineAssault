@@ -270,7 +270,7 @@ public final class PackItemAppearance implements ItemAppearance {
         Entity e = ThirdPersonAnim.drawing();
         if (gun == null || cached == null || e == null
                 || !GunFx.flashing(e, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))
-                || MuzzleFlash.hidden(Guns.state(stack))) {
+                || MuzzleFlash.hidden(gun, Guns.state(stack))) {
             return;
         }
         Vec3 look = e.getViewVector(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));

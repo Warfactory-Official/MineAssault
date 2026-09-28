@@ -92,7 +92,7 @@ class RoundPresetsTest {
         RoundDef late = new RoundDef(r.id(), r.display(), r.calibre(), r.caliberMm(), r.speed(), r.projectileMassKg(),
                 r.drag(), r.quadraticDrag(), r.gravity(), r.damagePerKJ(), r.pellets(), r.tracer(), r.pierce(),
                 r.explosive(), r.motor(), r.massKg(), r.blockPen(), List.of(new RoundDef.Effect(
-                ResourceLocation.parse("othermod:burn"), ImpactTrigger.HIT, 1f, new JsonObject())));
+                ResourceLocation.parse("othermod:burn"), ImpactTrigger.HIT, 1f, new JsonObject())), r.casing(), r.sounds());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> RoundPresets.preset(late));
         assertTrue(e.getMessage().contains("othermod:burn"), e.getMessage());
     }
