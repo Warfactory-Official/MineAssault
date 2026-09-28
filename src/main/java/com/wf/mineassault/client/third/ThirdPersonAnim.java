@@ -53,7 +53,7 @@ public final class ThirdPersonAnim {
 
     /** Client setup (main thread). */
     public static void register() {
-        for (ResourceLocation id : PoseSets.IDS) {
+        for (ResourceLocation id : PoseSets.ids()) {
             Map<String, KeyframeAnimation> clips = new HashMap<>();
             for (KeyframeAnimation a : GeckoLibSerializer.deserialize(PoseSets.file(id))) {
                 clips.put(((String) a.extraData.get("name")).toLowerCase(Locale.ENGLISH), a);

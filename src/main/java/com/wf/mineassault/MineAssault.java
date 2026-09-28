@@ -43,16 +43,16 @@ public final class MineAssault {
     private static Content content = Content.EMPTY;
 
     public MineAssault(IEventBus modBus, ModContainer container, Dist dist) {
-        PoseSets.register();
         Path dir = packsDir();
         long t0 = System.nanoTime();
         content = PackLoader.load(dir, ModList.get()::isLoaded);
-        LOG.info("Content packs from {}: {} packs, {} rounds, {} magazines, {} guns, {} attachments in {} ms", dir,
-                content.packs().size(), content.rounds().size(), content.magazines().size(), content.guns().size(),
-                content.attachments().size(), (System.nanoTime() - t0) / 1_000_000);
+        LOG.info("Content packs from {}: {} packs, {} rounds, {} magazines, {} guns, {} attachments, {} pose sets in {} ms",
+                dir, content.packs().size(), content.rounds().size(), content.magazines().size(), content.guns().size(),
+                content.attachments().size(), content.poseSets().size(), (System.nanoTime() - t0) / 1_000_000);
         for (ContentPack p : content.packs()) {
             LOG.info("  {} ({}): {} defs, sha256 {}", p.id(), p.source().getFileName(), p.defs().size(), p.sha256());
         }
+        PoseSets.register(content.poseSets());
         Content c = content;
         modBus.addListener(RegisterEvent.class, e -> ModContent.register(e, c));
         modBus.addListener(PackHandshake::onRegisterPayloads);
