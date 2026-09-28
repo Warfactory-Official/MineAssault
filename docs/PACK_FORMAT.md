@@ -246,8 +246,8 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 |---|---|---|---|---|
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
-| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?, height: float mm >= 0 = 0, zeros: zeros}` | zoom = FOV divisor; `[0]` initial; `height` = sight line above the mount base | none | n |
-| `magnifier` | `{zoom: float >= 1, folded: transform}` | `magnifier` slot only; flipped up: x `zoom` on an upright gun-level `sight`; down: `folded` after the placement | none | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?, height: float mm >= 0 = 0, zeros: zeros, eyeRelief: float > 0?}` | zoom = FOV divisor, `[0]` initial; `height` = sight line above the mount base; `pip` + `lensNode` => zoom in the scope picture on the lens, world keeps gun `ads.zoom`, no magnifier; `eyeRelief` blocks, eye to lens for the full picture (absent: full-ADS eye distance); `reticle` fills the picture square | none | n |
+| `magnifier` | `{zoom: float >= 1, folded: transform}` | `magnifier` slot only; flipped up: x `zoom` on an upright gun-level non-PiP `sight`; down: `folded` after the placement | none | n |
 | `mount` | `{length: float mm > 0}` | rail footprint; required in rail slots | none | n |
 | `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
 | `suppressor` | bool | | false | n |

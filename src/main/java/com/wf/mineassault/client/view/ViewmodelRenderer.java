@@ -146,6 +146,7 @@ public final class ViewmodelRenderer {
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                 DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
         MountRender.draw(def, s, rig.table, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
+        PipScope.hand(def, s, rig, m, handFov, AIMS);
         if (rig.muzzle >= 0) {
             MUZZLE.set(m).mul(rig.palette[rig.muzzle]);
             muzzleValid = true;
@@ -212,7 +213,6 @@ public final class ViewmodelRenderer {
         OFF.zero();
         ROT.zero();
         float roll = 0;
-        boolean iron = list.getFirst().path() == null;
         for (int k = 0; k < 2; k++) {
             int i = k == 0 ? Math.min(Math.max(SightControl.active(), 0), list.size() - 1) : prev;
             WEIGHT[k] = i < 0 || i >= list.size() ? 0 : k == 0 ? w : 1 - w;
@@ -222,22 +222,14 @@ public final class ViewmodelRenderer {
             }
             Sights.Sight sight = list.get(i);
             roll += sight.cant() * WEIGHT[k];
-            GunDef.Placement pl = sight.path() != null && sight.path().size() == 1
-                    ? placement(def, s, sight.path().getFirst()) : null;
+            GunDef.Placement pl = topPlacement(def, s, sight);
             if (pl != null && pl.aimOffset() != null) {
                 OFF.fma(WEIGHT[k], pl.aimOffset());
             }
             if (pl != null && pl.aimRotate() != null) {
                 ROT.fma(WEIGHT[k], pl.aimRotate());
             }
-            int a = sight.path() == null ? -1 : i - (iron ? 1 : 0);
-            if (a >= 0 && a < AIMS.count && AIMS.valid[a]) {
-                HAS_POINT[k] = true;
-                POINT[k].set(AIMS.points[a]);
-            } else if (rig.aim >= 0) {
-                HAS_POINT[k] = true;
-                rig.palette[rig.aim].getTranslation(POINT[k]);
-            }
+            HAS_POINT[k] = aimPoint(rig, list, i, POINT[k]);
         }
         ViewmodelMath.viewmodel(def.viewmodel(), ads, sprint, OFF, ROT, VM);
         float cx = 0, cy = 0;
@@ -249,6 +241,42 @@ public final class ViewmodelRenderer {
             }
         }
         m.rotateZ(ViewmodelMath.rad(roll * ads)).translate(-cx * ads, -cy * ads, 0).mul(VM);
+    }
+
+    /**
+     * Sight {@code i} at full ADS, no sprint, no switch blend: gun model space -> aligned view ({@link PipScope}
+     * frame F). {@link #AIMS} = this frame's.
+     */
+    static Matrix4f aligned(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i, Matrix4f out) {
+        Sights.Sight sight = list.get(i);
+        GunDef.Placement pl = topPlacement(def, s, sight);
+        ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, pl == null ? null : pl.aimOffset(),
+                pl == null ? null : pl.aimRotate(), out);
+        if (aimPoint(rig, list, i, TIP)) {
+            out.transformPosition(TIP);
+        } else {
+            TIP.zero();
+        }
+        return out.translateLocal(-TIP.x, -TIP.y, 0).rotateLocalZ(ViewmodelMath.rad(sight.cant()));
+    }
+
+    /** Aim point of sight {@code i}, gun model space: its {@link #AIMS} entry, else the gun's {@code aimNode}. */
+    private static boolean aimPoint(GunRig rig, List<Sights.Sight> list, int i, Vector3f out) {
+        int a = list.get(i).path() == null ? -1 : i - (list.getFirst().path() == null ? 1 : 0);
+        if (a >= 0 && a < AIMS.count && AIMS.valid[a]) {
+            out.set(AIMS.points[a]);
+            return true;
+        }
+        if (rig.aim >= 0) {
+            rig.palette[rig.aim].getTranslation(out);
+            return true;
+        }
+        return false;
+    }
+
+    @Nullable
+    private static GunDef.Placement topPlacement(GunDef def, GunState s, Sights.Sight sight) {
+        return sight.path() != null && sight.path().size() == 1 ? placement(def, s, sight.path().getFirst()) : null;
     }
 
     @Nullable

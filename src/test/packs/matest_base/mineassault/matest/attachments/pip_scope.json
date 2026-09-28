@@ -1,0 +1,19 @@
+{
+ "slot": "sight",
+ "sight": {
+  "zoom": [
+   4.5,
+   10
+  ],
+  "pip": true,
+  "lensNode": "lens",
+  "height": 45,
+  "zeros": [
+   100
+  ]
+ },
+ "mount": {
+  "length": 80
+ },
+ "massKg": 0.7
+}

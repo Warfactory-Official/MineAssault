@@ -43,15 +43,21 @@ public final class MountRender {
     private MountRender() {
     }
 
-    /** Aim points of the mounted sights, gun model space, in {@code Sights.list} order after the iron entry. */
+    /**
+     * Aim points of the mounted sights, gun model space, in {@code Sights.list} order after the iron entry;
+     * {@code frames}: mount frame (gun model space), {@code models}: null => not loaded.
+     */
     public static final class Aims {
         public final Vector3f[] points = new Vector3f[16];
         public final boolean[] valid = new boolean[16];
+        public final Matrix4f[] frames = new Matrix4f[16];
+        public final GemRenderGltfModel[] models = new GemRenderGltfModel[16];
         public int count;
 
         {
             for (int i = 0; i < points.length; i++) {
                 points[i] = new Vector3f();
+                frames[i] = new Matrix4f();
             }
         }
     }
@@ -115,6 +121,8 @@ public final class MountRender {
             }
             if (aims != null && a.sight() != null && aims.count < aims.points.length) {
                 int k = aims.count++;
+                aims.frames[k].set(f);
+                aims.models[k] = model;
                 String aim = pl != null && pl.aimNode() != null ? pl.aimNode() : a.sight().aimNode();
                 int as = model == null || aim == null ? -1 : model.layout().nodeTable().slotOfName(aim);
                 aims.valid[k] = as >= 0 || model != null && (pl == null || pl.aimOffset() == null);
@@ -158,7 +166,7 @@ public final class MountRender {
     }
 
     /** Bounded: a resource reload replaces every model. */
-    private static Matrix4f[] rest(GemRenderGltfModel model) {
+    static Matrix4f[] rest(GemRenderGltfModel model) {
         Matrix4f[] r = REST.get(model);
         if (r == null) {
             if (REST.size() > 256) {
@@ -179,6 +187,7 @@ public final class MountRender {
                 continue;
             }
             if (m.def().sight() != null && aims.count < aims.points.length) {
+                aims.models[aims.count] = null;
                 aims.valid[aims.count++] = false;
             }
             skip(m.def().slots(), m.children(), aims);
