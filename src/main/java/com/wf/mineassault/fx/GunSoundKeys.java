@@ -17,7 +17,11 @@ public final class GunSoundKeys {
     private GunSoundKeys() {
     }
 
-    public static boolean suppressed(GunState s) {
+    /** Flash {@code suppressed} (integral) or a fitted suppressor. */
+    public static boolean suppressed(GunDef def, GunState s) {
+        if (def.flash() == GunDef.Flash.SUPPRESSED) {
+            return true;
+        }
         for (Holder<Item> a : s.attachments().values()) {
             if (a.value() instanceof AttachmentItem ai && ai.def().suppressor()) {
                 return true;

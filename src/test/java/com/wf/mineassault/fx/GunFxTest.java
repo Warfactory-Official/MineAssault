@@ -2,6 +2,9 @@ package com.wf.mineassault.fx;
 
 import com.wf.mineassault.client.fx.RangedSounds;
 import com.wf.mineassault.client.fx.Suppression;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.net.HitConfirm;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
@@ -16,8 +19,11 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,6 +57,20 @@ class GunFxTest {
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.KILL), "no kill, no hitHead => hit");
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.HEAD), "no hitHead => hit");
         assertNull(GunSoundKeys.hit(C.guns().get(ResourceLocation.parse("matestg:shotgun")), HitConfirm.Kind.KILL));
+    }
+
+    /** Integral suppressor ({@code flash: suppressed}) == fitted suppressor for every sound key. */
+    @Test
+    void integralSuppressorIsSuppressed() {
+        GunState bare = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
+                RIFLE.fireModes().getFirst(), Map.of());
+        assertFalse(GunSoundKeys.suppressed(RIFLE, bare));
+        GunDef integral = new GunDef(RIFLE.id(), RIFLE.display(), RIFLE.feed(), RIFLE.action(), RIFLE.fireModes(),
+                RIFLE.burst(), RIFLE.rpm(), RIFLE.velocityFactor(), RIFLE.damageFactor(), RIFLE.spread(),
+                RIFLE.recoil(), RIFLE.ads(), RIFLE.viewmodel(), RIFLE.hide(), RIFLE.slots(), RIFLE.animations(),
+                RIFLE.sounds(), RIFLE.massKg(), RIFLE.coopReload(), RIFLE.bipod(), RIFLE.poseSet(),
+                GunDef.Flash.SUPPRESSED, RIFLE.magazines());
+        assertTrue(GunSoundKeys.suppressed(integral, bare));
     }
 
     @Test

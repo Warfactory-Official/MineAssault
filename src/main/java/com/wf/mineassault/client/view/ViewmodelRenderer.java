@@ -157,7 +157,9 @@ public final class ViewmodelRenderer {
             float depth = MUZZLE_DEPTH / MUZZLE.getTranslation(TIP).length();
             muzzle = toWorld(cam, TIP, depth);
             if (rig.eject >= 0) {
-                eject = toWorld(cam, VM.set(m).mul(rig.palette[rig.eject]).getTranslation(TIP), depth);
+                VM.set(m).mul(rig.palette[rig.eject]);
+                float k = MuzzleFx.firstPersonCase(VM.getColumn(0, TIP).length() * depth);
+                eject = toWorld(cam, VM.getTranslation(TIP), depth * k);
             }
         }
         Vector3f left = cam.getLeftVector();

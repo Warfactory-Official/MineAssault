@@ -10,6 +10,7 @@ import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.fx.FxWorld;
 import com.wf.mineassault.client.fx.GunAudio;
 import com.wf.mineassault.client.fx.ImpactFx;
+import com.wf.mineassault.client.fx.MuzzleFx;
 import com.wf.mineassault.client.fx.NearMiss;
 import com.wf.mineassault.client.fx.Suppression;
 import com.wf.mineassault.client.hud.GunHud;
@@ -79,6 +80,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(FxWorld::onTick);
         NeoForge.EVENT_BUS.addListener(GunAudio::onTickPre);
         NeoForge.EVENT_BUS.addListener(GunAudio::onFrame);
+        NeoForge.EVENT_BUS.addListener(MuzzleFx::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.RigCheck::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayerPost);

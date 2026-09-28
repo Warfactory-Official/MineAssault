@@ -94,7 +94,7 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 |---|---|
 | `impact.<surface>` | round stops or pierces at `<surface>` |
 | `impact` | surface without own key |
-| `flyby` | near miss: closest approach to listener != shooter <= 8 blocks, <= 343 m/s there; once per listener per shot (pellets fold); absent => none |
+| `flyby` | near miss: closest approach to listener != shooter <= 8 blocks, <= 343 m/s there; once per listener per shot while any of its rounds live at the pass flies (pellets fold); absent => none |
 | `crack` | same, > 343 m/s; absent => built-in `mineassault:crack.<small|medium|large>` (`caliberMm` < 6.5 / < 10 / else); never `flyby` |
 
 - Pass: sound `range` = audibility only. Every round / gun sound of another source starts after its travel time at 343 m/s.
@@ -217,12 +217,12 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | key | when |
 |---|---|
 | `fire` | shot |
-| `fireSuppressed` | shot, `suppressor` fitted; fallback `fire` |
-| `fireDistant` | shot, listener beyond `fire.range`; suppressor fitted => none |
+| `fireSuppressed` | shot, suppressed (`suppressor` fitted or `flash` `suppressed`); fallback `fire` |
+| `fireDistant` | shot, listener beyond `fire.range`; suppressed => none |
 | `fireLast` | last shot; fallback `fire` |
 | `fire3p` | shot, listener != shooter within `fire.range` (`fire` chain's); fallback `fire` chain |
-| `fireSuppressed3p` | same, `suppressor` fitted; fallback `fireSuppressed` > `fire3p` > `fire` |
-| `fireTail` | each shot, no suppressor; start stops this gun's previous tail |
+| `fireSuppressed3p` | same, suppressed; fallback `fireSuppressed` > `fire3p` > `fire` |
+| `fireTail` | each shot, not suppressed; start stops this gun's previous tail |
 | `casing` | spent case's first contact (shot for `action` open/closed, `cycle` start for `manual`); case not drawn => shooter feet after `delay` |
 | `holster` | unequip (own gun only) |
 | `hit`, `hitHead`, `kill` | shooter only: server-confirmed hit / headshot / kill, strongest per tick; `hitHead` fallback `hit`; `kill` absent => hit chain |

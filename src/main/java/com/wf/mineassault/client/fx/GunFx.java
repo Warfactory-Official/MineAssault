@@ -37,7 +37,7 @@ public final class GunFx {
     /** Others' events + sounds, held until the view tick ({@code lagCompInterpTicks} behind) reaches their stamp. */
     private static final ArrayDeque<Held> HELD = new ArrayDeque<>();
     static final int MAX_PENDING = 64;
-    /** Last fire tail per shooter: a new shot's tail stops it. */
+    /** Last fire tail per shooter: a new shot's tail stops it, or dequeues it before its travel time. */
     private static final Int2ObjectOpenHashMap<SoundInstance> TAILS = new Int2ObjectOpenHashMap<>();
 
     private record Held(long stamp, Runnable play) {
@@ -59,7 +59,7 @@ public final class GunFx {
      */
     public static void shot(Player shooter, GunDef def, GunState state, RoundDef.Casing casing, boolean last,
                             boolean local) {
-        boolean suppressed = GunSoundKeys.suppressed(state);
+        boolean suppressed = GunSoundKeys.suppressed(def, state);
         if (local) {
             GunDef.Sound s = GunSoundKeys.fire(def, suppressed, last);
             if (s != null) {
@@ -69,7 +69,7 @@ public final class GunFx {
         GunDef.Sound tail = suppressed ? null : def.sounds().get("fireTail");
         if (tail != null) {
             SoundInstance prev = TAILS.put(shooter.getId(), tail(shooter, tail, local));
-            if (prev != null) {
+            if (prev != null && !GunAudio.cancel(prev)) {
                 Minecraft.getInstance().getSoundManager().stop(prev);
             }
         }

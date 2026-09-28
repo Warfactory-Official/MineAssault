@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
+import java.util.Collections;
 import java.util.Locale;
 import java.util.PriorityQueue;
 
@@ -31,7 +32,7 @@ public final class GunAudio {
         FIRE, TAIL, ACTION, CASING, IMPACT, CRACK, FLYBY, HIT
     }
 
-    private record Due(double at, double emitted, Kind kind, SoundInstance sound, double distance, String note)
+    record Due(double at, double emitted, Kind kind, SoundInstance sound, double distance, String note)
             implements Comparable<Due> {
         @Override
         public int compareTo(Due o) {
@@ -39,7 +40,7 @@ public final class GunAudio {
         }
     }
 
-    private static final PriorityQueue<Due> QUEUE = new PriorityQueue<>();
+    static final PriorityQueue<Due> QUEUE = new PriorityQueue<>();
     static final int MAX_QUEUED = 512;
     private static long ticks;
     private static final RandomSource RANDOM = RandomSource.create();
@@ -72,11 +73,22 @@ public final class GunAudio {
     }
 
     /** Travel time from {@code distance}; {@code emitted}: client seconds. */
+    /** Full => the latest due of queue + new dropped. */
     static void schedule(Kind kind, SoundInstance sound, double emitted, double distance, String note) {
+        Due d = new Due(emitted + Acoustics.delay(distance), emitted, kind, sound, distance, note);
         if (QUEUE.size() >= MAX_QUEUED) {
-            QUEUE.poll();
+            Due last = Collections.max(QUEUE);
+            if (last.at <= d.at) {
+                return;
+            }
+            QUEUE.remove(last);
         }
-        QUEUE.add(new Due(emitted + Acoustics.delay(distance), emitted, kind, sound, distance, note));
+        QUEUE.add(d);
+    }
+
+    /** {@code sound} still queued => dequeued, true. */
+    static boolean cancel(SoundInstance sound) {
+        return QUEUE.removeIf(d -> d.sound == sound);
     }
 
     public static SoundInstance point(GunDef.Sound s, double x, double y, double z) {

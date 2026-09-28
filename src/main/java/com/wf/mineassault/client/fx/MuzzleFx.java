@@ -11,22 +11,27 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.io.File;
+import java.util.ArrayDeque;
 import java.util.Locale;
 
 /**
  * Muzzle flash, smoke, sparks and spent cases on GemRender particles, spawned where the gun is drawn: first person
- * from the hand pass ({@code ViewmodelRenderer}), others from the item render ({@code PackItemAppearance}). A shot
- * waits in {@link #PENDING} for the next draw of its shooter; undrawn for {@link #PENDING_TICKS} => dropped, casing
- * sound from the shooter's feet (pack {@code casing.delay}). Client thread.
+ * from the hand pass ({@code ViewmodelRenderer}), others from the item render ({@code PackItemAppearance}). Shots
+ * queue in {@link #PENDING} per shooter: one flash per draw, every due case at a draw. Each flash / case undrawn for
+ * {@link #PENDING_TICKS} after its own shot => dropped, case sound from the shooter's feet (pack {@code casing.delay}).
+ * Client thread.
  */
 public final class MuzzleFx {
     /** Flash size (blocks) and life (s); billboards past the core; smoke puffs; sparks. */
@@ -41,21 +46,26 @@ public final class MuzzleFx {
     static final Preset LAUNCHER = new Preset(0.60F, 0.08F, 3, 8, 0, 1);
     static final Preset SUPPRESSED = new Preset(0.07F, 0.04F, 0, 1, 0, 0.35F);
     static final int PENDING_TICKS = 3;
+    /** Queued cases per shooter; beyond => oldest played by fallback. */
+    static final int MAX_CASES = 16;
+    /** Queued flashes per shooter (> 1 shot per frame). */
+    static final int MAX_FLASHES = 2;
     /** Ejection speed (blocks/s) along gun right / up / back. */
     static final float EJECT_RIGHT = 2.2F;
     static final float EJECT_UP = 1.8F;
     static final float EJECT_BACK = 0.4F;
 
+    /** {@code at}: client seconds, not before (manual cycle cue); {@code tick}: fallback clock start. */
+    private record Case(FxKind kind, float at, long tick) {
+    }
+
     private static final class Pending {
         GunDef def;
         @Nullable
         Preset flash;
-        /** Null: none (or already spawned). */
-        @Nullable
-        FxKind casing;
-        /** Client seconds; casing not before (manual cycle cue). */
-        float casingAt;
-        long tick;
+        int flashes;
+        long flashTick;
+        final ArrayDeque<Case> cases = new ArrayDeque<>(2);
     }
 
     private static final Int2ObjectOpenHashMap<Pending> PENDING = new Int2ObjectOpenHashMap<>();
@@ -73,8 +83,25 @@ public final class MuzzleFx {
     /** Harness: last flash and casing spawn points. */
     static Vec3 lastFlash = Vec3.ZERO;
     static Vec3 lastEject = Vec3.ZERO;
+    /** Harness: last {@link #firstPersonCase}. */
+    static float lastCaseDepth;
+    /** Harness: file name => the frame after the next flash spawn saved to {@code screenshots/}; path in {@link #captured}. */
+    @Nullable
+    public static volatile String captureFlash;
+    @Nullable
+    static volatile String captured;
+    private static int captureFrames;
 
     private MuzzleFx() {
+    }
+
+    /**
+     * 1P case: eye-ray depth factor (pixel kept) so the {@link FxKind#CASING_SCALE} case reads at the viewmodel's
+     * scale; {@code worldPerModel}: world m drawn per model m at the eject socket. >= 1.
+     */
+    public static float firstPersonCase(float worldPerModel) {
+        lastCaseDepth = Math.max(1, FxKind.CASING_SCALE / worldPerModel);
+        return lastCaseDepth;
     }
 
     /** Preset of a shot in state {@code s}: fitted attachments' {@code suppressor} / {@code hideFlash}. */
@@ -115,14 +142,21 @@ public final class MuzzleFx {
         Pending p = PENDING.computeIfAbsent(shooter.getId(), k -> new Pending());
         p.def = def;
         p.flash = preset(def, s);
-        p.tick = ticks;
+        p.flashes = p.flash == null ? 0 : Math.min(p.flashes + 1, MAX_FLASHES);
+        p.flashTick = ticks;
         FxKind k = FxKind.of(casing);
         if (def.action() == GunDef.Action.MANUAL) {
             CHAMBERED.put(shooter.getId(), k);
-        } else {
-            p.casing = k;
-            p.casingAt = GunFx.now(0);
+        } else if (k != null) {
+            queue(shooter, p, new Case(k, GunFx.now(0), ticks));
         }
+    }
+
+    private static void queue(Entity shooter, Pending p, Case c) {
+        if (p.cases.size() >= MAX_CASES) {
+            fallback(shooter, p.def, p.cases.poll());
+        }
+        p.cases.add(c);
     }
 
     /** Manual cycle cue at client second {@code at}: the last shot's case. */
@@ -133,9 +167,7 @@ public final class MuzzleFx {
         }
         Pending p = PENDING.computeIfAbsent(shooter.getId(), i -> new Pending());
         p.def = def;
-        p.casing = k;
-        p.casingAt = at;
-        p.tick = ticks + Math.round((at - GunFx.now(0)) * 20);
+        queue(shooter, p, new Case(k, at, ticks + Math.round((at - GunFx.now(0)) * 20)));
     }
 
     /**
@@ -163,15 +195,17 @@ public final class MuzzleFx {
             nanos += System.nanoTime() - t0;
             return;
         }
-        if (p.flash != null && muzzle != null) {
+        if (p.flashes > 0 && muzzle != null) {
             flash(level, p.flash, muzzle, dir, u);
-            p.flash = null;
+            p.flashes--;
         }
-        if (p.casing != null && eject != null && GunFx.now(pt) >= p.casingAt) {
-            eject(level, p.def, p.casing, eject, dir, right, u, pt);
-            p.casing = null;
+        if (eject != null) {
+            float now = GunFx.now(pt);
+            while (!p.cases.isEmpty() && now >= p.cases.peek().at) {
+                eject(level, p.def, p.cases.poll().kind, eject, dir, right, u, pt);
+            }
         }
-        if (p.flash == null && p.casing == null) {
+        if (p.flashes == 0 && p.cases.isEmpty()) {
             PENDING.remove(shooter.getId());
         }
         nanos += System.nanoTime() - t0;
@@ -179,6 +213,9 @@ public final class MuzzleFx {
 
     static void flash(ClientLevel level, Preset f, Vec3 at, Vec3 d, Vec3 u) {
         flashes++;
+        if (captureFlash != null && captureFrames == 0) {
+            captureFrames = 2;
+        }
         lastFlash = at;
         ParticleEmitter fl = FxWorld.emitter(FxKind.FLASH, at.x, at.y, at.z);
         if (fl == null) {
@@ -254,18 +291,40 @@ public final class MuzzleFx {
         while (it.hasNext()) {
             var en = it.next();
             Pending p = en.getValue();
-            if (ticks - p.tick <= PENDING_TICKS) {
-                continue;
+            if (ticks - p.flashTick > PENDING_TICKS) {
+                p.flashes = 0;
             }
-            it.remove();
             Entity e = level == null ? null : level.getEntity(en.getIntKey());
-            GunDef.Sound s = p.def.sounds().get("casing");
-            if (p.casing != null && e != null && s != null) {
-                fallbacks++;
-                GunAudio.at(GunAudio.Kind.CASING, s, e.getX(), e.getY(), e.getZ(),
-                        Math.max(0, s.delay() - PENDING_TICKS / 20F));
+            while (!p.cases.isEmpty() && ticks - p.cases.peek().tick > PENDING_TICKS) {
+                fallback(e, p.def, p.cases.poll());
+            }
+            if (p.flashes == 0 && p.cases.isEmpty()) {
+                it.remove();
             }
         }
+    }
+
+    /** Undrawn case: sound at the feet, pack {@code delay} after its shot. */
+    private static void fallback(@Nullable Entity e, GunDef def, Case c) {
+        GunDef.Sound s = def.sounds().get("casing");
+        if (e == null || s == null) {
+            return;
+        }
+        fallbacks++;
+        GunAudio.at(GunAudio.Kind.CASING, s, e.getX(), e.getY(), e.getZ(),
+                Math.max(0, s.delay() - (ticks - c.tick) / 20F));
+    }
+
+    public static void onFrame(RenderFrameEvent.Post e) {
+        if (captureFrames == 0 || --captureFrames > 0) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        String name = captureFlash;
+        captureFlash = null;
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), c -> {
+        });
+        captured = new File(mc.gameDirectory, "screenshots/" + name).getAbsolutePath();
     }
 
     static void reset() {
