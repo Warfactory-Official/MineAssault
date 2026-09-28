@@ -26,12 +26,8 @@ public final class ClientPacks {
         }
         event.addRepositorySource(out -> {
             for (ContentPack p : MineAssault.content().packs()) {
-                Pack pack = Pack.readMetaAndCreate(
-                        new PackLocationInfo(MineAssault.MOD_ID + "/" + p.id(), Component.literal(p.description()),
-                                PackSource.BUILT_IN, Optional.empty()),
-                        p.zip() ? new FilePackResources.FileResourcesSupplier(p.source())
-                                : new PathPackResources.PathResourcesSupplier(p.source()),
-                        PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Pack.Position.TOP, false));
+                Pack pack = Pack.readMetaAndCreate(info(p), supplier(p), PackType.CLIENT_RESOURCES,
+                        new PackSelectionConfig(true, Pack.Position.TOP, false));
                 if (pack == null) {
                     throw new IllegalStateException("content pack " + p.id() + " (" + p.source()
                             + "): unreadable as a resource pack");
@@ -40,5 +36,15 @@ public final class ClientPacks {
             }
             out.accept(GeneratedModels.pack(MineAssault.content()));
         });
+    }
+
+    public static PackLocationInfo info(ContentPack p) {
+        return new PackLocationInfo(MineAssault.MOD_ID + "/" + p.id(), Component.literal(p.description()),
+                PackSource.BUILT_IN, Optional.empty());
+    }
+
+    public static Pack.ResourcesSupplier supplier(ContentPack p) {
+        return p.zip() ? new FilePackResources.FileResourcesSupplier(p.source())
+                : new PathPackResources.PathResourcesSupplier(p.source());
     }
 }
