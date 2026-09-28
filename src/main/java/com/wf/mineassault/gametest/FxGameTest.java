@@ -1,0 +1,105 @@
+package com.wf.mineassault.gametest;
+
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.entity.DroppedGear;
+import com.wf.mineassault.entity.ModEntities;
+import com.wf.mineassault.fire.ServerFire.Verdict;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.net.HitConfirm;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Optional;
+
+import static com.wf.mineassault.gametest.FireGameTest.aim;
+import static com.wf.mineassault.gametest.FireGameTest.cleanUp;
+import static com.wf.mineassault.gametest.FireGameTest.face;
+import static com.wf.mineassault.gametest.FireGameTest.lane;
+import static com.wf.mineassault.gametest.FireGameTest.shooter;
+import static com.wf.mineassault.gametest.FireGameTest.stanag;
+import static com.wf.mineassault.gametest.FireGameTest.target;
+import static com.wf.mineassault.gametest.GunGameTest.ball;
+import static com.wf.mineassault.gametest.GunGameTest.item;
+import static com.wf.mineassault.gametest.GunGameTest.runs;
+
+/** Phase 9 server side: dropped gear entity, hit confirmation to the shooter. */
+@GameTestHolder(MineAssault.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class FxGameTest {
+    private FxGameTest() {
+    }
+
+    /** Tossed gun and magazine: vanilla item entity replaced by {@link DroppedGear}; stack + pickup delay kept. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void tossedGearBecomesDroppedGear(GameTestHelper h) {
+        FireGameTest.Shooter s = shooter(h, FireGameTest.RIFLE);
+        s.p().getInventory().items.set(1, new ItemStack(item(GunGameTest.STANAG.toString())));
+        ItemStack gun = s.p().getMainHandItem().copy();
+        s.p().drop(s.p().getInventory().removeFromSelected(true), false, true);
+        s.p().getInventory().selected = 1;
+        s.p().drop(s.p().getInventory().removeFromSelected(true), false, true);
+        AABB near = new AABB(s.p().blockPosition()).inflate(4);
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    try {
+                        List<ItemEntity> items = h.getLevel().getEntitiesOfClass(ItemEntity.class, near);
+                        h.assertTrue(items.size() == 2 && items.stream().allMatch(e -> e instanceof DroppedGear
+                                && e.getType() == ModEntities.DROPPED_GEAR.get() && e.hasPickUpDelay()),
+                                "two dropped gear with pickup delay: " + items);
+                        h.assertTrue(items.stream().anyMatch(e -> ItemStack.matches(e.getItem(), gun)), "gun kept");
+                    } finally {
+                        h.getLevel().getEntitiesOfClass(ItemEntity.class, near).forEach(ItemEntity::discard);
+                        cleanUp(h, s);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Round hits a husk: shooter gets one {@code HIT}; a killing hit => {@code KILL} (not the hit too). */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void hitsAreConfirmedToTheShooter(GameTestHelper h) {
+        FireGameTest.Shooter s = shooter(h, FireGameTest.RIFLE);
+        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()),
+                Bolt.READY));
+        Husk husk = target(h, lane(h, 1.5, 3.0));
+        Vec3 chest = husk.position().add(0, 1.0, 0);
+        h.startSequence()
+                .thenExecute(() -> {
+                    face(s.p(), chest);
+                    List<Verdict> v = s.fire(0, 100, aim(0));
+                    h.assertTrue(v.equals(List.of(Verdict.FIRED)), "fired " + v);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    h.assertTrue(confirms(s).equals(List.of(HitConfirm.Kind.HIT)), "hit: " + confirms(s));
+                    s.sent().clear();
+                    husk.setHealth(1);
+                    face(s.p(), chest);
+                    List<Verdict> v = s.fire(1, 102, aim(0));
+                    h.assertTrue(v.equals(List.of(Verdict.FIRED)), "fired again " + v);
+                })
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(confirms(s).equals(List.of(HitConfirm.Kind.KILL)), "kill: " + confirms(s));
+                    } finally {
+                        husk.discard();
+                        cleanUp(h, s);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    static List<HitConfirm.Kind> confirms(FireGameTest.Shooter s) {
+        return s.sent().stream().filter(HitConfirm.class::isInstance).map(p -> ((HitConfirm) p).kind()).toList();
+    }
+}

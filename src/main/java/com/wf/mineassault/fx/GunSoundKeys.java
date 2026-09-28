@@ -2,6 +2,7 @@ package com.wf.mineassault.fx;
 
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.net.HitConfirm;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.core.Holder;
@@ -48,6 +49,16 @@ public final class GunSoundKeys {
             s = def.sounds().get("fire3p");
         }
         return s != null ? s : fire(def, suppressed, last);
+    }
+
+    /** {@code kill} (none => the hit key), {@code hitHead} > {@code hit}; null => none. */
+    @Nullable
+    public static GunDef.Sound hit(GunDef def, HitConfirm.Kind k) {
+        GunDef.Sound s = k == HitConfirm.Kind.KILL ? def.sounds().get("kill") : null;
+        if (s == null && k != HitConfirm.Kind.HIT) {
+            s = def.sounds().get("hitHead");
+        }
+        return s != null ? s : def.sounds().get("hit");
     }
 
     /** Suppressor fitted => none. */

@@ -19,20 +19,23 @@ public final class GunNet {
     };
     private static Consumer<GunSound> onSound = e -> {
     };
+    private static Consumer<HitConfirm> onHit = e -> {
+    };
 
     private GunNet() {
     }
 
     public static void clientHandlers(Consumer<ShotAck.Batch> ack, Consumer<GunActionResult> actionResult,
-                                      Consumer<GunEvent> event, Consumer<GunSound> sound) {
+                                      Consumer<GunEvent> event, Consumer<GunSound> sound, Consumer<HitConfirm> hit) {
         onAck = ack;
         onActionResult = actionResult;
         onEvent = event;
         onSound = sound;
+        onHit = hit;
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("4");
+        PayloadRegistrar r = event.registrar("5");
         r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
             ServerPlayer p = (ServerPlayer) ctx.player();
             PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
@@ -42,5 +45,6 @@ public final class GunNet {
         r.playToClient(GunActionResult.TYPE, GunActionResult.CODEC, (a, ctx) -> onActionResult.accept(a));
         r.playToClient(GunEvent.TYPE, GunEvent.CODEC, (a, ctx) -> onEvent.accept(a));
         r.playToClient(GunSound.TYPE, GunSound.CODEC, (a, ctx) -> onSound.accept(a));
+        r.playToClient(HitConfirm.TYPE, HitConfirm.CODEC, (a, ctx) -> onHit.accept(a));
     }
 }

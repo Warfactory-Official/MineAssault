@@ -321,7 +321,11 @@ class PackLoaderTest {
                 new Case("casing kind", edit(R556, o -> o.addProperty("casing", "brass")), R556,
                         "casing: \"brass\" not in [none, pistol, rifle, large, shotshell]"),
                 new Case("flash preset", edit(RIFLE, o -> o.addProperty("flash", "laser")), RIFLE,
-                        "flash: \"laser\" not in [none, pistol, rifle, shotgun, mg, sniper, launcher]"),
+                        "flash: \"laser\" not in [none, pistol, rifle, shotgun, mg, sniper, launcher, suppressed]"),
+                new Case("flash without muzzle socket", edit(GUNS + "assets/matestg/models/rifle.gltf",
+                        o -> o.getAsJsonArray("nodes").asList().removeIf(n -> n.getAsJsonObject().get("name")
+                                .getAsString().equals("socket_muzzle"))), RIFLE,
+                        "flash rifle: model has no node socket_muzzle"),
                 new Case("socket mesh", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("nodes")
                         .add(obj("{\"name\":\"socket_eject\",\"mesh\":0}"))), RIFLE,
                         "model: socket node 'socket_eject' carries a mesh (drawn)"),

@@ -3,10 +3,9 @@ package com.wf.mineassault.client.item;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.wf.gemrender.direct.ItemAppearance;
-import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.fx.MuzzleFx;
 import com.wf.mineassault.client.third.RigCheck;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
-import com.wf.mineassault.client.view.MuzzleFlash;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
@@ -56,20 +55,18 @@ public final class PackItemAppearance implements ItemAppearance {
     private final float[] body = new float[6];
     /** Cell fraction the body's longest side spans. */
     static final float GUI_FILL = 0.95F;
-    /** Idle palette (flash tip), {@code flashModel} slot excluded; -1 none. */
-    @Nullable
-    private Matrix4f[] idlePalette;
-    private int flashSlot = -1;
-    /** Idle-pose muzzle socket (preferred over the drawn tip); null => none. */
+    /** Idle-pose muzzle / ejection sockets; null => none. */
     @Nullable
     private Matrix4f muzzle;
+    @Nullable
+    private Matrix4f eject;
     /** Idle-pose {@code rightArmModel} node (rigging test grip); null => none. */
     @Nullable
     private Matrix4f rightArm;
     private final Matrix4f scratch = new Matrix4f();
-    private static final Vector3f DIR = new Vector3f();
-    private static final Vector3f UP = new Vector3f();
     private static final Vector3f TIP = new Vector3f();
+    /** Socket farther than this from the drawn entity => not a world draw (inventory preview): no FX. */
+    static final double FX_REACH = 4;
     private static final Vector3f GRIP = new Vector3f();
 
     public PackItemAppearance(Display display, @Nullable GunDef gun) {
@@ -123,14 +120,17 @@ public final class PackItemAppearance implements ItemAppearance {
         withMag = with(idle, hide);
         withoutMag = with(idle, hideMag);
         GltfPose.evaluate(m.layout(), withMag, idleTime, palette);
-        idlePalette = palette;
-        flashSlot = t.slotOfName("flashModel");
         muzzle = null;
+        eject = null;
         rightArm = null;
         if (gun != null) {
             int socket = t.slotOfName("socket_muzzle");
             if (socket >= 0) {
                 muzzle = new Matrix4f(palette[socket]);
+            }
+            int port = t.slotOfName("socket_eject");
+            if (port >= 0) {
+                eject = new Matrix4f(palette[port]);
             }
             int arm = t.slotOfName("rightArmModel");
             rightArm = arm >= 0 ? new Matrix4f(palette[arm]) : null;
@@ -243,7 +243,7 @@ public final class PackItemAppearance implements ItemAppearance {
                 pose.mulPose(Axis.YP.rotationDegrees(-180));
                 pose.mulPose(Axis.XP.rotationDegrees(90));
                 mw(pose, display.thirdPerson());
-                flash(stack, pose.last().pose());
+                fx(stack, pose.last().pose());
                 grip(pose.last().pose());
             }
             case GROUND -> mw(pose, display.ground());
@@ -265,26 +265,58 @@ public final class PackItemAppearance implements ItemAppearance {
         RigCheck.grip(p, cam.add(g.x, g.y, g.z));
     }
 
-    /** Third-person muzzle flash of the entity being drawn ({@link ThirdPersonAnim#drawing}). */
-    private void flash(ItemStack stack, Matrix4f at) {
+    /** Muzzle FX of the entity being drawn ({@link ThirdPersonAnim#drawing}); {@code at}: camera-relative. */
+    private void fx(ItemStack stack, Matrix4f at) {
         Entity e = ThirdPersonAnim.drawing();
-        if (gun == null || cached == null || e == null
-                || !GunFx.flashing(e, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))
-                || MuzzleFlash.hidden(gun, Guns.state(stack))) {
+        if (gun == null || cached == null || e == null) {
             return;
         }
-        Vec3 look = e.getViewVector(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
-        Vector3f dir = scratch.set(at).invert().transformDirection(DIR.set(look.x, look.y, look.z)).normalize();
-        Vector3f up = scratch.transformDirection(UP.set(0, 1, 0)).normalize();
-        Vector3f tip = TIP;
-        float gun = MuzzleFlash.tip(cached.bounds(), idlePalette, flashSlot, dir, up, tip);
-        if (muzzle != null) {
-            muzzle.getTranslation(tip);
-        }
-        at.transformPosition(tip);
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        MuzzleFlash.queue(cam.x + tip.x, cam.y + tip.y, cam.z + tip.z, (float) look.x, (float) look.y, (float) look.z,
-                gun * MuzzleFlash.OF_GUN * at.getScale(dir).x);
+        Vec3 mz = socket(at, muzzle, cam);
+        Vec3 ej = socket(at, eject, cam);
+        Vec3 body = e.getPosition(pt);
+        if (mz != null && mz.distanceToSqr(body) > FX_REACH * FX_REACH
+                || ej != null && ej.distanceToSqr(body) > FX_REACH * FX_REACH) {
+            return;
+        }
+        MuzzleFx.drawn(e, gun, Guns.state(stack), mz, ej, e.getViewVector(pt),
+                Vec3.directionFromRotation(0, e.getViewYRot(pt) + 90), pt);
+    }
+
+    @Nullable
+    private static Vec3 socket(Matrix4f at, @Nullable Matrix4f node, Vec3 cam) {
+        if (node == null) {
+            return null;
+        }
+        Vector3f p = at.transformPosition(node.getTranslation(TIP));
+        return cam.add(p.x, p.y, p.z);
+    }
+
+    /** Idle body box through the {@code GROUND} transform (min xyz, max xyz); null => model not loaded yet. */
+    @Nullable
+    public float[] groundBox(ItemStack stack) {
+        if (model(stack, ItemDisplayContext.GROUND) == null) {
+            return null;
+        }
+        PoseStack p = new PoseStack();
+        mw(p, display.ground());
+        return box(p.last().pose(), body);
+    }
+
+    /** Axis-aligned box of {@code b} (min xyz, max xyz) through {@code m}. */
+    public static float[] box(Matrix4f m, float[] b) {
+        float[] out = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
+                Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
+        Vector3f c = new Vector3f();
+        for (int k = 0; k < 8; k++) {
+            m.transformPosition(b[(k & 1) != 0 ? 3 : 0], b[(k & 2) != 0 ? 4 : 1], b[(k & 4) != 0 ? 5 : 2], c);
+            for (int a = 0; a < 3; a++) {
+                out[a] = Math.min(out[a], c.get(a));
+                out[a + 3] = Math.max(out[a + 3], c.get(a));
+            }
+        }
+        return out;
     }
 
     private static void mw(PoseStack pose, @Nullable Transform t) {

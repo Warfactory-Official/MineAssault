@@ -204,11 +204,12 @@ public final class ServerFire {
             return Launch.refused(Verdict.EMPTY);
         }
         Guns.set(gun, shot.after());
-        ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0);
+        RoundDef round = ((RoundItem) shot.round().value()).def();
+        ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0, round);
         st.lastShot = t;
         st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
                 pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
-        return new Launch(Verdict.FIRED, launch(p, st, f, i, def, gs, ((RoundItem) shot.round().value()).def(),
+        return new Launch(Verdict.FIRED, launch(p, st, f, i, def, gs, round,
                 (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2));
     }
 
