@@ -85,7 +85,7 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 - WFLib `penetration` (drill, destroys blocks) = 0 always. `caliberMm < 20` => SMALL_ARMS threat.
 - `explosive.warhead` unknown after common setup => load error (WFLib falls back to HE silently).
 - `motor` requires `explosive`.
-- `effects`: `wflib:*` params checked at load; other mods' ids at item registration (load error there); `explode` warhead unknown after common setup => load error. `pierceIn`/`pierceOut` need `blockPen > 0` and no `motor`.
+- `effects`: `wflib:*` param shape checked at load; other mods' ids at item registration (load error there); `explode` warhead unknown after common setup => load error; `damage` type unregistered => server start refused (WFLib). `pierceIn`/`pierceOut` need `blockPen > 0` and no `motor`; fire on loaded blocks only. `end` at an unloaded point: none (a stop there fires `block` + `end` once its chunk loads).
 
 ## Magazine
 | field | type | unit | default | req |
