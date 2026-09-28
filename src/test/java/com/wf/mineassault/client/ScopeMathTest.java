@@ -1,13 +1,25 @@
 package com.wf.mineassault.client;
 
 import com.wf.mineassault.client.view.ScopeMath;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ScopeMathTest {
+    private static final Vector3f X = new Vector3f(1, 0, 0);
+    private static final Vector3f Y = new Vector3f(0, 1, 0);
+    private static final Vector3f AXIS = new Vector3f(0, 0, -1);
+
     private static double tanHalf(float fovDeg) {
         return Math.tan(Math.toRadians(fovDeg) / 2);
+    }
+
+    private static AttachmentDef.Sight sight(boolean pip, String lensNode) {
+        return new AttachmentDef.Sight(List.of(4.5F, 10F), pip, null, lensNode, null, null);
     }
 
     @Test
@@ -21,16 +33,32 @@ class ScopeMathTest {
     }
 
     @Test
-    void shadowOpensOnAxisAtReliefAndClosesAway() {
+    void pipSightKeepsTheGunZoomForTheWorld() {
+        assertEquals(1.5F, ScopeMath.worldZoom(1.5F, sight(true, "ocular")), "PiP: magnification in the picture");
+        assertEquals(4.5F, ScopeMath.worldZoom(1.5F, sight(true, null)), "pip without lens = zoomed sight");
+        assertEquals(4.5F, ScopeMath.worldZoom(1.5F, sight(false, "ocular")));
+    }
+
+    @Test
+    void turnSlowsByMagnificationOnlyWhileThePictureIsShown() {
+        assertEquals(1.5F, ScopeMath.turnZoom(1.5F, 10, 1, false), "third person / no lens: world zoom");
+        assertEquals(10F, ScopeMath.turnZoom(1.5F, 10, 1, true), 1e-6);
+        assertEquals(5.5F, ScopeMath.turnZoom(1.5F, 10, 0.5F, true), 1e-6);
+        assertEquals(1.5F, ScopeMath.turnZoom(1.5F, 10, 0, true), 1e-6);
+    }
+
+    @Test
+    void shadowOpensAtThePupilAndClosesAway() {
         float[] out = new float[3];
         float r = 0.02F;
-        ScopeMath.shadow(0, 0, -0.1F, r, 0, 0, -1, 0.1F, out);
+        ScopeMath.shadow(new Vector3f(), AXIS, X, Y, r, 0.1F, out);
         assertEquals(0, out[0], 1e-6);
         assertEquals(0, out[1], 1e-6);
         assertEquals(0.94F, out[2], 1e-6, "full picture, thin tube ring");
-        ScopeMath.shadow(0, 0, -0.12F, r, 0, 0, -1, 0.1F, out);
-        assertEquals(0.94F * (1 - 1.5F * 0.2F), out[2], 1e-5, "eye 20% too far back");
-        ScopeMath.shadow(0, 0, -0.2F, r, 0, 0, -1, 0.1F, out);
+        // Pupil 0.02 in front of the eye: eye 20% too far back.
+        ScopeMath.shadow(new Vector3f(0, 0, -0.02F), AXIS, X, Y, r, 0.1F, out);
+        assertEquals(0.94F * (1 - 1.5F * 0.2F), out[2], 1e-5);
+        ScopeMath.shadow(new Vector3f(0, 0, -0.1F), AXIS, X, Y, r, 0.1F, out);
         assertEquals(0, out[2], 1e-6, "twice the relief: black");
     }
 
@@ -38,17 +66,24 @@ class ScopeMathTest {
     void lateralEyeOffsetMovesTheHoleAway() {
         float[] out = new float[3];
         float r = 0.02F;
-        // Lens 0.35 r to the right of the eye => eye 0.35 r left of the axis => hole at the right rim.
-        ScopeMath.shadow(0.35F * r, 0, -0.1F, r, 0, 0, -1, 0.1F, out);
+        // Pupil 0.35 r to the right of the eye => eye 0.35 r left of the axis => hole at the right rim.
+        ScopeMath.shadow(new Vector3f(0.35F * r, 0, 0), AXIS, X, Y, r, 0.1F, out);
         assertEquals(1, out[0], 1e-5);
         assertEquals(0, out[1], 1e-6);
-        // Axis tilted up (gun kicked): exit pupil drops below the eye => eye above the axis => hole moves down.
-        float a = 0.01F;
-        ScopeMath.shadow(0, (float) Math.sin(a) * 0.1F, -(float) Math.cos(a) * 0.1F, r, 0, (float) Math.sin(a),
-                -(float) Math.cos(a), 0.1F, out);
-        assertEquals(0, out[1], 1e-5, "lens moved with its axis: still aligned");
-        ScopeMath.shadow(0, 0, -0.1F, r, 0, (float) Math.sin(a), -(float) Math.cos(a), 0.1F, out);
-        assertEquals(-0.1F * Math.sin(a) / (0.35F * r), out[1], 1e-3);
+        // Picture axes rolled 90 deg: the same offset lands on picture y.
+        ScopeMath.shadow(new Vector3f(0.35F * r, 0, 0), AXIS, Y, new Vector3f(-1, 0, 0), r, 0.1F, out);
+        assertEquals(0, out[0], 1e-5);
+        assertEquals(-1, out[1], 1e-5);
+        // Axis tilted up, pupil on the eye: aligned; offset along the axis only changes relief.
+        float a = 0.05F;
+        Vector3f tilted = new Vector3f(0, (float) Math.sin(a), -(float) Math.cos(a));
+        ScopeMath.shadow(new Vector3f(), tilted, X, new Vector3f(0, (float) Math.cos(a), (float) Math.sin(a)), r, 0.1F,
+                out);
+        assertEquals(0, out[1], 1e-6);
+        ScopeMath.shadow(new Vector3f(tilted).mul(0.01F), tilted, X,
+                new Vector3f(0, (float) Math.cos(a), (float) Math.sin(a)), r, 0.1F, out);
+        assertEquals(0, out[1], 1e-5);
+        assertEquals(0.94F * (1 - 1.5F * 0.1F), out[2], 1e-5);
     }
 
     @Test

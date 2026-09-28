@@ -1,6 +1,5 @@
 package com.wf.mineassault.client.view;
 
-import com.wf.wflib.client.cam.FeedPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -175,10 +174,7 @@ public final class MuzzleFlash {
                     1).scale(qDir[4 * i + 3]));
             burst(M, bb);
         }
-        if (!FeedPass.active()) {
-            // Scope pass (first in the frame) draws them too; main view consumes.
-            queued = 0;
-        }
+        queued = 0;
         upload(bb);
     }
 

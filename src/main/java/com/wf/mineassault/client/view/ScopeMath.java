@@ -1,5 +1,8 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.mineassault.pack.def.AttachmentDef;
+import org.joml.Vector3fc;
+
 /**
  * PiP scope geometry, view space (eye at origin). Lens disc = unit disc of the scope picture; shadow = circular hole
  * in black, lens radii.
@@ -15,6 +18,21 @@ public final class ScopeMath {
     private ScopeMath() {
     }
 
+    /** PiP needs a lens to draw on; a {@code pip} sight without one is an ordinary zoomed sight. */
+    public static boolean pip(AttachmentDef.Sight s) {
+        return s.pip() && s.lensNode() != null;
+    }
+
+    /** World FOV divisor at full ADS: PiP => gun {@code ads.zoom} (magnification in the picture), else {@code zoom[0]}. */
+    public static float worldZoom(float gunZoom, AttachmentDef.Sight s) {
+        return pip(s) ? gunZoom : s.zoom().getFirst();
+    }
+
+    /** Mouse-turn divisor: {@code shown} = scope picture drawn => magnification eased by ADS, never below world zoom. */
+    public static float turnZoom(float worldZoom, float magnification, float adsEased, boolean shown) {
+        return shown ? Math.max(worldZoom, 1 + (magnification - 1) * adsEased) : worldZoom;
+    }
+
     /**
      * Vertical FOV of the (square) scope picture filling the lens disc.
      *
@@ -27,26 +45,21 @@ public final class ScopeMath {
     }
 
     /**
-     * Shadow hole, lens radii: {@code out = {x, y, radius}}; {@code radius <= 0} => black. Eye off the axis toward +x
-     * => hole moves -x (dark crescent on the eye's side).
+     * Shadow hole, lens radii: {@code out = {x, y, radius}} on picture axes {@code x}, {@code y}; {@code radius <= 0}
+     * => black. Eye off the axis toward +x => hole moves -x (dark crescent on the eye's side).
      *
-     * @param c lens centre; {@code r} lens radius; {@code a} unit axis away from the eye; {@code relief} eye to ocular
-     *          distance of the full picture
+     * @param p exit pupil; {@code a} unit optical axis away from the eye; {@code x}, {@code y} unit picture axes;
+     *          {@code r} lens radius; {@code relief} exit pupil to lens
      */
-    public static void shadow(float cx, float cy, float cz, float r, float ax, float ay, float az, float relief,
-                              float[] out) {
-        float d = cx * ax + cy * ay + cz * az;
-        // Eye (origin) relative to the exit pupil P = C - a * relief, lateral part only.
-        float ex = ax * relief - cx;
-        float ey = ay * relief - cy;
-        float ez = az * relief - cz;
-        float along = ex * ax + ey * ay + ez * az;
-        float lx = ex - along * ax;
-        float ly = ey - along * ay;
+    public static void shadow(Vector3fc p, Vector3fc a, Vector3fc x, Vector3fc y, float r, float relief, float[] out) {
+        float along = -p.dot(a);
+        float lx = -p.x() - along * a.x();
+        float ly = -p.y() - along * a.y();
+        float lz = -p.z() - along * a.z();
         float box = EYE_BOX * r;
-        out[0] = -lx / box;
-        out[1] = -ly / box;
-        out[2] = OPEN * Math.max(0, 1 - RELIEF_LOSS * Math.abs(d - relief) / relief);
+        out[0] = -(lx * x.x() + ly * x.y() + lz * x.z()) / box;
+        out[1] = -(lx * y.x() + ly * y.y() + lz * y.z()) / box;
+        out[2] = OPEN * Math.max(0, 1 - RELIEF_LOSS * Math.abs(along) / relief);
     }
 
     /** Level {@code i} of {@code n} stepped by {@code dir}, wrapping. */
