@@ -149,7 +149,8 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 
 - First-person arms: vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
 - Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit, `socket_eject` = ejection port (positions; orientation unread). Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => node centred on the view axis at full ADS (else `viewmodel.aim`).
-- `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`.
+- `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`. Frame unit, blocks: arm 0.9375 (player model scale), ground 1, item frame 0.5 => real-size gun: scale = `real / (length * 0.1 * unit)`.
+- Body box (gui fit, dropped gear, parked-part hiding): `socket_*` node meshes left out.
 - `placement.aimOffset` / `aimRotate`: `T(aimOffset*a) R(aimRotate*a; Y,X,Z)` after the viewmodel transform.
 
 ### feed (exactly one key)
