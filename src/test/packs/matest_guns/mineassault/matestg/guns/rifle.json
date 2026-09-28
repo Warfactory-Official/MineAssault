@@ -79,6 +79,11 @@
      ]
     }
    }
+  },
+  "barrel": {
+   "accepts": [
+    "matest:suppressor"
+   ]
   }
  },
  "animations": {
@@ -116,7 +121,7 @@
   },
   "fire3p": {
    "event": "matest:gun.fire3p",
-   "range": 64
+   "range": 48
   },
   "fireSuppressed3p": {
    "event": "matest:gun.fire3p",

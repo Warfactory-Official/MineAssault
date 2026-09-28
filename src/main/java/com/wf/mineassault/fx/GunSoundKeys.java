@@ -37,10 +37,7 @@ public final class GunSoundKeys {
         return s != null ? s : def.sounds().get(GunAction.FIRE.key());
     }
 
-    /**
-     * Listener != shooter: suppressed {@code fireSuppressed3p} > {@code fireSuppressed} > {@code fire3p}; else
-     * {@code fire3p}; then {@link #fire}.
-     */
+    /** Listener != shooter. */
     @Nullable
     public static GunDef.Sound fire3p(GunDef def, boolean suppressed, boolean last) {
         GunDef.Sound s = suppressed ? def.sounds().get("fireSuppressed3p") : null;

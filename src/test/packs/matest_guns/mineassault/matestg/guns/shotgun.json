@@ -65,5 +65,17 @@
    "start": 0,
    "end": 0.5
   }
+ },
+ "sounds": {
+  "fire": {
+   "event": "matest:gun.fire"
+  },
+  "fireSuppressed": {
+   "event": "matest:gun.fire",
+   "volume": 0.4
+  },
+  "fire3p": {
+   "event": "matest:gun.fire3p"
+  }
  }
 }

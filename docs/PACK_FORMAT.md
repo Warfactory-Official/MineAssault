@@ -83,8 +83,11 @@ Display fields on every def type (all optional; absent `model` => flat item icon
 |---|---|
 | `impact.<surface>` | round stops or pierces at `<surface>` |
 | `impact` | surface without own key |
-| `flyby` | pass within `range` of listener != shooter, <= 343 m/s at closest approach; once per listener per round |
-| `crack` | same, > 343 m/s; fallback `flyby` |
+| `flyby` | near miss: closest approach to listener != shooter <= 8 blocks, <= 343 m/s there; once per listener per round; absent => none |
+| `crack` | same, > 343 m/s; absent => synthesized N-wave by calibre class (all packs); never `flyby` |
+
+- Pass: sound `range` = audibility only.
+- MW `crack` (played at block hit in MW) => impact layer, not `crack`. Diverges from SOUND_PROPOSAL.
 
 | surface | hit |
 |---|---|
@@ -206,7 +209,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `fireSuppressed` | shot, `suppressor` fitted; fallback `fire` |
 | `fireDistant` | shot, listener beyond `fire.range`; suppressor fitted => none |
 | `fireLast` | last shot; fallback `fire` |
-| `fire3p` | shot, listener != shooter; fallback `fire` chain |
+| `fire3p` | shot, listener != shooter within `fire.range` (`fire` chain's); fallback `fire` chain |
 | `fireSuppressed3p` | same, `suppressor` fitted; fallback `fireSuppressed` > `fire3p` > `fire` |
 | `fireTail` | each shot, no suppressor; start stops this gun's previous tail |
 | `casing` | shot (`action` open/closed) or `cycle` start (`manual`); at shooter feet after `delay` |

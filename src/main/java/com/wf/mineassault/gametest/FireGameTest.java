@@ -20,6 +20,7 @@ import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Run;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.GunEvent;
 import com.wf.mineassault.net.GunSound;
@@ -62,6 +63,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -551,14 +553,16 @@ public final class FireGameTest {
     }
 
     /**
-     * Fire sound by range: {@code fire3p} (64) to the player 10 away, {@code fireDistant} (256, volume 0.8, reach kept)
-     * 100 away, nothing 300 away or to the shooter; {@link GunEvent} to a tracker, never to the shooter.
+     * Fire sound by range, split at {@code fire.range} 64: {@code fire3p} (own range 48) to players 10 and 55 away,
+     * {@code fireDistant} (256, volume 0.8, reach kept) 100 away, nothing 300 away or to the shooter; {@link GunEvent}
+     * to a tracker, never to the shooter.
      */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void soundsAndEventsReachByRange(GameTestHelper h) {
         Shooter s = shooter(h, RIFLE);
         s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
         Shooter near = player(h, RIFLE, lane(h, 11.5, 0.5));
+        Shooter edge = player(h, RIFLE, lane(h, 56.5, 0.5));
         Shooter mid = player(h, RIFLE, lane(h, 101.5, 0.5));
         Shooter far = player(h, RIFLE, lane(h, 301.5, 0.5));
         h.startSequence()
@@ -569,10 +573,13 @@ public final class FireGameTest {
                 .thenIdle(2)
                 .thenExecute(() -> {
                     try {
+                        ResourceLocation fire3p = ResourceLocation.parse("matest:gun.fire3p");
                         List<GunSound> n = sounds(near, s.p);
+                        List<GunSound> e = sounds(edge, s.p);
                         List<GunSound> m = sounds(mid, s.p);
-                        h.assertTrue(n.size() == 1 && n.getFirst().range() == 64 && n.getFirst().volume() == 1
-                                && n.getFirst().event().equals(ResourceLocation.parse("matest:gun.fire3p")), "near " + n);
+                        h.assertTrue(n.size() == 1 && n.getFirst().range() == 48 && n.getFirst().volume() == 1
+                                && n.getFirst().event().equals(fire3p), "near " + n);
+                        h.assertTrue(e.size() == 1 && e.getFirst().event().equals(fire3p), "edge: fire3p " + e);
                         h.assertTrue(m.size() == 1 && m.getFirst().range() == 256 && m.getFirst().volume() == 0.8F,
                                 "mid: fireDistant " + m);
                         h.assertTrue(sounds(far, s.p).isEmpty() && sounds(s, s.p).isEmpty(), "far / shooter");
@@ -580,8 +587,39 @@ public final class FireGameTest {
                         h.assertTrue(events(s, s.p).isEmpty(), "shooter got its own GunEvent");
                     } finally {
                         cleanUp(h, near);
+                        cleanUp(h, edge);
                         cleanUp(h, mid);
                         cleanUp(h, far);
+                        cleanUp(h, s);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Suppressor fitted: {@code fireSuppressed3p} (volume 0.5) 10 away; no {@code fireDistant} 100 away. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void suppressedShotHasNoDistantReport(GameTestHelper h) {
+        Shooter s = shooter(h, RIFLE);
+        GunState st = s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()),
+                Bolt.READY);
+        Map<Slot, Holder<Item>> att = new HashMap<>(st.attachments());
+        att.put(Slot.BARREL, item("matest:suppressor"));
+        s.set(new GunState(st.mag(), st.internal(), st.chamber(), st.bolt(), st.mode(), att));
+        Shooter near = player(h, RIFLE, lane(h, 11.5, 0.5));
+        Shooter mid = player(h, RIFLE, lane(h, 101.5, 0.5));
+        h.startSequence()
+                .thenIdle(1)
+                .thenExecute(() -> h.assertTrue(s.fire(0, 100, aim(0)).equals(List.of(Verdict.FIRED)), "fired"))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    try {
+                        List<GunSound> n = sounds(near, s.p);
+                        h.assertTrue(n.size() == 1 && n.getFirst().volume() == 0.5F && n.getFirst().range() == 32,
+                                "near: fireSuppressed3p " + n);
+                        h.assertTrue(sounds(mid, s.p).isEmpty(), "mid: no fireDistant " + sounds(mid, s.p));
+                    } finally {
+                        cleanUp(h, near);
+                        cleanUp(h, mid);
                         cleanUp(h, s);
                     }
                 })

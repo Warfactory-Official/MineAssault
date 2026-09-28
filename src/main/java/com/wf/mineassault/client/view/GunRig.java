@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /** Per-model posing state for one gun def: blended NodeTable states -> palette, once per frame. */
 public final class GunRig {
@@ -35,6 +36,7 @@ public final class GunRig {
     final float[] morphs;
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     private final Map<String, GltfAnimation> clips = new HashMap<>();
+    private final Function<String, GltfAnimation> clipOf = this::clip;
     final int rightArm;
     final int leftArm;
     final int rightArmSlim;
@@ -102,17 +104,23 @@ public final class GunRig {
         return table.slotOfName(node);
     }
 
+    /** {@code s} (clip + outgoing layers) -> node state {@code out}. */
+    static void blend(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
+                      Function<String, GltfAnimation> clips, float[] out, BlendEvaluator.Scratch scratch) {
+        blend.clear();
+        blend.override(clips.apply(s.clip), s.time, s.weight);
+        for (int i = 0; i < s.fromCount; i++) {
+            blend.override(clips.apply(s.fromClip[i]), s.fromTime[i], s.fromWeight[i]);
+        }
+        BlendEvaluator.evaluate(table, blend, out, scratch);
+    }
+
     /**
      * Pose -> {@link #palette}; the flash mesh never drawn there ({@link MuzzleFlash} at {@link #flashNode}).
      * {@code extraHide}: slots, first {@code extraCount} used.
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount) {
-        blend.clear();
-        blend.override(clip(s.clip), s.time, s.weight);
-        for (int i = 0; i < s.fromCount; i++) {
-            blend.override(clip(s.fromClip[i]), s.fromTime[i], s.fromWeight[i]);
-        }
-        BlendEvaluator.evaluate(table, blend, a, blendScratch);
+        blend(table, blend, s, clipOf, a, blendScratch);
         for (int h : hidden) {
             table.setScale(a, h, 0, 0, 0);
         }
