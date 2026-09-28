@@ -49,6 +49,13 @@ final class DefParser {
     }
 
     /** {@code coopReload} as written; null => default rule. */
+    /** Bare name => built-in namespace; null => not an RL. Pack sets checked by {@code Validator}. */
+    @Nullable
+    static ResourceLocation poseSet(String s) {
+        String rl = s.indexOf(':') < 0 ? PoseSets.RIFLE.getNamespace() + ":" + s : s;
+        return JsonIn.isRl(rl) ? ResourceLocation.parse(rl) : null;
+    }
+
     record ParsedGun(GunDef def, @Nullable Boolean coopReload) {
     }
 
@@ -348,12 +355,14 @@ final class DefParser {
         ResourceLocation poseSet = PoseSets.RIFLE;
         Obj tp = o.obj("thirdPerson");
         if (tp != null) {
-            ResourceLocation anim = tp.rl("animation");
+            String anim = tp.str("animation");
             if (anim != null) {
-                if (PoseSets.IDS.contains(anim)) {
-                    poseSet = anim;
+                ResourceLocation set = poseSet(anim);
+                if (set == null || set.getNamespace().equals(PoseSets.RIFLE.getNamespace())
+                        && !PoseSets.IDS.contains(set)) {
+                    s.add("thirdPerson.animation", "unknown pose set " + anim + ", built-in " + PoseSets.IDS);
                 } else {
-                    s.add("thirdPerson.animation", "unknown pose set " + anim + ", known " + PoseSets.IDS);
+                    poseSet = set;
                 }
             }
             tp.end();

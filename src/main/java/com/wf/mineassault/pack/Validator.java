@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -500,6 +501,14 @@ final class Validator {
                     .forEach(c -> reachableRound(d, c, "feed.internal calibre " + c));
             case GunDef.Feed.Magazine m -> magazineFeed(d, "magazine", m.accepts(), MagazineDef.Feed.BOX);
             case GunDef.Feed.Belt b -> magazineFeed(d, "belt", b.accepts(), MagazineDef.Feed.BELT);
+        }
+        if (!PoseSets.IDS.contains(g.poseSet())) {
+            Pack owner = owner(d.pack(), p -> p.poses.containsKey(g.poseSet()));
+            if (owner == null) {
+                err(d, "thirdPerson.animation: no pose set " + g.poseSet() + " (assets/" + g.poseSet().getNamespace()
+                        + "/" + PackLoader.POSES + "/" + g.poseSet().getPath() + ".json)");
+            }
+            ref(d, "thirdPerson.animation", owner);
         }
         Set<String> nodes = info == null ? null : info.nodes;
         if (info != null) {
