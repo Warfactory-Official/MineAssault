@@ -19,23 +19,28 @@ import com.wf.mineassault.pack.def.Named;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
+import com.wf.wflib.round.effect.ImpactEffects;
+import com.wf.wflib.round.effect.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2f;
 import org.joml.Vector2fc;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /** JSON -> def records; schema only. Cross-references: {@link Validator}. */
 final class DefParser {
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire");
     private static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)");
     private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
+    private static final Range CHANCE = new Range(0, true, 1, false);
 
     private DefParser() {
     }
@@ -125,9 +130,52 @@ final class DefParser {
         }
         float massKg = o.num("massKg", 0, Range.NONNEG);
         float blockPen = o.num("blockPen", 0, Range.NONNEG);
+        List<RoundDef.Effect> effects = o.list("effects", DefParser::effect, false, false);
         o.end();
         return new RoundDef(id, display, calibre, caliberMm, speed, mass, drag, quadraticDrag, gravity, damagePerKJ,
-                pellets, tracer, pierce, explosive, motor, massKg, blockPen);
+                pellets, tracer, pierce, explosive, motor, massKg, blockPen, effects);
+    }
+
+    /** Registered id => params bound now (WFLib built-ins always); else at preset build. */
+    @Nullable
+    private static RoundDef.Effect effect(JsonElement e, String path, Sink s) {
+        if (!(e instanceof JsonObject j)) {
+            s.add(path, "expected object, got " + JsonIn.show(e));
+            return null;
+        }
+        JsonObject params = j.deepCopy();
+        JsonElement idE = params.remove("id");
+        JsonElement onE = params.remove("on");
+        JsonElement chanceE = params.remove("chance");
+        ResourceLocation id = null;
+        if (idE == null) {
+            s.add(path, "missing required 'id'");
+        } else {
+            id = JsonIn.rl(idE, JsonIn.at(path, "id"), s);
+        }
+        ImpactTrigger on = null;
+        if (onE == null) {
+            s.add(path, "missing required 'on'");
+        } else {
+            on = onE instanceof JsonPrimitive p && p.isString() ? ImpactTrigger.byKey(p.getAsString()) : null;
+            if (on == null) {
+                s.add(JsonIn.at(path, "on"), "expected one of " + Arrays.stream(ImpactTrigger.VALUES)
+                        .map(t -> t.key).collect(Collectors.joining("|")) + ", got " + JsonIn.show(onE));
+            }
+        }
+        float chance = chanceE == null ? 1 : (float) JsonIn.num(chanceE, JsonIn.at(path, "chance"), s, CHANCE, 1);
+        if (id == null || on == null) {
+            return null;
+        }
+        if (ImpactEffects.exists(id)) {
+            try {
+                ImpactEffects.bind(id, on, chance, params);
+            } catch (IllegalArgumentException x) {
+                s.add(path, x.getMessage());
+                return null;
+            }
+        }
+        return new RoundDef.Effect(id, on, chance, params);
     }
 
     // ------------------------------------------------------------------ magazine

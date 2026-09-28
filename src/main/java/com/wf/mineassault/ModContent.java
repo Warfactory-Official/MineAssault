@@ -9,7 +9,10 @@ import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.item.RoundItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
+import com.wf.mineassault.pack.PackException;
+import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.round.RoundPresets;
+import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -37,11 +40,23 @@ public final class ModContent {
         return Collections.unmodifiableMap(ITEMS);
     }
 
+    /** Effects of other mods bind here (registered after pack parse); refusal => {@link PackException}. */
+    private static KineticPreset preset(Content content, RoundDef d) {
+        try {
+            return RoundPresets.preset(d);
+        } catch (IllegalArgumentException e) {
+            String pack = content.packs().stream().filter(p -> p.defs().contains(d.id())).map(ContentPack::id)
+                    .findFirst().orElseThrow();
+            throw new PackException(List.of(pack + ": mineassault/" + d.id().getNamespace() + "/rounds/"
+                    + d.id().getPath() + ".json: effects: " + e.getMessage()));
+        }
+    }
+
     static void register(RegisterEvent event, Content content) {
         if (event.getRegistryKey().equals(Registries.ITEM)) {
             event.register(Registries.ITEM, helper -> {
                 content.rounds().values().forEach(d -> {
-                    KineticPresetRegistry.register(RoundPresets.preset(d));
+                    KineticPresetRegistry.register(preset(content, d));
                     put(helper, d.id(), new RoundItem(d));
                 });
                 content.magazines().values().forEach(d -> put(helper, d.id(), new MagazineItem(d)));

@@ -4,7 +4,10 @@ import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.warhead.WarheadRegistry;
 
-/** Round def -> WFLib preset under the round's id. Per-gun {@code damageFactor} = launch damage scale. */
+/**
+ * Round def -> WFLib preset under the round's id. Per-gun {@code damageFactor} = launch damage scale. Effect not
+ * registered or bad params => {@link IllegalArgumentException}.
+ */
 public final class RoundPresets {
     private RoundPresets() {
     }
@@ -32,6 +35,9 @@ public final class RoundPresets {
         }
         if (r.motor() != null) {
             b.motor(r.motor().accel() / 400.0, Math.round(r.motor().burn() * 20));
+        }
+        for (RoundDef.Effect e : r.effects()) {
+            b.effect(e.id(), e.on(), e.chance(), e.params());
         }
         return b.build();
     }

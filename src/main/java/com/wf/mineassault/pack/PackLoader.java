@@ -9,6 +9,7 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.wflib.round.effect.ImpactEffects;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,15 +69,29 @@ public final class PackLoader {
         }
     }
 
-    /** Unknown {@code explosive.warhead} => throws. Call after common setup: warheads register until then. */
+    /**
+     * Unknown {@code explosive.warhead} or {@code explode} effect warhead => throws. Call after common setup: warheads
+     * register until then.
+     */
     public static void checkWarheads(Content c, Predicate<ResourceLocation> exists) {
         List<String> problems = new ArrayList<>();
         for (ContentPack p : c.packs()) {
             for (ResourceLocation id : p.defs()) {
                 RoundDef r = c.rounds().get(id);
-                if (r != null && r.explosive() != null && !exists.test(r.explosive().warhead())) {
-                    problems.add(p.id() + ": mineassault/" + id.getNamespace() + "/rounds/" + id.getPath()
-                            + ".json: explosive.warhead: warhead " + r.explosive().warhead() + " unknown");
+                if (r == null) {
+                    continue;
+                }
+                String file = p.id() + ": mineassault/" + id.getNamespace() + "/rounds/" + id.getPath() + ".json: ";
+                if (r.explosive() != null && !exists.test(r.explosive().warhead())) {
+                    problems.add(file + "explosive.warhead: warhead " + r.explosive().warhead() + " unknown");
+                }
+                for (int k = 0; k < r.effects().size(); k++) {
+                    RoundDef.Effect e = r.effects().get(k);
+                    ResourceLocation w = e.id().equals(ImpactEffects.EXPLODE) && e.params().get("warhead")
+                            instanceof JsonPrimitive j ? ResourceLocation.tryParse(j.getAsString()) : null;
+                    if (w != null && !exists.test(w)) {
+                        problems.add(file + "effects[" + k + "].warhead: warhead " + w + " unknown");
+                    }
                 }
             }
         }
