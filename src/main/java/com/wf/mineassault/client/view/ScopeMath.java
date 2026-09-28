@@ -39,6 +39,17 @@ public final class ScopeMath {
      * @param lensTan tan of the lens angular radius under the hand projection
      * @param baseFovDeg configured (naked-eye) world FOV: magnification is relative to it
      */
+    /**
+     * Narrowest picture FOV vanilla's culling survives: {@code Frustum.offsetToFullyIncludeCameraCube} backs the camera
+     * off 4 blocks a step until its 8-block cell fits, with no bound => past the far plane it never ends.
+     */
+    public static float minFovDeg(float far) {
+        return (float) Math.toDegrees(2 * Math.atan(CELL_REACH / (far - CELL_REACH)));
+    }
+
+    /** Half diagonal of the camera cell (8 blocks) + one 4-block step, blocks. */
+    static final float CELL_REACH = 4 * (float) Math.sqrt(3) + 4;
+
     public static float fovDeg(float lensTan, float handFovDeg, float baseFovDeg, float zoom) {
         double world = lensTan * Math.tan(Math.toRadians(baseFovDeg) / 2) / Math.tan(Math.toRadians(handFovDeg) / 2);
         return (float) Math.toDegrees(2 * Math.atan(world / zoom));

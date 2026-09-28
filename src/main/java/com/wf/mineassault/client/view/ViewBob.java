@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +35,7 @@ final class ViewBob {
     }
 
     static float actionTarget(@Nullable GunAction a) {
-        return a == null || a == GunAction.FIRE || a == GunAction.FIRE_LAST ? 1 : ACTION_WEIGHT;
+        return a == null || GunAnimator.firing(a) ? 1 : ACTION_WEIGHT;
     }
 
     static float approach(float cur, float target, float dt) {

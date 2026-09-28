@@ -63,7 +63,7 @@ public final class PackGameTest {
         c.attachments().forEach((id, d) -> check(h, id, i -> i instanceof AttachmentItem a && a.def() == d));
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
-        h.assertTrue(test == 26, "matest items registered: " + test + " != 26");
+        h.assertTrue(test == 28, "matest items registered: " + test + " != 28");
         h.assertTrue(BuiltInRegistries.ITEM.get(RIFLE).getDescriptionId().equals("item.matestg.rifle"),
                 "description id");
         h.assertTrue(BuiltInRegistries.ITEM.get(R556).getDefaultMaxStackSize() == 64, "round stack size");

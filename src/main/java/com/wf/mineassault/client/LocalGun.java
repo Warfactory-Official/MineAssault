@@ -118,6 +118,10 @@ public final class LocalGun {
     static final int MAX_RTT_TICKS = 40;
     static final int ADOPT_SLACK_TICKS = 2;
     private static float hudUntil = -1;
+    /** Takedown clip of the gun being put away (hotbar changed): drawn until {@link #holsterUntil}, then equip. */
+    @Nullable
+    private static ItemStack holstered;
+    private static float holsterUntil;
 
     private LocalGun() {
     }
@@ -143,6 +147,12 @@ public final class LocalGun {
 
     public static float sprint(float pt) {
         return Mth.lerp(pt, sprintO, sprint);
+    }
+
+    /** Gun stack still drawn while its takedown plays (main hand already changed); null otherwise. */
+    @Nullable
+    public static ItemStack holstered() {
+        return holstered;
     }
 
     /** Current world zoom (FOV divisor): active sight's, blended while switching. */
@@ -203,7 +213,7 @@ public final class LocalGun {
         recoil.shot(def.recoil(), seed, now,
                 Recoil.pitchFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1),
                 Recoil.yawFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1));
-        anim.play(last ? GunAction.FIRE_LAST : GunAction.FIRE, now);
+        anim.play(GunAnimator.shotAction(last, ads > 0.5F), now);
         GunFx.shot(Minecraft.getInstance().player, def, s, round.casing(), last, true);
     }
 
@@ -336,6 +346,7 @@ public final class LocalGun {
         anim = null;
         slot = -1;
         adsTarget = adsWanted = useDown = false;
+        holstered = null;
         ads = adsO = sprint = sprintO = 0;
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
@@ -366,6 +377,20 @@ public final class LocalGun {
         ItemStack stack = p.getMainHandItem();
         GunItem g = stack.getItem() instanceof GunItem gi ? gi : null;
         int sel = p.getInventory().selected;
+        if (holstered != null && g == held && sel == slot) {
+            holstered = null;
+            anim.cancel(ticks / 20F);
+        } else if (holstered == null && held != null && (g != held || sel != slot) && takedown(p)) {
+            GunKeys.drain();
+            return;
+        }
+        if (holstered != null) {
+            if (ticks / 20F < holsterUntil) {
+                GunKeys.drain();
+                return;
+            }
+            holstered = null;
+        }
         if (g != held || sel != slot) {
             equip(p, g, stack, sel);
         }
@@ -395,7 +420,7 @@ public final class LocalGun {
             adsWanted = down;
         }
         useDown = down;
-        boolean target = adsWanted && !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
+        boolean target = adsWanted && !blocked && (act == null || GunAnimator.firing(act)
                 || act == GunAction.CYCLE || act == GunAction.MODE_SWITCH);
         if (target && p.isSprinting()) {
             p.setSprinting(false);
@@ -409,7 +434,7 @@ public final class LocalGun {
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
-        fire(mc, p, stack, def, !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
+        fire(mc, p, stack, def, !blocked && (act == null || GunAnimator.firing(act)
                 || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
@@ -436,6 +461,33 @@ public final class LocalGun {
             p.setXRot(x);
             p.setYRot(p.getYRot() + tmp[0]);
         }
+    }
+
+    /**
+     * Hotbar left the held gun: its takedown clip (authored only) plays on a snapshot of it before the new item is
+     * equipped. Server state moved on already; the new gun is drawn only after (client-conservative).
+     */
+    private static boolean takedown(LocalPlayer p) {
+        ItemStack old = p.getInventory().getItem(slot);
+        if (old.getItem() != held) {
+            return false;
+        }
+        boolean empty = !GunLogic.tactical(held.def(), state(old));
+        float d = anim.takedown(empty);
+        if (d <= 0) {
+            return false;
+        }
+        if (adsTarget) {
+            requestAds(p, false);
+        }
+        adsWanted = false;
+        ads = adsO = 0;
+        float now = ticks / 20F;
+        anim.play(empty ? GunAction.TAKEDOWN_EMPTY : GunAction.TAKEDOWN, now);
+        cues(p);
+        holstered = old.copy();
+        holsterUntil = now + d;
+        return true;
     }
 
     /** Equip resets the clock, timers and shot index (server recompute follows the same rule). */
@@ -479,7 +531,7 @@ public final class LocalGun {
             PipScope.cycle(1);
         }
         GunAction act = anim.action(now);
-        boolean free = !blocked && (act == null || act == GunAction.FIRE || act == GunAction.FIRE_LAST
+        boolean free = !blocked && (act == null || GunAnimator.firing(act)
                 || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY);
         while (GunKeys.RELOAD.consumeClick()) {
             if (free && reload(p.getInventory(), def, s, now)) {
@@ -553,6 +605,11 @@ public final class LocalGun {
                     || !def.animations().containsKey(GunAction.LOAD_START));
             anim.load(perRound ? Math.min(free, have) : 0, now);
         } else {
+            if (GunLogic.quick(def, s)) {
+                anim.play(GunAction.RELOAD_QUICK, now);
+                hudUntil = now + HUD_SHOW_S;
+                return true;
+            }
             if (GunActions.bestMagazine(inv, def, s) < 0) {
                 return false;
             }

@@ -2,12 +2,16 @@ package com.wf.mineassault.client;
 
 import com.wf.mineassault.client.view.ScopeMath;
 import com.wf.mineassault.pack.def.AttachmentDef;
+import net.minecraft.client.renderer.culling.Frustum;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class ScopeMathTest {
     private static final Vector3f X = new Vector3f(1, 0, 0);
@@ -19,7 +23,8 @@ class ScopeMathTest {
     }
 
     private static AttachmentDef.Sight sight(boolean pip, String lensNode) {
-        return new AttachmentDef.Sight(List.of(4.5F, 10F), pip, null, lensNode, null, 0, List.of(100F), null);
+        return new AttachmentDef.Sight(List.of(4.5F, 10F), pip, null, lensNode, null, null, 0, List.of(100F),
+                null);
     }
 
     @Test
@@ -92,5 +97,24 @@ class ScopeMathTest {
         assertEquals(0, ScopeMath.step(1, 2, 1));
         assertEquals(1, ScopeMath.step(0, 2, -1));
         assertEquals(0, ScopeMath.step(0, 1, 1));
+    }
+
+    /**
+     * PiP culling at the narrowest picture: vanilla's camera-cell fit ends (no bound in it: a narrower FOV spins the
+     * render thread for good). Picture = square target, far = render distance x 4.
+     */
+    @Test
+    void narrowestPictureStillCulls() {
+        for (float far : new float[]{128, 768, 2048}) {
+            float fov = ScopeMath.minFovDeg(far);
+            for (float yaw = 0; yaw < 360; yaw += 37) {
+                Matrix4f view = new Matrix4f().rotateX((float) Math.toRadians(13)).rotateY((float) Math.toRadians(yaw));
+                Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(fov), 1, 0.05F, far);
+                Frustum f = new Frustum(view, proj);
+                f.prepare(3.3, -58.4, 7.9);
+                assertTimeoutPreemptively(Duration.ofSeconds(1), () -> f.offsetToFullyIncludeCameraCube(8),
+                        "far " + far + " fov " + fov + " yaw " + yaw);
+            }
+        }
     }
 }

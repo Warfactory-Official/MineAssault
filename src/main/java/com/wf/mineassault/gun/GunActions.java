@@ -39,6 +39,8 @@ public final class GunActions {
         /** RELOAD, magazine feed: inventory slot + stack at start. */
         int magSlot = -1;
         ItemStack magSnapshot = ItemStack.EMPTY;
+        /** RELOAD, coupled magazine: flip to the next half. */
+        boolean quick;
         /** RELOAD, internal feed. */
         boolean perRound;
         @Nullable
@@ -54,6 +56,8 @@ public final class GunActions {
     }
 
     private static final Map<ServerPlayer, Running> RUNNING = new IdentityHashMap<>();
+    /** reloadQuick clip chain: MW falls back to the full reload phases. */
+    public static final GunAction[] QUICK = {GunAction.RELOAD_QUICK, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL};
 
     private GunActions() {
     }
@@ -107,6 +111,7 @@ public final class GunActions {
             case CYCLE -> GunAction.CYCLE;
             case UNLOAD -> GunAction.UNLOAD;
             case RELOAD -> r.phase != Phase.MAIN ? GunAction.LOAD_START
+                    : r.quick ? GunAction.RELOAD_QUICK
                     : s.mag().isEmpty() && ActionTimes.has(def, GunAction.LOAD_START) ? GunAction.LOAD_START
                     : s.mag().isPresent() && GunLogic.tactical(def, s) ? GunAction.RELOAD_TACTICAL
                     : GunAction.RELOAD_EMPTY;
@@ -119,6 +124,11 @@ public final class GunActions {
 
     @Nullable
     private static Running startSwap(ServerPlayer p, GunItem g, GunDef def, GunState s, int magSlot) {
+        if (GunLogic.quick(def, s)) {
+            Running r = main(Kind.RELOAD, p, g, ActionTimes.ticks(def, QUICK));
+            r.quick = true;
+            return r;
+        }
         Inventory inv = p.getInventory();
         int slot = magSlot >= 0 ? (magSlot < inv.items.size() && fits(def, s, inv.items.get(magSlot)) ? magSlot : -1)
                 : bestMagazine(inv, def, s);
@@ -237,6 +247,12 @@ public final class GunActions {
                     return true;
                 }
                 case RELOAD -> {
+                    if (r.quick) {
+                        if (GunLogic.quick(def, s)) {
+                            Guns.set(gun, GunLogic.flip(def, s));
+                        }
+                        return true;
+                    }
                     if (r.phase == Phase.MAIN) {
                         finishSwap(p, r, gun, def, s);
                         return true;

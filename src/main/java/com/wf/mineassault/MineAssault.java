@@ -33,6 +33,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.slf4j.Logger;
 
+import com.wf.mineassault.round.PotionEffect;
+
 import java.nio.file.Path;
 
 @Mod(MineAssault.MOD_ID)
@@ -44,6 +46,7 @@ public final class MineAssault {
 
     public MineAssault(IEventBus modBus, ModContainer container, Dist dist) {
         Path dir = packsDir();
+        PotionEffect.register();
         long t0 = System.nanoTime();
         content = PackLoader.load(dir, ModList.get()::isLoaded);
         LOG.info("Content packs from {}: {} packs, {} rounds, {} magazines, {} guns, {} attachments, {} pose sets in {} ms",

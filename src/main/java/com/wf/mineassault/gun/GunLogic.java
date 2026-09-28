@@ -92,9 +92,9 @@ public final class GunLogic {
         return internalFeed(def) ? s.withInternal(c) : s.withMag(Optional.of(s.mag().orElseThrow().with(c)));
     }
 
+    /** Nothing to feed: internal empty, no magazine, or the seated coupled magazine's fed half dry. */
     private static boolean feedEmpty(GunDef def, GunState s) {
-        MagContents f = feed(def, s);
-        return f == null || f.isEmpty();
+        return internalFeed(def) ? s.internal().isEmpty() : s.mag().map(m -> m.live() == 0).orElse(true);
     }
 
     public static int roundsLeft(GunDef def, GunState s) {
@@ -112,7 +112,7 @@ public final class GunLogic {
         return switch (def.action()) {
             case OPEN -> {
                 MagContents f = feed(def, s);
-                yield f == null || f.isEmpty() ? null : new Shot(f.top(), withFeed(def, s, f.pop()));
+                yield feedEmpty(def, s) ? null : new Shot(f.top(), withFeed(def, s, f.pop()));
             }
             case CLOSED -> s.chamber().isEmpty() ? null
                     : new Shot(s.chamber().get(), chamberIfEmpty(def, s.withChamber(Optional.empty(), Bolt.READY)));
@@ -153,7 +153,20 @@ public final class GunLogic {
         if (!canSwapTo(def, s, in)) {
             throw new IllegalArgumentException(def.id() + ": cannot swap to " + in.item().getRegisteredName());
         }
-        return new Swapped(s.mag(), chamberIfEmpty(def, s.withMag(Optional.of(in))));
+        return new Swapped(s.mag(), chamberIfEmpty(def, s.withMag(Optional.of(in.seated()))));
+    }
+
+    /** reloadQuick: seated coupled magazine's fed half dry, another holding rounds. */
+    public static boolean quick(GunDef def, GunState s) {
+        return !internalFeed(def) && s.mag().map(MagRef::flippable).orElse(false);
+    }
+
+    /** Next half with rounds feeds, chambered if empty. */
+    public static GunState flip(GunDef def, GunState s) {
+        if (!quick(def, s)) {
+            throw new IllegalArgumentException(def.id() + ": nothing to flip");
+        }
+        return chamberIfEmpty(def, s.withMag(Optional.of(s.mag().orElseThrow().seated())));
     }
 
     /** Magazine removed; chamber kept. */
