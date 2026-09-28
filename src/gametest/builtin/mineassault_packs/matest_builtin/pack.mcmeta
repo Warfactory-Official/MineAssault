@@ -1,0 +1,12 @@
+{
+ "pack": {
+  "pack_format": 34,
+  "description": "MineAssault test: built-in"
+ },
+ "mineassault": {
+  "id": "matest.builtin",
+  "requires": [
+   "matest.base"
+  ]
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "calibre": "wflib:9x19",
+ "name": "r9",
+ "speed": 400,
+ "projectileMassKg": 0.008,
+ "damagePerKJ": 5
+}

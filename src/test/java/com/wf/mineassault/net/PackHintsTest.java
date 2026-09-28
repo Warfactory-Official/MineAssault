@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PackHintsTest {
@@ -20,13 +21,41 @@ class PackHintsTest {
 
     @Test
     void namesPackNamespaces() {
-        ContentPack local = new ContentPack("mwarchive.x", "", List.of(), Path.of("x"), false, "00",
+        ContentPack local = new ContentPack("mwarchive.x", "", List.of(), Path.of("x"), false, false, "00",
                 List.of(ResourceLocation.parse("mwarchive:x/gun")));
         String h = PackHints.hint(List.of(item("mwwarzone:w/m4"), item("mwarchive:x/other"), item("somemod:thing")),
                 Set.of("minecraft", "somemod")::contains, List.of(local));
         assertTrue(h.contains("No installed pack provides namespace(s) mwwarzone."), h);
         assertTrue(h.contains("mwarchive (pack mwarchive.x)"), h);
         assertTrue(!h.contains("somemod"), h);
+    }
+
+    static ContentPack pack(String id, boolean builtin, String def) {
+        return new ContentPack(id, "", List.of(), Path.of("x"), false, builtin, "00",
+                List.of(ResourceLocation.parse(def)));
+    }
+
+    @Test
+    void staleBuiltInAsksForTheServersVersion() {
+        String h = PackHints.hint(List.of(item("mwnakara:n/gun2")), "minecraft"::equals,
+                List.of(pack("mwnakara.n", true, "mwnakara:n/gun")));
+        assertTrue(h.contains("mwnakara (built-in pack mwnakara.n)"), h);
+        assertTrue(h.contains("Use the server's MineAssault version"), h);
+        assertFalse(h.contains("mineassault/packs"), h);
+    }
+
+    @Test
+    void staleExternalAsksForThePacksDir() {
+        String h = PackHints.hint(List.of(item("mwx:x/gun2")), "minecraft"::equals,
+                List.of(pack("mwx.x", false, "mwx:x/gun")));
+        assertTrue(h.contains("Copy the server's <game dir>/mineassault/packs."), h);
+        assertFalse(h.contains("MineAssault version"), h);
+    }
+
+    @Test
+    void absentNamesBoth() {
+        String h = PackHints.hint(List.of(item("mwy:y/gun")), "minecraft"::equals, List.of());
+        assertTrue(h.contains("MineAssault version") && h.contains("mineassault/packs"), h);
     }
 
     @Test

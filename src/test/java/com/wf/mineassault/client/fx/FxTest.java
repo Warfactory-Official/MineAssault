@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Muzzle presets, pass acoustics (closed forms vs brute force), pass sound choice, surfaces, mark inset. */
 class FxTest {
-    static final Content C = PackLoader.link(PackLoader.load(Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
 
     static GunDef gun(String id) {
         return C.guns().get(ResourceLocation.parse(id));

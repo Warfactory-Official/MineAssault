@@ -24,6 +24,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -69,7 +71,7 @@ class PackLoaderTest {
     static final Predicate<String> MODS = Set.of("minecraft", "neoforge", "mineassault", "wflib")::contains;
 
     static Content load(Path dir) {
-        return PackLoader.link(PackLoader.load(dir, MODS));
+        return PackLoader.link(PackLoader.load(null, dir, MODS));
     }
 
     static ResourceLocation rl(String s) {
@@ -160,7 +162,7 @@ class PackLoaderTest {
 
     @Test
     void missingDirIsEmpty() {
-        assertSame(Content.EMPTY, PackLoader.load(tmp.resolve("absent"), MODS));
+        assertSame(Content.EMPTY, PackLoader.load(null, tmp.resolve("absent"), MODS));
     }
 
     @Test
@@ -176,6 +178,73 @@ class PackLoaderTest {
         assertEquals(d.guns(), z.guns());
         assertEquals(d.rounds().keySet(), z.rounds().keySet());
         assertTrue(z.packs().getFirst().zip());
+    }
+
+    /** Jar = zip file system; packs under {@code mineassault_packs/<dir>}. */
+    FileSystem jar(String... packs) throws IOException {
+        Path jar = tmp.resolve("mod.jar");
+        try (OutputStream os = Files.newOutputStream(jar); ZipOutputStream z = new ZipOutputStream(os)) {
+            z.putNextEntry(new ZipEntry("META-INF/x"));
+            z.closeEntry();
+            for (String p : packs) {
+                Path dir = PACKS.resolve(p);
+                try (Stream<Path> s = Files.walk(dir)) {
+                    for (Path f : s.filter(Files::isRegularFile).sorted().toList()) {
+                        z.putNextEntry(new ZipEntry("mineassault_packs/" + p + "/"
+                                + dir.relativize(f).toString().replace('\\', '/')));
+                        z.write(Files.readAllBytes(f));
+                        z.closeEntry();
+                    }
+                }
+            }
+        }
+        return FileSystems.newFileSystem(jar);
+    }
+
+    @Test
+    void builtInLoadsLikeDir() throws IOException {
+        try (FileSystem fs = jar("matest_base", "matest_guns")) {
+            Content b = PackLoader.link(PackLoader.load(fs.getPath("/mineassault_packs"), tmp.resolve("absent"), MODS));
+            Content d = load(PACKS);
+            assertEquals(d.packs().stream().map(ContentPack::sha256).toList(),
+                    b.packs().stream().map(ContentPack::sha256).toList());
+            assertEquals(d.guns(), b.guns());
+            assertEquals(d.poseSets(), b.poseSets());
+            assertTrue(b.packs().stream().allMatch(p -> p.builtin() && !p.zip()));
+            assertFalse(d.packs().stream().anyMatch(ContentPack::builtin));
+        }
+    }
+
+    /** Built-ins first; an external pack may require one. */
+    @Test
+    void externalPackRequiresBuiltIn() throws IOException {
+        Path dir = copy();
+        Files.move(dir.resolve("matest_base"), tmp.resolve("moved_base"));
+        try (FileSystem fs = jar("matest_base")) {
+            Content c = PackLoader.load(fs.getPath("/mineassault_packs"), dir, MODS);
+            assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
+            assertEquals(List.of(true, false), c.packs().stream().map(ContentPack::builtin).toList());
+            assertEquals(16, c.defCount());
+        }
+    }
+
+    @Test
+    void builtInIdClashIsAnError() throws IOException {
+        try (FileSystem fs = jar("matest_base")) {
+            PackException e = assertThrows(PackException.class,
+                    () -> PackLoader.load(fs.getPath("/mineassault_packs"), copy(), MODS));
+            assertEquals(List.of("matest.base: pack.mcmeta: id matest.base also used by built-in pack matest_base "
+                    + "(mod jar; remove matest_base)"), e.problems());
+        }
+    }
+
+    @Test
+    void builtInEntryMustBeADir() throws IOException {
+        Path b = tmp.resolve("builtin");
+        write("stray.zip", "x").accept(b);
+        PackException e = assertThrows(PackException.class,
+                () -> PackLoader.load(b, tmp.resolve("absent"), MODS));
+        assertEquals(List.of("built-in stray.zip: not a pack directory"), e.problems());
     }
 
     @Test
@@ -484,7 +553,7 @@ class PackLoaderTest {
         Path dir = copy();
         String ref = BASE + "mineassault/matest/rounds/ref_ball.json";
         edit(ref, o -> o.addProperty("variant", "wflib:5.56x45/late")).accept(dir);
-        Content c = PackLoader.load(dir, MODS);
+        Content c = PackLoader.load(null, dir, MODS);
         String problem = "matest.base: mineassault/matest/rounds/ref_ball.json: variant: wflib:5.56x45/late unknown (no"
                 + " pack round, not in WFLib)";
         assertTrue(c.unlinked().refs().contains(new Content.WflibRef(problem, rl("wflib:5.56x45/late"), false)),
@@ -492,7 +561,7 @@ class PackLoaderTest {
         assertFalse(c.guns().get(rl("matestg:launcher")).coopReload(), "coop default waits for link");
         PackException e = assertThrows(PackException.class, () -> PackLoader.link(c));
         assertEquals(List.of(problem), e.problems());
-        Content linked = PackLoader.link(PackLoader.load(PACKS, MODS));
+        Content linked = PackLoader.link(PackLoader.load(null, PACKS, MODS));
         assertNull(linked.unlinked());
         assertThrows(IllegalStateException.class, () -> PackLoader.link(linked));
     }
@@ -502,7 +571,7 @@ class PackLoaderTest {
     void duplicateAmmoIdNamesTheDefFileAndBothSources() {
         Path dir = copy();
         copyFile(R556, BASE + "mineassault/wflib/rounds/5.56x45/ball.json", false).accept(dir);
-        Content c = PackLoader.link(PackLoader.load(dir, ns -> false));
+        Content c = PackLoader.link(PackLoader.load(null, dir, ns -> false));
         PackException e = assertThrows(PackException.class, () -> PackLoader.registerAmmo(c));
         assertTrue(e.problems().contains("matest.base: mineassault/wflib/rounds/5.56x45/ball.json: variant"
                 + " wflib:5.56x45/ball: registered by matest.base and by wflib"), e.problems().toString());

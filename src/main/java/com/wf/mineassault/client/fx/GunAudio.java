@@ -120,17 +120,31 @@ public final class GunAudio {
             return;
         }
         double now = now(e.getPartialTick().getGameTimeDeltaPartialTick(false));
-        SoundManager sm = Minecraft.getInstance().getSoundManager();
         while (!QUEUE.isEmpty() && QUEUE.peek().at <= now) {
             Due d = QUEUE.poll();
-            sm.play(d.sound);
-            STARTED[d.kind.ordinal()]++;
-            if (log) {
-                LOG.info(String.format(Locale.ROOT,
-                        "MA_SOUND kind=%s event=%s emitted=%.4f due=%.4f started=%.4f dist=%.3f pos=%.3f,%.3f,%.3f %s",
-                        d.kind, d.sound.getLocation(), d.emitted, d.at, now, d.distance, d.sound.getX(),
-                        d.sound.getY(), d.sound.getZ(), d.note));
-            }
+            start(d.kind, d.sound, d.emitted, d.at, now, d.distance, d.note);
+        }
+    }
+
+    /** Started now, no travel (the local player's own sounds). */
+    public static void started(Kind kind, SoundInstance sound) {
+        double now = now(0);
+        start(kind, sound, now, now, now, 0, "local");
+    }
+
+    private static void start(Kind kind, SoundInstance sound, double emitted, double due, double now, double distance,
+                              String note) {
+        SoundManager sm = Minecraft.getInstance().getSoundManager();
+        sm.play(sound);
+        STARTED[kind.ordinal()]++;
+        if (log) {
+            // resolved: event in a loaded sounds.json; file: variant picked (ogg).
+            LOG.info(String.format(Locale.ROOT,
+                    "MA_SOUND kind=%s event=%s resolved=%b file=%s emitted=%.4f due=%.4f started=%.4f dist=%.3f "
+                            + "pos=%.3f,%.3f,%.3f %s", kind, sound.getLocation(),
+                    sm.getSoundEvent(sound.getLocation()) != null,
+                    sound.getSound() == null ? "-" : sound.getSound().getLocation(), emitted, due, now, distance,
+                    sound.getX(), sound.getY(), sound.getZ(), note));
         }
     }
 
