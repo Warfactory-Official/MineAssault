@@ -51,7 +51,7 @@ class GunAnimatorTest {
     }
 
     static GunAnimator.Sample at(GunAnimator a, float now) {
-        return a.sample(now, 0, 0, new GunAnimator.Sample());
+        return a.sample(now, 0, new GunAnimator.Sample());
     }
 
     @Test
@@ -161,7 +161,7 @@ class GunAnimatorTest {
         a.equip(false, 0);
         at(a, 5);
         a.base(Base.AIM, 5);
-        GunAnimator.Sample s = a.sample(5.5F, 0.25F, 0, new GunAnimator.Sample());
+        GunAnimator.Sample s = a.sample(5.5F, 0.25F, new GunAnimator.Sample());
         assertEquals(20.25F, s.time, E, "aim scrubbed by ADS progress");
         a.base(Base.SPRINT, 6);
         s = at(a, 6.05F);
@@ -170,25 +170,39 @@ class GunAnimatorTest {
         assertEquals(30.5F, at(a, 8.5F).time, E, "sprint loops over its 2 s");
     }
 
+    /** Bipod / selector: additive layers over any base or action, never replacing them. */
     @Test
-    void bipodClipScrubbedByDeployProgressAndStowedReversed() {
+    void layersScrubbedOverTheBaseAndActions() {
         Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.IDLE_EMPTY, List.of(seg(50, 50)));
         m.put(GunAction.BIPOD, List.of(seg(60, 60.5F)));
+        m.put(GunAction.SELECTOR, List.of(seg(70, 70.2F)));
+        m.put(GunAction.MODE_SWITCH, List.of(seg(80, 80.5F)));
         GunDef d = with(m);
         assertEquals(0.1F, GunAnimator.bipodStep(d), E, "clip 0.5 s => 10 ticks");
         assertEquals(1, GunAnimator.bipodStep(RIFLE), E, "no clip => instant");
-        assertEquals(Base.BIPOD, GunAnimator.base(d, 0.3F, 1, 0, false), "deploying, ADS: bipod clip");
-        assertEquals(Base.BIPOD, GunAnimator.base(d, 0.1F, 0, 0, true), "stowing: bipod clip until progress 0");
-        assertEquals(Base.AIM, GunAnimator.base(d, 0, 1, 0, false));
-        assertEquals(Base.AIM, GunAnimator.base(with(anims()), 1, 1, 0, false), "no bipod clip");
-        assertEquals(Base.IDLE_EMPTY, GunAnimator.base(d, 0, 0, 0, true));
-        assertEquals(Base.SPRINT, GunAnimator.base(d, 0, 0, 1, true));
+        assertEquals(0.1F, GunAnimator.selectorStep(d), E, "one mode per modeSwitch (0.5 s)");
+        assertEquals(Base.AIM, GunAnimator.base(d, 1, 0, true), "bipod deployed, ADS: aim");
+        assertEquals(Base.IDLE_EMPTY, GunAnimator.base(d, 0, 0, true), "bipod deployed, empty: idleEmpty");
         GunAnimator a = new GunAnimator(d);
-        a.equip(false, 0);
-        at(a, 5);
-        a.base(Base.BIPOD, 5);
-        assertEquals(60.25F, a.sample(6, 0, 0.5F, new GunAnimator.Sample()).time, E, "half deployed: mid clip");
-        assertEquals(60.5F, a.sample(7, 1, 1, new GunAnimator.Sample()).time, E, "deployed: clip end");
+        a.equip(true, 0);
+        GunAnimator.Sample s = new GunAnimator.Sample();
+        a.layers(0.5F, 1, s);
+        a.sample(5, 0, s);
+        assertEquals(50, s.time, E, "base kept under the layers");
+        assertEquals("clip", s.bipodClip);
+        assertEquals(60.25F, s.bipodTime, E, "half deployed: mid clip");
+        assertEquals(70.2F, s.selectorTime, E, "second of two modes: clip end");
+        a.play(GunAction.INSPECT, 5);
+        a.layers(1, 0.5F, s);
+        a.sample(5.5F, 0, s);
+        assertEquals(GunAction.INSPECT, s.action);
+        assertEquals(60.5F, s.bipodTime, E, "deployed through an action");
+        assertEquals(70.1F, s.selectorTime, E, "selector between modes");
+        a.layers(0, 0, s);
+        assertNull(s.bipodClip, "stowed: no bipod layer");
+        assertNull(s.selectorClip, "first mode: no selector layer");
+        assertNull(new GunAnimator(RIFLE).sample(1, 0, new GunAnimator.Sample()).bipodClip, "not authored");
     }
 
     /** Scalar stand-in for the drawn pose: one linear clip => pose(t) = t, blended by weight. */
@@ -239,10 +253,10 @@ class GunAnimatorTest {
         a.equip(false, 0);
         at(a, 5);
         a.base(Base.AIM, 5);
-        a.hints(0.5F, 0);
-        a.sample(5.5F, 0.5F, 0, new GunAnimator.Sample());
+        a.hints(0.5F);
+        a.sample(5.5F, 0.5F, new GunAnimator.Sample());
         a.play(GunAction.FIRE, 6);
-        GunAnimator.Sample s = a.sample(6.02F, 0.5F, 0, new GunAnimator.Sample());
+        GunAnimator.Sample s = a.sample(6.02F, 0.5F, new GunAnimator.Sample());
         assertEquals(20.5F, s.fromTime[0], E);
     }
 
