@@ -15,6 +15,7 @@ import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.compat.wfweight.WeightServer;
 import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.mineassault.guided.GuidedServer;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
@@ -32,6 +33,8 @@ import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.RocketEntity;
 import com.wf.wflib.round.Rounds;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,6 +48,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -75,7 +79,7 @@ public final class ServerFire {
     /** Server-owned shot serial (spread seed); per process, never repeats. */
     private static long serial;
 
-    public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, EMPTY}
+    public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, EMPTY, NO_LOCK}
 
     private static final Map<UUID, Shooter> SHOOTERS = new HashMap<>();
     private static final Map<ServerPlayer, List<ShotAck>> ACKS = new IdentityHashMap<>();
@@ -198,6 +202,13 @@ public final class ServerFire {
         if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)) {
             return Launch.refused(Verdict.DIRECTION);
         }
+        Entity lock = null;
+        if (def.guided() != null) {
+            lock = GuidedServer.locked(p, def.guided());
+            if (lock == null && def.guided().requireLock()) {
+                return Launch.refused(Verdict.NO_LOCK);
+            }
+        }
         GunLogic.Shot shot = GunLogic.consume(def, gs);
         if (shot == null) {
             return Launch.refused(Verdict.EMPTY);
@@ -208,8 +219,13 @@ public final class ServerFire {
         st.lastShot = t;
         st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
                 pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
-        return new Launch(Verdict.FIRED, launch(p, st, f, i, def, gs, round,
-                (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2));
+        long[] keys = launch(p, st, f, i, def, gs, round, (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2, lock);
+        if (def.disposable() != null && GunLogic.roundsLeft(def, shot.after()) == 0) {
+            ResourceLocation spent = def.disposable().spent();
+            p.getInventory().setItem(p.getInventory().selected,
+                    spent == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(spent)));
+        }
+        return new Launch(Verdict.FIRED, keys);
     }
 
     private static float pitch(GunDef def, GunState gs, float ads, Posture posture, Rest rest) {
@@ -259,7 +275,7 @@ public final class ServerFire {
     }
 
     private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs, Round rd,
-                                 float ads) {
+                                 float ads, @Nullable Entity lock) {
         ServerLevel level = p.serverLevel();
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         FireShot.Shot s = f.shots().get(i);
@@ -270,6 +286,9 @@ public final class ServerFire {
         long seed = FireMath.shotSeed(SECRET, p.getUUID(), serial++);
         Entity root = p.getRootVehicle();
         Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
+        if (def.guided() != null) {
+            return new long[]{GuidedServer.launch(p, def, eye, aim.normalize(), carrier, lock).getId()};
+        }
         long[] keys = new long[rd.pellets()];
         if (rd.motor() != null) {
             for (int k = 0; k < keys.length; k++) {

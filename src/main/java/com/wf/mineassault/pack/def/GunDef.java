@@ -12,6 +12,7 @@ import java.util.Map;
  * {@code coopReload}: explicit, else belt feed or every accepted round explosive.
  * {@code poseSet}: third-person body animation set ({@code thirdPerson.animation}, {@code PoseSets}).
  * {@code flash}: muzzle effect preset at {@code socket_muzzle}.
+ * {@code guided}: lock-on launcher, null = none. {@code disposable}: spent after its last round, null = reloadable.
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
                      int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
@@ -19,7 +20,8 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      Map<Slot, SlotDef> slots,
                      Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
                      boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
-                     Effects effects, List<ResourceLocation> magazines) {
+                     Effects effects, List<ResourceLocation> magazines, @Nullable GuidedDef guided,
+                     @Nullable Disposable disposable) {
 
     /** glTF material {@code extras.textureSlot} names the first-person renderer binds to the player's skin. */
     public static final List<String> TEXTURE_SLOTS = List.of("player_arm", "player_arm_slim", "player_sleeve_left",
@@ -28,7 +30,11 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
-                parts, effects, List.copyOf(magazines));
+                parts, effects, List.copyOf(magazines), guided, disposable);
+    }
+
+    /** {@code spent}: item left in the hand; null = consumed. */
+    public record Disposable(@Nullable ResourceLocation spent) {
     }
 
     /**

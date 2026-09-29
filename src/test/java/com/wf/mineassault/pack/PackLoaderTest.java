@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -64,6 +65,8 @@ class PackLoaderTest {
     static final String FX_DAMAGE = BASE + "mineassault/matest/rounds/fx_damage.json";
     static final String FX_EXPLODE = BASE + "mineassault/matest/rounds/fx_explode.json";
     static final String DUAL = GUNS + "mineassault/matestg/guns/dual.json";
+    static final String STINGER = GUNS + "mineassault/matestg/guns/stinger_placeholder.json";
+    static final String DISPOSABLE = GUNS + "mineassault/matestg/guns/disposable.json";
     static final String MCMETA = "{\"pack\":{\"pack_format\":34,\"description\":\"d\"},\"mineassault\":{\"id\":\"%s\"%s}}";
 
     static {
@@ -90,12 +93,13 @@ class PackLoaderTest {
         Content c = load(PACKS);
         assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
         assertEquals(List.of("matest.base"), c.packs().get(1).requires());
-        assertEquals(11, c.rounds().size());
-        assertEquals(10, c.rounds().values().stream().filter(RoundDef::adds).count());
-        assertEquals(Set.of(rl("matest:12g"), rl("matest:40mm"), rl("matest:fx"), rl("matest:rocket84")),
+        assertEquals(12, c.rounds().size());
+        assertEquals(11, c.rounds().values().stream().filter(RoundDef::adds).count());
+        assertEquals(Set.of(rl("matest:12g"), rl("matest:40mm"), rl("matest:fx"), rl("matest:rocket84"),
+                        rl("matest:stinger70")),
                 c.calibres().keySet());
         assertEquals(3, c.magazines().size());
-        assertEquals(8, c.guns().size());
+        assertEquals(12, c.guns().size());
         assertEquals(7, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
@@ -244,7 +248,7 @@ class PackLoaderTest {
             Content c = PackLoader.load(fs.getPath("/mineassault_packs"), dir, MODS);
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(true, false), c.packs().stream().map(ContentPack::builtin).toList());
-            assertEquals(18, c.defCount());
+            assertEquals(22, c.defCount());
         }
     }
 
@@ -581,12 +585,85 @@ class PackLoaderTest {
                 new Case("pose set unrequired", write("aaa/pack.mcmeta", MCMETA.formatted("aaa", ""))
                         .andThen(move(SPREAD, "aaa/assets/matestg/player_animator/spread.json")), CARBINE,
                         "thirdPerson.animation: references pack aaa not in mineassault.requires"),
+                new Case("guided seeker", edit(STINGER, o -> guided(o).addProperty("seeker", "beam_riding")), STINGER,
+                        "guided.seeker: \"beam_riding\" not in"),
+                new Case("guided missile", edit(STINGER, o -> guided(o).remove("missile")), STINGER,
+                        "guided: missing required 'missile'"),
+                new Case("guided inline speed", edit(STINGER, o -> guided(o).getAsJsonObject("missile").remove("speed")),
+                        STINGER, "guided.missile: missing required 'speed'"),
+                new Case("guided cone", edit(STINGER, o -> guided(o).addProperty("lockCone", 90.5)), STINGER,
+                        "guided.lockCone: 90.5 above"),
+                new Case("guided decoy chance", edit(STINGER, o -> guided(o).addProperty("decoyChance", 1.5)), STINGER,
+                        "guided.decoyChance: 1.5 above"),
+                new Case("guided unknown field", edit(STINGER, o -> guided(o).addProperty("fov", 3)), STINGER,
+                        "guided: unknown field 'fov'"),
+                new Case("guided magazine feed", edit(RIFLE, o -> o.add("guided", guided(obj(read(STINGER))))), RIFLE,
+                        "guided: needs feed.internal"),
+                new Case("disposable magazine feed", edit(RIFLE, o -> o.addProperty("disposable", true)), RIFLE,
+                        "disposable: needs feed.internal"),
+                new Case("disposable coop", edit(DISPOSABLE, o -> o.addProperty("coopReload", true)), DISPOSABLE,
+                        "coopReload: disposable launcher never reloads"),
+                new Case("spent alone", edit(RIFLE, o -> o.addProperty("spent", "minecraft:stick")), RIFLE,
+                        "spent: spent without disposable"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
+    }
+
+    /** Guided block defaults + both missile forms; disposable default coop off, spent item kept. */
+    @Test
+    void guidedAndDisposableParse() {
+        Content c = load(PACKS);
+        GuidedDef g = c.guns().get(rl("matestg:stinger_placeholder")).guided();
+        assertEquals(GuidedDef.Seeker.INFRARED, g.seeker());
+        assertEquals(30, g.lockTicks());
+        assertEquals(10, g.graceTicks());
+        assertEquals(5f, g.lockCone());
+        assertEquals(256f, g.lockRange());
+        assertTrue(g.requireLock());
+        assertEquals(0.9f, g.decoyChance());
+        assertEquals(GuidedDef.Targets.ANY, g.targets(), "default");
+        assertEquals(30f, g.seekerFov(), "default");
+        assertEquals(25f, g.launchSpeed(), "default");
+        assertEquals(new GuidedDef.Inline(rl("wflib:guided_rocket"), rl("wflib:standard"), 200, 400, 4, 0, 30, 50, 1.5f,
+                40, 1, false, 10), g.missile());
+        GuidedDef free = c.guns().get(rl("matestg:guided_free")).guided();
+        assertEquals(new GuidedDef.Preset(rl("wflib:cruise")), free.missile());
+        assertFalse(free.requireLock());
+        assertEquals(2.5f, free.lockTime(), "default");
+        assertEquals(0.9f, free.decoyChance(), "default");
+        assertNull(c.guns().get(rl("matestg:rpg")).guided());
+        assertNull(c.guns().get(rl("matestg:rpg")).disposable());
+        GunDef d = c.guns().get(rl("matestg:disposable"));
+        assertEquals(new GunDef.Disposable(null), d.disposable());
+        assertFalse(d.coopReload(), "disposable => no coop default (rocket84 rounds explosive)");
+        assertTrue(c.guns().get(rl("matestg:rpg")).coopReload(), "control: same calibre, reloadable");
+        assertEquals(new GunDef.Disposable(rl("minecraft:stick")), c.guns().get(rl("matestg:disposable_spent"))
+                .disposable());
+    }
+
+    /** Preset / warhead / model / spent item checked after common setup, one entry per def file. */
+    @Test
+    void launcherRefsCheckedLater() {
+        Path dir = copy();
+        edit(STINGER, o -> guided(o).getAsJsonObject("missile").addProperty("warhead", "wflib:nope")).accept(dir);
+        edit(GUNS + "mineassault/matestg/guns/guided_free.json", o -> guided(o).addProperty("missile", "wflib:nope"))
+                .accept(dir);
+        Content c = load(dir);
+        PackException e = assertThrows(PackException.class, () -> PackLoader.checkLaunchers(c, id -> false,
+                WarheadRegistry::exists, id -> false, id -> false));
+        assertEquals(List.of(
+                "matest.guns: mineassault/matestg/guns/disposable_spent.json: spent: item minecraft:stick unknown",
+                "matest.guns: mineassault/matestg/guns/guided_free.json: guided.missile: WFLib missile preset "
+                        + "wflib:nope unknown",
+                "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: guided.missile.model: WFLib missile "
+                        + "model wflib:guided_rocket unknown",
+                "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: guided.missile.warhead: warhead "
+                        + "wflib:nope unknown"), e.problems().stream().sorted().toList());
+        PackLoader.checkLaunchers(load(PACKS), id -> true, WarheadRegistry::exists, id -> true, id -> true);
     }
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(18, load(copy()).defCount());
+        assertEquals(22, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -640,7 +717,7 @@ class PackLoaderTest {
                 + " matest.base: registry frozen at item registration"), e.problems().toString());
         assertTrue(e.problems().contains("matest.base: mineassault/matest/calibres/12g.json: calibre matest:12g from"
                 + " matest.base: registry frozen at item registration"), e.problems().toString());
-        assertEquals(14, e.problems().size(), "10 variants + 4 calibres; the reference registers nothing");
+        assertEquals(16, e.problems().size(), "11 variants + 5 calibres; the reference registers nothing");
     }
 
     /** Two packs name one variant's sound: first pack (dir order) wins per key, other keys merge. */
@@ -674,7 +751,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(18, load(dir).defCount());
+        assertEquals(22, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -711,6 +788,18 @@ class PackLoaderTest {
             }
         }
         return dir;
+    }
+
+    static JsonObject guided(JsonObject gun) {
+        return gun.getAsJsonObject("guided");
+    }
+
+    static String read(String file) {
+        try {
+            return Files.readString(PACKS.resolve(file));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     static JsonObject effect0(JsonObject round) {

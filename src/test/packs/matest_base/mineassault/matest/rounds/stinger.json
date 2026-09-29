@@ -1,0 +1,7 @@
+{
+ "calibre": "matest:stinger70",
+ "name": "stinger",
+ "speed": 28,
+ "projectileMassKg": 10,
+ "damagePerKJ": 0
+}
