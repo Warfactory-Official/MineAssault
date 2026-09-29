@@ -393,14 +393,19 @@ public final class GuidedGameTest {
     }
 
     /**
-     * Flare salvo (3 weak flares beside a THERMAL 1 target) takes the IR missile at {@code decoyChance} 0.9, one roll
-     * per salvo. Current WFLib race: 1 - (1 - 0.05 / 1.05)^3 ~ 0.14 => fails until the patch lands.
-     * TODO(wflib.patch): annotate {@code @GameTest(template = "empty", timeoutTicks = 60)} once
-     * {@code MissileBuilder.decoyChance} exists and {@code GuidedServer.launch} passes it (reports-p16/wflib.patch).
+     * Flare salvo (3 weak flares, strength 0.05, beside a THERMAL 1 target) seduces the IR missile at
+     * {@code decoyChance}: one roll per salvo. Gate |rate - p| <= 4.5 sd, sd = sqrt(p(1-p)/n); false fail ~7e-6.
+     * Must reject per-flare race 1-(1-0.05/1.05)^3 and per-flare roll at p 1-(1-p)^3.
      */
+    @GameTest(template = "empty", timeoutTicks = 60)
     public static void flareSalvoSeducesAtDecoyChance(GameTestHelper h) {
         Shooter s = shooter(h, STINGER);
         GunDef def = ((GunItem) s.p().getMainHandItem().getItem()).def();
+        float chance = def.guided().decoyChance();
+        int n = 400;
+        double bound = 4.5 * Math.sqrt(chance * (1 - chance) / n);
+        double race = 1 - Math.pow(1 - 0.05 / 1.05, 3);
+        double perFlare = 1 - Math.pow(1 - chance, 3);
         Vec3 eye = s.p().getEyePosition();
         Husk hot = husk(h, eye.add(0, 30, 0), true);
         List<Entity> flares = new ArrayList<>();
@@ -410,9 +415,10 @@ public final class GuidedGameTest {
             h.getLevel().addFreshEntity(f);
             flares.add(f);
         }
-        int n = 200;
         int seduced = 0;
         try {
+            h.assertTrue(Math.abs(race - chance) > bound && Math.abs(perFlare - chance) > bound,
+                    "gate cannot tell salvo " + chance + " from race " + race + " / per-flare " + perFlare);
             Vec3 dir = hot.getBoundingBox().getCenter().subtract(eye).normalize();
             for (int i = 0; i < n; i++) {
                 MissileEntity m = GuidedServer.launch(s.p(), def, eye, dir, Vec3.ZERO, hot);
@@ -424,8 +430,8 @@ public final class GuidedGameTest {
                 m.discard();
             }
             double p = seduced / (double) n;
-            h.assertTrue(Math.abs(p - def.guided().decoyChance()) < 0.08, "seduced " + p + ", decoyChance "
-                    + def.guided().decoyChance());
+            h.assertTrue(Math.abs(p - chance) <= bound, "seduced " + p + " of " + n + ", decoyChance " + chance
+                    + " +- " + bound);
         } finally {
             flares.forEach(Entity::discard);
             done(h, s, hot);
