@@ -28,12 +28,12 @@ public final class BarrelProbe implements RoundObserver {
     private static final Logger LOG = LogUtils.getLogger();
     static final int TICKS = 20;
     public static volatile boolean on;
-    /** Last finished shot: {@code {maxPx, originPx, dirDeg, frames, launchM, idealPx, spreadPx, crossPx}}. */
+    /** Last finished shot: {@code {maxPx, originPx, dirDeg, frames, launchM, idealPx, spreadPx, crossPx (-1: no crosshair)}}. */
     public static final float[] LAST = new float[8];
     public static volatile int finished;
     /**
      * Harness: range along the sight line (m); per shot {@link #EXPECT} = where the unspread launch crosses it,
-     * {@code {right, up}} MOA off the sight line (WFLib recurrence: bore parallax + drop).
+     * {@code {right, up}} MOA off the sight line (WFLib recurrence: bore parallax + drop); never reached => 1e6.
      */
     public static double expectRange = 50;
     public static final float[] EXPECT = new float[2];
@@ -53,7 +53,7 @@ public final class BarrelProbe implements RoundObserver {
         final String view;
         float maxPx;
         float originPx = Float.NaN;
-        float crossPx = Float.NaN;
+        float crossPx = -1;
         final double dirDeg;
         int frames;
 
@@ -108,8 +108,8 @@ public final class BarrelProbe implements RoundObserver {
         Vec3 hit = com.wf.mineassault.fire.Zeroing.cross(origin.subtract(eye), dir.scale(speed), a, expectRange,
                 preset::decay, preset.gravity());
         Vec3 right = a.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(a);
-        EXPECT[0] = hit == null ? Float.NaN : (float) Math.toDegrees(Math.atan2(hit.dot(right), expectRange)) * 60;
-        EXPECT[1] = hit == null ? Float.NaN : (float) Math.toDegrees(Math.atan2(hit.dot(up), expectRange)) * 60;
+        EXPECT[0] = hit == null ? 1e6F : (float) Math.toDegrees(Math.atan2(hit.dot(right), expectRange)) * 60;
+        EXPECT[1] = hit == null ? 1e6F : (float) Math.toDegrees(Math.atan2(hit.dot(up), expectRange)) * 60;
         double deg = Math.toDegrees(Math.atan2(dir.cross(drawnDir).length(), dir.dot(drawnDir)));
         String view = String.format(Locale.ROOT, "fov=%.1f ads=%.2f push=%.4f", ViewmodelRenderer.worldFovNow(),
                 com.wf.mineassault.client.LocalGun.ads(1), ViewmodelRenderer.push());
