@@ -80,6 +80,20 @@ public final class GunAnimator {
     private float adsHint;
     private float bipodHint;
 
+    /** Tick base: bipod clip while deployed or stowing ({@code bipod} progress > 0), else aim / sprint / idle. */
+    public static Base base(GunDef def, float bipod, float ads, float sprint, boolean empty) {
+        return bipod > 0 && def.animations().containsKey(GunAction.BIPOD) ? Base.BIPOD
+                : ads > 0 && def.animations().containsKey(GunAction.AIM) ? Base.AIM
+                : sprint > 0.5F ? Base.SPRINT : empty ? Base.IDLE_EMPTY : Base.IDLE;
+    }
+
+    /** Bipod progress per tick: 1 over the {@code bipod} clip, instant without one. */
+    public static float bipodStep(GunDef def) {
+        List<GunDef.Segment> segs = def.animations().get(GunAction.BIPOD);
+        float s = segs == null ? 0 : ActionTimes.seconds(segs);
+        return s > 0 ? 1 / (20 * s) : 1;
+    }
+
     public static boolean reloading(GunAction a) {
         return switch (a) {
             case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK -> true;

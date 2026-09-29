@@ -262,7 +262,7 @@ public final class ViewmodelRenderer {
         float sprint = ViewmodelMath.ease(LocalGun.sprint(pt));
         GunState s = LocalGun.state(stack);
 
-        anim.sample(now, ads, 0, SAMPLE);
+        anim.sample(now, ads, ViewmodelMath.ease(LocalGun.bipod(pt)), SAMPLE);
         if (s.attachments() != fitted || rig != fittedRig) {
             fitted = s.attachments();
             fittedRig = rig;

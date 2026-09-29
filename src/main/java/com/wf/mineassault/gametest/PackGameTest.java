@@ -63,6 +63,9 @@ public final class PackGameTest {
     private static final Logger LOG = LogUtils.getLogger();
     static final String BUILTIN = "matest.builtin";
     static final ResourceLocation PISTOL9 = ResourceLocation.parse("matestb:pistol9");
+    static final ResourceLocation SHINING_AK = ResourceLocation.parse("mwshining:official/tcp.ak74");
+    static final ResourceLocation SHINING_PF3 = ResourceLocation.parse("mwshining:official/tcp.panzerfaust3");
+    static final ResourceLocation SHINING_SPENT = ResourceLocation.parse("mwshining:official/tcp.panzerfaust3_spent");
     static final ResourceLocation R9 = ResourceLocation.parse("matestb:r9");
 
     private PackGameTest() {
@@ -186,6 +189,54 @@ public final class PackGameTest {
         h.assertTrue(R9.equals(Rounds.preset(h.getLevel(), acks.getFirst().roundKeys()[0]).id()), "built-in round");
         h.assertTrue(s.left() == 2, "rounds left " + s.left());
         FireGameTest.cleanUp(h, s);
+        h.succeed();
+    }
+
+    /**
+     * Jar built with the bundle: Shining test set (row 18) shipped. AK-74: rail sights, mount, bipod, both fire modes,
+     * every action a closed magazine rifle plays (cycle: manual, beltLink: belt). Panzerfaust 3: one shot => the spent
+     * tube in the hand. No built-in Shining pack => nothing to check (logged).
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void shiningTestSetShipped(GameTestHelper h) {
+        Content c = testContent(h);
+        GunDef ak = c.guns().get(SHINING_AK);
+        if (ak == null) {
+            LOG.info("shiningTestSetShipped: no built-in Shining pack");
+            h.succeed();
+            return;
+        }
+        h.assertTrue(c.packs().stream().anyMatch(p -> p.builtin() && p.defs().contains(SHINING_AK)), "not built-in");
+        GunDef.SlotDef sight = ak.slots().get(com.wf.mineassault.pack.def.Slot.SIGHT);
+        GunDef.SlotDef mount = ak.slots().get(com.wf.mineassault.pack.def.Slot.MOUNT);
+        h.assertTrue(ak.rails().containsKey("top") && "top".equals(sight.rail()) && sight.accepts().size() == 4
+                && mount != null && "top".equals(mount.rail()), "AK rail slots " + ak.slots().keySet());
+        h.assertTrue(ak.bipod() && ak.fireModes().size() == 2, "AK bipod / modes");
+        java.util.EnumSet<com.wf.mineassault.pack.def.GunAction> want =
+                java.util.EnumSet.allOf(com.wf.mineassault.pack.def.GunAction.class);
+        want.removeAll(List.of(com.wf.mineassault.pack.def.GunAction.CYCLE,
+                com.wf.mineassault.pack.def.GunAction.BELT_LINK));
+        want.removeAll(ak.animations().keySet());
+        h.assertTrue(want.isEmpty(), "AK actions missing " + want);
+        GunDef pf = c.guns().get(SHINING_PF3);
+        h.assertTrue(pf.disposable() != null && SHINING_SPENT.equals(pf.disposable().spent()) && !pf.coopReload(),
+                "PF3 disposable");
+        FireGameTest.Shooter s = FireGameTest.shooter(h, SHINING_PF3);
+        try {
+            h.assertTrue(s.left() == 1, "fresh PF3 holds " + s.left());
+            List<ServerFire.Verdict> v = s.fire(0, 100, FireGameTest.aim(0));
+            h.assertTrue(v.equals(List.of(ServerFire.Verdict.FIRED)), "PF3: " + v);
+            h.assertTrue(BuiltInRegistries.ITEM.getKey(s.p().getMainHandItem().getItem()).equals(SHINING_SPENT),
+                    "spent tube in hand: " + s.p().getMainHandItem());
+        } finally {
+            for (long k : s.acks().isEmpty() ? new long[0] : s.acks().getFirst().roundKeys()) {
+                net.minecraft.world.entity.Entity e = h.getLevel().getEntity((int) k);
+                if (e != null) {
+                    e.discard();
+                }
+            }
+            FireGameTest.cleanUp(h, s);
+        }
         h.succeed();
     }
 

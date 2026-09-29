@@ -170,6 +170,27 @@ class GunAnimatorTest {
         assertEquals(30.5F, at(a, 8.5F).time, E, "sprint loops over its 2 s");
     }
 
+    @Test
+    void bipodClipScrubbedByDeployProgressAndStowedReversed() {
+        Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.BIPOD, List.of(seg(60, 60.5F)));
+        GunDef d = with(m);
+        assertEquals(0.1F, GunAnimator.bipodStep(d), E, "clip 0.5 s => 10 ticks");
+        assertEquals(1, GunAnimator.bipodStep(RIFLE), E, "no clip => instant");
+        assertEquals(Base.BIPOD, GunAnimator.base(d, 0.3F, 1, 0, false), "deploying, ADS: bipod clip");
+        assertEquals(Base.BIPOD, GunAnimator.base(d, 0.1F, 0, 0, true), "stowing: bipod clip until progress 0");
+        assertEquals(Base.AIM, GunAnimator.base(d, 0, 1, 0, false));
+        assertEquals(Base.AIM, GunAnimator.base(with(anims()), 1, 1, 0, false), "no bipod clip");
+        assertEquals(Base.IDLE_EMPTY, GunAnimator.base(d, 0, 0, 0, true));
+        assertEquals(Base.SPRINT, GunAnimator.base(d, 0, 0, 1, true));
+        GunAnimator a = new GunAnimator(d);
+        a.equip(false, 0);
+        at(a, 5);
+        a.base(Base.BIPOD, 5);
+        assertEquals(60.25F, a.sample(6, 0, 0.5F, new GunAnimator.Sample()).time, E, "half deployed: mid clip");
+        assertEquals(60.5F, a.sample(7, 1, 1, new GunAnimator.Sample()).time, E, "deployed: clip end");
+    }
+
     /** Scalar stand-in for the drawn pose: one linear clip => pose(t) = t, blended by weight. */
     static float pose(GunAnimator.Sample s) {
         float p = s.weight * s.time;
