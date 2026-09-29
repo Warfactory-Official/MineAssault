@@ -7,16 +7,16 @@ import com.wf.mineassault.pack.def.MagazineDef;
 import org.joml.Matrix4f;
 
 /** Magazine model at rest, its {@code roundNodes} drawn by the rounds each coupled half holds. */
-final class MagRig {
-    final GemRenderGltfModel model;
+public final class MagRig {
+    public final GemRenderGltfModel model;
     final MagazineDef def;
-    final Matrix4f[] palette;
+    public final Matrix4f[] palette;
     private final NodeTable table;
     private final float[] a;
     private final int[] slots;
     private final int[] counts;
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
-    final float[] morphs;
+    public final float[] morphs;
 
     MagRig(GemRenderGltfModel model, MagazineDef def) {
         this.model = model;
@@ -49,7 +49,7 @@ final class MagRig {
         return Math.clamp(total - capacity * (coupled - 1 - h), 0, capacity) > n % capacity;
     }
 
-    void pose(int total) {
+    public void pose(int total) {
         table.resetToRest(a);
         for (int i = 0; i < slots.length; i++) {
             if (!drawn(total, def.capacity(), def.coupled(), counts[i])) {
