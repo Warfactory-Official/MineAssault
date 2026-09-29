@@ -316,7 +316,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Preset / inline `warhead` / `model` unknown after common setup => load error.
 - Lock (server): ADS, hands free. Candidate: in the gate, not riding, not the shooter's vehicle, band signature >= `minSignature`, `targets`, line of sight (occluding block, WFLib `SightBlocker`; path through an unloaded chunk => blocked). Held target kept, else smallest off-axis angle. Item / slot change, ADS off, shot => reset.
 - Fire: `requireLock` && !LOCKED => refused, round kept. Else WFLib missile from the eye along the sight line, designated on the lock (none unlocked); round def = the tube's ammunition only (flight from `missile`).
-- `decoyChance`: flares come in salvos; per-flare rolls compound (`1 - (1 - p)^n`: 3 flares at 0.9 => 0.999) and WFLib's per-flare race depends on the target's signature. One roll per salvo keeps p per countermeasure use; salvo = decoys first seen by that missile within 1 s of the salvo's first. Gap: needs WFLib `decoyChance` (pending); until then WFLib per-flare `strength / (strength + target signature)`.
+- `decoyChance`: flares come in salvos; per-flare rolls compound (`1 - (1 - p)^n`: 3 flares at 0.9 => 0.999) and WFLib's per-flare race depends on the target's signature. One roll per salvo keeps p per countermeasure use; salvo = decoys first seen by that missile within 1 s of the salvo's first.
 
 ### pose sets
 `assets/<ns>/player_animator/<path>.json`, id `<ns>:<path>`; TACZ `player_animator` format. Loaded both sides from pack files at construction: server rig == client render.

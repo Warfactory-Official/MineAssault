@@ -52,6 +52,10 @@ public final class GuidedServer {
     private static final double LOS_STEP = 8;
 
     private static final Map<UUID, Tracker> TRACKERS = new HashMap<>();
+    /** Harness: lock tick cost (guided gun held), candidate searches. */
+    static long nanos;
+    static long ticks;
+    static long searches;
 
     private GuidedServer() {
     }
@@ -91,6 +95,13 @@ public final class GuidedServer {
             t = new Tracker();
             TRACKERS.put(p.getUUID(), t);
         }
+        long t0 = System.nanoTime();
+        lock(p, g, t);
+        nanos += System.nanoTime() - t0;
+        ticks++;
+    }
+
+    private static void lock(ServerPlayer p, GuidedDef g, Tracker t) {
         int sel = p.getInventory().selected;
         Item item = p.getMainHandItem().getItem();
         if (sel != t.slot || item != t.item) {
@@ -111,6 +122,7 @@ public final class GuidedServer {
         boolean heldValid = held != null && valid(p, g, eye, dir, held);
         int best = LockTrack.NONE;
         if (t.track.searching(heldValid, g.graceTicks())) {
+            searches++;
             Entity b = best(p, g, eye, dir);
             best = b == null ? LockTrack.NONE : b.getId();
         }
@@ -206,11 +218,11 @@ public final class GuidedServer {
         Vec3 aim = target != null ? target.getBoundingBox().getCenter() : origin.add(dir.scale(g.lockRange()));
         MissileBuilder b = builder(level, g, aim)
                 .seekerMode(g.seeker().mode, g.seekerFov(), g.lockRange())
+                .decoyChance(g.decoyChance())
                 .controlId(p.getUUID());
         if (target != null) {
             b.designatedTarget(target.getUUID());
         }
-        // TODO(wflib.patch): b.decoyChance(g.decoyChance()); reports-p16/wflib.patch (per-salvo flare roll).
         MissileEntity m = b.build();
         m.moveTo(origin.x, origin.y, origin.z, (float) Math.toDegrees(Math.atan2(-dir.x, dir.z)),
                 (float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, dir.y)))));
