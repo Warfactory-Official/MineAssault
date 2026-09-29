@@ -70,12 +70,14 @@ public final class WeaponPose {
     /**
      * ADS push along the view axis, m ({@code P_ads' = T(0, 0, -push) P_ads}): {@code relief} null => at least
      * {@link #MIN_RELIEF} behind {@code clearance} (nearest line-of-sight depth in front of the eye, m), at most
-     * {@code behind} (line-of-sight geometry behind the eye stays behind it); else exactly {@code relief} behind it;
-     * {@code [PUSH_MIN, PUSH_MAX]}, muzzle ({@code muzzleDepth} m before the push) kept inside the server's origin
-     * reach.
+     * {@code behind} (line-of-sight geometry behind the eye stays behind it), none for a {@code refined} aim; else
+     * exactly {@code relief} behind it; {@code [PUSH_MIN, PUSH_MAX]}, muzzle ({@code muzzleDepth} m before the push)
+     * kept inside the server's origin reach.
      */
-    public static float push(float clearance, float behind, @Nullable Float relief, float muzzleDepth) {
-        float p = relief == null ? Math.min(Math.max(0, MIN_RELIEF - clearance), behind) : relief - clearance;
+    public static float push(float clearance, float behind, @Nullable Float relief, float muzzleDepth,
+                             boolean refined) {
+        float p = relief != null ? relief - clearance
+                : refined ? 0 : Math.min(Math.max(0, MIN_RELIEF - clearance), behind);
         p = Math.min(Math.max(p, PUSH_MIN), PUSH_MAX);
         return Math.min(p, (float) ServerFire.ORIGIN_REACH - REACH_MARGIN - muzzleDepth);
     }
