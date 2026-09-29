@@ -100,11 +100,12 @@ public final class LocalGun {
     private static GunItem held;
     @Nullable
     private static GunAnimator anim;
-    private static boolean adsWanted;
-    private static boolean useDown;
+    private static final AimInput rmb = new AimInput();
     private static boolean adsTarget;
     private static float ads;
     private static float adsO;
+    private static float hold;
+    private static float holdO;
     private static float sprint;
     private static float sprintO;
     /** Sprint two ticks back: the frame before a shot's tick lerps it (barrel off the aim there too). */
@@ -168,9 +169,20 @@ public final class LocalGun {
         return holstered;
     }
 
-    /** Current world zoom (FOV divisor): active sight's, blended while switching. */
+    /** Current world zoom (FOV divisor): active sight's, blended while switching; x RMB hold zoom. */
     public static float zoom(float pt) {
-        return 1 + (SightControl.zoom(now(pt)) - 1) * ViewmodelMath.ease(ads(pt));
+        return (1 + (SightControl.zoom(now(pt)) - 1) * ViewmodelMath.ease(ads(pt)))
+                * AimInput.zoom(ViewmodelMath.ease(Mth.lerp(pt, holdO, hold)));
+    }
+
+    /** {@link Sway#stanceFactor} of the last tick. */
+    public static float stanceFactor() {
+        return Sway.stanceFactor(aim);
+    }
+
+    /** Local player may start sprinting: no gun, or ADS neither wanted nor ramping. */
+    public static boolean sprintAllowed() {
+        return held == null || rmb.sprintAllowed(ads);
     }
 
     /** HUD opacity [0, 1]: timed actions and mag check show it, then it fades. */
@@ -380,9 +392,10 @@ public final class LocalGun {
         held = null;
         anim = null;
         slot = -1;
-        adsTarget = adsWanted = useDown = false;
+        adsTarget = false;
+        rmb.off();
         holstered = null;
-        ads = adsO = sprint = sprintO = sprintOO = 0;
+        ads = adsO = hold = holdO = sprint = sprintO = sprintOO = 0;
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
         hudUntil = -1;
@@ -424,6 +437,8 @@ public final class LocalGun {
                 GunKeys.drain();
                 adsO = ads;
                 ads = approach(ads, 0, AdsRamp.step(held.def(), state(holstered), aim.load, aim.fatigue));
+                holdO = hold;
+                hold = approach(hold, 0, AimInput.HOLD_STEP);
                 return;
             }
             holstered = null;
@@ -448,21 +463,21 @@ public final class LocalGun {
             hudUntil = Math.max(hudUntil, now + HUD_SHOW_S);
         }
 
-        boolean down = mc.options.keyUse.isDown() && mc.screen == null;
-        if (ClientConfig.ADS_MODE.get() == ClientConfig.AdsMode.TOGGLE) {
-            if (down && !useDown) {
-                adsWanted = !adsWanted;
-            }
+        if (blocked) {
+            rmb.off();
+        } else if (mc.screen != null) {
+            rmb.cancel();
         } else {
-            adsWanted = down;
+            rmb.tick(mc.options.keyUse.isDown(), ticks);
         }
-        useDown = down;
-        boolean target = adsWanted && !blocked && (act == null || GunAnimator.firing(act)
+        boolean target = rmb.ads && !blocked && (act == null || GunAnimator.firing(act)
                 || act == GunAction.CYCLE || act == GunAction.MODE_SWITCH);
-        if (target && p.isSprinting()) {
+        if (rmb.ads && p.isSprinting()) {
             p.setSprinting(false);
         }
         requestAds(p, target);
+        holdO = hold;
+        hold = approach(hold, rmb.hold ? 1 : 0, AimInput.HOLD_STEP);
 
         readAim(p);
         adsO = ads;
@@ -520,7 +535,7 @@ public final class LocalGun {
         if (adsTarget) {
             requestAds(p, false);
         }
-        adsWanted = false;
+        rmb.off();
         float now = ticks / 20F;
         anim.play(empty ? GunAction.TAKEDOWN_EMPTY : GunAction.TAKEDOWN, now);
         cues(p);
@@ -544,8 +559,8 @@ public final class LocalGun {
         ticks = 1;
         held = g;
         slot = sel;
-        ads = adsO = 0;
-        adsWanted = false;
+        ads = adsO = hold = holdO = 0;
+        rmb.off();
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
         pred = null;
@@ -692,6 +707,7 @@ public final class LocalGun {
 
     private static void readAim(LocalPlayer p) {
         aim.posture = AhfStance.posture(p);
+        aim.crouching = p.isCrouching();
         StanceState st = AhfStance.get(p);
         aim.rest = st == null ? Rest.NONE : st.rest();
         if (WEIGHT) {

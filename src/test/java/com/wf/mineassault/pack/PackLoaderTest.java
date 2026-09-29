@@ -156,6 +156,8 @@ class PackLoaderTest {
         assertEquals(rl("mineassault:rifle_default"), rifle.poseSet(), "absent thirdPerson => rifle set");
         assertEquals(GunDef.Flash.RIFLE, rifle.flash(), "absent flash => rifle");
         assertEquals(GunDef.Flash.PISTOL, c.guns().get(rl("matestg:pistol")).flash());
+        assertNull(rifle.crosshair(), "absent crosshair => derived");
+        assertEquals(GunDef.Crosshair.CIRCLE, c.guns().get(rl("matestg:carbine")).crosshair());
         assertEquals(0.5f, rifle.sounds().get("casing").delay());
         assertEquals(Set.of("impact", "impact.stone", "crack", "flyby"), rd.sounds().keySet());
         RoundDef ref = c.rounds().get(rl("matest:ref_ball"));
@@ -531,6 +533,8 @@ class PackLoaderTest {
                 new Case("potion trigger", edit(FX_DAMAGE, o -> o.add("effects", JsonParser.parseString(
                         "[{\"id\":\"mineassault:potion\",\"on\":\"block\",\"effect\":\"minecraft:slowness\"}]"))),
                         FX_DAMAGE, "on hit only"),
+                new Case("crosshair shape", edit(RIFLE, o -> o.addProperty("crosshair", "dot")), RIFLE,
+                        "crosshair: \"dot\" not in [plus, circle, none]"),
                 new Case("flash preset", edit(RIFLE, o -> o.addProperty("flash", "laser")), RIFLE,
                         "flash: \"laser\" not in [none, pistol, rifle, shotgun, mg, sniper, launcher, suppressed]"),
                 new Case("flash without muzzle socket", edit(GUNS + "assets/matestg/models/rifle.gltf",

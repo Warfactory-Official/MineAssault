@@ -484,6 +484,7 @@ final class DefParser {
         Boolean coop = o.optBool("coopReload");
         boolean bipod = o.bool("bipod", false);
         GunDef.Flash flash = o.choice("flash", GunDef.Flash.class, GunDef.Flash.RIFLE);
+        GunDef.Crosshair crosshair = o.choice("crosshair", GunDef.Crosshair.class, null);
         GunDef.Camera camera = null;
         Obj co = o.obj("camera");
         if (co != null) {
@@ -548,7 +549,7 @@ final class DefParser {
         });
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, flash, parts, effects, List.of());
+                false, bipod, poseSet, flash, parts, effects, crosshair, List.of());
         return new ParsedGun(def, coop);
     }
 

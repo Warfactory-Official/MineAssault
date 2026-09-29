@@ -73,7 +73,7 @@ public final class ServerFire {
     /** Owner ADS ramp vs the server's, ticks: intent and shot share a connection, not a tick. */
     static final int ADS_JITTER_TICKS = 3;
     /** Horizontal blocks/tick above which the shooter counts as moving (spread). */
-    static final double MOVING = 0.03;
+    public static final double MOVING = 0.03;
     /** Packets per 50 ms of wall, and the burst a stalled connection may deliver at once. */
     static final double PACKET_BURST = 10;
     /** Shot budget burst: this many ticks of the gun's rpm, + 1. */
@@ -117,6 +117,9 @@ public final class ServerFire {
         final FireMath.AdsTrack ads = new FireMath.AdsTrack();
         Vec3 lastPos;
         boolean moving;
+        boolean crouch;
+        /** Ticks since {@link #crouch} changed. */
+        int crouchAge;
 
         /** Client rule: shot index + recoil restart when the held item or slot changes. */
         void equip(ServerPlayer p) {
@@ -289,17 +292,14 @@ public final class ServerFire {
     private static final float[] LEAD_LO = new float[2];
     private static final float[] LEAD_HI = new float[2];
 
-    /** {@code |offset - pain - recoil lead - a * pattern| <= cap + slack} for some sway amplitude {@code a} in range. */
+    /**
+     * {@code |offset - pain - recoil lead - a * pattern| <= cap + slack} for some sway amplitude {@code a} in range;
+     * stored and current rest braced differently => either one's fatigue.
+     */
     private static boolean aimOk(ServerPlayer p, Shooter st, GunDef def, double t, FireShot.Shot s, Posture posture,
                                  Rest rest, float adsLo, float adsHi, long seed) {
-        float fatigue = WEIGHT ? WeightServer.fatigue(p) : 0;
-        float loadMax = WEIGHT ? Sway.LOAD_CAP : 0;
+        float fat = WEIGHT ? WeightServer.fatigue(p) : 0;
         Rest now = RestLogic.target(p, rest == Rest.BIPOD, posture.lying());
-        float rMin = Math.min(Sway.restFactor(rest), Sway.restFactor(now));
-        float rMax = Math.max(Sway.restFactor(rest), Sway.restFactor(now));
-        float aMin = Sway.amplitude(adsHi, posture, rMin, 0, fatigue);
-        float aMax = Sway.amplitude(adsLo, posture, rMax, loadMax, fatigue);
-        Sway.pattern(fatigue, t, seed, PATTERN);
         PAIN[0] = PAIN[1] = 0;
         Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
         st.ring.lead(def.recoil(), seed, t, false, LEAD_LO);
@@ -307,12 +307,28 @@ public final class ServerFire {
         float dx = s.dYaw() - PAIN[0] - (LEAD_LO[0] + LEAD_HI[0]) / 2;
         float dy = s.dPitch() - PAIN[1] - (LEAD_LO[1] + LEAD_HI[1]) / 2;
         float leadSlack = (float) Math.hypot(LEAD_LO[0] - LEAD_HI[0], LEAD_LO[1] - LEAD_HI[1]) / 2;
-        float res = FireMath.residual(dx, dy, PATTERN[0], PATTERN[1], aMin, aMax);
+        float f0 = Sway.fatigue(rest, fat), f1 = Sway.fatigue(now, fat);
+        float res = residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f0);
+        if (f1 != f0) {
+            res = Math.min(res, residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f1));
+        }
         return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack;
     }
 
+    private static float residual(Shooter st, double t, float dx, float dy, Posture posture, Rest rest, Rest now,
+                                  float adsLo, float adsHi, long seed, float fatigue) {
+        float loadMax = WEIGHT ? Sway.LOAD_CAP : 0;
+        float rMin = Math.min(Sway.restFactor(rest), Sway.restFactor(now));
+        float rMax = Math.max(Sway.restFactor(rest), Sway.restFactor(now));
+        boolean recent = st.crouchAge <= ADS_JITTER_TICKS;
+        float aMin = Sway.amplitude(adsHi, Sway.postureFactor(posture, st.crouch || recent), rMin, 0, fatigue);
+        float aMax = Sway.amplitude(adsLo, Sway.postureFactor(posture, st.crouch && !recent), rMax, loadMax, fatigue);
+        Sway.pattern(fatigue, t, seed, PATTERN);
+        return FireMath.residual(dx, dy, PATTERN[0], PATTERN[1], aMin, aMax);
+    }
+
     /** Cone half-angle, degrees: posture (or moving) blended to ADS, then attachments. */
-    static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving) {
+    public static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving) {
         GunDef.Spread sp = def.spread();
         float base = moving ? sp.move() : switch (posture) {
             case STAND -> sp.stand();
@@ -398,6 +414,9 @@ public final class ServerFire {
         Vec3 pos = p.position();
         st.moving = st.lastPos != null && horizontalSqr(pos, st.lastPos) > MOVING * MOVING;
         st.lastPos = pos;
+        boolean crouch = p.isCrouching();
+        st.crouchAge = crouch == st.crouch ? st.crouchAge + 1 : 0;
+        st.crouch = crouch;
     }
 
     private static double horizontalSqr(Vec3 a, Vec3 b) {

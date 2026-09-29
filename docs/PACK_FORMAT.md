@@ -181,6 +181,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `coopReload` | bool | | `feed.belt` present or every accepted round (all mods' variants, item registration) has `explosive` | n |
 | `bipod` | bool | | false | n |
 | `flash` | `none` / `pistol` / `rifle` / `shotgun` / `mg` / `sniper` / `launcher` / `suppressed` | muzzle effect preset at `socket_muzzle`; `none` => no flash; `suppressor` attachment => `suppressed` | `rifle` | n |
+| `crosshair` | `plus` / `circle` / `none` | hip crosshair shape, sized by spread | next round: `pellets > 1` or `explosive` without `motor` => `circle`, else `plus` | n |
 | `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)); `pistol_default` => 1P pistol pocket (arm's length), others shouldered | `rifle_default` | n |
 | `camera` | `{node: string, scale: float [0,1] = 0.25}` | node's animated rotation (model space) x `scale` turns the first-person camera; translation ignored | none | n |
 | `roundNodes` | map node -> int >= 0 | node drawn while the fed rounds (magazine: fed half; internal) exceed its count | {} | n |

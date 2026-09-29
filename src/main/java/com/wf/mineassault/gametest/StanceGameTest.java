@@ -83,6 +83,34 @@ public final class StanceGameTest {
         h.succeed();
     }
 
+    /** Synced ADS on => sprint cleared by the next tick and again after a re-start; ADS off => sprint kept. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void noSprintWhileAds(GameTestHelper h) {
+        FakePlayer p = stander(h, GunGameTest.RIFLE);
+        h.startSequence()
+                .thenExecute(() -> {
+                    h.assertTrue(AhfStance.request(p, new StanceRequest(Posture.STAND, 0, Rest.NONE, true, 0, 0)),
+                            "ADS accepted");
+                    p.setSprinting(true);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(AhfStance.get(p).ads(), "ADS synced");
+                    h.assertFalse(p.isSprinting(), "sprint while ADS");
+                    p.setSprinting(true);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertFalse(p.isSprinting(), "sprint restarted while ADS");
+                    h.assertTrue(AhfStance.request(p, req(Posture.STAND, 0, Rest.NONE)), "ADS off");
+                    p.setSprinting(true);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> h.assertTrue(p.isSprinting(), "sprint at hip"))
+                .thenExecute(p::discard)
+                .thenSucceed();
+    }
+
     /** Cooldown, airborne, sprint-prone, slide cooldown, sprint lean, rest validity: refused on the server. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void stanceRuleRefusals(GameTestHelper h) {

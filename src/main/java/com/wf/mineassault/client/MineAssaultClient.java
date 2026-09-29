@@ -80,6 +80,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(Suppression::onRenderLevel);
         GunNet.clientHandlers(LocalGun::onAck, LocalGun::onActionResult, GunFx::onEvent, GunFx::onSound,
                 LocalGun::onTune, GunFx::onHit);
+        GunNet.clientRules(com.wf.mineassault.client.hud.Crosshair::onRules);
         NeoForge.EVENT_BUS.addListener(GunFx::onTick);
         NeoForge.EVENT_BUS.addListener(FxWorld::onTick);
         NeoForge.EVENT_BUS.addListener(GunAudio::onTickPre);
@@ -102,7 +103,6 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(GunHud::onLayer);
-        NeoForge.EVENT_BUS.addListener(GunHud::onLayerPost);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             LocalGun.reset();
             StanceInput.reset();
