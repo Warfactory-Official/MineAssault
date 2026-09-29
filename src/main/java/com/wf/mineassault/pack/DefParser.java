@@ -381,8 +381,22 @@ final class DefParser {
             if (mask != null && !pip) {
                 s.add("sight.mask", "mask without pip");
             }
-            sight = new AttachmentDef.Sight(zoom, pip, so.str("aimNode"), so.str("lensNode"), so.rl("reticle"), mask,
-                    so.num("height", 0, Range.NONNEG), zeros(so), eyeRelief);
+            String lensNode = so.str("lensNode");
+            if (pip && lensNode != null && (so.has("reticleSize") || so.has("reticleColor"))) {
+                s.add("sight.reticleSize", "reticleSize / reticleColor with pip (reticle fills the picture)");
+            }
+            float reticleSize = so.num("reticleSize", AttachmentDef.Sight.RETICLE_SIZE_MOA, Range.POS);
+            int reticleColor = AttachmentDef.Sight.WHITE;
+            JsonElement rc = so.get("reticleColor");
+            if (rc != null) {
+                if (rc instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
+                    reticleColor = Integer.parseInt(p.getAsString().substring(1), 16);
+                } else {
+                    s.add("sight.reticleColor", "expected #rrggbb, got " + JsonIn.show(rc));
+                }
+            }
+            sight = new AttachmentDef.Sight(zoom, pip, so.str("aimNode"), lensNode, so.rl("reticle"), mask,
+                    so.num("height", 0, Range.NONNEG), zeros(so), eyeRelief, reticleSize, reticleColor);
             so.end();
         }
         AttachmentDef.Magnifier magnifier = null;

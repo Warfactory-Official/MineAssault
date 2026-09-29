@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -555,6 +556,25 @@ class PackLoaderTest {
                         "coupled belt"),
                 new Case("mask without pip", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("mask",
                         "matest:textures/nope.png")), RED_DOT, "mask without pip"),
+                new Case("reticle colour", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticleColor",
+                        "red")), RED_DOT, "sight.reticleColor: expected #rrggbb"),
+                new Case("reticle size", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticleSize", 0)),
+                        RED_DOT, "reticleSize: 0.0 below"),
+                new Case("reticle size pip", copyFile(GUNS + "assets/matestg/models/rifle.gltf",
+                        BASE + "assets/matest/models/scope.gltf", false).andThen(edit(OPTIC, o -> {
+                            o.addProperty("model", "matest:models/scope.gltf");
+                            o.getAsJsonObject("sight").addProperty("pip", true);
+                            o.getAsJsonObject("sight").addProperty("lensNode", "gunModel");
+                            o.getAsJsonObject("sight").addProperty("reticleSize", 4);
+                        })), OPTIC, "reticleSize / reticleColor with pip"),
+                new Case("built-in reticle", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticle",
+                        "mineassault:textures/reticle/nope.png")), RED_DOT,
+                        "sight.reticle: mineassault:textures/reticle/nope.png not built in"),
+                new Case("lens without mesh", copyFile(GUNS + "assets/matestg/models/rifle.gltf",
+                        BASE + "assets/matest/models/dot.gltf", false).andThen(edit(RED_DOT, o -> {
+                            o.addProperty("model", "matest:models/dot.gltf");
+                            o.getAsJsonObject("sight").addProperty("lensNode", "socket_muzzle");
+                        })), RED_DOT, "sight.lensNode: node 'socket_muzzle' has no mesh"),
                 new Case("texture slot", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("materials")
                         .get(0).getAsJsonObject().add("extras", obj("{\"textureSlot\":\"player_tail\"}"))), RIFLE,
                         "texture slot 'player_tail' unknown"),
@@ -780,6 +800,25 @@ class PackLoaderTest {
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
         assertEquals(25, load(dir).defCount());
+    }
+
+    @Test
+    void reticleFields() {
+        AttachmentDef.Sight plain = load(PACKS).attachments().get(rl("matest:red_dot")).sight();
+        assertNull(plain.reticle());
+        assertEquals(AttachmentDef.Sight.RETICLE_SIZE_MOA, plain.reticleSize());
+        assertEquals(AttachmentDef.Sight.WHITE, plain.reticleColor());
+        Path dir = copy();
+        edit(RED_DOT, o -> {
+            JsonObject sight = o.getAsJsonObject("sight");
+            sight.addProperty("reticle", "mineassault:textures/reticle/red_dot.png");
+            sight.addProperty("reticleSize", 8);
+            sight.addProperty("reticleColor", "#20ff40");
+        }).accept(dir);
+        AttachmentDef.Sight s = load(dir).attachments().get(rl("matest:red_dot")).sight();
+        assertEquals(rl("mineassault:textures/reticle/red_dot.png"), s.reticle(), "built-in reticle resolves");
+        assertEquals(8F, s.reticleSize());
+        assertEquals(0x20ff40, s.reticleColor());
     }
 
     @ParameterizedTest(name = "{0}")
