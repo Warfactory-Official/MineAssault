@@ -291,7 +291,7 @@ public final class ViewmodelRenderer {
         float bob = Mth.lerp(pt, p.oBob, p.bob);
         swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action),
                 Mth.clamp(now - swayAt, 0, 0.25F));
-        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction), sprint, SWAY);
+        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, LocalGun.stanceFactor()), sprint, SWAY);
         LocalGun.offset(mc, pt, OFFSET);
         Camera cam = mc.gameRenderer.getMainCamera();
         WeaponPose.offset(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt) + OFFSET[0],
@@ -541,9 +541,10 @@ public final class ViewmodelRenderer {
         float yaw = p.getYRot(), pitch = p.getXRot(), roll = AhfStance.cameraRoll(p, 1);
         WeaponPose.offset(yaw, pitch, roll, yaw + off[0], pitch + off[1], roll, QS, Q);
         float e = ViewmodelMath.ease(ads);
+        float es = ViewmodelMath.ease(sprint);
         Vector3f sway = ViewBob.sway(p.walkDist, ViewBob.amplitude(Minecraft.getInstance().options.bobView().get(),
-                p.bob, e, swayAction), ViewmodelMath.ease(sprint), TIP);
-        SHOT_POSE.pose(P_ADS, BUTT_ADS, POCKET, e, ViewmodelMath.ease(sprint), pull, tiltDrawn, sway, Q, XS);
+                p.bob, e, swayAction, LocalGun.stanceFactor()), es, TIP);
+        SHOT_POSE.pose(P_ADS, BUTT_ADS, POCKET, e, es, pull, tiltDrawn, sway, Q, XS);
         XS.mul(reference[rig.muzzle]).getTranslation(out);
         return WeaponPose.camera(yaw, pitch, roll, QS).transform(out);
     }

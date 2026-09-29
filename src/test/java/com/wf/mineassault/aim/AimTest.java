@@ -62,6 +62,28 @@ class AimTest {
         assertTrue(maxAbs(s, SEED) < prone * 0.2F);
     }
 
+    /** Vanilla crouch = KNEEL; AHF postures ignore it; stance factor = posture x rest. */
+    @Test
+    void crouchReducesLikeKneel() {
+        AimState s = new AimState();
+        float stand = Sway.amplitude(s);
+        s.crouching = true;
+        assertEquals(stand * Sway.KNEEL, Sway.amplitude(s), 1e-6);
+        assertTrue(maxAbs(s, SEED) < 0.8F * stand);
+        s.posture = Posture.PRONE;
+        assertEquals(Sway.PRONE, Sway.postureFactor(Posture.PRONE, true));
+        assertEquals(Sway.KNEEL, Sway.postureFactor(Posture.KNEEL, true));
+        s.rest = Rest.BIPOD;
+        assertEquals(Sway.PRONE * Sway.BIPOD, Sway.stanceFactor(s), 1e-6);
+        s.posture = Posture.STAND;
+        s.crouching = false;
+        s.rest = Rest.NONE;
+        assertEquals(1, Sway.stanceFactor(s));
+        assertEquals(stand, Sway.amplitude(new AimState().set(s)), "set copies crouch");
+        s.crouching = true;
+        assertEquals(Sway.KNEEL, Sway.stanceFactor(new AimState().set(s)), "set copies crouch");
+    }
+
     @Test
     void loadFatigueAndPainWiden() {
         AimState s = new AimState();

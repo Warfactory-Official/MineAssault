@@ -28,22 +28,31 @@ public final class Sway {
     }
 
     public static float amplitude(AimState s) {
-        return amplitude(s.ads, s.posture, restFactor(s.rest), s.load, s.fatigue);
+        return amplitude(s.ads, postureFactor(s.posture, s.crouching), restFactor(s.rest), s.load, s.fatigue);
+    }
+
+    /** Vanilla crouch (AHF STAND) => KNEEL. */
+    public static float postureFactor(Posture p, boolean crouching) {
+        return switch (p) {
+            case STAND -> crouching ? KNEEL : 1.0F;
+            case KNEEL -> KNEEL;
+            case PRONE, DOWNED -> PRONE;
+        };
+    }
+
+    /** Posture x rest factor of {@code s}. */
+    public static float stanceFactor(AimState s) {
+        return postureFactor(s.posture, s.crouching) * restFactor(s.rest);
     }
 
     public static float restFactor(Rest r) {
         return r == Rest.BIPOD ? BIPOD : r == Rest.RESTED ? RESTED : 1.0F;
     }
 
-    /** Monotone: falls with {@code ads}, rises with {@code load}, {@code fatigue}, {@code restFactor}. */
-    public static float amplitude(float ads, Posture posture, float restFactor, float load, float fatigue) {
+    /** Monotone: falls with {@code ads}, rises with {@code load}, {@code fatigue}, {@code postureFactor}, {@code restFactor}. */
+    public static float amplitude(float ads, float postureFactor, float restFactor, float load, float fatigue) {
         float a = HIP_DEG + (ADS_DEG - HIP_DEG) * ads;
-        a *= switch (posture) {
-            case STAND -> 1.0F;
-            case KNEEL -> KNEEL;
-            case PRONE, DOWNED -> PRONE;
-        };
-        return a * restFactor * (1 + LOAD_GAIN * Math.min(Math.max(load, 0), LOAD_CAP)) * (1 + FATIGUE_GAIN * fatigue);
+        return a * postureFactor * restFactor * (1 + LOAD_GAIN * Math.min(Math.max(load, 0), LOAD_CAP)) * (1 + FATIGUE_GAIN * fatigue);
     }
 
     /** {@code time}: client clock ticks (fractional). {@link #pattern} x {@link #amplitude} + {@link #pain}. */

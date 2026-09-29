@@ -9,6 +9,8 @@ public final class AimState {
     public float ads;
     public Posture posture = Posture.STAND;
     public Rest rest = Rest.NONE;
+    /** Vanilla crouch (sneak key). */
+    public boolean crouching;
     /** Carried / capacity, >= 0; 0 without WFWeight. */
     public float load;
     /** 1 - stamina fraction, [0, 1]; 0 without WFWeight. */
@@ -22,6 +24,7 @@ public final class AimState {
         ads = o.ads;
         posture = o.posture;
         rest = o.rest;
+        crouching = o.crouching;
         load = o.load;
         fatigue = o.fatigue;
         pain = o.pain;
