@@ -186,7 +186,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `camera` | `{node: string, scale: float [0,1] = 0.25}` | node's animated rotation (model space) x `scale` turns the first-person camera; translation ignored | none | n |
 | `roundNodes` | map node -> int >= 0 | node drawn while the fed rounds (magazine: fed half; internal) exceed its count | {} | n |
 | `shellNodes` | map node -> int >= 0 | node drawn while spent (`capacity - rounds`) exceeds its count | {} | n |
-| `magazineRender` | map magazine RL -> `{transforms: transform[], hide: string[], show: string[]}` | while that magazine is seated: `hide` / `show` gun nodes (`show` overrides `hide`); magazine with a `model` => drawn at `ammoModel` (gun mesh hidden, gun `roundNodes` not drawn; gun model without `ammoModel` => load error) x `transforms[fed half]`, one per `coupled` half | {} | n |
+| `magazineRender` | map magazine RL -> `{transforms: transform[], hide: string[], show: string[]}` | optional extras while that magazine is shown: `hide` / `show` gun nodes (`show` overrides `hide`); its model x `transforms[fed half]`, one per `coupled` half (`transforms` without magazine `model` or gun `ammoModel` => load error) | {} | n |
 | `ejectDelay` | float s >= 0 | case leaves `socket_eject` this long after the shot (`manual`: after `cycle` start) | 0 | n |
 | `ejectSmoke` | bool | puff at `socket_eject` per case | false | n |
 | `smoke` | float >= 0 | muzzle smoke puffs x | 1 | n |
@@ -196,6 +196,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `pose` | [pose](#pose) | first-person corrections | none | n |
 
 - First-person arms: model with texture slots (glTF material `extras.textureSlot`: `player_arm`, `player_arm_slim`, `player_sleeve_left`, `player_sleeve_right`, `player_sleeve_left_slim`, `player_sleeve_right_slim`) => those meshes wear the local player's skin (slim model => `_slim` slots when present; each sleeve while its layer is shown), vanilla arm cubes not drawn; other slot names => load error; drawn in first person only. Else vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
+- Magazine shown at `ammoModel`: seated one; during a reload the incoming one (client's pick) from the clip's first frame with `ammoModel` scale 0, from the start when none is seated. Magazine with a `model` => that model drawn there (every context), gun's `ammoModel` subtree hidden, gun `roundNodes` not drawn; without => gun's own `ammoModel` mesh. Gun model without `ammoModel` => magazine models not drawn.
 - Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit (shot origin), `socket_eject` = ejection port, `socket_butt` = butt on the shoulder (absent: rear of the body along the line of sight) (positions; orientation unread). Skinned arm joints `Arm:{Right,Left}:{Upper,Lower,Hand}` => first person re-solves upper / lower from the body shoulders to the animated hand. Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => aim frame (-Z line of sight, +Y up) on the view axis, upright, at full ADS; pose = `aim` end, else `idle` (empty: `idleEmpty`) start; mounted sights keep its axes (rolled by their cant) through their own aim point. Absent: `viewmodel.aim` alone.
 - `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`. Frame unit, blocks: arm 0.9375 (player model scale), ground 1, item frame 0.5 => real-size gun: scale = `real / (length * 0.1 * unit)`. First person uses the `thirdPerson` scale (1 = 0.09375 m per model unit).
 - Body box (gui fit, dropped gear, parked-part hiding): `socket_*` node meshes left out.
@@ -250,6 +251,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 - `clip` = glTF animation name in the gun `model`; `"*"` = every animation of the model on one timeline.
 - `start`/`end` = clip time; `speed` = playback rate, 1 = real time. Duration `(end - start) / speed`; `start == end` => static pose held `1 / speed` s. Time past the clip's last key holds the last key.
 - segment[] = played in order.
+- `sprint` single segment only: `nodes: string[]` (non-empty, unique, in model) => override layer over the base on exactly these nodes, lerped in by eased sprint, faded out over 0.15 s while an action runs (MW enhanced sprint blend); absent => sprint = whole-model base loop. `phase: time | move = time`; `move` => clip clock = horizontal blocks moved sprinting on ground x 0.2 s (MW `SPRINT_LOOP`), wraps.
 
 | action | when |
 |---|---|
@@ -268,7 +270,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `inspect` | inspect |
 | `inspectEmpty` | fallback `inspect` |
 | `aim` | ADS in; reversed out |
-| `sprint` | sprint pose |
+| `sprint` | sprint loop; layer with `nodes` |
 | `beltLink` | co-op link, gunner side |
 | `bipod` | additive over base + actions (delta from its first frame), scrubbed by deploy progress, stow reversed; one clip |
 | `takedown` | unequip: plays before the next item draws (client) |
@@ -344,7 +346,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 |---|---|---|---|---|
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
-| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string?, reticle: RL .png?, height: float mm >= 0 = 0, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?}` | zoom = FOV divisor, `[0]` initial; `height` = sight line above the mount base; `pip` + `lensNode` => zoom in the scope picture on the lens, world keeps gun `ads.zoom`, no magnifier; `eyeRelief` blocks, eye to lens for the full picture (absent: full-ADS eye distance); `reticle` fills the picture square; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow | none | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, aimNode: string?, lensNode: string (mesh node)?, reticle: RL .png?, reticleSize: float MOA > 0 = 60, reticleColor: #rrggbb = #ffffff, height: float mm >= 0 = 0, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?}` | zoom = FOV divisor, `[0]` initial; `height` = sight line above the mount base; `pip` + `lensNode` => zoom in the scope picture on the lens, world keeps gun `ads.zoom`, no magnifier; `eyeRelief` blocks, eye to lens for the full picture (absent: full-ADS eye distance); PiP: `reticle` fills the picture square, `reticleSize` / `reticleColor` = load error; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow | none | n |
 | `magnifier` | `{zoom: float >= 1, folded: transform}` | `magnifier` slot only; flipped up: x `zoom` on an upright gun-level non-PiP `sight`; down: `folded` after the placement | none | n |
 | `mount` | `{length: float mm > 0}` | rail footprint; required in rail slots | none | n |
 | `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
@@ -355,4 +357,6 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`; over the whole mounted tree.
 - Sight list (ADS cycle order): iron (no gun-level `sight` fitted, or no mounted `sight` at all) first, then every mounted `sight` depth first, slots in the table order above. Never empty. Aim point: placement `aimNode` > `sight.aimNode` > placement `aimOffset` (view as authored, not aligned: MW / TACZ) > attachment bounds centre.
 - `sight.height` MUST equal the drawn aim point's height over the mount base: ballistic sight line (zero) != drawn one otherwise.
+- Non-PiP reticle: collimated (image centre = sight axis at infinity), `reticleSize` = image width, object space (world zoom scales it on screen); drawn >= 16 px per 1080 px of window height; rgb x `reticleColor`, unlit; fades in over eased ADS 0.5..0.9. Window = `lensNode` bounds (mesh never drawn), else circle about the axis inscribed in the sight bounds, at their front. No `reticle` => none.
+- Built-in reticles `mineassault:textures/reticle/<name>.png` (MOA): `red_dot` / `green_dot` / `dot` (white) 8 (2 MOA dot), `holo` 80 (65 MOA ring), `acog` 400 (chevron = aim point, BDC stadia).
 - Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.

@@ -25,7 +25,7 @@ class ScopeMathTest {
 
     private static AttachmentDef.Sight sight(boolean pip, String lensNode) {
         return new AttachmentDef.Sight(List.of(4.5F, 10F), pip, null, lensNode, null, null, 0, List.of(100F),
-                null);
+                null, AttachmentDef.Sight.RETICLE_SIZE_MOA, AttachmentDef.Sight.WHITE);
     }
 
     @Test

@@ -12,7 +12,8 @@ import java.util.List;
 /**
  * First-person animation state of one held gun; pure over the def and a clock in seconds.
  * Base = idle / idleEmpty / sprint / aim (scrubbed by ADS); one-shot action sequences over it. Additive layers over
- * both, never faded: bipod (scrubbed by deploy progress), selector (scrubbed by fire mode).
+ * both, never faded: bipod (scrubbed by deploy progress), selector (scrubbed by fire mode). Masked sprint
+ * ({@link GunDef.Sprint#masked}): override layer weighted by sprint, faded out over {@link #FADE_S} while an action runs.
  * Every switch crossfades: outgoing poses stacked, newest first {@code w = remaining * smooth(progress)}, oldest
  * takes the rest (GemRender {@code Crossfade} rule). Outgoing clip time runs on, held at its segment end; scrubbed
  * and static poses held.
@@ -47,6 +48,11 @@ public final class GunAnimator {
         @Nullable
         public String selectorClip;
         public float selectorTime;
+        /** Masked sprint layer, lerped in by {@code sprintWeight} on {@code def.sprint().nodes()}; clip null => off. */
+        @Nullable
+        public String sprintClip;
+        public float sprintTime;
+        public float sprintWeight;
         /** Clip-time rate at {@code time} (0 = held), and the clip time it holds at. */
         float speed;
         float holdAt;
@@ -87,18 +93,24 @@ public final class GunAnimator {
     private final Sample scratch = new Sample();
     private final Sample layer = new Sample();
     private float adsHint;
+    /** Horizontal blocks moved sprinting ({@link GunDef.Sprint#move} clock). */
+    private float stride;
+    /** Sprint layer gate: {@code gateFrom} at {@code gateAt}, easing to 0 ({@code gateDown}) or 1 over FADE_S. */
+    private float gateFrom = 1;
+    private float gateAt;
+    private boolean gateDown;
 
     public static Base base(GunDef def, float ads, float sprint, boolean empty) {
         return ads > 0 && def.animations().containsKey(GunAction.AIM) ? Base.AIM
-                : sprint > 0.5F ? Base.SPRINT : empty ? Base.IDLE_EMPTY : Base.IDLE;
+                : sprint > 0.5F && !def.sprint().masked() ? Base.SPRINT : empty ? Base.IDLE_EMPTY : Base.IDLE;
     }
 
     /**
      * Additive layers: {@code bipod} clip at deploy progress {@code bipod}; {@code selector} clip at
      * {@code mode / (fireModes - 1)} of its length ({@code mode}: fire-mode index, fractional while moving). 0 => off
-     * (first frame = base: no delta).
+     * (first frame = base: no delta). {@code sprint}: masked sprint layer weight before the action gate.
      */
-    public void layers(float bipod, float mode, Sample out) {
+    public void layers(float bipod, float mode, float sprint, float now, Sample out) {
         List<GunDef.Segment> segs = def.animations().get(GunAction.BIPOD);
         out.bipodClip = null;
         if (segs != null && bipod > 0) {
@@ -113,6 +125,35 @@ public final class GunAnimator {
             out.selectorClip = layer.clip;
             out.selectorTime = layer.time;
         }
+        segs = def.animations().get(GunAction.SPRINT);
+        out.sprintClip = null;
+        float w = sprint * gate(now);
+        if (segs != null && def.sprint().masked() && w > 0) {
+            at(segs, sprintClock(now), true, layer);
+            out.sprintClip = layer.clip;
+            out.sprintTime = layer.time;
+            out.sprintWeight = w;
+        }
+    }
+
+    /** {@link GunDef.Sprint#move} clock input; set before {@link #sample} / {@link #layers}. */
+    public void stride(float blocks) {
+        stride = blocks;
+    }
+
+    private float sprintClock(float now) {
+        return def.sprint().move() ? stride * GunDef.Sprint.MOVE_S_PER_BLOCK : now - baseStart;
+    }
+
+    private float gate(float now) {
+        float f = smooth((now - gateAt) / FADE_S);
+        return gateFrom + ((gateDown ? 0 : 1) - gateFrom) * f;
+    }
+
+    private void gate(boolean down, float now) {
+        gateFrom = gate(now);
+        gateAt = now;
+        gateDown = down;
     }
 
     /** Bipod progress per tick: 1 over the {@code bipod} clip, instant without one. */
@@ -159,6 +200,8 @@ public final class GunAnimator {
         fadeLen = 0;
         base = empty ? Base.IDLE_EMPTY : Base.IDLE;
         baseStart = now;
+        gateFrom = 1;
+        gateDown = false;
         GunAction a = pick(empty ? GunAction.DRAW_EMPTY : GunAction.DRAW, GunAction.DRAW);
         if (a != null) {
             steps.add(step(a));
@@ -230,6 +273,7 @@ public final class GunAnimator {
         if (!steps.isEmpty()) {
             freeze(now, FADE_S);
             steps.clear();
+            gate(false, now);
         }
     }
 
@@ -264,6 +308,7 @@ public final class GunAnimator {
             resolve(actionEnd, ads, out);
             push(out, actionEnd, FADE_S);
             steps.clear();
+            gate(false, actionEnd);
         }
         resolve(now, ads, out);
         prune(now);
@@ -343,6 +388,7 @@ public final class GunAnimator {
         freeze(now, fade);
         steps.clear();
         actionStart = now;
+        gate(true, now);
     }
 
     /** What is on top now goes under the fade. */
@@ -417,7 +463,7 @@ public final class GunAnimator {
             case SPRINT -> {
                 segs = def.animations().get(GunAction.SPRINT);
                 if (segs != null) {
-                    at(segs, now - baseStart, true, out);
+                    at(segs, sprintClock(now), true, out);
                     return;
                 }
             }

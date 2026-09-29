@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -98,8 +99,8 @@ class PackLoaderTest {
         assertEquals(Set.of(rl("matest:12g"), rl("matest:40mm"), rl("matest:fx"), rl("matest:rocket84"),
                         rl("matest:stinger70")),
                 c.calibres().keySet());
-        assertEquals(3, c.magazines().size());
-        assertEquals(12, c.guns().size());
+        assertEquals(5, c.magazines().size());
+        assertEquals(13, c.guns().size());
         assertEquals(7, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
@@ -250,7 +251,7 @@ class PackLoaderTest {
             Content c = PackLoader.load(fs.getPath("/mineassault_packs"), dir, MODS);
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(true, false), c.packs().stream().map(ContentPack::builtin).toList());
-            assertEquals(22, c.defCount());
+            assertEquals(25, c.defCount());
         }
     }
 
@@ -290,6 +291,15 @@ class PackLoaderTest {
         String before = load(dir).packs().get(1).sha256();
         edit(SPREAD, o -> o.addProperty("format_version", "1.8.1")).accept(dir);
         assertNotEquals(before, load(dir).packs().get(1).sha256());
+    }
+
+    @Test
+    void sprintMaskAndPhase() {
+        Path dir = copy();
+        assertEquals(GunDef.Sprint.BASE, load(dir).guns().get(rl("matestg:rifle")).sprint());
+        edit(RIFLE, o -> o.getAsJsonObject("animations").add("sprint", obj(
+                "{\"clip\":\"shots\",\"start\":0,\"end\":0.1,\"nodes\":[\"gunModel\"],\"phase\":\"move\"}"))).accept(dir);
+        assertEquals(new GunDef.Sprint(List.of("gunModel"), true), load(dir).guns().get(rl("matestg:rifle")).sprint());
     }
 
     @Test
@@ -414,6 +424,14 @@ class PackLoaderTest {
                     o.add("fireModes", JsonParser.parseString("[\"semi\"]"));
                     o.getAsJsonObject("animations").add("selector", obj("{\"clip\":\"shots\",\"start\":0,\"end\":0.1}"));
                 }), RIFLE, "animations.selector: needs 2+ fireModes"),
+                new Case("mask off sprint", edit(RIFLE, o -> anim(o, "fire").add("nodes", JsonParser.parseString("[\"gunModel\"]"))),
+                        RIFLE, "animations.fire: unknown field 'nodes'"),
+                new Case("sprint node", edit(RIFLE, o -> o.getAsJsonObject("animations").add("sprint", obj(
+                        "{\"clip\":\"shots\",\"start\":0,\"end\":0.1,\"nodes\":[\"nope\"]}"))),
+                        RIFLE, "animations.sprint.nodes: node 'nope' not in model"),
+                new Case("sprint phase", edit(RIFLE, o -> o.getAsJsonObject("animations").add("sprint", obj(
+                        "{\"clip\":\"shots\",\"start\":0,\"end\":0.1,\"phase\":\"walk\"}"))),
+                        RIFLE, "animations.sprint.phase"),
                 new Case("bad node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
                         "node 'noSuchNode' not in model"),
                 new Case("placement aimNode", copyFile(GUNS + "assets/matestg/models/rifle.gltf", BASE + "assets/matest/models/dot.gltf", false)
@@ -538,6 +556,25 @@ class PackLoaderTest {
                         "coupled belt"),
                 new Case("mask without pip", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("mask",
                         "matest:textures/nope.png")), RED_DOT, "mask without pip"),
+                new Case("reticle colour", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticleColor",
+                        "red")), RED_DOT, "sight.reticleColor: expected #rrggbb"),
+                new Case("reticle size", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticleSize", 0)),
+                        RED_DOT, "reticleSize: 0.0 below"),
+                new Case("reticle size pip", copyFile(GUNS + "assets/matestg/models/rifle.gltf",
+                        BASE + "assets/matest/models/scope.gltf", false).andThen(edit(OPTIC, o -> {
+                            o.addProperty("model", "matest:models/scope.gltf");
+                            o.getAsJsonObject("sight").addProperty("pip", true);
+                            o.getAsJsonObject("sight").addProperty("lensNode", "gunModel");
+                            o.getAsJsonObject("sight").addProperty("reticleSize", 4);
+                        })), OPTIC, "reticleSize / reticleColor with pip"),
+                new Case("built-in reticle", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticle",
+                        "mineassault:textures/reticle/nope.png")), RED_DOT,
+                        "sight.reticle: mineassault:textures/reticle/nope.png not built in"),
+                new Case("lens without mesh", copyFile(GUNS + "assets/matestg/models/rifle.gltf",
+                        BASE + "assets/matest/models/dot.gltf", false).andThen(edit(RED_DOT, o -> {
+                            o.addProperty("model", "matest:models/dot.gltf");
+                            o.getAsJsonObject("sight").addProperty("lensNode", "socket_muzzle");
+                        })), RED_DOT, "sight.lensNode: node 'socket_muzzle' has no mesh"),
                 new Case("texture slot", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("materials")
                         .get(0).getAsJsonObject().add("extras", obj("{\"textureSlot\":\"player_tail\"}"))), RIFLE,
                         "texture slot 'player_tail' unknown"),
@@ -695,7 +732,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(22, load(copy()).defCount());
+        assertEquals(25, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -783,7 +820,26 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(22, load(dir).defCount());
+        assertEquals(25, load(dir).defCount());
+    }
+
+    @Test
+    void reticleFields() {
+        AttachmentDef.Sight plain = load(PACKS).attachments().get(rl("matest:red_dot")).sight();
+        assertNull(plain.reticle());
+        assertEquals(AttachmentDef.Sight.RETICLE_SIZE_MOA, plain.reticleSize());
+        assertEquals(AttachmentDef.Sight.WHITE, plain.reticleColor());
+        Path dir = copy();
+        edit(RED_DOT, o -> {
+            JsonObject sight = o.getAsJsonObject("sight");
+            sight.addProperty("reticle", "mineassault:textures/reticle/red_dot.png");
+            sight.addProperty("reticleSize", 8);
+            sight.addProperty("reticleColor", "#20ff40");
+        }).accept(dir);
+        AttachmentDef.Sight s = load(dir).attachments().get(rl("matest:red_dot")).sight();
+        assertEquals(rl("mineassault:textures/reticle/red_dot.png"), s.reticle(), "built-in reticle resolves");
+        assertEquals(8F, s.reticleSize());
+        assertEquals(0x20ff40, s.reticleColor());
     }
 
     @ParameterizedTest(name = "{0}")

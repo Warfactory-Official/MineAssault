@@ -382,8 +382,22 @@ final class DefParser {
             if (mask != null && !pip) {
                 s.add("sight.mask", "mask without pip");
             }
-            sight = new AttachmentDef.Sight(zoom, pip, so.str("aimNode"), so.str("lensNode"), so.rl("reticle"), mask,
-                    so.num("height", 0, Range.NONNEG), zeros(so), eyeRelief);
+            String lensNode = so.str("lensNode");
+            if (pip && lensNode != null && (so.has("reticleSize") || so.has("reticleColor"))) {
+                s.add("sight.reticleSize", "reticleSize / reticleColor with pip (reticle fills the picture)");
+            }
+            float reticleSize = so.num("reticleSize", AttachmentDef.Sight.RETICLE_SIZE_MOA, Range.POS);
+            int reticleColor = AttachmentDef.Sight.WHITE;
+            JsonElement rc = so.get("reticleColor");
+            if (rc != null) {
+                if (rc instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
+                    reticleColor = Integer.parseInt(p.getAsString().substring(1), 16);
+                } else {
+                    s.add("sight.reticleColor", "expected #rrggbb, got " + JsonIn.show(rc));
+                }
+            }
+            sight = new AttachmentDef.Sight(zoom, pip, so.str("aimNode"), lensNode, so.rl("reticle"), mask,
+                    so.num("height", 0, Range.NONNEG), zeros(so), eyeRelief, reticleSize, reticleColor);
             so.end();
         }
         AttachmentDef.Magnifier magnifier = null;
@@ -481,9 +495,10 @@ final class DefParser {
         Map<Slot, GunDef.SlotDef> slots = new EnumMap<>(Slot.class);
         slots.putAll(o.map("slots", named(Slot.class), (se, sep, ss) -> slot(se, sep, ss, "gunModel")));
         Map<GunAction, List<GunDef.Segment>> animations = new EnumMap<>(GunAction.class);
+        GunDef.Sprint[] sprint = {GunDef.Sprint.BASE};
         animations.putAll(o.map("animations", named(GunAction.class), (se, sp2, ss) -> se instanceof JsonArray
                 ? JsonIn.list(se, sp2, ss, DefParser::segment, true, false)
-                : single(segment(se, sp2, ss))));
+                : single(segment(se, sp2, ss, sp2.equals("animations." + GunAction.SPRINT.key()) ? sprint : null))));
         Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::soundKey, DefParser::sound);
         float massKg = o.reqNum("massKg", Range.NONNEG);
         Boolean coop = o.optBool("coopReload");
@@ -577,7 +592,7 @@ final class DefParser {
         }
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable, pose);
+                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable, sprint[0], pose);
         return new ParsedGun(def, coop);
     }
 
@@ -773,11 +788,36 @@ final class DefParser {
 
     @Nullable
     private static GunDef.Segment segment(JsonElement e, String path, Sink s) {
+        return segment(e, path, s, null);
+    }
+
+    /** {@code sprint} non-null: {@code nodes} / {@code phase} read into {@code sprint[0]}, else unknown fields. */
+    @Nullable
+    private static GunDef.Segment segment(JsonElement e, String path, Sink s, @Nullable GunDef.Sprint[] sprint) {
         Obj o = Obj.of(e, path, s);
         GunDef.Segment seg = new GunDef.Segment(o.reqStr("clip"), o.reqNum("start", Range.NONNEG),
                 o.reqNum("end", Range.NONNEG), o.num("speed", 1, Range.POS));
+        if (sprint != null) {
+            sprint[0] = new GunDef.Sprint(o.list("nodes", JsonIn::string, true, true),
+                    o.choice("phase", Phase.class, Phase.TIME) == Phase.MOVE);
+        }
         o.end();
         return seg;
+    }
+
+    private enum Phase implements Named {
+        TIME("time"), MOVE("move");
+
+        private final String key;
+
+        Phase(String key) {
+            this.key = key;
+        }
+
+        @Override
+        public String key() {
+            return key;
+        }
     }
 
     @Nullable

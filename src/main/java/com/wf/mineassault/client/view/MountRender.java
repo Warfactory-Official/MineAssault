@@ -30,6 +30,7 @@ import java.util.Map;
 public final class MountRender {
     private static final Map<GemRenderGltfModel, Matrix4f[]> REST = new IdentityHashMap<>();
     private static final Map<GemRenderGltfModel, Vector3f> CENTRE = new IdentityHashMap<>();
+    private static final Map<GemRenderGltfModel, Matrix4f[]> NO_LENS = new IdentityHashMap<>();
     private static final Matrix4f[] FRAME = new Matrix4f[Tree.MAX_DEPTH + 1];
     private static final Matrix4f DRAW = new Matrix4f();
     private static final Vector3f A = new Vector3f();
@@ -134,8 +135,8 @@ public final class MountRender {
                 visit.mount(model, rest, f);
             }
             if (model != null && pose != null) {
-                DirectRenderer.submit(model, rest, null, DRAW.set(pose).mul(f), light, overlay, 0xFFFFFFFF, pass,
-                        VariantUv.NONE, Paint.NONE, 0, rest);
+                DirectRenderer.submit(model, drawn(model, rest, a.sight()), null, DRAW.set(pose).mul(f), light,
+                        overlay, 0xFFFFFFFF, pass, VariantUv.NONE, Paint.NONE, 0, rest);
             }
             if (aims != null && a.sight() != null && aims.count < aims.points.length) {
                 int k = aims.count++;
@@ -183,6 +184,23 @@ public final class MountRender {
         return c;
     }
 
+    /** Non-PiP sight: lens mesh = reticle window ({@link Reticle}), never drawn (opaque glass). Else {@code rest}. */
+    private static Matrix4f[] drawn(GemRenderGltfModel model, Matrix4f[] rest, @Nullable AttachmentDef.Sight sight) {
+        if (sight == null || sight.lensNode() == null || ScopeMath.pip(sight)) {
+            return rest;
+        }
+        Matrix4f[] r = NO_LENS.get(model);
+        if (r == null) {
+            r = rest.clone();
+            int lens = model.layout().nodeTable().slotOfName(sight.lensNode());
+            if (lens >= 0) {
+                r[lens] = new Matrix4f().zero();
+            }
+            NO_LENS.put(model, r);
+        }
+        return r;
+    }
+
     /** Bounded: a resource reload replaces every model. */
     static Matrix4f[] rest(GemRenderGltfModel model) {
         Matrix4f[] r = REST.get(model);
@@ -190,6 +208,7 @@ public final class MountRender {
             if (REST.size() > 256) {
                 REST.clear();
                 CENTRE.clear();
+                NO_LENS.clear();
             }
             r = model.restPalette();
             REST.put(model, r);
@@ -213,7 +232,7 @@ public final class MountRender {
     }
 
     /** MW {@code applyTransform}: {@code T S Ry Rx Rz}. */
-    static void mw(Matrix4f m, Transform t) {
+    public static void mw(Matrix4f m, Transform t) {
         m.translate(t.translate().x(), t.translate().y(), t.translate().z())
                 .scale(t.scale().x(), t.scale().y(), t.scale().z())
                 .rotateY(ViewmodelMath.rad(t.rotate().y()))

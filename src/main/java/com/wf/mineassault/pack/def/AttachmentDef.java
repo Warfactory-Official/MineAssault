@@ -18,11 +18,14 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     /**
      * zoom = FOV divisor; {@code zoom[0]} initial. {@code height}: mm, sight line above the mount base.
      * {@code eyeRelief}: view units (blocks); null = full-ADS eye distance. {@code mask}: PiP picture overlay
-     * (alpha) over the reticle, under the eye-box shadow.
+     * (alpha) over the reticle, under the eye-box shadow. {@code reticleSize}: MOA, image width (non-PiP);
+     * {@code reticleColor}: rgb, multiplies the image.
      */
     public record Sight(List<Float> zoom, boolean pip, @Nullable String aimNode, @Nullable String lensNode,
                         @Nullable ResourceLocation reticle, @Nullable ResourceLocation mask, float height,
-                        List<Float> zeros, @Nullable Float eyeRelief) {
+                        List<Float> zeros, @Nullable Float eyeRelief, float reticleSize, int reticleColor) {
+        public static final float RETICLE_SIZE_MOA = 60;
+        public static final int WHITE = 0xFFFFFF;
     }
 
     /** Flip magnifier: {@code zoom} x the sights it sits behind while up; {@code folded} drawn while down. */
