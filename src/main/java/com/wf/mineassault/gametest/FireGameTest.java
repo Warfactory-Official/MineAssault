@@ -842,7 +842,7 @@ public final class FireGameTest {
                 GunDef def = ((GunItem) s.p.getMainHandItem().getItem()).def();
                 Vec3 zeroed = Zeroing.sighted(def, before, preset, Vec3.directionFromRotation(s.p.getXRot(),
                         s.p.getYRot()), preset.muzzleSpeed() * Stats.eval(before, AttachmentDef.Stat.VELOCITY,
-                        def.velocityFactor())).dir();
+                        def.velocityFactor()), Vec3.ZERO).dir();
                 double deg = Math.toDegrees(Math.acos(Math.min(1, Rounds.velocity(level, key).normalize()
                         .dot(zeroed))));
                 worst[0] = Math.max(worst[0], deg);

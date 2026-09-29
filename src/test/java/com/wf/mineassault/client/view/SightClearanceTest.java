@@ -24,9 +24,10 @@ class SightClearanceTest {
 
     @Test
     void clearanceIsTheNearestLineOfSightDepth() {
-        SightClearance c = of(RING, RECEIVER, POST);
+        float[] side = {0.03F, -0.01F, -0.01F, 0.03F, 0.01F, -0.01F, 0.03F, 0, -0.5F};
+        SightClearance c = of(RING, RECEIVER, POST, side);
         assertEquals(0.03F, c.clearance(0), 1e-6F);
-        assertEquals(2, c.tube, "receiver outside the tube");
+        assertEquals(2, c.tube, "receiver + side wall outside the tube");
         assertEquals(Float.POSITIVE_INFINITY, of(RECEIVER).clearance(0));
         assertEquals(0.4F, c.clearance(0.035F), 1e-6F, "ring cut away");
     }
