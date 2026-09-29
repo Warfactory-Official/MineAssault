@@ -613,6 +613,7 @@ final class Validator {
                 }
             }
         }
+        g.sprint().nodes().forEach(n -> node(d, nodes, n, "animations.sprint.nodes"));
         g.sounds().forEach((k, s) -> sound(d, k, s));
     }
 
