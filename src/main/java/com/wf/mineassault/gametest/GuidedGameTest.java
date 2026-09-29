@@ -270,6 +270,9 @@ public final class GuidedGameTest {
                     h.assertTrue(target(s) == LockTrack.NONE, "lock kept after the shot");
                 })
                 .thenExecuteFor(80, () -> {
+                    if (m[0] == null) {
+                        return;
+                    }
                     t[0]++;
                     if (t[0] <= 30 && m[0].isAlive()) {
                         TRACE.append(String.format("%n%d %s v=%s ph=%s des=%s tgt=%s", t[0],
@@ -286,10 +289,14 @@ public final class GuidedGameTest {
                 })
                 .thenExecute(() -> {
                     try {
-                        h.assertTrue(hitAt[0] > 0, "target never hit; missile " + m[0].position() + " alive "
-                                + m[0].isAlive() + ", target " + hot.position() + TRACE);
+                        h.assertTrue(m[0] != null && hitAt[0] > 0, "target never hit; missile "
+                                + (m[0] == null ? null : m[0].position() + " alive " + m[0].isAlive()) + ", target "
+                                + hot.position() + TRACE);
                     } finally {
-                        done(h, s, hot, m[0]);
+                        if (m[0] != null) {
+                            m[0].discard();
+                        }
+                        done(h, s, hot);
                     }
                 })
                 .thenSucceed();
