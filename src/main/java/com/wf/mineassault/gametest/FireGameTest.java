@@ -59,6 +59,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -71,6 +72,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -521,19 +523,27 @@ public final class FireGameTest {
         h.succeed();
     }
 
-    /** Muzzle offset beyond {@code ORIGIN_REACH}: refused, nothing consumed; inside: launched exactly there. */
+    /**
+     * Muzzle offset (shot along +z) past {@code ORIGIN_REACH}, off the shot line over {@code ORIGIN_LATERAL} (up over
+     * cover, beside a corner) or behind {@code ORIGIN_BEHIND}: refused, nothing consumed; inside: launched exactly there.
+     */
     @GameTest(template = "empty")
     public static void farOriginIsRefused(GameTestHelper h) {
         Shooter s = shooter(h, RIFLE);
         s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
         try {
-            float far = (float) ServerFire.ORIGIN_REACH + 0.1F;
-            h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 0, 0, 0, 0, far)).equals(List.of(Verdict.ORIGIN)),
-                    "past reach");
+            float far = (float) ServerFire.ORIGIN_REACH + 0.1F, side = (float) ServerFire.ORIGIN_LATERAL + 0.1F;
+            float[][] bad = {{0, 0, far}, {0, side, 0.5F}, {-side, 0, 0.5F}, {0, 0, -(float) ServerFire.ORIGIN_BEHIND - 0.1F}};
+            int seq = 0;
+            for (float[] o : bad) {
+                List<Verdict> v = s.fire(seq, 100 + seq, new FireShot.Shot(0, 0, 0, o[0], o[1], o[2]));
+                h.assertTrue(v.equals(List.of(Verdict.ORIGIN)), Arrays.toString(o) + ": " + v);
+                seq++;
+            }
             h.assertTrue(s.left() == 11, "nothing consumed");
             Vec3 eye = s.p.getEyePosition();
-            h.assertTrue(s.fire(1, 102, new FireShot.Shot(0, 0, 0, 0.08F, -0.15F, 0.9F)).equals(List.of(Verdict.FIRED)),
-                    "muzzle in reach");
+            h.assertTrue(s.fire(seq, 100 + seq, new FireShot.Shot(0, 0, 0, 0.08F, -0.15F, 0.9F))
+                    .equals(List.of(Verdict.FIRED)), "muzzle in reach");
             long key = s.acks().getLast().roundKeys()[0];
             Vec3 at = Rounds.position(h.getLevel(), key);
             h.assertTrue(at.distanceTo(eye.add(0.08F, -0.15F, 0.9F)) < 1e-6, "launched at " + at);
@@ -570,6 +580,30 @@ public final class FireGameTest {
             }
             h.succeed();
         });
+    }
+
+    /** Barrel through a mob: launched on the eye side of its box (no start past a close target). */
+    @GameTest(template = "empty")
+    public static void throughMobOriginIsClipped(GameTestHelper h) {
+        Shooter s = shooter(h, RIFLE);
+        ServerLevel level = h.getLevel();
+        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
+        Vec3 eye = s.p.getEyePosition();
+        Zombie z = EntityType.ZOMBIE.create(level);
+        z.setNoAi(true);
+        z.moveTo(eye.x, eye.y - 1.5, eye.z + 1.0, 0, 0);
+        level.addFreshEntity(z);
+        try {
+            h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 0, 0, 0, 0, 1.6F)).equals(List.of(Verdict.FIRED)),
+                    "fired");
+            Vec3 at = Rounds.position(level, s.acks().getFirst().roundKeys()[0]);
+            double face = z.getBoundingBox().minZ;
+            h.assertTrue(at.z < face && at.z > face - 0.01, "origin " + at + ", mob face z " + face);
+        } finally {
+            z.discard();
+            cleanUp(h, s);
+        }
+        h.succeed();
     }
 
     /**

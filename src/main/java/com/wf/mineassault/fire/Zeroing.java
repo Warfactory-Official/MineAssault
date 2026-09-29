@@ -3,8 +3,12 @@ package com.wf.mineassault.fire;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.round.Round;
 import com.wf.wflib.kinetic.KineticPreset;
+import com.wf.wflib.kinetic.KineticPresetRegistry;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3fc;
 
 import java.util.function.DoubleUnaryOperator;
 
@@ -26,6 +30,19 @@ public final class Zeroing {
         Sights.Sight sight = Sights.active(def, gs);
         return solve(aim, sight.boreX() / 1000.0, sight.boreY() / 1000.0, sight.zeroRange(), speed, preset::decay,
                 preset.gravity());
+    }
+
+    /**
+     * Eye -> muzzle of a shot along {@code aim}: the weapon pose's {@code muzzle} (world axes) when there is one, else
+     * the active sight's bore offset; rocket / no preset => the eye.
+     */
+    public static Vec3 shotOrigin(@Nullable Vector3fc muzzle, GunDef def, GunState gs, Round rd, Vec3 aim) {
+        if (muzzle != null) {
+            return new Vec3(muzzle.x(), muzzle.y(), muzzle.z());
+        }
+        KineticPreset preset = KineticPresetRegistry.get(rd.id());
+        return rd.motor() != null || preset == null ? Vec3.ZERO
+                : sighted(def, gs, preset, aim, preset.muzzleSpeed()).origin();
     }
 
     /** {@code origin}: bore offset from the eye; {@code dir}: unit launch direction. */

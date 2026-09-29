@@ -150,4 +150,49 @@ class WeaponPoseTest {
         assertEquals(1, WeaponPose.nearScale(0.5F), "far enough: unscaled");
         assertEquals(WeaponPose.MAX_SCALE, WeaponPose.nearScale(-0.1F), "behind the eye: capped");
     }
+
+    /** View bob translated in {@code base}: the eye-scaled gun projects where the unscaled one does. */
+    @Test
+    void drawnScaleKeepsTheViewBob() {
+        Vector3f b = new Vector3f();
+        Matrix4f x = new WeaponPose().pose(ads(b), b, POCKET, 0, 0, 0, 0, ZERO, new Quaternionf(), new Matrix4f());
+        Matrix4f base = new Matrix4f().translate(0.05F, -0.1F, 0).rotateZ(0.02F).rotateX(0.03F);
+        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9F, WeaponPose.NEAR, 512);
+        Matrix4f drawn = WeaponPose.drawn(base, WeaponPose.MAX_SCALE, x, new Matrix4f());
+        for (Vector3f v : new Vector3f[]{new Vector3f(MUZZLE), new Vector3f(0, 2, 0), new Vector3f(BUTT)}) {
+            Vector3f want = proj.transformProject(new Matrix4f(base).mul(x).transformPosition(new Vector3f(v)));
+            Vector3f got = proj.transformProject(drawn.transformPosition(new Vector3f(v)));
+            assertEquals(want.x, got.x, 1e-5F, "x of " + v);
+            assertEquals(want.y, got.y, 1e-5F, "y of " + v);
+        }
+    }
+
+    /** Cap: muzzle lands on NDC y = -VISIBLE; no cap when far enough; 0 when off screen untilted. */
+    @Test
+    void tiltCapKeepsTheMuzzleOnScreen() {
+        Vector3f butt = new Vector3f(0.075F, -0.19F, 0.4F);
+        Vector3f muzzle = new Vector3f(0.075F, -0.12F, -0.5F);
+        float tan = (float) Math.tan(Math.toRadians(35));
+        float cap = WeaponPose.tiltCap(butt, muzzle, tan, 60);
+        assertTrue(cap > 5 && cap < 60, "cap " + cap);
+        float a = (float) Math.toRadians(cap);
+        float ry = muzzle.y - butt.y, rz = muzzle.z - butt.z;
+        float y = butt.y + ry * (float) Math.cos(a) + rz * (float) Math.sin(a);
+        float z = butt.z + rz * (float) Math.cos(a) - ry * (float) Math.sin(a);
+        assertEquals(-WeaponPose.VISIBLE, y / -z / tan, 1e-3F, "muzzle at the floor");
+        Matrix4f t = new Matrix4f().translation(butt).rotateX(-a).translate(-butt.x, -butt.y, -butt.z);
+        Vector3f m = t.transformPosition(new Vector3f(muzzle));
+        assertEquals(y, m.y, 1e-5F, "same turn as the pose");
+        assertEquals(z, m.z, 1e-5F);
+        assertEquals(60, WeaponPose.tiltCap(butt, muzzle, 100, 60), "wide view: uncapped");
+        assertEquals(0, WeaponPose.tiltCap(butt, new Vector3f(0, -0.6F, -0.5F), tan, 60), "off screen untilted");
+    }
+
+    @Test
+    void sprintIsOffTheAimUntilEasedOut() {
+        assertTrue(WeaponPose.sprintOffAim(1, 0) > 28);
+        assertEquals(0, WeaponPose.sprintOffAim(1, 1), "full ADS: no sprint turn");
+        assertTrue(WeaponPose.sprintOffAim(0.01F, 0) > WeaponPose.OFF_AIM_DEG, "one percent still blocks");
+        assertEquals(0, WeaponPose.sprintOffAim(0, 0));
+    }
 }

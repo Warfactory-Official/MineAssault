@@ -202,8 +202,9 @@ public final class BarrelProbe implements RoundObserver {
         LAST[5] = t.idealPx;
         LAST[6] = t.spreadPx;
         finished++;
+        Vec3 d = t.origin.subtract(t.muzzle);
         LOG.info(String.format(Locale.ROOT, "MA_BARREL seq=%d %s frames=%d maxPx=%.3f originPx=%.3f dirDeg=%.4f "
-                + "launchM=%.5f idealPx=%.3f spreadPx=%.3f", t.seq, t.view, t.frames, t.maxPx, t.originPx, t.dirDeg,
-                t.launchPx, t.idealPx, t.spreadPx));
+                + "launchM=%.5f (%.4f %.4f %.4f) idealPx=%.3f spreadPx=%.3f", t.seq, t.view, t.frames, t.maxPx,
+                t.originPx, t.dirDeg, t.launchPx, d.x, d.y, d.z, t.idealPx, t.spreadPx));
     }
 }
