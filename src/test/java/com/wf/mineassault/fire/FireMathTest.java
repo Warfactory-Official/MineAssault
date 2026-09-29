@@ -92,8 +92,8 @@ class FireMathTest {
         for (double t = 0; t < 2000; t += 13.37) {
             Sway.sway(s, t, SEED, sway);
             Sway.pattern(s.fatigue, t, SEED, pat);
-            float aMin = Sway.amplitude(1, s.posture, 1, 0, s.fatigue);
-            float aMax = Sway.amplitude(0, s.posture, 1, Sway.LOAD_CAP, s.fatigue);
+            float aMin = Sway.amplitude(1, Sway.postureFactor(s.posture, false), 1, 0, s.fatigue);
+            float aMax = Sway.amplitude(0, Sway.postureFactor(s.posture, false), 1, Sway.LOAD_CAP, s.fatigue);
             assertEquals(0, FireMath.residual(sway[0], sway[1], pat[0], pat[1], aMin, aMax), 1e-4, "t " + t);
             assertTrue(FireMath.residual(sway[0] + 10, sway[1], pat[0], pat[1], aMin, aMax) > 10 - aMax, "t " + t);
         }

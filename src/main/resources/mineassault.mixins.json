@@ -6,7 +6,9 @@
   "mixins": [],
   "client": [
     "client.ClientPayloadHandlerMixin",
+    "client.GameRendererMixin",
     "client.LivingEntityRendererMixin",
+    "client.LocalPlayerMixin",
     "client.MouseHandlerMixin"
   ],
   "injectors": {

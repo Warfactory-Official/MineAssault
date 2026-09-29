@@ -24,12 +24,23 @@ class ViewBobTest {
 
     @Test
     void amplitudeGates() {
-        assertEquals(0, ViewBob.amplitude(false, 0.1F, 0, 1));
-        assertEquals(0, ViewBob.amplitude(true, 0.1F, 1, 1));
-        assertEquals(0, ViewBob.amplitude(true, 0, 0, 1));
-        assertEquals(1, ViewBob.amplitude(true, 0.1F, 0, 1), 1e-6);
-        assertEquals(0.5F, ViewBob.amplitude(true, 0.05F, 0, 1), 1e-6);
-        assertEquals(ViewBob.ACTION_WEIGHT, ViewBob.amplitude(true, 0.1F, 0, ViewBob.ACTION_WEIGHT), 1e-6);
+        assertEquals(0, ViewBob.amplitude(false, 0.1F, 0, 1, 1));
+        assertEquals(0, ViewBob.amplitude(true, 0.1F, 1, 1, 1), "full ADS");
+        assertEquals(0, ViewBob.amplitude(true, 0, 0, 1, 1));
+        assertEquals(1, ViewBob.amplitude(true, 0.1F, 0, 1, 1), 1e-6, "walking hip");
+        assertEquals(0.5F, ViewBob.amplitude(true, 0.05F, 0, 1, 1), 1e-6);
+        assertEquals(ViewBob.ACTION_WEIGHT, ViewBob.amplitude(true, 0.1F, 0, ViewBob.ACTION_WEIGHT, 1), 1e-6);
+        assertEquals(0.3F, ViewBob.amplitude(true, 0.1F, 0, 1, 0.3F), 1e-6, "stance");
+    }
+
+    /** World bob: walking and ADS none, sprint vanilla, continuous in both weights. */
+    @Test
+    void worldScaleSprintOnly() {
+        assertEquals(0, ViewBob.scale(0, 0), "walking hip");
+        assertEquals(0, ViewBob.scale(0, 1), "walking ADS");
+        assertEquals(0, ViewBob.scale(1, 1), "sprint weight + full ADS");
+        assertEquals(1, ViewBob.scale(1, 0), "sprinting");
+        assertEquals(0.25F, ViewBob.scale(0.5F, 0.5F), 1e-6);
     }
 
     @Test

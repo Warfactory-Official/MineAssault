@@ -1,4 +1,5 @@
 {
+ "crosshair": "circle",
  "feed": {
   "magazine": {
    "accepts": "#matest:stanag_like"
