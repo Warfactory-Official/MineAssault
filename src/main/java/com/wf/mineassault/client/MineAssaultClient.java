@@ -78,6 +78,7 @@ public final class MineAssaultClient {
         modBus.addListener(Suppression::onRegisterShaders);
         modBus.addListener(FxWorld::onReload);
         modBus.addListener(com.wf.mineassault.client.view.GunModels::onReload);
+        modBus.addListener(com.wf.mineassault.client.view.Reticle::onReload);
         modBus.addListener(dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent.class, e -> {
             com.wf.mineassault.client.view.PoseOverrides.load();
             ViewmodelRenderer.onReload();
@@ -107,6 +108,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(LocalGun::onFrame);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onFrame);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.Reticle::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onScroll);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onLogout);
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);

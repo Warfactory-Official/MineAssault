@@ -1,0 +1,129 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "nodes": [
+  {
+   "name": "mag",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 170,
+   "type": "VEC3",
+   "min": [
+    -0.15000000596046448,
+    -0.3499999940395355,
+    -0.05000000074505806
+   ],
+   "max": [
+    0.15000000596046448,
+    0.0,
+    0.05000000074505806
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 170,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 170,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 324,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 2040,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2040,
+   "byteLength": 2040,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4080,
+   "byteLength": 1360,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5440,
+   "byteLength": 1296,
+   "target": 34963
+  }
+ ],
+ "materials": [
+  {
+   "name": "skin",
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicFactor": 0.0
+   }
+  }
+ ],
+ "textures": [
+  {
+   "source": 0
+  }
+ ],
+ "images": [
+  {
+   "uri": "../textures/mag_drum.png",
+   "extras": {
+    "resourceLocation": "matest:textures/mag_drum.png"
+   }
+  }
+ ],
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "mag_drum.bin",
+   "byteLength": 6736,
+   "extras": {
+    "resourceLocation": "matest:models/mag_drum.bin"
+   }
+  }
+ ]
+}

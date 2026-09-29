@@ -31,7 +31,15 @@ class GunAnimatorTest {
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
                 d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
                 d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
-                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.pose());
+                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose());
+    }
+
+    static GunDef sprinting(Map<GunAction, List<Segment>> a, GunDef.Sprint sprint) {
+        GunDef d = with(a);
+        return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
+                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
+                d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
+                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose());
     }
 
     static Segment seg(float start, float end) {
@@ -187,22 +195,72 @@ class GunAnimatorTest {
         GunAnimator a = new GunAnimator(d);
         a.equip(true, 0);
         GunAnimator.Sample s = new GunAnimator.Sample();
-        a.layers(0.5F, 1, s);
+        a.layers(0.5F, 1, 0, 5, s);
         a.sample(5, 0, s);
         assertEquals(50, s.time, E, "base kept under the layers");
         assertEquals("clip", s.bipodClip);
         assertEquals(60.25F, s.bipodTime, E, "half deployed: mid clip");
         assertEquals(70.2F, s.selectorTime, E, "second of two modes: clip end");
         a.play(GunAction.INSPECT, 5);
-        a.layers(1, 0.5F, s);
+        a.layers(1, 0.5F, 0, 5.5F, s);
         a.sample(5.5F, 0, s);
         assertEquals(GunAction.INSPECT, s.action);
         assertEquals(60.5F, s.bipodTime, E, "deployed through an action");
         assertEquals(70.1F, s.selectorTime, E, "selector between modes");
-        a.layers(0, 0, s);
+        a.layers(0, 0, 0, 5.5F, s);
         assertNull(s.bipodClip, "stowed: no bipod layer");
         assertNull(s.selectorClip, "first mode: no selector layer");
         assertNull(new GunAnimator(RIFLE).sample(1, 0, new GunAnimator.Sample()).bipodClip, "not authored");
+    }
+
+    @Test
+    void maskedSprintIsALayerPhasedByDistance() {
+        GunDef d = sprinting(anims(), new GunDef.Sprint(List.of("root"), true));
+        assertEquals(Base.IDLE, GunAnimator.base(d, 0, 1, false), "masked: base stays idle");
+        assertEquals(Base.SPRINT, GunAnimator.base(with(anims()), 0, 1, false), "unmasked: sprint base");
+        GunAnimator a = new GunAnimator(d);
+        a.equip(false, 0);
+        GunAnimator.Sample s = new GunAnimator.Sample();
+        a.stride(2);
+        a.sample(3, 0, s);
+        a.layers(0, 0, 0.7F, 3, s);
+        assertEquals(0, s.time, E, "base idle under the layer");
+        assertEquals("clip", s.sprintClip);
+        assertEquals(0.7F, s.sprintWeight, E, "weight = sprint");
+        assertEquals(30.4F, s.sprintTime, E, "2 blocks x 0.2 s");
+        a.stride(12);
+        a.layers(0, 0, 0.7F, 3, s);
+        assertEquals(30.4F, s.sprintTime, E, "12 blocks = 2.4 s wraps the 2 s window");
+        a.stride(13);
+        a.layers(0, 0, 0.7F, 100, s);
+        assertEquals(30.6F, s.sprintTime, E, "clock is distance, not time");
+        a.layers(0, 0, 0, 3, s);
+        assertNull(s.sprintClip, "not sprinting: no layer");
+        assertNull(new GunAnimator(with(anims())).sample(1, 0, s).sprintClip, "unmasked: no layer");
+    }
+
+    @Test
+    void maskedSprintTimePhaseAndActionGate() {
+        GunDef d = sprinting(anims(), new GunDef.Sprint(List.of("root"), false));
+        GunAnimator a = new GunAnimator(d);
+        a.equip(false, 0);
+        GunAnimator.Sample s = new GunAnimator.Sample();
+        a.sample(3, 0, s);
+        a.layers(0, 0, 1, 3, s);
+        assertEquals(31, s.sprintTime, E, "time phase: 3 s wraps the 2 s window");
+        a.play(GunAction.INSPECT, 5);
+        a.sample(5 + GunAnimator.FADE_S / 2, 0, s);
+        a.layers(0, 0, 1, 5 + GunAnimator.FADE_S / 2, s);
+        assertEquals(0.5F, s.sprintWeight, E, "action fades the layer out");
+        a.sample(6, 0, s);
+        a.layers(0, 0, 1, 6, s);
+        assertNull(s.sprintClip, "gone while the action runs");
+        a.sample(9 + GunAnimator.FADE_S / 2, 0, s);
+        a.layers(0, 0, 1, 9 + GunAnimator.FADE_S / 2, s);
+        assertEquals(0.5F, s.sprintWeight, E, "fades back in after the action (inspect 4 s)");
+        a.sample(10, 0, s);
+        a.layers(0, 0, 0.3F, 10, s);
+        assertEquals(0.3F, s.sprintWeight, E, "follows sprint");
     }
 
     /** Scalar stand-in for the drawn pose: one linear clip => pose(t) = t, blended by weight. */

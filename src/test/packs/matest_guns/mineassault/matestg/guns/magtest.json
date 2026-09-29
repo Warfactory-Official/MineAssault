@@ -1,0 +1,221 @@
+{
+ "feed": {
+  "magazine": {
+   "accepts": [
+    "matest:mag_box",
+    "matest:mag_drum"
+   ]
+  }
+ },
+ "fireModes": [
+  "semi",
+  "auto"
+ ],
+ "rpm": 700,
+ "spread": {
+  "stand": 1,
+  "kneel": 0.7,
+  "prone": 0.5,
+  "move": 2,
+  "ads": 0.2
+ },
+ "recoil": {
+  "pitch": [
+   {
+    "time": 0,
+    "value": [
+     0,
+     0
+    ]
+   },
+   {
+    "time": 0.05,
+    "value": [
+     1,
+     1.2
+    ]
+   }
+  ],
+  "yaw": [
+   {
+    "time": 0,
+    "value": [
+     -0.5,
+     0.5
+    ]
+   }
+  ]
+ },
+ "ads": {
+  "time": 0.3
+ },
+ "massKg": 3.5,
+ "coopReload": false,
+ "model": "matestg:models/magtest.gltf",
+ "viewmodel": {
+  "base": {
+   "translate": [
+    -1.12,
+    -1.04,
+    1.44
+   ],
+   "rotate": [
+    0.0,
+    -45.0,
+    0.0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "hip": {
+   "translate": [
+    -1.15,
+    0.824,
+    -1.3
+   ],
+   "rotate": [
+    2.2,
+    46.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "aim": {
+   "translate": [
+    -0.25,
+    0.104,
+    -0.094
+   ],
+   "rotate": [
+    -3.0,
+    -1.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "sprint": {
+   "translate": [
+    0.5,
+    -0.15,
+    -0.65
+   ],
+   "rotate": [
+    -20.0,
+    30.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "display": {
+  "thirdPerson": {
+   "translate": [
+    -0.02,
+    0.66,
+    -0.03
+   ],
+   "rotate": [
+    0.0,
+    90.0,
+    -90.0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ]
+  },
+  "ground": {
+   "translate": [
+    0.1,
+    -0.43,
+    0.0
+   ],
+   "rotate": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    3.9,
+    3.9,
+    3.9
+   ]
+  },
+  "frame": {
+   "translate": [
+    -0.27,
+    -0.18,
+    0.0
+   ],
+   "rotate": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    7.8,
+    7.8,
+    7.8
+   ]
+  }
+ },
+ "animations": {
+  "idle": {
+   "clip": "idle",
+   "start": 0,
+   "end": 0,
+   "speed": 1
+  },
+  "reloadTactical": {
+   "clip": "reload",
+   "start": 0,
+   "end": 1.2,
+   "speed": 1
+  },
+  "reloadEmpty": {
+   "clip": "reload",
+   "start": 0,
+   "end": 1.2,
+   "speed": 1
+  }
+ },
+ "magazineRender": {
+  "matest:mag_drum": {
+   "transforms": [
+    {
+     "translate": [
+      0,
+      0,
+      0
+     ],
+     "rotate": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    }
+   ]
+  }
+ }
+}

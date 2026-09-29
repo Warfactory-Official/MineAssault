@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Built-in FX assets -> src/main/resources/assets/mineassault: particle textures, casing glTFs, default crack sounds,
-lock tones.
+lock tones, generic reticles.
 
 python3 tools/fx_assets.py [ma_synth pack dir = ../modular-archive-gltf/mineassault/synth/ma_synth]
 python3 tools/fx_assets.py tones          lock tones only (ffmpeg libvorbis)
+python3 tools/fx_assets.py reticles       reticles only
 Crack oggs copied from the converters' `sound_fx.py` output (`ma_synth:crack.<class>`)."""
 import json
 import math
@@ -248,9 +249,118 @@ def tones():
     write_events(events)
 
 
+# name -> (texture px, image width MOA = sight.reticleSize); converters map MW / TACZ sights onto these
+RETICLES = {'red_dot': (64, 8.0), 'green_dot': (64, 8.0), 'dot': (64, 8.0), 'holo': (256, 80.0),
+            'acog': (1024, 400.0)}
+RED, GREEN = (1.0, 0.1, 0.06), (0.25, 1.0, 0.3)
+SS = 4  # supersampling per axis
+
+
+def reticle_grid(px, moa):
+    """Supersampled image coordinates, MOA from the centre (+y up)."""
+    n = px * SS
+    y, x = np.mgrid[0:n, 0:n]
+    k = moa / n
+    return (x + 0.5) * k - moa / 2, moa / 2 - (y + 0.5) * k, k
+
+
+def down(a, px):
+    return a.reshape(px, SS, px, SS, *a.shape[2:]).mean(axis=(1, 3))
+
+
+def seg(x, y, x0, y0, x1, y1):
+    """Distance to segment (x0, y0)-(x1, y1), MOA."""
+    dx, dy = x1 - x0, y1 - y0
+    t = np.clip(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+    return np.hypot(x - x0 - t * dx, y - y0 - t * dy)
+
+
+def ink(d, half, k):
+    """Coverage of a stroke `half` MOA from its centre line, 1 sample-wide edge."""
+    return np.clip((half - d) / k + 0.5, 0, 1)
+
+
+def emissive(cov, glow, rgb, px):
+    """Illuminated mark: core `cov`, halo `glow`; core centre whitened. Straight alpha after the box filter."""
+    a = np.clip(cov + glow * (1 - cov), 0, 1)
+    col = np.array(rgb)[None, None, :] * (0.75 + 0.25 * cov[..., None])
+    prem = np.dstack([col * a[..., None], a])
+    return prem
+
+
+def black(cov):
+    return np.dstack([np.zeros(cov.shape + (3,)), cov])
+
+
+def over(top, bottom):
+    """Premultiplied over."""
+    return top + bottom * (1 - top[..., 3:4])
+
+
+def save_premul(prem, px, path):
+    prem = down(prem, px)
+    a = prem[..., 3:4]
+    rgb = np.where(a > 0, prem[..., :3] / np.maximum(a, 1e-6), 0)
+    out = np.dstack([rgb, a])
+    out[[0, -1], :] = 0  # transparent border: clamp-to-edge stays clear
+    out[:, [0, -1]] = 0
+    save(out, path)
+
+
+def dot(rgb, name):
+    px, moa = RETICLES[name]
+    x, y, k = reticle_grid(px, moa)
+    r = np.hypot(x, y)
+    core = ink(r, 1.0, k)  # 2 MOA dot
+    glow = 0.45 * np.exp(-np.clip(r - 1.0, 0, None) / 0.45) * (r < moa / 2 - 0.5)
+    save_premul(emissive(core, glow, rgb, px), px, ASSETS / f'textures/reticle/{name}.png')
+
+
+def holo():
+    px, moa = RETICLES['holo']
+    x, y, k = reticle_grid(px, moa)
+    r = np.hypot(x, y)
+    ring = ink(np.abs(r - 32.5), 1.25, k)  # 65 MOA ring, 2.5 MOA stroke
+    ticks = np.zeros_like(r)
+    for ux, uy in ((1, 0), (-1, 0), (0, 1), (0, -1)):  # inward ticks at the ring, 5 MOA
+        ticks = np.maximum(ticks, ink(seg(x, y, ux * 26.5, uy * 26.5, ux * 31.5, uy * 31.5), 1.0, k))
+    cov = np.maximum(np.maximum(ring, ticks), ink(r, 2.0, k))  # 4 MOA centre dot (1 MOA: sub-pixel at 1x)
+    glow = 0.25 * np.exp(-np.clip(np.minimum(np.abs(r - 32.5) - 1.25, r - 2.0), 0, None) / 0.6)
+    save_premul(emissive(cov, glow, RED, px), px, ASSETS / 'textures/reticle/holo.png')
+
+
+def acog():
+    """TA31-style: red chevron, apex = aim point; black crosshair with a centre gap, heavy outer posts; BDC stadia on the
+    lower post (widths shrink with range). Features >= ~1.4 MOA: 3x on 1080 p = 1.3 MOA / px."""
+    px, moa = RETICLES['acog']
+    x, y, k = reticle_grid(px, moa)
+    arms = np.minimum(seg(x, y, 0, 0, -5.5, -7.5), seg(x, y, 0, 0, 5.5, -7.5))
+    chevron = ink(arms, 1.1, k)
+    glow = 0.3 * np.exp(-np.clip(arms - 1.1, 0, None) / 0.8)
+    lines = np.maximum(ink(seg(x, y, -195, 0, -20, 0), 0.8, k), ink(seg(x, y, 20, 0, 195, 0), 0.8, k))
+    lines = np.maximum(lines, ink(seg(x, y, 0, -14, 0, -195), 0.7, k))
+    for drop, width in ((16, 8.6), (24, 6.8), (33, 5.8), (43, 5.0), (54, 4.4)):
+        lines = np.maximum(lines, ink(seg(x, y, -width / 2, -drop, width / 2, -drop), 0.7, k))
+    thick = np.maximum(ink(seg(x, y, -195, 0, -80, 0), 2.0, k), ink(seg(x, y, 80, 0, 195, 0), 2.0, k))
+    lines = np.maximum(lines, np.maximum(thick, ink(seg(x, y, 0, -80, 0, -195), 2.0, k)))
+    red = emissive(chevron, glow * (1 - chevron), RED, px)
+    save_premul(over(red, black(lines)), px, ASSETS / 'textures/reticle/acog.png')
+
+
+def reticles():
+    dot(RED, 'red_dot')
+    dot(GREEN, 'green_dot')
+    dot((1.0, 1.0, 1.0), 'dot')
+    holo()
+    acog()
+
+
 def main():
     if sys.argv[1:] == ['tones']:
         tones()
+        return
+    if sys.argv[1:] == ['reticles']:
+        reticles()
         return
     synth = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / 'modular-archive-gltf/mineassault/synth/ma_synth'
     textures()
@@ -258,6 +368,7 @@ def main():
         casing(name, profile, bands)
     cracks(synth)
     tones()
+    reticles()
 
 
 if __name__ == '__main__':

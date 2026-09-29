@@ -20,6 +20,7 @@ import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.view.BarrelProbe;
+import com.wf.mineassault.client.view.MagDraw;
 import com.wf.mineassault.client.view.PipScope;
 import com.wf.mineassault.client.view.ScopeMath;
 import com.wf.mineassault.client.view.ViewmodelMath;
@@ -109,6 +110,9 @@ public final class LocalGun {
     private static float holdO;
     private static float sprint;
     private static float sprintO;
+    /** Horizontal blocks moved sprinting on ground ({@link GunDef.Sprint#move} clock). */
+    private static float stride;
+    private static float strideO;
     /** Bipod deploy progress (clip scrub): up while rest is BIPOD, down while stowing. */
     private static float bipod;
     private static float bipodO;
@@ -148,6 +152,9 @@ public final class LocalGun {
     static final int MAX_RTT_TICKS = 40;
     static final int ADOPT_SLACK_TICKS = 2;
     private static float hudUntil = -1;
+    /** Magazine the last predicted swap seats; read while a reload clip plays. */
+    @Nullable
+    private static MagDraw.Incoming incoming;
     /** Takedown clip of the gun being put away (hotbar changed): drawn until {@link #holsterUntil}, then equip. */
     @Nullable
     private static ItemStack holstered;
@@ -166,6 +173,11 @@ public final class LocalGun {
         return anim;
     }
 
+    @Nullable
+    public static MagDraw.Incoming incoming() {
+        return incoming;
+    }
+
     public static float now(float partialTick) {
         return (ticks + partialTick) / 20F;
     }
@@ -177,6 +189,10 @@ public final class LocalGun {
 
     public static float sprint(float pt) {
         return Mth.lerp(pt, sprintO, sprint);
+    }
+
+    public static float stride(float pt) {
+        return Mth.lerp(pt, strideO, stride);
     }
 
     public static float bipod(float pt) {
@@ -540,6 +556,10 @@ public final class LocalGun {
         sprintOO = sprintO;
         sprintO = sprint;
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
+        strideO = stride;
+        if (p.isSprinting() && p.onGround()) {
+            stride += (p.walkDist - p.walkDistO) / 0.6F;
+        }
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
         float sprinted = ViewmodelMath.ease(Math.max(sprint, Math.max(sprintO, sprintOO)));
@@ -558,6 +578,7 @@ public final class LocalGun {
                 GunAnimator.selectorStep(def));
         anim.base(GunAnimator.base(def, ads, sprint, empty), now);
         anim.hints(ads);
+        anim.stride(stride);
     }
 
     /** Frame start: recoil camera per frame (view rotation is not tick-lerped => a tick step would saw-tooth the sight). */
@@ -732,9 +753,12 @@ public final class LocalGun {
                 hudUntil = now + HUD_SHOW_S;
                 return true;
             }
-            if (GunActions.bestMagazine(inv, def, s) < 0) {
+            int slot = GunActions.bestMagazine(inv, def, s);
+            if (slot < 0) {
                 return false;
             }
+            ItemStack st = inv.items.get(slot);
+            incoming = new MagDraw.Incoming(Guns.magRef(st).def(), Guns.contents(st).total());
             if (s.mag().isEmpty() && def.animations().containsKey(GunAction.LOAD_START)) {
                 anim.load(0, now);
             } else {
