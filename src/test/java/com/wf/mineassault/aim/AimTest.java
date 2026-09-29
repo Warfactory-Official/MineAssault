@@ -52,7 +52,7 @@ class AimTest {
         assertTrue(hip <= Sway.bound(s) + 1e-4 && hip > Sway.bound(s) * 0.5F, "hip " + hip);
         s.ads = 1;
         float ads = maxAbs(s, SEED);
-        assertTrue(ads < hip * 0.5F, "ads " + ads + " hip " + hip);
+        assertTrue(ads < hip * 0.8F, "ads " + ads + " hip " + hip);
         s.posture = Posture.KNEEL;
         float kneel = maxAbs(s, SEED);
         s.posture = Posture.PRONE;
@@ -60,6 +60,28 @@ class AimTest {
         assertTrue(prone < kneel && kneel < ads, prone + " " + kneel + " " + ads);
         s.rest = Rest.BIPOD;
         assertTrue(maxAbs(s, SEED) < prone * 0.2F);
+    }
+
+    /** Stamina: braced (RESTED / BIPOD) => amplitude + breath pattern independent of fatigue; unbraced rises. */
+    @Test
+    void fatigueOnlyUnbraced() {
+        float[] a = new float[2];
+        float[] b = new float[2];
+        for (Rest r : Rest.values()) {
+            AimState s = new AimState();
+            s.rest = r;
+            float rested = Sway.amplitude(s);
+            Sway.sway(s, 777.7, SEED, a);
+            s.fatigue = 1;
+            Sway.sway(s, 777.7, SEED, b);
+            if (r == Rest.NONE) {
+                assertTrue(Sway.amplitude(s) > rested * 2, "unbraced");
+                assertNotEquals(a[0], b[0], "unbraced pattern");
+            } else {
+                assertEquals(rested, Sway.amplitude(s), r.name());
+                assertArrayEquals(a, b, r.name());
+            }
+        }
     }
 
     /** Vanilla crouch = KNEEL; AHF postures ignore it; stance factor = posture x rest. */

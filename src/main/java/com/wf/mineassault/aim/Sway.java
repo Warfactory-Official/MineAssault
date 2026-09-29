@@ -8,7 +8,7 @@ import com.norwood.ahf.stance.Rest;
  * +pitch down). Pure over {@link AimState}, time and seed => server recomputes from synced state.
  */
 public final class Sway {
-    static final float HIP_DEG = 1.1F;
+    static final float HIP_DEG = 0.5F;
     static final float ADS_DEG = 0.35F;
     static final float KNEEL = 0.7F;
     static final float PRONE = 0.4F;
@@ -28,7 +28,13 @@ public final class Sway {
     }
 
     public static float amplitude(AimState s) {
-        return amplitude(s.ads, postureFactor(s.posture, s.crouching), restFactor(s.rest), s.load, s.fatigue);
+        return amplitude(s.ads, postureFactor(s.posture, s.crouching), restFactor(s.rest), s.load,
+                fatigue(s.rest, s.fatigue));
+    }
+
+    /** Braced (RESTED / BIPOD) => 0: stamina moves an unbraced aim only. */
+    public static float fatigue(Rest r, float fatigue) {
+        return r == Rest.NONE ? fatigue : 0;
     }
 
     /** Vanilla crouch (AHF STAND) => KNEEL. */
@@ -57,7 +63,7 @@ public final class Sway {
 
     /** {@code time}: client clock ticks (fractional). {@link #pattern} x {@link #amplitude} + {@link #pain}. */
     public static void sway(AimState s, double time, long seed, float[] out) {
-        pattern(s.fatigue, time, seed, out);
+        pattern(fatigue(s.rest, s.fatigue), time, seed, out);
         float a = amplitude(s);
         out[0] *= a;
         out[1] *= a;

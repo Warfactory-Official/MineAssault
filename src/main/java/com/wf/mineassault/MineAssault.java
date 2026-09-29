@@ -14,6 +14,7 @@ import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.net.GunNet;
 import com.wf.mineassault.net.PackHandshake;
+import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.PackLoader;
@@ -89,6 +90,8 @@ public final class MineAssault {
         ModEntities.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
         NeoForge.EVENT_BUS.addListener(StanceRules::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(ServerRules::onLogin);
+        modBus.addListener(ServerRules::onConfig);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerStopped);
         NeoForge.EVENT_BUS.addListener(ServerFire::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerFire::onLogout);

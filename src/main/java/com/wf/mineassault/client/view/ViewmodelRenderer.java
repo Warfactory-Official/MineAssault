@@ -489,7 +489,7 @@ public final class ViewmodelRenderer {
         }
     }
 
-    static float worldFovNow() {
+    public static float worldFovNow() {
         return worldFov;
     }
 

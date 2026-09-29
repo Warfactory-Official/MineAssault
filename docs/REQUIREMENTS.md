@@ -9,7 +9,7 @@ User, 2026-09-27. Status: none started. taczwf discontinued.
 - Suppression: vignette + light Kawase blur.
 - Aim deadzone (Arma): client setting, 0 = off; server may cap.
 - Carried weight (WFWeight) + stamina scale sway and ADS speed.
-- Hit feedback (hitmarker, ADS crosshair): default off; hip crosshair per server.
+- Hit feedback (hitmarker, ADS crosshair): default off. Hip crosshair (user 2026-09-29): plus (guns, rocket launchers) / circle (shotguns, grenade launchers) sized by current spread; visibility per server, default on.
 - ADS (Arma, user 2026-09-29): tap RMB toggles, hold RMB zooms (hip or on top of the sight); no sprint in ADS. View bob only while sprinting; gun walk sway at hip, reduced by crouch / kneel / prone / rest.
 - HUD: Arma Reforger / Insurgency Sandstorm style. Ammo = vector magazine silhouette filled bottom -> top by fraction left; approximate, never an exact count.
 
