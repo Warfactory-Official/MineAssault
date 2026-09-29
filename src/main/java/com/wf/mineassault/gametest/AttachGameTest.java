@@ -8,6 +8,7 @@ import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.ServerFire.Verdict;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.net.GunTune;
@@ -133,8 +134,8 @@ public final class AttachGameTest {
     }
 
     /**
-     * Per sight (iron, optic, piggyback rmr, canted rmr) and zero 100 / 300 / 800: the round leaves the bore (sight
-     * frame offset) and crosses the sight line at the zero range within 1 cm (WFLib flight, dragged round).
+     * Per sight (iron, optic, piggyback rmr, canted rmr) and zero 100 / 300 / 800: shot sent from the bore (sight frame
+     * offset) leaves there and crosses the sight line at the zero range within 1 cm (WFLib flight, dragged round).
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void zeroHitsAtRangePerSight(GameTestHelper h) {
@@ -166,13 +167,14 @@ public final class AttachGameTest {
             ServerFire.forget(s.p());
             s.sent().clear();
             Vec3 eye = s.p().getEyePosition();
-            List<Verdict> v = s.fire(0, 100, aim(0));
-            h.assertTrue(v.equals(List.of(Verdict.FIRED)), c.name + ": verdict " + v);
-            long key = s.acks().getFirst().roundKeys()[0];
             Vec3 aim = Vec3.directionFromRotation(s.p().getXRot(), s.p().getYRot()).normalize();
             Vec3 right = aim.cross(new Vec3(0, 1, 0)).normalize();
             Vec3 up = right.cross(aim);
-            Vec3 bore = eye.add(right.scale(c.boreX / 1000)).add(up.scale(c.boreY / 1000));
+            Vec3 o = right.scale(c.boreX / 1000).add(up.scale(c.boreY / 1000));
+            Vec3 bore = eye.add(o);
+            List<Verdict> v = s.fire(0, 100, new FireShot.Shot(0, 0, 0, (float) o.x, (float) o.y, (float) o.z));
+            h.assertTrue(v.equals(List.of(Verdict.FIRED)), c.name + ": verdict " + v);
+            long key = s.acks().getFirst().roundKeys()[0];
             Vec3 at = Rounds.position(level, key);
             h.assertTrue(at.distanceTo(bore) < 1e-6, c.name + ": launched at " + at + ", bore " + bore);
             List<Vec3> path = new ArrayList<>(List.of(at));

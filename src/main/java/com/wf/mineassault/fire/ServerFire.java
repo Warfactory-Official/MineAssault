@@ -36,8 +36,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -45,6 +49,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -70,12 +76,16 @@ public final class ServerFire {
     static final double PACKET_BURST = 10;
     /** Shot budget burst: this many ticks of the gun's rpm, + 1. */
     static final double SHOT_BURST_TICKS = 10;
+    /** Eye -> muzzle, blocks: shoulder pocket + longest gun + wall pull slack. */
+    public static final double ORIGIN_REACH = 2.5;
+    /** Blocked eye -> muzzle: origin this far back from the hit toward the eye. */
+    static final double ORIGIN_BACKOFF = 1e-3;
     private static final long SECRET = new SecureRandom().nextLong();
     private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
     /** Server-owned shot serial (spread seed); per process, never repeats. */
     private static long serial;
 
-    public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, EMPTY}
+    public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, ORIGIN, EMPTY}
 
     private static final Map<UUID, Shooter> SHOOTERS = new HashMap<>();
     private static final Map<ServerPlayer, List<ShotAck>> ACKS = new IdentityHashMap<>();
@@ -198,6 +208,10 @@ public final class ServerFire {
         if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)) {
             return Launch.refused(Verdict.DIRECTION);
         }
+        Vec3 origin = origin(p, s);
+        if (origin == null) {
+            return Launch.refused(Verdict.ORIGIN);
+        }
         GunLogic.Shot shot = GunLogic.consume(def, gs);
         if (shot == null) {
             return Launch.refused(Verdict.EMPTY);
@@ -209,7 +223,32 @@ public final class ServerFire {
         st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
                 pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
         return new Launch(Verdict.FIRED, launch(p, st, f, i, def, gs, round,
-                (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2));
+                (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2, origin));
+    }
+
+    /**
+     * Eye + the shot's muzzle offset; farther than {@link #ORIGIN_REACH} => null; eye -> muzzle blocked (collider) =>
+     * at the hit, {@link #ORIGIN_BACKOFF} toward the eye.
+     */
+    @Nullable
+    static Vec3 origin(ServerPlayer p, FireShot.Shot s) {
+        Vec3 o = new Vec3(s.ox(), s.oy(), s.oz());
+        if (o.lengthSqr() > ORIGIN_REACH * ORIGIN_REACH) {
+            return null;
+        }
+        return clip(p, p.getEyePosition(), o);
+    }
+
+    /** {@code eye + o}, or the first collider hit on the way there backed off toward {@code eye}. Both sides. */
+    public static Vec3 clip(Player p, Vec3 eye, Vec3 o) {
+        Vec3 to = eye.add(o);
+        BlockHitResult hit = p.level().clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, p));
+        if (hit.getType() == HitResult.Type.MISS) {
+            return to;
+        }
+        double len = o.length();
+        return hit.getLocation().subtract(o.scale(Math.min(ORIGIN_BACKOFF, eye.distanceTo(hit.getLocation())) / len));
     }
 
     private static float pitch(GunDef def, GunState gs, float ads, Posture posture, Rest rest) {
@@ -259,12 +298,11 @@ public final class ServerFire {
     }
 
     private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs, Round rd,
-                                 float ads) {
+                                 float ads, Vec3 origin) {
         ServerLevel level = p.serverLevel();
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         FireShot.Shot s = f.shots().get(i);
         int seq = f.seq() + i;
-        Vec3 eye = p.getEyePosition();
         Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw());
         float cone = spread(def, gs, AhfStance.posture(p), ads, st.moving);
         long seed = FireMath.shotSeed(SECRET, p.getUUID(), serial++);
@@ -273,7 +311,7 @@ public final class ServerFire {
         long[] keys = new long[rd.pellets()];
         if (rd.motor() != null) {
             for (int k = 0; k < keys.length; k++) {
-                keys[k] = RocketEntity.fire(level, preset, eye, FireMath.spread(aim, cone, seed, k), 0, carrier, p,
+                keys[k] = RocketEntity.fire(level, preset, origin, FireMath.spread(aim, cone, seed, k), 0, carrier, p,
                         null, null).getId();
             }
             return keys;
@@ -283,11 +321,10 @@ public final class ServerFire {
         double speed = preset.muzzleSpeed() * Stats.eval(gs, Stat.VELOCITY, def.velocityFactor());
         // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
         float damage = rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0;
-        Zeroing.Solution z = Zeroing.sighted(def, gs, preset, aim, speed);
-        Vec3 bore = eye.add(z.origin());
+        Vec3 dir = Zeroing.sighted(def, gs, preset, aim, speed).dir();
         for (int k = 0; k < keys.length; k++) {
-            Vec3 v = FireMath.spread(z.dir(), cone, seed, k).scale(speed).add(carrier);
-            keys[k] = Rounds.launch(level, preset, bore, v, p, null, damage, rewind, seq);
+            Vec3 v = FireMath.spread(dir, cone, seed, k).scale(speed).add(carrier);
+            keys[k] = Rounds.launch(level, preset, origin, v, p, null, damage, rewind, seq);
         }
         return keys;
     }
