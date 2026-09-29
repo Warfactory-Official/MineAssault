@@ -1,7 +1,6 @@
 package com.wf.mineassault.client.hud;
 
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.ServerConfig;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.gun.GunState;
@@ -47,9 +46,6 @@ public final class GunHud {
     private static final float[] XS = new float[MAX_VERTS * 3];
     private static final float[] TRAPS = new float[MAX_VERTS * MAX_VERTS * 6];
 
-    /** Crosshair pose pushed in {@link #onLayer}. */
-    private static boolean shifted;
-
     private GunHud() {
     }
 
@@ -58,39 +54,28 @@ public final class GunHud {
     }
 
     /**
-     * Crosshair while holding a gun: never while aiming, hip only when the server allows it, at the barrel ray's
-     * vanishing point ({@code ViewmodelRenderer.CROSS}; none this frame => centre; shots blocked => none).
+     * Gun held => vanilla crosshair replaced: {@link Crosshair} at hip in first person when the server allows it, at the
+     * barrel ray's vanishing point ({@code ViewmodelRenderer.CROSS}; none this frame => centre; shots blocked => none).
      */
     public static void onLayer(RenderGuiLayerEvent.Pre e) {
-        shifted = false;
-        if (!e.getName().equals(VanillaGuiLayers.CROSSHAIR) || LocalGun.held() == null) {
+        Minecraft mc = Minecraft.getInstance();
+        GunItem held = LocalGun.held();
+        if (!e.getName().equals(VanillaGuiLayers.CROSSHAIR) || held == null) {
             return;
         }
-        if (LocalGun.ads(e.getPartialTick().getGameTimeDeltaPartialTick(false)) > 0 || !ServerConfig.HIP_CROSSHAIR.get()) {
-            e.setCanceled(true);
-            return;
-        }
+        e.setCanceled(true);
+        float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         float[] c = ViewmodelRenderer.CROSS;
-        if (c[2] < 0) {
-            e.setCanceled(true);
+        LocalPlayer p = mc.player;
+        if (!Crosshair.hipAllowed || LocalGun.ads(pt) > 0 || c[2] < 0 || !mc.options.getCameraType().isFirstPerson()
+                || p.getMainHandItem().getItem() != held) {
             return;
         }
-        if (c[2] == 0) {
-            return;
-        }
-        var win = Minecraft.getInstance().getWindow();
-        double k = win.getGuiScale();
         GuiGraphics g = e.getGuiGraphics();
-        g.pose().pushPose();
-        g.pose().translate(c[0] / k - (g.guiWidth() - 15) / 2 - 7.5, c[1] / k - (g.guiHeight() - 15) / 2 - 7.5, 0);
-        shifted = true;
-    }
-
-    public static void onLayerPost(RenderGuiLayerEvent.Post e) {
-        if (shifted && e.getName().equals(VanillaGuiLayers.CROSSHAIR)) {
-            e.getGuiGraphics().pose().popPose();
-            shifted = false;
-        }
+        double k = mc.getWindow().getGuiScale();
+        float x = c[2] == 0 ? g.guiWidth() / 2F : (float) (c[0] / k);
+        float y = c[2] == 0 ? g.guiHeight() / 2F : (float) (c[1] / k);
+        Crosshair.draw(g, p, held.def(), LocalGun.state(p.getMainHandItem()), pt, x, y);
     }
 
     static void render(GuiGraphics g, DeltaTracker dt) {

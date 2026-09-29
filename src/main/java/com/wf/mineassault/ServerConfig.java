@@ -10,8 +10,8 @@ public final class ServerConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        HIP_CROSSHAIR = b.comment("Show the vanilla crosshair while holding a gun at the hip.")
-                .define("hipCrosshair", false);
+        HIP_CROSSHAIR = b.comment("Show the spread crosshair while holding a gun at the hip; synced, no client override.")
+                .define("hipCrosshair", true);
         DEADZONE_CAP = b.comment("Largest aim deadzone radius a client may use, degrees; 0 disables deadzones.")
                 .defineInRange("deadzoneCapDeg", 5.0, 0.0, 30.0);
         SPEC = b.build();
