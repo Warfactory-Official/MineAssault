@@ -407,6 +407,13 @@ class PackLoaderTest {
                         RIFLE, "animations key: \"dance\" not in"),
                 new Case("end before start", edit(RIFLE, o -> anim(o, "fire").addProperty("start", 5)), RIFLE,
                         "animations.fire[0]: end < start"),
+                new Case("bipod two clips", edit(RIFLE, o -> o.getAsJsonObject("animations").add("bipod", JsonParser.parseString(
+                        "[{\"clip\":\"shots\",\"start\":0,\"end\":0.1},{\"clip\":\"reload\",\"start\":0,\"end\":1}]"))),
+                        RIFLE, "animations.bipod: additive layer: one clip"),
+                new Case("selector one mode", edit(RIFLE, o -> {
+                    o.add("fireModes", JsonParser.parseString("[\"semi\"]"));
+                    o.getAsJsonObject("animations").add("selector", obj("{\"clip\":\"shots\",\"start\":0,\"end\":0.1}"));
+                }), RIFLE, "animations.selector: needs 2+ fireModes"),
                 new Case("bad node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
                         "node 'noSuchNode' not in model"),
                 new Case("placement aimNode", copyFile(GUNS + "assets/matestg/models/rifle.gltf", BASE + "assets/matest/models/dot.gltf", false)

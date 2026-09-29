@@ -28,6 +28,7 @@ import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.Zeroing;
+import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
@@ -108,6 +109,18 @@ public final class LocalGun {
     private static float holdO;
     private static float sprint;
     private static float sprintO;
+    /** Bipod deploy progress (clip scrub): up while rest is BIPOD, down while stowing. */
+    private static float bipod;
+    private static float bipodO;
+    /** Selector position, fire-mode index (fractional while moving) -> {@code selector} layer. */
+    private static float selector;
+    private static float selectorO;
+    /** Switch sent: selector heads for {@link #modeTo} until the synced mode leaves {@link #modeFrom} or the deadline. */
+    @Nullable
+    private static GunDef.FireMode modeFrom;
+    @Nullable
+    private static GunDef.FireMode modeTo;
+    private static float modeUntil;
     /** Sprint two ticks back: the frame before a shot's tick lerps it (barrel off the aim there too). */
     private static float sprintOO;
     private static final float[] deadzone = new float[2];
@@ -162,6 +175,14 @@ public final class LocalGun {
 
     public static float sprint(float pt) {
         return Mth.lerp(pt, sprintO, sprint);
+    }
+
+    public static float bipod(float pt) {
+        return Mth.lerp(pt, bipodO, bipod);
+    }
+
+    public static float selector(float pt) {
+        return Mth.lerp(pt, selectorO, selector);
     }
 
     /** Gun stack still drawn while its takedown plays (main hand already changed); null otherwise. */
@@ -406,7 +427,8 @@ public final class LocalGun {
         adsTarget = false;
         rmb.off();
         holstered = null;
-        ads = adsO = hold = holdO = sprint = sprintO = sprintOO = 0;
+        ads = adsO = hold = holdO = sprint = sprintO = sprintOO = bipod = bipodO = 0;
+        modeFrom = modeTo = null;
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
         hudUntil = -1;
@@ -504,12 +526,16 @@ public final class LocalGun {
                 || GunAnimator.firing(act) || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
-        boolean bipod = aim.rest == Rest.BIPOD;
-        anim.base(bipod && def.animations().containsKey(GunAction.BIPOD) ? GunAnimator.Base.BIPOD
-                : ads > 0 && def.animations().containsKey(GunAction.AIM) ? GunAnimator.Base.AIM
-                : sprint > 0.5F ? GunAnimator.Base.SPRINT : empty ? GunAnimator.Base.IDLE_EMPTY
-                : GunAnimator.Base.IDLE, now);
-        anim.hints(ads, bipod ? 1 : 0);
+        bipodO = bipod;
+        bipod = approach(bipod, aim.rest == Rest.BIPOD ? 1 : 0, GunAnimator.bipodStep(def));
+        if (modeTo != null && (s.mode() != modeFrom || now > modeUntil)) {
+            modeFrom = modeTo = null;
+        }
+        selectorO = selector;
+        selector = approach(selector, def.fireModes().indexOf(modeTo != null ? modeTo : s.mode()),
+                GunAnimator.selectorStep(def));
+        anim.base(GunAnimator.base(def, ads, sprint, empty), now);
+        anim.hints(ads);
     }
 
     /** Frame start: recoil camera per frame (view rotation is not tick-lerped => a tick step would saw-tooth the sight). */
@@ -570,7 +596,8 @@ public final class LocalGun {
         ticks = 1;
         held = g;
         slot = sel;
-        ads = adsO = hold = holdO = 0;
+        ads = adsO = hold = holdO = bipod = bipodO = 0;
+        modeFrom = modeTo = null;
         rmb.off();
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
@@ -583,6 +610,7 @@ public final class LocalGun {
             anim = null;
             return;
         }
+        selector = selectorO = Math.max(0, g.def().fireModes().indexOf(Guns.state(stack).mode()));
         anim = new GunAnimator(g.def());
         anim.equip(!GunLogic.tactical(g.def(), Guns.state(stack)), now(0));
         cues(p);
@@ -617,6 +645,9 @@ public final class LocalGun {
         }
         while (GunKeys.MODE.consumeClick()) {
             if (free && def.fireModes().size() > 1) {
+                modeFrom = s.mode();
+                modeTo = GunLogic.nextMode(def, s).mode();
+                modeUntil = now + (ActionTimes.ticks(def, GunAction.MODE_SWITCH) + MAX_RTT_TICKS) / 20F;
                 anim.play(GunAction.MODE_SWITCH, now);
                 cues(p);
                 send(GunActions.Kind.MODE);

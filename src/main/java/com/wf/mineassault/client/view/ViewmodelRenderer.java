@@ -79,6 +79,8 @@ public final class ViewmodelRenderer {
     static final float PULL_MAX = 0.3F, TILT_SPAN = 0.3F, TILT_MAX_DEG = 60, WALL_MARGIN = 0.04F, WALL_TAU_S = 0.05F;
 
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
+    /** Harness toggle: false => bipod layer off (legs drawn = on/off pixel diff). */
+    static boolean bipodLayer = true;
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f VM = new Matrix4f();
     private static final Vector3f TIP = new Vector3f();
@@ -274,7 +276,8 @@ public final class ViewmodelRenderer {
         float sprint = ViewmodelMath.ease(LocalGun.sprint(pt));
         GunState s = LocalGun.state(stack);
 
-        anim.sample(now, ads, 0, SAMPLE);
+        anim.sample(now, ads, SAMPLE);
+        anim.layers(bipodLayer ? ViewmodelMath.ease(LocalGun.bipod(pt)) : 0, LocalGun.selector(pt), SAMPLE);
         if (s.attachments() != fitted || rig != fittedRig) {
             fitted = s.attachments();
             fittedRig = rig;
