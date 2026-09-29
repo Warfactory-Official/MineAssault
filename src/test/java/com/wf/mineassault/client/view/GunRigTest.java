@@ -24,7 +24,9 @@ import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -38,6 +40,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -142,11 +145,51 @@ class GunRigTest {
         System.out.print(r);
     }
 
-    /** Arm cube: parent's inherited scale removed (MW enhanced x18 root); unscaled parent => 1. */
+    /** Nodes at rest (identity TRS); {@code parents} per node. */
+    static NodeTable nodes(String[] names, int[] parents) {
+        float[] trs = new float[names.length * NodeTable.TRS_STRIDE];
+        for (int i = 0; i < names.length; i++) {
+            trs[i * NodeTable.TRS_STRIDE + NodeTable.ROTATION + 3] = 1;
+            for (int a = 0; a < 3; a++) {
+                trs[i * NodeTable.TRS_STRIDE + NodeTable.SCALE + a] = 1;
+            }
+        }
+        return NodeTable.ofNodes(names, parents, trs);
+    }
+
+    /** Arm cube: parent's inherited scale removed (MW enhanced x18 root); MW basic ({@code mwArmStatic}) / root => 1. */
     @Test
     void armCubeScale() {
-        org.joml.Matrix4f parent = new org.joml.Matrix4f().rotateY(0.4F).scale(17.97F).translate(1, 2, 3);
-        assertEquals(1, GunRig.armScale(parent) * 17.97F, 1e-4F);
-        assertEquals(1, GunRig.armScale(new org.joml.Matrix4f().rotateX(1).translate(0, 5, 0)), 1e-6F);
+        Matrix4f[] ref = {new Matrix4f().rotateY(0.4F).scale(17.97F).translate(1, 2, 3), new Matrix4f(), new Matrix4f()};
+        NodeTable enhanced = nodes(new String[]{"root", "rightArmModel", "leftArmModel"}, new int[]{-1, 0, -1});
+        assertEquals(1, GunRig.armScale(enhanced, ref, 1) * 17.97F, 1e-4F);
+        assertEquals(1, GunRig.armScale(enhanced, ref, 2), 0, "root arm");
+        NodeTable basic = nodes(new String[]{"mwArmStatic", "rightArmModel", "gun"}, new int[]{-1, 0, -1});
+        assertEquals(1, GunRig.armScale(basic, ref, 1), 0, "MW basic: arm frame scale kept");
+    }
+
+    /**
+     * Body along model +X (view -Z through {@code aligned}, 0.5 view units / model unit), 24 units x 0.04 m: length
+     * 0.96 m, butt = rear face centre; arm / hidden boxes left out; {@code socket_butt} wins; no body => throws.
+     */
+    @Test
+    void buttAndBodyLength() {
+        NodeTable t = nodes(new String[]{"body", "rightArmModel", "stock", "socket_butt"}, new int[]{-1, -1, -1, -1});
+        Matrix4f[] ref = {new Matrix4f(), new Matrix4f(), new Matrix4f(), new Matrix4f().translation(-11, -1, 0)};
+        SkinnedBounds b = new SkinnedBounds.Builder()
+                .addBox(0, -12, -2, -1, 12, 2, 1)
+                .addBox(1, -40, -9, -9, 40, 9, 9)
+                .addBox(2, -30, -1, -1, -12, 1, 1)
+                .build();
+        Matrix4f aligned = new Matrix4f().rotateY((float) Math.PI / 2).scale(0.5F).translate(0, -2, 0);
+        Vector3f butt = new Vector3f();
+        float len = GunRig.deriveButt(b, t, ref, new int[]{2}, -1, aligned, 0.04F, butt, "t");
+        assertEquals(0.96F, len, 1e-5F, "body length, m");
+        assertTrue(butt.distance(-12, 0, 0) < 1e-5F, "rear face centre: " + butt);
+        assertEquals(0.96F, GunRig.deriveButt(b, t, ref, new int[]{2}, 3, aligned, 0.04F, butt, "t"), 1e-5F);
+        assertTrue(butt.distance(-11, -1, 0) < 1e-6F, "socket_butt: " + butt);
+        SkinnedBounds arms = new SkinnedBounds.Builder().addBox(1, -1, -1, -1, 1, 1, 1).build();
+        assertThrows(IllegalStateException.class,
+                () -> GunRig.deriveButt(arms, t, ref, new int[0], 3, aligned, 0.04F, new Vector3f(), "t"));
     }
 }
