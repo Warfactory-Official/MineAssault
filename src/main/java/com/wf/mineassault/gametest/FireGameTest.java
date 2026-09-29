@@ -59,6 +59,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -71,6 +72,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -142,7 +144,7 @@ public final class FireGameTest {
     }
 
     static FireShot.Shot aim(float sub) {
-        return new FireShot.Shot(sub, 0, 0);
+        return new FireShot.Shot(sub, 0, 0, 0, 0, 0);
     }
 
     static Vec3 lane(GameTestHelper h, double x, double z) {
@@ -488,14 +490,14 @@ public final class FireGameTest {
         try {
             FireShot.Shot[] off = new FireShot.Shot[8];
             for (int i = 0; i < off.length; i++) {
-                off[i] = new FireShot.Shot(i / 8F, 20, 0);
+                off[i] = new FireShot.Shot(i / 8F, 20, 0, 0, 0, 0);
             }
             List<Verdict> v = s.fire(0, 100, off);
             h.assertTrue(v.subList(0, 7).stream().allMatch(x -> x == Verdict.DIRECTION)
                     && v.get(7) == Verdict.RATE, "budget: " + v);
             List<Verdict> last = null;
             for (int i = 1; i <= 10; i++) {
-                last = s.fire(7 + i, 100 + i, new FireShot.Shot(0, 20, 0));
+                last = s.fire(7 + i, 100 + i, new FireShot.Shot(0, 20, 0, 0, 0, 0));
             }
             h.assertTrue(last.equals(List.of(Verdict.RATE)), "11th packet in 50 ms: " + last);
             h.assertTrue(s.left() == 11, "nothing fired: " + s.left());
@@ -511,11 +513,94 @@ public final class FireGameTest {
         Shooter s = shooter(h, RIFLE);
         s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
         try {
-            h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 20, 0)).equals(List.of(Verdict.DIRECTION)), "20 deg");
-            h.assertTrue(s.fire(1, 102, new FireShot.Shot(0, 0, -8)).equals(List.of(Verdict.DIRECTION)), "8 deg up");
+            h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 20, 0, 0, 0, 0)).equals(List.of(Verdict.DIRECTION)), "20 deg");
+            h.assertTrue(s.fire(1, 102, new FireShot.Shot(0, 0, -8, 0, 0, 0)).equals(List.of(Verdict.DIRECTION)), "8 deg up");
             h.assertTrue(s.left() == 11, "nothing consumed");
-            h.assertTrue(s.fire(2, 104, new FireShot.Shot(0, 3, 0)).equals(List.of(Verdict.FIRED)), "inside cap");
+            h.assertTrue(s.fire(2, 104, new FireShot.Shot(0, 3, 0, 0, 0, 0)).equals(List.of(Verdict.FIRED)), "inside cap");
         } finally {
+            cleanUp(h, s);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Muzzle offset (shot along +z) past {@code ORIGIN_REACH}, off the shot line over {@code ORIGIN_LATERAL} (up over
+     * cover, beside a corner) or behind {@code ORIGIN_BEHIND}: refused, nothing consumed; inside: launched exactly there.
+     */
+    @GameTest(template = "empty")
+    public static void farOriginIsRefused(GameTestHelper h) {
+        Shooter s = shooter(h, RIFLE);
+        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
+        try {
+            float far = (float) ServerFire.ORIGIN_REACH + 0.1F, side = (float) ServerFire.ORIGIN_LATERAL + 0.1F;
+            float[][] bad = {{0, 0, far}, {0, side, 0.5F}, {-side, 0, 0.5F}, {0, 0, -(float) ServerFire.ORIGIN_BEHIND - 0.1F}};
+            int seq = 0;
+            for (float[] o : bad) {
+                List<Verdict> v = s.fire(seq, 100 + seq, new FireShot.Shot(0, 0, 0, o[0], o[1], o[2]));
+                h.assertTrue(v.equals(List.of(Verdict.ORIGIN)), Arrays.toString(o) + ": " + v);
+                seq++;
+            }
+            h.assertTrue(s.left() == 11, "nothing consumed");
+            Vec3 eye = s.p.getEyePosition();
+            h.assertTrue(s.fire(seq, 100 + seq, new FireShot.Shot(0, 0, 0, 0.08F, -0.15F, 0.9F))
+                    .equals(List.of(Verdict.FIRED)), "muzzle in reach");
+            long key = s.acks().getLast().roundKeys()[0];
+            Vec3 at = Rounds.position(h.getLevel(), key);
+            h.assertTrue(at.distanceTo(eye.add(0.08F, -0.15F, 0.9F)) < 1e-6, "launched at " + at);
+        } finally {
+            cleanUp(h, s);
+        }
+        h.succeed();
+    }
+
+    /** Barrel through a wall: launched on the eye side of the wall face, ends in that block (no shot through it). */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void throughWallOriginIsClipped(GameTestHelper h) {
+        Shooter s = shooter(h, RIFLE);
+        ServerLevel level = h.getLevel();
+        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
+        Vec3 eye = s.p.getEyePosition();
+        BlockPos wall = BlockPos.containing(eye.add(0, 0, 1.0));
+        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 0, 0, 0, 0, 1.6F)).equals(List.of(Verdict.FIRED)), "fired");
+        long key = s.acks().getFirst().roundKeys()[0];
+        Vec3 at = Rounds.position(level, key);
+        double face = wall.getZ();
+        h.assertTrue(at.z < face && at.z > face - 0.01 && Math.abs(at.x - eye.x) < 1e-6, "origin " + at + ", face z "
+                + face);
+        h.runAfterDelay(3, () -> {
+            try {
+                RoundNetwork.End end = end(s.sent, key);
+                h.assertTrue(end != null && end.reason() == RoundEnd.BLOCK && end.z() >= face && end.z() < face + 1,
+                        "ended in the wall block: " + end);
+                h.assertTrue(level.getBlockState(wall).is(Blocks.STONE), "wall kept");
+            } finally {
+                level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                cleanUp(h, s);
+            }
+            h.succeed();
+        });
+    }
+
+    /** Barrel through a mob: launched on the eye side of its box (no start past a close target). */
+    @GameTest(template = "empty")
+    public static void throughMobOriginIsClipped(GameTestHelper h) {
+        Shooter s = shooter(h, RIFLE);
+        ServerLevel level = h.getLevel();
+        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
+        Vec3 eye = s.p.getEyePosition();
+        Zombie z = EntityType.ZOMBIE.create(level);
+        z.setNoAi(true);
+        z.moveTo(eye.x, eye.y - 1.5, eye.z + 1.0, 0, 0);
+        level.addFreshEntity(z);
+        try {
+            h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 0, 0, 0, 0, 1.6F)).equals(List.of(Verdict.FIRED)),
+                    "fired");
+            Vec3 at = Rounds.position(level, s.acks().getFirst().roundKeys()[0]);
+            double face = z.getBoundingBox().minZ;
+            h.assertTrue(at.z < face && at.z > face - 0.01, "origin " + at + ", mob face z " + face);
+        } finally {
+            z.discard();
             cleanUp(h, s);
         }
         h.succeed();

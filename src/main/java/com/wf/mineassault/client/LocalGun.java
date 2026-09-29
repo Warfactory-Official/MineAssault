@@ -19,11 +19,14 @@ import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.view.BarrelProbe;
 import com.wf.mineassault.client.view.PipScope;
 import com.wf.mineassault.client.view.ScopeMath;
 import com.wf.mineassault.client.view.ViewmodelMath;
+import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.FireMath;
+import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
@@ -60,6 +63,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,11 +107,19 @@ public final class LocalGun {
     private static float adsO;
     private static float sprint;
     private static float sprintO;
+    /** Sprint two ticks back: the frame before a shot's tick lerps it (barrel off the aim there too). */
+    private static float sprintOO;
     private static final float[] deadzone = new float[2];
     private static final float[] cam = new float[2];
     private static final float[] tmp = new float[2];
     private static final float[] tmp2 = new float[2];
     private static final AimState aim = new AimState();
+    private static final Vector3f ORIGIN = new Vector3f();
+    /** {@link #zeroed}: next round of state {@code zeroState}. */
+    @Nullable
+    private static GunState zeroState;
+    @Nullable
+    private static Round zeroRound;
     private static final RecoilCamera recoil = new RecoilCamera();
     private static long seed;
     /** Per sent packet (ring, one per tick): first seq, send tick -> {@link #rttTicks} on its ack. */
@@ -189,10 +201,11 @@ public final class LocalGun {
     }
 
     /**
-     * Local tracer: the unspread round leaves now ({@code ClientRounds.predict}); the server round of this seq adopts
-     * it, none within RTT + 2 ticks (refused) => gone. Rockets: entity, not predicted.
+     * Local tracer: the unspread round leaves now ({@code ClientRounds.predict}) from {@code origin} (eye -> muzzle,
+     * clipped as the server does); the server round of this seq adopts it, none within RTT + 2 ticks (refused) =>
+     * gone. Rockets: entity, not predicted.
      */
-    private static void predict(LocalPlayer p, GunState s, GunDef def, Round rd, int shotSeq, float[] off) {
+    private static void predict(LocalPlayer p, GunState s, GunDef def, Round rd, int shotSeq, float[] off, Vec3 origin) {
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         if (rd.motor() != null || preset == null) {
             return;
@@ -202,8 +215,28 @@ public final class LocalGun {
         Zeroing.Solution z = Zeroing.sighted(def, s, preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed);
         Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
-        ClientRounds.predict(rd.id(), p.getId(), shotSeq, p.getEyePosition().add(z.origin()), v,
-                rttTicks + ADOPT_SLACK_TICKS);
+        Vec3 at = ServerFire.clip(p, p.getEyePosition(), origin);
+        ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, v, rttTicks + ADOPT_SLACK_TICKS);
+        BarrelProbe.shot(p, shotSeq, at, z.dir(), speed, preset);
+    }
+
+    /** Eye -> muzzle of the shot at offset {@code off} ({@link Zeroing#shotOrigin}). */
+    private static Vec3 origin(LocalPlayer p, GunDef def, GunState s, Round rd, float[] off) {
+        return Zeroing.shotOrigin(ViewmodelRenderer.shotOrigin(p, def, s, ads, sprint, off, ORIGIN), def, s, rd,
+                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
+    }
+
+    /** Launch direction of the next round along {@code aim} ({@link Zeroing#sighted}); none / rocket => {@code aim}. */
+    public static Vec3 zeroed(GunDef def, GunState s, Vec3 aim) {
+        if (s != zeroState) {
+            zeroState = s;
+            GunLogic.Shot sh = GunLogic.consume(def, s);
+            zeroRound = sh == null ? null : Round.of(sh.round());
+        }
+        KineticPreset preset = zeroRound == null || zeroRound.motor() != null ? null
+                : KineticPresetRegistry.get(zeroRound.id());
+        return preset == null ? aim : Zeroing.sighted(def, s, preset, aim,
+                preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor())).dir();
     }
 
     /** One predicted round ({@code round}) left the gun {@code sub} ticks after this tick. */
@@ -262,8 +295,9 @@ public final class LocalGun {
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
             Round round = Round.of(sh.round());
-            predict(p, s, def, round, seq + SHOTS.size(), tmp2);
-            SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1]));
+            Vec3 o = origin(p, def, s, round, tmp2);
+            predict(p, s, def, round, seq + SHOTS.size(), tmp2, o);
+            SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z));
             s = sh.after();
             shot(s, round, GunLogic.roundsLeft(def, s) == 0, sub);
             nextShot += interval;
@@ -348,7 +382,7 @@ public final class LocalGun {
         slot = -1;
         adsTarget = adsWanted = useDown = false;
         holstered = null;
-        ads = adsO = sprint = sprintO = 0;
+        ads = adsO = sprint = sprintO = sprintOO = 0;
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
         hudUntil = -1;
@@ -433,12 +467,15 @@ public final class LocalGun {
         readAim(p);
         adsO = ads;
         ads = approach(ads, target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
+        sprintOO = sprintO;
         sprintO = sprint;
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
-        fire(mc, p, stack, def, !blocked && (act == null || GunAnimator.firing(act)
-                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
+        float sprinted = ViewmodelMath.ease(Math.max(sprint, Math.max(sprintO, sprintOO)));
+        fire(mc, p, stack, def, !blocked && !ViewmodelRenderer.blocked(sprinted, ViewmodelMath.ease(Math.min(ads, adsO)))
+                && (act == null
+                || GunAnimator.firing(act) || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
         boolean bipod = aim.rest == Rest.BIPOD;

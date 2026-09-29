@@ -11,8 +11,11 @@ import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,6 +30,14 @@ public final class GunRig {
     static final String MAG = "ammoModel";
     static final String MUZZLE = "socket_muzzle";
     static final String EJECT = "socket_eject";
+    static final String BUTT = "socket_butt";
+    /** Third-person arm frame, blocks per unit (player model scale). */
+    static final float ARM_UNIT = 0.9375F;
+    /** Bounds left out of the derived butt: arms, hands, sockets, magazines, rounds, effects, rig controllers. */
+    static final java.util.regex.Pattern NOT_BODY = java.util.regex.Pattern.compile(
+            "(?i).*(arm|hand|finger|sleeve|socket_|flash|shell|bullet|ammo|camera|controller|sprint).*");
+    /** Butt corners within this fraction of the gun length of the rearmost one. */
+    static final float BUTT_BAND = 0.03F;
 
     final GemRenderGltfModel model;
     final GunDef def;
@@ -50,6 +61,23 @@ public final class GunRig {
     final int aim;
     final int muzzle;
     final int eject;
+    /** {@code socket_butt}; -1 => {@link #butt} derived. */
+    final int buttNode;
+    /** Metres per model unit: {@code display.thirdPerson} scale in the arm frame (converters: real length). */
+    final float metres;
+    /** Skinned arm chains {@code Arm:<Right|Left>:<Upper|Lower|Hand>} (MW Shining rig): node slots, -1 none. */
+    private final int[][] arm = new int[2][];
+    /** Skin palette entries of arm upper / lower joints: {palette index, joint node slot}; their inverse binds. */
+    private final int[][] armSkin;
+    private final Matrix4f[] armBind;
+    private final ArmIk ik = new ArmIk();
+    private final Matrix4f inv = new Matrix4f();
+    private final Vector3f shoulder = new Vector3f();
+    private final Vector3f pole = new Vector3f();
+    private final Vector3f hand = new Vector3f();
+    /** Butt, model space; valid once {@link #buttSet}. */
+    final Vector3f butt = new Vector3f();
+    boolean buttSet;
     /** {@code parts.camera} node; -1 none. */
     final int camera;
     /** Inverse rest rotation (model space) of {@link #camera}. */
@@ -92,6 +120,9 @@ public final class GunRig {
         aim = def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
         muzzle = table.slotOfName(MUZZLE);
         eject = table.slotOfName(EJECT);
+        buttNode = table.slotOfName(BUTT);
+        var tp = def.display().thirdPerson();
+        metres = MW_UNIT * ARM_UNIT * (tp == null ? 1 : tp.scale().x());
         flash = table.slotOfName(FLASH);
         mag = table.slotOfName(MAG);
         hidden = def.hide().stream().mapToInt(this::require).toArray();
@@ -111,6 +142,49 @@ public final class GunRig {
         shellCounts = def.parts().shellNodes().values().stream().mapToInt(Integer::intValue).toArray();
         reference = reference(false);
         referenceEmpty = reference(true);
+        List<int[]> skin = new ArrayList<>();
+        List<Matrix4f> bind = new ArrayList<>();
+        for (int side = 0; side < 2; side++) {
+            String p = side == 0 ? "Arm:Right:" : "Arm:Left:";
+            int[] c = {table.slotOfName(p + "Upper"), table.slotOfName(p + "Lower"), table.slotOfName(p + "Hand")};
+            if (c[0] < 0 || c[1] < 0 || c[2] < 0) {
+                continue;
+            }
+            arm[side] = c;
+            for (var block : model.layout().skins()) {
+                for (int j = 0; j < block.jointSlots().length; j++) {
+                    if (block.jointSlots()[j] == c[0] || block.jointSlots()[j] == c[1]) {
+                        skin.add(new int[]{block.base() + j, block.jointSlots()[j]});
+                        bind.add(block.inverseBind()[j]);
+                    }
+                }
+            }
+        }
+        armSkin = skin.toArray(int[][]::new);
+        armBind = bind.toArray(Matrix4f[]::new);
+    }
+
+    /**
+     * First person, after {@link #pose}: skinned arm chains re-solved ({@link ArmIk}) from the body shoulders to the
+     * posed hands; {@code x} = weapon pose (model -> view, m).
+     */
+    void armIk(Matrix4fc x) {
+        if (armSkin.length == 0) {
+            return;
+        }
+        x.invertAffine(inv);
+        for (int side = 0; side < 2; side++) {
+            int[] c = arm[side];
+            if (c == null) {
+                continue;
+            }
+            inv.transformPosition(shoulder.set(side == 0 ? ArmIk.RIGHT : ArmIk.LEFT));
+            inv.transformDirection(pole.set(side == 0 ? ArmIk.RIGHT_POLE : ArmIk.LEFT_POLE));
+            ik.solve(palette[c[0]], palette[c[1]], palette[c[2]].getTranslation(hand), shoulder, pole);
+        }
+        for (int i = 0; i < armSkin.length; i++) {
+            palette[armSkin[i][0]].set(palette[armSkin[i][1]]).mul(armBind[i]);
+        }
     }
 
     private Matrix4f[] reference(boolean empty) {
@@ -121,6 +195,62 @@ public final class GunRig {
         GltfPose.evaluate(model.layout(), a, out, model.morphs(), morphs == null ? null : new float[morphs.length],
                 scratch);
         return out;
+    }
+
+    /**
+     * {@link #butt}: {@code socket_butt} on the reference pose, else rear of the gun body along +Z of {@code aligned}
+     * (model -> view, line of sight -Z): mean of the body box corners within {@link #BUTT_BAND} of the gun length of
+     * the rearmost ({@link #NOT_BODY} and hidden nodes left out).
+     */
+    void deriveButt(Matrix4fc aligned) {
+        buttSet = true;
+        if (buttNode >= 0) {
+            reference[buttNode].getTranslation(butt);
+            return;
+        }
+        SkinnedBounds b = model.bounds();
+        float[] box = new float[6];
+        int n = 0;
+        float[] pts = new float[b.size() * 24];
+        Vector3f c = new Vector3f();
+        float zMin = Float.POSITIVE_INFINITY, zMax = Float.NEGATIVE_INFINITY;
+        boxes:
+        for (int i = 0; i < b.size(); i++) {
+            int slot = b.slot(i);
+            if (NOT_BODY.matcher(table.nodeName(slot)).matches()) {
+                continue;
+            }
+            for (int h : hidden) {
+                if (h == slot) {
+                    continue boxes;
+                }
+            }
+            b.box(i, box);
+            for (int k = 0; k < 8; k++) {
+                reference[slot].transformPosition(box[(k & 1) != 0 ? 3 : 0], box[(k & 2) != 0 ? 4 : 1],
+                        box[(k & 4) != 0 ? 5 : 2], c);
+                aligned.transformPosition(c);
+                pts[n++] = c.x;
+                pts[n++] = c.y;
+                pts[n++] = c.z;
+                zMin = Math.min(zMin, c.z);
+                zMax = Math.max(zMax, c.z);
+            }
+        }
+        if (n == 0) {
+            throw new IllegalStateException(def.id() + ": no body bounds for the butt in " + model.atlas());
+        }
+        float band = zMax - BUTT_BAND * (zMax - zMin);
+        float x = 0, y = 0;
+        int k = 0;
+        for (int i = 0; i < n; i += 3) {
+            if (pts[i + 2] >= band) {
+                x += pts[i];
+                y += pts[i + 1];
+                k++;
+            }
+        }
+        aligned.invert(new Matrix4f()).transformPosition(butt.set(x / k, y / k, zMax));
     }
 
     private int require(String node) {
@@ -220,5 +350,6 @@ public final class GunRig {
     }
 
     private static final Matrix4f MAG_LOCAL = new Matrix4f();
+    private static final float MW_UNIT = 0.1F;
     private static final int[] NONE = {};
 }

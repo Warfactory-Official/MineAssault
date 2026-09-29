@@ -18,13 +18,18 @@ public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots
     public static final Type<FireShot> TYPE = new Type<>(MineAssault.id("fire"));
     public static final int MAX_SHOTS = 16;
 
-    /** {@code subTick} in [0, 1) after {@code clientTick}; {@code d*}: weapon offset from the camera, degrees. */
-    public record Shot(float subTick, float dYaw, float dPitch) {
+    /**
+     * {@code subTick} in [0, 1) after {@code clientTick}; {@code d*}: weapon offset from the camera, degrees;
+     * {@code o*}: muzzle from the eye, world axes, blocks.
+     */
+    public record Shot(float subTick, float dYaw, float dPitch, float ox, float oy, float oz) {
         static final StreamCodec<ByteBuf, Shot> CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, Shot::subTick,
-                ByteBufCodecs.FLOAT, Shot::dYaw, ByteBufCodecs.FLOAT, Shot::dPitch, Shot::new);
+                ByteBufCodecs.FLOAT, Shot::dYaw, ByteBufCodecs.FLOAT, Shot::dPitch, ByteBufCodecs.FLOAT, Shot::ox,
+                ByteBufCodecs.FLOAT, Shot::oy, ByteBufCodecs.FLOAT, Shot::oz, Shot::new);
 
         public boolean finite() {
-            return subTick >= 0 && subTick < 1 && Float.isFinite(dYaw) && Float.isFinite(dPitch);
+            return subTick >= 0 && subTick < 1 && Float.isFinite(dYaw) && Float.isFinite(dPitch) && Float.isFinite(ox)
+                    && Float.isFinite(oy) && Float.isFinite(oz);
         }
     }
 

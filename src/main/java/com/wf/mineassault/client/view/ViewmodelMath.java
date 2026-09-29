@@ -47,12 +47,6 @@ public final class ViewmodelMath {
         return out;
     }
 
-    /** World-projection angle -> hand-projection angle with the same screen position: {@code tan h = tan w * f_w / f_h}. */
-    public static float handAngle(float deg, float worldFovDeg, float handFovDeg) {
-        return (float) Math.toDegrees(Math.atan(Math.tan(Math.toRadians(deg))
-                * Math.tan(Math.toRadians(handFovDeg) / 2) / Math.tan(Math.toRadians(worldFovDeg) / 2)));
-    }
-
     public static float rad(float deg) {
         return deg * ((float) Math.PI / 180F);
     }

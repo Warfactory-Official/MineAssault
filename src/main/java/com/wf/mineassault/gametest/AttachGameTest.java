@@ -5,14 +5,19 @@ import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fire.ServerFire.Verdict;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.net.GunTune.Op;
+import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.round.Round;
 import com.wf.wflib.round.Rounds;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,6 +30,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -133,8 +139,8 @@ public final class AttachGameTest {
     }
 
     /**
-     * Per sight (iron, optic, piggyback rmr, canted rmr) and zero 100 / 300 / 800: the round leaves the bore (sight
-     * frame offset) and crosses the sight line at the zero range within 1 cm (WFLib flight, dragged round).
+     * Per sight (iron, optic, piggyback rmr, canted rmr) and zero 100 / 300 / 800: shot sent from the client's no-model
+     * origin ({@link Zeroing#shotOrigin} = bore, sight frame offset) leaves there and crosses the sight line at the zero range within 1 cm (WFLib flight, dragged round).
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void zeroHitsAtRangePerSight(GameTestHelper h) {
@@ -158,6 +164,10 @@ public final class AttachGameTest {
         }
         double[] ranges = {100, 300, 800};
         List<Flight> flights = new ArrayList<>();
+        GunDef def = ((GunItem) s.p().getMainHandItem().getItem()).def();
+        Round round = Round.of(GunGameTest.rl("matest:r556_match"));
+        h.assertTrue(Zeroing.shotOrigin(new Vector3f(0.1F, -0.2F, 0.9F), def, s.state(), round, Vec3.ZERO)
+                .equals(new Vec3(0.1F, -0.2F, 0.9F)), "model muzzle kept");
         GunState base = s.state().withMag(Optional.of(stanag(runs(1, GunGameTest.rl("matest:r556_match"), 30))))
                 .withChamber(Optional.of(GunGameTest.rl("matest:r556_match")), Bolt.READY);
         for (int i = 0; i < cases.size(); i++) {
@@ -166,13 +176,16 @@ public final class AttachGameTest {
             ServerFire.forget(s.p());
             s.sent().clear();
             Vec3 eye = s.p().getEyePosition();
-            List<Verdict> v = s.fire(0, 100, aim(0));
-            h.assertTrue(v.equals(List.of(Verdict.FIRED)), c.name + ": verdict " + v);
-            long key = s.acks().getFirst().roundKeys()[0];
             Vec3 aim = Vec3.directionFromRotation(s.p().getXRot(), s.p().getYRot()).normalize();
             Vec3 right = aim.cross(new Vec3(0, 1, 0)).normalize();
             Vec3 up = right.cross(aim);
-            Vec3 bore = eye.add(right.scale(c.boreX / 1000)).add(up.scale(c.boreY / 1000));
+            Vec3 want = right.scale(c.boreX / 1000).add(up.scale(c.boreY / 1000));
+            Vec3 o = Zeroing.shotOrigin(null, def, s.state(), round, aim);
+            h.assertTrue(o.distanceTo(want) < 1e-9, c.name + ": no-model origin " + o + ", bore " + want);
+            Vec3 bore = eye.add(want);
+            List<Verdict> v = s.fire(0, 100, new FireShot.Shot(0, 0, 0, (float) o.x, (float) o.y, (float) o.z));
+            h.assertTrue(v.equals(List.of(Verdict.FIRED)), c.name + ": verdict " + v);
+            long key = s.acks().getFirst().roundKeys()[0];
             Vec3 at = Rounds.position(level, key);
             h.assertTrue(at.distanceTo(bore) < 1e-6, c.name + ": launched at " + at + ", bore " + bore);
             List<Vec3> path = new ArrayList<>(List.of(at));

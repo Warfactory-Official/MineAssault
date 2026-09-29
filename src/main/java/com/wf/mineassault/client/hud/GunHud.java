@@ -3,6 +3,7 @@ package com.wf.mineassault.client.hud;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.ServerConfig;
 import com.wf.mineassault.client.LocalGun;
+import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagContents;
@@ -46,6 +47,9 @@ public final class GunHud {
     private static final float[] XS = new float[MAX_VERTS * 3];
     private static final float[] TRAPS = new float[MAX_VERTS * MAX_VERTS * 6];
 
+    /** Crosshair pose pushed in {@link #onLayer}. */
+    private static boolean shifted;
+
     private GunHud() {
     }
 
@@ -53,12 +57,39 @@ public final class GunHud {
         e.registerAbove(VanillaGuiLayers.HOTBAR, MineAssault.id("ammo"), GunHud::render);
     }
 
-    /** Crosshair while holding a gun: never while aiming, hip only when the server allows it. */
+    /**
+     * Crosshair while holding a gun: never while aiming, hip only when the server allows it, at the barrel ray's
+     * vanishing point ({@code ViewmodelRenderer.CROSS}; none this frame => centre; shots blocked => none).
+     */
     public static void onLayer(RenderGuiLayerEvent.Pre e) {
-        if (e.getName().equals(VanillaGuiLayers.CROSSHAIR) && LocalGun.held() != null
-                && (LocalGun.ads(e.getPartialTick().getGameTimeDeltaPartialTick(false)) > 0
-                || !ServerConfig.HIP_CROSSHAIR.get())) {
+        shifted = false;
+        if (!e.getName().equals(VanillaGuiLayers.CROSSHAIR) || LocalGun.held() == null) {
+            return;
+        }
+        if (LocalGun.ads(e.getPartialTick().getGameTimeDeltaPartialTick(false)) > 0 || !ServerConfig.HIP_CROSSHAIR.get()) {
             e.setCanceled(true);
+            return;
+        }
+        float[] c = ViewmodelRenderer.CROSS;
+        if (c[2] < 0) {
+            e.setCanceled(true);
+            return;
+        }
+        if (c[2] == 0) {
+            return;
+        }
+        var win = Minecraft.getInstance().getWindow();
+        double k = win.getGuiScale();
+        GuiGraphics g = e.getGuiGraphics();
+        g.pose().pushPose();
+        g.pose().translate(c[0] / k - (g.guiWidth() - 15) / 2 - 7.5, c[1] / k - (g.guiHeight() - 15) / 2 - 7.5, 0);
+        shifted = true;
+    }
+
+    public static void onLayerPost(RenderGuiLayerEvent.Post e) {
+        if (shifted && e.getName().equals(VanillaGuiLayers.CROSSHAIR)) {
+            e.getGuiGraphics().pose().popPose();
+            shifted = false;
         }
     }
 
