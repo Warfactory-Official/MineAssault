@@ -14,6 +14,7 @@ import java.util.Map;
  * {@code flash}: muzzle effect preset at {@code socket_muzzle}.
  * {@code crosshair}: pack override; null => derived from the round ({@code Crosshair.shape}).
  * {@code guided}: lock-on launcher, null = none. {@code disposable}: spent after its last round, null = reloadable.
+ * {@code pose}: first-person corrections ({@code WeaponPose}).
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
                      int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
@@ -22,7 +23,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
                      boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
                      Effects effects, @Nullable Crosshair crosshair, List<ResourceLocation> magazines,
-                     @Nullable GuidedDef guided, @Nullable Disposable disposable) {
+                     @Nullable GuidedDef guided, @Nullable Disposable disposable, Pose pose) {
 
     /** glTF material {@code extras.textureSlot} names the first-person renderer binds to the player's skin. */
     public static final List<String> TEXTURE_SLOTS = List.of("player_arm", "player_arm_slim", "player_sleeve_left",
@@ -31,7 +32,32 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
-                parts, effects, crosshair, List.copyOf(magazines), guided, disposable);
+                parts, effects, crosshair, List.copyOf(magazines), guided, disposable, pose);
+    }
+
+    /**
+     * {@code hipOffset}: added to the hip pocket, view m; {@code eyeRelief}: ADS eye to the nearest line-of-sight
+     * geometry, m, null => {@code WeaponPose.MIN_RELIEF} minimum; {@code hold}: null => by body length + stock.
+     */
+    public record Pose(Vector3fc hipOffset, @Nullable Float eyeRelief, @Nullable Hold hold) {
+        public static final Pose NONE = new Pose(new org.joml.Vector3f(), null, null);
+        /** Bounds, m: hip offset per axis, eye relief. */
+        public static final float HIP_OFFSET_MAX = 0.1F, RELIEF_MIN = 0.02F, RELIEF_MAX = 0.4F;
+    }
+
+    public enum Hold implements Named {
+        PISTOL("pistol"), SHOULDER("shoulder");
+
+        private final String key;
+
+        Hold(String key) {
+            this.key = key;
+        }
+
+        @Override
+        public String key() {
+            return key;
+        }
     }
 
     /** {@code spent}: item left in the hand; null = consumed. */

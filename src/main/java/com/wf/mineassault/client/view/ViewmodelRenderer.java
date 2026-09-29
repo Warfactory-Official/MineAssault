@@ -3,6 +3,8 @@ package com.wf.mineassault.client.view;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import com.wf.wflib.client.cam.FeedPass;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.texture.Paint;
@@ -42,6 +44,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.phys.Vec3;
@@ -52,14 +55,16 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.joml.Vector4f;
 
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * First-person gun: {@link RenderHandEvent} main hand cancelled, gun submitted to GemRender's HAND pass (flushed at
  * the tail of {@code renderHandsWithItems}), vanilla arms at the gun's arm nodes. One metric weapon pose
- * ({@link WeaponPose}) per frame, world projection (hand FOV = world FOV, world bob kept), drawn scaled about the
- * eye ({@link WeaponPose#nearScale}); shots leave its muzzle ({@link #shotOrigin}).
+ * ({@link WeaponPose}) per frame, hand projection = world FOV with its own planes ({@link WeaponPose#handProjection},
+ * world bob kept); shots leave its muzzle ({@link #shotOrigin}).
  */
 public final class ViewmodelRenderer {
     /**
@@ -127,8 +132,31 @@ public final class ViewmodelRenderer {
     private static final Matrix4f P_ADS = new Matrix4f();
     private static final Vector3f BUTT_ADS = new Vector3f();
     private static final Vector3f POCKET = new Vector3f();
-    /** {@link WeaponPose#adsCut} of the prepared gun. */
+    private static final Vector3f HIP_OFFSET = new Vector3f();
+    /** ADS push of the prepared gun, m ({@link WeaponPose#push}, sight switch blended); active sight's clearance. */
+    private static float push;
+    private static float clearActive = Float.POSITIVE_INFINITY;
+    /** Full-ADS hand near plane of the prepared gun, m (pushed; 0 none). */
     private static float adsCut;
+    /** {@link #CLEAR} rows by {@code (rig, reference, attachments, sight, harness FOV)}. */
+    private static final Map<List<Object>, float[]> CLEARANCE = new HashMap<>();
+    private static final SightClearance SIGHT_CLEARANCE = new SightClearance();
+    private static final Matrix4f RAW = new Matrix4f();
+    /**
+     * {@link SightClearance} row of the active sight {@code {clearance m (-1 none), tube tris, tris, cut before, cut
+     * after, push m, ADS cut m (unpushed, 0 none)}}; cuts + push only while {@link BarrelProbe#on} (harness).
+     */
+    public static final float[] CLEAR = new float[7];
+    /** Pack near plane: 0.05 aligned units (MW's own), floored at 0.05 / 8 m (pre-row-20 eye scale cap). */
+    private static final float PRE_NEAR = 0.05F, PRE_SCALE = 8;
+    private static final int[] NO_HIDE = new int[0];
+    public static int clearRuns;
+    private static final Matrix4f HAND_PROJ = new Matrix4f();
+    /** Harness: this frame's hand near plane, m. */
+    public static float handNear = WeaponPose.HAND_NEAR;
+    /** Level projection of this frame (hurt, bob, nausea, zoom in it); frame it was captured in. */
+    private static final Matrix4f WORLD_PROJ = new Matrix4f();
+    private static long worldProjFrame = -1;
     @Nullable
     private static GunDef preparedDef;
     private static long preparedFrame = -1;
@@ -165,8 +193,9 @@ public final class ViewmodelRenderer {
     private static final float[] CROSS_AIM = {Float.NaN, Float.NaN};
     @Nullable
     private static GunState crossState;
-    /** Crosshair zeroing reused within this aim change, deg. */
-    static final float CROSS_REZERO_DEG = 0.5F;
+    /** Crosshair zeroing reused within this aim change, deg, and muzzle move (eye -> muzzle, world), m. */
+    static final float CROSS_REZERO_DEG = 0.5F, CROSS_REZERO_M = 0.005F;
+    private static final Vector3f CROSS_ORIGIN = new Vector3f();
 
     /** This frame's view-space muzzle socket (drawn pose, metres, unscaled); valid while {@link #muzzleValid}. */
     public static final Matrix4f MUZZLE = new Matrix4f();
@@ -189,9 +218,6 @@ public final class ViewmodelRenderer {
     /** Harness ({@link BarrelProbe#on}): muzzle as rasterized (submitted matrix), window px. */
     public static final float[] MUZZLE_DRAWN_PX = new float[2];
     public static final float BEHIND = -1e6F;
-    /** Harness: near scale this frame, nearest drawn depth before it (m). */
-    public static float nearScale = 1;
-    public static float nearDepth;
     /** Harness ({@link BarrelProbe#on}): right / left vanilla arm cube length, view m (unscaled pose). */
     public static final float[] ARM_M = new float[2];
     /** Vanilla arm cube length, pose units (12 px). */
@@ -317,9 +343,11 @@ public final class ViewmodelRenderer {
         swayAt = now;
         POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, pull, tiltDrawn, SWAY, QAIM, QREC, X);
         rig.armIk(X);
-        nearDepth = nearest(rig, X);
-        nearScale = WeaponPose.cutScale(WeaponPose.nearScale(nearDepth), adsCut, pull, ads);
-        WeaponPose.drawn(BASE, nearScale, X, m);
+        m.set(BASE).mul(X);
+        var win = mc.getWindow();
+        handNear = WeaponPose.handNear(adsCut, pull, ads);
+        RenderSystem.setProjectionMatrix(WeaponPose.handProjection(handFov, (float) win.getWidth() / win.getHeight(),
+                handNear, HAND_PROJ), VertexSorting.DISTANCE_TO_ORIGIN);
         long pose = System.nanoTime() - w0;
 
         int light = e.getPackedLight();
@@ -407,8 +435,8 @@ public final class ViewmodelRenderer {
 
     /**
      * Crosshair = vanishing point of the barrel ray: this frame's barrel axis turned by the zeroing correction of the
-     * next round (sight line -> launch direction, {@link LocalGun#zeroed}); shots blocked ({@link #blocked}) =>
-     * hidden ({@code CROSS[2] = -1}).
+     * next round (sight line -> launch direction, {@link LocalGun#zeroed}), through this frame's level projection
+     * (camera bob + hurt tilt: the world's camera); shots blocked ({@link #blocked}) => hidden ({@code CROSS[2] = -1}).
      */
     private static void crosshair(LocalPlayer p, GunDef def, GunState s, float pt, Camera cam, float sprint, float ads) {
         if (blocked(sprint, ads)) {
@@ -416,9 +444,15 @@ public final class ViewmodelRenderer {
             return;
         }
         float pitch = p.getViewXRot(pt) + OFFSET[1], yaw = p.getViewYRot(pt) + OFFSET[0];
+        Vector3f o = muzzleValid ? cam.rotation().transform(W.set(MUZZLE_VIEW)) : null;
         if (s != crossState || !(Math.abs(pitch - CROSS_AIM[0]) <= CROSS_REZERO_DEG)
-                || !(Math.abs(yaw - CROSS_AIM[1]) <= CROSS_REZERO_DEG)) {
-            Vec3 z = LocalGun.zeroed(def, s, Vec3.directionFromRotation(pitch, yaw).normalize());
+                || !(Math.abs(yaw - CROSS_AIM[1]) <= CROSS_REZERO_DEG)
+                || o != null && !(CROSS_ORIGIN.distanceSquared(o) <= CROSS_REZERO_M * CROSS_REZERO_M)) {
+            Vec3 z = LocalGun.zeroed(def, s, Vec3.directionFromRotation(pitch, yaw).normalize(),
+                    o == null ? null : new Vec3(o.x, o.y, o.z));
+            if (o != null) {
+                CROSS_ORIGIN.set(o);
+            }
             crossState = s;
             CROSS_AIM[0] = pitch;
             CROSS_AIM[1] = yaw;
@@ -428,48 +462,24 @@ public final class ViewmodelRenderer {
         cam.rotation().transformInverse(look(pitch, yaw, TIP));
         cam.rotation().transformInverse(look(pitch + CROSS_ZERO[0], yaw + CROSS_ZERO[1], W));
         QZ.rotationTo(TIP, W).transform(V);
-        P.set(V, 0);
-        BASE.transform(P);
-        RenderSystem.getModelViewMatrix().transform(P);
-        RenderSystem.getProjectionMatrix().transform(P);
-        if (P.w <= 1e-6F) {
-            return;
-        }
         var win = Minecraft.getInstance().getWindow();
-        CROSS[0] = (P.x / P.w + 1) / 2 * win.getWidth();
-        CROSS[1] = (1 - P.y / P.w) / 2 * win.getHeight();
-        CROSS[2] = 1;
+        if (worldProjFrame == frame && ViewmodelMath.vanish(WORLD_PROJ, V, win.getWidth(), win.getHeight(), CROSS)) {
+            CROSS[2] = 1;
+        }
+    }
+
+    /** Level projection of the main pass (feed passes skipped): the crosshair's camera. */
+    public static void onRenderLevel(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && !FeedPass.active()) {
+            WORLD_PROJ.set(e.getProjectionMatrix());
+            worldProjFrame = frame;
+        }
     }
 
     /** {@code Entity.calculateViewVector} in float trig, unit. */
     private static Vector3f look(float pitchDeg, float yawDeg, Vector3f out) {
         float p = ViewmodelMath.rad(pitchDeg), y = ViewmodelMath.rad(yawDeg), c = (float) Math.cos(p);
         return out.set(-(float) Math.sin(y) * c, -(float) Math.sin(p), (float) Math.cos(y) * c);
-    }
-
-    /**
-     * Nearest depth (m, -z) of the posed bounds under {@code x}; boxes at or behind the eye count as 0. Butt at or
-     * behind the eye (shouldered) => 0 without the walk.
-     */
-    private static float nearest(GunRig rig, Matrix4fc x) {
-        if (POSE.butt.z >= 0) {
-            return 0;
-        }
-        var b = rig.model.bounds();
-        float d = Float.POSITIVE_INFINITY;
-        for (int i = 0; i < b.size(); i++) {
-            b.box(i, BOX);
-            DRAW.set(x).mul(rig.palette[b.slot(i)]);
-            if (DRAW.m00() == 0 && DRAW.m11() == 0 && DRAW.m22() == 0) {
-                continue; // node scaled 0 (hidden)
-            }
-            for (int k = 0; k < 8; k++) {
-                DRAW.transformPosition(BOX[(k & 1) != 0 ? 3 : 0], BOX[(k & 2) != 0 ? 4 : 1], BOX[(k & 4) != 0 ? 5 : 2],
-                        TIP);
-                d = Math.min(d, Math.max(-TIP.z, 0));
-            }
-        }
-        return d;
     }
 
     /**
@@ -534,8 +544,89 @@ public final class ViewmodelRenderer {
             rig.deriveButt(ALIGNED);
         }
         WeaponPose.ads(ALIGNED, rig.metres, rig.butt, P_ADS, BUTT_ADS);
-        adsCut = WeaponPose.adsCut(ALIGNED, rig.metres);
-        POCKET.set(WeaponPose.pocket(rig.length));
+        GunDef.Pose pose = PoseOverrides.effective(def);
+        List<Sights.Sight> list = SightControl.list(def, s);
+        int active = Math.min(Math.max(SightControl.active(), 0), list.size() - 1), prev = SightControl.previous();
+        push = push(def, s, rig, list, active, pose);
+        System.arraycopy(lastClear, 0, CLEAR, 0, CLEAR.length);
+        clearActive = CLEAR[0];
+        CLEAR[0] = Float.isFinite(CLEAR[0]) ? CLEAR[0] : -1;
+        adsCut = CLEAR[6] > 0 ? CLEAR[6] + push : 0;
+        if (prev >= 0 && prev < list.size() && prev != active) {
+            float w = SightControl.blend(now);
+            push = w * push + (1 - w) * push(def, s, rig, list, prev, pose);
+        }
+        WeaponPose.pushAds(P_ADS, BUTT_ADS, push);
+        WeaponPose.clampOffset(pose.hipOffset(), HIP_OFFSET);
+        POCKET.set(WeaponPose.pocket(rig.length, rig.buttNode >= 0, pose.hold())).add(HIP_OFFSET);
+    }
+
+    /** {@link WeaponPose#push} of sight {@code i} ({@link #alignedRaw}; clearance cached). */
+    private static float push(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i, GunDef.Pose pose) {
+        alignedRaw(def, s, rig, list, i, RAW);
+        List<Object> key = List.of(rig, reference, s.attachments(), i, BarrelProbe.on ? Math.round(worldFov) : 0);
+        float[] row = CLEARANCE.get(key);
+        float muzzle = rig.muzzle < 0 ? 0 : -RAW.mul(reference[rig.muzzle], DRAW).m32();
+        if (row == null) {
+            if (CLEARANCE.size() > 64) {
+                CLEARANCE.clear();
+            }
+            row = clearance(def, s, rig, RAW, pose.eyeRelief(), muzzle);
+            CLEARANCE.put(key, row);
+        }
+        lastClear = row;
+        return WeaponPose.push(row[0], pose.eyeRelief(), muzzle);
+    }
+
+    private static float[] lastClear = new float[CLEAR.length];
+
+    /** Drawn ADS eye relief of the active sight, m (+inf: nothing on the line of sight). */
+    public static float relief() {
+        return clearActive + push;
+    }
+
+    public static float push() {
+        return push;
+    }
+
+    /** Resource reload: models replaced. */
+    public static void onReload() {
+        CLEARANCE.clear();
+    }
+
+    /**
+     * {@link #CLEAR} row of the gun + mounts under {@code eye} (full ADS, unpushed): centre-ray blocker inside the
+     * pack near plane ({@code 0.05} pack units, >= 6.25 mm: MW eyes inside rear housings) => cut through it; tube
+     * clearance beyond that cut. Harness ({@link BarrelProbe#on}): visible cuts before (pack near, unpushed) / after.
+     */
+    private static float[] clearance(GunDef def, GunState s, GunRig rig, Matrix4fc eye, @Nullable Float relief,
+                                     float muzzle) {
+        SightClearance c = SIGHT_CLEARANCE;
+        float[] row = new float[CLEAR.length];
+        float k = (float) Math.cbrt(Math.abs(eye.determinant3x3()) / Math.abs(ALIGNED.determinant3x3()));
+        float packNear = Math.max(PRE_NEAR * k, PRE_NEAR / PRE_SCALE);
+        c.begin();
+        int[] hidden = Arrays.copyOf(rig.hidden, rig.hidden.length + hideCount);
+        System.arraycopy(HIDE, 0, hidden, rig.hidden.length, hideCount);
+        c.add(rig.model, reference, eye, hidden, hidden.length);
+        MountRender.visit(def, s, rig.table, reference, (model, rest, frame) ->
+                c.add(model, rest, DRAW.set(eye).mul(frame), NO_HIDE, 0));
+        float block = c.block(packNear);
+        float cut = block > 0 ? block + WeaponPose.BLOCK_MARGIN : 0;
+        row[0] = c.clearance(cut);
+        row[1] = c.tube;
+        row[2] = c.triangles();
+        row[6] = cut;
+        if (BarrelProbe.on) {
+            var win = Minecraft.getInstance().getWindow();
+            float tanY = (float) Math.tan(ViewmodelMath.rad(worldFov) / 2), tanX = tanY * win.getWidth() / win.getHeight();
+            float p = WeaponPose.push(row[0], relief, muzzle);
+            row[3] = c.cuts(0, packNear, tanX, tanY);
+            row[4] = c.cuts(p, Math.max(WeaponPose.HAND_NEAR, cut > 0 ? cut + p : 0), tanX, tanY);
+            row[5] = p;
+        }
+        clearRuns++;
+        return row;
     }
 
     /**
@@ -624,6 +715,13 @@ public final class ViewmodelRenderer {
      * {@link PipScope} frame F). {@link #REF_AIMS} = this frame's.
      */
     static Matrix4f aligned(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i, Matrix4f out) {
+        float p = push(def, s, rig, list, i, PoseOverrides.effective(def));
+        return alignedRaw(def, s, rig, list, i, out).translateLocal(0, 0, -p);
+    }
+
+    /** {@link #aligned} before the eye-relief push. */
+    private static Matrix4f alignedRaw(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i,
+                                       Matrix4f out) {
         Sights.Sight sight = list.get(i);
         GunDef.Placement pl = topPlacement(def, s, sight);
         ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, pl == null ? null : pl.aimOffset(),

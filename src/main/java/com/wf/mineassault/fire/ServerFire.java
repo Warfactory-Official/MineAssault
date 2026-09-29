@@ -356,6 +356,9 @@ public final class ServerFire {
         return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads);
     }
 
+    /** Harness (single player reads it): last kinetic launch {@code {aim, zeroed, spread, origin}}, world. */
+    public static final Vec3[] LAST = new Vec3[4];
+
     private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs, Round rd,
                                  float ads, Vec3 origin, @Nullable Entity lock) {
         ServerLevel level = p.serverLevel();
@@ -383,7 +386,11 @@ public final class ServerFire {
         double speed = preset.muzzleSpeed() * Stats.eval(gs, Stat.VELOCITY, def.velocityFactor());
         // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
         float damage = rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0;
-        Vec3 dir = Zeroing.sighted(def, gs, preset, aim, speed).dir();
+        Vec3 dir = Zeroing.sighted(def, gs, preset, aim, speed, origin.subtract(p.getEyePosition())).dir();
+        LAST[0] = aim.normalize();
+        LAST[1] = dir;
+        LAST[2] = FireMath.spread(dir, cone, seed, 0);
+        LAST[3] = origin;
         for (int k = 0; k < keys.length; k++) {
             Vec3 v = FireMath.spread(dir, cone, seed, k).scale(speed).add(carrier);
             keys[k] = Rounds.launch(level, preset, origin, v, p, null, damage, rewind, seq);

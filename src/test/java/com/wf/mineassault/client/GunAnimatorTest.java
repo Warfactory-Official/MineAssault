@@ -31,7 +31,7 @@ class GunAnimatorTest {
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
                 d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
                 d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
-                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable());
+                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.pose());
     }
 
     static Segment seg(float start, float end) {

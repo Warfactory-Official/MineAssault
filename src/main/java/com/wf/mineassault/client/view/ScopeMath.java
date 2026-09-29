@@ -28,6 +28,19 @@ public final class ScopeMath {
         return pip(s) ? gunZoom : s.zoom().getFirst();
     }
 
+    /** Absolute ADS FOV: user FOV above {@code refFovDeg} => extra divisor down to it (Arma). */
+    public static float refZoom(float userFovDeg, float refFovDeg) {
+        return Math.max(1, userFovDeg / refFovDeg);
+    }
+
+    /**
+     * World FOV divisor: ADS FOV {@code min(user, ref) / sightZoom} ({@code refZoom} = {@link #refZoom}) eased by ADS,
+     * x RMB hold divisor.
+     */
+    public static float worldDivisor(float sightZoom, float refZoom, float adsEased, float holdDivisor) {
+        return (1 + (sightZoom * refZoom - 1) * adsEased) * holdDivisor;
+    }
+
     /** Mouse-turn divisor: {@code shown} = scope picture drawn => magnification eased by ADS, never below world zoom. */
     public static float turnZoom(float worldZoom, float magnification, float adsEased, boolean shown) {
         return shown ? Math.max(worldZoom, 1 + (magnification - 1) * adsEased) : worldZoom;
@@ -63,7 +76,7 @@ public final class ScopeMath {
      * Vertical FOV of the (square) scope picture filling the lens disc.
      *
      * @param lensTan tan of the lens angular radius under the hand projection
-     * @param baseFovDeg configured (naked-eye) world FOV: magnification is relative to it
+     * @param baseFovDeg naked-eye FOV {@code min(configured, adsReferenceFovDeg)}: magnification is relative to it
      */
     public static float fovDeg(float lensTan, float handFovDeg, float baseFovDeg, float zoom) {
         double world = lensTan * Math.tan(Math.toRadians(baseFovDeg) / 2) / Math.tan(Math.toRadians(handFovDeg) / 2);

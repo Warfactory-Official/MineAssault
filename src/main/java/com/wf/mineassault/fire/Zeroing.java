@@ -33,6 +33,14 @@ public final class Zeroing {
     }
 
     /**
+     * From the shot's own origin {@code o} (eye -> muzzle, world axes, as launched) to the active sight's zero range:
+     * pack sight height FORBIDDEN here (drawn muzzle != {@code heightOverBore}: Levka VSS 2 cm under the eye vs 65 mm).
+     */
+    public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed, Vec3 o) {
+        return solve(aim, o, Sights.active(def, gs).zeroRange(), speed, preset::decay, preset.gravity());
+    }
+
+    /**
      * Eye -> muzzle of a shot along {@code aim}: the weapon pose's {@code muzzle} (world axes) when there is one, else
      * the active sight's bore offset; rocket / no preset => the eye.
      */
@@ -60,7 +68,13 @@ public final class Zeroing {
         Vec3 aim = sight.normalize();
         Vec3 right = Math.abs(aim.y) > 0.999 ? new Vec3(1, 0, 0) : aim.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(aim);
-        Vec3 o = right.scale(boreX).add(up.scale(boreY));
+        return solve(aim, right.scale(boreX).add(up.scale(boreY)), range, speed, decay, gravity);
+    }
+
+    /** {@code o}: launch point from the eye, blocks (any component along the sight line). */
+    public static Solution solve(Vec3 sight, Vec3 o, double range, double speed, DoubleUnaryOperator decay,
+                                 double gravity) {
+        Vec3 aim = sight.normalize();
         Vec3 target = aim.scale(range);
         Vec3 to = target.subtract(o);
         double dist = to.length();
@@ -80,7 +94,7 @@ public final class Zeroing {
     }
 
     /** Path point on the plane {@code x . aim = range}; null => never reached. */
-    static Vec3 cross(Vec3 from, Vec3 v0, Vec3 aim, double range, DoubleUnaryOperator decay, double gravity) {
+    public static Vec3 cross(Vec3 from, Vec3 v0, Vec3 aim, double range, DoubleUnaryOperator decay, double gravity) {
         double px = from.x, py = from.y, pz = from.z;
         double vx = v0.x, vy = v0.y, vz = v0.z;
         double s0 = px * aim.x + py * aim.y + pz * aim.z - range;

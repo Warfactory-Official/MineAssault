@@ -43,6 +43,25 @@ class ZeroingTest {
         }
     }
 
+    /**
+     * Drawn muzzle as launched (13 cm over the eye, 75 cm ahead): path meets the sight line at the zero; solved from the
+     * pack height instead (65 mm under) and launched there => 19.5 cm off at 100 m (the harness burst artefact aside).
+     */
+    @Test
+    void zeroFromTheLaunchOrigin() {
+        Vec3 aim = Vec3.directionFromRotation(-5F, 30).normalize();
+        Vec3 right = aim.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(aim);
+        Vec3 o = up.scale(0.13).add(right.scale(0.03)).add(aim.scale(0.75));
+        for (double range : new double[]{100, 300}) {
+            Zeroing.Solution z = Zeroing.solve(aim, o, range, SPEED, DECAY, G);
+            assertTrue(march(o, z.dir().scale(SPEED), aim, range).distanceTo(aim.scale(range)) < 1e-4, "range " + range);
+            assertEquals(o, z.origin());
+        }
+        Zeroing.Solution pack = Zeroing.solve(aim, 0, -0.065, 100, SPEED, DECAY, G);
+        double miss = march(o, pack.dir().scale(SPEED), aim, 100).distanceTo(aim.scale(100));
+        assertTrue(miss > 0.19 && miss < 0.2, "pack height from the drawn muzzle: " + miss);
+    }
+
     /** Bore offset in the sight frame: right = aim x up, up = right x aim. */
     @Test
     void boreOffsetFrame() {
