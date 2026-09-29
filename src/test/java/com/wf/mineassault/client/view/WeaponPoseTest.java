@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.view;
 
+import com.norwood.ahf.stance.Posture;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -24,7 +25,7 @@ class WeaponPoseTest {
     static final Vector3f MUZZLE = new Vector3f(12, -0.5F, 0);
 
     static Matrix4f ads(Vector3f buttAds) {
-        return WeaponPose.ads(aligned(), 0.04F, BUTT, POCKET.z, new Matrix4f(), buttAds);
+        return WeaponPose.ads(aligned(), 0.04F, BUTT, new Matrix4f(), buttAds);
     }
 
     /**
@@ -54,8 +55,9 @@ class WeaponPoseTest {
         assertEquals(0, d.distance((float) want.x, (float) want.y, (float) want.z), 3e-4F);
     }
 
+    /** Metric, sight line on the axis, every point on its {@code aligned} eye ray (pack sight picture kept). */
     @Test
-    void adsPlacementIsMetricOnTheAxisWithTheButtAtPocketDepth() {
+    void adsPlacementIsMetricAndKeepsTheAlignedPicture() {
         Vector3f b = new Vector3f();
         Matrix4f p = ads(b);
         assertEquals(0.04F, (float) Math.cbrt(p.determinant3x3()), 1e-6F, "metres per unit");
@@ -64,11 +66,61 @@ class WeaponPoseTest {
             assertEquals(0, v.x, 1e-6F, "sight line on the axis");
             assertEquals(0, v.y, 1e-6F);
         }
-        assertEquals(POCKET.z, b.z, 1e-6F);
+        for (Vector3f m : new Vector3f[]{new Vector3f(BUTT), new Vector3f(MUZZLE), new Vector3f(-3, 4, 1)}) {
+            Vector3f a = aligned().transformPosition(new Vector3f(m)), v = p.transformPosition(new Vector3f(m));
+            assertEquals(0, a.cross(v, new Vector3f()).length(), 1e-6F, "off the aligned eye ray: " + m);
+        }
         assertTrue(p.transformPosition(new Vector3f(BUTT)).distance(b) < 1e-6F);
     }
 
-    /** Hip: butt pinned on the pocket under any offset, muzzle sweeps (Arma: rotation about the shoulder). */
+    /** Full ADS cuts at the pack's hand-pass near plane (0.05 aligned units, metric); hip keeps its clearance. */
+    @Test
+    void adsCutIsThePackNearPlane() {
+        float cut = WeaponPose.adsCut(aligned(), 0.2F);
+        assertEquals(WeaponPose.NEAR * 0.2F / 0.5F, cut, 1e-7F);
+        assertEquals(WeaponPose.NEAR / cut, WeaponPose.cutScale(8, cut, 1), 1e-4F);
+        assertEquals(8, WeaponPose.cutScale(8, cut, 0), 1e-4F);
+        float mid = WeaponPose.NEAR / WeaponPose.cutScale(8, cut, 0.5F);
+        assertEquals((WeaponPose.NEAR / 8 + cut) / 2, mid, 1e-6F);
+        assertEquals(WeaponPose.MAX_SCALE, WeaponPose.cutScale(8, 1e-4F, 1), 0, "capped");
+    }
+
+    /**
+     * Recoil lead about the eye: every point keeps its eye distance; barrel = {@code Q_r Q} = total offset;
+     * rotated about the butt instead => receiver toward the eye.
+     */
+    @Test
+    void recoilLeadTurnsAboutTheEye() {
+        Vector3f b = new Vector3f();
+        Matrix4f pAds = ads(b);
+        Quaternionf aim = new Quaternionf().rotateY(0.02F);
+        Quaternionf total = new Quaternionf().rotateX(0.45F).mul(aim);
+        Quaternionf rec = WeaponPose.recoil(total, aim, new Quaternionf());
+        WeaponPose w = new WeaponPose();
+        Matrix4f still = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, aim, new Quaternionf(), new Matrix4f());
+        Matrix4f kicked = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, aim, rec, new Matrix4f());
+        for (Vector3f v : new Vector3f[]{new Vector3f(MUZZLE), new Vector3f(BUTT), new Vector3f(0, 2, 0)}) {
+            assertEquals(still.transformPosition(new Vector3f(v)).length(),
+                    kicked.transformPosition(new Vector3f(v)).length(), 1e-5F, "eye distance of " + v);
+        }
+        Vector3f d = kicked.mul(new Matrix4f(pAds).invert()).transformDirection(new Vector3f(0, 0, -1)).normalize();
+        assertTrue(d.distance(total.transform(new Vector3f(0, 0, -1))) < 1e-5F, "barrel = total offset");
+    }
+
+    /** Shouldered iff the body is at least {@code STOCKED_M} long; else the arm's-length pocket. */
+    @Test
+    void pocketFollowsTheBodyLength() {
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(Posture.STAND, 0.95F));
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(Posture.STAND, WeaponPose.STOCKED_M));
+        assertEquals(WeaponPose.PRONE, WeaponPose.pocket(Posture.PRONE, 0.6F));
+        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(Posture.STAND, 0.19F));
+        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(Posture.PRONE, 0.35F));
+    }
+
+    /**
+     * Hip: sight line point above the butt on the pocket, butt fixed under any offset, muzzle sweeps (Arma: rotation
+     * about the shoulder).
+     */
     @Test
     void hipOffsetsTurnAboutTheButt() {
         Vector3f b = new Vector3f();
@@ -77,9 +129,14 @@ class WeaponPoseTest {
         Vector3f m0 = null;
         for (float deg : new float[]{0, 2, -4}) {
             Quaternionf q = new Quaternionf().rotateY((float) Math.toRadians(deg)).rotateX((float) Math.toRadians(deg / 2));
-            Matrix4f x = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, q, new Matrix4f());
-            assertTrue(x.transformPosition(new Vector3f(BUTT)).distance(POCKET) < 1e-5F, "butt at " + deg);
-            assertTrue(w.butt.distance(POCKET) < 1e-5F);
+            Matrix4f x = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, q, new Quaternionf(), new Matrix4f());
+            Vector3f want = new Vector3f(POCKET).add(b.x, b.y, 0);
+            assertTrue(x.transformPosition(new Vector3f(BUTT)).distance(want) < 1e-5F, "butt at " + deg);
+            assertTrue(w.butt.distance(want) < 1e-5F);
+            if (deg == 0) {
+                Vector3f s = x.transformPosition(new Vector3f(BUTT.x, 2, 0));
+                assertTrue(s.distance(POCKET) < 1e-5F, "sight line above the butt at the pocket: " + s);
+            }
             Vector3f m = x.transformPosition(new Vector3f(MUZZLE));
             if (m0 == null) {
                 m0 = m;
@@ -95,7 +152,7 @@ class WeaponPoseTest {
         Vector3f b = new Vector3f();
         Matrix4f pAds = ads(b);
         Quaternionf q = new Quaternionf().rotateY(0.05F).rotateX(-0.03F);
-        Matrix4f x = new WeaponPose().pose(pAds, b, POCKET, 1, 0.7F, 0, 0, ZERO, q, new Matrix4f());
+        Matrix4f x = new WeaponPose().pose(pAds, b, POCKET, 1, 0.7F, 0, 0, ZERO, q, new Quaternionf(), new Matrix4f());
         Vector3f axis = q.transform(new Vector3f(0, 0, -1));
         for (float mx : new float[]{-5, 3, 9}) {
             Vector3f v = x.transformPosition(new Vector3f(mx, 2, 0));
@@ -112,7 +169,7 @@ class WeaponPoseTest {
         Vector3f want = q.transform(new Vector3f(0, 0, -1));
         for (float a : new float[]{0, 0.4F, 1}) {
             Matrix4f x = new WeaponPose().pose(pAds, b, POCKET, a, 0, 0.2F, 0, new Vector3f(0.01F, -0.004F, 0), q,
-                    new Matrix4f());
+                    new Quaternionf(), new Matrix4f());
             Vector3f d = x.mul(new Matrix4f(pAds).invert()).transformDirection(new Vector3f(0, 0, -1)).normalize();
             assertTrue(d.distance(want) < 1e-5F, "ads " + a + ": " + d);
         }
@@ -124,10 +181,13 @@ class WeaponPoseTest {
         Matrix4f pAds = ads(b);
         WeaponPose w = new WeaponPose();
         Quaternionf q = new Quaternionf();
-        Vector3f m0 = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, q, new Matrix4f()).transformPosition(new Vector3f(MUZZLE));
-        Vector3f m1 = w.pose(pAds, b, POCKET, 0, 0, 0.2F, 0, ZERO, q, new Matrix4f()).transformPosition(new Vector3f(MUZZLE));
+        Quaternionf r = new Quaternionf();
+        Vector3f m0 = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, q, r, new Matrix4f())
+                .transformPosition(new Vector3f(MUZZLE));
+        Vector3f m1 = w.pose(pAds, b, POCKET, 0, 0, 0.2F, 0, ZERO, q, r, new Matrix4f())
+                .transformPosition(new Vector3f(MUZZLE));
         assertTrue(m1.sub(m0, new Vector3f()).equals(new Vector3f(0, 0, 0.2F), 1e-5F), "pulled 0.2 along +z");
-        Matrix4f t = w.pose(pAds, b, POCKET, 0, 0, 0, 30, ZERO, q, new Matrix4f());
+        Matrix4f t = w.pose(pAds, b, POCKET, 0, 0, 0, 30, ZERO, q, new Quaternionf(), new Matrix4f());
         Vector3f d = t.mul(new Matrix4f(pAds).invert()).transformDirection(new Vector3f(0, 0, -1)).normalize();
         assertEquals(-Math.sin(Math.toRadians(30)), d.y, 1e-5, "tilted 30 deg down");
     }
@@ -136,7 +196,8 @@ class WeaponPoseTest {
     @Test
     void nearScaleKeepsTheImageAndClearsTheNearPlane() {
         Vector3f b = new Vector3f();
-        Matrix4f x = new WeaponPose().pose(ads(b), b, POCKET, 0, 0, 0, 0, ZERO, new Quaternionf(), new Matrix4f());
+        Matrix4f x = new WeaponPose().pose(ads(b), b, POCKET, 0, 0, 0, 0, ZERO, new Quaternionf(), new Quaternionf(),
+                new Matrix4f());
         Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9F, WeaponPose.NEAR, 512);
         float depth = 0.02F;
         float s = WeaponPose.nearScale(depth);
@@ -155,7 +216,8 @@ class WeaponPoseTest {
     @Test
     void drawnScaleKeepsTheViewBob() {
         Vector3f b = new Vector3f();
-        Matrix4f x = new WeaponPose().pose(ads(b), b, POCKET, 0, 0, 0, 0, ZERO, new Quaternionf(), new Matrix4f());
+        Matrix4f x = new WeaponPose().pose(ads(b), b, POCKET, 0, 0, 0, 0, ZERO, new Quaternionf(), new Quaternionf(),
+                new Matrix4f());
         Matrix4f base = new Matrix4f().translate(0.05F, -0.1F, 0).rotateZ(0.02F).rotateX(0.03F);
         Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9F, WeaponPose.NEAR, 512);
         Matrix4f drawn = WeaponPose.drawn(base, WeaponPose.MAX_SCALE, x, new Matrix4f());

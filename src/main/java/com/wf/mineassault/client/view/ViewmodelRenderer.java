@@ -9,7 +9,6 @@ import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.norwood.ahf.stance.AhfStance;
 import com.wf.mineassault.client.LocalGun;
-import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.client.SightControl;
@@ -121,11 +120,13 @@ public final class ViewmodelRenderer {
     private static float swayAction = 1;
     private static float swayAt;
 
-    // Weapon pose inputs ({@link #prepare}): full-ADS placement, its butt, pocket depth; def + frame prepared for.
+    // Weapon pose inputs ({@link #prepare}): full-ADS placement, its butt, pocket; def + frame prepared for.
     private static final Matrix4f ALIGNED = new Matrix4f();
     private static final Matrix4f P_ADS = new Matrix4f();
     private static final Vector3f BUTT_ADS = new Vector3f();
     private static final Vector3f POCKET = new Vector3f();
+    /** {@link WeaponPose#adsCut} of the prepared gun. */
+    private static float adsCut;
     @Nullable
     private static GunDef preparedDef;
     private static long preparedFrame = -1;
@@ -135,7 +136,14 @@ public final class ViewmodelRenderer {
     private static final Matrix4f X = new Matrix4f();
     private static final Matrix4f XS = new Matrix4f();
     private static final Matrix4f INV = new Matrix4f();
+    /** Frame offset rotation: total (barrel), sway + deadzone (about the butt), recoil lead (about the eye). */
     private static final Quaternionf QOFF = new Quaternionf();
+    private static final Quaternionf QAIM = new Quaternionf();
+    private static final Quaternionf QREC = new Quaternionf();
+    private static final Quaternionf QA = new Quaternionf();
+    private static final Quaternionf QR = new Quaternionf();
+    private static final float[] LEAD = new float[2];
+    private static final float[] SHOT_LEAD = new float[2];
     private static final Quaternionf QS = new Quaternionf();
     private static final Quaternionf QZ = new Quaternionf();
     private static final Vector3f SWAY = new Vector3f();
@@ -294,15 +302,16 @@ public final class ViewmodelRenderer {
         ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, LocalGun.stanceFactor()), sprint, SWAY);
         LocalGun.offset(mc, pt, OFFSET);
         Camera cam = mc.gameRenderer.getMainCamera();
-        WeaponPose.offset(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt) + OFFSET[0],
-                p.getViewXRot(pt) + OFFSET[1], AhfStance.cameraRoll(p, pt), QS, QOFF);
+        LocalGun.lead(LEAD);
+        offsets(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt), p.getViewXRot(pt),
+                AhfStance.cameraRoll(p, pt), OFFSET, LEAD, QOFF, QAIM, QREC);
         long w0 = System.nanoTime();
         wall(p, cam, rig, ads, sprint, w0);
         swayAt = now;
-        POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, pull, tiltDrawn, SWAY, QOFF, X);
+        POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, pull, tiltDrawn, SWAY, QAIM, QREC, X);
         rig.armIk(X);
         nearDepth = nearest(rig, X);
-        nearScale = WeaponPose.nearScale(nearDepth);
+        nearScale = WeaponPose.cutScale(WeaponPose.nearScale(nearDepth), adsCut, ads);
         WeaponPose.drawn(BASE, nearScale, X, m);
         long pose = System.nanoTime() - w0;
 
@@ -464,7 +473,7 @@ public final class ViewmodelRenderer {
         wallFrame = frame;
         float need = 0;
         if (rig.muzzle >= 0) {
-            POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, 0, 0, SWAY, QOFF, XS);
+            POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, 0, 0, SWAY, QAIM, QREC, XS);
             // TODO: ClipContext + Vec3 + BlockHitResult allocated per frame; Level.clip takes no reusable context.
             Vec3 from = toWorld(cam, POSE.butt);
             Vec3 to = toWorld(cam, XS.mul(reference[rig.muzzle], DRAW).getTranslation(TIP));
@@ -482,7 +491,7 @@ public final class ViewmodelRenderer {
         tilt = tiltTo + (tilt - tiltTo) * k;
         tiltDrawn = 0;
         if (tilt > 1e-3F && rig.muzzle >= 0) {
-            POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, PULL_MAX, 0, SWAY, QOFF, XS);
+            POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, PULL_MAX, 0, SWAY, QAIM, QREC, XS);
             XS.mul(reference[rig.muzzle], DRAW).getTranslation(TIP);
             tiltDrawn = Math.min(tilt, WeaponPose.tiltCap(POSE.butt, TIP,
                     1 / RenderSystem.getProjectionMatrix().m11(), TILT_MAX_DEG));
@@ -503,7 +512,7 @@ public final class ViewmodelRenderer {
 
     /**
      * Pose inputs for {@code def} once per frame: reference pose + its mounted aim points, full-ADS alignment, butt,
-     * {@code P_ads} ({@link WeaponPose#ads}) at the posture's pocket.
+     * {@code P_ads} ({@link WeaponPose#ads}), posture pocket.
      */
     private static void prepare(LocalPlayer p, GunDef def, GunState s, GunRig rig, GunAnimator anim, float now) {
         if (preparedDef == def && preparedFrame == frame) {
@@ -517,12 +526,9 @@ public final class ViewmodelRenderer {
         if (!rig.buttSet) {
             rig.deriveButt(ALIGNED);
         }
-        POCKET.set(WeaponPose.pocket(AhfStance.posture(p), pistol(def)));
-        WeaponPose.ads(ALIGNED, rig.metres, rig.butt, POCKET.z, P_ADS, BUTT_ADS);
-    }
-
-    static boolean pistol(GunDef def) {
-        return def.poseSet().equals(PoseSets.PISTOL);
+        WeaponPose.ads(ALIGNED, rig.metres, rig.butt, P_ADS, BUTT_ADS);
+        adsCut = WeaponPose.adsCut(ALIGNED, rig.metres);
+        POCKET.set(WeaponPose.pocket(AhfStance.posture(p), rig.length));
     }
 
     /**
@@ -531,7 +537,7 @@ public final class ViewmodelRenderer {
      */
     @Nullable
     public static Vector3f shotOrigin(LocalPlayer p, GunDef def, GunState s, float ads, float sprint, float[] off,
-                                      Vector3f out) {
+                                      float[] lead, Vector3f out) {
         GunRig rig = GunModels.rig(def);
         GunAnimator anim = LocalGun.animator();
         if (rig == null || rig.muzzle < 0 || anim == null) {
@@ -539,14 +545,25 @@ public final class ViewmodelRenderer {
         }
         prepare(p, def, s, rig, anim, LocalGun.now(0));
         float yaw = p.getYRot(), pitch = p.getXRot(), roll = AhfStance.cameraRoll(p, 1);
-        WeaponPose.offset(yaw, pitch, roll, yaw + off[0], pitch + off[1], roll, QS, Q);
+        offsets(yaw, pitch, roll, yaw, pitch, roll, off, lead, Q, QA, QR);
         float e = ViewmodelMath.ease(ads);
         float es = ViewmodelMath.ease(sprint);
         Vector3f sway = ViewBob.sway(p.walkDist, ViewBob.amplitude(Minecraft.getInstance().options.bobView().get(),
                 p.bob, e, swayAction, LocalGun.stanceFactor()), es, TIP);
-        SHOT_POSE.pose(P_ADS, BUTT_ADS, POCKET, e, es, pull, tiltDrawn, sway, Q, XS);
+        SHOT_POSE.pose(P_ADS, BUTT_ADS, POCKET, e, es, pull, tiltDrawn, sway, QA, QR, XS);
         XS.mul(reference[rig.muzzle]).getTranslation(out);
         return WeaponPose.camera(yaw, pitch, roll, QS).transform(out);
+    }
+
+    /**
+     * Offset rotations seen from the camera ({@link WeaponPose#offset}): {@code total} at view + {@code off},
+     * {@code aim} at view + {@code off - lead}, {@code rec} = {@link WeaponPose#recoil}. Deg.
+     */
+    private static void offsets(float camYaw, float camPitch, float camRoll, float yaw, float pitch, float roll,
+                                float[] off, float[] lead, Quaternionf total, Quaternionf aim, Quaternionf rec) {
+        WeaponPose.offset(camYaw, camPitch, camRoll, yaw + off[0], pitch + off[1], roll, QS, total);
+        WeaponPose.offset(camYaw, camPitch, camRoll, yaw + off[0] - lead[0], pitch + off[1] - lead[1], roll, QS, aim);
+        WeaponPose.recoil(total, aim, rec);
     }
 
     /** Undoes {@code renderHandsWithItems}' xBob/yBob lag. */
@@ -606,7 +623,7 @@ public final class ViewmodelRenderer {
                 pl == null ? null : pl.aimRotate(), VM);
         int kind = aim(rig, list, i, FRAME[0], POINT[0]);
         ALIGN.solve(VM, kind == ORIENTED ? FRAME[0] : null, kind == POINT_ONLY ? POINT[0] : null, sight.cant());
-        return WeaponPose.ads(ALIGN.apply(VM, 1, DRAW), rig.metres, rig.butt, POCKET.z, out, TIP);
+        return WeaponPose.ads(ALIGN.apply(VM, 1, DRAW), rig.metres, rig.butt, out, TIP);
     }
 
     /**
@@ -697,7 +714,8 @@ public final class ViewmodelRenderer {
             return;
         }
         PoseStack.Pose pose = ARM.last();
-        pose.pose().set(m).mul(rig.palette[node]).mul(ARM_MAP);
+        float k = rig.armScale(node);
+        pose.pose().set(m).mul(rig.palette[node]).scale(k).mul(ARM_MAP);
         pose.pose().normalize3x3(pose.normal());
         draw(part, vc, light);
     }

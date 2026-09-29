@@ -87,7 +87,7 @@ public final class ServerFire {
      * {@code realLength}) + muzzle device + slack. Server has no model => one bound for every gun.
      */
     public static final double ORIGIN_REACH = 1.9;
-    /** Muzzle off the shot line through the eye, blocks: pocket 0.23 + bore below the butt / sight line + sway. */
+    /** Muzzle off the shot line through the eye, blocks: hip sight line 0.09 (one-handed 0.18) + bore + sway. */
     public static final double ORIGIN_LATERAL = 0.5;
     /** Muzzle behind the eye along the shot, blocks: pocket depth 0.1 + wall pull 0.3. */
     public static final double ORIGIN_BEHIND = 0.4;
