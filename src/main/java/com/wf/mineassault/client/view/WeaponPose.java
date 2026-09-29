@@ -1,6 +1,5 @@
 package com.wf.mineassault.client.view;
 
-import com.norwood.ahf.stance.Posture;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
@@ -17,11 +16,11 @@ import org.joml.Vector3fc;
  */
 public final class WeaponPose {
     /**
-     * Hip pocket: sight line point at the butt's depth, from the eye, view space, m. Butt pinned FORBIDDEN: butt drop
-     * below the sight line 0.06..0.26 m by gun => sight line from above the eye to far below it.
+     * Hip pocket, every posture: sight line point at the butt's depth, from the eye, view space, m. Butt pinned
+     * FORBIDDEN: butt drop below the sight line 0.06..0.26 m by gun => sight line from above the eye to far below it.
+     * Prone own pocket (0.06, 0.01, 0.1) FORBIDDEN: sight line over the eye => gun across the right half.
      */
     static final Vector3fc STAND = new Vector3f(0.075F, -0.05F, 0.1F);
-    static final Vector3fc PRONE = new Vector3f(0.06F, 0.01F, 0.1F);
     /** One-handed (body shorter than {@link #STOCKED_M}): grip at arm's length. */
     static final Vector3fc PISTOL = new Vector3f(0.11F, -0.135F, -0.38F);
     static final float SPRINT_PITCH_DEG = -28, SPRINT_YAW_DEG = 24;
@@ -45,8 +44,8 @@ public final class WeaponPose {
     static final float STOCKED_M = 0.4F;
 
     /** {@code lengthM} = body length along the line of sight. */
-    public static Vector3fc pocket(Posture p, float lengthM) {
-        return lengthM < STOCKED_M ? PISTOL : p == Posture.PRONE || p == Posture.DOWNED ? PRONE : STAND;
+    public static Vector3fc pocket(float lengthM) {
+        return lengthM < STOCKED_M ? PISTOL : STAND;
     }
 
     /** {@code Camera.setRotation}: {@code Ry(pi - yaw) Rx(-pitch) Rz(-roll)}, degrees. */
@@ -104,11 +103,12 @@ public final class WeaponPose {
     }
 
     /**
-     * Draw scale: near cut {@code NEAR / hipScale} (hip) -> {@code adsCut} (full ADS), linear in {@code ads};
-     * <= {@link #MAX_SCALE} (Warzone M4 cut 1.3 mm => 38).
+     * Draw scale: near cut {@code NEAR / hipScale} (hip) -> {@code adsCut - pull} (full ADS: pack cut moves with the
+     * wall-pulled gun => cuts the same parts), linear in {@code ads}; <= {@link #MAX_SCALE} (Warzone M4 cut 1.3 mm
+     * => 38).
      */
-    public static float cutScale(float hipScale, float adsCut, float ads) {
-        return Math.min(NEAR / ((1 - ads) * NEAR / hipScale + ads * adsCut), MAX_SCALE);
+    public static float cutScale(float hipScale, float adsCut, float pull, float ads) {
+        return Math.min(NEAR / ((1 - ads) * NEAR / hipScale + ads * Math.max(adsCut - pull, 0)), MAX_SCALE);
     }
 
     /**

@@ -190,6 +190,10 @@ public final class ViewmodelRenderer {
     /** Harness: near scale this frame, nearest drawn depth before it (m). */
     public static float nearScale = 1;
     public static float nearDepth;
+    /** Harness ({@link BarrelProbe#on}): right / left vanilla arm cube length, view m (unscaled pose). */
+    public static final float[] ARM_M = new float[2];
+    /** Vanilla arm cube length, pose units (12 px). */
+    private static final float ARM_CUBE = 0.75F;
 
     private ViewmodelRenderer() {
     }
@@ -289,7 +293,7 @@ public final class ViewmodelRenderer {
         rig.pose(SAMPLE, showMag, HIDE, hideCount, mr == null ? null : rig.magNodes.get(mag.def().id()),
                 magRig == null ? rounds : 0, capacity - rounds, magRig == null ? null : MAG_POSE);
         MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
-        prepare(p, def, s, rig, anim, now);
+        prepare(def, s, rig, anim, now);
 
         Matrix4f m = VIEW.set(e.getPoseStack().last().pose());
         counterVanilla(p, pt, m);
@@ -311,7 +315,7 @@ public final class ViewmodelRenderer {
         POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, pull, tiltDrawn, SWAY, QAIM, QREC, X);
         rig.armIk(X);
         nearDepth = nearest(rig, X);
-        nearScale = WeaponPose.cutScale(WeaponPose.nearScale(nearDepth), adsCut, ads);
+        nearScale = WeaponPose.cutScale(WeaponPose.nearScale(nearDepth), adsCut, pull, ads);
         WeaponPose.drawn(BASE, nearScale, X, m);
         long pose = System.nanoTime() - w0;
 
@@ -514,7 +518,7 @@ public final class ViewmodelRenderer {
      * Pose inputs for {@code def} once per frame: reference pose + its mounted aim points, full-ADS alignment, butt,
      * {@code P_ads} ({@link WeaponPose#ads}), posture pocket.
      */
-    private static void prepare(LocalPlayer p, GunDef def, GunState s, GunRig rig, GunAnimator anim, float now) {
+    private static void prepare(GunDef def, GunState s, GunRig rig, GunAnimator anim, float now) {
         if (preparedDef == def && preparedFrame == frame) {
             return;
         }
@@ -528,7 +532,7 @@ public final class ViewmodelRenderer {
         }
         WeaponPose.ads(ALIGNED, rig.metres, rig.butt, P_ADS, BUTT_ADS);
         adsCut = WeaponPose.adsCut(ALIGNED, rig.metres);
-        POCKET.set(WeaponPose.pocket(AhfStance.posture(p), rig.length));
+        POCKET.set(WeaponPose.pocket(rig.length));
     }
 
     /**
@@ -543,7 +547,7 @@ public final class ViewmodelRenderer {
         if (rig == null || rig.muzzle < 0 || anim == null) {
             return null;
         }
-        prepare(p, def, s, rig, anim, LocalGun.now(0));
+        prepare(def, s, rig, anim, LocalGun.now(0));
         float yaw = p.getYRot(), pitch = p.getXRot(), roll = AhfStance.cameraRoll(p, 1);
         offsets(yaw, pitch, roll, yaw, pitch, roll, off, lead, Q, QA, QR);
         float e = ViewmodelMath.ease(ads);
@@ -698,8 +702,8 @@ public final class ViewmodelRenderer {
         int right = slim && rig.rightArmSlim >= 0 ? rig.rightArmSlim : rig.rightArm;
         int left = slim && rig.leftArmSlim >= 0 ? rig.leftArmSlim : rig.leftArm;
         VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(skin));
-        arm(model.rightArm, right, rig, m, solid, light);
-        arm(model.leftArm, left, rig, m, solid, light);
+        ARM_M[0] = arm(model.rightArm, right, rig, m, solid, light);
+        ARM_M[1] = arm(model.leftArm, left, rig, m, solid, light);
         VertexConsumer sleeves = buffers.getBuffer(RenderType.entityTranslucent(skin));
         if (p.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) {
             arm(model.rightSleeve, right, rig, m, sleeves, light);
@@ -709,15 +713,18 @@ public final class ViewmodelRenderer {
         }
     }
 
-    private static void arm(ModelPart part, int node, GunRig rig, Matrix4f m, VertexConsumer vc, int light) {
+    /** Harness ({@link BarrelProbe#on}): drawn arm cube length (12 px), view m. */
+    private static float arm(ModelPart part, int node, GunRig rig, Matrix4f m, VertexConsumer vc, int light) {
         if (node < 0) {
-            return;
+            return 0;
         }
         PoseStack.Pose pose = ARM.last();
         float k = rig.armScale(node);
         pose.pose().set(m).mul(rig.palette[node]).scale(k).mul(ARM_MAP);
         pose.pose().normalize3x3(pose.normal());
         draw(part, vc, light);
+        return BarrelProbe.on ? pose.pose().transformDirection(W.set(0, ARM_CUBE, 0)).length()
+                * (float) Math.cbrt(Math.abs(X.determinant3x3() / m.determinant3x3())) : 0;
     }
 
     /** Part posed at the origin, restored after. */

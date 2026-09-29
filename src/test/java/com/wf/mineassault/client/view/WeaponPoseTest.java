@@ -1,6 +1,5 @@
 package com.wf.mineassault.client.view;
 
-import com.norwood.ahf.stance.Posture;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -73,16 +72,21 @@ class WeaponPoseTest {
         assertTrue(p.transformPosition(new Vector3f(BUTT)).distance(b) < 1e-6F);
     }
 
-    /** Full ADS cuts at the pack's hand-pass near plane (0.05 aligned units, metric); hip keeps its clearance. */
+    /**
+     * Full ADS cuts at the pack's hand-pass near plane (0.05 aligned units, metric), moved with the wall pull; hip keeps
+     * its clearance.
+     */
     @Test
     void adsCutIsThePackNearPlane() {
         float cut = WeaponPose.adsCut(aligned(), 0.2F);
         assertEquals(WeaponPose.NEAR * 0.2F / 0.5F, cut, 1e-7F);
-        assertEquals(WeaponPose.NEAR / cut, WeaponPose.cutScale(8, cut, 1), 1e-4F);
-        assertEquals(8, WeaponPose.cutScale(8, cut, 0), 1e-4F);
-        float mid = WeaponPose.NEAR / WeaponPose.cutScale(8, cut, 0.5F);
+        assertEquals(WeaponPose.NEAR / cut, WeaponPose.cutScale(8, cut, 0, 1), 1e-4F);
+        assertEquals(8, WeaponPose.cutScale(8, cut, 0, 0), 1e-4F);
+        float mid = WeaponPose.NEAR / WeaponPose.cutScale(8, cut, 0, 0.5F);
         assertEquals((WeaponPose.NEAR / 8 + cut) / 2, mid, 1e-6F);
-        assertEquals(WeaponPose.MAX_SCALE, WeaponPose.cutScale(8, 1e-4F, 1), 0, "capped");
+        assertEquals(WeaponPose.MAX_SCALE, WeaponPose.cutScale(8, 1e-4F, 0, 1), 0, "capped");
+        assertEquals(cut - 0.005F, WeaponPose.NEAR / WeaponPose.cutScale(8, cut, 0.005F, 1), 1e-6F, "pulled");
+        assertEquals(WeaponPose.MAX_SCALE, WeaponPose.cutScale(8, cut, 0.3F, 1), 0, "pulled past the cut");
     }
 
     /**
@@ -110,11 +114,10 @@ class WeaponPoseTest {
     /** Shouldered iff the body is at least {@code STOCKED_M} long; else the arm's-length pocket. */
     @Test
     void pocketFollowsTheBodyLength() {
-        assertEquals(WeaponPose.STAND, WeaponPose.pocket(Posture.STAND, 0.95F));
-        assertEquals(WeaponPose.STAND, WeaponPose.pocket(Posture.STAND, WeaponPose.STOCKED_M));
-        assertEquals(WeaponPose.PRONE, WeaponPose.pocket(Posture.PRONE, 0.6F));
-        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(Posture.STAND, 0.19F));
-        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(Posture.PRONE, 0.35F));
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.95F));
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(WeaponPose.STOCKED_M));
+        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.19F));
+        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.35F));
     }
 
     /**

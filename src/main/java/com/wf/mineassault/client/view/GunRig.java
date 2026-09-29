@@ -151,11 +151,9 @@ public final class GunRig {
         shellCounts = def.parts().shellNodes().values().stream().mapToInt(Integer::intValue).toArray();
         reference = reference(false);
         referenceEmpty = reference(true);
-        boolean basic = table.slotOfName(MW_BASIC) >= 0;
         for (int slot : new int[]{rightArm, leftArm, rightArmSlim, leftArmSlim}) {
             if (slot >= 0) {
-                int parent = table.parentSlots()[slot];
-                armScale.put(slot, basic || parent < 0 ? 1 : armScale(reference[parent]));
+                armScale.put(slot, armScale(table, reference, slot));
             }
         }
         List<int[]> skin = new ArrayList<>();
@@ -214,13 +212,23 @@ public final class GunRig {
     }
 
     /**
-     * {@link #butt}: {@code socket_butt} on the reference pose, else rear of the gun body along +Z of {@code aligned}
-     * (model -> view, line of sight -Z): mean of the body box corners within {@link #BUTT_BAND} of the gun length of
-     * the rearmost ({@link #NOT_BODY} and hidden nodes left out). {@link #length}: body extent along that axis.
+     * {@link #butt}, {@link #length} ({@link #deriveButt(SkinnedBounds, NodeTable, Matrix4fc[], int[], int, Matrix4fc,
+     * float, Vector3f, String)}). Throws => rederived next frame.
      */
     void deriveButt(Matrix4fc aligned) {
+        length = deriveButt(model.bounds(), table, reference, hidden, buttNode, aligned, metres, butt,
+                def.id() + " in " + model.atlas());
         buttSet = true;
-        SkinnedBounds b = model.bounds();
+    }
+
+    /**
+     * Butt -> {@code butt}: {@code buttNode} ({@code socket_butt}, -1 none) on {@code reference}, else rear of the gun
+     * body along +Z of {@code aligned} (model -> view, line of sight -Z): mean of the body box corners within
+     * {@link #BUTT_BAND} of the gun length of the rearmost ({@link #NOT_BODY} and {@code hidden} nodes left out).
+     * Returns body length along that axis, m. No body bounds => throws, {@code socket_butt} too (length needs them).
+     */
+    static float deriveButt(SkinnedBounds b, NodeTable table, Matrix4fc[] reference, int[] hidden, int buttNode,
+                            Matrix4fc aligned, float metres, Vector3f butt, String what) {
         float[] box = new float[6];
         int n = 0;
         float[] pts = new float[b.size() * 24];
@@ -250,12 +258,12 @@ public final class GunRig {
             }
         }
         if (n == 0) {
-            throw new IllegalStateException(def.id() + ": no body bounds for the butt in " + model.atlas());
+            throw new IllegalStateException(what + ": no body bounds for the butt");
         }
-        length = (zMax - zMin) / (float) Math.cbrt(Math.abs(aligned.determinant3x3())) * metres;
+        float length = (zMax - zMin) / (float) Math.cbrt(Math.abs(aligned.determinant3x3())) * metres;
         if (buttNode >= 0) {
             reference[buttNode].getTranslation(butt);
-            return;
+            return length;
         }
         float band = zMax - BUTT_BAND * (zMax - zMin);
         float x = 0, y = 0;
@@ -268,6 +276,7 @@ public final class GunRig {
             }
         }
         aligned.invert(new Matrix4f()).transformPosition(butt.set(x / k, y / k, zMax));
+        return length;
     }
 
     private int require(String node) {
@@ -309,9 +318,11 @@ public final class GunRig {
         return armScale.get(slot);
     }
 
-    /** Vanilla arm cube scale under parent pose {@code parent}: its inherited scale removed ({@link #armScale}). */
-    static float armScale(Matrix4fc parent) {
-        return 1 / (float) Math.cbrt(Math.abs(parent.determinant3x3()));
+    /** {@link #armScale} entry of vanilla arm cube node {@code slot}, {@code reference} = posed palette. */
+    static float armScale(NodeTable table, Matrix4fc[] reference, int slot) {
+        int parent = table.parentSlots()[slot];
+        return table.slotOfName(MW_BASIC) >= 0 || parent < 0 ? 1
+                : 1 / (float) Math.cbrt(Math.abs(reference[parent].determinant3x3()));
     }
 
     boolean hasMagNode() {
