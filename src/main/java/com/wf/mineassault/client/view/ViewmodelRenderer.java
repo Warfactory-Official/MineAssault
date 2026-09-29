@@ -345,6 +345,7 @@ public final class ViewmodelRenderer {
         partsNanos += parts + System.nanoTime() - p0;
         MountRender.draw(def, s, rig.table, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
         PipScope.hand(def, s, rig, m, handFov, AIMS);
+        Reticle.hand(def, s, rig, m, AIMS, REF_AIMS, ads, handFov);
         if (rig.muzzle >= 0) {
             MUZZLE.set(X).mul(rig.palette[rig.muzzle]);
             muzzleValid = true;
