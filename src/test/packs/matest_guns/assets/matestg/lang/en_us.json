@@ -10,5 +10,6 @@
  "item.matestg.stinger_placeholder": "stinger (placeholder)",
  "item.matestg.guided_free": "guided, lock optional",
  "item.matestg.disposable": "disposable launcher",
- "item.matestg.disposable_spent": "disposable launcher (spent item)"
+ "item.matestg.disposable_spent": "disposable launcher (spent item)",
+ "item.matestg.magtest": "magazine model test gun"
 }
