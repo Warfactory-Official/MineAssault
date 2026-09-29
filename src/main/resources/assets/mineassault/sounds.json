@@ -64,5 +64,19 @@
     "name": "mineassault:crack/large/5"
    }
   ]
+ },
+ "lock.seeking": {
+  "sounds": [
+   {
+    "name": "mineassault:lock/seeking"
+   }
+  ]
+ },
+ "lock.locked": {
+  "sounds": [
+   {
+    "name": "mineassault:lock/locked"
+   }
+  ]
  }
 }

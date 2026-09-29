@@ -10,6 +10,7 @@ import com.wf.mineassault.coop.CoopReload;
 import com.wf.mineassault.entity.ModEntities;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fx.ServerHits;
+import com.wf.mineassault.guided.GuidedServer;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.net.GunNet;
@@ -20,7 +21,10 @@ import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.stance.StanceRules;
 import com.wf.wflib.ammo.Ammo;
+import com.wf.wflib.MissileModels;
+import com.wf.wflib.item.MissilePresetRegistry;
 import com.wf.wflib.warhead.WarheadRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -85,7 +89,11 @@ public final class MineAssault {
             CoopReload.register();
         }));
         modBus.addListener(FMLLoadCompleteEvent.class,
-                e -> e.enqueueWork(() -> PackLoader.checkWarheads(content, WarheadRegistry::exists)));
+                e -> e.enqueueWork(() -> {
+                    PackLoader.checkWarheads(content, WarheadRegistry::exists);
+                    PackLoader.checkLaunchers(content, MissilePresetRegistry::exists, WarheadRegistry::exists,
+                            MissileModels::exists, BuiltInRegistries.ITEM::containsKey);
+                }));
         ModComponents.REGISTER.register(modBus);
         ModEntities.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
@@ -96,6 +104,9 @@ public final class MineAssault {
         NeoForge.EVENT_BUS.addListener(ServerFire::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerFire::onLogout);
         NeoForge.EVENT_BUS.addListener(ServerFire::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(GuidedServer::onServerTick);
+        NeoForge.EVENT_BUS.addListener(GuidedServer::onLogout);
+        NeoForge.EVENT_BUS.addListener(GuidedServer::onServerStopped);
         NeoForge.EVENT_BUS.addListener(CoopReload::onDamage);
         NeoForge.EVENT_BUS.addListener(CoopReload::onServerTick);
         NeoForge.EVENT_BUS.addListener(CoopReload::onServerStopped);

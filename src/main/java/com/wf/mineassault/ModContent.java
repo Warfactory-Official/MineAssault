@@ -8,6 +8,7 @@ import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
+import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.ammo.AmmoItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -69,7 +70,8 @@ public final class ModContent {
         ITEMS.values().forEach(i -> {
             switch (i) {
                 case GunItem g -> event.modify(g,
-                        b -> b.set(ModComponents.GUN_STATE.get(), GunLogic.initial(g.def(), ITEMS::get)));
+                        b -> b.set(ModComponents.GUN_STATE.get(), GunLogic.initial(g.def(), ITEMS::get,
+                                c -> Ammo.defaultVariant(c).id())));
                 case MagazineItem m -> event.modify(m, b -> b.set(ModComponents.MAG_CONTENTS.get(), MagContents.EMPTY));
                 default -> {
                 }

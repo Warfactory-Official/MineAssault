@@ -1,0 +1,10 @@
+{
+ "name": "Test guided missile",
+ "kind": "rocket",
+ "bulletMm": 70,
+ "caseLengthMm": 1,
+ "caseMm": 70,
+ "overallMm": 1520,
+ "projectileLengthMm": 1520,
+ "caseMaterial": "none"
+}

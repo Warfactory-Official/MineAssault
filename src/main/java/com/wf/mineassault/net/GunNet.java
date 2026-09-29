@@ -29,6 +29,8 @@ public final class GunNet {
     };
     private static Consumer<ServerRules> onRules = e -> {
     };
+    private static Consumer<GuidedLock> onLock = e -> {
+    };
 
     private GunNet() {
     }
@@ -48,8 +50,12 @@ public final class GunNet {
         onRules = rules;
     }
 
+    public static void lockHandler(Consumer<GuidedLock> lock) {
+        onLock = lock;
+    }
+
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("6");
+        PayloadRegistrar r = event.registrar("7");
         r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
             ServerPlayer p = (ServerPlayer) ctx.player();
             PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
@@ -73,5 +79,6 @@ public final class GunNet {
         r.playToClient(TuneResult.TYPE, TuneResult.CODEC, (a, ctx) -> onTune.accept(a));
         r.playToClient(HitConfirm.TYPE, HitConfirm.CODEC, (a, ctx) -> onHit.accept(a));
         r.playToClient(ServerRules.TYPE, ServerRules.CODEC, (a, ctx) -> onRules.accept(a));
+        r.playToClient(GuidedLock.TYPE, GuidedLock.CODEC, (a, ctx) -> onLock.accept(a));
     }
 }

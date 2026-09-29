@@ -190,6 +190,9 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `ejectDelay` | float s >= 0 | case leaves `socket_eject` this long after the shot (`manual`: after `cycle` start) | 0 | n |
 | `ejectSmoke` | bool | puff at `socket_eject` per case | false | n |
 | `smoke` | float >= 0 | muzzle smoke puffs x | 1 | n |
+| `guided` | [guided](#guided) | lock-on launcher; needs `feed.internal` | none | n |
+| `disposable` | bool | spent after its last round: reload, unload, co-op refused; item default = `feed.internal.capacity` x default variant of `calibres[0]`; needs `feed.internal`; `coopReload: true` => load error | false | n |
+| `spent` | RL item | replaces the gun in the hand when spent; unknown after common setup => load error; needs `disposable` | none: consumed | n |
 
 - First-person arms: model with texture slots (glTF material `extras.textureSlot`: `player_arm`, `player_arm_slim`, `player_sleeve_left`, `player_sleeve_right`, `player_sleeve_left_slim`, `player_sleeve_right_slim`) => those meshes wear the local player's skin (slim model => `_slim` slots when present; each sleeve while its layer is shown), vanilla arm cubes not drawn; other slot names => load error; drawn in first person only. Else vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
 - Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit (shot origin), `socket_eject` = ejection port, `socket_butt` = butt on the shoulder (absent: rear of the body along the line of sight) (positions; orientation unread). Skinned arm joints `Arm:{Right,Left}:{Upper,Lower,Hand}` => first person re-solves upper / lower from the body shoulders to the animated hand. Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => aim frame (-Z line of sight, +Y up) on the view axis, upright, at full ADS; pose = `aim` end, else `idle` (empty: `idleEmpty`) start; mounted sights keep its axes (rolled by their cant) through their own aim point. Absent: `viewmodel.aim` alone.
@@ -289,8 +292,32 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `holster` | unequip (own gun only) |
 | `hit`, `hitHead`, `kill` | shooter only: server-confirmed hit / headshot / kill, strongest per tick; `hitHead` fallback `hit`; `kill` absent => hit chain |
 | `dryFire` | trigger, empty |
+| `lockSeeking` | shooter only: every 6 ticks while a `guided` lock seeks; absent => built-in `mineassault:lock.seeking` |
+| `lockLocked` | shooter only: every 3 ticks while LOCKED; absent => built-in `mineassault:lock.locked` |
 | `<action>` | start of action `<action>`, clip or not |
 | `<action>.<i>` | start of segment `i` (0-based) of a segment[] action |
+
+### guided
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `seeker` | `infrared` / `optical` / `active_radar` | WFLib `SeekerMode`; lock band: THERMAL (infrared, optical), RADAR (active_radar) | | y |
+| `missile` | RL / inline | WFLib `MissilePresetRegistry` id (flies the preset's own stages), or inline airframe | | y |
+| `lockTime` | float > 0 | s of valid ticks on one target => LOCKED | 2.5 | n |
+| `lockCone` | float (0, 90] | deg half-angle about the sight line | 4 | n |
+| `lockRange` | float > 0 | blocks; also unguided aim distance, active radar range | 512 | n |
+| `lockGrace` | float >= 0 | s out of the gate tolerated: progress frozen, then reset | 0.5 | n |
+| `requireLock` | bool | false => unlocked shot flies unguided (to `lockRange` along the sight line) | true | n |
+| `minSignature` | float >= 0 | WFLib `SignatureRegistry` value in the lock band; player 0.05, drone 0.3, running ywzj engine ~1 | 0.1 | n |
+| `targets` | `any` / `vehicles` / `air` | vehicles = non-living; air = airborne, >= 3 blocks over the motion-blocking heightmap | `any` | n |
+| `decoyChance` | float [0, 1] | seduction per flare salvo | 0.9 | n |
+| `seekerFov` | float (0, 180] | deg missile seeker half-angle after launch | 30 | n |
+| `launchSpeed` | float >= 0 | m/s off the tube along the sight line, + carrier velocity | 25 | n |
+
+inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed: m/s > 0 (req), accel: m/s^2 = 200, burn: s = 3, drag: 1/m = 0, maxG: g = 20, gSpeed: m/s = 50, proximity: blocks = 0, impactDamage: HP = 0, blast: {size: blocks = 0 (warhead's own), breaksBlocks: bool = true}, health: HP = 10}`. Flight: `air_launch` (unpowered drop) -> `direct`; burnt out => guided glide, `v -= drag v^2` per tick (v blocks/tick); full `maxG` from `gSpeed`, `(v / gSpeed)^2` below.
+- Preset / inline `warhead` / `model` unknown after common setup => load error.
+- Lock (server): ADS, hands free. Candidate: in the gate, not riding, not the shooter's vehicle, band signature >= `minSignature`, `targets`, line of sight (occluding block, WFLib `SightBlocker`; path through an unloaded chunk => blocked). Held target kept, else smallest off-axis angle. Item / slot change, ADS off, shot => reset.
+- Fire: `requireLock` && !LOCKED => refused, round kept. Else WFLib missile from the eye along the sight line, designated on the lock (none unlocked); round def = the tube's ammunition only (flight from `missile`).
+- `decoyChance`: flares come in salvos; per-flare rolls compound (`1 - (1 - p)^n`: 3 flares at 0.9 => 0.999) and WFLib's per-flare race depends on the target's signature. One roll per salvo keeps p per countermeasure use; salvo = decoys first seen by that missile within 1 s of the salvo's first.
 
 ### pose sets
 `assets/<ns>/player_animator/<path>.json`, id `<ns>:<path>`; TACZ `player_animator` format. Loaded both sides from pack files at construction: server rig == client render.
