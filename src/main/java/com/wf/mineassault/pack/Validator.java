@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
@@ -482,6 +483,9 @@ final class Validator {
         }
         if (s.lensNode() != null) {
             node(d, nodes, s.lensNode(), "sight.lensNode");
+            if (m != null && m.nodes.contains(s.lensNode()) && !m.meshNodes.contains(s.lensNode())) {
+                err(d, "sight.lensNode: node '" + s.lensNode() + "' has no mesh (window = its bounds)");
+            }
         }
         png(d, s.reticle(), "sight.reticle");
         png(d, s.mask(), "sight.mask");
@@ -489,6 +493,13 @@ final class Validator {
 
     private void png(RawDef d, @Nullable ResourceLocation rl, String where) {
         if (rl == null) {
+            return;
+        }
+        if (rl.getNamespace().equals(MineAssault.MOD_ID)) {
+            if (Validator.class.getResource("/assets/" + MineAssault.MOD_ID + "/" + rl.getPath()) == null
+                    || !rl.getPath().endsWith(".png")) {
+                err(d, where + ": " + rl + " not built in");
+            }
             return;
         }
         Pack o = ownerOfAsset(d.pack(), rl, "");
