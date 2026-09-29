@@ -20,6 +20,7 @@ import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.view.BarrelProbe;
+import com.wf.mineassault.client.view.MagDraw;
 import com.wf.mineassault.client.view.PipScope;
 import com.wf.mineassault.client.view.ScopeMath;
 import com.wf.mineassault.client.view.ViewmodelMath;
@@ -132,6 +133,9 @@ public final class LocalGun {
     static final int MAX_RTT_TICKS = 40;
     static final int ADOPT_SLACK_TICKS = 2;
     private static float hudUntil = -1;
+    /** Magazine the last predicted swap seats; read while a reload clip plays. */
+    @Nullable
+    private static MagDraw.Incoming incoming;
     /** Takedown clip of the gun being put away (hotbar changed): drawn until {@link #holsterUntil}, then equip. */
     @Nullable
     private static ItemStack holstered;
@@ -148,6 +152,11 @@ public final class LocalGun {
     @Nullable
     public static GunAnimator animator() {
         return anim;
+    }
+
+    @Nullable
+    public static MagDraw.Incoming incoming() {
+        return incoming;
     }
 
     public static float now(float partialTick) {
@@ -668,9 +677,12 @@ public final class LocalGun {
                 hudUntil = now + HUD_SHOW_S;
                 return true;
             }
-            if (GunActions.bestMagazine(inv, def, s) < 0) {
+            int slot = GunActions.bestMagazine(inv, def, s);
+            if (slot < 0) {
                 return false;
             }
+            ItemStack st = inv.items.get(slot);
+            incoming = new MagDraw.Incoming(Guns.magRef(st).def(), Guns.contents(st).total());
             if (s.mag().isEmpty() && def.animations().containsKey(GunAction.LOAD_START)) {
                 anim.load(0, now);
             } else {

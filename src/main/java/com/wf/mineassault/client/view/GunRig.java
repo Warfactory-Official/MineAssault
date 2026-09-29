@@ -292,6 +292,40 @@ public final class GunRig {
         return mag >= 0;
     }
 
+    /**
+     * First time {@code clip} hides the magazine node (scale 0): a reload swaps the drawn magazine there; never =>
+     * {@code +inf}. Sampled at {@link #SWAP_HZ}, cached per clip.
+     */
+    float swapAt(@Nullable String clip) {
+        if (clip == null || mag < 0) {
+            return Float.POSITIVE_INFINITY;
+        }
+        Float t = swapAt.get(clip);
+        if (t == null) {
+            GltfAnimation c = clip(clip);
+            t = c == null ? Float.POSITIVE_INFINITY : firstHidden(table, c, mag);
+            swapAt.put(clip, t);
+        }
+        return t;
+    }
+
+    /** First {@link #SWAP_HZ} sample of {@code c} scaling {@code slot} to 0; never => {@code +inf}. */
+    static float firstHidden(NodeTable table, GltfAnimation c, int slot) {
+        float[] s = table.newScratch();
+        int off = slot * NodeTable.TRS_STRIDE + NodeTable.SCALE;
+        for (int i = 0; i <= c.duration() * SWAP_HZ; i++) {
+            table.resetToRest(s);
+            c.apply(i / SWAP_HZ, s);
+            if (Math.abs(s[off]) < 1e-4F) {
+                return i / SWAP_HZ;
+            }
+        }
+        return Float.POSITIVE_INFINITY;
+    }
+
+    private final Map<String, Float> swapAt = new HashMap<>();
+    static final float SWAP_HZ = 240;
+
     record MagNodes(int[] hide, int[] show) {
     }
 

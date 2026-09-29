@@ -1,0 +1,24 @@
+{
+ "calibre": "wflib:5.56x45",
+ "capacity": 100,
+ "massKg": 0.9,
+ "hudShape": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   1,
+   1
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ "model": "matest:models/mag_drum.gltf"
+}
