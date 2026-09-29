@@ -85,8 +85,6 @@ public final class MuzzleFx {
     /** Harness: last flash and casing spawn points. */
     static Vec3 lastFlash = Vec3.ZERO;
     static Vec3 lastEject = Vec3.ZERO;
-    /** Harness: last {@link #firstPersonCase}. */
-    static float lastCaseDepth;
     /** Harness: file name => the frame after the next flash spawn saved to {@code screenshots/}; path in {@link #captured}. */
     @Nullable
     public static volatile String captureFlash;
@@ -95,15 +93,6 @@ public final class MuzzleFx {
     private static int captureFrames;
 
     private MuzzleFx() {
-    }
-
-    /**
-     * 1P case: eye-ray depth factor (pixel kept) so the {@link FxKind#CASING_SCALE} case reads at the viewmodel's
-     * scale; {@code worldPerModel}: world m drawn per model m at the eject socket. >= 1.
-     */
-    public static float firstPersonCase(float worldPerModel) {
-        lastCaseDepth = Math.max(1, FxKind.CASING_SCALE / worldPerModel);
-        return lastCaseDepth;
     }
 
     /** Preset of a shot in state {@code s}: fitted attachments' {@code suppressor} / {@code hideFlash}. */

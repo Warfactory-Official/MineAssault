@@ -1,12 +1,13 @@
 package com.wf.mineassault.client.view;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
-import com.wf.mineassault.client.ClientConfig;
+import com.norwood.ahf.stance.AhfStance;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.attach.Sights;
@@ -36,14 +37,19 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.joml.Vector4f;
 
 import java.util.List;
@@ -51,7 +57,9 @@ import java.util.Map;
 
 /**
  * First-person gun: {@link RenderHandEvent} main hand cancelled, gun submitted to GemRender's HAND pass (flushed at
- * the tail of {@code renderHandsWithItems}), vanilla arms at the gun's arm nodes. Allocation-free per frame.
+ * the tail of {@code renderHandsWithItems}), vanilla arms at the gun's arm nodes. One metric weapon pose
+ * ({@link WeaponPose}) per frame, world projection (hand FOV = world FOV, world bob kept), drawn scaled about the
+ * eye ({@link WeaponPose#nearScale}); shots leave its muzzle ({@link #shotOrigin}).
  */
 public final class ViewmodelRenderer {
     /**
@@ -64,6 +72,10 @@ public final class ViewmodelRenderer {
             16, 0, 0, 0,
             0, 0, 0.7F * 16, 0,
             0, 0, 0, 1);
+    /** Wall: pull back along the gun axis up to {@link #PULL_MAX} m, then tilt down over {@link #TILT_SPAN} m more. */
+    static final float PULL_MAX = 0.3F, TILT_SPAN = 0.3F, TILT_MAX_DEG = 60, WALL_MARGIN = 0.04F, WALL_TAU_S = 0.05F;
+    /** Tilt above this => no shots (barrel off the aim). */
+    static final float TILT_BLOCKS_DEG = 1;
 
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
     private static final Matrix4f VIEW = new Matrix4f();
@@ -97,7 +109,6 @@ public final class ViewmodelRenderer {
     private static final SightAlign ALIGN = new SightAlign();
     /** This frame's {@link GunRig#reference} / {@link GunRig#referenceEmpty}, by the animator's base. */
     private static Matrix4f[] reference;
-    private static final Matrix4f VIEW_ALIGN = new Matrix4f();
     private static final Vector3f OFF = new Vector3f();
     private static final Vector3f ROT = new Vector3f();
     private static final Vector3f[] POINT = {new Vector3f(), new Vector3f()};
@@ -105,23 +116,58 @@ public final class ViewmodelRenderer {
     private static final int NONE = 0, POINT_ONLY = 1, ORIENTED = 2;
     private static final int[] AIM = new int[2];
     private static final float[] CANT = new float[2];
-    /** This frame's world {@code bobView} inverse (view space); identity with the option off. */
-    private static final Matrix4f UNBOB = new Matrix4f();
     private static float swayAction = 1;
     private static float swayAt;
 
-    /** Eye to muzzle, blocks, for first-person FX (arm's length; the viewmodel has no metric scale). */
-    static final float MUZZLE_DEPTH = 0.8F;
-    /** This frame's view-space muzzle socket (FX); valid while {@link #muzzleValid}. */
+    // Weapon pose inputs ({@link #prepare}): full-ADS placement, its butt, pocket depth; def + frame prepared for.
+    private static final Matrix4f ALIGNED = new Matrix4f();
+    private static final Matrix4f P_ADS = new Matrix4f();
+    private static final Vector3f BUTT_ADS = new Vector3f();
+    private static final Vector3f POCKET = new Vector3f();
+    @Nullable
+    private static GunDef preparedDef;
+    private static long preparedFrame = -1;
+    private static final WeaponPose POSE = new WeaponPose();
+    private static final WeaponPose SHOT_POSE = new WeaponPose();
+    /** This frame's weapon pose, gun model -> view space, metres (unscaled). */
+    private static final Matrix4f X = new Matrix4f();
+    private static final Matrix4f XS = new Matrix4f();
+    private static final Matrix4f INV = new Matrix4f();
+    private static final Quaternionf QOFF = new Quaternionf();
+    private static final Quaternionf QS = new Quaternionf();
+    private static final Quaternionf QZ = new Quaternionf();
+    private static final Vector3f SWAY = new Vector3f();
+    private static final Vector3f V = new Vector3f();
+    private static final Vector3f W = new Vector3f();
+    private static final float[] BOX = new float[6];
+    /** Pose stack after the vanilla lag undo: {@code frustum^-1 * hurt * bob}. */
+    private static final Matrix4f BASE = new Matrix4f();
+    private static float pull;
+    private static float tilt;
+    private static long wallNanos;
+
+    /** This frame's view-space muzzle socket (drawn pose, metres, unscaled); valid while {@link #muzzleValid}. */
     public static final Matrix4f MUZZLE = new Matrix4f();
     public static boolean muzzleValid;
-    /** Harness: CPU of the drawn-gun hand pass (pose, submits, arms, FX), summed; frames; row 15 parts of it. */
+    /** Harness: CPU of the drawn-gun hand pass (pose, submits, arms, FX), summed; frames; row 15 parts of it; row 14 wall + pose + arm IK + near scale + crosshair. */
     public static long handNanos;
+    public static long poseNanos;
     public static long partsNanos;
     public static int handFrames;
-    /** World / hand projection FOV, degrees, this frame. */
+    /** World / hand projection FOV, degrees, this frame (equal: hand pass on the world projection). */
     private static float worldFov = 70;
     private static float handFov = 70;
+    /** Harness: barrel ray vanishing point (crosshair), window px {@code {x, y, valid}}. */
+    public static final float[] CROSS = new float[3];
+    /** Harness: butt / muzzle of this frame's pose, view space m; window px {@code {x, y}}. */
+    public static final Vector3f BUTT_VIEW = new Vector3f();
+    public static final Vector3f MUZZLE_VIEW = new Vector3f();
+    public static final float[] BUTT_PX = new float[2];
+    public static final float[] MUZZLE_PX = new float[2];
+    public static final float BEHIND = -1e6F;
+    /** Harness: near scale this frame, nearest drawn depth before it (m). */
+    public static float nearScale = 1;
+    public static float nearDepth;
 
     private ViewmodelRenderer() {
     }
@@ -129,6 +175,7 @@ public final class ViewmodelRenderer {
     /** Hand event is skipped in third person, F1, sleeping => muzzle cleared per frame, set only by a drawn hand. */
     public static void onFrame(RenderFrameEvent.Pre e) {
         muzzleValid = false;
+        CROSS[2] = 0;
         frame++;
     }
 
@@ -214,27 +261,30 @@ public final class ViewmodelRenderer {
         rig.pose(SAMPLE, showMag, HIDE, hideCount, mr == null ? null : rig.magNodes.get(mag.def().id()),
                 magRig == null ? rounds : 0, capacity - rounds, magRig == null ? null : MAG_POSE);
         MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
-        reference = anim.base() == GunAnimator.Base.IDLE_EMPTY ? rig.referenceEmpty : rig.reference;
-        MountRender.draw(def, s, rig.table, reference, null, 0, 0, DirectPass.HAND, REF_AIMS);
+        prepare(p, def, s, rig, anim, now);
 
         Matrix4f m = VIEW.set(e.getPoseStack().last().pose());
         counterVanilla(p, pt, m);
+        BASE.set(m);
         boolean bobView = mc.options.bobView().get();
         float walk = p.walkDist + (p.walkDist - p.walkDistO) * pt;
         float bob = Mth.lerp(pt, p.oBob, p.bob);
-        UNBOB.identity();
-        if (bobView) {
-            ViewBob.unbob(walk, bob, m);
-            ViewBob.unbob(walk, bob, UNBOB);
-        }
         swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action),
                 Mth.clamp(now - swayAt, 0, 0.25F));
-        swayAt = now;
-        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction), sprint, m);
+        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction), sprint, SWAY);
         LocalGun.offset(mc, pt, OFFSET);
-        m.rotateY(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[0], worldFov, handFov)))
-                .rotateX(ViewmodelMath.rad(-ViewmodelMath.handAngle(OFFSET[1], worldFov, handFov)));
-        align(def, s, rig, ads, sprint, now, m);
+        Camera cam = mc.gameRenderer.getMainCamera();
+        WeaponPose.offset(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt) + OFFSET[0],
+                p.getViewXRot(pt) + OFFSET[1], AhfStance.cameraRoll(p, pt), QS, QOFF);
+        long w0 = System.nanoTime();
+        wall(p, cam, rig, ads, sprint, w0);
+        swayAt = now;
+        POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, pull, tilt, SWAY, QOFF, X);
+        rig.armIk(X);
+        nearDepth = nearest(rig, X);
+        nearScale = WeaponPose.nearScale(nearDepth);
+        m.scale(nearScale).mul(X);
+        long pose = System.nanoTime() - w0;
 
         int light = e.getPackedLight();
         p0 = System.nanoTime();
@@ -257,45 +307,187 @@ public final class ViewmodelRenderer {
         MountRender.draw(def, s, rig.table, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
         PipScope.hand(def, s, rig, m, handFov, AIMS);
         if (rig.muzzle >= 0) {
-            MUZZLE.set(m).mul(rig.palette[rig.muzzle]);
+            MUZZLE.set(X).mul(rig.palette[rig.muzzle]);
             muzzleValid = true;
         }
         if (!rig.skinnedArms) {
             arms(p, rig, m, e.getMultiBufferSource(), light);
         }
-        Camera cam = mc.gameRenderer.getMainCamera();
         Vec3 muzzle = null;
         Vec3 eject = null;
+        BUTT_VIEW.set(POSE.butt);
+        screen(BUTT_VIEW, BUTT_PX);
+        barrel(X, V);
         if (muzzleValid) {
-            float depth = MUZZLE_DEPTH / MUZZLE.getTranslation(TIP).length();
-            muzzle = toWorld(cam, TIP, depth);
+            muzzle = toWorld(cam, MUZZLE.getTranslation(MUZZLE_VIEW));
+            screen(MUZZLE_VIEW, MUZZLE_PX);
             if (rig.eject >= 0) {
-                VM.set(m).mul(rig.palette[rig.eject]);
-                float k = MuzzleFx.firstPersonCase(VM.getColumn(0, TIP).length() * depth);
-                eject = toWorld(cam, VM.getTranslation(TIP), depth * k);
+                eject = toWorld(cam, DRAW.set(X).mul(rig.palette[rig.eject]).getTranslation(TIP));
             }
         }
+        Vector3f dir = cam.rotation().transform(W.set(V));
         Vector3f left = cam.getLeftVector();
-        MuzzleFx.drawn(p, def, s, muzzle, eject, new Vec3(cam.getLookVector()), new Vec3(-left.x, -left.y, -left.z),
+        MuzzleFx.drawn(p, def, s, muzzle, eject, new Vec3(dir.x, dir.y, dir.z), new Vec3(-left.x, -left.y, -left.z),
                 pt);
+        long c0 = System.nanoTime();
+        crosshair(p, def, s, pt, cam);
+        poseNanos += pose + System.nanoTime() - c0;
+        if (muzzle != null) {
+            Vector3f d = cam.rotation().transform(W.set(V));
+            BarrelProbe.drawn(muzzle, new Vec3(d.x, d.y, d.z));
+        }
         handNanos += System.nanoTime() - t0;
         handFrames++;
     }
 
+    /** View-space point (metres, unscaled pose) -> world: {@code camera + rotation * p} (hurt / bob shared with the world). */
+    static Vec3 toWorld(Camera cam, Vector3fc p) {
+        Vector3f w = cam.rotation().transform(W.set(p));
+        return cam.getPosition().add(w.x, w.y, w.z);
+    }
+
+    /** Barrel axis of pose {@code x}, view space, unit: {@code x P_ads^-1 (0, 0, -1)}. */
+    private static Vector3f barrel(Matrix4fc x, Vector3f out) {
+        return x.mul(P_ADS.invertAffine(INV), INV).transformDirection(out.set(0, 0, -1)).normalize();
+    }
+
+    /** View-space point -> window px through this frame's hand projection (world's); {@link #BEHIND} at or behind the eye. */
+    private static void screen(Vector3fc v, float[] out) {
+        P.set(v, 1);
+        BASE.transform(P);
+        RenderSystem.getModelViewMatrix().transform(P);
+        RenderSystem.getProjectionMatrix().transform(P);
+        var win = Minecraft.getInstance().getWindow();
+        out[0] = P.w > 1e-6F ? (P.x / P.w + 1) / 2 * win.getWidth() : BEHIND;
+        out[1] = P.w > 1e-6F ? (1 - P.y / P.w) / 2 * win.getHeight() : BEHIND;
+    }
+
     /**
-     * Hand-pass point (camera-relative, world axes: 1.21 {@code renderItemInHand} pose = camera rotation) -> world
-     * point drawn at the same pixel: view x, y scaled {@code tan(worldFov/2) / tan(handFov/2)}, then scaled
-     * {@code depth} toward the eye (pixel kept; hand units are not metric: M4 muzzle 28 hand units out), then world
-     * bob undone. Hurt tilt ignored (both passes apply it).
+     * Crosshair = vanishing point of the barrel ray: this frame's barrel axis turned by the zeroing correction of the
+     * next round (sight line -> launch direction, {@link LocalGun#zeroed}).
      */
-    static Vec3 toWorld(Camera cam, Vector3f p, float depth) {
-        Quaternionf q = cam.rotation();
-        q.transformInverse(p);
-        float k = (float) (Math.tan(Math.toRadians(worldFov) / 2) / Math.tan(Math.toRadians(handFov) / 2));
-        p.mul(k * depth, k * depth, depth);
-        UNBOB.transformPosition(p);
-        q.transform(p);
-        return cam.getPosition().add(p.x, p.y, p.z);
+    private static void crosshair(LocalPlayer p, GunDef def, GunState s, float pt, Camera cam) {
+        Vec3 aim = Vec3.directionFromRotation(p.getViewXRot(pt) + OFFSET[1], p.getViewYRot(pt) + OFFSET[0]).normalize();
+        Vec3 z = LocalGun.zeroed(def, s, aim);
+        cam.rotation().transformInverse(TIP.set((float) aim.x, (float) aim.y, (float) aim.z));
+        cam.rotation().transformInverse(W.set((float) z.x, (float) z.y, (float) z.z));
+        QZ.rotationTo(TIP, W).transform(V);
+        P.set(V, 0);
+        BASE.transform(P);
+        RenderSystem.getModelViewMatrix().transform(P);
+        RenderSystem.getProjectionMatrix().transform(P);
+        if (P.w <= 1e-6F) {
+            return;
+        }
+        var win = Minecraft.getInstance().getWindow();
+        CROSS[0] = (P.x / P.w + 1) / 2 * win.getWidth();
+        CROSS[1] = (1 - P.y / P.w) / 2 * win.getHeight();
+        CROSS[2] = 1;
+    }
+
+    /**
+     * Nearest depth (m, -z) of the posed bounds under {@code x}; boxes at or behind the eye count as 0. Butt at or
+     * behind the eye (shouldered) => 0 without the walk.
+     */
+    private static float nearest(GunRig rig, Matrix4fc x) {
+        if (POSE.butt.z >= 0) {
+            return 0;
+        }
+        var b = rig.model.bounds();
+        float d = Float.POSITIVE_INFINITY;
+        for (int i = 0; i < b.size(); i++) {
+            b.box(i, BOX);
+            DRAW.set(x).mul(rig.palette[b.slot(i)]);
+            if (DRAW.m00() == 0 && DRAW.m11() == 0 && DRAW.m22() == 0) {
+                continue; // node scaled 0 (hidden)
+            }
+            for (int k = 0; k < 8; k++) {
+                DRAW.transformPosition(BOX[(k & 1) != 0 ? 3 : 0], BOX[(k & 2) != 0 ? 4 : 1], BOX[(k & 4) != 0 ? 5 : 2],
+                        TIP);
+                d = Math.min(d, Math.max(-TIP.z, 0));
+            }
+        }
+        return d;
+    }
+
+    /**
+     * Wall: butt -> muzzle of the unpulled pose against blocks; overlap + {@link #WALL_MARGIN} => pull back along the
+     * gun axis, beyond {@link #PULL_MAX} tilt down; eased ({@link #WALL_TAU_S}). No muzzle => none.
+     */
+    private static void wall(LocalPlayer p, Camera cam, GunRig rig, float ads, float sprint, long nanos) {
+        float need = 0;
+        if (rig.muzzle >= 0) {
+            POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, 0, 0, SWAY, QOFF, XS);
+            Vec3 from = toWorld(cam, POSE.butt);
+            Vec3 to = toWorld(cam, XS.mul(reference[rig.muzzle], DRAW).getTranslation(TIP));
+            BlockHitResult hit = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, p));
+            if (hit.getType() != HitResult.Type.MISS) {
+                need = (float) to.distanceTo(hit.getLocation()) + WALL_MARGIN;
+            }
+        }
+        float pullTo = Math.min(need, PULL_MAX);
+        float tiltTo = need > PULL_MAX ? TILT_MAX_DEG * Math.min((need - PULL_MAX) / TILT_SPAN, 1) : 0;
+        float k = (float) Math.exp(-Mth.clamp((nanos - wallNanos) / 1e9F, 0, 0.25F) / WALL_TAU_S);
+        wallNanos = nanos;
+        pull = pullTo + (pull - pullTo) * k;
+        tilt = tiltTo + (tilt - tiltTo) * k;
+    }
+
+    static float worldFovNow() {
+        return worldFov;
+    }
+
+    /** Gun tilted off its aim by a wall: no shots. */
+    public static boolean wallBlocked() {
+        return tilt > TILT_BLOCKS_DEG;
+    }
+
+    /**
+     * Pose inputs for {@code def} once per frame: reference pose + its mounted aim points, full-ADS alignment, butt,
+     * {@code P_ads} ({@link WeaponPose#ads}) at the posture's pocket.
+     */
+    private static void prepare(LocalPlayer p, GunDef def, GunState s, GunRig rig, GunAnimator anim, float now) {
+        if (preparedDef == def && preparedFrame == frame) {
+            return;
+        }
+        preparedDef = def;
+        preparedFrame = frame;
+        reference = anim.base() == GunAnimator.Base.IDLE_EMPTY ? rig.referenceEmpty : rig.reference;
+        MountRender.draw(def, s, rig.table, reference, null, 0, 0, DirectPass.HAND, REF_AIMS);
+        align(def, s, rig, now, ALIGNED);
+        if (!rig.buttSet) {
+            rig.deriveButt(ALIGNED);
+        }
+        POCKET.set(WeaponPose.pocket(AhfStance.posture(p), pistol(def)));
+        WeaponPose.ads(ALIGNED, rig.metres, rig.butt, POCKET.z, P_ADS, BUTT_ADS);
+    }
+
+    static boolean pistol(GunDef def) {
+        return def.poseSet().getPath().contains("pistol");
+    }
+
+    /**
+     * Shot origin: eye -> muzzle, world axes, of the pose at the player's tick rotation + {@code off} (deg), tick ADS /
+     * sprint, this frame's wall pull; muzzle on the reference pose. Null => no model or no {@code socket_muzzle}.
+     */
+    @Nullable
+    public static Vector3f shotOrigin(LocalPlayer p, GunDef def, GunState s, float ads, float sprint, float[] off,
+                                      Vector3f out) {
+        GunRig rig = GunModels.rig(def);
+        GunAnimator anim = LocalGun.animator();
+        if (rig == null || rig.muzzle < 0 || anim == null) {
+            return null;
+        }
+        prepare(p, def, s, rig, anim, LocalGun.now(0));
+        float yaw = p.getYRot(), pitch = p.getXRot(), roll = AhfStance.cameraRoll(p, 1);
+        WeaponPose.offset(yaw, pitch, roll, yaw + off[0], pitch + off[1], roll, QS, Q);
+        float e = ViewmodelMath.ease(ads);
+        Vector3f sway = ViewBob.sway(p.walkDist, ViewBob.amplitude(Minecraft.getInstance().options.bobView().get(),
+                p.bob, e, swayAction), ViewmodelMath.ease(sprint), TIP);
+        SHOT_POSE.pose(P_ADS, BUTT_ADS, POCKET, e, ViewmodelMath.ease(sprint), pull, tilt, sway, Q, XS);
+        XS.mul(reference[rig.muzzle]).getTranslation(out);
+        return WeaponPose.camera(yaw, pitch, roll, QS).transform(out);
     }
 
     /** Undoes {@code renderHandsWithItems}' xBob/yBob lag. */
@@ -307,12 +499,13 @@ public final class ViewmodelRenderer {
     }
 
     /**
-     * Viewmodel + sight alignment ({@link SightAlign}) on the reference pose: active sight's aim frame onto the view
-     * axis, upright (aim point only: point on the axis, view rolled by its cant), blended from the previous sight over
-     * {@link SightControl#SWITCH_S}. Aim: mounted sight {@code sight.aimNode}, else gun {@code ads.aimNode}; top-level
-     * sight placement {@code aimOffset} / {@code aimRotate} on top (MW, TACZ).
+     * Full-ADS viewmodel + sight alignment ({@link SightAlign}) on the reference pose -> {@code out} (model -> view,
+     * viewmodel units): active sight's aim frame onto the view axis, upright (aim point only: point on the axis, view
+     * rolled by its cant), blended from the previous sight over {@link SightControl#SWITCH_S}. Aim: mounted sight
+     * {@code sight.aimNode}, else gun {@code ads.aimNode}; top-level sight placement {@code aimOffset} /
+     * {@code aimRotate} on top (MW, TACZ). Pack hip / sprint framing unused ({@link WeaponPose}).
      */
-    private static void align(GunDef def, GunState s, GunRig rig, float ads, float sprint, float now, Matrix4f m) {
+    private static void align(GunDef def, GunState s, GunRig rig, float now, Matrix4f out) {
         List<Sights.Sight> list = SightControl.list(def, s);
         int prev = SightControl.previous();
         float w = prev < 0 || prev >= list.size() ? 1 : SightControl.blend(now);
@@ -337,15 +530,15 @@ public final class ViewmodelRenderer {
             }
             AIM[k] = aim(rig, list, i, FRAME[k], POINT[k]);
         }
-        ViewmodelMath.viewmodel(def.viewmodel(), ads, sprint, OFF, ROT, VM);
+        ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, OFF, ROT, VM);
         ALIGN.blend(VM, AIM[0] == ORIENTED ? FRAME[0] : null, AIM[0] == POINT_ONLY ? POINT[0] : null, CANT[0],
                 AIM[1] == ORIENTED ? FRAME[1] : null, AIM[1] == POINT_ONLY ? POINT[1] : null, CANT[1], w);
-        m.mul(ALIGN.apply(VM, ads, VIEW_ALIGN));
+        ALIGN.apply(VM, 1, out);
     }
 
     /**
-     * Sight {@code i} at full ADS, no sprint, no switch blend: gun model space -> aligned view ({@link PipScope}
-     * frame F). {@link #REF_AIMS} = this frame's.
+     * Sight {@code i} at full ADS, no sway, no switch blend: gun model space -> view, metres ({@link WeaponPose#ads};
+     * {@link PipScope} frame F). {@link #REF_AIMS} = this frame's.
      */
     static Matrix4f aligned(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i, Matrix4f out) {
         Sights.Sight sight = list.get(i);
@@ -354,7 +547,7 @@ public final class ViewmodelRenderer {
                 pl == null ? null : pl.aimRotate(), VM);
         int kind = aim(rig, list, i, FRAME[0], POINT[0]);
         ALIGN.solve(VM, kind == ORIENTED ? FRAME[0] : null, kind == POINT_ONLY ? POINT[0] : null, sight.cant());
-        return ALIGN.apply(VM, 1, out);
+        return WeaponPose.ads(ALIGN.apply(VM, 1, DRAW), rig.metres, rig.butt, POCKET.z, out, TIP);
     }
 
     /**
@@ -468,20 +661,17 @@ public final class ViewmodelRenderer {
         part.visible = vis;
     }
 
-    /** World zoom (configured FOV) and viewmodel FOV (hand projection); both recorded for {@link ViewmodelMath#handAngle}. */
+    /** World zoom (configured FOV); hand projection = this frame's world FOV. */
     public static void onFov(ViewportEvent.ComputeFov e) {
         if (LocalGun.held() == null) {
             return;
         }
-        float pt = (float) e.getPartialTick();
         if (e.usedConfiguredFov()) {
-            e.setFOV(e.getFOV() / LocalGun.zoom(pt));
+            e.setFOV(e.getFOV() / LocalGun.zoom((float) e.getPartialTick()));
             worldFov = (float) e.getFOV();
         } else {
-            float ads = ViewmodelMath.ease(LocalGun.ads(pt));
-            double fov = Mth.lerp(ads, ClientConfig.VIEWMODEL_FOV.get(), ClientConfig.ADS_VIEWMODEL_FOV.get());
-            e.setFOV(e.getFOV() * fov / 70.0);
-            handFov = (float) e.getFOV();
+            e.setFOV(worldFov);
+            handFov = worldFov;
         }
     }
 }

@@ -156,8 +156,8 @@ class FireMathTest {
 
     @Test
     void payloadsRoundTripAndRefuseOversize() {
-        FireShot f = new FireShot(41, 1234567, 1234500, List.of(new FireShot.Shot(0.25F, 0.5F, -1.5F),
-                new FireShot.Shot(0.875F, 0, 0)));
+        FireShot f = new FireShot(41, 1234567, 1234500, List.of(new FireShot.Shot(0.25F, 0.5F, -1.5F,
+                0.07F, -0.19F, 0.61F), new FireShot.Shot(0.875F, 0, 0, 0, 0, 0)));
         ByteBuf b = Unpooled.buffer();
         FireShot.CODEC.encode(b, f);
         assertEquals(f, FireShot.CODEC.decode(b));
@@ -167,8 +167,9 @@ class FireMathTest {
         ByteBufCodecs.VAR_LONG.encode(big, 0L);
         ByteBufCodecs.VAR_INT.encode(big, FireShot.MAX_SHOTS + 1);
         assertThrows(DecoderException.class, () -> FireShot.CODEC.decode(big));
-        assertFalse(new FireShot.Shot(1, 0, 0).finite(), "subTick 1");
-        assertFalse(new FireShot.Shot(0, Float.NaN, 0).finite());
+        assertFalse(new FireShot.Shot(1, 0, 0, 0, 0, 0).finite(), "subTick 1");
+        assertFalse(new FireShot.Shot(0, Float.NaN, 0, 0, 0, 0).finite());
+        assertFalse(new FireShot.Shot(0, 0, 0, 0, Float.POSITIVE_INFINITY, 0).finite(), "origin");
         ShotAck.Batch a = new ShotAck.Batch(List.of(new ShotAck(9, true, new long[]{3, 4}),
                 new ShotAck(10, false, new long[0])));
         ByteBuf ab = Unpooled.buffer();
