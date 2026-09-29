@@ -250,6 +250,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 - `clip` = glTF animation name in the gun `model`; `"*"` = every animation of the model on one timeline.
 - `start`/`end` = clip time; `speed` = playback rate, 1 = real time. Duration `(end - start) / speed`; `start == end` => static pose held `1 / speed` s. Time past the clip's last key holds the last key.
 - segment[] = played in order.
+- `sprint` single segment only: `nodes: string[]` (non-empty, unique, in model) => override layer over the base on exactly these nodes, lerped in by eased sprint, faded out over 0.15 s while an action runs (MW enhanced sprint blend); absent => sprint = whole-model base loop. `phase: time | move = time`; `move` => clip clock = horizontal blocks moved sprinting on ground x 0.2 s (MW `SPRINT_LOOP`), wraps.
 
 | action | when |
 |---|---|
@@ -268,7 +269,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `inspect` | inspect |
 | `inspectEmpty` | fallback `inspect` |
 | `aim` | ADS in; reversed out |
-| `sprint` | sprint pose |
+| `sprint` | sprint loop; layer with `nodes` |
 | `beltLink` | co-op link, gunner side |
 | `bipod` | additive over base + actions (delta from its first frame), scrubbed by deploy progress, stow reversed; one clip |
 | `takedown` | unequip: plays before the next item draws (client) |
