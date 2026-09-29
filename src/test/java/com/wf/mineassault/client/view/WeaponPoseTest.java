@@ -111,22 +111,24 @@ class WeaponPoseTest {
     }
 
     /**
-     * Default: at least MIN_RELIEF behind the line-of-sight geometry, never past geometry behind the eye; explicit
-     * relief both ways; bounds + reach.
+     * Default: at least MIN_RELIEF behind the line-of-sight geometry, never past geometry behind the eye, none for a
+     * refined (declared) aim; explicit relief both ways; bounds + reach.
      */
     @Test
     void pushKeepsTheEyeRelief() {
         float inf = Float.POSITIVE_INFINITY;
-        assertEquals(WeaponPose.MIN_RELIEF - 0.02F, WeaponPose.push(0.02F, inf, null, 0.8F), 1e-6F, "eye too close");
-        assertEquals(0.01F, WeaponPose.push(0.02F, 0.01F, null, 0.8F), 1e-6F, "receiver behind the eye stays behind");
-        assertEquals(0, WeaponPose.push(0.2F, inf, null, 0.8F), "far enough: untouched");
-        assertEquals(0, WeaponPose.push(inf, inf, null, 0.8F), "nothing on the line of sight");
-        assertEquals(0.05F, WeaponPose.push(0.05F, 0, 0.1F, 0.8F), 1e-6F, "explicit: exact, behind ignored");
-        assertEquals(-0.05F, WeaponPose.push(0.15F, inf, 0.1F, 0.8F), 1e-6F, "explicit: closer");
-        assertEquals(WeaponPose.PUSH_MAX, WeaponPose.push(-0.5F, inf, 0.4F, 0.8F), "capped");
-        assertEquals(WeaponPose.PUSH_MIN, WeaponPose.push(0.5F, inf, 0.02F, 0.8F), "capped closer");
+        assertEquals(WeaponPose.MIN_RELIEF - 0.02F, WeaponPose.push(0.02F, inf, null, 0.8F, false), 1e-6F, "eye too close");
+        assertEquals(0.01F, WeaponPose.push(0.02F, 0.01F, null, 0.8F, false), 1e-6F, "receiver behind the eye stays behind");
+        assertEquals(0, WeaponPose.push(0.2F, inf, null, 0.8F, false), "far enough: untouched");
+        assertEquals(0, WeaponPose.push(inf, inf, null, 0.8F, false), "nothing on the line of sight");
+        assertEquals(0.05F, WeaponPose.push(0.05F, 0, 0.1F, 0.8F, false), 1e-6F, "explicit: exact, behind ignored");
+        assertEquals(-0.05F, WeaponPose.push(0.15F, inf, 0.1F, 0.8F, false), 1e-6F, "explicit: closer");
+        assertEquals(WeaponPose.PUSH_MAX, WeaponPose.push(-0.5F, inf, 0.4F, 0.8F, false), "capped");
+        assertEquals(WeaponPose.PUSH_MIN, WeaponPose.push(0.5F, inf, 0.02F, 0.8F, false), "capped closer");
         float reach = (float) com.wf.mineassault.fire.ServerFire.ORIGIN_REACH - WeaponPose.REACH_MARGIN;
-        assertEquals(reach - 1.8F, WeaponPose.push(0, inf, null, 1.8F), 1e-6F, "muzzle kept inside the server reach");
+        assertEquals(reach - 1.8F, WeaponPose.push(0, inf, null, 1.8F, false), 1e-6F, "muzzle kept inside the server reach");
+        assertEquals(0, WeaponPose.push(0.02F, inf, null, 0.8F, true), "refined aim: pack eye kept");
+        assertEquals(0.08F, WeaponPose.push(0.02F, inf, 0.1F, 0.8F, true), 1e-6F, "refined aim: explicit relief applies");
     }
 
     /**

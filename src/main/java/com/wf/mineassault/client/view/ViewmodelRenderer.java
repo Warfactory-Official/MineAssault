@@ -577,11 +577,25 @@ public final class ViewmodelRenderer {
             if (CLEARANCE.size() > 64) {
                 CLEARANCE.clear();
             }
-            row = clearance(def, s, rig, RAW, pose.eyeRelief(), muzzle);
+            row = clearance(def, s, rig, RAW, pose.eyeRelief(), muzzle, refined(def, s, list.get(i)));
             CLEARANCE.put(key, row);
         }
         lastClear = row;
-        return WeaponPose.push(row[0], row[7], pose.eyeRelief(), muzzle);
+        return WeaponPose.push(row[0], row[7], pose.eyeRelief(), muzzle, refined(def, s, list.get(i)));
+    }
+
+    /**
+     * Declared aim (gun {@code ads.aimNode}, sight / placement {@code aimNode}): converter aim points refined at the pack
+     * eye distance => default push FORBIDDEN (`ma_sights`: pushed nakara ballista / mor12 irons 16 / 18 px off, 0.35
+     * unpushed).
+     */
+    private static boolean refined(GunDef def, GunState s, Sights.Sight sight) {
+        if (sight.path() == null) {
+            return def.ads().aimNode() != null;
+        }
+        GunDef.Placement pl = topPlacement(def, s, sight);
+        return pl != null && pl.aimNode() != null
+                || com.wf.mineassault.attach.Tree.mount(s.attachments(), sight.path()).def().sight().aimNode() != null;
     }
 
     private static float[] lastClear = new float[CLEAR.length];
@@ -606,7 +620,7 @@ public final class ViewmodelRenderer {
      * clearance beyond that cut. Harness ({@link BarrelProbe#on}): visible cuts before (pack near, unpushed) / after.
      */
     private static float[] clearance(GunDef def, GunState s, GunRig rig, Matrix4fc eye, @Nullable Float relief,
-                                     float muzzle) {
+                                     float muzzle, boolean refined) {
         SightClearance c = SIGHT_CLEARANCE;
         float[] row = new float[CLEAR.length];
         float k = (float) Math.cbrt(Math.abs(eye.determinant3x3()) / Math.abs(ALIGNED.determinant3x3()));
@@ -627,7 +641,7 @@ public final class ViewmodelRenderer {
         if (BarrelProbe.on) {
             var win = Minecraft.getInstance().getWindow();
             float tanY = (float) Math.tan(ViewmodelMath.rad(worldFov) / 2), tanX = tanY * win.getWidth() / win.getHeight();
-            float p = WeaponPose.push(row[0], row[7], relief, muzzle);
+            float p = WeaponPose.push(row[0], row[7], relief, muzzle, refined);
             row[3] = c.cuts(0, packNear, tanX, tanY);
             row[4] = c.cuts(p, Math.max(WeaponPose.HAND_NEAR, cut > 0 ? cut + p : 0), tanX, tanY);
             row[5] = p;
