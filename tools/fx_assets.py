@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Built-in FX assets -> src/main/resources/assets/mineassault: particle textures, casing glTFs, default crack sounds.
+"""Built-in FX assets -> src/main/resources/assets/mineassault: particle textures, casing glTFs, default crack sounds,
+lock tones.
 
 python3 tools/fx_assets.py [ma_synth pack dir = ../modular-archive-gltf/mineassault/synth/ma_synth]
+python3 tools/fx_assets.py tones          lock tones only (ffmpeg libvorbis)
 Crack oggs copied from the converters' `sound_fx.py` output (`ma_synth:crack.<class>`)."""
 import json
 import math
 import shutil
 import struct
+import subprocess
 import sys
+import tempfile
+import wave
 from pathlib import Path
 
 import numpy as np
@@ -205,15 +210,54 @@ def cracks(synth):
         for f in src:
             shutil.copyfile(f, dst / f.name)
         events[f'crack.{cls}'] = {'sounds': [{'name': f'mineassault:crack/{cls}/{f.stem}'} for f in src]}
-    (ASSETS / 'sounds.json').write_text(json.dumps(events, indent=1) + '\n')
+    write_events(events)
+
+
+def write_events(events):
+    path = ASSETS / 'sounds.json'
+    merged = json.loads(path.read_text()) if path.exists() else {}
+    merged.update(events)
+    path.write_text(json.dumps(merged, indent=1) + '\n')
+
+
+SR = 44100
+# name: (seconds, Hz, vibrato Hz): seeking = low growl beat, locked = high steady tone (Arma-like).
+TONES = {'seeking': (0.09, 620.0, 30.0), 'locked': (0.16, 1350.0, 0.0)}
+
+
+def tones():
+    events = {}
+    for name, (dur, hz, vib) in TONES.items():
+        t = np.arange(int(SR * dur)) / SR
+        phase = 2 * np.pi * hz * t + (0.4 * np.sin(2 * np.pi * vib * t) if vib else 0)
+        wave_ = np.sin(phase) + 0.25 * np.sin(3 * phase)
+        env = np.minimum(1, np.minimum(t, dur - t) / 0.008)
+        pcm = (wave_ / 1.25 * env * 0.8 * 32767).astype('<i2')
+        out = ASSETS / 'sounds/lock' / f'{name}.ogg'
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory() as d:
+            wav = Path(d) / 'x.wav'
+            with wave.open(str(wav), 'wb') as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(SR)
+                w.writeframes(pcm.tobytes())
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-c:a', 'libvorbis', '-q:a', '4',
+                            '-map_metadata', '-1', '-fflags', '+bitexact', str(out)], check=True)
+        events[f'lock.{name}'] = {'sounds': [{'name': f'mineassault:lock/{name}'}]}
+    write_events(events)
 
 
 def main():
+    if sys.argv[1:] == ['tones']:
+        tones()
+        return
     synth = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / 'modular-archive-gltf/mineassault/synth/ma_synth'
     textures()
     for name, (profile, bands) in CASINGS.items():
         casing(name, profile, bands)
     cracks(synth)
+    tones()
 
 
 if __name__ == '__main__':

@@ -53,7 +53,8 @@ class GunFxTest {
                 RIFLE.burst(), RIFLE.rpm(), RIFLE.velocityFactor(), RIFLE.damageFactor(), RIFLE.spread(),
                 RIFLE.recoil(), RIFLE.ads(), RIFLE.viewmodel(), RIFLE.hide(), RIFLE.rails(), RIFLE.slots(), RIFLE.animations(),
                 onlyHit, RIFLE.massKg(), RIFLE.coopReload(), RIFLE.bipod(), RIFLE.poseSet(), RIFLE.flash(),
-                RIFLE.parts(), RIFLE.effects(), RIFLE.crosshair(), RIFLE.magazines());
+                RIFLE.parts(), RIFLE.effects(), RIFLE.crosshair(), RIFLE.magazines(), RIFLE.guided(),
+                RIFLE.disposable());
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.KILL), "no kill, no hitHead => hit");
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.HEAD), "no hitHead => hit");
         assertNull(GunSoundKeys.hit(C.guns().get(ResourceLocation.parse("matestg:shotgun")), HitConfirm.Kind.KILL));
@@ -69,7 +70,8 @@ class GunFxTest {
                 RIFLE.burst(), RIFLE.rpm(), RIFLE.velocityFactor(), RIFLE.damageFactor(), RIFLE.spread(),
                 RIFLE.recoil(), RIFLE.ads(), RIFLE.viewmodel(), RIFLE.hide(), RIFLE.rails(), RIFLE.slots(), RIFLE.animations(),
                 RIFLE.sounds(), RIFLE.massKg(), RIFLE.coopReload(), RIFLE.bipod(), RIFLE.poseSet(),
-                GunDef.Flash.SUPPRESSED, RIFLE.parts(), RIFLE.effects(), RIFLE.crosshair(), RIFLE.magazines());
+                GunDef.Flash.SUPPRESSED, RIFLE.parts(), RIFLE.effects(), RIFLE.crosshair(), RIFLE.magazines(),
+                RIFLE.guided(), RIFLE.disposable());
         assertTrue(GunSoundKeys.suppressed(integral, bare));
     }
 

@@ -1,0 +1,47 @@
+{
+ "feed": {
+  "internal": {
+   "capacity": 1,
+   "calibres": [
+    "matest:rocket84"
+   ]
+  }
+ },
+ "action": "open",
+ "fireModes": [
+  "semi"
+ ],
+ "rpm": 20,
+ "spread": {
+  "stand": 0.5,
+  "kneel": 0.4,
+  "prone": 0.3,
+  "move": 2,
+  "ads": 0.2
+ },
+ "recoil": {
+  "pitch": [
+   {
+    "time": 0,
+    "value": [
+     2,
+     2
+    ]
+   }
+  ],
+  "yaw": [
+   {
+    "time": 0,
+    "value": [
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "ads": {
+  "time": 0.4
+ },
+ "massKg": 6,
+ "disposable": true
+}

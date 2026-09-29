@@ -7,6 +7,7 @@ import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.JsonIn.Obj;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
@@ -108,6 +109,44 @@ public final class PackLoader {
                     if (w != null && !exists.test(w)) {
                         problems.add(file + "effects[" + k + "].warhead: warhead " + w + " unknown");
                     }
+                }
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new PackException(problems);
+        }
+    }
+
+    /**
+     * {@code guided.missile} preset / inline warhead + model, {@code spent} item unknown => throws. Call after common
+     * setup (warheads, other mods' items).
+     */
+    public static void checkLaunchers(Content c, Predicate<ResourceLocation> presets, Predicate<ResourceLocation> warheads,
+                                      Predicate<ResourceLocation> models, Predicate<ResourceLocation> items) {
+        List<String> problems = new ArrayList<>();
+        for (ContentPack p : c.packs()) {
+            for (ResourceLocation id : p.defs()) {
+                GunDef g = c.guns().get(id);
+                if (g == null) {
+                    continue;
+                }
+                String file = p.id() + ": mineassault/" + id.getNamespace() + "/guns/" + id.getPath() + ".json: ";
+                switch (g.guided() == null ? null : g.guided().missile()) {
+                    case GuidedDef.Preset pr when !presets.test(pr.id()) ->
+                            problems.add(file + "guided.missile: WFLib missile preset " + pr.id() + " unknown");
+                    case GuidedDef.Inline in -> {
+                        if (!warheads.test(in.warhead())) {
+                            problems.add(file + "guided.missile.warhead: warhead " + in.warhead() + " unknown");
+                        }
+                        if (!models.test(in.model())) {
+                            problems.add(file + "guided.missile.model: WFLib missile model " + in.model() + " unknown");
+                        }
+                    }
+                    case null, default -> {
+                    }
+                }
+                if (g.disposable() != null && g.disposable().spent() != null && !items.test(g.disposable().spent())) {
+                    problems.add(file + "spent: item " + g.disposable().spent() + " unknown");
                 }
             }
         }
@@ -379,6 +418,9 @@ public final class PackLoader {
     /** Belt feed, or every variant (WFLib registered + pack) of an accepted calibre explosive. */
     static boolean defaultCoop(GunDef g, List<ResourceLocation> magazines, Map<ResourceLocation, RoundDef> rounds,
                                Map<ResourceLocation, MagazineDef> mags) {
+        if (g.disposable() != null) {
+            return false;
+        }
         if (g.feed() instanceof GunDef.Feed.Belt) {
             return true;
         }
