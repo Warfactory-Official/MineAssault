@@ -144,9 +144,10 @@ public final class ViewmodelRenderer {
     private static final Matrix4f RAW = new Matrix4f();
     /**
      * {@link SightClearance} row of the active sight {@code {clearance m (-1 none), tube tris, tris, cut before, cut
-     * after, push m, ADS cut m (unpushed, 0 none)}}; cuts + push only while {@link BarrelProbe#on} (harness).
+     * after, push m, ADS cut m (unpushed, 0 none), behind m (-1 none)}}; cuts + push only while {@link BarrelProbe#on}
+     * (harness).
      */
-    public static final float[] CLEAR = new float[7];
+    public static final float[] CLEAR = new float[8];
     /** Pack near plane: 0.05 aligned units (MW's own), floored at 0.05 / 8 m (pre-row-20 eye scale cap). */
     private static final float PRE_NEAR = 0.05F, PRE_SCALE = 8;
     private static final int[] NO_HIDE = new int[0];
@@ -555,6 +556,7 @@ public final class ViewmodelRenderer {
         System.arraycopy(lastClear, 0, CLEAR, 0, CLEAR.length);
         clearActive = CLEAR[0];
         CLEAR[0] = Float.isFinite(CLEAR[0]) ? CLEAR[0] : -1;
+        CLEAR[7] = Float.isFinite(CLEAR[7]) ? CLEAR[7] : -1;
         adsCut = CLEAR[6] > 0 ? CLEAR[6] + push : 0;
         if (prev >= 0 && prev < list.size() && prev != active) {
             float w = SightControl.blend(now);
@@ -579,7 +581,7 @@ public final class ViewmodelRenderer {
             CLEARANCE.put(key, row);
         }
         lastClear = row;
-        return WeaponPose.push(row[0], pose.eyeRelief(), muzzle);
+        return WeaponPose.push(row[0], row[7], pose.eyeRelief(), muzzle);
     }
 
     private static float[] lastClear = new float[CLEAR.length];
@@ -621,10 +623,11 @@ public final class ViewmodelRenderer {
         row[1] = c.tube;
         row[2] = c.triangles();
         row[6] = cut;
+        row[7] = c.behind();
         if (BarrelProbe.on) {
             var win = Minecraft.getInstance().getWindow();
             float tanY = (float) Math.tan(ViewmodelMath.rad(worldFov) / 2), tanX = tanY * win.getWidth() / win.getHeight();
-            float p = WeaponPose.push(row[0], relief, muzzle);
+            float p = WeaponPose.push(row[0], row[7], relief, muzzle);
             row[3] = c.cuts(0, packNear, tanX, tanY);
             row[4] = c.cuts(p, Math.max(WeaponPose.HAND_NEAR, cut > 0 ? cut + p : 0), tanX, tanY);
             row[5] = p;

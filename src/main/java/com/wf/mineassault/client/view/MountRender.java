@@ -80,7 +80,7 @@ public final class MountRender {
         level(def, s, def.slots(), s.attachments(), table, gun, 0, pose, light, overlay, pass, aims, true, null);
     }
 
-    /** Mounted models posed at rest; {@code frame}: model -> gun model space. */
+    /** Mounted models posed as drawn (rest, non-PiP lens zeroed); {@code frame}: model -> gun model space. */
     interface Visitor {
         void mount(GemRenderGltfModel model, Matrix4f[] rest, Matrix4fc frame);
     }
@@ -132,7 +132,7 @@ public final class MountRender {
             GemRenderGltfModel model = a.display().model() == null ? null : GunModels.model(a.display().model());
             Matrix4f[] rest = model == null ? null : rest(model);
             if (model != null && visit != null) {
-                visit.mount(model, rest, f);
+                visit.mount(model, drawn(model, rest, a.sight()), f);
             }
             if (model != null && pose != null) {
                 DirectRenderer.submit(model, drawn(model, rest, a.sight()), null, DRAW.set(pose).mul(f), light,

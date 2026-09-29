@@ -17,8 +17,6 @@ import java.util.Arrays;
  * zero-scaled joints left out. Not thread-safe.
  */
 final class SightClearance {
-    /** Tube parts this far behind the eye still count (eye inside a receiver extending back), m. */
-    static final float BEHIND = 0.2F;
     private static final int MAX = 16;
     private final float[] ax = new float[MAX], ay = new float[MAX], az = new float[MAX];
     private final float[] bx = new float[MAX], by = new float[MAX], bz = new float[MAX];
@@ -154,19 +152,15 @@ final class SightClearance {
     }
 
     /**
-     * Nearest depth inside the tube (m, eye space {@code -z}; +inf none); parts nearer than {@code cut} (cut away) left
-     * out, {@code cut} 0 => from {@link #BEHIND} behind the eye.
+     * Nearest depth inside the tube in front of the eye (m, eye space {@code -z}; +inf none), parts nearer than
+     * {@code cut} (cut away) left out.
      */
     float clearance(float cut) {
         float near = Float.POSITIVE_INFINITY;
         tube = 0;
         for (int t = 0; t < count; t++) {
-            load(t);
-            clip(1, 0, 0, WeaponPose.LOS_RADIUS);
-            clip(-1, 0, 0, WeaponPose.LOS_RADIUS);
-            clip(0, 1, 0, WeaponPose.LOS_RADIUS);
-            clip(0, -1, 0, WeaponPose.LOS_RADIUS);
-            clip(0, 0, 1, cut > 0 ? -cut : BEHIND);
+            tube(t);
+            clip(0, 0, 1, -cut);
             if (n > 0) {
                 tube++;
                 for (int i = 0; i < n; i++) {
@@ -175,6 +169,30 @@ final class SightClearance {
             }
         }
         return near;
+    }
+
+    /**
+     * Nearest distance behind the eye inside the tube, m (+inf none): a push beyond it brings that geometry in front
+     * of the eye (MW eye inside a receiver extending back: blockade MG13 0.166 m => wall over the sight).
+     */
+    float behind() {
+        float near = Float.POSITIVE_INFINITY;
+        for (int t = 0; t < count; t++) {
+            tube(t);
+            clip(0, 0, -1, 0);
+            for (int i = 0; i < n; i++) {
+                near = Math.min(near, az[i]);
+            }
+        }
+        return near;
+    }
+
+    private void tube(int t) {
+        load(t);
+        clip(1, 0, 0, WeaponPose.LOS_RADIUS);
+        clip(-1, 0, 0, WeaponPose.LOS_RADIUS);
+        clip(0, 1, 0, WeaponPose.LOS_RADIUS);
+        clip(0, -1, 0, WeaponPose.LOS_RADIUS);
     }
 
     /**

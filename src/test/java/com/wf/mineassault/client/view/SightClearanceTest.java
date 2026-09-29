@@ -32,13 +32,17 @@ class SightClearanceTest {
         assertEquals(0.4F, c.clearance(0.035F), 1e-6F, "ring cut away");
     }
 
-    /** Housing across the eye plane on the axis: clearance behind the eye (negative), clipped at BEHIND. */
+    /** Receiver on the axis from 0.17 m behind the eye to 2 cm ahead: at the eye both ways => no push. */
     @Test
-    void eyeInsideAHousingIsNegativeClearance() {
-        float[] housing = {-0.005F, 0.008F, 0.5F, 0.005F, 0.008F, 0.5F, 0, 0.008F, -0.02F};
-        float clear = of(housing).clearance(0);
-        assertEquals(-SightClearance.BEHIND, clear, 1e-6F);
-        assertEquals(WeaponPose.MIN_RELIEF + SightClearance.BEHIND, WeaponPose.push(clear, null, 0.8F), 1e-6F);
+    void receiverThroughTheEyeCapsThePush() {
+        float[] housing = {-0.005F, 0.008F, 0.17F, 0.005F, 0.008F, 0.17F, 0, 0.008F, -0.02F};
+        SightClearance c = of(housing);
+        assertEquals(0, c.clearance(0), 1e-6F);
+        assertEquals(0, c.behind(), 1e-6F);
+        assertEquals(0, WeaponPose.push(c.clearance(0), c.behind(), null, 0.8F), 1e-6F);
+        float[] stock = {-0.005F, 0.008F, 0.3F, 0.005F, 0.008F, 0.3F, 0, 0.008F, 0.1F};
+        assertEquals(0.1F, of(stock).behind(), 1e-6F, "stock 10 cm behind");
+        assertEquals(Float.POSITIVE_INFINITY, of(RING).behind(), "nothing behind");
     }
 
     /** Centre ray: wall inside the pack near plane => blocker at its depth; beyond it (visible before) => none. */

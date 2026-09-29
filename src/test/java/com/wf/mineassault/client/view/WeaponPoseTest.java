@@ -110,18 +110,23 @@ class WeaponPoseTest {
         assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.2F, false, GunDef.Hold.SHOULDER));
     }
 
-    /** Default: at least MIN_RELIEF behind the line-of-sight geometry; explicit relief both ways; bounds + reach. */
+    /**
+     * Default: at least MIN_RELIEF behind the line-of-sight geometry, never past geometry behind the eye; explicit
+     * relief both ways; bounds + reach.
+     */
     @Test
     void pushKeepsTheEyeRelief() {
-        assertEquals(WeaponPose.MIN_RELIEF - 0.02F, WeaponPose.push(0.02F, null, 0.8F), 1e-6F, "eye too close");
-        assertEquals(0, WeaponPose.push(0.2F, null, 0.8F), "far enough: untouched");
-        assertEquals(0, WeaponPose.push(Float.POSITIVE_INFINITY, null, 0.8F), "nothing on the line of sight");
-        assertEquals(0.05F, WeaponPose.push(0.05F, 0.1F, 0.8F), 1e-6F, "explicit: exact");
-        assertEquals(-0.05F, WeaponPose.push(0.15F, 0.1F, 0.8F), 1e-6F, "explicit: closer");
-        assertEquals(WeaponPose.PUSH_MAX, WeaponPose.push(-0.5F, null, 0.8F), "capped");
-        assertEquals(WeaponPose.PUSH_MIN, WeaponPose.push(0.5F, 0.02F, 0.8F), "capped closer");
+        float inf = Float.POSITIVE_INFINITY;
+        assertEquals(WeaponPose.MIN_RELIEF - 0.02F, WeaponPose.push(0.02F, inf, null, 0.8F), 1e-6F, "eye too close");
+        assertEquals(0.01F, WeaponPose.push(0.02F, 0.01F, null, 0.8F), 1e-6F, "receiver behind the eye stays behind");
+        assertEquals(0, WeaponPose.push(0.2F, inf, null, 0.8F), "far enough: untouched");
+        assertEquals(0, WeaponPose.push(inf, inf, null, 0.8F), "nothing on the line of sight");
+        assertEquals(0.05F, WeaponPose.push(0.05F, 0, 0.1F, 0.8F), 1e-6F, "explicit: exact, behind ignored");
+        assertEquals(-0.05F, WeaponPose.push(0.15F, inf, 0.1F, 0.8F), 1e-6F, "explicit: closer");
+        assertEquals(WeaponPose.PUSH_MAX, WeaponPose.push(-0.5F, inf, 0.4F, 0.8F), "capped");
+        assertEquals(WeaponPose.PUSH_MIN, WeaponPose.push(0.5F, inf, 0.02F, 0.8F), "capped closer");
         float reach = (float) com.wf.mineassault.fire.ServerFire.ORIGIN_REACH - WeaponPose.REACH_MARGIN;
-        assertEquals(reach - 1.8F, WeaponPose.push(0, null, 1.8F), 1e-6F, "muzzle kept inside the server reach");
+        assertEquals(reach - 1.8F, WeaponPose.push(0, inf, null, 1.8F), 1e-6F, "muzzle kept inside the server reach");
     }
 
     /**
