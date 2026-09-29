@@ -88,6 +88,7 @@ public final class MineAssault {
         ModComponents.REGISTER.register(modBus);
         ModEntities.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
+        NeoForge.EVENT_BUS.addListener(StanceRules::onLevelTick);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerStopped);
         NeoForge.EVENT_BUS.addListener(ServerFire::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerFire::onLogout);

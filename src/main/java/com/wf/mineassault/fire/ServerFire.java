@@ -117,6 +117,9 @@ public final class ServerFire {
         final FireMath.AdsTrack ads = new FireMath.AdsTrack();
         Vec3 lastPos;
         boolean moving;
+        boolean crouch;
+        /** Ticks since {@link #crouch} changed. */
+        int crouchAge;
 
         /** Client rule: shot index + recoil restart when the held item or slot changes. */
         void equip(ServerPlayer p) {
@@ -297,8 +300,9 @@ public final class ServerFire {
         Rest now = RestLogic.target(p, rest == Rest.BIPOD, posture.lying());
         float rMin = Math.min(Sway.restFactor(rest), Sway.restFactor(now));
         float rMax = Math.max(Sway.restFactor(rest), Sway.restFactor(now));
-        float aMin = Sway.amplitude(adsHi, posture, rMin, 0, fatigue);
-        float aMax = Sway.amplitude(adsLo, posture, rMax, loadMax, fatigue);
+        boolean recent = st.crouchAge <= ADS_JITTER_TICKS;
+        float aMin = Sway.amplitude(adsHi, Sway.postureFactor(posture, st.crouch || recent), rMin, 0, fatigue);
+        float aMax = Sway.amplitude(adsLo, Sway.postureFactor(posture, st.crouch && !recent), rMax, loadMax, fatigue);
         Sway.pattern(fatigue, t, seed, PATTERN);
         PAIN[0] = PAIN[1] = 0;
         Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
@@ -398,6 +402,9 @@ public final class ServerFire {
         Vec3 pos = p.position();
         st.moving = st.lastPos != null && horizontalSqr(pos, st.lastPos) > MOVING * MOVING;
         st.lastPos = pos;
+        boolean crouch = p.isCrouching();
+        st.crouchAge = crouch == st.crouch ? st.crouchAge + 1 : 0;
+        st.crouch = crouch;
     }
 
     private static double horizontalSqr(Vec3 a, Vec3 b) {

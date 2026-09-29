@@ -6,7 +6,11 @@ import com.norwood.ahf.stance.Rest;
 import com.norwood.ahf.stance.StanceRequest;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.gun.Gates;
+import com.wf.mineassault.item.GunItem;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -107,6 +111,23 @@ public final class StanceRules {
 
     public static boolean sprintAllowed(Posture eff) {
         return eff == Posture.STAND;
+    }
+
+    /** Synced ADS on with a gun in hand => no sprint. */
+    public static boolean sprintAllowed(Player p) {
+        StanceState s = AhfStance.get(p);
+        return s == null || !s.ads() || !(p.getMainHandItem().getItem() instanceof GunItem);
+    }
+
+    /** Before the level ticks: a START_SPRINTING handled since is cleared before the entity sync. */
+    public static void onLevelTick(LevelTickEvent.Pre e) {
+        if (e.getLevel() instanceof ServerLevel l) {
+            for (ServerPlayer p : l.players()) {
+                if (p.isSprinting() && !sprintAllowed(p)) {
+                    p.setSprinting(false);
+                }
+            }
+        }
     }
 
     /** Owner rest target in a request keeps AHF's rule: lean 0 while lying. */
