@@ -60,6 +60,9 @@ public final class MineAssaultClient {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         modBus.addListener(RegisterKeyMappingsEvent.class, GunKeys::register);
         modBus.addListener(RegisterKeyMappingsEvent.class, StanceInput::register);
+        modBus.addListener(RegisterKeyMappingsEvent.class, PoseTuner::registerKeys);
+        modBus.addListener(RegisterGuiLayersEvent.class, PoseTuner::registerLayer);
+        com.wf.mineassault.client.view.PoseOverrides.init(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         modBus.addListener(RegisterGuiLayersEvent.class, GunHud::register);
         modBus.addListener(RegisterGuiLayersEvent.class, GuidedClient::register);
         modBus.addListener(RegisterClientExtensionsEvent.class, MineAssaultClient::onClientExtensions);
@@ -76,6 +79,10 @@ public final class MineAssaultClient {
         modBus.addListener(FxWorld::onReload);
         modBus.addListener(com.wf.mineassault.client.view.GunModels::onReload);
         modBus.addListener(com.wf.mineassault.client.view.Reticle::onReload);
+        modBus.addListener(dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent.class, e -> {
+            com.wf.mineassault.client.view.PoseOverrides.load();
+            ViewmodelRenderer.onReload();
+        });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(ModEntities.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         NeoForge.EVENT_BUS.addListener(Suppression::onTick);
@@ -106,6 +113,9 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onLogout);
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(PoseTuner::onTick);
+        NeoForge.EVENT_BUS.addListener(PoseTuner::onCommands);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(GunHud::onLayer);

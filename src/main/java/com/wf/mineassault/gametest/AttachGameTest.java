@@ -131,8 +131,15 @@ public final class AttachGameTest {
         h.succeed();
     }
 
-    /** One zeroed shot: sight setup, expected bore from the eye in the sight frame (mm), zero index. */
-    private record Case(String name, Map<Slot, Mount> tree, int sight, double boreX, double boreY, int zero) {
+    /**
+     * One zeroed shot: sight setup, expected bore from the eye in the sight frame (mm), zero index; {@code muzzle}
+     * (right, up, along the sight line, m) = drawn-model origin sent instead of the no-model one, null none.
+     */
+    private record Case(String name, Map<Slot, Mount> tree, int sight, double boreX, double boreY, int zero,
+                        @Nullable Vec3 muzzle) {
+        Case(String name, Map<Slot, Mount> tree, int sight, double boreX, double boreY, int zero) {
+            this(name, tree, sight, boreX, boreY, zero, null);
+        }
     }
 
     private record Flight(Case c, long key, Vec3 eye, Vec3 aim, double range, List<Vec3> path) {
@@ -141,6 +148,7 @@ public final class AttachGameTest {
     /**
      * Per sight (iron, optic, piggyback rmr, canted rmr) and zero 100 / 300 / 800: shot sent from the client's no-model
      * origin ({@link Zeroing#shotOrigin} = bore, sight frame offset) leaves there and crosses the sight line at the zero range within 1 cm (WFLib flight, dragged round).
+     * Model muzzle 13 cm over the eye (pack height 60 mm under it; Levka VSS kind): zeroed from where it leaves.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void zeroHitsAtRangePerSight(GameTestHelper h) {
@@ -162,6 +170,7 @@ public final class AttachGameTest {
                     Map.of(Slot.SIGHT, rmr.withZero(z)))), 1, -gx * Math.cos(r45) + gy * Math.sin(r45),
                     -gx * Math.sin(r45) - gy * Math.cos(r45), z));
         }
+        cases.add(new Case("iron, model muzzle", Map.of(), 0, 0, -60, 0, new Vec3(0.03, 0.13, 0.75)));
         double[] ranges = {100, 300, 800};
         List<Flight> flights = new ArrayList<>();
         GunDef def = ((GunItem) s.p().getMainHandItem().getItem()).def();
@@ -182,6 +191,9 @@ public final class AttachGameTest {
             Vec3 want = right.scale(c.boreX / 1000).add(up.scale(c.boreY / 1000));
             Vec3 o = Zeroing.shotOrigin(null, def, s.state(), round, aim);
             h.assertTrue(o.distanceTo(want) < 1e-9, c.name + ": no-model origin " + o + ", bore " + want);
+            if (c.muzzle != null) {
+                o = want = right.scale(c.muzzle.x).add(up.scale(c.muzzle.y)).add(aim.scale(c.muzzle.z));
+            }
             Vec3 bore = eye.add(want);
             List<Verdict> v = s.fire(0, 100, new FireShot.Shot(0, 0, 0, (float) o.x, (float) o.y, (float) o.z));
             h.assertTrue(v.equals(List.of(Verdict.FIRED)), c.name + ": verdict " + v);
