@@ -26,7 +26,9 @@ import com.wf.wflib.round.Rounds;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -63,6 +65,8 @@ public final class PackGameTest {
     private static final Logger LOG = LogUtils.getLogger();
     static final String BUILTIN = "matest.builtin";
     static final ResourceLocation PISTOL9 = ResourceLocation.parse("matestb:pistol9");
+    static final String BUILTIN_PACKS_PROPERTY = "mineassault.gametest.builtinPacks";
+    static final String SHINING_PACK = "mwshining.official";
     static final ResourceLocation SHINING_AK = ResourceLocation.parse("mwshining:official/tcp.ak74");
     static final ResourceLocation SHINING_PF3 = ResourceLocation.parse("mwshining:official/tcp.panzerfaust3");
     static final ResourceLocation SHINING_SPENT = ResourceLocation.parse("mwshining:official/tcp.panzerfaust3_spent");
@@ -192,20 +196,25 @@ public final class PackGameTest {
         h.succeed();
     }
 
+    /** Registered only when the build lists the pack (gradle {@code builtin_packs}); otherwise logged as skipped. */
+    @GameTestGenerator
+    public static List<TestFunction> shiningTestSet() {
+        if (!List.of(System.getProperty(BUILTIN_PACKS_PROPERTY, "").split(",")).contains(SHINING_PACK)) {
+            LOG.info("shiningTestSetShipped skipped: {} not in built-in packs", SHINING_PACK);
+            return List.of();
+        }
+        return List.of(new TestFunction("defaultBatch", "shiningtestsetshipped", MineAssault.MOD_ID + ":empty", 40, 0,
+                true, PackGameTest::shiningTestSetShipped));
+    }
+
     /**
-     * Jar built with the bundle: Shining test set (row 18) shipped. AK-74: rail sights, mount, bipod, both fire modes,
-     * every action a closed magazine rifle plays (cycle: manual, beltLink: belt). Panzerfaust 3: one shot => the spent
-     * tube in the hand. No built-in Shining pack => nothing to check (logged).
+     * Shining test set (row 18) shipped. AK-74: rail sights, mount, bipod, both fire modes, every action a closed
+     * magazine rifle plays (cycle: manual, beltLink: belt). Panzerfaust 3: one shot => the spent tube in the hand.
      */
-    @GameTest(template = "empty", timeoutTicks = 40)
-    public static void shiningTestSetShipped(GameTestHelper h) {
+    static void shiningTestSetShipped(GameTestHelper h) {
         Content c = testContent(h);
         GunDef ak = c.guns().get(SHINING_AK);
-        if (ak == null) {
-            LOG.info("shiningTestSetShipped: no built-in Shining pack");
-            h.succeed();
-            return;
-        }
+        h.assertTrue(ak != null, SHINING_AK + " not loaded");
         h.assertTrue(c.packs().stream().anyMatch(p -> p.builtin() && p.defs().contains(SHINING_AK)), "not built-in");
         GunDef.SlotDef sight = ak.slots().get(com.wf.mineassault.pack.def.Slot.SIGHT);
         GunDef.SlotDef mount = ak.slots().get(com.wf.mineassault.pack.def.Slot.MOUNT);
