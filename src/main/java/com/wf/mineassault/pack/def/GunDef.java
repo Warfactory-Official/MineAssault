@@ -14,6 +14,7 @@ import java.util.Map;
  * {@code flash}: muzzle effect preset at {@code socket_muzzle}.
  * {@code crosshair}: pack override; null => derived from the round ({@code Crosshair.shape}).
  * {@code guided}: lock-on launcher, null = none. {@code disposable}: spent after its last round, null = reloadable.
+ * {@code sprint}: {@code animations.sprint} mask + clock.
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
                      int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
@@ -22,7 +23,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
                      boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
                      Effects effects, @Nullable Crosshair crosshair, List<ResourceLocation> magazines,
-                     @Nullable GuidedDef guided, @Nullable Disposable disposable) {
+                     @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint) {
 
     /** glTF material {@code extras.textureSlot} names the first-person renderer binds to the player's skin. */
     public static final List<String> TEXTURE_SLOTS = List.of("player_arm", "player_arm_slim", "player_sleeve_left",
@@ -31,7 +32,21 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
-                parts, effects, crosshair, List.copyOf(magazines), guided, disposable);
+                parts, effects, crosshair, List.copyOf(magazines), guided, disposable, sprint);
+    }
+
+    /**
+     * {@code nodes} empty: sprint clip = base pose; else layer over the base on exactly these nodes, weight = sprint.
+     * {@code move}: clip clock = horizontal blocks moved sprinting on ground, {@link #MOVE_S_PER_BLOCK} s per block
+     * (MW {@code SPRINT_LOOP}).
+     */
+    public record Sprint(List<String> nodes, boolean move) {
+        public static final Sprint BASE = new Sprint(List.of(), false);
+        public static final float MOVE_S_PER_BLOCK = 0.2F;
+
+        public boolean masked() {
+            return !nodes.isEmpty();
+        }
     }
 
     /** {@code spent}: item left in the hand; null = consumed. */

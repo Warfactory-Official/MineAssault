@@ -109,6 +109,9 @@ public final class LocalGun {
     private static float holdO;
     private static float sprint;
     private static float sprintO;
+    /** Horizontal blocks moved sprinting on ground ({@link GunDef.Sprint#move} clock). */
+    private static float stride;
+    private static float strideO;
     /** Bipod deploy progress (clip scrub): up while rest is BIPOD, down while stowing. */
     private static float bipod;
     private static float bipodO;
@@ -175,6 +178,10 @@ public final class LocalGun {
 
     public static float sprint(float pt) {
         return Mth.lerp(pt, sprintO, sprint);
+    }
+
+    public static float stride(float pt) {
+        return Mth.lerp(pt, strideO, stride);
     }
 
     public static float bipod(float pt) {
@@ -518,6 +525,10 @@ public final class LocalGun {
         sprintOO = sprintO;
         sprintO = sprint;
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
+        strideO = stride;
+        if (p.isSprinting() && p.onGround()) {
+            stride += (p.walkDist - p.walkDistO) / 0.6F;
+        }
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
         float sprinted = ViewmodelMath.ease(Math.max(sprint, Math.max(sprintO, sprintOO)));
@@ -536,6 +547,7 @@ public final class LocalGun {
                 GunAnimator.selectorStep(def));
         anim.base(GunAnimator.base(def, ads, sprint, empty), now);
         anim.hints(ads);
+        anim.stride(stride);
     }
 
     /** Frame start: recoil camera per frame (view rotation is not tick-lerped => a tick step would saw-tooth the sight). */

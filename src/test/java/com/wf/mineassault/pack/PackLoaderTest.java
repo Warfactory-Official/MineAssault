@@ -293,6 +293,15 @@ class PackLoaderTest {
     }
 
     @Test
+    void sprintMaskAndPhase() {
+        Path dir = copy();
+        assertEquals(GunDef.Sprint.BASE, load(dir).guns().get(rl("matestg:rifle")).sprint());
+        edit(RIFLE, o -> o.getAsJsonObject("animations").add("sprint", obj(
+                "{\"clip\":\"shots\",\"start\":0,\"end\":0.1,\"nodes\":[\"gunModel\"],\"phase\":\"move\"}"))).accept(dir);
+        assertEquals(new GunDef.Sprint(List.of("gunModel"), true), load(dir).guns().get(rl("matestg:rifle")).sprint());
+    }
+
+    @Test
     void bareBuiltInPoseSet() {
         Path dir = copy();
         edit(PISTOL, o -> o.add("thirdPerson", obj("{\"animation\":\"pistol_default\"}"))).accept(dir);
@@ -414,6 +423,14 @@ class PackLoaderTest {
                     o.add("fireModes", JsonParser.parseString("[\"semi\"]"));
                     o.getAsJsonObject("animations").add("selector", obj("{\"clip\":\"shots\",\"start\":0,\"end\":0.1}"));
                 }), RIFLE, "animations.selector: needs 2+ fireModes"),
+                new Case("mask off sprint", edit(RIFLE, o -> anim(o, "fire").add("nodes", JsonParser.parseString("[\"gunModel\"]"))),
+                        RIFLE, "animations.fire: unknown field 'nodes'"),
+                new Case("sprint node", edit(RIFLE, o -> o.getAsJsonObject("animations").add("sprint", obj(
+                        "{\"clip\":\"shots\",\"start\":0,\"end\":0.1,\"nodes\":[\"nope\"]}"))),
+                        RIFLE, "animations.sprint.nodes: node 'nope' not in model"),
+                new Case("sprint phase", edit(RIFLE, o -> o.getAsJsonObject("animations").add("sprint", obj(
+                        "{\"clip\":\"shots\",\"start\":0,\"end\":0.1,\"phase\":\"walk\"}"))),
+                        RIFLE, "animations.sprint.phase"),
                 new Case("bad node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
                         "node 'noSuchNode' not in model"),
                 new Case("placement aimNode", copyFile(GUNS + "assets/matestg/models/rifle.gltf", BASE + "assets/matest/models/dot.gltf", false)

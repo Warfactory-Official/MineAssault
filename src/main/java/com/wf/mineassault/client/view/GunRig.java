@@ -48,12 +48,17 @@ public final class GunRig {
     final GunDef def;
     final NodeTable table;
     private final float[] a;
-    private final AnimationBlend blend = new AnimationBlend(3 + GunAnimator.MAX_FADES);
+    private final AnimationBlend blend = new AnimationBlend(4 + 2 * GunAnimator.MAX_FADES);
     /** Additive layer bases: first frame of the {@code bipod} / {@code selector} clip; null => not authored. */
     @Nullable
     final AdditiveReference bipodRef;
     @Nullable
     final AdditiveReference selectorRef;
+    /** {@code sprint.nodes} and its complement; null => sprint unmasked. */
+    @Nullable
+    final BlendMask sprintMask;
+    @Nullable
+    final BlendMask sprintRest;
     private final BlendEvaluator.Scratch blendScratch = new BlendEvaluator.Scratch();
     final Matrix4f[] palette;
     /** Posed at {@link GunAnimator#reference}, loaded / empty: sight alignment (animations move the gun off it). */
@@ -132,6 +137,8 @@ public final class GunRig {
         clips.put("*", new GltfAnimation("*", all, longest));
         bipodRef = layerRef(def, GunAction.BIPOD);
         selectorRef = layerRef(def, GunAction.SELECTOR);
+        sprintMask = def.sprint().masked() ? BlendMask.nodes(table, def.sprint().nodes().toArray(String[]::new)) : null;
+        sprintRest = sprintMask == null ? null : sprintMask.complement(table);
         rightArm = table.slotOfName("rightArmModel");
         leftArm = table.slotOfName("leftArmModel");
         rightArmSlim = table.slotOfName("rightArmSlimModel");
@@ -221,7 +228,7 @@ public final class GunRig {
         Matrix4f[] out = model.newPalette();
         GunAnimator.Sample ref = new GunAnimator.Sample();
         GunAnimator.reference(def, empty, ref);
-        blend(table, blend, ref, clipOf, null, null, a, blendScratch);
+        blend(table, blend, ref, clipOf, null, null, null, null, a, blendScratch);
         GltfPose.evaluate(model.layout(), a, out, model.morphs(), morphs == null ? null : new float[morphs.length],
                 scratch);
         return out;
@@ -319,14 +326,21 @@ public final class GunRig {
         return table.slotOfName(node);
     }
 
-    /** {@code s} (clip + outgoing layers, then additive bipod / selector over them) -> node state {@code out}. */
+    /**
+     * {@code s} (clip + outgoing layers, sprint lerped in on {@code sprintMask}, then additive bipod / selector over
+     * them) -> node state {@code out}. Sprint: base x (1 - w) everywhere + base x w on {@code sprintRest} + sprint x w
+     * on the mask.
+     */
     static void blend(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
                       Function<String, GltfAnimation> clips, @Nullable AdditiveReference bipodRef,
-                      @Nullable AdditiveReference selectorRef, float[] out, BlendEvaluator.Scratch scratch) {
+                      @Nullable AdditiveReference selectorRef, @Nullable BlendMask sprintMask,
+                      @Nullable BlendMask sprintRest, float[] out, BlendEvaluator.Scratch scratch) {
         blend.clear();
-        blend.override(clips.apply(s.clip), s.time, s.weight);
-        for (int i = 0; i < s.fromCount; i++) {
-            blend.override(clips.apply(s.fromClip[i]), s.fromTime[i], s.fromWeight[i]);
+        float w = s.sprintClip == null || sprintMask == null ? 0 : Math.min(1, s.sprintWeight);
+        base(blend, s, clips, 1 - w, BlendMask.ALL);
+        if (w > 0) {
+            base(blend, s, clips, w, sprintRest);
+            blend.override(clips.apply(s.sprintClip), s.sprintTime, w, sprintMask);
         }
         if (s.bipodClip != null) {
             blend.additive(clips.apply(s.bipodClip), s.bipodTime, 1, BlendMask.ALL, bipodRef);
@@ -335,6 +349,17 @@ public final class GunRig {
             blend.additive(clips.apply(s.selectorClip), s.selectorTime, 1, BlendMask.ALL, selectorRef);
         }
         BlendEvaluator.evaluate(table, blend, out, scratch);
+    }
+
+    private static void base(AnimationBlend blend, GunAnimator.Sample s, Function<String, GltfAnimation> clips, float k,
+                             BlendMask mask) {
+        if (k <= 0) {
+            return;
+        }
+        blend.override(clips.apply(s.clip), s.time, s.weight * k, mask);
+        for (int i = 0; i < s.fromCount; i++) {
+            blend.override(clips.apply(s.fromClip[i]), s.fromTime[i], s.fromWeight[i] * k, mask);
+        }
     }
 
     float armScale(int slot) {
@@ -364,7 +389,7 @@ public final class GunRig {
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount, @Nullable MagNodes magNodes,
               int rounds, int spent, @Nullable Matrix4f magPose) {
-        blend(table, blend, s, clipOf, bipodRef, selectorRef, a, blendScratch);
+        blend(table, blend, s, clipOf, bipodRef, selectorRef, sprintMask, sprintRest, a, blendScratch);
         int[] show = magNodes == null ? NONE : magNodes.show;
         hidden:
         for (int h : hidden) {
