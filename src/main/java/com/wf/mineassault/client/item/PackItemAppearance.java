@@ -14,7 +14,12 @@ import com.wf.gemrender.gltf.NodeHide;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.PoseDriver;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
+import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.texture.Paint;
+import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.client.view.GunModels;
+import com.wf.mineassault.client.view.MagRig;
+import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.client.view.MountRender;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.pack.def.Display;
@@ -36,7 +41,7 @@ import java.util.List;
 
 /**
  * Every non-first-person context of a pack item with a glTF: gun = idle pose with MW default-hidden nodes (flash;
- * magazine only while seated). Display transforms in MW enhanced order ({@code RenderGunEnhanced.drawThirdGun}):
+ * magazine only while seated; seated magazine with a model drawn at {@code ammoModel} instead). Display transforms in MW enhanced order ({@code RenderGunEnhanced.drawThirdGun}):
  * {@code T(pos) S(0.1 size) Ry(-y) Rx(-x) Rz(-z)}; GUI fits the posed body ({@link #fit}) to the cell. Parts parked
  * off the body in the idle pose (reload spares, e.g. {@code wz.g17 ammoModel_1} at y -65) hidden here.
  */
@@ -70,6 +75,9 @@ public final class PackItemAppearance implements ItemAppearance {
     private Matrix4f muzzle;
     @Nullable
     private Matrix4f eject;
+    /** Magazine node ({@code ammoModel}) slot; -1 => none. */
+    private int magSlot = -1;
+    private final Matrix4f magPose = new Matrix4f();
     /** Idle-pose {@code rightArmModel} node (rigging test grip); null => none. */
     @Nullable
     private Matrix4f rightArm;
@@ -119,6 +127,7 @@ public final class PackItemAppearance implements ItemAppearance {
             }
             hideMag.addAll(hide);
             int mag = t.slotOfName("ammoModel");
+            magSlot = mag;
             if (mag >= 0) {
                 hideMag.add(NodeHide.of(t, mag));
             }
@@ -245,7 +254,13 @@ public final class PackItemAppearance implements ItemAppearance {
     @Nullable
     @Override
     public GltfAnimation clip(ItemStack stack, ItemDisplayContext ctx) {
-        return gun != null && Guns.state(stack).mag().isEmpty() ? withoutMag : withMag;
+        MagRef m = gun == null ? null : Guns.state(stack).mag().orElse(null);
+        return gun != null && (m == null || modelled(m)) ? withoutMag : withMag;
+    }
+
+    /** Seated magazine drawn from its own model at the magazine node (gun mesh there hidden). */
+    private boolean modelled(MagRef m) {
+        return magSlot >= 0 && m.def().display().model() != null;
     }
 
     @Override
@@ -265,6 +280,18 @@ public final class PackItemAppearance implements ItemAppearance {
         };
         MountRender.draw(gun, Guns.state(stack), cached.layout().nodeTable(), idlePalette, placed, light, overlay,
                 pass, null);
+        MagRef m = Guns.state(stack).mag().orElse(null);
+        MagRig r = m != null && modelled(m) ? GunModels.magRig(m.def()) : null;
+        if (r != null) {
+            r.pose(m.contents().total());
+            magPose.set(placed).mul(idlePalette[magSlot]);
+            GunDef.MagRender mr = gun.parts().magazineRender().get(m.def().id());
+            if (mr != null && !mr.transforms().isEmpty()) {
+                MountRender.mw(magPose, mr.transforms().get(m.half()));
+            }
+            DirectRenderer.submit(r.model, r.palette, r.morphs, magPose, light, overlay, 0xFFFFFFFF, pass,
+                    VariantUv.NONE, Paint.NONE, 0, null);
+        }
     }
 
     @Override

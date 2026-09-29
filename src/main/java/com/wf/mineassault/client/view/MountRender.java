@@ -195,7 +195,7 @@ public final class MountRender {
     }
 
     /** MW {@code applyTransform}: {@code T S Ry Rx Rz}. */
-    static void mw(Matrix4f m, Transform t) {
+    public static void mw(Matrix4f m, Transform t) {
         m.translate(t.translate().x(), t.translate().y(), t.translate().z())
                 .scale(t.scale().x(), t.scale().y(), t.scale().z())
                 .rotateY(ViewmodelMath.rad(t.rotate().y()))

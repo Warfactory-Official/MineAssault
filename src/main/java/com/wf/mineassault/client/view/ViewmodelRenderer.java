@@ -285,15 +285,17 @@ public final class ViewmodelRenderer {
         }
         long p0 = System.nanoTime();
         MagRef mag = s.mag().orElse(null);
-        GunDef.MagRender mr = mag == null ? null : def.parts().magazineRender().get(mag.def().id());
-        boolean showMag = GunAnimator.showsMag(mag != null, SAMPLE.action);
-        MagRig magRig = mr != null && showMag ? GunModels.magRig(rig, mag.def()) : null;
+        MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
+                mag == null ? 0 : mag.half(), LocalGun.incoming(), SAMPLE.action != null
+                && GunAnimator.reloading(SAMPLE.action), SAMPLE.time, rig.swapAt(SAMPLE.clip));
+        boolean showMag = GunAnimator.showsMag(md != null, SAMPLE.action);
+        MagRig magRig = md != null && showMag && md.modelled() ? GunModels.magRig(rig, md.def()) : null;
         int rounds = mag != null ? mag.live() : GunLogic.internalFeed(def) ? s.internal().total() : 0;
         int capacity = mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
         long parts = System.nanoTime() - p0;
         // MW: a drawn magazine model's rounds replace the gun's bulletModel_ nodes.
-        rig.pose(SAMPLE, showMag, HIDE, hideCount, mr == null ? null : rig.magNodes.get(mag.def().id()),
+        rig.pose(SAMPLE, showMag, HIDE, hideCount, md == null ? null : rig.magNodes.get(md.def().id()),
                 magRig == null ? rounds : 0, capacity - rounds, magRig == null ? null : MAG_POSE);
         MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
         prepare(def, s, rig, anim, now);
@@ -330,10 +332,10 @@ public final class ViewmodelRenderer {
                 DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null, ARM_SKIN);
         p0 = System.nanoTime();
         if (magRig != null) {
-            magRig.pose(mag.contents().total());
+            magRig.pose(md.rounds());
             DRAW.set(m).mul(MAG_POSE);
-            if (!mr.transforms().isEmpty()) {
-                MountRender.mw(DRAW, mr.transforms().get(mag.half()));
+            if (md.render() != null && !md.render().transforms().isEmpty()) {
+                MountRender.mw(DRAW, md.render().transforms().get(md.half()));
             }
             DirectRenderer.submit(magRig.model, magRig.palette, magRig.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
                     0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);

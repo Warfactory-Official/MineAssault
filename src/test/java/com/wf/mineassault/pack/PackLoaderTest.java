@@ -98,8 +98,8 @@ class PackLoaderTest {
         assertEquals(Set.of(rl("matest:12g"), rl("matest:40mm"), rl("matest:fx"), rl("matest:rocket84"),
                         rl("matest:stinger70")),
                 c.calibres().keySet());
-        assertEquals(3, c.magazines().size());
-        assertEquals(12, c.guns().size());
+        assertEquals(5, c.magazines().size());
+        assertEquals(13, c.guns().size());
         assertEquals(7, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
@@ -250,7 +250,7 @@ class PackLoaderTest {
             Content c = PackLoader.load(fs.getPath("/mineassault_packs"), dir, MODS);
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(true, false), c.packs().stream().map(ContentPack::builtin).toList());
-            assertEquals(22, c.defCount());
+            assertEquals(25, c.defCount());
         }
     }
 
@@ -674,7 +674,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(22, load(copy()).defCount());
+        assertEquals(25, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -762,7 +762,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(22, load(dir).defCount());
+        assertEquals(25, load(dir).defCount());
     }
 
     @ParameterizedTest(name = "{0}")

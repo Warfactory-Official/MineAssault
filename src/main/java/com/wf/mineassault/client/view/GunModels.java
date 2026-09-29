@@ -45,15 +45,17 @@ public final class GunModels {
         return r;
     }
 
-    /** Model of a magazine seated in {@code gun} (drawn at its {@code ammoModel}); null: none or not loaded. */
+    /** Model of a magazine shown in {@code gun} (drawn at its {@code ammoModel}); null: none, no node, not loaded. */
     @Nullable
     static MagRig magRig(GunRig gun, MagazineDef def) {
+        return gun.hasMagNode() ? magRig(def) : null;
+    }
+
+    /** Magazine model rig (rest pose + round nodes); null: no model or not loaded. */
+    @Nullable
+    public static MagRig magRig(MagazineDef def) {
         if (def.display().model() == null) {
             return null;
-        }
-        if (!gun.hasMagNode()) {
-            throw new IllegalStateException(gun.def.id() + ": magazine " + def.id() + " has a model, gun model has no "
-                    + GunRig.MAG);
         }
         GemRenderGltfModel m = model(def.display().model());
         if (m == null) {
