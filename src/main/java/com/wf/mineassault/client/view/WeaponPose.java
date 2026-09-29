@@ -1,6 +1,5 @@
 package com.wf.mineassault.client.view;
 
-import com.norwood.ahf.stance.Posture;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
@@ -10,16 +9,20 @@ import org.joml.Vector3fc;
 
 /**
  * Weapon pose in camera view space (eye origin, -Z forward, +Y up, metres):
- * {@code T(sway) T(pv) Q T(-pv) R_tilt@b R_sprint@b T((1-a)(pocket - b_ads) + (0,0,pull)) P_ads}; {@code P_ads} =
- * sight line on the view axis, butt at pocket depth; {@code b} = butt now; pivot {@code pv = (1-a) b} (hip: butt,
- * ADS: eye). Not thread-safe (scratch).
+ * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b R_sprint@b T((1-a)(pocket - (0,0,b_ads.z)) + (0,0,pull)) P_ads};
+ * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about the eye); {@code P_ads} =
+ * pack aim view in metres (eye placement = pack's: sight picture kept); {@code b} = butt now; pivot
+ * {@code pv = (1-a) b} (hip: butt, ADS: eye). Not thread-safe (scratch).
  */
 public final class WeaponPose {
-    /** Shoulder pocket from the eye, view space, m. */
-    static final Vector3fc STAND = new Vector3f(0.075F, -0.19F, 0.1F);
-    static final Vector3fc PRONE = new Vector3f(0.06F, -0.13F, 0.1F);
-    /** Pistol: grip at arm's length. */
-    static final Vector3fc PISTOL = new Vector3f(0.11F, -0.2F, -0.38F);
+    /**
+     * Hip pocket, every posture: sight line point at the butt's depth, from the eye, view space, m. Butt pinned
+     * FORBIDDEN: butt drop below the sight line 0.06..0.26 m by gun => sight line from above the eye to far below it.
+     * Prone own pocket (0.06, 0.01, 0.1) FORBIDDEN: sight line over the eye => gun across the right half.
+     */
+    static final Vector3fc STAND = new Vector3f(0.075F, -0.05F, 0.1F);
+    /** One-handed (body shorter than {@link #STOCKED_M}): grip at arm's length. */
+    static final Vector3fc PISTOL = new Vector3f(0.11F, -0.135F, -0.38F);
     static final float SPRINT_PITCH_DEG = -28, SPRINT_YAW_DEG = 24;
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
     public static final float OFF_AIM_DEG = 0.05F;
@@ -37,8 +40,12 @@ public final class WeaponPose {
     /** Butt of the last {@link #pose}, view space. */
     public final Vector3f butt = new Vector3f();
 
-    public static Vector3fc pocket(Posture p, boolean pistol) {
-        return pistol ? PISTOL : p == Posture.PRONE || p == Posture.DOWNED ? PRONE : STAND;
+    /** Shortest shouldered body, m: longest handguns ~0.35 (8 in revolver), shortest stocked guns >= 0.45. */
+    static final float STOCKED_M = 0.4F;
+
+    /** {@code lengthM} = body length along the line of sight. */
+    public static Vector3fc pocket(float lengthM) {
+        return lengthM < STOCKED_M ? PISTOL : STAND;
     }
 
     /** {@code Camera.setRotation}: {@code Ry(pi - yaw) Rx(-pitch) Rz(-roll)}, degrees. */
@@ -55,25 +62,22 @@ public final class WeaponPose {
     }
 
     /**
-     * {@code out = T(0, 0, pocketZ - b.z) S(k) aligned}, {@code b} = butt through {@code S(k) aligned}, {@code k} =
-     * {@code metresPerUnit} / scale of {@code aligned}: scaled about the eye (sight picture kept), slid along the view
-     * axis. {@code buttAds} = butt through {@code out}.
+     * {@code out = S(k) aligned}, {@code k} = {@code metresPerUnit} / scale of {@code aligned}: scaled about the eye =>
+     * sight picture kept. Slide along the view axis FORBIDDEN: rear parts cross the eye, aim points refined at this
+     * eye distance leave the post. {@code buttAds} = butt through {@code out}.
      */
-    public static Matrix4f ads(Matrix4fc aligned, float metresPerUnit, Vector3fc buttModel, float pocketZ,
-                               Matrix4f out, Vector3f buttAds) {
+    public static Matrix4f ads(Matrix4fc aligned, float metresPerUnit, Vector3fc buttModel, Matrix4f out,
+                               Vector3f buttAds) {
         float k = metresPerUnit / (float) Math.cbrt(Math.abs(aligned.determinant3x3()));
         out.scaling(k).mul(aligned);
         out.transformPosition(buttModel, buttAds);
-        float dz = pocketZ - buttAds.z;
-        buttAds.z = pocketZ;
-        return out.translateLocal(0, 0, dz);
+        return out;
     }
 
     public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, Vector3fc pocket, float ads, float sprint, float pull,
-                         float tiltDeg, Vector3fc sway, Quaternionfc q, Matrix4f out) {
+                         float tiltDeg, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil, Matrix4f out) {
         float h = 1 - ads;
-        float dx = h * (pocket.x() - buttAds.x()), dy = h * (pocket.y() - buttAds.y()),
-                dz = h * (pocket.z() - buttAds.z()) + pull;
+        float dx = h * pocket.x(), dy = h * pocket.y(), dz = h * (pocket.z() - buttAds.z()) + pull;
         out.translation(dx, dy, dz).mul(pAds);
         bh.set(buttAds).add(dx, dy, dz);
         float w = sprint * h;
@@ -83,10 +87,36 @@ public final class WeaponPose {
                     .translate(-bh.x, -bh.y, -bh.z);
             out.mulLocal(t);
         }
-        t.translation(sway).translate(h * bh.x, h * bh.y, h * bh.z).rotate(q).translate(-h * bh.x, -h * bh.y, -h * bh.z);
+        t.translation(sway).rotate(qRecoil).translate(h * bh.x, h * bh.y, h * bh.z).rotate(q)
+                .translate(-h * bh.x, -h * bh.y, -h * bh.z);
         out.mulLocal(t);
         t.transformPosition(bh, butt);
         return out;
+    }
+
+    /**
+     * Pack near cut, m: {@code NEAR} in {@code aligned} units (pre-row-14 hand pass cut there; MW aim eyes sit inside
+     * rear sight housings: blockade AK-12 at 0.041 units, drawn => 85 px over the post).
+     */
+    public static float adsCut(Matrix4fc aligned, float metresPerUnit) {
+        return NEAR * metresPerUnit / (float) Math.cbrt(Math.abs(aligned.determinant3x3()));
+    }
+
+    /**
+     * Draw scale: near cut {@code NEAR / hipScale} (hip) -> {@code adsCut - pull} (full ADS: pack cut moves with the
+     * wall-pulled gun => cuts the same parts), linear in {@code ads}; <= {@link #MAX_SCALE} (Warzone M4 cut 1.3 mm
+     * => 38).
+     */
+    public static float cutScale(float hipScale, float adsCut, float pull, float ads) {
+        return Math.min(NEAR / ((1 - ads) * NEAR / hipScale + ads * Math.max(adsCut - pull, 0)), MAX_SCALE);
+    }
+
+    /**
+     * Recoil lead rotation {@code total aim^-1} (about the eye: distance to the eye kept). About the butt FORBIDDEN:
+     * MW per-shot leads (Levka AK-74M 25.7 deg, 3 ticks of auto) swing the receiver through the eye line.
+     */
+    public static Quaternionf recoil(Quaternionfc total, Quaternionfc aim, Quaternionf out) {
+        return total.mul(aim.conjugate(out), out);
     }
 
     /** Sprint pose rotation off the aim, degrees, upper bound; {@code sprint}, {@code ads} eased. */

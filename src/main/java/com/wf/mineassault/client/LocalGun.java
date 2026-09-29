@@ -116,6 +116,7 @@ public final class LocalGun {
     private static final float[] tmp2 = new float[2];
     private static final AimState aim = new AimState();
     private static final Vector3f ORIGIN = new Vector3f();
+    private static final float[] LEAD = new float[2];
     /** {@link #zeroed}: next round of state {@code zeroState}. */
     @Nullable
     private static GunState zeroState;
@@ -204,6 +205,12 @@ public final class LocalGun {
         offsetAt(clock + pt, ads(pt), out);
     }
 
+    /** Recoil lead part of {@link #offset}, deg {@code [yaw, pitch]}. */
+    public static void lead(float[] out) {
+        out[0] = out[1] = 0;
+        recoil.lead(out);
+    }
+
     private static void offsetAt(double time, float adsNow, float[] out) {
         aim.ads = adsNow;
         Sway.sway(aim, time, seed, out);
@@ -228,13 +235,17 @@ public final class LocalGun {
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed);
         Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
         Vec3 at = ServerFire.clip(p, p.getEyePosition(), origin);
+        // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
+        //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
+        //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
         ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, v, rttTicks + ADOPT_SLACK_TICKS);
         BarrelProbe.shot(p, shotSeq, at, z.dir(), speed, preset);
     }
 
     /** Eye -> muzzle of the shot at offset {@code off} ({@link Zeroing#shotOrigin}). */
     private static Vec3 origin(LocalPlayer p, GunDef def, GunState s, Round rd, float[] off) {
-        return Zeroing.shotOrigin(ViewmodelRenderer.shotOrigin(p, def, s, ads, sprint, off, ORIGIN), def, s, rd,
+        lead(LEAD);
+        return Zeroing.shotOrigin(ViewmodelRenderer.shotOrigin(p, def, s, ads, sprint, off, LEAD, ORIGIN), def, s, rd,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
 
