@@ -5,9 +5,12 @@ import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.PoseDriver;
+import com.wf.gemrender.gltf.blend.AdditiveReference;
 import com.wf.gemrender.gltf.blend.AnimationBlend;
+import com.wf.gemrender.gltf.blend.BlendMask;
 import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -45,7 +48,12 @@ public final class GunRig {
     final GunDef def;
     final NodeTable table;
     private final float[] a;
-    private final AnimationBlend blend = new AnimationBlend(1 + GunAnimator.MAX_FADES);
+    private final AnimationBlend blend = new AnimationBlend(3 + GunAnimator.MAX_FADES);
+    /** Additive layer bases: first frame of the {@code bipod} / {@code selector} clip; null => not authored. */
+    @Nullable
+    final AdditiveReference bipodRef;
+    @Nullable
+    final AdditiveReference selectorRef;
     private final BlendEvaluator.Scratch blendScratch = new BlendEvaluator.Scratch();
     final Matrix4f[] palette;
     /** Posed at {@link GunAnimator#reference}, loaded / empty: sight alignment (animations move the gun off it). */
@@ -122,6 +130,8 @@ public final class GunRig {
             longest = Math.max(longest, c.duration());
         }
         clips.put("*", new GltfAnimation("*", all, longest));
+        bipodRef = layerRef(def, GunAction.BIPOD);
+        selectorRef = layerRef(def, GunAction.SELECTOR);
         rightArm = table.slotOfName("rightArmModel");
         leftArm = table.slotOfName("leftArmModel");
         rightArmSlim = table.slotOfName("rightArmSlimModel");
@@ -201,11 +211,17 @@ public final class GunRig {
         }
     }
 
+    @Nullable
+    private AdditiveReference layerRef(GunDef def, GunAction a) {
+        List<GunDef.Segment> segs = def.animations().get(a);
+        return segs == null ? null : AdditiveReference.frame(table, clip(segs.getFirst().clip()), segs.getFirst().start());
+    }
+
     private Matrix4f[] reference(boolean empty) {
         Matrix4f[] out = model.newPalette();
         GunAnimator.Sample ref = new GunAnimator.Sample();
         GunAnimator.reference(def, empty, ref);
-        blend(table, blend, ref, clipOf, a, blendScratch);
+        blend(table, blend, ref, clipOf, null, null, a, blendScratch);
         GltfPose.evaluate(model.layout(), a, out, model.morphs(), morphs == null ? null : new float[morphs.length],
                 scratch);
         return out;
@@ -303,13 +319,20 @@ public final class GunRig {
         return table.slotOfName(node);
     }
 
-    /** {@code s} (clip + outgoing layers) -> node state {@code out}. */
+    /** {@code s} (clip + outgoing layers, then additive bipod / selector over them) -> node state {@code out}. */
     static void blend(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
-                      Function<String, GltfAnimation> clips, float[] out, BlendEvaluator.Scratch scratch) {
+                      Function<String, GltfAnimation> clips, @Nullable AdditiveReference bipodRef,
+                      @Nullable AdditiveReference selectorRef, float[] out, BlendEvaluator.Scratch scratch) {
         blend.clear();
         blend.override(clips.apply(s.clip), s.time, s.weight);
         for (int i = 0; i < s.fromCount; i++) {
             blend.override(clips.apply(s.fromClip[i]), s.fromTime[i], s.fromWeight[i]);
+        }
+        if (s.bipodClip != null) {
+            blend.additive(clips.apply(s.bipodClip), s.bipodTime, 1, BlendMask.ALL, bipodRef);
+        }
+        if (s.selectorClip != null) {
+            blend.additive(clips.apply(s.selectorClip), s.selectorTime, 1, BlendMask.ALL, selectorRef);
         }
         BlendEvaluator.evaluate(table, blend, out, scratch);
     }
@@ -341,7 +364,7 @@ public final class GunRig {
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount, @Nullable MagNodes magNodes,
               int rounds, int spent, @Nullable Matrix4f magPose) {
-        blend(table, blend, s, clipOf, a, blendScratch);
+        blend(table, blend, s, clipOf, bipodRef, selectorRef, a, blendScratch);
         int[] show = magNodes == null ? NONE : magNodes.show;
         hidden:
         for (int h : hidden) {

@@ -565,7 +565,14 @@ final class DefParser {
                     s.add("animations." + act.key() + "[" + i + "]", "end < start");
                 }
             }
+            if ((act == GunAction.BIPOD || act == GunAction.SELECTOR)
+                    && segs.stream().anyMatch(g -> !g.clip().equals(segs.getFirst().clip()))) {
+                s.add("animations." + act.key(), "additive layer: one clip (base = its first frame)");
+            }
         });
+        if (animations.containsKey(GunAction.SELECTOR) && modes.size() < 2) {
+            s.add("animations.selector", "needs 2+ fireModes");
+        }
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable);

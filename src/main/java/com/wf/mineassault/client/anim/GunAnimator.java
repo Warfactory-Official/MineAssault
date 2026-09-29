@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * First-person animation state of one held gun; pure over the def and a clock in seconds.
- * Base = idle / idleEmpty / sprint / aim (scrubbed by ADS) / bipod (scrubbed); one-shot action sequences over it.
+ * Base = idle / idleEmpty / sprint / aim (scrubbed by ADS); one-shot action sequences over it. Additive layers over
+ * both, never faded: bipod (scrubbed by deploy progress), selector (scrubbed by fire mode).
  * Every switch crossfades: outgoing poses stacked, newest first {@code w = remaining * smooth(progress)}, oldest
  * takes the rest (GemRender {@code Crossfade} rule). Outgoing clip time runs on, held at its segment end; scrubbed
  * and static poses held.
@@ -20,7 +21,7 @@ public final class GunAnimator {
     public static final float FADE_S = 0.15F;
     public static final float FIRE_FADE_S = 0.03F;
 
-    public enum Base {IDLE, IDLE_EMPTY, SPRINT, AIM, BIPOD}
+    public enum Base {IDLE, IDLE_EMPTY, SPRINT, AIM}
 
     /** Outgoing poses kept; an older one is dropped (oldest takes the rest => its weight moves up one). */
     public static final int MAX_FADES = 6;
@@ -39,6 +40,13 @@ public final class GunAnimator {
         public final String[] fromClip = new String[MAX_FADES];
         public final float[] fromTime = new float[MAX_FADES];
         public final float[] fromWeight = new float[MAX_FADES];
+        /** Additive layers ({@link #layers}); clip null => off. */
+        @Nullable
+        public String bipodClip;
+        public float bipodTime;
+        @Nullable
+        public String selectorClip;
+        public float selectorTime;
         /** Clip-time rate at {@code time} (0 = held), and the clip time it holds at. */
         float speed;
         float holdAt;
@@ -77,8 +85,49 @@ public final class GunAnimator {
     private final Fade[] fades = new Fade[MAX_FADES];
     private int fadeCount;
     private final Sample scratch = new Sample();
+    private final Sample layer = new Sample();
     private float adsHint;
-    private float bipodHint;
+
+    public static Base base(GunDef def, float ads, float sprint, boolean empty) {
+        return ads > 0 && def.animations().containsKey(GunAction.AIM) ? Base.AIM
+                : sprint > 0.5F ? Base.SPRINT : empty ? Base.IDLE_EMPTY : Base.IDLE;
+    }
+
+    /**
+     * Additive layers: {@code bipod} clip at deploy progress {@code bipod}; {@code selector} clip at
+     * {@code mode / (fireModes - 1)} of its length ({@code mode}: fire-mode index, fractional while moving). 0 => off
+     * (first frame = base: no delta).
+     */
+    public void layers(float bipod, float mode, Sample out) {
+        List<GunDef.Segment> segs = def.animations().get(GunAction.BIPOD);
+        out.bipodClip = null;
+        if (segs != null && bipod > 0) {
+            at(segs, bipod * ActionTimes.seconds(segs), false, layer);
+            out.bipodClip = layer.clip;
+            out.bipodTime = layer.time;
+        }
+        segs = def.animations().get(GunAction.SELECTOR);
+        out.selectorClip = null;
+        if (segs != null && mode > 0) {
+            at(segs, mode / (def.fireModes().size() - 1) * ActionTimes.seconds(segs), false, layer);
+            out.selectorClip = layer.clip;
+            out.selectorTime = layer.time;
+        }
+    }
+
+    /** Bipod progress per tick: 1 over the {@code bipod} clip, instant without one. */
+    public static float bipodStep(GunDef def) {
+        List<GunDef.Segment> segs = def.animations().get(GunAction.BIPOD);
+        float s = segs == null ? 0 : ActionTimes.seconds(segs);
+        return s > 0 ? 1 / (20 * s) : 1;
+    }
+
+    /** Selector per tick, fire-mode index units: one mode per {@code modeSwitch} clip, instant without one. */
+    public static float selectorStep(GunDef def) {
+        List<GunDef.Segment> segs = def.animations().get(GunAction.MODE_SWITCH);
+        float s = segs == null ? 0 : ActionTimes.seconds(segs);
+        return s > 0 ? 1 / (20 * s) : Float.MAX_VALUE;
+    }
 
     public static boolean reloading(GunAction a) {
         return switch (a) {
@@ -209,14 +258,14 @@ public final class GunAnimator {
         return base;
     }
 
-    /** {@code ads}, {@code bipod}: eased progress [0, 1] for the scrubbed bases. */
-    public Sample sample(float now, float ads, float bipod, Sample out) {
+    /** {@code ads}: eased progress [0, 1] scrubbing the aim base. Layers untouched ({@link #layers}). */
+    public Sample sample(float now, float ads, Sample out) {
         if (!steps.isEmpty() && now >= actionEnd) {
-            resolve(actionEnd, ads, bipod, out);
+            resolve(actionEnd, ads, out);
             push(out, actionEnd, FADE_S);
             steps.clear();
         }
-        resolve(now, ads, bipod, out);
+        resolve(now, ads, out);
         prune(now);
         out.fromCount = 0;
         if (fadeCount == 0) {
@@ -298,14 +347,13 @@ public final class GunAnimator {
 
     /** What is on top now goes under the fade. */
     private void freeze(float now, float fade) {
-        sample(now, adsHint, bipodHint, scratch);
+        sample(now, adsHint, scratch);
         push(scratch, now, fade);
     }
 
-    /** Scrub inputs used for fade snapshots between frames. */
-    public void hints(float ads, float bipod) {
+    /** Scrub input used for fade snapshots between frames. */
+    public void hints(float ads) {
         adsHint = ads;
-        bipodHint = bipod;
     }
 
     private Step stepAt(float e) {
@@ -320,18 +368,18 @@ public final class GunAnimator {
     }
 
     /** Action clip; clipless step => base pose, still reporting the action. */
-    private void resolve(float now, float ads, float bipod, Sample out) {
+    private void resolve(float now, float ads, Sample out) {
         if (!steps.isEmpty()) {
             resolveAction(now, out);
             if (out.clip != null) {
                 return;
             }
             GunAction a = out.action;
-            resolveBase(now, ads, bipod, out);
+            resolveBase(now, ads, out);
             out.action = a;
             return;
         }
-        resolveBase(now, ads, bipod, out);
+        resolveBase(now, ads, out);
         out.action = null;
     }
 
@@ -355,21 +403,13 @@ public final class GunAnimator {
         at(s.segs, e, false, out);
     }
 
-    private void resolveBase(float now, float ads, float bipod, Sample out) {
+    private void resolveBase(float now, float ads, Sample out) {
         List<GunDef.Segment> segs;
         switch (base) {
             case AIM -> {
                 segs = def.animations().get(GunAction.AIM);
                 if (segs != null) {
                     at(segs, ads * ActionTimes.seconds(segs), false, out);
-                    out.speed = 0;
-                    return;
-                }
-            }
-            case BIPOD -> {
-                segs = def.animations().get(GunAction.BIPOD);
-                if (segs != null) {
-                    at(segs, bipod * ActionTimes.seconds(segs), false, out);
                     out.speed = 0;
                     return;
                 }

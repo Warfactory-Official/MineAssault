@@ -269,12 +269,13 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `aim` | ADS in; reversed out |
 | `sprint` | sprint pose |
 | `beltLink` | co-op link, gunner side |
-| `bipod` | bipod deploy; reversed stow |
+| `bipod` | additive over base + actions (delta from its first frame), scrubbed by deploy progress, stow reversed; one clip |
 | `takedown` | unequip: plays before the next item draws (client) |
 | `takedownEmpty` | nothing chambered; fallback `takedown` |
 | `reloadQuick` | coupled magazine flip; fallback `reloadEmpty` > `reloadTactical`; needs an accepted `coupled` magazine |
 | `fireAds` | shot at ADS > 0.5; fallback `fire` |
 | `fireLastAds` | last shot at ADS > 0.5; fallback `fireLast` > `fireAds` > `fire` |
+| `selector` | fire-mode lever: additive like `bipod`, `fireModes[i]` at `i / (n-1)` of its length, moves 1 mode per `modeSwitch` length; one clip, needs 2+ `fireModes` |
 
 ### sounds
 sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks = 16, delay: float s >= 0 = 0}`; `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).

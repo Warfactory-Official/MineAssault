@@ -225,6 +225,9 @@ def stageBuiltinPacks = tasks.register('stageBuiltinPacks', Sync) {
     into builtinDir
 }
 sourceSets.main.resources.srcDir(builtinDir)
+neoForge.runs.named('gameTestServer') {
+    systemProperty 'mineassault.gametest.builtinPacks', builtinPacks().keySet().join(',')
+}
 tasks.named('processResources').configure { dependsOn stageBuiltinPacks }
 
 tasks.named('jar', Jar).configure {
