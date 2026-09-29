@@ -69,6 +69,7 @@ public final class MineAssaultClient {
             Suppression.register();
             ImpactFx.register();
             NearMiss.register();
+            com.wf.mineassault.client.view.BarrelProbe.register();
         }));
         modBus.addListener(Suppression::onRegisterShaders);
         modBus.addListener(FxWorld::onReload);
@@ -85,6 +86,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(GunAudio::onFrame);
         NeoForge.EVENT_BUS.addListener(MuzzleFx::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.RigCheck::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.BarrelProbe::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayerPost);
         NeoForge.EVENT_BUS.addListener(StanceInput::onTick);
@@ -100,6 +102,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(GunHud::onLayer);
+        NeoForge.EVENT_BUS.addListener(GunHud::onLayerPost);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             LocalGun.reset();
             StanceInput.reset();

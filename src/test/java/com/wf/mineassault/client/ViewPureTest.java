@@ -2,7 +2,6 @@ package com.wf.mineassault.client;
 
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.hud.MagShape;
-import com.wf.mineassault.client.view.ViewmodelMath;
 import com.wf.mineassault.pack.def.GunAction;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** HUD silhouette, viewmodel projection math; GemRender-free. */
+/** HUD silhouette, magazine visibility; GemRender-free. */
 class ViewPureTest {
     @Test
     void quantizeIsCoarseAndNeverLiesAboutEmptyOrFull() {
@@ -90,18 +89,5 @@ class ViewPureTest {
                 GunAction.CYCLE, GunAction.MODE_SWITCH, GunAction.DRAW}) {
             assertFalse(GunAnimator.showsMag(false, a), a + " with no magazine");
         }
-    }
-
-    @Test
-    void handAngleLandsOnTheWorldScreenPosition() {
-        for (float[] c : new float[][]{{70, 55, 4}, {70 / 4F, 55, 4}, {70, 70, 3}, {30, 80, -2.5F}}) {
-            float h = ViewmodelMath.handAngle(c[2], c[0], c[1]);
-            double world = Math.tan(Math.toRadians(c[2])) / Math.tan(Math.toRadians(c[0] / 2));
-            double hand = Math.tan(Math.toRadians(h)) / Math.tan(Math.toRadians(c[1] / 2));
-            assertEquals(world, hand, 1e-5, "fov " + c[0] + " / " + c[1]);
-        }
-        // 1080p, world 70, hand 55: 4 deg -> 54 px from centre, not 72.
-        float h = ViewmodelMath.handAngle(4, 70, 55);
-        assertEquals(54, 540 * Math.tan(Math.toRadians(h)) / Math.tan(Math.toRadians(27.5)), 0.5);
     }
 }

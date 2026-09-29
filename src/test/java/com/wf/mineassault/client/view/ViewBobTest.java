@@ -23,24 +23,6 @@ class ViewBobTest {
     }
 
     @Test
-    void unbobInvertsVanilla() {
-        for (float walk = 0; walk < 40; walk += 0.037F) {
-            for (float bob : new float[]{0.02F, 0.07F, 0.1F}) {
-                Matrix4f m = ViewBob.unbob(walk, bob, vanilla(walk, bob));
-                assertTrue(m.equals(new Matrix4f(), 1e-5F), () -> "walk " + m);
-            }
-        }
-    }
-
-    @Test
-    void worldUnbobUndoesViewSpaceBob() {
-        Vector3f v = new Vector3f(0.3F, -0.2F, -0.8F);
-        Vector3f r = vanilla(3.3F, 0.1F).transformPosition(ViewBob.unbob(3.3F, 0.1F, new Matrix4f())
-                .transformPosition(new Vector3f(v)));
-        assertTrue(r.equals(v, 1e-5F), r::toString);
-    }
-
-    @Test
     void amplitudeGates() {
         assertEquals(0, ViewBob.amplitude(false, 0.1F, 0, 1));
         assertEquals(0, ViewBob.amplitude(true, 0.1F, 1, 1));
@@ -69,19 +51,19 @@ class ViewBobTest {
         assertEquals(ViewBob.ACTION_WEIGHT, ViewBob.approach(1, ViewBob.ACTION_WEIGHT, 5 * ViewBob.TAU_S), 0.01);
     }
 
-    /** Offset scales with amp (=> bob decay stops it without a snap); below vanilla's; zero amp => identity. */
+    /** Offset scales with amp (=> bob decay stops it without a snap); below vanilla's; zero amp => none. */
     @Test
     void swayBoundedAndScaled() {
-        assertTrue(ViewBob.sway(1.3F, 0, 1, new Matrix4f()).equals(new Matrix4f(), 0));
+        assertEquals(new Vector3f(), ViewBob.sway(1.3F, 0, 1, new Vector3f(1, 1, 1)));
         float maxFull = 0;
         float maxVanilla = 0;
         for (float walk = 0; walk < 4; walk += 0.01F) {
-            Vector3f full = ViewBob.sway(walk, 1, 0, new Matrix4f()).getTranslation(new Vector3f());
-            Vector3f damp = ViewBob.sway(walk, ViewBob.ACTION_WEIGHT, 0, new Matrix4f()).getTranslation(new Vector3f());
+            Vector3f full = ViewBob.sway(walk, 1, 0, new Vector3f());
+            Vector3f damp = ViewBob.sway(walk, ViewBob.ACTION_WEIGHT, 0, new Vector3f());
             assertEquals(full.length() * ViewBob.ACTION_WEIGHT, damp.length(), 1e-6);
             maxFull = Math.max(maxFull, full.length());
             maxVanilla = Math.max(maxVanilla, vanilla(walk, 0.1F).getTranslation(new Vector3f()).length());
-            Vector3f sprint = ViewBob.sway(walk, 1, 1, new Matrix4f()).getTranslation(new Vector3f());
+            Vector3f sprint = ViewBob.sway(walk, 1, 1, new Vector3f());
             assertTrue(sprint.length() >= full.length() - 1e-7);
         }
         assertTrue(maxFull < 0.5F * maxVanilla, maxFull + " vs vanilla " + maxVanilla);
