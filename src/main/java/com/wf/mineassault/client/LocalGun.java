@@ -107,6 +107,8 @@ public final class LocalGun {
     private static float adsO;
     private static float sprint;
     private static float sprintO;
+    /** Sprint two ticks back: the frame before a shot's tick lerps it (barrel off the aim there too). */
+    private static float sprintOO;
     private static final float[] deadzone = new float[2];
     private static final float[] cam = new float[2];
     private static final float[] tmp = new float[2];
@@ -218,18 +220,10 @@ public final class LocalGun {
         BarrelProbe.shot(p, shotSeq, at, z.dir(), speed, preset);
     }
 
-    /**
-     * Eye -> muzzle of the shot at offset {@code off}, world axes: the weapon pose's muzzle
-     * ({@link ViewmodelRenderer#shotOrigin}); no model / socket => the active sight's bore offset.
-     */
+    /** Eye -> muzzle of the shot at offset {@code off} ({@link Zeroing#shotOrigin}). */
     private static Vec3 origin(LocalPlayer p, GunDef def, GunState s, Round rd, float[] off) {
-        Vector3f o = ViewmodelRenderer.shotOrigin(p, def, s, ads, sprint, off, ORIGIN);
-        if (o != null) {
-            return new Vec3(o.x, o.y, o.z);
-        }
-        KineticPreset preset = KineticPresetRegistry.get(rd.id());
-        return rd.motor() != null || preset == null ? Vec3.ZERO : Zeroing.sighted(def, s, preset,
-                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), preset.muzzleSpeed()).origin();
+        return Zeroing.shotOrigin(ViewmodelRenderer.shotOrigin(p, def, s, ads, sprint, off, ORIGIN), def, s, rd,
+                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
 
     /** Launch direction of the next round along {@code aim} ({@link Zeroing#sighted}); none / rocket => {@code aim}. */
@@ -388,7 +382,7 @@ public final class LocalGun {
         slot = -1;
         adsTarget = adsWanted = useDown = false;
         holstered = null;
-        ads = adsO = sprint = sprintO = 0;
+        ads = adsO = sprint = sprintO = sprintOO = 0;
         deadzone[0] = deadzone[1] = 0;
         recoil.reset();
         hudUntil = -1;
@@ -473,11 +467,14 @@ public final class LocalGun {
         readAim(p);
         adsO = ads;
         ads = approach(ads, target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
+        sprintOO = sprintO;
         sprintO = sprint;
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
-        fire(mc, p, stack, def, !blocked && !ViewmodelRenderer.wallBlocked() && (act == null
+        float sprinted = ViewmodelMath.ease(Math.max(sprint, Math.max(sprintO, sprintOO)));
+        fire(mc, p, stack, def, !blocked && !ViewmodelRenderer.blocked(sprinted, ViewmodelMath.ease(Math.min(ads, adsO)))
+                && (act == null
                 || GunAnimator.firing(act) || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);

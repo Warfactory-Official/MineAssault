@@ -21,6 +21,11 @@ public final class WeaponPose {
     /** Pistol: grip at arm's length. */
     static final Vector3fc PISTOL = new Vector3f(0.11F, -0.2F, -0.38F);
     static final float SPRINT_PITCH_DEG = -28, SPRINT_YAW_DEG = 24;
+    /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
+    public static final float OFF_AIM_DEG = 0.05F;
+    /** Wall tilt keeps the muzzle at NDC y >= -{@code VISIBLE} (low ready, gun on screen). */
+    static final float VISIBLE = 0.75F;
+    static final int TILT_STEPS = 16;
     /** {@code GameRenderer.getProjectionMatrix} near plane. */
     public static final float NEAR = 0.05F;
     /** Nearest drawn point after the scale >= {@code CLEAR * NEAR}. */
@@ -82,6 +87,51 @@ public final class WeaponPose {
         out.mulLocal(t);
         t.transformPosition(bh, butt);
         return out;
+    }
+
+    /** Sprint pose rotation off the aim, degrees, upper bound; {@code sprint}, {@code ads} eased. */
+    public static float sprintOffAim(float sprint, float ads) {
+        return (float) Math.hypot(SPRINT_PITCH_DEG, SPRINT_YAW_DEG) * sprint * (1 - ads);
+    }
+
+    /**
+     * Largest wall tilt in [0, {@code maxDeg}] leaving {@code muzzle}, turned about {@code butt} as {@link #pose} does
+     * (view space), at NDC y >= -{@link #VISIBLE}; {@code tanHalf} = vertical half-FOV tangent. Off screen untilted
+     * => 0.
+     */
+    public static float tiltCap(Vector3fc butt, Vector3fc muzzle, float tanHalf, float maxDeg) {
+        float ry = muzzle.y() - butt.y(), rz = muzzle.z() - butt.z(), floor = -VISIBLE * tanHalf;
+        if (!visible(butt, ry, rz, 0, floor)) {
+            return 0;
+        }
+        if (visible(butt, ry, rz, maxDeg, floor)) {
+            return maxDeg;
+        }
+        float lo = 0, hi = maxDeg;
+        for (int i = 0; i < TILT_STEPS; i++) {
+            float mid = (lo + hi) / 2;
+            if (visible(butt, ry, rz, mid, floor)) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return lo;
+    }
+
+    /** {@code rotateX(-deg)}: {@code y' = y cos + z sin}, {@code z' = z cos - y sin}. */
+    private static boolean visible(Vector3fc b, float ry, float rz, float deg, float floor) {
+        float a = ViewmodelMath.rad(deg), c = (float) Math.cos(a), s = (float) Math.sin(a);
+        float y = b.y() + ry * c + rz * s, z = b.z() + rz * c - ry * s;
+        return z < 0 && y >= floor * -z;
+    }
+
+    /**
+     * Hand-pass matrix {@code S(scale) base x}: scale after the view bob's translation in {@code base} => image of
+     * {@code base x} kept ({@code base S x} shrinks the bob by {@code 1 / scale}).
+     */
+    public static Matrix4f drawn(Matrix4fc base, float scale, Matrix4fc x, Matrix4f out) {
+        return out.scaling(scale).mul(base).mul(x);
     }
 
     /**

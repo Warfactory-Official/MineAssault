@@ -40,6 +40,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -58,6 +59,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -76,8 +78,15 @@ public final class ServerFire {
     static final double PACKET_BURST = 10;
     /** Shot budget burst: this many ticks of the gun's rpm, + 1. */
     static final double SHOT_BURST_TICKS = 10;
-    /** Eye -> muzzle, blocks: shoulder pocket + longest gun + wall pull slack. */
-    public static final double ORIGIN_REACH = 2.5;
+    /**
+     * Eye -> muzzle along the shot, blocks: longest converted gun 1.45 (M82 / M107, converter report
+     * {@code realLength}) + muzzle device + slack. Server has no model => one bound for every gun.
+     */
+    public static final double ORIGIN_REACH = 1.9;
+    /** Muzzle off the shot line through the eye, blocks: pocket 0.23 + bore below the butt / sight line + sway. */
+    public static final double ORIGIN_LATERAL = 0.5;
+    /** Muzzle behind the eye along the shot, blocks: pocket depth 0.1 + wall pull 0.3. */
+    public static final double ORIGIN_BEHIND = 0.4;
     /** Blocked eye -> muzzle: origin this far back from the hit toward the eye. */
     static final double ORIGIN_BACKOFF = 1e-3;
     private static final long SECRET = new SecureRandom().nextLong();
@@ -227,28 +236,44 @@ public final class ServerFire {
     }
 
     /**
-     * Eye + the shot's muzzle offset; farther than {@link #ORIGIN_REACH} => null; eye -> muzzle blocked (collider) =>
-     * at the hit, {@link #ORIGIN_BACKOFF} toward the eye.
+     * Eye + the shot's muzzle offset; along the shot outside [-{@link #ORIGIN_BEHIND}, {@link #ORIGIN_REACH}] or over
+     * {@link #ORIGIN_LATERAL} off its line => null; else {@link #clip}.
      */
     @Nullable
     static Vec3 origin(ServerPlayer p, FireShot.Shot s) {
         Vec3 o = new Vec3(s.ox(), s.oy(), s.oz());
-        if (o.lengthSqr() > ORIGIN_REACH * ORIGIN_REACH) {
+        Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw()).normalize();
+        double along = o.dot(aim);
+        if (along > ORIGIN_REACH || along < -ORIGIN_BEHIND
+                || o.subtract(aim.scale(along)).lengthSqr() > ORIGIN_LATERAL * ORIGIN_LATERAL) {
             return null;
         }
         return clip(p, p.getEyePosition(), o);
     }
 
-    /** {@code eye + o}, or the first collider hit on the way there backed off toward {@code eye}. Both sides. */
+    /**
+     * {@code eye + o}, or the first collider / pickable entity (not the shooter's vehicle tree) on the way there backed
+     * off {@link #ORIGIN_BACKOFF} toward {@code eye}. Both sides.
+     */
     public static Vec3 clip(Player p, Vec3 eye, Vec3 o) {
         Vec3 to = eye.add(o);
         BlockHitResult hit = p.level().clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, p));
-        if (hit.getType() == HitResult.Type.MISS) {
+        boolean blocked = hit.getType() != HitResult.Type.MISS;
+        Vec3 end = blocked ? hit.getLocation() : to;
+        Entity root = p.getRootVehicle();
+        for (Entity e : p.level().getEntities(p, new AABB(eye, end), e -> e.isPickable() && !e.isSpectator()
+                && e.getRootVehicle() != root)) {
+            Optional<Vec3> at = e.getBoundingBox().clip(eye, end);
+            if (at.isPresent()) {
+                end = at.get();
+                blocked = true;
+            }
+        }
+        if (!blocked) {
             return to;
         }
-        double len = o.length();
-        return hit.getLocation().subtract(o.scale(Math.min(ORIGIN_BACKOFF, eye.distanceTo(hit.getLocation())) / len));
+        return end.subtract(o.scale(Math.min(ORIGIN_BACKOFF, eye.distanceTo(end)) / o.length()));
     }
 
     private static float pitch(GunDef def, GunState gs, float ads, Posture posture, Rest rest) {

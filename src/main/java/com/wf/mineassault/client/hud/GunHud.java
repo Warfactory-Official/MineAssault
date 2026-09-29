@@ -59,7 +59,7 @@ public final class GunHud {
 
     /**
      * Crosshair while holding a gun: never while aiming, hip only when the server allows it, at the barrel ray's
-     * vanishing point ({@code ViewmodelRenderer.CROSS}; none this frame => centre).
+     * vanishing point ({@code ViewmodelRenderer.CROSS}; none this frame => centre; shots blocked => none).
      */
     public static void onLayer(RenderGuiLayerEvent.Pre e) {
         shifted = false;
@@ -71,6 +71,10 @@ public final class GunHud {
             return;
         }
         float[] c = ViewmodelRenderer.CROSS;
+        if (c[2] < 0) {
+            e.setCanceled(true);
+            return;
+        }
         if (c[2] == 0) {
             return;
         }
