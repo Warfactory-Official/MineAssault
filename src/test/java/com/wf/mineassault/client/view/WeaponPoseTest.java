@@ -4,6 +4,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.wf.mineassault.pack.def.GunDef;
 import org.junit.jupiter.api.Test;
 
 import java.util.Random;
@@ -73,23 +74,6 @@ class WeaponPoseTest {
     }
 
     /**
-     * Full ADS cuts at the pack's hand-pass near plane (0.05 aligned units, metric), moved with the wall pull; hip keeps
-     * its clearance.
-     */
-    @Test
-    void adsCutIsThePackNearPlane() {
-        float cut = WeaponPose.adsCut(aligned(), 0.2F);
-        assertEquals(WeaponPose.NEAR * 0.2F / 0.5F, cut, 1e-7F);
-        assertEquals(WeaponPose.NEAR / cut, WeaponPose.cutScale(8, cut, 0, 1), 1e-4F);
-        assertEquals(8, WeaponPose.cutScale(8, cut, 0, 0), 1e-4F);
-        float mid = WeaponPose.NEAR / WeaponPose.cutScale(8, cut, 0, 0.5F);
-        assertEquals((WeaponPose.NEAR / 8 + cut) / 2, mid, 1e-6F);
-        assertEquals(WeaponPose.MAX_SCALE, WeaponPose.cutScale(8, 1e-4F, 0, 1), 0, "capped");
-        assertEquals(cut - 0.005F, WeaponPose.NEAR / WeaponPose.cutScale(8, cut, 0.005F, 1), 1e-6F, "pulled");
-        assertEquals(WeaponPose.MAX_SCALE, WeaponPose.cutScale(8, cut, 0.3F, 1), 0, "pulled past the cut");
-    }
-
-    /**
      * Recoil lead about the eye: every point keeps its eye distance; barrel = {@code Q_r Q} = total offset;
      * rotated about the butt instead => receiver toward the eye.
      */
@@ -111,13 +95,107 @@ class WeaponPoseTest {
         assertTrue(d.distance(total.transform(new Vector3f(0, 0, -1))) < 1e-5F, "barrel = total offset");
     }
 
-    /** Shouldered iff the body is at least {@code STOCKED_M} long; else the arm's-length pocket. */
+    /**
+     * Shouldered iff the body is at least {@code STOCKED_M} long or has an authored stock; else the pistol pocket
+     * (MP5K, MAC-10); pack {@code hold} wins both ways.
+     */
     @Test
-    void pocketFollowsTheBodyLength() {
-        assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.95F));
-        assertEquals(WeaponPose.STAND, WeaponPose.pocket(WeaponPose.STOCKED_M));
-        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.19F));
-        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.35F));
+    void pocketFollowsTheBodyLengthStockAndHold() {
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.95F, false, null));
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(WeaponPose.STOCKED_M, false, null));
+        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.19F, false, null));
+        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.35F, false, null));
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.35F, true, null), "short with a stock: shouldered");
+        assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.6F, true, GunDef.Hold.PISTOL));
+        assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.2F, false, GunDef.Hold.SHOULDER));
+    }
+
+    /**
+     * Default: at least MIN_RELIEF behind the line-of-sight geometry, never past geometry behind the eye, none for a
+     * refined (declared) aim; explicit relief both ways; bounds + reach.
+     */
+    @Test
+    void pushKeepsTheEyeRelief() {
+        float inf = Float.POSITIVE_INFINITY;
+        assertEquals(WeaponPose.MIN_RELIEF - 0.02F, WeaponPose.push(0.02F, inf, null, 0.8F, false), 1e-6F, "eye too close");
+        assertEquals(0.01F, WeaponPose.push(0.02F, 0.01F, null, 0.8F, false), 1e-6F, "receiver behind the eye stays behind");
+        assertEquals(0, WeaponPose.push(0.2F, inf, null, 0.8F, false), "far enough: untouched");
+        assertEquals(0, WeaponPose.push(inf, inf, null, 0.8F, false), "nothing on the line of sight");
+        assertEquals(0.05F, WeaponPose.push(0.05F, 0, 0.1F, 0.8F, false), 1e-6F, "explicit: exact, behind ignored");
+        assertEquals(-0.05F, WeaponPose.push(0.15F, inf, 0.1F, 0.8F, false), 1e-6F, "explicit: closer");
+        assertEquals(WeaponPose.PUSH_MAX, WeaponPose.push(-0.5F, inf, 0.4F, 0.8F, false), "capped");
+        assertEquals(WeaponPose.PUSH_MIN, WeaponPose.push(0.5F, inf, 0.02F, 0.8F, false), "capped closer");
+        float reach = (float) com.wf.mineassault.fire.ServerFire.ORIGIN_REACH - WeaponPose.REACH_MARGIN;
+        assertEquals(reach - 1.8F, WeaponPose.push(0, inf, null, 1.8F, false), 1e-6F, "muzzle kept inside the server reach");
+        assertEquals(0, WeaponPose.push(0.02F, inf, null, 0.8F, true), "refined aim: pack eye kept");
+        assertEquals(0.08F, WeaponPose.push(0.02F, inf, 0.1F, 0.8F, true), 1e-6F, "refined aim: explicit relief applies");
+    }
+
+    /**
+     * ADS push: along the view axis only (sight line stays on the axis, aim point centred), hip picture untouched
+     * (butt at the pocket); hip offset moves the hip gun by itself, nothing at full ADS.
+     */
+    @Test
+    void pushAndHipOffsetAreSmallCorrections() {
+        Vector3f b = new Vector3f();
+        Matrix4f pAds = ads(b);
+        Vector3f b2 = new Vector3f(b);
+        Matrix4f pushed = new Matrix4f(pAds);
+        WeaponPose.pushAds(pushed, b2, 0.05F);
+        for (float x : new float[]{-10, 0, 7}) {
+            Vector3f v = pushed.transformPosition(new Vector3f(x, 2, 0));
+            Vector3f u = pAds.transformPosition(new Vector3f(x, 2, 0));
+            assertEquals(0, v.x, 1e-6F);
+            assertEquals(0, v.y, 1e-6F);
+            assertEquals(u.z - 0.05F, v.z, 1e-6F);
+        }
+        WeaponPose w = new WeaponPose();
+        Quaternionf q = new Quaternionf();
+        Matrix4f hip0 = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, q, q, new Matrix4f());
+        Matrix4f hip1 = w.pose(pushed, b2, POCKET, 0, 0, 0, 0, ZERO, q, q, new Matrix4f());
+        assertTrue(hip0.equals(hip1, 1e-5F), "hip pose independent of the ADS push");
+        Vector3f off = new Vector3f(0.01F, -0.02F, 0.03F);
+        Matrix4f hip2 = w.pose(pAds, b, new Vector3f(POCKET).add(off), 0, 0, 0, 0, ZERO, q, q, new Matrix4f());
+        Vector3f m0 = hip0.transformPosition(new Vector3f(MUZZLE)), m2 = hip2.transformPosition(new Vector3f(MUZZLE));
+        assertTrue(m2.sub(m0).distance(off) < 1e-5F, "muzzle moved by the offset");
+        Matrix4f ads0 = w.pose(pAds, b, POCKET, 1, 0, 0, 0, ZERO, q, q, new Matrix4f());
+        Matrix4f ads2 = w.pose(pAds, b, new Vector3f(POCKET).add(off), 1, 0, 0, 0, ZERO, q, q, new Matrix4f());
+        assertTrue(ads0.equals(ads2, 1e-6F), "full ADS: hip offset gone");
+    }
+
+    @Test
+    void hipOffsetIsClamped() {
+        Vector3f o = new Vector3f();
+        assertTrue(WeaponPose.clampOffset(new Vector3f(0.3F, -0.2F, 0.05F), o));
+        assertEquals(new Vector3f(GunDef.Pose.HIP_OFFSET_MAX, -GunDef.Pose.HIP_OFFSET_MAX, 0.05F), o);
+        assertTrue(!WeaponPose.clampOffset(new Vector3f(0.01F, 0, -0.1F), o));
+    }
+
+    /** Hand projection: same x / y image as the world's (FOV, aspect); near 0.5 mm keeps what 0.05 cut. */
+    @Test
+    void handProjectionKeepsTheImage() {
+        Matrix4f world = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9F, 0.05F, 512);
+        Matrix4f hand = WeaponPose.handProjection(70, 16 / 9F, WeaponPose.HAND_NEAR, new Matrix4f());
+        for (Vector3f v : new Vector3f[]{new Vector3f(0.1F, -0.2F, -0.6F), new Vector3f(-0.4F, 0.1F, -1.9F)}) {
+            Vector3f a = world.transformProject(new Vector3f(v)), c = hand.transformProject(new Vector3f(v));
+            assertEquals(a.x, c.x, 1e-5F);
+            assertEquals(a.y, c.y, 1e-5F);
+            assertTrue(c.z > -1 && c.z < 1, "inside the hand depth range: " + v);
+        }
+        Vector3f close = hand.transformProject(new Vector3f(0, 0, -0.01F));
+        assertTrue(close.z > -1, "1 cm drawn by the hand pass");
+        assertTrue(world.transformProject(new Vector3f(0, 0, -0.01F)).z < -1, "world near plane cuts it");
+    }
+
+    /** Near: 0.5 mm at hip; at full ADS through the blocker, moved with the wall pull; none => 0.5 mm. */
+    @Test
+    void handNearCutsOnlyALineOfSightBlocker() {
+        assertEquals(WeaponPose.HAND_NEAR, WeaponPose.handNear(0.08F, 0, 0));
+        assertEquals(0.08F, WeaponPose.handNear(0.08F, 0, 1), 1e-7F);
+        assertEquals(0.04F, WeaponPose.handNear(0.08F, 0, 0.5F), 1e-7F);
+        assertEquals(0.05F, WeaponPose.handNear(0.08F, 0.03F, 1), 1e-7F, "pulled");
+        assertEquals(WeaponPose.HAND_NEAR, WeaponPose.handNear(0, 0, 1), "no blocker");
+        assertEquals(WeaponPose.HAND_NEAR, WeaponPose.handNear(0.08F, 0.3F, 1), "pulled past it");
     }
 
     /**
@@ -193,43 +271,6 @@ class WeaponPoseTest {
         Matrix4f t = w.pose(pAds, b, POCKET, 0, 0, 0, 30, ZERO, q, new Quaternionf(), new Matrix4f());
         Vector3f d = t.mul(new Matrix4f(pAds).invert()).transformDirection(new Vector3f(0, 0, -1)).normalize();
         assertEquals(-Math.sin(Math.toRadians(30)), d.y, 1e-5, "tilted 30 deg down");
-    }
-
-    /** Scale about the eye: every projected point unchanged; nearest point pushed past the near plane. */
-    @Test
-    void nearScaleKeepsTheImageAndClearsTheNearPlane() {
-        Vector3f b = new Vector3f();
-        Matrix4f x = new WeaponPose().pose(ads(b), b, POCKET, 0, 0, 0, 0, ZERO, new Quaternionf(), new Quaternionf(),
-                new Matrix4f());
-        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9F, WeaponPose.NEAR, 512);
-        float depth = 0.02F;
-        float s = WeaponPose.nearScale(depth);
-        assertTrue(depth * s >= 2 * WeaponPose.NEAR - 1e-6F, "cleared: " + depth * s);
-        for (Vector3f v : new Vector3f[]{new Vector3f(MUZZLE), new Vector3f(0, 2, 0), new Vector3f(5, -3, 1)}) {
-            Vector3f a = proj.transformProject(x.transformPosition(new Vector3f(v)));
-            Vector3f c = proj.transformProject(new Matrix4f().scaling(s).mul(x).transformPosition(new Vector3f(v)));
-            assertEquals(a.x, c.x, 1e-5F);
-            assertEquals(a.y, c.y, 1e-5F);
-        }
-        assertEquals(1, WeaponPose.nearScale(0.5F), "far enough: unscaled");
-        assertEquals(WeaponPose.MAX_SCALE, WeaponPose.nearScale(-0.1F), "behind the eye: capped");
-    }
-
-    /** View bob translated in {@code base}: the eye-scaled gun projects where the unscaled one does. */
-    @Test
-    void drawnScaleKeepsTheViewBob() {
-        Vector3f b = new Vector3f();
-        Matrix4f x = new WeaponPose().pose(ads(b), b, POCKET, 0, 0, 0, 0, ZERO, new Quaternionf(), new Quaternionf(),
-                new Matrix4f());
-        Matrix4f base = new Matrix4f().translate(0.05F, -0.1F, 0).rotateZ(0.02F).rotateX(0.03F);
-        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9F, WeaponPose.NEAR, 512);
-        Matrix4f drawn = WeaponPose.drawn(base, WeaponPose.MAX_SCALE, x, new Matrix4f());
-        for (Vector3f v : new Vector3f[]{new Vector3f(MUZZLE), new Vector3f(0, 2, 0), new Vector3f(BUTT)}) {
-            Vector3f want = proj.transformProject(new Matrix4f(base).mul(x).transformPosition(new Vector3f(v)));
-            Vector3f got = proj.transformProject(drawn.transformPosition(new Vector3f(v)));
-            assertEquals(want.x, got.x, 1e-5F, "x of " + v);
-            assertEquals(want.y, got.y, 1e-5F, "y of " + v);
-        }
     }
 
     /** Cap: muzzle lands on NDC y = -VISIBLE; no cap when far enough; 0 when off screen untilted. */

@@ -116,7 +116,7 @@ public final class GunRig {
     final int[] shellCounts;
     private final int flash;
     private final int mag;
-    private final int[] hidden;
+    final int[] hidden;
 
     GunRig(GemRenderGltfModel model, GunDef def) {
         this.model = model;

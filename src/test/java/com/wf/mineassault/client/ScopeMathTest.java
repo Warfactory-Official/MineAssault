@@ -141,4 +141,27 @@ class ScopeMathTest {
         assertEquals(Math.tan(Math.toRadians(fov) / 2), k * Math.tan(Math.toRadians(pass) / 2), 1e-7);
         assertEquals(1, ScopeMath.crop(20, ScopeMath.passFovDeg(20, far)), 0, "above the floor: whole picture");
     }
+
+    /**
+     * Absolute ADS FOV: at user FOV 90 and 110 the ADS world FOV is ref / zoom (sight picture identical); below ref
+     * unchanged (70 / zoom); hold divides on top; PiP picture FOV identical above ref.
+     */
+    @Test
+    void adsFovIsAbsoluteAboveTheReference() {
+        float ref = 80, zoom = 1.3F;
+        for (float user : new float[]{90, 110}) {
+            float d = ScopeMath.worldDivisor(zoom, ScopeMath.refZoom(user, ref), 1, 1);
+            assertEquals(ref / zoom, user / d, 1e-4F, "user " + user);
+            assertEquals(user, user / ScopeMath.worldDivisor(zoom, ScopeMath.refZoom(user, ref), 0, 1), 1e-4F, "hip");
+            float hold = ScopeMath.worldDivisor(zoom, ScopeMath.refZoom(user, ref), 1, 1.4F);
+            assertEquals(ref / zoom / 1.4F, user / hold, 1e-4F, "hold on top");
+        }
+        assertEquals(70 / zoom, 70 / ScopeMath.worldDivisor(zoom, ScopeMath.refZoom(70, ref), 1, 1), 1e-4F);
+        float mid = 110 / ScopeMath.worldDivisor(zoom, ScopeMath.refZoom(110, ref), 0.5F, 1);
+        assertEquals(true, mid < 110 && mid > ref / zoom, "eased");
+        float lensTan = 0.1F, mag = 4;
+        float a = ScopeMath.fovDeg(lensTan, ref / 1.1F, 90 / ScopeMath.refZoom(90, ref), mag);
+        float b = ScopeMath.fovDeg(lensTan, ref / 1.1F, 110 / ScopeMath.refZoom(110, ref), mag);
+        assertEquals(a, b, 1e-4F, "PiP picture");
+    }
 }
