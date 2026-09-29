@@ -34,12 +34,21 @@ public final class GunLogic {
     public record Swapped(Optional<MagRef> ejected, GunState after) {
     }
 
-    /** Empty; slot defaults fitted; {@code fireModes[0]}. */
-    public static GunState initial(GunDef def, Function<ResourceLocation, Item> items) {
+    /**
+     * Empty; slot defaults fitted; {@code fireModes[0]}. Disposable: full of {@code defaultVariant(calibres[0])},
+     * chambered.
+     */
+    public static GunState initial(GunDef def, Function<ResourceLocation, Item> items,
+                                   Function<ResourceLocation, ResourceLocation> defaultVariant) {
         Map<Slot, Mount> att = new EnumMap<>(Slot.class);
         defaults(def, def.slots(), List.of(), att, items);
-        return new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
+        GunState s = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                 def.fireModes().getFirst(), att);
+        if (def.disposable() == null) {
+            return s;
+        }
+        GunDef.Feed.Internal in = (GunDef.Feed.Internal) def.feed();
+        return chamberIfEmpty(def, loadInternal(def, s, defaultVariant.apply(in.calibres().getFirst()), in.capacity()));
     }
 
     /** Slot defaults at {@code prefix}, each at its first free notch, then its own slots' defaults. */

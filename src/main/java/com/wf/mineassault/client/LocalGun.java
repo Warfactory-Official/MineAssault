@@ -437,7 +437,7 @@ public final class LocalGun {
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
-        fire(mc, p, stack, def, !blocked && (act == null || GunAnimator.firing(act)
+        fire(mc, p, stack, def, !blocked && GuidedClient.mayFire(def) && (act == null || GunAnimator.firing(act)
                 || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
@@ -543,7 +543,8 @@ public final class LocalGun {
             }
         }
         while (GunKeys.UNLOAD.consumeClick()) {
-            if (free && !(GunLogic.internalFeed(def) ? s.internal().isEmpty() : s.mag().isEmpty())) {
+            if (free && def.disposable() == null
+                    && !(GunLogic.internalFeed(def) ? s.internal().isEmpty() : s.mag().isEmpty())) {
                 anim.play(GunAction.UNLOAD, now);
                 cues(p);
                 send(GunActions.Kind.UNLOAD);
@@ -597,6 +598,9 @@ public final class LocalGun {
 
     /** Predicts the server's choice in {@code GunActions.start}; false => server would refuse. */
     static boolean reload(Inventory inv, GunDef def, GunState s, float now) {
+        if (def.disposable() != null) {
+            return false;
+        }
         if (def.feed() instanceof GunDef.Feed.Internal in) {
             int free = GunLogic.internalFree(def, s);
             int have = acceptedRounds(inv, def);

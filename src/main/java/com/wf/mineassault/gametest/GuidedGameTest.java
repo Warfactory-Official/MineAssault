@@ -1,0 +1,428 @@
+package com.wf.mineassault.gametest;
+
+import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.Posture;
+import com.norwood.ahf.stance.Rest;
+import com.norwood.ahf.stance.StanceRequest;
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.fire.ServerFire.Verdict;
+import com.wf.mineassault.guided.GuidedLaunchEvent;
+import com.wf.mineassault.guided.GuidedServer;
+import com.wf.mineassault.guided.LockTrack;
+import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.MagContents;
+import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.net.GuidedLock;
+import com.wf.mineassault.pack.def.GuidedDef;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.MissileEntity;
+import com.wf.wflib.ammo.AmmoItems;
+import com.wf.wflib.api.SeekerDecoy;
+import com.wf.wflib.missile.SeekerMode;
+import com.wf.wflib.recon.Band;
+import com.wf.wflib.recon.Signature;
+import com.wf.wflib.recon.SignatureProvider;
+import com.wf.wflib.recon.SignatureRegistry;
+import com.wf.wflib.round.RocketEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static com.wf.mineassault.gametest.FireGameTest.Shooter;
+import static com.wf.mineassault.gametest.FireGameTest.aim;
+import static com.wf.mineassault.gametest.FireGameTest.face;
+import static com.wf.mineassault.gametest.GunGameTest.rl;
+import static com.wf.mineassault.gametest.GunGameTest.runs;
+
+/**
+ * Lock-on + guided launch on a real {@link net.minecraft.server.level.ServerPlayer} (ADS through AHF). Lane vertical
+ * (surface-to-air): shooter at the arena, targets above in its chunk column, 3x3 chunks forced.
+ */
+@GameTestHolder(MineAssault.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class GuidedGameTest {
+    static final ResourceLocation STINGER = rl("matestg:stinger_placeholder");
+    static final ResourceLocation FREE = rl("matestg:guided_free");
+    static final ResourceLocation DISPOSABLE = rl("matestg:disposable");
+    static final ResourceLocation DISPOSABLE_SPENT = rl("matestg:disposable_spent");
+    static final ResourceLocation ROUND = rl("matest:stinger");
+    /** Entity tag => THERMAL 1.0 (a running engine); untagged husk => fallback, THERMAL 0. */
+    static final String HOT = "matest_hot";
+    static final List<GuidedLaunchEvent> LAUNCHES = new CopyOnWriteArrayList<>();
+    /** Missile relative to target per tick, for the failure message. */
+    static final StringBuilder TRACE = new StringBuilder();
+
+    static {
+        SignatureRegistry.register(new SignatureProvider() {
+            @Override
+            public int priority() {
+                return 1000;
+            }
+
+            @Nullable
+            @Override
+            public Signature of(Entity e) {
+                return e.getTags().contains(HOT) ? new Signature(1, 0, 1, 0, 0) : null;
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(GuidedLaunchEvent.class, LAUNCHES::add);
+    }
+
+    private GuidedGameTest() {
+    }
+
+    static Vec3 base(GameTestHelper h) {
+        return Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 1)));
+    }
+
+    static void force(GameTestHelper h, boolean on) {
+        ChunkPos c = new ChunkPos(h.absolutePos(new BlockPos(1, 2, 1)));
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                h.getLevel().setChunkForced(c.x + dx, c.z + dz, on);
+            }
+        }
+    }
+
+    static Husk husk(GameTestHelper h, Vec3 at, boolean hot) {
+        Husk husk = FireGameTest.target(h, at);
+        if (hot) {
+            husk.addTag(HOT);
+        }
+        return husk;
+    }
+
+    static Shooter shooter(GameTestHelper h, ResourceLocation gun) {
+        force(h, true);
+        return FireGameTest.player(h, gun, base(h));
+    }
+
+    static boolean ads(Shooter s, boolean on) {
+        return AhfStance.request(s.p(), new StanceRequest(Posture.STAND, 0, Rest.NONE, on, 0, 0));
+    }
+
+    static int target(Shooter s) {
+        LockTrack t = GuidedServer.track(s.p());
+        return t == null ? LockTrack.NONE : t.target();
+    }
+
+    static boolean locked(Shooter s, GuidedDef g) {
+        LockTrack t = GuidedServer.track(s.p());
+        return t != null && t.locked(g.lockTicks());
+    }
+
+    static GuidedDef guided(ResourceLocation gun) {
+        return MineAssault.content().guns().get(gun).guided();
+    }
+
+    static void done(GameTestHelper h, Shooter s, Entity... es) {
+        for (Entity e : es) {
+            e.discard();
+        }
+        FireGameTest.cleanUp(h, s);
+        force(h, false);
+    }
+
+    /**
+     * Hot target 2 deg off the sight line, cold one on it: hot acquired (signature gate), not while hip;
+     * LOCKED exactly {@code lockTicks - 1} ticks after acquisition, never earlier; LOCKED synced to the shooter.
+     */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void lockAcquiresAfterLockTimeNotBefore(GameTestHelper h) {
+        Shooter s = shooter(h, STINGER);
+        GuidedDef g = guided(STINGER);
+        Vec3 eye = s.p().getEyePosition();
+        Husk cold = husk(h, eye.add(0, 30, 0), false);
+        Husk hot = husk(h, eye.add(Math.tan(Math.toRadians(2)) * 30, 30, 0), true);
+        face(s.p(), cold.getBoundingBox().getCenter());
+        int[] tick = {0};
+        int[] acquired = {-1};
+        int[] lockedAt = {-1};
+        boolean[] wrong = {false};
+        h.startSequence()
+                .thenExecuteFor(10, () -> wrong[0] |= target(s) != LockTrack.NONE)
+                .thenExecute(() -> h.assertTrue(ads(s, true), "ads"))
+                .thenExecuteFor(g.lockTicks() + 20, () -> {
+                    tick[0]++;
+                    int t = target(s);
+                    if (t != LockTrack.NONE && t != hot.getId()) {
+                        wrong[0] = true;
+                    }
+                    if (t == hot.getId() && acquired[0] < 0) {
+                        acquired[0] = tick[0];
+                    }
+                    if (locked(s, g) && lockedAt[0] < 0) {
+                        lockedAt[0] = tick[0];
+                    }
+                })
+                .thenExecute(() -> {
+                    try {
+                        h.assertFalse(wrong[0], "target while hip, or the cold husk");
+                        h.assertTrue(acquired[0] > 0 && lockedAt[0] > 0, "acquired " + acquired[0] + ", locked "
+                                + lockedAt[0]);
+                        h.assertTrue(lockedAt[0] - acquired[0] == g.lockTicks() - 1, "locked "
+                                + (lockedAt[0] - acquired[0]) + " ticks after acquisition, lockTicks " + g.lockTicks());
+                        h.assertTrue(s.sent().stream().anyMatch(p -> p instanceof GuidedLock l && l.locked()
+                                && l.target() == hot.getId()), "LOCKED not synced");
+                    } finally {
+                        done(h, s, cold, hot);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Look-away within grace: target and progress kept; past grace: reset. */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void losingAimResets(GameTestHelper h) {
+        Shooter s = shooter(h, STINGER);
+        GuidedDef g = guided(STINGER);
+        Vec3 eye = s.p().getEyePosition();
+        Husk hot = husk(h, eye.add(0.5, 30, 0), true);
+        Vec3 away = eye.add(30, 30, 0);
+        int[] progress = {0};
+        h.startSequence()
+                .thenExecute(() -> {
+                    face(s.p(), hot.getBoundingBox().getCenter());
+                    h.assertTrue(ads(s, true), "ads");
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    h.assertTrue(target(s) == hot.getId(), "not acquired");
+                    progress[0] = GuidedServer.track(s.p()).progress();
+                    face(s.p(), away);
+                })
+                .thenIdle(g.graceTicks() - 1)
+                .thenExecute(() -> {
+                    h.assertTrue(target(s) == hot.getId(), "dropped within grace");
+                    h.assertTrue(GuidedServer.track(s.p()).progress() == progress[0], "progress moved while lost");
+                    face(s.p(), hot.getBoundingBox().getCenter());
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(GuidedServer.track(s.p()).progress() > progress[0], "not resumed");
+                    face(s.p(), away);
+                })
+                .thenIdle(g.graceTicks() + 2)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(target(s) == LockTrack.NONE, "kept past grace");
+                        h.assertTrue(GuidedServer.track(s.p()).progress() == 0, "progress kept past grace");
+                    } finally {
+                        done(h, s, hot);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Locked shot: IR missile designated on the target, launch event posted; target crossing at 0.5 b/t is hit
+     * (first 24 ticks; straight flight to the launch aim point misses by blocks, proximity 1.5).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void lockedShotHomesAndHits(GameTestHelper h) {
+        TRACE.setLength(0);
+        Shooter s = shooter(h, STINGER);
+        GuidedDef g = guided(STINGER);
+        s.set(s.state().withInternal(runs(1, ROUND, 1)));
+        Vec3 eye = s.p().getEyePosition();
+        Husk hot = husk(h, eye.add(0, 50, -3), true);
+        MissileEntity[] m = {null};
+        int[] hitAt = {-1};
+        int[] t = {0};
+        h.startSequence()
+                .thenExecute(() -> {
+                    face(s.p(), hot.getBoundingBox().getCenter());
+                    h.assertTrue(ads(s, true), "ads");
+                })
+                .thenIdle(g.lockTicks() + 5)
+                .thenExecute(() -> {
+                    h.assertTrue(locked(s, g), "not locked");
+                    LAUNCHES.clear();
+                    List<Verdict> v = s.fire(0, 100, aim(0));
+                    h.assertTrue(v.equals(List.of(Verdict.FIRED)), "fire: " + v);
+                    Entity e = h.getLevel().getEntity((int) s.acks().getFirst().roundKeys()[0]);
+                    h.assertTrue(e instanceof MissileEntity, "no missile: " + e);
+                    m[0] = (MissileEntity) e;
+                    h.assertTrue(hot.getUUID().equals(m[0].seeker().getDesignatedTargetId()), "not designated");
+                    h.assertTrue(m[0].seeker().mode() == SeekerMode.INFRARED, "seeker " + m[0].seeker().mode());
+                    h.assertTrue(LAUNCHES.size() == 1 && LAUNCHES.getFirst().target() == hot
+                            && LAUNCHES.getFirst().missile() == m[0], "launch event " + LAUNCHES);
+                    h.assertTrue(target(s) == LockTrack.NONE, "lock kept after the shot");
+                })
+                .thenExecuteFor(80, () -> {
+                    t[0]++;
+                    if (t[0] <= 30 && m[0].isAlive()) {
+                        TRACE.append(String.format("%n%d %s v=%s ph=%s des=%s tgt=%s", t[0],
+                                m[0].position().subtract(hot.position()), m[0].getDeltaMovement(),
+                                m[0].flight().getPhase(), m[0].seeker().getDesignatedTargetId() != null,
+                                m[0].flight().getTarget() == null ? null : m[0].flight().getTarget().subtract(hot.position())));
+                    }
+                    if (hot.isAlive() && t[0] <= 24) {
+                        hot.setPos(hot.getX() + 0.5, hot.getY(), hot.getZ());
+                    }
+                    if (hitAt[0] < 0 && (!hot.isAlive() || hot.getHealth() < hot.getMaxHealth())) {
+                        hitAt[0] = t[0];
+                    }
+                })
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(hitAt[0] > 0, "target never hit; missile " + m[0].position() + " alive "
+                                + m[0].isAlive() + ", target " + hot.position() + TRACE);
+                    } finally {
+                        done(h, s, hot, m[0]);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** requireLock without lock: refused, round kept. requireLock false: fires, no designated target. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void unlockedShotRefusedOrUnguided(GameTestHelper h) {
+        Shooter s = shooter(h, STINGER);
+        s.set(s.state().withInternal(runs(1, ROUND, 1)));
+        List<Verdict> v = s.fire(0, 100, aim(0));
+        h.assertTrue(v.equals(List.of(Verdict.NO_LOCK)), "stinger unlocked: " + v);
+        h.assertTrue(s.left() == 1, "round consumed by a refused shot");
+        Shooter f = FireGameTest.player(h, FREE, base(h).add(2, 0, 0));
+        f.set(f.state().withInternal(runs(1, ROUND, 1)));
+        List<Verdict> fv = f.fire(0, 100, aim(0));
+        Entity e = fv.equals(List.of(Verdict.FIRED)) ? h.getLevel().getEntity((int) f.acks().getFirst()
+                .roundKeys()[0]) : null;
+        try {
+            h.assertTrue(fv.equals(List.of(Verdict.FIRED)), "free unlocked: " + fv);
+            h.assertTrue(e instanceof MissileEntity mm && mm.seeker().getDesignatedTargetId() == null,
+                    "unguided missile expected: " + e);
+            h.assertTrue(f.left() == 0, "round not consumed");
+        } finally {
+            if (e != null) {
+                e.discard();
+            }
+            FireGameTest.cleanUp(h, f);
+            done(h, s);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Fresh disposable: loaded from the item default; one shot => hand empty (or the spent item). Empty disposable
+     * with rockets in the inventory: reload + unload refused; control: rpg, same inventory, reload starts.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void disposableIsSpentAndNeverReloads(GameTestHelper h) {
+        Shooter s = shooter(h, DISPOSABLE);
+        Shooter sp = FireGameTest.player(h, DISPOSABLE_SPENT, base(h).add(2, 0, 0));
+        List<Entity> rockets = new ArrayList<>();
+        try {
+            h.assertTrue(s.left() == 1, "fresh disposable holds " + s.left());
+            for (Shooter x : List.of(s, sp)) {
+                List<Verdict> v = x.fire(0, 100, aim(0));
+                h.assertTrue(v.equals(List.of(Verdict.FIRED)), "disposable: " + v);
+                Entity r = h.getLevel().getEntity((int) x.acks().getFirst().roundKeys()[0]);
+                h.assertTrue(r instanceof RocketEntity, "rocket " + r);
+                rockets.add(r);
+            }
+            h.assertTrue(s.p().getMainHandItem().isEmpty(), "spent => consumed: " + s.p().getMainHandItem());
+            h.assertTrue(sp.p().getMainHandItem().is(Items.STICK), "spent => stick: " + sp.p().getMainHandItem());
+
+            ItemStack empty = new ItemStack(GunGameTest.item(DISPOSABLE.toString()));
+            Guns.set(empty, Guns.state(empty).withInternal(MagContents.EMPTY));
+            s.p().getInventory().items.set(0, empty);
+            s.p().getInventory().items.set(1, AmmoItems.stack(rl("matest:rocket"), 4));
+            GunDef d = ((GunItem) empty.getItem()).def();
+            h.assertTrue(GunLogic.roundsLeft(d, Guns.state(empty)) == 0, "not empty");
+            h.assertTrue(GunActions.start(s.p(), GunActions.Kind.RELOAD, -1) == GunActions.Result.REFUSED,
+                    "disposable reload not refused");
+            s.p().getInventory().items.set(0, new ItemStack(GunGameTest.item(DISPOSABLE.toString())));
+            h.assertTrue(GunActions.start(s.p(), GunActions.Kind.UNLOAD, -1) == GunActions.Result.REFUSED,
+                    "disposable unload not refused");
+            ItemStack rpg = new ItemStack(GunGameTest.item("matestg:rpg"));
+            s.p().getInventory().items.set(0, rpg);
+            GunActions.Result rr = GunActions.start(s.p(), GunActions.Kind.RELOAD, -1);
+            h.assertTrue(rr == GunActions.Result.STARTED || rr == GunActions.Result.DONE, "control: rpg reload " + rr);
+        } finally {
+            GunActions.cancel(s.p());
+            rockets.forEach(Entity::discard);
+            FireGameTest.cleanUp(h, sp);
+            done(h, s);
+        }
+        h.succeed();
+    }
+
+    /** THERMAL decoy without an entity type of its own. */
+    static final class TestFlare extends ArmorStand implements SeekerDecoy {
+        final float strength;
+
+        TestFlare(Level level, float strength) {
+            super(EntityType.ARMOR_STAND, level);
+            this.strength = strength;
+            setNoGravity(true);
+            setInvisible(true);
+        }
+
+        @Override
+        public float decoyStrength(Band band) {
+            return band == Band.THERMAL ? strength : 0;
+        }
+    }
+
+    /**
+     * Flare salvo (3 weak flares beside a THERMAL 1 target) takes the IR missile at {@code decoyChance} 0.9, one roll
+     * per salvo. Current WFLib race: 1 - (1 - 0.05 / 1.05)^3 ~ 0.14 => fails until the patch lands.
+     * TODO(wflib.patch): annotate {@code @GameTest(template = "empty", timeoutTicks = 60)} once
+     * {@code MissileBuilder.decoyChance} exists and {@code GuidedServer.launch} passes it (reports-p16/wflib.patch).
+     */
+    public static void flareSalvoSeducesAtDecoyChance(GameTestHelper h) {
+        Shooter s = shooter(h, STINGER);
+        GunDef def = ((GunItem) s.p().getMainHandItem().getItem()).def();
+        Vec3 eye = s.p().getEyePosition();
+        Husk hot = husk(h, eye.add(0, 30, 0), true);
+        List<Entity> flares = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            TestFlare f = new TestFlare(h.getLevel(), 0.05F);
+            f.moveTo(hot.getX() + 1 + i, hot.getY(), hot.getZ());
+            h.getLevel().addFreshEntity(f);
+            flares.add(f);
+        }
+        int n = 200;
+        int seduced = 0;
+        try {
+            Vec3 dir = hot.getBoundingBox().getCenter().subtract(eye).normalize();
+            for (int i = 0; i < n; i++) {
+                MissileEntity m = GuidedServer.launch(s.p(), def, eye, dir, Vec3.ZERO, hot);
+                m.tick();
+                if (m.seeker().getDesignatedTargetId() != null && !m.seeker().getDesignatedTargetId()
+                        .equals(hot.getUUID())) {
+                    seduced++;
+                }
+                m.discard();
+            }
+            double p = seduced / (double) n;
+            h.assertTrue(Math.abs(p - def.guided().decoyChance()) < 0.08, "seduced " + p + ", decoyChance "
+                    + def.guided().decoyChance());
+        } finally {
+            flares.forEach(Entity::discard);
+            done(h, s, hot);
+        }
+        h.succeed();
+    }
+}

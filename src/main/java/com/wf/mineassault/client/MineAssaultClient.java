@@ -61,6 +61,7 @@ public final class MineAssaultClient {
         modBus.addListener(RegisterKeyMappingsEvent.class, GunKeys::register);
         modBus.addListener(RegisterKeyMappingsEvent.class, StanceInput::register);
         modBus.addListener(RegisterGuiLayersEvent.class, GunHud::register);
+        modBus.addListener(RegisterGuiLayersEvent.class, GuidedClient::register);
         modBus.addListener(RegisterClientExtensionsEvent.class, MineAssaultClient::onClientExtensions);
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> {
             Medical.suppressSway(p -> p.getMainHandItem().getItem() instanceof GunItem);
@@ -79,6 +80,9 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(Suppression::onRenderLevel);
         GunNet.clientHandlers(LocalGun::onAck, LocalGun::onActionResult, GunFx::onEvent, GunFx::onSound,
                 LocalGun::onTune, GunFx::onHit);
+        GunNet.lockHandler(GuidedClient::onLock);
+        NeoForge.EVENT_BUS.addListener(GuidedClient::onTick);
+        NeoForge.EVENT_BUS.addListener(GuidedClient::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(GunFx::onTick);
         NeoForge.EVENT_BUS.addListener(FxWorld::onTick);
         NeoForge.EVENT_BUS.addListener(GunAudio::onTickPre);
@@ -104,6 +108,7 @@ public final class MineAssaultClient {
             LocalGun.reset();
             StanceInput.reset();
             GunFx.reset();
+            GuidedClient.reset();
         });
     }
 

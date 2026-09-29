@@ -6,5 +6,9 @@
  "item.matestg.shotgun": "shotgun",
  "item.matestg.rpg": "rpg",
  "item.matestg.carbine": "carbine",
- "item.matestg.dual": "dual"
+ "item.matestg.dual": "dual",
+ "item.matestg.stinger_placeholder": "stinger (placeholder)",
+ "item.matestg.guided_free": "guided, lock optional",
+ "item.matestg.disposable": "disposable launcher",
+ "item.matestg.disposable_spent": "disposable launcher (spent item)"
 }

@@ -12,6 +12,7 @@ import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -44,12 +45,15 @@ import java.util.stream.Collectors;
 /** JSON -> def records; schema only. Cross-references: {@link Validator}. */
 final class DefParser {
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire",
-            "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill");
+            "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill", "lockSeeking",
+            "lockLocked");
     static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
     static final Set<String> ROUND_SOUND_KEYS = Set.of("impact", "flyby", "crack");
     private static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)");
     private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Range CHANCE = new Range(0, true, 1, false);
+    private static final Range CONE = new Range(0, true, 90, false);
+    private static final Range FOV = new Range(0, true, 180, false);
 
     private DefParser() {
     }
@@ -518,7 +522,22 @@ final class DefParser {
             }
             tp.end();
         }
+        GuidedDef guided = guided(o.obj("guided"));
+        GunDef.Disposable disposable = o.bool("disposable", false) ? new GunDef.Disposable(o.rl("spent")) : null;
+        if (disposable == null && o.has("spent")) {
+            s.add("spent", "spent without disposable");
+        }
         o.end();
+        boolean internal = feed instanceof GunDef.Feed.Internal;
+        if (guided != null && !internal) {
+            s.add("guided", "needs feed.internal");
+        }
+        if (disposable != null && !internal) {
+            s.add("disposable", "needs feed.internal");
+        }
+        if (disposable != null && Boolean.TRUE.equals(coop)) {
+            s.add("coopReload", "disposable launcher never reloads");
+        }
         for (String axis : new String[]{"pitch", "yaw"}) {
             List<GunDef.CurveKey> c = axis.equals("pitch") ? recoil.pitch() : recoil.yaw();
             for (int i = 1; i < c.size(); i++) {
@@ -548,8 +567,58 @@ final class DefParser {
         });
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, flash, parts, effects, List.of());
+                false, bipod, poseSet, flash, parts, effects, List.of(), guided, disposable);
         return new ParsedGun(def, coop);
+    }
+
+    @Nullable
+    private static GuidedDef guided(@Nullable Obj g) {
+        if (g == null) {
+            return null;
+        }
+        GuidedDef.Seeker seeker = g.reqChoice("seeker", GuidedDef.Seeker.class, GuidedDef.Seeker.INFRARED);
+        GuidedDef.Missile missile = missile(g);
+        GuidedDef def = new GuidedDef(seeker, missile, g.num("lockTime", 2.5, Range.POS),
+                g.num("lockCone", 4, CONE), g.num("lockRange", 512, Range.POS), g.num("lockGrace", 0.5, Range.NONNEG),
+                g.bool("requireLock", true), g.num("minSignature", 0.1, Range.NONNEG),
+                g.choice("targets", GuidedDef.Targets.class, GuidedDef.Targets.ANY),
+                g.num("decoyChance", 0.9, Range.UNIT), g.num("seekerFov", 30, FOV),
+                g.num("launchSpeed", 25, Range.NONNEG));
+        g.end();
+        return def;
+    }
+
+    /** RL => WFLib preset; object => inline airframe. */
+    private static GuidedDef.Missile missile(Obj g) {
+        JsonElement e = g.required("missile");
+        GuidedDef.Missile fallback = new GuidedDef.Preset(ResourceLocation.withDefaultNamespace("none"));
+        if (e == null) {
+            return fallback;
+        }
+        if (e instanceof JsonPrimitive) {
+            ResourceLocation id = JsonIn.rl(e, g.at("missile"), g.sink);
+            return id == null ? fallback : new GuidedDef.Preset(id);
+        }
+        Obj m = Obj.of(e, g.at("missile"), g.sink);
+        ResourceLocation model = m.rl("model");
+        ResourceLocation warhead = m.rl("warhead");
+        float blast = 0;
+        boolean breaks = true;
+        Obj b = m.obj("blast");
+        if (b != null) {
+            blast = b.num("size", 0, Range.NONNEG);
+            breaks = b.bool("breaksBlocks", true);
+            b.end();
+        }
+        GuidedDef.Inline in = new GuidedDef.Inline(
+                model == null ? ResourceLocation.fromNamespaceAndPath("wflib", "guided_rocket") : model,
+                warhead == null ? ResourceLocation.fromNamespaceAndPath("wflib", "standard") : warhead,
+                m.reqNum("speed", Range.POS), m.num("accel", 200, Range.POS), m.num("burn", 3, Range.POS),
+                m.num("drag", 0, Range.NONNEG), m.num("maxG", 20, Range.POS), m.num("gSpeed", 50, Range.POS),
+                m.num("proximity", 0, Range.NONNEG),
+                m.num("impactDamage", 0, Range.NONNEG), blast, breaks, m.num("health", 10, Range.POS));
+        m.end();
+        return in;
     }
 
     @Nullable

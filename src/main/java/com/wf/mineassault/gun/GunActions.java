@@ -85,6 +85,9 @@ public final class GunActions {
         }
         GunDef def = g.def();
         GunState s = Guns.state(held);
+        if (def.disposable() != null && (kind == Kind.RELOAD || kind == Kind.UNLOAD)) {
+            return Result.REFUSED;
+        }
         Running r = switch (kind) {
             case MODE -> def.fireModes().size() < 2 ? null
                     : main(kind, p, g, ActionTimes.ticks(def, GunAction.MODE_SWITCH));
