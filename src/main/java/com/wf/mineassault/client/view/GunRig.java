@@ -31,6 +31,8 @@ public final class GunRig {
     static final String MUZZLE = "socket_muzzle";
     static final String EJECT = "socket_eject";
     static final String BUTT = "socket_butt";
+    /** Converter node of MW basic models (arm cube frame). */
+    static final String MW_BASIC = "mwArmStatic";
     /** Third-person arm frame, blocks per unit (player model scale). */
     static final float ARM_UNIT = 0.9375F;
     /** Bounds left out of the derived butt: arms, hands, sockets, magazines, rounds, effects, rig controllers. */
@@ -58,6 +60,12 @@ public final class GunRig {
     final int leftArm;
     final int rightArmSlim;
     final int leftArmSlim;
+    /**
+     * Vanilla arm cube scale by arm slot: scale inherited from ancestors removed, node's own kept (TACZ / converter
+     * cube scale); na.mp61: x18 root => 12 m arm at the camera. MW basic ({@link #MW_BASIC} node): unchanged (arm
+     * frame scale in ancestors).
+     */
+    private final Map<Integer, Float> armScale = new HashMap<>();
     final int aim;
     final int muzzle;
     final int eject;
@@ -75,8 +83,9 @@ public final class GunRig {
     private final Vector3f shoulder = new Vector3f();
     private final Vector3f pole = new Vector3f();
     private final Vector3f hand = new Vector3f();
-    /** Butt, model space; valid once {@link #buttSet}. */
+    /** Butt, model space; body length along the line of sight, m; valid once {@link #buttSet}. */
     final Vector3f butt = new Vector3f();
+    float length;
     boolean buttSet;
     /** {@code parts.camera} node; -1 none. */
     final int camera;
@@ -142,6 +151,13 @@ public final class GunRig {
         shellCounts = def.parts().shellNodes().values().stream().mapToInt(Integer::intValue).toArray();
         reference = reference(false);
         referenceEmpty = reference(true);
+        boolean basic = table.slotOfName(MW_BASIC) >= 0;
+        for (int slot : new int[]{rightArm, leftArm, rightArmSlim, leftArmSlim}) {
+            if (slot >= 0) {
+                int parent = table.parentSlots()[slot];
+                armScale.put(slot, basic || parent < 0 ? 1 : armScale(reference[parent]));
+            }
+        }
         List<int[]> skin = new ArrayList<>();
         List<Matrix4f> bind = new ArrayList<>();
         for (int side = 0; side < 2; side++) {
@@ -200,14 +216,10 @@ public final class GunRig {
     /**
      * {@link #butt}: {@code socket_butt} on the reference pose, else rear of the gun body along +Z of {@code aligned}
      * (model -> view, line of sight -Z): mean of the body box corners within {@link #BUTT_BAND} of the gun length of
-     * the rearmost ({@link #NOT_BODY} and hidden nodes left out).
+     * the rearmost ({@link #NOT_BODY} and hidden nodes left out). {@link #length}: body extent along that axis.
      */
     void deriveButt(Matrix4fc aligned) {
         buttSet = true;
-        if (buttNode >= 0) {
-            reference[buttNode].getTranslation(butt);
-            return;
-        }
         SkinnedBounds b = model.bounds();
         float[] box = new float[6];
         int n = 0;
@@ -239,6 +251,11 @@ public final class GunRig {
         }
         if (n == 0) {
             throw new IllegalStateException(def.id() + ": no body bounds for the butt in " + model.atlas());
+        }
+        length = (zMax - zMin) / (float) Math.cbrt(Math.abs(aligned.determinant3x3())) * metres;
+        if (buttNode >= 0) {
+            reference[buttNode].getTranslation(butt);
+            return;
         }
         float band = zMax - BUTT_BAND * (zMax - zMin);
         float x = 0, y = 0;
@@ -286,6 +303,15 @@ public final class GunRig {
             blend.override(clips.apply(s.fromClip[i]), s.fromTime[i], s.fromWeight[i]);
         }
         BlendEvaluator.evaluate(table, blend, out, scratch);
+    }
+
+    float armScale(int slot) {
+        return armScale.get(slot);
+    }
+
+    /** Vanilla arm cube scale under parent pose {@code parent}: its inherited scale removed ({@link #armScale}). */
+    static float armScale(Matrix4fc parent) {
+        return 1 / (float) Math.cbrt(Math.abs(parent.determinant3x3()));
     }
 
     boolean hasMagNode() {

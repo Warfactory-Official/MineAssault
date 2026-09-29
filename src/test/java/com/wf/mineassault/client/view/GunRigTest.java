@@ -141,4 +141,12 @@ class GunRigTest {
         Files.writeString(Path.of(System.getProperty("mineassault.bench.out")), r);
         System.out.print(r);
     }
+
+    /** Arm cube: parent's inherited scale removed (MW enhanced x18 root); unscaled parent => 1. */
+    @Test
+    void armCubeScale() {
+        org.joml.Matrix4f parent = new org.joml.Matrix4f().rotateY(0.4F).scale(17.97F).translate(1, 2, 3);
+        assertEquals(1, GunRig.armScale(parent) * 17.97F, 1e-4F);
+        assertEquals(1, GunRig.armScale(new org.joml.Matrix4f().rotateX(1).translate(0, 5, 0)), 1e-6F);
+    }
 }
