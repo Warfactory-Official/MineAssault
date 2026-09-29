@@ -16,6 +16,7 @@ import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import java.util.IdentityHashMap;
@@ -75,13 +76,27 @@ public final class MountRender {
             return;
         }
         FRAME[0].identity();
-        level(def, s, def.slots(), s.attachments(), table, gun, 0, pose, light, overlay, pass, aims, true);
+        level(def, s, def.slots(), s.attachments(), table, gun, 0, pose, light, overlay, pass, aims, true, null);
+    }
+
+    /** Mounted models posed at rest; {@code frame}: model -> gun model space. */
+    interface Visitor {
+        void mount(GemRenderGltfModel model, Matrix4f[] rest, Matrix4fc frame);
+    }
+
+    /** Every loaded mounted model of {@code s} on the posed gun palette {@code gun}. */
+    static void visit(GunDef def, GunState s, NodeTable table, Matrix4f[] gun, Visitor v) {
+        if (s.attachments().isEmpty()) {
+            return;
+        }
+        FRAME[0].identity();
+        level(def, s, def.slots(), s.attachments(), table, gun, 0, null, 0, 0, DirectPass.HAND, null, true, v);
     }
 
     private static void level(GunDef def, GunState s, Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level,
                               NodeTable table, Matrix4f[] palette, int depth, @Nullable Matrix4f pose, int light,
                               int overlay,
-                              DirectPass pass, @Nullable Aims aims, boolean top) {
+                              DirectPass pass, @Nullable Aims aims, boolean top, @Nullable Visitor visit) {
         for (Slot slot : Slot.values()) {
             Mount m = level.get(slot);
             GunDef.SlotDef sd = defs.get(slot);
@@ -115,6 +130,9 @@ public final class MountRender {
             }
             GemRenderGltfModel model = a.display().model() == null ? null : GunModels.model(a.display().model());
             Matrix4f[] rest = model == null ? null : rest(model);
+            if (model != null && visit != null) {
+                visit.mount(model, rest, f);
+            }
             if (model != null && pose != null) {
                 DirectRenderer.submit(model, rest, null, DRAW.set(pose).mul(f), light, overlay, 0xFFFFFFFF, pass,
                         VariantUv.NONE, Paint.NONE, 0, rest);
@@ -134,7 +152,7 @@ public final class MountRender {
             }
             if (!m.children().isEmpty() && model != null) {
                 level(def, s, a.slots(), m.children(), model.layout().nodeTable(), rest, depth + 1, pose, light,
-                        overlay, pass, aims, false);
+                        overlay, pass, aims, false, visit);
             } else if (aims != null && !m.children().isEmpty()) {
                 skip(a.slots(), m.children(), aims);
             }

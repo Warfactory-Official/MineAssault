@@ -1,5 +1,8 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.pack.def.GunDef;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
@@ -11,7 +14,8 @@ import org.joml.Vector3fc;
  * Weapon pose in camera view space (eye origin, -Z forward, +Y up, metres):
  * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b R_sprint@b T((1-a)(pocket - (0,0,b_ads.z)) + (0,0,pull)) P_ads};
  * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about the eye); {@code P_ads} =
- * pack aim view in metres (eye placement = pack's: sight picture kept); {@code b} = butt now; pivot
+ * pack aim view in metres (eye placement = pack's: sight picture kept), pushed along the view axis to the eye relief
+ * ({@link #push}); {@code pocket} = posture pocket + pack / override hip offset; {@code b} = butt now; pivot
  * {@code pv = (1-a) b} (hip: butt, ADS: eye). Not thread-safe (scratch).
  */
 public final class WeaponPose {
@@ -29,12 +33,21 @@ public final class WeaponPose {
     /** Wall tilt keeps the muzzle at NDC y >= -{@code VISIBLE} (low ready, gun on screen). */
     static final float VISIBLE = 0.75F;
     static final int TILT_STEPS = 16;
-    /** {@code GameRenderer.getProjectionMatrix} near plane. */
-    public static final float NEAR = 0.05F;
-    /** Nearest drawn point after the scale >= {@code CLEAR * NEAR}. */
-    static final float CLEAR = 2;
-    public static final float MAX_SCALE = 8;
-
+    /**
+     * Hand pass projection planes, m: own depth buffer => near 0.5 mm, far past the longest pose (1.9 m + pull). World
+     * near 0.05 cut ADS eyes inside rear housings (MW eyes) and hip parts beside the eye.
+     */
+    public static final float HAND_NEAR = 5e-4F, HAND_FAR = 4;
+    /** Cut past a line-of-sight blocker's far face, m. */
+    public static final float BLOCK_MARGIN = 1e-3F;
+    /** Minimum ADS eye relief behind the nearest geometry on the line of sight, m. */
+    public static final float MIN_RELIEF = 0.07F;
+    /** Line of sight tube half-width, m: rear aperture rings / notch leaves inside, receiver tops (>= 15 mm) out. */
+    public static final float LOS_RADIUS = 0.01F;
+    /** ADS push along the view axis bounds, m. */
+    public static final float PUSH_MIN = -0.15F, PUSH_MAX = 0.3F;
+    /** ADS muzzle depth kept this far inside {@code ServerFire.ORIGIN_REACH}, m. */
+    static final float REACH_MARGIN = 0.05F;
     private final Matrix4f t = new Matrix4f();
     private final Vector3f bh = new Vector3f();
     /** Butt of the last {@link #pose}, view space. */
@@ -43,9 +56,53 @@ public final class WeaponPose {
     /** Shortest shouldered body, m: longest handguns ~0.35 (8 in revolver), shortest stocked guns >= 0.45. */
     static final float STOCKED_M = 0.4F;
 
-    /** {@code lengthM} = body length along the line of sight. */
-    public static Vector3fc pocket(float lengthM) {
-        return lengthM < STOCKED_M ? PISTOL : STAND;
+    /**
+     * {@code lengthM} = body length along the line of sight; {@code stocked} = {@code socket_butt} authored; pack
+     * {@code hold} wins. Short + stockless (pistols, MP5K, MAC-10) => {@link #PISTOL}, two hands from the clip.
+     */
+    public static Vector3fc pocket(float lengthM, boolean stocked, @Nullable GunDef.Hold hold) {
+        if (hold != null) {
+            return hold == GunDef.Hold.PISTOL ? PISTOL : STAND;
+        }
+        return lengthM < STOCKED_M && !stocked ? PISTOL : STAND;
+    }
+
+    /**
+     * ADS push along the view axis, m ({@code P_ads' = T(0, 0, -push) P_ads}): {@code relief} null => at least
+     * {@link #MIN_RELIEF} behind {@code clearance} (nearest line-of-sight depth, eye space, m), else exactly
+     * {@code relief} behind it; {@code [PUSH_MIN, PUSH_MAX]}, muzzle ({@code muzzleDepth} m before the push) kept
+     * inside the server's origin reach.
+     */
+    public static float push(float clearance, @Nullable Float relief, float muzzleDepth) {
+        float p = relief == null ? Math.max(0, MIN_RELIEF - clearance) : relief - clearance;
+        p = Math.min(Math.max(p, PUSH_MIN), PUSH_MAX);
+        return Math.min(p, (float) ServerFire.ORIGIN_REACH - REACH_MARGIN - muzzleDepth);
+    }
+
+    /** Hip offset clamped to {@link GunDef.Pose#HIP_OFFSET_MAX} per axis; true => clamped. */
+    public static boolean clampOffset(Vector3fc in, Vector3f out) {
+        float m = GunDef.Pose.HIP_OFFSET_MAX;
+        out.set(Math.clamp(in.x(), -m, m), Math.clamp(in.y(), -m, m), Math.clamp(in.z(), -m, m));
+        return !out.equals(in);
+    }
+
+    /** {@link #push} of the pose inputs: {@code pAds} pushed, {@code buttAds} with it. */
+    public static void pushAds(Matrix4f pAds, Vector3f buttAds, float push) {
+        pAds.translateLocal(0, 0, -push);
+        buttAds.z -= push;
+    }
+
+    /** Hand pass projection: world FOV + aspect, {@code near} / {@link #HAND_FAR} (image of the world's). */
+    public static Matrix4f handProjection(float fovDeg, float aspect, float near, Matrix4f out) {
+        return out.setPerspective(ViewmodelMath.rad(fovDeg), aspect, near, HAND_FAR);
+    }
+
+    /**
+     * Hand near plane: {@link #HAND_NEAR}, at ADS through the line-of-sight blocker ({@code adsCut}, 0 none), moved
+     * with the wall pull (cuts the same parts), linear in eased {@code ads}.
+     */
+    public static float handNear(float adsCut, float pull, float ads) {
+        return Math.max(HAND_NEAR, ads * (adsCut - pull));
     }
 
     /** {@code Camera.setRotation}: {@code Ry(pi - yaw) Rx(-pitch) Rz(-roll)}, degrees. */
@@ -95,23 +152,6 @@ public final class WeaponPose {
     }
 
     /**
-     * Pack near cut, m: {@code NEAR} in {@code aligned} units (pre-row-14 hand pass cut there; MW aim eyes sit inside
-     * rear sight housings: blockade AK-12 at 0.041 units, drawn => 85 px over the post).
-     */
-    public static float adsCut(Matrix4fc aligned, float metresPerUnit) {
-        return NEAR * metresPerUnit / (float) Math.cbrt(Math.abs(aligned.determinant3x3()));
-    }
-
-    /**
-     * Draw scale: near cut {@code NEAR / hipScale} (hip) -> {@code adsCut - pull} (full ADS: pack cut moves with the
-     * wall-pulled gun => cuts the same parts), linear in {@code ads}; <= {@link #MAX_SCALE} (Warzone M4 cut 1.3 mm
-     * => 38).
-     */
-    public static float cutScale(float hipScale, float adsCut, float pull, float ads) {
-        return Math.min(NEAR / ((1 - ads) * NEAR / hipScale + ads * Math.max(adsCut - pull, 0)), MAX_SCALE);
-    }
-
-    /**
      * Recoil lead rotation {@code total aim^-1} (about the eye: distance to the eye kept). About the butt FORBIDDEN:
      * MW per-shot leads (Levka AK-74M 25.7 deg, 3 ticks of auto) swing the receiver through the eye line.
      */
@@ -154,21 +194,5 @@ public final class WeaponPose {
         float a = ViewmodelMath.rad(deg), c = (float) Math.cos(a), s = (float) Math.sin(a);
         float y = b.y() + ry * c + rz * s, z = b.z() + rz * c - ry * s;
         return z < 0 && y >= floor * -z;
-    }
-
-    /**
-     * Hand-pass matrix {@code S(scale) base x}: scale after the view bob's translation in {@code base} => image of
-     * {@code base x} kept ({@code base S x} shrinks the bob by {@code 1 / scale}).
-     */
-    public static Matrix4f drawn(Matrix4fc base, float scale, Matrix4fc x, Matrix4f out) {
-        return out.scaling(scale).mul(base).mul(x);
-    }
-
-    /**
-     * Uniform scale about the eye (screen image unchanged) putting the nearest drawn point, {@code depth} m in front
-     * of the eye ({@code <= 0}: at or behind it), at {@code >= CLEAR * NEAR}; [1, {@link #MAX_SCALE}].
-     */
-    public static float nearScale(float depth) {
-        return Math.min(Math.max(CLEAR * NEAR / Math.max(depth, CLEAR * NEAR / MAX_SCALE), 1), MAX_SCALE);
     }
 }

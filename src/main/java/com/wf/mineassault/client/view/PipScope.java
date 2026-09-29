@@ -204,7 +204,7 @@ public final class PipScope {
             }
         }
 
-        float fov = ScopeMath.fovDeg(lensTan, handFov, mc.options.fov().get(), magnification);
+        float fov = ScopeMath.fovDeg(lensTan, handFov, mc.options.fov().get() / LocalGun.refZoom(), magnification);
         if (!(fov < MAX_FOV)) {
             return;
         }

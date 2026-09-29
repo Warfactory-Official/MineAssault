@@ -616,7 +616,28 @@ class PackLoaderTest {
                         "coopReload: disposable launcher never reloads"),
                 new Case("spent alone", edit(RIFLE, o -> o.addProperty("spent", "minecraft:stick")), RIFLE,
                         "spent: spent without disposable"),
+                new Case("pose hip offset", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0,0.2,0]}}"))),
+                        RIFLE, "pose.hip.offset: each axis within +-0.1 m"),
+                new Case("pose eye relief", edit(RIFLE, o -> o.add("pose", obj("{\"ads\":{\"eyeRelief\":0.5}}"))),
+                        RIFLE, "pose.ads.eyeRelief: 0.5 above"),
+                new Case("pose hold", edit(RIFLE, o -> o.add("pose", obj("{\"hold\":\"hip\"}"))), RIFLE,
+                        "pose.hold: \"hip\" not in"),
+                new Case("pose unknown field", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0,0,0],"
+                        + "\"rotate\":[0,0,0]}}"))), RIFLE, "pose.hip: unknown field 'rotate'"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
+    }
+
+    /** {@code pose}: absent => none; hip offset, eye relief, hold parsed. */
+    @Test
+    void poseParses() {
+        Path dir = copy();
+        assertEquals(com.wf.mineassault.pack.def.GunDef.Pose.NONE, load(dir).guns().get(rl("matestg:rifle")).pose());
+        edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0.01,-0.02,0.03]},\"ads\":{\"eyeRelief\":0.09},"
+                + "\"hold\":\"pistol\"}"))).accept(dir);
+        var p = load(dir).guns().get(rl("matestg:rifle")).pose();
+        assertEquals(new org.joml.Vector3f(0.01F, -0.02F, 0.03F), p.hipOffset());
+        assertEquals(0.09F, p.eyeRelief(), 1e-6F);
+        assertEquals(com.wf.mineassault.pack.def.GunDef.Hold.PISTOL, p.hold());
     }
 
     /** Guided block defaults + both missile forms; disposable default coop off, spent item kept. */

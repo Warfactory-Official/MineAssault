@@ -21,15 +21,22 @@ import java.util.Locale;
  * flight along the barrel ray the gun was drawn with in the last hand frame (drawn muzzle, crosshair direction, same
  * recurrence and speed): {@code maxPx} = the round as drawn until the server re-aims it onto its spread round;
  * {@code idealPx} = the unspread launch (origin, direction) flown by the same recurrence; {@code spreadPx} = drawn
- * after the re-aim. One {@code MA_BARREL} log line per shot.
+ * after the re-aim; {@code crossPx} = crosshair of the shot's drawn frame vs the launch direction's vanishing point
+ * through that frame's level projection (hurt, bob in it). One {@code MA_BARREL} log line per shot.
  */
 public final class BarrelProbe implements RoundObserver {
     private static final Logger LOG = LogUtils.getLogger();
     static final int TICKS = 20;
     public static volatile boolean on;
-    /** Last finished shot: {@code {maxPx, originPx, dirDeg, frames, launchM, idealPx, spreadPx}}. */
-    public static final float[] LAST = new float[7];
+    /** Last finished shot: {@code {maxPx, originPx, dirDeg, frames, launchM, idealPx, spreadPx, crossPx}}. */
+    public static final float[] LAST = new float[8];
     public static volatile int finished;
+    /**
+     * Harness: range along the sight line (m); per shot {@link #EXPECT} = where the unspread launch crosses it,
+     * {@code {right, up}} MOA off the sight line (WFLib recurrence: bore parallax + drop).
+     */
+    public static double expectRange = 50;
+    public static final float[] EXPECT = new float[2];
 
     private static final class Track {
         final int seq;
@@ -46,6 +53,7 @@ public final class BarrelProbe implements RoundObserver {
         final String view;
         float maxPx;
         float originPx = Float.NaN;
+        float crossPx = Float.NaN;
         final double dirDeg;
         int frames;
 
@@ -72,6 +80,10 @@ public final class BarrelProbe implements RoundObserver {
     private static Vec3 drawnDir;
     private static final float[] PX = new float[2];
     private static final float[] PX2 = new float[2];
+    /** Level projection x view of the last level frame / of the last hand frame; crosshair of that frame. */
+    private static final Matrix4f LEVEL_PV = new Matrix4f();
+    private static final Matrix4f DRAWN_PV = new Matrix4f();
+    private static final float[] DRAWN_CROSS = new float[3];
 
     private BarrelProbe() {
     }
@@ -81,19 +93,36 @@ public final class BarrelProbe implements RoundObserver {
         if (on) {
             drawnMuzzle = muzzle;
             drawnDir = dir;
+            DRAWN_PV.set(LEVEL_PV);
+            System.arraycopy(ViewmodelRenderer.CROSS, 0, DRAWN_CROSS, 0, 3);
         }
     }
 
-    /** Own shot launched at {@code origin} along {@code dir} (unit), {@code speed} blocks/tick. */
-    public static void shot(LocalPlayer p, int seq, Vec3 origin, Vec3 dir, double speed, KineticPreset preset) {
+    /** Own shot launched at {@code origin} along {@code dir} (unit), {@code speed} blocks/tick; sight line {@code aim}. */
+    public static void shot(LocalPlayer p, int seq, Vec3 origin, Vec3 dir, double speed, KineticPreset preset,
+                            Vec3 aim) {
         if (!on || drawnMuzzle == null) {
             return;
         }
+        Vec3 a = aim.normalize(), eye = p.getEyePosition();
+        Vec3 hit = com.wf.mineassault.fire.Zeroing.cross(origin.subtract(eye), dir.scale(speed), a, expectRange,
+                preset::decay, preset.gravity());
+        Vec3 right = a.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(a);
+        EXPECT[0] = hit == null ? Float.NaN : (float) Math.toDegrees(Math.atan2(hit.dot(right), expectRange)) * 60;
+        EXPECT[1] = hit == null ? Float.NaN : (float) Math.toDegrees(Math.atan2(hit.dot(up), expectRange)) * 60;
         double deg = Math.toDegrees(Math.atan2(dir.cross(drawnDir).length(), dir.dot(drawnDir)));
-        String view = String.format(Locale.ROOT, "fov=%.1f ads=%.2f scale=%.2f", ViewmodelRenderer.worldFovNow(),
-                com.wf.mineassault.client.LocalGun.ads(1), ViewmodelRenderer.nearScale);
-        TRACKS.add(new Track(seq, drawnMuzzle, drawnDir, origin, dir, speed, preset, deg,
-                (float) origin.distanceTo(drawnMuzzle), view));
+        String view = String.format(Locale.ROOT, "fov=%.1f ads=%.2f push=%.4f", ViewmodelRenderer.worldFovNow(),
+                com.wf.mineassault.client.LocalGun.ads(1), ViewmodelRenderer.push());
+        Track t = new Track(seq, drawnMuzzle, drawnDir, origin, dir, speed, preset, deg,
+                (float) origin.distanceTo(drawnMuzzle), view);
+        var win = Minecraft.getInstance().getWindow();
+        P.set((float) dir.x, (float) dir.y, (float) dir.z, 0);
+        DRAWN_PV.transform(P);
+        if (DRAWN_CROSS[2] > 0 && P.w > 1e-6F) {
+            t.crossPx = (float) Math.hypot((P.x / P.w + 1) / 2 * win.getWidth() - DRAWN_CROSS[0],
+                    (1 - P.y / P.w) / 2 * win.getHeight() - DRAWN_CROSS[1]);
+        }
+        TRACKS.add(t);
     }
 
     public static void register() {
@@ -120,12 +149,16 @@ public final class BarrelProbe implements RoundObserver {
     public static void onRenderLevel(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (!on || e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.player == null
-                || TRACKS.isEmpty()) {
+                || com.wf.wflib.client.cam.FeedPass.active()) {
+            return;
+        }
+        LEVEL_PV.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
+        if (TRACKS.isEmpty()) {
             return;
         }
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = e.getCamera().getPosition();
-        PV.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
+        PV.set(LEVEL_PV);
         var win = mc.getWindow();
         for (int i = TRACKS.size() - 1; i >= 0; i--) {
             Track t = TRACKS.get(i);
@@ -201,10 +234,11 @@ public final class BarrelProbe implements RoundObserver {
         LAST[4] = t.launchPx;
         LAST[5] = t.idealPx;
         LAST[6] = t.spreadPx;
+        LAST[7] = t.crossPx;
         finished++;
         Vec3 d = t.origin.subtract(t.muzzle);
         LOG.info(String.format(Locale.ROOT, "MA_BARREL seq=%d %s frames=%d maxPx=%.3f originPx=%.3f dirDeg=%.4f "
-                + "launchM=%.5f (%.4f %.4f %.4f) idealPx=%.3f spreadPx=%.3f", t.seq, t.view, t.frames, t.maxPx,
-                t.originPx, t.dirDeg, t.launchPx, d.x, d.y, d.z, t.idealPx, t.spreadPx));
+                + "launchM=%.5f (%.4f %.4f %.4f) idealPx=%.3f spreadPx=%.3f crossPx=%.3f", t.seq, t.view, t.frames,
+                t.maxPx, t.originPx, t.dirDeg, t.launchPx, d.x, d.y, d.z, t.idealPx, t.spreadPx, t.crossPx));
     }
 }

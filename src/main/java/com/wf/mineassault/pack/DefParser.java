@@ -31,6 +31,7 @@ import com.wf.wflib.round.effect.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2f;
+import org.joml.Vector3f;
 import org.joml.Vector2fc;
 
 import java.util.ArrayList;
@@ -524,6 +525,7 @@ final class DefParser {
             tp.end();
         }
         GuidedDef guided = guided(o.obj("guided"));
+        GunDef.Pose pose = pose(o.obj("pose"), s);
         GunDef.Disposable disposable = o.bool("disposable", false) ? new GunDef.Disposable(o.rl("spent")) : null;
         if (disposable == null && o.has("spent")) {
             s.add("spent", "spent without disposable");
@@ -575,11 +577,39 @@ final class DefParser {
         }
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable);
+                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable, pose);
         return new ParsedGun(def, coop);
     }
 
     @Nullable
+    static final Range RELIEF = new Range(GunDef.Pose.RELIEF_MIN, false, GunDef.Pose.RELIEF_MAX, false);
+
+    /** {@code pose: {hip: {offset: [x,y,z]}, ads: {eyeRelief}, hold}}; offset per axis within the tuner bound. */
+    static GunDef.Pose pose(@Nullable Obj p, Sink s) {
+        if (p == null) {
+            return GunDef.Pose.NONE;
+        }
+        Vector3f offset = new Vector3f();
+        Obj hip = p.obj("hip");
+        if (hip != null) {
+            offset = hip.vec3("offset", offset);
+            hip.end();
+            if (Math.max(Math.abs(offset.x), Math.max(Math.abs(offset.y), Math.abs(offset.z)))
+                    > GunDef.Pose.HIP_OFFSET_MAX) {
+                s.add(p.at("hip") + ".offset", "each axis within +-" + GunDef.Pose.HIP_OFFSET_MAX + " m");
+            }
+        }
+        Float relief = null;
+        Obj ads = p.obj("ads");
+        if (ads != null) {
+            relief = ads.has("eyeRelief") ? ads.num("eyeRelief", 0, RELIEF) : null;
+            ads.end();
+        }
+        GunDef.Hold hold = p.choice("hold", GunDef.Hold.class, null);
+        p.end();
+        return new GunDef.Pose(offset, relief, hold);
+    }
+
     private static GuidedDef guided(@Nullable Obj g) {
         if (g == null) {
             return null;

@@ -130,6 +130,8 @@ public final class LocalGun {
     private static final AimState aim = new AimState();
     private static final Vector3f ORIGIN = new Vector3f();
     private static final float[] LEAD = new float[2];
+    /** Harness: last shot sent, {@code {dYaw, dPitch}} deg off the player rotation. */
+    public static final float[] LAST_SHOT = new float[2];
     /** {@link #zeroed}: next round of state {@code zeroState}. */
     @Nullable
     private static GunState zeroState;
@@ -191,10 +193,19 @@ public final class LocalGun {
         return holstered;
     }
 
-    /** Current world zoom (FOV divisor): active sight's, blended while switching; x RMB hold zoom. */
+    /**
+     * Current world zoom (FOV divisor): active sight's (blended while switching) x {@link #refZoom} eased by ADS; x RMB
+     * hold zoom.
+     */
     public static float zoom(float pt) {
-        return (1 + (SightControl.zoom(now(pt)) - 1) * ViewmodelMath.ease(ads(pt)))
-                * AimInput.zoom(ViewmodelMath.ease(Mth.lerp(pt, holdO, hold)));
+        return ScopeMath.worldDivisor(SightControl.zoom(now(pt)), refZoom(), ViewmodelMath.ease(ads(pt)),
+                AimInput.zoom(ViewmodelMath.ease(Mth.lerp(pt, holdO, hold))));
+    }
+
+    /** {@link ScopeMath#refZoom} of the configured FOV. */
+    public static float refZoom() {
+        return ScopeMath.refZoom(Minecraft.getInstance().options.fov().get(),
+                ClientConfig.ADS_REFERENCE_FOV.get().floatValue());
     }
 
     /** {@link Sway#stanceFactor} of the last tick. */
@@ -252,15 +263,17 @@ public final class LocalGun {
         }
         double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
         Entity root = p.getRootVehicle();
-        Zeroing.Solution z = Zeroing.sighted(def, s, preset,
-                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed);
-        Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
         Vec3 at = ServerFire.clip(p, p.getEyePosition(), origin);
+        Zeroing.Solution z = Zeroing.sighted(def, s, preset,
+                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed,
+                at.subtract(p.getEyePosition()));
+        Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
         // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
         //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
         //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
         ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, v, rttTicks + ADOPT_SLACK_TICKS);
-        BarrelProbe.shot(p, shotSeq, at, z.dir(), speed, preset);
+        BarrelProbe.shot(p, shotSeq, at, z.dir(), speed, preset,
+                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
 
     /** Eye -> muzzle of the shot at offset {@code off} ({@link Zeroing#shotOrigin}). */
@@ -270,8 +283,11 @@ public final class LocalGun {
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
 
-    /** Launch direction of the next round along {@code aim} ({@link Zeroing#sighted}); none / rocket => {@code aim}. */
-    public static Vec3 zeroed(GunDef def, GunState s, Vec3 aim) {
+    /**
+     * Launch direction of the next round along {@code aim} from {@code o} (eye -> muzzle, world; null => the sight's
+     * bore offset) ({@link Zeroing#sighted}); none / rocket => {@code aim}.
+     */
+    public static Vec3 zeroed(GunDef def, GunState s, Vec3 aim, @Nullable Vec3 o) {
         if (s != zeroState) {
             zeroState = s;
             GunLogic.Shot sh = GunLogic.consume(def, s);
@@ -279,8 +295,12 @@ public final class LocalGun {
         }
         KineticPreset preset = zeroRound == null || zeroRound.motor() != null ? null
                 : KineticPresetRegistry.get(zeroRound.id());
-        return preset == null ? aim : Zeroing.sighted(def, s, preset, aim,
-                preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor())).dir();
+        if (preset == null) {
+            return aim;
+        }
+        double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
+        return (o == null ? Zeroing.sighted(def, s, preset, aim, speed) : Zeroing.sighted(def, s, preset, aim, speed, o))
+                .dir();
     }
 
     /** One predicted round ({@code round}) left the gun {@code sub} ticks after this tick. */
@@ -342,6 +362,8 @@ public final class LocalGun {
             Vec3 o = origin(p, def, s, round, tmp2);
             predict(p, s, def, round, seq + SHOTS.size(), tmp2, o);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z));
+            LAST_SHOT[0] = tmp2[0];
+            LAST_SHOT[1] = tmp2[1];
             s = sh.after();
             shot(s, round, GunLogic.roundsLeft(def, s) == 0, sub);
             nextShot += interval;
@@ -774,7 +796,7 @@ public final class LocalGun {
             return;
         }
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float z = ScopeMath.turnZoom(zoom(pt), PipScope.magnification(), ViewmodelMath.ease(ads(pt)),
+        float z = ScopeMath.turnZoom(zoom(pt), PipScope.magnification() * refZoom(), ViewmodelMath.ease(ads(pt)),
                 PipScope.shown());
         float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
                 ServerConfig.DEADZONE_CAP.get().floatValue());
