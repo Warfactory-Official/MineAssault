@@ -10,6 +10,8 @@ import com.wf.gemrender.gltf.blend.AnimationBlend;
 import com.wf.gemrender.gltf.blend.BlendMask;
 import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
@@ -44,6 +46,8 @@ public final class GunRig {
 
     final GemRenderGltfModel model;
     final GunDef def;
+    @Nullable
+    final SemanticRig semantic;
     final NodeTable table;
     private final float[] a;
     private final AnimationBlend blend = new AnimationBlend(4 + 2 * GunAnimator.MAX_FADES);
@@ -123,8 +127,13 @@ public final class GunRig {
     final int[] hidden;
 
     GunRig(GemRenderGltfModel model, GunDef def) {
+        this(model, def, null);
+    }
+
+    GunRig(GemRenderGltfModel model, GunDef def, @Nullable SemanticRig semantic) {
         this.model = model;
         this.def = def;
+        this.semantic = semantic;
         table = model.layout().nodeTable();
         a = table.newScratch();
         palette = model.newPalette();
@@ -151,11 +160,11 @@ public final class GunRig {
                 : def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
         front = def.anchors() == null ? -1 : require("sight_front");
         cheek = def.anchors() == null ? -1 : require("socket_cheek");
-        grip[0] = table.slotOfName("grip_r");
-        grip[1] = table.slotOfName("grip_l");
-        muzzle = table.slotOfName(MUZZLE);
-        eject = table.slotOfName(EJECT);
-        buttNode = table.slotOfName(BUTT);
+        grip[0] = semanticOrLegacy(RigRole.GRIP_RIGHT, "grip_r");
+        grip[1] = semanticOrLegacy(RigRole.GRIP_LEFT, "grip_l");
+        muzzle = semanticOrLegacy(RigRole.MUZZLE, MUZZLE);
+        eject = semanticOrLegacy(RigRole.EJECT, EJECT);
+        buttNode = semanticOrLegacy(RigRole.BUTT, BUTT);
         metres = def.metresPerUnit();
         flash = table.slotOfName(FLASH);
         mag = table.slotOfName(MAG);
@@ -355,6 +364,17 @@ public final class GunRig {
         return table.slotOfName(node);
     }
 
+    int roleSlot(RigRole role) {
+        if (semantic == null || !semantic.has(role)) {
+            return -1;
+        }
+        return require(semantic.require(role).gltfNodeName());
+    }
+
+    private int semanticOrLegacy(RigRole role, String legacyName) {
+        return semantic == null ? table.slotOfName(legacyName) : roleSlot(role);
+    }
+
     /**
      * {@code s} (clip + outgoing layers, sprint lerped in on {@code sprintMask}, then additive bipod / selector over
      * them) -> node state {@code out}. Sprint: base x (1 - w) everywhere + base x w on {@code sprintRest} + sprint x w
@@ -448,7 +468,7 @@ public final class GunRig {
      * {@code extraHide}: slots, first {@code extraCount} used; {@code mag}: seated magazine's {@code show} beats
      * {@code def.hide}. {@code rounds} / {@code spent}: feed counts for round / shell nodes. {@code magPose} non-null
      * (needs {@link #hasMagNode}, {@code showMag}): the magazine node's pose (a magazine model sits there, the gun's own
-     * mesh hidden).
+     * mesh hidden). A semantic magazine may omit {@code ammoModel}; its pose is calculated from MAG_SOCKET later.
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount, @Nullable MagNodes magNodes,
               int rounds, int spent, @Nullable Matrix4f magPose) {
@@ -481,7 +501,7 @@ public final class GunRig {
         for (int i = 0; i < extraCount; i++) {
             table.setScale(a, extraHide[i], 0, 0, 0);
         }
-        if (magPose != null) {
+        if (magPose != null && mag >= 0) {
             table.localTransform(a, mag, MAG_LOCAL);
         }
         if (mag >= 0 && (!showMag || magPose != null)) {
@@ -491,7 +511,7 @@ public final class GunRig {
         if (flash >= 0) {
             palette[flash].zero();
         }
-        if (magPose != null) {
+        if (magPose != null && mag >= 0) {
             int parent = table.parentSlots()[mag];
             (parent < 0 ? magPose.identity() : magPose.set(palette[parent])).mul(MAG_LOCAL);
         }

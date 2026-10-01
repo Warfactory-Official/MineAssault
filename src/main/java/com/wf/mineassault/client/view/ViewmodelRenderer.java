@@ -12,6 +12,8 @@ import com.wf.gemrender.texture.VariantUv;
 import com.norwood.ahf.stance.AhfStance;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.client.SightControl;
 import com.wf.mineassault.client.fx.MuzzleFx;
@@ -95,6 +97,7 @@ public final class ViewmodelRenderer {
     private static final float[] OFFSET = new float[2];
     private static final int[] HIDE = new int[32];
     private static final Matrix4f MAG_POSE = new Matrix4f();
+    private static final Matrix4f MAG_MOUNT_INV = new Matrix4f();
     private static final Matrix4f DRAW = new Matrix4f();
     private static final ArmSkin ARM_SKIN = new ArmSkin();
     private static final float[] SHAKE_DEG = new float[3];
@@ -326,6 +329,7 @@ public final class ViewmodelRenderer {
                 && GunAnimator.reloading(SAMPLE.action), SAMPLE.time, rig.swapAt(SAMPLE.clip));
         boolean showMag = GunAnimator.showsMag(md != null, SAMPLE.action);
         MagRig magRig = md != null && showMag && md.modelled() ? GunModels.magRig(rig, md.def()) : null;
+        boolean semanticMag = magRig != null && SemanticMount.canSeat(rig.semantic, magRig.semantic);
         int rounds = mag != null ? mag.live() : GunLogic.internalFeed(def) ? s.internal().total() : 0;
         int capacity = mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
@@ -333,6 +337,10 @@ public final class ViewmodelRenderer {
         // MW: a drawn magazine model's rounds replace the gun's bulletModel_ nodes.
         rig.pose(SAMPLE, showMag, HIDE, hideCount, md == null ? null : rig.magNodes.get(md.def().id()),
                 magRig == null ? rounds : 0, capacity - rounds, magRig == null ? null : MAG_POSE);
+        if (semanticMag) {
+            SemanticMount.seat(rig.palette[rig.roleSlot(RigRole.MAG_SOCKET)],
+                    magRig.mountFrame(), MAG_POSE, MAG_MOUNT_INV);
+        }
         MountRender.draw(def, s, rig.table, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
         prepare(def, s, rig, anim, now);
 
@@ -375,7 +383,7 @@ public final class ViewmodelRenderer {
         if (magRig != null) {
             magRig.pose(md.rounds());
             DRAW.set(m).mul(MAG_POSE);
-            if (md.render() != null && !md.render().transforms().isEmpty()) {
+            if (!semanticMag && md.render() != null && !md.render().transforms().isEmpty()) {
                 MountRender.mw(DRAW, md.render().transforms().get(md.half()));
             }
             DirectRenderer.submit(magRig.model, magRig.palette, magRig.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
@@ -587,15 +595,24 @@ public final class ViewmodelRenderer {
                 reference[rig.muzzle].getTranslation(TIP);
                 P_ADS.transformPosition(TIP, MUZZLE_ADS);
             }
-            for (String name : HIP_GRIP_NODES) {
-                int slot = rig.slot(name);
-                if (slot >= 0) {
-                    reference[slot].getTranslation(TIP);
-                    P_ADS.transformPosition(TIP, HAND_CANDIDATE_ADS);
-                    if (rig.muzzle < 0 || WeaponPose.plausibleGrip(HAND_CANDIDATE_ADS, MUZZLE_ADS, rig.length)) {
-                        HIP_GRIP_ADS.set(HAND_CANDIDATE_ADS);
-                        hipGripSource = name;
-                        break;
+            String[] contacts = rig.semantic == null ? HIP_GRIP_NODES : null;
+            if (rig.semantic != null) {
+                int slot = rig.roleSlot(RigRole.GRIP_RIGHT);
+                reference[slot].getTranslation(TIP);
+                P_ADS.transformPosition(TIP, HIP_GRIP_ADS);
+                hipGripSource = rig.semantic.require(RigRole.GRIP_RIGHT).gltfNodeName();
+            }
+            if (contacts != null) {
+                for (String name : contacts) {
+                    int slot = rig.slot(name);
+                    if (slot >= 0) {
+                        reference[slot].getTranslation(TIP);
+                        P_ADS.transformPosition(TIP, HAND_CANDIDATE_ADS);
+                        if (rig.muzzle < 0 || WeaponPose.plausibleGrip(HAND_CANDIDATE_ADS, MUZZLE_ADS, rig.length)) {
+                            HIP_GRIP_ADS.set(HAND_CANDIDATE_ADS);
+                            hipGripSource = name;
+                            break;
+                        }
                     }
                 }
             }
