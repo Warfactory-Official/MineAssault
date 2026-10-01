@@ -5,5 +5,12 @@ Mod id `mineassault`, package `com.wf.mineassault`. Gun mod built against WFLib;
 | doc | scope |
 |---|---|
 | `REQUIREMENTS.md` | what the mod must do (user-set, 2026-09-27) |
+| `ARCHITECTURE.md` | implementation plan and step status |
+| `PACK_FORMAT.md` | pack schema and anchor contract |
+| `ANCHOR_AUTHORING.md` | Blender workflow for RPG sights, bore frames, and the remaining anchors |
+| `ICON_BAKE.md` | pack title format and Blender baked gun inventory icons |
+| `GLB_CONVERSION.md` | GLB converter, compact ZIP releases, and safe Blender workbench |
+| `BLENDER_FULL_GUN_EXPORT.md` | complete Blender mesh, rig, animation, texture, and gun JSON workflow |
+| `MULTI_SIGHT_SCOPE.md` | node-authored multi-sight scope tutorial and TACZ Vudu example |
 
 Hit parts, lag comp, stances: `../../Advanced-Hitbox-Framework/docs/DESIGN.md`.

@@ -80,4 +80,15 @@ public final class RecoilCamera {
             out[1] += total[2 * k + 1] - applied[2 * k + 1];
         }
     }
+
+    /** Exact weapon lead at a shot or render time; independent of the last camera frame step. */
+    public void leadAt(GunDef.Recoil r, long seed, float now, float[] out) {
+        out[0] = out[1] = 0;
+        for (int i = Math.max(0, count - SHOTS); i < count; i++) {
+            int k = i % SHOTS;
+            Recoil.lead(r, i, seed, Math.max(0, now - shotAt[k]), fPitch[k], fYaw[k], tmp);
+            out[0] += tmp[0];
+            out[1] += tmp[1];
+        }
+    }
 }

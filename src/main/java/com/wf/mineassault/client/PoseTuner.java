@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.client.view.PoseOverrides;
 import com.wf.mineassault.client.view.ViewmodelRenderer;
+import com.wf.mineassault.client.view.NodePoints;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.ChatFormatting;
@@ -142,8 +143,18 @@ public final class PoseTuner {
                 PoseOverrides.set(def.id(), null, null);
             }
             return 1;
-        })).then(Commands.literal("print").executes(PoseTuner::print));
+        })).then(Commands.literal("print").executes(PoseTuner::print))
+                .then(Commands.literal("nodes")
+                        .executes(c -> nodes(c, !NodePoints.enabled()))
+                        .then(Commands.literal("on").executes(c -> nodes(c, true)))
+                        .then(Commands.literal("off").executes(c -> nodes(c, false))));
         e.getDispatcher().register(Commands.literal("ma").then(pose));
+    }
+
+    private static int nodes(CommandContext<CommandSourceStack> c, boolean on) {
+        NodePoints.set(on);
+        c.getSource().sendSuccess(() -> Component.literal("Node points " + (on ? "on" : "off")), false);
+        return 1;
     }
 
     private static int toggle(CommandContext<CommandSourceStack> c, boolean v) {

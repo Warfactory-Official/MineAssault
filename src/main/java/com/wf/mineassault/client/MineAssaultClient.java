@@ -17,6 +17,7 @@ import com.wf.mineassault.client.hud.GunHud;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
 import com.wf.mineassault.client.item.DroppedGearRenderer;
 import com.wf.mineassault.client.item.PackItemAppearance;
+import com.wf.mineassault.client.item.PackAmmoTooltip;
 import com.wf.mineassault.entity.ModEntities;
 import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.item.AttachmentItem;
@@ -25,10 +26,13 @@ import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunDef;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,6 +54,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import org.joml.Matrix4f;
 
 /** Client wiring; class-loaded only on the client dist. */
 public final class MineAssaultClient {
@@ -62,6 +67,7 @@ public final class MineAssaultClient {
         modBus.addListener(RegisterKeyMappingsEvent.class, StanceInput::register);
         modBus.addListener(RegisterKeyMappingsEvent.class, PoseTuner::registerKeys);
         modBus.addListener(RegisterGuiLayersEvent.class, PoseTuner::registerLayer);
+        modBus.addListener(RegisterGuiLayersEvent.class, com.wf.mineassault.client.view.NodePoints::register);
         com.wf.mineassault.client.view.PoseOverrides.init(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         modBus.addListener(RegisterGuiLayersEvent.class, GunHud::register);
         modBus.addListener(RegisterGuiLayersEvent.class, GuidedClient::register);
@@ -82,6 +88,7 @@ public final class MineAssaultClient {
         modBus.addListener(dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent.class, e -> {
             com.wf.mineassault.client.view.PoseOverrides.load();
             ViewmodelRenderer.onReload();
+            EXTENSIONS.values().forEach(Extensions::invalidateIcon);
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(ModEntities.DROPPED_GEAR.get(), DroppedGearRenderer::new));
@@ -105,6 +112,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(StanceInput::onTick);
         NeoForge.EVENT_BUS.addListener(StanceInput::onMovementInput);
         NeoForge.EVENT_BUS.addListener(LocalGun::onTick);
+        NeoForge.EVENT_BUS.addListener(PackAmmoTooltip::onTooltip);
         NeoForge.EVENT_BUS.addListener(LocalGun::onFrame);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onFrame);
@@ -128,6 +136,7 @@ public final class MineAssaultClient {
     }
 
     private static final Map<Item, PackItemAppearance> APPEARANCES = new IdentityHashMap<>();
+    private static final Map<Item, Extensions> EXTENSIONS = new IdentityHashMap<>();
 
     private static void onClientExtensions(RegisterClientExtensionsEvent e) {
         ModContent.items().values().forEach(item -> {
@@ -135,7 +144,9 @@ public final class MineAssaultClient {
             if (d != null && d.model() != null) {
                 PackItemAppearance a = new PackItemAppearance(d, item instanceof GunItem g ? g.def() : null);
                 APPEARANCES.put(item, a);
-                e.registerItem(new Extensions(a, item instanceof GunItem g ? g.def() : null), item);
+                Extensions extension = new Extensions(a, item instanceof GunItem g ? g.def() : null);
+                EXTENSIONS.put(item, extension);
+                e.registerItem(extension, item);
             }
         });
     }
@@ -162,11 +173,30 @@ public final class MineAssaultClient {
         @Nullable
         private final GunDef gun;
         @Nullable
+        private final ResourceLocation icon;
+        @Nullable
+        private Boolean hasIcon;
+        @Nullable
         private GemRenderItemRenderer renderer;
 
         Extensions(PackItemAppearance appearance, @Nullable GunDef gun) {
             this.appearance = appearance;
             this.gun = gun;
+            this.icon = gun == null ? null : gun.id().withPath(p -> "textures/gun_icons/" + p + ".png");
+        }
+
+        void invalidateIcon() {
+            hasIcon = null;
+        }
+
+        private boolean iconPresent() {
+            if (icon == null) {
+                return false;
+            }
+            if (hasIcon == null) {
+                hasIcon = Minecraft.getInstance().getResourceManager().getResource(icon).isPresent();
+            }
+            return hasIcon;
         }
 
         @Override
@@ -176,12 +206,33 @@ public final class MineAssaultClient {
                     @Override
                     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
                                              MultiBufferSource buffers, int light, int overlay) {
+                        if (ctx == ItemDisplayContext.GUI && iconPresent()) {
+                            renderIcon(pose, buffers, icon, light, overlay);
+                            return;
+                        }
                         super.renderByItem(stack, ctx, pose, buffers, light, overlay);
                         appearance.mounts(stack, ctx, light, overlay);
                     }
                 };
             }
             return renderer;
+        }
+
+        private static void renderIcon(PoseStack pose, MultiBufferSource buffers, ResourceLocation texture,
+                                       int light, int overlay) {
+            pose.pushPose();
+            pose.translate(0.5, 0.5, 0.5);
+            Matrix4f m = pose.last().pose();
+            VertexConsumer v = buffers.getBuffer(RenderType.entityTranslucent(texture));
+            v.addVertex(m, -0.5F, -0.5F, 0).setColor(-1).setUv(0, 1).setOverlay(overlay)
+                    .setLight(light).setNormal(0, 0, 1);
+            v.addVertex(m, 0.5F, -0.5F, 0).setColor(-1).setUv(1, 1).setOverlay(overlay)
+                    .setLight(light).setNormal(0, 0, 1);
+            v.addVertex(m, 0.5F, 0.5F, 0).setColor(-1).setUv(1, 0).setOverlay(overlay)
+                    .setLight(light).setNormal(0, 0, 1);
+            v.addVertex(m, -0.5F, 0.5F, 0).setColor(-1).setUv(0, 0).setOverlay(overlay)
+                    .setLight(light).setNormal(0, 0, 1);
+            pose.popPose();
         }
 
         @Nullable

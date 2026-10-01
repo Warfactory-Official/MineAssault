@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Run the upstream pack schema validator on GLB packs without changing it.
+
+The read-only upstream validator knows separate glTF JSON. This adapter keeps
+its schema/cross-reference checks and swaps only GLB document reading and the
+display-model extension check.
+"""
+import argparse
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+from glb_format import read_doc
+
+
+ROOT = Path(__file__).resolve().parents[1]
+UPSTREAM = ROOT.parent / 'modular-archive-gltf/tools/validate_pack.py'
+spec = importlib.util.spec_from_file_location('mineassault_upstream_validator', UPSTREAM)
+up = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(up)
+
+# The read-only upstream schema predates the unified anchors switch.
+_old_meta = up.MCMETA
+def _meta_with_anchors(value, path, errors):
+    normalized = copy.deepcopy(value)
+    ma = normalized.get('mineassault') if isinstance(normalized, dict) else None
+    if isinstance(ma, dict) and 'anchors' in ma:
+        if not isinstance(ma['anchors'], bool):
+            errors.append(f'{path}.mineassault.anchors: expected bool')
+        ma.pop('anchors')
+    if isinstance(ma, dict):
+        for old in ('bakedAnchors', 'sightHints'):
+            if old in ma:
+                errors.append(f'{path}.mineassault.{old}: use anchors')
+                ma.pop(old)
+    _old_meta(normalized, path, errors)
+up.MCMETA = _meta_with_anchors
+
+
+class Validator(up.Validator):
+    def gltf(self, path):
+        if path not in self.gltf_cache:
+            g = read_doc(path)
+            if self.gltf_patch:
+                g = copy.deepcopy(g)
+                self.gltf_patch(path, g)
+            nodes = {n.get('name') for n in g.get('nodes', []) if n.get('name')}
+            anims = [a.get('name') for a in g.get('animations', [])]
+            base = glow = None
+            def image(t):
+                img = g['images'][g['textures'][t['index']]['source']]
+                return (img.get('extras') or {}).get('resourceLocation')
+            for material in g.get('materials', []):
+                texture = (material.get('pbrMetallicRoughness') or {}).get('baseColorTexture')
+                if texture is not None:
+                    base = image(texture)
+                    if material.get('emissiveTexture') is not None:
+                        glow = image(material['emissiveTexture'])
+                    break
+            self.gltf_cache[path] = (nodes, anims, {'texture': base, 'glow': glow or base}, g)
+        return self.gltf_cache[path]
+
+    def check_display(self, pack, rid, definition):
+        ns, path = rid.split(':', 1)
+        item = self.owner_of_asset(f'{ns}:models/item/{path}.json')
+        if 'model' not in definition:
+            if 'skins' in definition:
+                self.err(pack, rid, 'skins without model')
+            if item is None:
+                self.err(pack, rid, f'no model and no item model {ns}:models/item/{path}.json')
+                return
+            layer = json.loads(item.asset(f'{ns}:models/item/{path}.json').read_text()).get('textures', {}).get('layer0')
+            if not layer or not self.owner_of_asset(f'{layer if ":" in layer else "minecraft:" + layer}.png', 'textures'):
+                self.err(pack, rid, f'item model layer0 {layer} texture missing')
+            return
+        if item is not None:
+            self.err(pack, rid, 'item model shadows the GLB item renderer')
+        owner = self.owner_of_asset(definition['model'])
+        if owner is None or not definition['model'].endswith(('.gltf', '.glb')):
+            self.err(pack, rid, f'model {definition["model"]} missing')
+            return
+        self.ref(pack, f'{rid} model', owner)
+        nodes, anims, base, gltf = self.gltf(owner.asset(definition['model']))
+        for resource in gltf.get('buffers', []) + gltf.get('images', []):
+            location = (resource.get('extras') or {}).get('resourceLocation')
+            if location and not owner.asset(location).is_file():
+                self.err(pack, rid, f'model file {location} missing')
+        sizes = {}
+        for key, location in base.items():
+            texture_owner = location and self.owner_of_asset(location)
+            sizes[key] = texture_owner and up.png_size(texture_owner.asset(location))
+        for skin in definition.get('skins', []):
+            for key in ('texture', 'glow'):
+                if key not in skin:
+                    continue
+                texture_owner = self.owner_of_asset(skin[key])
+                if texture_owner is None:
+                    self.err(pack, rid, f'skin {skin["name"]} {key} {skin[key]} missing')
+                    continue
+                self.ref(pack, f'{rid} skin', texture_owner)
+                if sizes[key] and up.png_size(texture_owner.asset(skin[key])) != sizes[key]:
+                    self.err(pack, rid, f'skin {skin["name"]} {key} size differs from GLB image {sizes[key]}')
+
+
+def validate(dirs):
+    packs = up.find_packs(dirs)
+    if not packs:
+        raise ValueError('no MineAssault packs found')
+    errors = Validator(packs).run()
+    return len(packs), sum(len(p.defs) for p in packs), errors
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('packs', nargs='+', type=Path)
+    args = ap.parse_args()
+    count, defs, errors = validate(args.packs)
+    for error in errors:
+        print(error)
+    print(f'{count} packs, {defs} defs, {len(errors)} errors')
+    if errors:
+        raise SystemExit(1)
+
+
+if __name__ == '__main__':
+    main()

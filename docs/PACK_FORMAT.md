@@ -1,13 +1,15 @@
 # Pack format
 
-Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate_pack.py`.
+Contract for the phase-4 loader. The converter's `validate_pack.py` checks legacy separate glTF packs; staged GLB packs use `tools/convert_packs_glb.py --verify-only` plus the MineAssault loader.
 
 ## Layout
 ```
 <pack>/pack.mcmeta
 <pack>/CREDITS.md                                   optional
-<pack>/assets/<ns>/models/**.gltf|.bin              GemRender glTF
+<pack>/assets/<ns>/models/**.glb                    GemRender GLB (active converted packs)
+<pack>/assets/<ns>/models/**.gltf|.bin              separate glTF (authoring / legacy)
 <pack>/assets/<ns>/textures/**.png
+<pack>/assets/<ns>/textures/gun_icons/<gun-path>.png   optional 256px RGBA GUI bake
 <pack>/assets/<ns>/sounds.json + sounds/**.ogg
 <pack>/assets/<ns>/lang/en_us.json                  item.<ns>.<path, '/' -> '.'>
 <pack>/assets/<ns>/player_animator/<path>.json      pose set <ns>:<path> (PlayerAnimator / TACZ JSON)
@@ -25,9 +27,10 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 | field | type | req | rule |
 |---|---|---|---|
 | `pack.pack_format` | int | y | 34 |
-| `pack.description` | string | y | |
+| `pack.description` | string | y | visible creative-tab, tooltip and resource-pack title: `[MA] <Name> <Version if applicable>` |
 | `mineassault.id` | string | y | `[a-z0-9_.-]+`; handshake key; unique across installed packs |
 | `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models, pose sets); missing => load error |
+| `mineassault.anchors` | bool | n | enable model-authored frames and multi-sight `extras.mineassaultSight`; defaults to `false`. Model bytes join the handshake hash. Models may adopt frames incrementally; a complete gun or sight frame set replaces its manual placement fields. |
 
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
@@ -41,11 +44,13 @@ Contract for the phase-4 loader. Validator: `modular-archive-gltf/tools/validate
 |---|---|
 | `vec3` | `[x, y, z]` |
 | `transform` | `{translate: vec3 = 0, rotate: vec3 deg XYZ = 0, scale: vec3 = 1}` |
-| `modelRef` | RL to `.gltf` under `assets/<ns>/` (`ns:models/.../x.gltf`) |
+| `modelRef` | RL to `.glb` (preferred) or `.gltf` under `assets/<ns>/` (`ns:models/.../x.glb`) |
 | `skin` | `{name: string, texture: RL .png, glow: RL .png?}` = GemRender variant: glTF base image -> `texture`, emissive image -> `glow` (absent => none); each size == the glTF image it replaces (no emissive => base); `skins[0]` default |
 | `display` | `{gui, ground, frame, thirdPerson: transform}`, each optional; model units |
 
 Display fields on magazine, gun, attachment defs (all optional; absent `model` => flat item icon `<ns>:item/<path>`, pack texture absent => MineAssault silhouette of the def kind):
+
+A modelled gun may also ship `assets/<ns>/textures/gun_icons/<gun-path>.png`. In the GUI, including the hotbar and creative inventory, MineAssault draws this prebaked RGBA image. Hand, ground and frame contexts retain the glTF. The current dev pack set bakes these files with `tools/bake_gun_icons.py` from the staged models using headless Blender; its manifest records the model, buffer and texture inputs. A gun without this image keeps its live 3D GUI preview.
 
 | field | type |
 |---|---|
@@ -198,6 +203,20 @@ Per variant: every round def naming it (the variant def + references), load orde
 - First-person arms: model with texture slots (glTF material `extras.textureSlot`: `player_arm`, `player_arm_slim`, `player_sleeve_left`, `player_sleeve_right`, `player_sleeve_left_slim`, `player_sleeve_right_slim`) => those meshes wear the local player's skin (slim model => `_slim` slots when present; each sleeve while its layer is shown), vanilla arm cubes not drawn; other slot names => load error; drawn in first person only. Else vanilla arm at gun node `leftArmModel` / `rightArmModel` (slim skin: `leftArmSlimModel` / `rightArmSlimModel`, fallback wide); absent => arm not drawn.
 - Magazine shown at `ammoModel`: seated one; during a reload the incoming one (client's pick) from the clip's first frame with `ammoModel` scale 0, from the start when none is seated. Magazine with a `model` => that model drawn there (every context), gun's `ammoModel` subtree hidden, gun `roundNodes` not drawn; without => gun's own `ammoModel` mesh. Gun model without `ammoModel` => magazine models not drawn.
 - Node conventions: `flashModel` never drawn; `ammoModel` hidden while no magazine seated and no action plays; `socket_muzzle` = bore exit (shot origin), `socket_eject` = ejection port, `socket_butt` = butt on the shoulder (absent: rear of the body along the line of sight) (positions; orientation unread). Skinned arm joints `Arm:{Right,Left}:{Upper,Lower,Hand}` => first person re-solves upper / lower from the body shoulders to the animated hand. Sockets meshless. `flash` != `none` without `socket_muzzle` => load error; no `socket_eject` => no spent cases. `ads.aimNode` => aim frame (-Z line of sight, +Y up) on the view axis, upright, at full ADS; pose = `aim` end, else `idle` (empty: `idleEmpty`) start; mounted sights keep its axes (rolled by their cant) through their own aim point. Absent: `viewmodel.aim` alone.
+
+### Anchors
+
+Blender placement, export, and validation walkthrough: [ANCHOR_AUTHORING.md](ANCHOR_AUTHORING.md).
+
+For full gun placement, author meshless `socket_muzzle`, `socket_breech`, `sight_rear`, `sight_front`, `socket_butt`, `socket_cheek`, `grip_r`, `grip_l`, and `socket_eject`. The last is optional for an internal-feed `wflib:rpg7` launcher. Magazine and belt guns also need `socket_mag`. The muzzle's `-Z` points from breech to muzzle; the rear sight's `-Z` points at the front sight. Rail `start` / `end` names still come from the gun's `rails` entries. A full sight attachment uses meshless `mount_base`, `sight_eye` (exit pupil), and `sight_lens`. Frames include parent transforms, position, and orientation. A model without a complete frame set keeps legacy placement; a complete set is validated at load.
+
+The common sight list projects the bore line into the active sight frame and derives the horizontal and vertical offset in millimetres. The renderer aligns the iron line at the cheek anchor's depth, or aligns a mounted `sight_eye` frame; skinned hand chains target `grip_r` and `grip_l`. For a complete frame set, `ads.aimNode`, `ads.heightOverBore`, `viewmodel.aim`, `pose.ads.eyeRelief`, sight `aimNode` / `height` / `eyeRelief`, rail / slot `height`, and placement `aimNode` / `aimOffset` / `aimRotate` are invalid. The ballistic solver takes the launch origin, ammunition speed/drag/gravity and selected zero range, then returns the launch ray plus an axis-angle correction whose matrix rotates the sight ray onto that ray. An authored butt anchors recoil rotation with no more than 3 cm of added receiver travel; skinned hands follow their grips.
+
+`grip_r` and `grip_l` can be adopted before a gun has its full frame set: if a gun model has skinned `Arm:Right/Left:{Upper,Lower,Hand}` chains, held poses target these nodes after the weapon's recoil pose. Reload, inspect, and other manipulation actions fade back to their authored hand animation. This hand-only adoption does not turn on full sight or bore calculations.
+
+### Multi-sight attachment hints
+
+An attachment pack can set `mineassault.anchors: true` and place `extras.mineassaultSight` on meshless eye nodes: `{id: string, role: "primary" | "alternate", zoom: float[] >= 1, pip: bool, lensNode: string, reticle?: RL, reticleSize?: float, misalignment?: [yaw, pitch]}`. Exactly one primary and 1..15 alternates are required when hints are present. Each node's local `-Z` is the view direction and `+Y` is reticle up. The primary overrides the definition's aim/lens/zoom/PiP fields; alternate entries become additional sight choices on the same attachment. The sight's node frame drives ADS orientation, including canted weapon roll. The node displacement from primary supplies the alternate's approximate bore offset on a legacy gun. `misalignment` is a persistent angular offset in degrees (right, up), at most ±0.25° per axis. Recoil adds transient sight flex up to ±0.3° per axis; the visible reticle, predicted shot, and server ballistic zero use the same angles. The server checks reported flex against its recoil history. Both channels share the fitted attachment's zero index. The [TACZ Vudu tutorial](MULTI_SIGHT_SCOPE.md) shows a staged example and Blender export path.
 - `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`. Frame unit, blocks: arm 0.9375 (player model scale), ground 1, item frame 0.5 => real-size gun: scale = `real / (length * 0.1 * unit)`. First person uses the `thirdPerson` scale (1 = 0.09375 m per model unit).
 - Body box (gui fit, dropped gear, parked-part hiding): `socket_*` node meshes left out.
 - `placement.aimOffset` / `aimRotate`: `T(aimOffset*a) R(aimRotate*a; Y,X,Z)` after the viewmodel transform.
@@ -332,6 +351,8 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 
 - Push along the view axis within [-0.15, 0.3] m; muzzle kept 0.05 m inside the server origin reach (1.9 m). Shot origin = drawn muzzle.
 - Client override `config/mineassault/pose_overrides.json`: `{"<gun id>": {"hip": {"offset": [x, y, z]}, "ads": {"eyeRelief": m}}}`, each present field over the pack's; out of bounds => clamped + warned; read at startup + resource reload. Written by the tuner: `/ma pose [on|off]`, `hip <x> <y> <z>`, `relief <m>|clear`, `nudge <x|y|z|relief> <d>`, `step <m>`, `reset`, `print` (click copies the gun's `"pose"` snippet); keys `pose_axis` / `pose_plus` / `pose_minus` (unbound). Dev environment or permission 2.
+- Hip placement: a shouldered gun seats its rear body behind and right of the eye. A pistol places its authored `grip_r`, `socket_righthand_pos`, or `gun_hand2` at the forward hand pocket, then turns about the right shoulder so the hand and gun travel together; without a hand node, its rear-body point is the placement fallback. `pose.hip.offset` still corrects an individual gun.
+- Client debug: set `debugNodes = true` in `config/mineassault-client.toml`, or toggle `/ma pose nodes [on|off]` in a dev world / with permission 2. Every gun, attachment, and separate magazine node is drawn as a screen-space cross; sight, socket, grip, hip pivot, and butt points are labelled. The overlay reports visible node count, pocket/pivot/butt coordinates in metres, and the node closest to the screen centre.
 
 ### pose sets
 `assets/<ns>/player_animator/<path>.json`, id `<ns>:<path>`; TACZ `player_animator` format. Loaded both sides from pack files at construction: server rig == client render.

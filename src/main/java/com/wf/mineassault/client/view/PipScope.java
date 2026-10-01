@@ -71,6 +71,8 @@ public final class PipScope {
     private static TextureTarget target;
     private static final float[] OFF = new float[2];
     private static final float[] SHAKE = new float[3];
+    private static final float[] FLEX = new float[2];
+    private static float driftX, driftY;
     /** Share of the rendered picture the lens shows ({@link ScopeMath#crop}); harness. */
     static float crop = 1;
 
@@ -87,6 +89,8 @@ public final class PipScope {
 
     @Nullable
     private static AttachmentDef sight;
+    @Nullable
+    private static AttachmentDef.Sight selectedSight;
     private static int level;
     private static float magnification = 1;
     private static long lastNanos;
@@ -132,14 +136,15 @@ public final class PipScope {
 
     /** Next / previous zoom level of the shown PiP sight. */
     public static void cycle(int dir) {
-        if (rendered) {
-            level = ScopeMath.step(level, sight.sight().zoom().size(), dir);
+        if (rendered && selectedSight != null) {
+            level = ScopeMath.step(level, selectedSight.zoom().size(), dir);
         }
     }
 
     /** Wheel while aiming through a multi-level PiP sight: zoom level instead of hotbar. */
     public static void onScroll(InputEvent.MouseScrollingEvent e) {
-        if (rendered && sight.sight().zoom().size() > 1 && LocalGun.ads(0) > 0.5F && e.getScrollDeltaY() != 0) {
+        if (rendered && selectedSight != null && selectedSight.zoom().size() > 1
+                && LocalGun.ads(0) > 0.5F && e.getScrollDeltaY() != 0) {
             cycle(e.getScrollDeltaY() > 0 ? 1 : -1);
             e.setCanceled(true);
         }
@@ -340,17 +345,20 @@ public final class PipScope {
      * space) and {@code aims} (this frame's mount frames), and draws last pass's picture on it. {@code hFov}: this
      * frame's hand FOV.
      */
-    static void hand(GunDef def, GunState s, GunRig rig, Matrix4f m, float hFov, MountRender.Aims aims) {
+    static void hand(GunDef def, GunState s, GunRig rig, Matrix4f m, float hFov, float time,
+                     MountRender.Aims aims) {
         List<Sights.Sight> list = SightControl.list(def, s);
         int at = Math.min(Math.max(SightControl.active(), 0), list.size() - 1);
         Sights.Sight active = list.get(at);
         int k = active.path() == null ? -1 : at - (list.getFirst().path() == null ? 1 : 0);
         AttachmentDef a = active.pip() && k >= 0 && k < aims.count
                 ? Tree.mount(s.attachments(), active.path()).def() : null;
-        if (a != sight) {
+        AttachmentDef.Sight mode = a == null ? null : a.sight(active.channel());
+        if (a != sight || mode != selectedSight) {
             sight = a;
+            selectedSight = mode;
             level = 0;
-            magnification = a == null ? 1 : a.sight().zoom().getFirst();
+            magnification = mode == null ? 1 : mode.zoom().getFirst();
         }
         lensValid = false;
         handFov = hFov;
@@ -360,14 +368,14 @@ public final class PipScope {
         long now = System.nanoTime();
         float dt = lastNanos == 0 ? 0 : Math.min((now - lastNanos) / 1e9F, 0.1F);
         lastNanos = now;
-        float want = a.sight().zoom().get(Math.min(level, a.sight().zoom().size() - 1));
+        float want = mode.zoom().get(Math.min(level, mode.zoom().size() - 1));
         magnification += (want - magnification) * Math.min(1, dt * LEVEL_RATE);
 
         GemRenderGltfModel model = aims.models[k];
         if (model == null) {
             return;
         }
-        int lens = model.layout().nodeTable().slotOfName(a.sight().lensNode());
+        int lens = model.layout().nodeTable().slotOfName(mode.lensNode());
         if (lens < 0 || !box(model.bounds(), lens)) {
             return;
         }
@@ -388,8 +396,14 @@ public final class PipScope {
             r = Math.max(r, (float) Math.sqrt(V.x * V.x + V.y * V.y));
         }
         float dF = -C.z;
+        if (r < 1e-6F) {
+            return;
+        }
         lensTan = r / dF;
-        Float er = a.sight().eyeRelief();
+        LocalGun.sightFlex(def, active, time, FLEX);
+        driftX = (float) Math.tan(Math.toRadians(FLEX[0])) / lensTan;
+        driftY = (float) Math.tan(Math.toRadians(FLEX[1])) / lensTan;
+        Float er = mode.eyeRelief();
         float relief = er != null ? er : dF;
         G.transformPosition(P.set(0, 0, relief - dF));
         G.transformPosition(C);
@@ -452,17 +466,20 @@ public final class PipScope {
         BufferUploader.drawWithShader(b.buildOrThrow());
         float k = PULL * OVERLAY_PULL, rk = r * k;
         mv.set(X.x * rk, X.y * rk, X.z * rk, 0, Y.x * rk, Y.y * rk, Y.z * rk, 0, 0, 0, 1, 0, C.x * k, C.y * k, C.z * k, 1);
+        mv.translate(driftX, driftY, 0);
         RenderSystem.applyModelViewMatrix();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        AttachmentDef.Sight s = sight.sight();
+        AttachmentDef.Sight s = selectedSight;
         if (s.reticle() != null) {
             lensTexture(s.reticle());
         } else {
             duplex();
         }
         if (s.mask() != null) {
+            mv.translate(-driftX, -driftY, 0);
+            RenderSystem.applyModelViewMatrix();
             lensTexture(s.mask());
         }
         RenderSystem.disableBlend();

@@ -1,0 +1,1654 @@
+{
+  "summary": {
+    "fail": 175,
+    "socket_butt": 171,
+    "socket_cheek": 171,
+    "grip_r": 171,
+    "grip_l": 171,
+    "socket_mag": 153,
+    "ads.aimNode": 171,
+    "viewmodel.aim": 171,
+    "sight_rear": 43,
+    "sight_front": 43,
+    "socket_eject": 8,
+    "mount_base": 3,
+    "sight_eye": 3,
+    "sight_lens": 3,
+    "sight.aimNode": 1
+  },
+  "assets": {
+    "mwnakara:na0.9hotfix/na.abs91": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mp61": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.ab91": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mp5": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.stg85": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.tm45": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.sjorgen": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.sr1": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.stg51": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.bren": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.p46": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mary": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.morgan": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.ryog36": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.stg45a1": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.larsgun": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.ibr49": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.flintlock": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mar20": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.rpb": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.unmr": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.dvl10": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mars12": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.m9": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.ab24": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.csr49": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.cybershot": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.ryogun": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.lcmg": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.stg20": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.40mm": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.fal": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.lar49": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mp5sd": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.galil": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mt10": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mp7": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.s8rifle": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.cutter": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.unmr4": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.rhino": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.irx68": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.ab47": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.csg45": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.unmp": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mar16": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.ithaca": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.stg91": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.vk78": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.mdr": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.overunder": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.bd23": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:na0.9hotfix/na.holo": [
+      "mount_base: expected one node, found 0",
+      "sight_eye: expected one node, found 0",
+      "sight_lens: expected one node, found 0"
+    ],
+    "mwnakara:nakara_1.7/nakara.kaster": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ug99": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.nvr68": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ashkra": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.tm800": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.dominator": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ballista": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ch84": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.csp": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.is41": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mmar": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.minigun": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.g22": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.lp89": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ab24": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.eliasgun": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mbsr": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.haloar": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.sg1918": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ki22": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.nvr32": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ip42": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.chimera": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.stg97": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.isr20": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.lar49": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.p96": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ibr49": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mg49": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ab91": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.unmp": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.sab43": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.kg45": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.alienshotgun": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.plasmacutter": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.lcmg": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.musket": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.decayrailgun": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mg21": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.lp38": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.asg35": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.lastro": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.scrapsmg": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.aliendmr": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.br22": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.csg45": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.p43": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.parg30": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.vintora": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.marduk": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mar20": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.pm": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.pxm21": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.hicks86": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mar16": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.admin": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.psr37": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.vk78": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.40mm": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.rg49": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.spas12": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.csr49": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.vg36": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.stg1951": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.20mmrail": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.type72": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.abs91": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.stg45": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.p90": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.spistol": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ab47": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mg94": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mars12": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.zeramag": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.kl101": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.s8rifle": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ba62": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.krem9": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.vinakev": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ravager": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.marx": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.wingman": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.isg37": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mp61": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.stg75": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.sven": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.stg1985": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mp44": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.larsgun": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.cloch": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mt10": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.nb84": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.nvr338": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.zerakov": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.lcx": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.icr40": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.unmr": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mb53": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.sk33": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ism33": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.stg20": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.alienpistol": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.greta": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.irx68": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.bd23": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.aa12": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.r53": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.s8pistol": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.rivetgun": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.skmp": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mor12": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mg22": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.ppa": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mattox": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.rhino": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_eject: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.xlg47": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.mp46": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.dm44": [
+      "sight_rear: expected one node, found 0",
+      "sight_front: expected one node, found 0",
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.tokarev": [
+      "socket_butt: expected one node, found 0",
+      "socket_cheek: expected one node, found 0",
+      "grip_r: expected one node, found 0",
+      "grip_l: expected one node, found 0",
+      "socket_mag: expected one node, found 0",
+      "ads.aimNode: manual value",
+      "viewmodel.aim: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.20mmscope": [
+      "sight.aimNode: manual value"
+    ],
+    "mwnakara:nakara_1.7/nakara.unmphalosight": [
+      "mount_base: expected one node, found 0",
+      "sight_eye: expected one node, found 0",
+      "sight_lens: expected one node, found 0"
+    ],
+    "mwnakara:nakara_1.7/nakara.vfsight": [
+      "mount_base: expected one node, found 0",
+      "sight_eye: expected one node, found 0",
+      "sight_lens: expected one node, found 0"
+    ]
+  }
+}

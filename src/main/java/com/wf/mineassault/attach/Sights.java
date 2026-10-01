@@ -6,7 +6,10 @@ import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.pack.ModelAnchors;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +29,13 @@ public final class Sights {
      * {@code zoom}: world FOV divisor incl. a raised magnifier; PiP => gun {@code ads.zoom} (magnification in the
      * picture, no magnifier).
      */
-    public record Sight(@Nullable List<Slot> path, float zoom, float cant, boolean pip, float boreX, float boreY,
-                        List<Float> zeros, int zero) {
+    public record Sight(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
+                        float boreX, float boreY, List<Float> zeros, int zero,
+                        float misalignmentYaw, float misalignmentPitch) {
+        public Sight(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
+                     float boreX, float boreY, List<Float> zeros, int zero) {
+            this(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, 0, 0);
+        }
         /** Zero range, m (= blocks). */
         public float zeroRange() {
             return zeros.get(Math.min(zero, zeros.size() - 1));
@@ -43,9 +51,12 @@ public final class Sights {
         Mount mag = s.attachments().get(Slot.MAGNIFIER);
         float magnify = s.magnifier() && mag != null && mag.def().magnifier() != null
                 ? mag.def().magnifier().zoom() : 1;
-        walk(gun, gun.slots(), s.attachments(), new ArrayList<>(), 0, 0, 0, magnify, out);
+        walk(gun, gun.slots(), s.attachments(), new ArrayList<>(), 0, 0, 0, magnify, out,
+                gun.anchors(), new Matrix4f(), true);
         if (out.isEmpty() || !s.attachments().containsKey(Slot.SIGHT)) {
-            out.addFirst(new Sight(null, gun.ads().zoom(), 0, false, 0, -gun.ads().heightOverBore(),
+            float[] bore = gun.anchors() == null ? new float[]{0, -gun.ads().heightOverBore()}
+                    : AnchorSightGeometry.iron(gun);
+            out.addFirst(new Sight(null, 0, gun.ads().zoom(), 0, false, bore[0], bore[1],
                     gun.ads().zeros(), s.ironZero()));
         }
         return out;
@@ -66,7 +77,8 @@ public final class Sights {
      * base above the bore, gun frame, mm; {@code cant}: roll so far, deg. Slot height runs along its own cant.
      */
     private static void walk(GunDef gun, Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level, List<Slot> path,
-                             float gx, float gy, float cant, float magnify, List<Sight> out) {
+                             float gx, float gy, float cant, float magnify, List<Sight> out,
+                             @Nullable ModelAnchors parentAnchors, Matrix4f parentFrame, boolean top) {
         for (Slot slot : Slot.values()) {
             Mount m = level.get(slot);
             GunDef.SlotDef sd = defs.get(slot);
@@ -80,19 +92,46 @@ public final class Sights {
             float x = gx + (float) (h * Math.sin(r));
             float y = gy + (float) (h * Math.cos(r));
             AttachmentDef a = m.def();
-            if (a.sight() != null) {
-                double rc = Math.toRadians(c);
-                float sx = x + (float) (a.sight().height() * Math.sin(rc));
-                float sy = y + (float) (a.sight().height() * Math.cos(rc));
+            GunDef.Placement pl = sd.placement().get(a.id());
+            Matrix4f mount = parentAnchors == null ? null
+                    : AnchorSightGeometry.mount(gun, parentAnchors, parentFrame, sd, pl, m, a.anchors(), top);
+            for (int channel = 0; channel < a.sightCount(); channel++) {
+                AttachmentDef.Sight mode = a.sight(channel);
+                if (gun.anchors() != null && (a.anchors() == null || mount == null)) {
+                    throw new IllegalStateException("baked gun " + gun.id() + " has an unanchored sight " + a.id());
+                }
+                float modeCant = c;
+                float dx = 0, dy = 0;
+                if (!a.alternateSights().isEmpty()) {
+                    Matrix4f eye = a.anchors().require(mode.aimNode());
+                    modeCant += (float) -Math.toDegrees(Math.atan2(eye.m01(), eye.m00()));
+                    Vector3f p = eye.getTranslation(new Vector3f()).sub(a.anchors().point(a.sight().aimNode()));
+                    float mm = 1000 * gun.metresPerUnit();
+                    dx = p.x * mm;
+                    dy = p.y * mm;
+                }
+                double rc = Math.toRadians(modeCant);
+                float sx = x + dx + (float) (mode.height() * Math.sin(rc));
+                float sy = y + dy + (float) (mode.height() * Math.cos(rc));
                 // Bore - sight line = (-sx, -sy), gun frame; sight frame = gun frame rolled by c.
                 float bx = (float) (-sx * Math.cos(rc) + sy * Math.sin(rc));
                 float by = (float) (-sx * Math.sin(rc) - sy * Math.cos(rc));
-                boolean pip = ScopeMath.pip(a.sight());
-                float zoom = ScopeMath.worldZoom(gun.ads().zoom(), a.sight())
-                        * (!pip && path.size() == 1 && slot == Slot.SIGHT && c == 0 ? magnify : 1);
-                out.add(new Sight(List.copyOf(path), zoom, c, pip, bx, by, a.sight().zeros(), m.zero()));
+                if (gun.anchors() != null && a.anchors() != null && mount != null) {
+                    float[] baked = !a.alternateSights().isEmpty()
+                            ? AnchorSightGeometry.offset(gun,
+                                    new Matrix4f(mount).mul(a.anchors().require(mode.aimNode())))
+                            : AnchorSightGeometry.mounted(gun, a.anchors(), mount);
+                    bx = baked[0];
+                    by = baked[1];
+                }
+                boolean pip = ScopeMath.pip(mode);
+                float zoom = ScopeMath.worldZoom(gun.ads().zoom(), mode)
+                        * (!pip && path.size() == 1 && slot == Slot.SIGHT && modeCant == 0 ? magnify : 1);
+                out.add(new Sight(List.copyOf(path), channel, zoom, modeCant, pip, bx, by, mode.zeros(), m.zero(),
+                        mode.misalignmentYaw(), mode.misalignmentPitch()));
             }
-            walk(gun, a.slots(), m.children(), path, x, y, c, magnify, out);
+            walk(gun, a.slots(), m.children(), path, x, y, c, magnify, out, a.anchors(),
+                    mount == null ? parentFrame : mount, false);
             path.removeLast();
         }
     }

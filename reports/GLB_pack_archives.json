@@ -1,0 +1,301 @@
+{
+  "packs": 49,
+  "rawBytes": 1653604994,
+  "zipBytes": 1174565144,
+  "archives": {
+    "ma_rails": {
+      "files": 7,
+      "rawBytes": 9776,
+      "zipBytes": 4319,
+      "sha256": "5996a95858d8fd6970f0b88af1aa7d2208c3470b915e4f5de75d6ac7a37607ec"
+    },
+    "ma_synth": {
+      "files": 167,
+      "rawBytes": 1348722,
+      "zipBytes": 1366218,
+      "sha256": "611d3166e390eaa09bc4a0be6337f3b9d8dd9ce3bab0bef0c8a8d8c1795568f6"
+    },
+    "mwarchive.armed_forces_of_the_russian_federation": {
+      "files": 21,
+      "rawBytes": 4385148,
+      "zipBytes": 1548647,
+      "sha256": "d8b6efb32736b09a5f0b50c3248d424d74d1f914bfecb6e9e347034fe545284d"
+    },
+    "mwarchive.bespokesuits": {
+      "files": 15,
+      "rawBytes": 2868065,
+      "zipBytes": 911813,
+      "sha256": "1c1e7f456ade5f1cbfa94ca3645cad3c09a897f909f5c909fc7e950baa2fb98e"
+    },
+    "mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1": {
+      "files": 1554,
+      "rawBytes": 52215526,
+      "zipBytes": 31301127,
+      "sha256": "a0e5a2539e49deacd9e697db1d184fe1ab38bb4e5e2b22719790e96add4d01e6"
+    },
+    "mwarchive.bundeswehr": {
+      "files": 11,
+      "rawBytes": 1029067,
+      "zipBytes": 302303,
+      "sha256": "dace0217dd0804352c5b0fe6ead76b5386da9f1068decda87fa2a62c925a5950"
+    },
+    "mwarchive.call_of_duty_content_pack": {
+      "files": 136,
+      "rawBytes": 20254573,
+      "zipBytes": 17820044,
+      "sha256": "0ca280e4c63571d6089fcdc91463df94d930637883dcdd189a98baded5b20cf2"
+    },
+    "mwarchive.callofduty_reloaded": {
+      "files": 135,
+      "rawBytes": 20343144,
+      "zipBytes": 17888513,
+      "sha256": "e49d65270446e192e1b9d66dd7fd46cd82eed9481d7f29eac4d8fd4c47ec69b4"
+    },
+    "mwarchive.cod4_pack_by_knuspie": {
+      "files": 249,
+      "rawBytes": 49122897,
+      "zipBytes": 45497831,
+      "sha256": "a88757f5ee716a52e025c6ddde83c5e52b3e432fc91c50f2ed05f5900d447995"
+    },
+    "mwarchive.cool-guns_v1.1": {
+      "files": 12,
+      "rawBytes": 328405,
+      "zipBytes": 201039,
+      "sha256": "ed3fcadbc4f09e6291e4278f6fd0d89509b9d231997cded508a7b60740105473"
+    },
+    "mwarchive.dimas_chechen_war": {
+      "files": 42,
+      "rawBytes": 10920038,
+      "zipBytes": 4202508,
+      "sha256": "154c31188f4879d166b0879e5348d8b44ac9b479344d85b01f9a5efbcdb30ca0"
+    },
+    "mwarchive.ecw_insurgency_2": {
+      "files": 73,
+      "rawBytes": 43239051,
+      "zipBytes": 38097674,
+      "sha256": "a2eb8a4117a8f3a777216be8798c416766e8550550f85cc3e08a7c427a7daab5"
+    },
+    "mwarchive.ecwlowpoly_operation": {
+      "files": 77,
+      "rawBytes": 7629958,
+      "zipBytes": 4663043,
+      "sha256": "7cee9842925ea8fc108f418091e74430918e8fc514f7ef7304ab683644e358b7"
+    },
+    "mwarchive.eftnear__eft": {
+      "files": 83,
+      "rawBytes": 75502824,
+      "zipBytes": 65373920,
+      "sha256": "6fc3a2a949b72397d5495e7643a7dac55afa23888d3baf4cb7b53b918b6a0b1f"
+    },
+    "mwarchive.entry_team_0.4": {
+      "files": 209,
+      "rawBytes": 18744302,
+      "zipBytes": 6275951,
+      "sha256": "d9b02fe724bdbd54219228f82aaede50fe3dadadc47144d70a468ccb50072f69"
+    },
+    "mwarchive.espace-from_minecraft-0.1.1": {
+      "files": 397,
+      "rawBytes": 61802215,
+      "zipBytes": 31672737,
+      "sha256": "633e582a4a76b905152af3b26ea0fc42102c2fc6498ddee6334d4aa038438476"
+    },
+    "mwarchive.fairhell-1.1.0-contentpack": {
+      "files": 177,
+      "rawBytes": 15329900,
+      "zipBytes": 12523140,
+      "sha256": "9ba504581179bff2587cfa0066a9a022ae32d8a2b3f615dd02a0acda2d899981"
+    },
+    "mwarchive.firstlightsmp0.1": {
+      "files": 78,
+      "rawBytes": 1780697,
+      "zipBytes": 1239116,
+      "sha256": "02954dea7d402bc9abea6b604677fe97fb2234eed9bdc84ac73e3558ccbfcc4c"
+    },
+    "mwarchive.half-life_2_pack": {
+      "files": 45,
+      "rawBytes": 11359939,
+      "zipBytes": 10432372,
+      "sha256": "60590ebe1c694cd6c4547a7484208e7f9e122b8ef5f8d3fe11b7c53ecdbea5b7"
+    },
+    "mwarchive.just_a_minigun": {
+      "files": 8,
+      "rawBytes": 304996,
+      "zipBytes": 158676,
+      "sha256": "d676cd7403407c6c8c9c83c17786edd6eebdf1b97e124b85105a408d189be7e2"
+    },
+    "mwarchive.militarypack-1.0.2__militarypack-1.0.2": {
+      "files": 277,
+      "rawBytes": 51395105,
+      "zipBytes": 30544289,
+      "sha256": "4ea8a855d41f0f4eaac31a774de6671b4fd43cd6d81ffd92732fccbcc9f0e80b"
+    },
+    "mwarchive.mk18": {
+      "files": 38,
+      "rawBytes": 16299031,
+      "zipBytes": 13606147,
+      "sha256": "21607d305bc3f7cd20ad45cf92d18146cc29f3a6466759b916fb21da65b02b31"
+    },
+    "mwarchive.modularwarfare_shining": {
+      "files": 67,
+      "rawBytes": 1547606,
+      "zipBytes": 1556400,
+      "sha256": "53bc576dea32ebe617c78ff11e9cea159ac5c81aa57e5c31c0339ebac117fda6"
+    },
+    "mwarchive.mw19_0.2": {
+      "files": 88,
+      "rawBytes": 35935963,
+      "zipBytes": 11699987,
+      "sha256": "a190c023af123e0b71c4af274823d26361fe553ef53e08e4597862c028b88c57"
+    },
+    "mwarchive.mw_gun1g-20260221t150434z-3-001__stcop_wp_2.0_guns": {
+      "files": 327,
+      "rawBytes": 84668607,
+      "zipBytes": 78863798,
+      "sha256": "e0c91ada7d3e311bff951f49d024c946b3a40d5f331c77b1b9d3809c96b9593b"
+    },
+    "mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks": {
+      "files": 44,
+      "rawBytes": 38578847,
+      "zipBytes": 30267957,
+      "sha256": "482f5660e5dcaf37444a4a7033d4ad26f9b57002df468a2530ba5fb6ca6d5bf3"
+    },
+    "mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux": {
+      "files": 726,
+      "rawBytes": 227165196,
+      "zipBytes": 203206467,
+      "sha256": "dc0849a20f4c7df2004d46400520777879be88ec8bbc878ebc0770c61e00ead4"
+    },
+    "mwarchive.myguns": {
+      "files": 175,
+      "rawBytes": 41015909,
+      "zipBytes": 32511494,
+      "sha256": "00e02dcb743ef9708921883374062c65c0133ac9483903b5affcebeaa596d7cc"
+    },
+    "mwarchive.myguns-early": {
+      "files": 97,
+      "rawBytes": 4449877,
+      "zipBytes": 1756811,
+      "sha256": "9b14871724fc4dbb3d922e99c2858f12538b12f52a7662bd67bc8fb2abb83d6a"
+    },
+    "mwarchive.pcw-1.0-contentpack": {
+      "files": 24,
+      "rawBytes": 531502,
+      "zipBytes": 231822,
+      "sha256": "c6fb5cdae37856f2ef2ad56122a4ed961f1a913df165d6691786e28b6acdd29c"
+    },
+    "mwarchive.pro_2_type": {
+      "files": 432,
+      "rawBytes": 37915692,
+      "zipBytes": 20456125,
+      "sha256": "cb9708b36ce50211e7f7fdedb0a2d2af99351e8ec5e93faf01786d1e5ef6c1bf"
+    },
+    "mwarchive.prototype-1.0.16f-contentpack": {
+      "files": 293,
+      "rawBytes": 25080136,
+      "zipBytes": 14804965,
+      "sha256": "62632bf5e585374dc2415b3a69ca5145c169fc1225e9a87d2408f3d45f2e2c29"
+    },
+    "mwarchive.qimdemolitionpack_1.0__qimdemolitionpack_1.0": {
+      "files": 84,
+      "rawBytes": 8748651,
+      "zipBytes": 6101742,
+      "sha256": "0df8bbdf78b1b27810a727ab207a5d1493ed8445df2e1942f35998e3635f60b3"
+    },
+    "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7": {
+      "files": 286,
+      "rawBytes": 29483291,
+      "zipBytes": 22900579,
+      "sha256": "bf7842579efbf97e7a0139da60fdbbbedcb387b2d71805e03f448213b9c88dd6"
+    },
+    "mwarchive.qimpacks_0.0.7__qimweaponspack_0.0.7": {
+      "files": 397,
+      "rawBytes": 112955371,
+      "zipBytes": 87036740,
+      "sha256": "98588c4fef6591b23dd5ba848dd3e1929c8c3c959edfca59f31a43f749e244b9"
+    },
+    "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns": {
+      "files": 207,
+      "rawBytes": 51778505,
+      "zipBytes": 48956824,
+      "sha256": "dfde515c962f8a3d5052266a61e79df3b253de9b9068470f1d77225a27e3ac61"
+    },
+    "mwarchive.stalker_xelen_guns": {
+      "files": 164,
+      "rawBytes": 61379469,
+      "zipBytes": 55799010,
+      "sha256": "be14849a981f5e32bfac195df81a7d6dc7f4d85f11a09a7e4b9a8a58153f45cb"
+    },
+    "mwarchive.tasty-guns-v1.0": {
+      "files": 154,
+      "rawBytes": 15350694,
+      "zipBytes": 7689897,
+      "sha256": "2eb47777b9c57463fe53d314095d25c792f7d7dfcde9c6cbad361731a1dc9b56"
+    },
+    "mwarchive.the_autumn_soldiers": {
+      "files": 41,
+      "rawBytes": 10925557,
+      "zipBytes": 5315137,
+      "sha256": "d969c11710d4ae902a0fccab34f4170d1d611ad471027ef5ba9b05ef1398a16a"
+    },
+    "mwarchive.thegreatwar_v1.0__ww1": {
+      "files": 52,
+      "rawBytes": 933985,
+      "zipBytes": 599668,
+      "sha256": "d0d9688935977236611793dbea9c6cf13bfe464f95c884250ad2333312b9136a"
+    },
+    "mwarchive.veniamin-contentpack": {
+      "files": 42,
+      "rawBytes": 1027616,
+      "zipBytes": 856251,
+      "sha256": "7724b5dac31ad817f8cbe455191341670ba56d0f6a08237c5c1ffe061d19233c"
+    },
+    "mwarchive.vulkan-m_malyuk__vulkan-m_malyuk": {
+      "files": 28,
+      "rawBytes": 21112507,
+      "zipBytes": 19727527,
+      "sha256": "a95893b7ff452f123d669f890dd57776f88135b26a13f7b927d3004ecac33f03"
+    },
+    "mwlevka.levkapack_0.3.0_beta_3": {
+      "files": 1100,
+      "rawBytes": 40714326,
+      "zipBytes": 22114467,
+      "sha256": "ecbaa822c349fd52bd942addf8099b018c2638b991c3ce7158c833ebf51c6e38"
+    },
+    "mwnakara.na0.9hotfix": {
+      "files": 329,
+      "rawBytes": 50797841,
+      "zipBytes": 19329489,
+      "sha256": "a71922dc2313f06f8d253695c09d7f59ade09506e232e7850a6523dcdb8e28e0"
+    },
+    "mwnakara.nakara_1.7": {
+      "files": 625,
+      "rawBytes": 74163415,
+      "zipBytes": 27828512,
+      "sha256": "646c7ecac67b0ed99b54f6afd8e7eede486fde0180f62403a89240335e6895d8"
+    },
+    "mwshining.official": {
+      "files": 146,
+      "rawBytes": 32934299,
+      "zipBytes": 26880902,
+      "sha256": "a7ec859d1bfb4522c3c0e32b481ec9d8edc582743565ecf6f9b8c6f987766438"
+    },
+    "mwshining.simplepart": {
+      "files": 38,
+      "rawBytes": 1940465,
+      "zipBytes": 1943960,
+      "sha256": "75a2f440f8476033aa6c028a04d17bf52fb789b701fb5c816306cfd128641ff1"
+    },
+    "mwwarzone.warzone0.1": {
+      "files": 237,
+      "rawBytes": 82080187,
+      "zipBytes": 29235071,
+      "sha256": "2e1141c4d8ecaa57a18da6f0cb1594398fec1c97fdd6047d8057a7f22a6bfeb7"
+    },
+    "tz_tacz.tacz_default_gun": {
+      "files": 2182,
+      "rawBytes": 94176101,
+      "zipBytes": 61262115,
+      "sha256": "b4f72b049964b043e17d96444280294401c81dc02fd2269c0d46b1c735e45e77"
+    }
+  }
+}

@@ -53,8 +53,7 @@ public final class ModContent {
                         continue;
                     }
                     helper.register(tabId(p), CreativeModeTab.builder()
-                            .title(Component.translatableWithFallback("itemGroup." + MineAssault.MOD_ID + "." + p.id(),
-                                    p.description()))
+                            .title(Component.literal(p.description()))
                             .icon(() -> icon(content, p, items, rounds))
                             .displayItems((params, out) -> {
                                 items.forEach(out::accept);

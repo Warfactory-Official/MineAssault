@@ -53,6 +53,9 @@ public final class MountRender {
         public final Vector3f[] points = new Vector3f[16];
         public final boolean[] valid = new boolean[16];
         public final Matrix4f[] frames = new Matrix4f[16];
+        /** Baked sight eye (exit pupil), in gun model space. */
+        public final Matrix4f[] eyeFrames = new Matrix4f[16];
+        public final boolean[] anchored = new boolean[16];
         public final GemRenderGltfModel[] models = new GemRenderGltfModel[16];
         public int count;
 
@@ -60,6 +63,7 @@ public final class MountRender {
             for (int i = 0; i < points.length; i++) {
                 points[i] = new Vector3f();
                 frames[i] = new Matrix4f();
+                eyeFrames[i] = new Matrix4f();
             }
         }
     }
@@ -126,6 +130,9 @@ public final class MountRender {
             if (pl != null) {
                 mw(f, pl.transform());
             }
+            if (def.anchors() != null && a.anchors() != null && a.anchors().has("mount_base")) {
+                f.mul(a.anchors().require("mount_base").invertAffine());
+            }
             if (a.magnifier() != null && !s.magnifier()) {
                 mw(f, a.magnifier().folded());
             }
@@ -137,18 +144,32 @@ public final class MountRender {
             if (model != null && pose != null) {
                 DirectRenderer.submit(model, drawn(model, rest, a.sight()), null, DRAW.set(pose).mul(f), light,
                         overlay, 0xFFFFFFFF, pass, VariantUv.NONE, Paint.NONE, 0, rest);
+                if (pass == DirectPass.HAND) {
+                    NodePoints.capture(a.id().toString(), model.layout().nodeTable(), rest, DRAW);
+                }
             }
-            if (aims != null && a.sight() != null && aims.count < aims.points.length) {
-                int k = aims.count++;
-                aims.frames[k].set(f);
-                aims.models[k] = model;
-                String aim = pl != null && pl.aimNode() != null ? pl.aimNode() : a.sight().aimNode();
-                int as = model == null || aim == null ? -1 : model.layout().nodeTable().slotOfName(aim);
-                aims.valid[k] = as >= 0 || model != null && (pl == null || pl.aimOffset() == null);
-                if (as >= 0) {
-                    DRAW.set(f).mul(rest[as]).getTranslation(aims.points[k]);
-                } else if (aims.valid[k]) {
-                    f.transformPosition(centre(model, rest), aims.points[k]);
+            if (aims != null) {
+                for (int channel = 0; channel < a.sightCount() && aims.count < aims.points.length; channel++) {
+                    AttachmentDef.Sight mode = a.sight(channel);
+                    int k = aims.count++;
+                    aims.frames[k].set(f);
+                    aims.models[k] = model;
+                    boolean hinted = !a.alternateSights().isEmpty();
+                    aims.anchored[k] = model != null && a.anchors() != null && (hinted || def.anchors() != null);
+                    String aim = pl != null && pl.aimNode() != null && !hinted
+                            ? pl.aimNode() : mode.aimNode();
+                    int as = model == null || aim == null ? -1 : model.layout().nodeTable().slotOfName(aim);
+                    aims.valid[k] = aims.anchored[k] || as >= 0
+                            || model != null && (pl == null || pl.aimOffset() == null);
+                    if (aims.anchored[k]) {
+                        NodeTable at = model.layout().nodeTable();
+                        aims.eyeFrames[k].set(f).mul(rest[at.slotOfName(hinted ? aim : "sight_eye")]);
+                        DRAW.set(aims.eyeFrames[k]).getTranslation(aims.points[k]);
+                    } else if (as >= 0) {
+                        DRAW.set(f).mul(rest[as]).getTranslation(aims.points[k]);
+                    } else if (aims.valid[k]) {
+                        f.transformPosition(centre(model, rest), aims.points[k]);
+                    }
                 }
             }
             if (!m.children().isEmpty() && model != null) {
@@ -223,8 +244,9 @@ public final class MountRender {
             if (m == null || !defs.containsKey(slot)) {
                 continue;
             }
-            if (m.def().sight() != null && aims.count < aims.points.length) {
+            for (int channel = 0; channel < m.def().sightCount() && aims.count < aims.points.length; channel++) {
                 aims.models[aims.count] = null;
+                aims.anchored[aims.count] = false;
                 aims.valid[aims.count++] = false;
             }
             skip(m.def().slots(), m.children(), aims);

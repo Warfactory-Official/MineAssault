@@ -197,6 +197,17 @@ class AimTest {
     }
 
     @Test
+    void sightLeadAtShotTimeMatchesTheServerCurve() {
+        RecoilCamera rc = new RecoilCamera();
+        rc.shot(M4, SEED, 10, 0.8F, 0.6F);
+        float[] actual = new float[2], expected = new float[2], frame = new float[2];
+        rc.step(M4, SEED, 10.01F, frame);
+        rc.leadAt(M4, SEED, 10.08F, actual);
+        Recoil.lead(M4, 0, SEED, 0.08F, 0.8F, 0.6F, expected);
+        assertArrayEquals(expected, actual, 1e-5F);
+    }
+
+    @Test
     void recoilCameraResetDropsResidualAndRestartsShotIndex() {
         GunDef.Recoil r = new GunDef.Recoil(STEP.pitch(), STEP.yaw(), 1, 1, 1, 1, 0, 8);
         RecoilCamera rc = new RecoilCamera();

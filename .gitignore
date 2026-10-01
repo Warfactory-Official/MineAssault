@@ -1,6 +1,10 @@
 build/
 .gradle/
 run/
+generated/gun_icons/
+generated/glb_pack_archives/
+anchor-work/
+tools/__pycache__/
 run-data/
 out/
 *.iml

@@ -10,6 +10,7 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.SightControl;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -59,6 +60,7 @@ public final class Reticle {
     private static final Vector3f[] H = {new Vector3f(), new Vector3f(), new Vector3f()};
     private static final float[] BOX = new float[6];
     private static final float[] UV = new float[2];
+    private static final float[] FLEX = new float[2];
 
     // Window in F of the last sight: constant while model, sight, F and the mount's reference frame are.
     @Nullable
@@ -114,7 +116,7 @@ public final class Reticle {
      * {@code ads}: eased; {@code fovDeg}: this frame's world (= hand) FOV.
      */
     static void hand(GunDef def, GunState s, GunRig rig, Matrix4f m, MountRender.Aims aims, MountRender.Aims ref,
-                     float ads, float fovDeg) {
+                     float ads, float fovDeg, float now) {
         long t0 = System.nanoTime();
         List<Sights.Sight> list = SightControl.list(def, s);
         int at = Math.min(Math.max(SightControl.active(), 0), list.size() - 1);
@@ -123,7 +125,7 @@ public final class Reticle {
         if (active.pip() || k < 0 || k >= aims.count || k >= ref.count || aims.models[k] == null) {
             return;
         }
-        AttachmentDef.Sight sight = Tree.mount(s.attachments(), active.path()).def().sight();
+        AttachmentDef.Sight sight = Tree.mount(s.attachments(), active.path()).def().sight(active.channel());
         alpha = ReticleMath.fade(ads);
         if (sight.reticle() == null || alpha <= 0) {
             return;
@@ -153,6 +155,9 @@ public final class Reticle {
         G.transformDirection(A.set(0, 0, -1)).normalize();
         G.transformDirection(X.set(1, 0, 0)).normalize();
         G.transformDirection(Y.set(0, 1, 0)).normalize();
+        LocalGun.sightFlex(def, active, now, FLEX);
+        A.fma((float) Math.tan(Math.toRadians(FLEX[0])), X)
+                .fma((float) Math.tan(Math.toRadians(FLEX[1])), Y).normalize();
         if (!(C.dot(A) > 1e-4F)) {
             return;
         }

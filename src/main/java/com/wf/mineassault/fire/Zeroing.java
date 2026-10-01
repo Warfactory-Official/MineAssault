@@ -9,6 +9,7 @@ import com.wf.wflib.kinetic.KineticPresetRegistry;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
+import org.joml.Matrix4d;
 
 import java.util.function.DoubleUnaryOperator;
 
@@ -27,9 +28,18 @@ public final class Zeroing {
 
     /** Active sight's bore offset + zero range, {@code preset} flight. */
     public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed) {
+        return sighted(def, gs, preset, aim, speed, 0, 0);
+    }
+
+    public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed,
+                                   float sightYaw, float sightPitch) {
         Sights.Sight sight = Sights.active(def, gs);
-        return solve(aim, sight.boreX() / 1000.0, sight.boreY() / 1000.0, sight.zeroRange(), speed, preset::decay,
-                preset.gravity());
+        Vec3 unit = aim.normalize();
+        Vec3 right = Math.abs(unit.y) > 0.999 ? new Vec3(1, 0, 0) : unit.cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 up = right.cross(unit);
+        Vec3 origin = right.scale(sight.boreX() / 1000.0).add(up.scale(sight.boreY() / 1000.0));
+        return solveWithSightError(unit, origin, sight.zeroRange(), speed, preset::decay, preset.gravity(),
+                sightYaw, sightPitch);
     }
 
     /**
@@ -37,7 +47,22 @@ public final class Zeroing {
      * pack sight height FORBIDDEN here (drawn muzzle != {@code heightOverBore}: Levka VSS 2 cm under the eye vs 65 mm).
      */
     public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed, Vec3 o) {
-        return solve(aim, o, Sights.active(def, gs).zeroRange(), speed, preset::decay, preset.gravity());
+        return sighted(def, gs, preset, aim, speed, o, 0, 0);
+    }
+
+    public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed, Vec3 o,
+                                   float sightYaw, float sightPitch) {
+        return solveWithSightError(aim, o, Sights.active(def, gs).zeroRange(), speed, preset::decay,
+                preset.gravity(), sightYaw, sightPitch);
+    }
+
+    /** Full angular correction includes both the chosen zero and current sight flex. */
+    public static Solution solveWithSightError(Vec3 sight, Vec3 origin, double range, double speed,
+                                               DoubleUnaryOperator decay, double gravity,
+                                               float sightYaw, float sightPitch) {
+        Vec3 shifted = SightDynamics.ray(sight, sightYaw, sightPitch);
+        Solution solved = solve(shifted, origin, range, speed, decay, gravity);
+        return solution(origin, sight.normalize(), solved.dir());
     }
 
     /**
@@ -53,8 +78,18 @@ public final class Zeroing {
                 : sighted(def, gs, preset, aim, preset.muzzleSpeed()).origin();
     }
 
+    /** Axis-angle correction rotates the sight ray onto the launch ray. Matrices are fresh and caller-owned. */
+    public record AngularCorrection(Vec3 axis, double radians) {
+        public Matrix4d matrix() {
+            return new Matrix4d().rotation(radians, axis.x, axis.y, axis.z);
+        }
+    }
+
     /** {@code origin}: bore offset from the eye; {@code dir}: unit launch direction. */
-    public record Solution(Vec3 origin, Vec3 dir) {
+    public record Solution(Vec3 origin, Vec3 dir, AngularCorrection angular) {
+        public Matrix4d transform() {
+            return angular.matrix();
+        }
     }
 
     /**
@@ -82,7 +117,7 @@ public final class Zeroing {
         for (int i = 0; i < ITERATIONS; i++) {
             Vec3 hit = cross(o, d.scale(speed), aim, range, decay, gravity);
             if (hit == null) {
-                return new Solution(o, aim);
+                return solution(o, aim, aim);
             }
             Vec3 err = hit.subtract(target);
             if (err.lengthSqr() < TOLERANCE * TOLERANCE) {
@@ -90,7 +125,17 @@ public final class Zeroing {
             }
             d = d.subtract(err.scale(1 / dist)).normalize();
         }
-        return new Solution(o, d);
+        return solution(o, aim, d);
+    }
+
+    private static Solution solution(Vec3 origin, Vec3 sight, Vec3 launch) {
+        Vec3 cross = sight.cross(launch);
+        double sine = cross.length();
+        double cosine = Math.clamp(sight.dot(launch), -1, 1);
+        Vec3 axis = sine > 1e-12 ? cross.scale(1 / sine)
+                : Math.abs(sight.y) < 0.9 ? sight.cross(new Vec3(0, 1, 0)).normalize()
+                : sight.cross(new Vec3(1, 0, 0)).normalize();
+        return new Solution(origin, launch, new AngularCorrection(axis, Math.atan2(sine, cosine)));
     }
 
     /** Path point on the plane {@code x . aim = range}; null => never reached. */

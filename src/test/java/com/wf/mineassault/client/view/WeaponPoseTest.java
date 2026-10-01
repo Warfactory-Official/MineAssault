@@ -24,6 +24,18 @@ class WeaponPoseTest {
     static final Vector3f BUTT = new Vector3f(-12, -2, 0);
     static final Vector3f MUZZLE = new Vector3f(12, -0.5F, 0);
 
+    @Test
+    void anchoredRecoilMovesAboutTheButtWithinTravelLimit() {
+        Vector3f b = new Vector3f(0, -0.1F, 0.6F);
+        Quaternionf kick = new Quaternionf().rotateY((float) Math.toRadians(20));
+        Matrix4f eye = new WeaponPose().pose(new Matrix4f(), b, ZERO, 1, 0, 0, 0, ZERO,
+                new Quaternionf(), kick, false, new Matrix4f());
+        Matrix4f anchored = new WeaponPose().pose(new Matrix4f(), b, ZERO, 1, 0, 0, 0, ZERO,
+                new Quaternionf(), kick, true, new Matrix4f());
+        float moved = eye.transformPosition(new Vector3f(b)).distance(anchored.transformPosition(new Vector3f(b)));
+        assertTrue(moved > 0.02F && moved <= WeaponPose.RECOIL_PIVOT_TRAVEL + 1e-5F, "butt travel " + moved);
+    }
+
     static Matrix4f ads(Vector3f buttAds) {
         return WeaponPose.ads(aligned(), 0.04F, BUTT, new Matrix4f(), buttAds);
     }
@@ -108,6 +120,32 @@ class WeaponPoseTest {
         assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.35F, true, null), "short with a stock: shouldered");
         assertEquals(WeaponPose.PISTOL, WeaponPose.pocket(0.6F, true, GunDef.Hold.PISTOL));
         assertEquals(WeaponPose.STAND, WeaponPose.pocket(0.2F, false, GunDef.Hold.SHOULDER));
+    }
+
+    @Test
+    void pistolGripStartsAtTheHandThenSweepsAboutTheShoulder() {
+        Vector3f butt = new Vector3f(0, -0.02F, 0.1F);
+        Vector3f grip = new Vector3f(0.03F, -0.08F, -0.12F);
+        Quaternionf freeAim = new Quaternionf().rotateY((float) Math.toRadians(12));
+        WeaponPose pose = new WeaponPose();
+        Matrix4f straight = pose.pose(new Matrix4f(), butt, grip, WeaponPose.PISTOL, 0, 0, 0, 0,
+                ZERO, new Quaternionf(), new Quaternionf(), false, new Matrix4f());
+        assertTrue(straight.transformPosition(new Vector3f(grip)).distance(WeaponPose.PISTOL) < 1e-5F);
+        Vector3f shoulder = new Vector3f(WeaponPose.PISTOL).add(WeaponPose.PISTOL_SHOULDER);
+        Matrix4f turned = pose.pose(new Matrix4f(), butt, grip, WeaponPose.PISTOL, 0, 0, 0, 0,
+                ZERO, freeAim, new Quaternionf(), false, new Matrix4f());
+        assertTrue(pose.pivot.distance(shoulder) < 1e-5F, "shoulder stays planted");
+        assertTrue(turned.transformPosition(new Vector3f(grip)).distance(WeaponPose.PISTOL) > 0.09F,
+                "hand and gun move around the shoulder");
+        assertTrue(turned.transformPosition(new Vector3f(0, 0, -0.35F))
+                .distance(straight.transformPosition(new Vector3f(0, 0, -0.35F))) > 0.13F);
+    }
+
+    @Test
+    void rejectsLegacyHandSocketFarOutsideThePistol() {
+        Vector3f muzzle = new Vector3f(0, 0, -0.18F);
+        assertTrue(WeaponPose.plausibleGrip(new Vector3f(0.02F, -0.05F, 0.04F), muzzle, 0.22F));
+        assertTrue(!WeaponPose.plausibleGrip(new Vector3f(-0.02F, -0.05F, 0.26F), muzzle, 0.22F));
     }
 
     /**
