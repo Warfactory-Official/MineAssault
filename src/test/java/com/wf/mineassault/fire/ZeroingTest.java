@@ -1,6 +1,7 @@
 package com.wf.mineassault.fire;
 
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
 import java.util.function.DoubleUnaryOperator;
@@ -39,6 +40,10 @@ class ZeroingTest {
                 Vec3 hit = march(z.origin(), z.dir().scale(SPEED), aim, range);
                 assertTrue(hit.distanceTo(aim.scale(range)) < 1e-4, pitch + " / " + range + ": " + hit.distanceTo(aim.scale(range)));
                 assertEquals(1, z.dir().length(), 1e-12);
+                Vector3d turned = z.transform().transformDirection(new Vector3d(aim.x, aim.y, aim.z));
+                assertEquals(z.dir().x, turned.x, 1e-12);
+                assertEquals(z.dir().y, turned.y, 1e-12);
+                assertEquals(z.dir().z, turned.z, 1e-12);
             }
         }
     }
@@ -77,6 +82,21 @@ class ZeroingTest {
         Vec3 aim = new Vec3(0, 0, 1);
         Zeroing.Solution z = Zeroing.solve(aim, 0, -0.06, 800, 0.5, v -> 0.5, G);
         assertEquals(aim, z.dir());
+        assertEquals(0, z.angular().radians(), 1e-12);
+    }
+
+    @Test
+    void sightFlexChangesTheZeroTargetAndAngularMatrix() {
+        Vec3 sight = new Vec3(0, 0, 1);
+        Vec3 origin = new Vec3(0.02, -0.06, 0.7);
+        Vec3 shifted = SightDynamics.ray(sight, 0.2F, -0.1F);
+        Zeroing.Solution z = Zeroing.solveWithSightError(sight, origin, 100, SPEED, DECAY, G, 0.2F, -0.1F);
+        Vec3 hit = march(origin, z.dir().scale(SPEED), shifted, 100);
+        assertTrue(hit.distanceTo(shifted.scale(100)) < 1e-4);
+        Vector3d turned = z.transform().transformDirection(new Vector3d(sight.x, sight.y, sight.z));
+        assertEquals(z.dir().x, turned.x, 1e-12);
+        assertEquals(z.dir().y, turned.y, 1e-12);
+        assertEquals(z.dir().z, turned.z, 1e-12);
     }
 
     @Test

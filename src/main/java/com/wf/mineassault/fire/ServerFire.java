@@ -222,7 +222,9 @@ public final class ServerFire {
         float lo = st.ads.lo(ADS_JITTER_TICKS, fast);
         float hi = st.ads.hi(ADS_JITTER_TICKS, fast);
         long seed = AimMath.playerSeed(p.getUUID());
-        if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)) {
+        if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
+                || !SightDynamics.matches(com.wf.mineassault.attach.Sights.active(def, gs), LEAD_LO, LEAD_HI,
+                        s.sightYaw(), s.sightPitch())) {
             return Launch.refused(Verdict.DIRECTION);
         }
         Vec3 origin = origin(p, s);
@@ -386,7 +388,8 @@ public final class ServerFire {
         double speed = preset.muzzleSpeed() * Stats.eval(gs, Stat.VELOCITY, def.velocityFactor());
         // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
         float damage = rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0;
-        Vec3 dir = Zeroing.sighted(def, gs, preset, aim, speed, origin.subtract(p.getEyePosition())).dir();
+        Vec3 dir = Zeroing.sighted(def, gs, preset, aim, speed, origin.subtract(p.getEyePosition()),
+                s.sightYaw(), s.sightPitch()).dir();
         LAST[0] = aim.normalize();
         LAST[1] = dir;
         LAST[2] = FireMath.spread(dir, cone, seed, 0);

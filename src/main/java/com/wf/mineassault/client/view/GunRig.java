@@ -36,8 +36,6 @@ public final class GunRig {
     static final String BUTT = "socket_butt";
     /** Converter node of MW basic models (arm cube frame). */
     static final String MW_BASIC = "mwArmStatic";
-    /** Third-person arm frame, blocks per unit (player model scale). */
-    static final float ARM_UNIT = 0.9375F;
     /** Bounds left out of the derived butt: arms, hands, sockets, magazines, rounds, effects, rig controllers. */
     static final java.util.regex.Pattern NOT_BODY = java.util.regex.Pattern.compile(
             "(?i).*(arm|hand|finger|sleeve|socket_|flash|shell|bullet|ammo|camera|controller|sprint).*");
@@ -80,6 +78,9 @@ public final class GunRig {
      */
     private final Map<Integer, Float> armScale = new HashMap<>();
     final int aim;
+    final int front;
+    /** Eye depth is projected onto the iron line from this authored cheek contact. */
+    final int cheek;
     final int muzzle;
     final int eject;
     /** {@code socket_butt}; -1 => {@link #butt} derived. */
@@ -88,6 +89,8 @@ public final class GunRig {
     final float metres;
     /** Skinned arm chains {@code Arm:<Right|Left>:<Upper|Lower|Hand>} (MW Shining rig): node slots, -1 none. */
     private final int[][] arm = new int[2][];
+    /** Authored hand contacts (right, left), usable before a whole pack opts into baked sight geometry. */
+    private final int[] grip = new int[2];
     /** Skin palette entries of arm upper / lower joints: {palette index, joint node slot}; their inverse binds. */
     private final int[][] armSkin;
     private final Matrix4f[] armBind;
@@ -96,6 +99,7 @@ public final class GunRig {
     private final Vector3f shoulder = new Vector3f();
     private final Vector3f pole = new Vector3f();
     private final Vector3f hand = new Vector3f();
+    private final Vector3f gripTarget = new Vector3f();
     /** Butt, model space; body length along the line of sight, m; valid once {@link #buttSet}. */
     final Vector3f butt = new Vector3f();
     float length;
@@ -143,12 +147,16 @@ public final class GunRig {
         leftArm = table.slotOfName("leftArmModel");
         rightArmSlim = table.slotOfName("rightArmSlimModel");
         leftArmSlim = table.slotOfName("leftArmSlimModel");
-        aim = def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
+        aim = def.anchors() != null ? require("sight_rear")
+                : def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
+        front = def.anchors() == null ? -1 : require("sight_front");
+        cheek = def.anchors() == null ? -1 : require("socket_cheek");
+        grip[0] = table.slotOfName("grip_r");
+        grip[1] = table.slotOfName("grip_l");
         muzzle = table.slotOfName(MUZZLE);
         eject = table.slotOfName(EJECT);
         buttNode = table.slotOfName(BUTT);
-        var tp = def.display().thirdPerson();
-        metres = MW_UNIT * ARM_UNIT * (tp == null ? 1 : tp.scale().x());
+        metres = def.metresPerUnit();
         flash = table.slotOfName(FLASH);
         mag = table.slotOfName(MAG);
         hidden = def.hide().stream().mapToInt(this::require).toArray();
@@ -184,7 +192,8 @@ public final class GunRig {
             arm[side] = c;
             for (var block : model.layout().skins()) {
                 for (int j = 0; j < block.jointSlots().length; j++) {
-                    if (block.jointSlots()[j] == c[0] || block.jointSlots()[j] == c[1]) {
+                    if (block.jointSlots()[j] == c[0] || block.jointSlots()[j] == c[1]
+                            || grip[side] >= 0 && block.jointSlots()[j] == c[2]) {
                         skin.add(new int[]{block.base() + j, block.jointSlots()[j]});
                         bind.add(block.inverseBind()[j]);
                     }
@@ -197,17 +206,28 @@ public final class GunRig {
 
     /**
      * First person, after {@link #pose}: skinned arm chains re-solved ({@link ArmIk}) from the body shoulders to the
-     * posed hands; {@code x} = weapon pose (model -> view, m).
+     * posed hands; {@code x} = weapon pose (model -> view, m). Held actions follow grip nodes; manipulation actions
+     * retain their clip hands, with the target blended over the same pose fade.
      */
-    void armIk(Matrix4fc x) {
+    void armIk(Matrix4fc x, GunAnimator.Sample sample) {
         if (armSkin.length == 0) {
             return;
         }
         x.invertAffine(inv);
+        float gripWeight = gripWeight(sample.action, sample.weight);
         for (int side = 0; side < 2; side++) {
             int[] c = arm[side];
             if (c == null) {
                 continue;
+            }
+            if (grip[side] >= 0 && gripWeight > 0) {
+                if (gripWeight >= 1) {
+                    palette[c[2]].set(palette[grip[side]]);
+                } else {
+                    palette[c[2]].getTranslation(hand).lerp(
+                            palette[grip[side]].getTranslation(gripTarget), gripWeight);
+                    palette[c[2]].setTranslation(hand);
+                }
             }
             inv.transformPosition(shoulder.set(side == 0 ? ArmIk.RIGHT : ArmIk.LEFT));
             inv.transformDirection(pole.set(side == 0 ? ArmIk.RIGHT_POLE : ArmIk.LEFT_POLE));
@@ -216,6 +236,15 @@ public final class GunRig {
         for (int i = 0; i < armSkin.length; i++) {
             palette[armSkin[i][0]].set(palette[armSkin[i][1]]).mul(armBind[i]);
         }
+    }
+
+    /** Fraction of the gun grip target during an action crossfade. */
+    static float gripWeight(@Nullable GunAction action, float poseWeight) {
+        boolean held = action == null || switch (action) {
+            case IDLE, IDLE_EMPTY, AIM, SPRINT, FIRE, FIRE_LAST, FIRE_ADS, FIRE_LAST_ADS -> true;
+            default -> false;
+        };
+        return held ? poseWeight : 1 - poseWeight;
     }
 
     @Nullable
@@ -469,6 +498,5 @@ public final class GunRig {
     }
 
     private static final Matrix4f MAG_LOCAL = new Matrix4f();
-    private static final float MW_UNIT = 0.1F;
     private static final int[] NONE = {};
 }

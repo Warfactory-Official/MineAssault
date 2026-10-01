@@ -1,6 +1,7 @@
 package com.wf.mineassault.pack.def;
 
 import net.minecraft.resources.ResourceLocation;
+import com.wf.mineassault.pack.ModelAnchors;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
 
@@ -24,16 +25,41 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
                      boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
                      Effects effects, @Nullable Crosshair crosshair, List<ResourceLocation> magazines,
-                     @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint, Pose pose) {
+                     @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint, Pose pose,
+                     @Nullable ModelAnchors anchors) {
+
+    public GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
+                  int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
+                  Ads ads, Viewmodel viewmodel, List<String> hide, Map<String, Rail> rails, Map<Slot, SlotDef> slots,
+                  Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
+                  boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
+                  Effects effects, @Nullable Crosshair crosshair, List<ResourceLocation> magazines,
+                  @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint, Pose pose) {
+        this(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread, recoil, ads,
+                viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
+                effects, crosshair, magazines, guided, disposable, sprint, pose, null);
+    }
+
+    public GunDef withAnchors(ModelAnchors anchors) {
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
+                recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
+                parts, effects, crosshair, magazines, guided, disposable, sprint, pose, anchors);
+    }
 
     /** glTF material {@code extras.textureSlot} names the first-person renderer binds to the player's skin. */
     public static final List<String> TEXTURE_SLOTS = List.of("player_arm", "player_arm_slim", "player_sleeve_left",
             "player_sleeve_right", "player_sleeve_left_slim", "player_sleeve_right_slim");
+    /** MW model unit (0.1 block) in the first-person player arm frame (0.9375). */
+    public static final float MODEL_METRES_PER_UNIT = 0.09375F;
+
+    public float metresPerUnit() {
+        return MODEL_METRES_PER_UNIT * (display.thirdPerson() == null ? 1 : display.thirdPerson().scale().x());
+    }
 
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
-                parts, effects, crosshair, List.copyOf(magazines), guided, disposable, sprint, pose);
+                parts, effects, crosshair, List.copyOf(magazines), guided, disposable, sprint, pose, anchors);
     }
 
     /**

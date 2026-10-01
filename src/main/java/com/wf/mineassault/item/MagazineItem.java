@@ -5,16 +5,20 @@ import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.Magazines;
 import com.wf.mineassault.pack.def.MagazineDef;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.entity.Entity;
 import com.wf.mineassault.entity.DroppedGear;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.Level;
+
+import java.util.List;
 
 /** Use: load loose rounds; sneak-use: unload. */
 public final class MagazineItem extends Item implements PackItem {
@@ -32,6 +36,11 @@ public final class MagazineItem extends Item implements PackItem {
     @Override
     public ResourceLocation defId() {
         return def.id();
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        CompatibilityTooltip.magazine(def, tooltip, flag);
     }
 
     @Override

@@ -1,10 +1,12 @@
 package com.wf.mineassault.attach;
 
+import com.google.gson.JsonParser;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.pack.ModelAnchors;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -106,5 +108,31 @@ class SightsTest {
     void activeOutOfRangeFallsBack() {
         GunState s = state(Map.of()).withSight(5);
         assertNull(Sights.active(CARBINE, s).path());
+    }
+
+    @Test
+    void oneScopeOffersMainAndModelCantedSideChannel() {
+        AttachmentDef base = def("optic");
+        AttachmentDef.Sight main = new AttachmentDef.Sight(List.of(6.5F), true, "main_eye", "main_lens",
+                null, null, 0, List.of(100F), null, 60, 0xFFFFFF);
+        AttachmentDef.Sight side = new AttachmentDef.Sight(List.of(1F), false, "side_eye", "side_lens",
+                null, null, 0, List.of(100F), null, 60, 0xFFFFFF, 0.1F, -0.05F);
+        ModelAnchors frames = ModelAnchors.read(JsonParser.parseString("""
+                {"nodes":[{"name":"main_eye"},{"name":"side_eye","translation":[0.1,-0.05,0],
+                 "rotation":[0,0,-0.38268343,0.92387953]}]}
+                """).getAsJsonObject());
+        AttachmentDef scope = base.withSightHints(main, List.of(side), frames);
+        ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
+        Mount mounted = new Mount(Holder.direct(new AttachmentItem(scope)), 0, 0, Map.of());
+        List<Sights.Sight> sights = Sights.list(CARBINE, state(Map.of(Slot.SIGHT, mounted)));
+        assertEquals(2, sights.size());
+        assertEquals(0, sights.get(0).channel());
+        assertEquals(1, sights.get(1).channel());
+        assertEquals(true, sights.get(0).pip());
+        assertEquals(false, sights.get(1).pip());
+        assertEquals(45, sights.get(1).cant(), E);
+        assertEquals(0.1F, sights.get(1).misalignmentYaw());
+        assertEquals(-0.05F, sights.get(1).misalignmentPitch());
+        assertEquals(List.of(Slot.SIGHT), sights.get(1).path());
     }
 }

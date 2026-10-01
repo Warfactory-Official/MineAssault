@@ -10,6 +10,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue DEADZONE;
     public static final ModConfigSpec.IntValue SCOPE_RESOLUTION;
     public static final ModConfigSpec.DoubleValue ADS_REFERENCE_FOV;
+    public static final ModConfigSpec.BooleanValue DEBUG_NODES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -19,6 +20,8 @@ public final class ClientConfig {
         SCOPE_RESOLUTION = b.comment("PiP scope picture, px square.").defineInRange("scopeResolution", 512, 128, 2048);
         ADS_REFERENCE_FOV = b.comment("Aiming down sights: FOV above this is aimed as at this FOV (sight size fixed),"
                 + " degrees.").defineInRange("adsReferenceFovDeg", 80.0, 30.0, 110.0);
+        DEBUG_NODES = b.comment("Draw every first-person gun, attachment and magazine node point. Anchor names and"
+                + " the hip pivot are labelled; for authoring and pose debugging only.").define("debugNodes", false);
         SPEC = b.build();
     }
 

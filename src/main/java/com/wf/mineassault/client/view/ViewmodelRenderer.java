@@ -21,6 +21,7 @@ import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.ModelAnchors;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -131,6 +132,12 @@ public final class ViewmodelRenderer {
     private static final Matrix4f ALIGNED = new Matrix4f();
     private static final Matrix4f P_ADS = new Matrix4f();
     private static final Vector3f BUTT_ADS = new Vector3f();
+    private static final Vector3f HIP_GRIP_ADS = new Vector3f();
+    private static final Vector3f HAND_CANDIDATE_ADS = new Vector3f();
+    private static final Vector3f MUZZLE_ADS = new Vector3f();
+    private static final String[] HIP_GRIP_NODES = {"grip_r", "socket_righthand_pos", "gun_hand2"};
+    private static boolean pistolHold;
+    private static String hipGripSource = "rear fallback";
     private static final Vector3f POCKET = new Vector3f();
     private static final Vector3f HIP_OFFSET = new Vector3f();
     /** ADS push of the prepared gun, m ({@link WeaponPose#push}, sight switch blended); active sight's clearance. */
@@ -232,6 +239,7 @@ public final class ViewmodelRenderer {
      * state dropped after a frame without one.
      */
     public static void onFrame(RenderFrameEvent.Pre e) {
+        NodePoints.begin();
         muzzleValid = false;
         CROSS[2] = 0;
         if (wallFrame != frame) {
@@ -345,13 +353,16 @@ public final class ViewmodelRenderer {
         long w0 = System.nanoTime();
         wall(p, cam, rig, ads, sprint, w0);
         swayAt = now;
-        POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, pull, tiltDrawn, SWAY, QAIM, QREC, X);
-        rig.armIk(X);
+        POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, ads, sprint, pull, tiltDrawn,
+                SWAY, QAIM, QREC, rig.buttNode >= 0, X);
+        rig.armIk(X, SAMPLE);
         m.set(BASE).mul(X);
         var win = mc.getWindow();
         handNear = WeaponPose.handNear(adsCut, pull, ads);
         RenderSystem.setProjectionMatrix(WeaponPose.handProjection(handFov, (float) win.getWidth() / win.getHeight(),
                 handNear, HAND_PROJ), VertexSorting.DISTANCE_TO_ORIGIN);
+        NodePoints.pose(pistolHold, hipGripSource, POCKET, POSE.pivot, POSE.butt, BASE);
+        NodePoints.capture("gun", rig.table, rig.palette, m);
         long pose = System.nanoTime() - w0;
 
         int light = e.getPackedLight();
@@ -369,12 +380,13 @@ public final class ViewmodelRenderer {
             }
             DirectRenderer.submit(magRig.model, magRig.palette, magRig.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
                     0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+            NodePoints.capture("mag", magRig.model.layout().nodeTable(), magRig.palette, DRAW);
         }
         camera(rig, m);
         partsNanos += parts + System.nanoTime() - p0;
         MountRender.draw(def, s, rig.table, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
-        PipScope.hand(def, s, rig, m, handFov, AIMS);
-        Reticle.hand(def, s, rig, m, AIMS, REF_AIMS, ads, handFov);
+        PipScope.hand(def, s, rig, m, handFov, now, AIMS);
+        Reticle.hand(def, s, rig, m, AIMS, REF_AIMS, ads, handFov, now);
         if (rig.muzzle >= 0) {
             MUZZLE.set(X).mul(rig.palette[rig.muzzle]);
             muzzleValid = true;
@@ -495,7 +507,8 @@ public final class ViewmodelRenderer {
         wallFrame = frame;
         float need = 0;
         if (rig.muzzle >= 0) {
-            POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, 0, 0, SWAY, QAIM, QREC, XS);
+            POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, ads, sprint, 0, 0,
+                    SWAY, QAIM, QREC, rig.buttNode >= 0, XS);
             // TODO: ClipContext + Vec3 + BlockHitResult allocated per frame; Level.clip takes no reusable context.
             Vec3 from = toWorld(cam, POSE.butt);
             Vec3 to = toWorld(cam, XS.mul(reference[rig.muzzle], DRAW).getTranslation(TIP));
@@ -513,7 +526,8 @@ public final class ViewmodelRenderer {
         tilt = tiltTo + (tilt - tiltTo) * k;
         tiltDrawn = 0;
         if (tilt > 1e-3F && rig.muzzle >= 0) {
-            POSE.pose(P_ADS, BUTT_ADS, POCKET, ads, sprint, PULL_MAX, 0, SWAY, QAIM, QREC, XS);
+            POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, ads, sprint, PULL_MAX, 0,
+                    SWAY, QAIM, QREC, rig.buttNode >= 0, XS);
             XS.mul(reference[rig.muzzle], DRAW).getTranslation(TIP);
             tiltDrawn = Math.min(tilt, WeaponPose.tiltCap(POSE.butt, TIP,
                     1 / RenderSystem.getProjectionMatrix().m11(), TILT_MAX_DEG));
@@ -564,7 +578,28 @@ public final class ViewmodelRenderer {
         }
         WeaponPose.pushAds(P_ADS, BUTT_ADS, push);
         WeaponPose.clampOffset(pose.hipOffset(), HIP_OFFSET);
+        pistolHold = WeaponPose.pistol(rig.length, rig.buttNode >= 0, pose.hold());
         POCKET.set(WeaponPose.pocket(rig.length, rig.buttNode >= 0, pose.hold())).add(HIP_OFFSET);
+        HIP_GRIP_ADS.set(BUTT_ADS);
+        hipGripSource = "rear fallback";
+        if (pistolHold) {
+            if (rig.muzzle >= 0) {
+                reference[rig.muzzle].getTranslation(TIP);
+                P_ADS.transformPosition(TIP, MUZZLE_ADS);
+            }
+            for (String name : HIP_GRIP_NODES) {
+                int slot = rig.slot(name);
+                if (slot >= 0) {
+                    reference[slot].getTranslation(TIP);
+                    P_ADS.transformPosition(TIP, HAND_CANDIDATE_ADS);
+                    if (rig.muzzle < 0 || WeaponPose.plausibleGrip(HAND_CANDIDATE_ADS, MUZZLE_ADS, rig.length)) {
+                        HIP_GRIP_ADS.set(HAND_CANDIDATE_ADS);
+                        hipGripSource = name;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     /** {@link WeaponPose#push} of sight {@code i} ({@link #alignedRaw}; clearance cached). */
@@ -581,7 +616,8 @@ public final class ViewmodelRenderer {
             CLEARANCE.put(key, row);
         }
         lastClear = row;
-        return WeaponPose.push(row[0], row[7], pose.eyeRelief(), muzzle, refined(def, s, list.get(i)));
+        return def.anchors() != null ? 0
+                : WeaponPose.push(row[0], row[7], pose.eyeRelief(), muzzle, refined(def, s, list.get(i)));
     }
 
     /**
@@ -590,12 +626,16 @@ public final class ViewmodelRenderer {
      * unpushed).
      */
     private static boolean refined(GunDef def, GunState s, Sights.Sight sight) {
+        if (def.anchors() != null) {
+            return true;
+        }
         if (sight.path() == null) {
             return def.ads().aimNode() != null;
         }
         GunDef.Placement pl = topPlacement(def, s, sight);
         return pl != null && pl.aimNode() != null
-                || com.wf.mineassault.attach.Tree.mount(s.attachments(), sight.path()).def().sight().aimNode() != null;
+                || com.wf.mineassault.attach.Tree.mount(s.attachments(), sight.path()).def()
+                        .sight(sight.channel()).aimNode() != null;
     }
 
     private static float[] lastClear = new float[CLEAR.length];
@@ -669,7 +709,8 @@ public final class ViewmodelRenderer {
         float es = ViewmodelMath.ease(sprint);
         Vector3f sway = ViewBob.sway(p.walkDist, ViewBob.amplitude(Minecraft.getInstance().options.bobView().get(),
                 p.bob, e, swayAction, LocalGun.stanceFactor()), es, TIP);
-        SHOT_POSE.pose(P_ADS, BUTT_ADS, POCKET, e, es, pull, tiltDrawn, sway, QA, QR, XS);
+        SHOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, e, es, pull,
+                tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
         XS.mul(reference[rig.muzzle]).getTranslation(out);
         return WeaponPose.camera(yaw, pitch, roll, QS).transform(out);
     }
@@ -717,15 +758,19 @@ public final class ViewmodelRenderer {
             Sights.Sight sight = list.get(i);
             CANT[k] = sight.cant();
             GunDef.Placement pl = topPlacement(def, s, sight);
-            if (pl != null && pl.aimOffset() != null) {
+            if (def.anchors() == null && !hinted(s, sight) && pl != null && pl.aimOffset() != null) {
                 OFF.fma(wk, pl.aimOffset());
             }
-            if (pl != null && pl.aimRotate() != null) {
+            if (def.anchors() == null && !hinted(s, sight) && pl != null && pl.aimRotate() != null) {
                 ROT.fma(wk, pl.aimRotate());
             }
             AIM[k] = aim(rig, list, i, FRAME[k], POINT[k]);
         }
-        ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, OFF, ROT, VM);
+        if (def.anchors() != null) {
+            VM.identity();
+        } else {
+            ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, OFF, ROT, VM);
+        }
         ALIGN.blend(VM, AIM[0] == ORIENTED ? FRAME[0] : null, AIM[0] == POINT_ONLY ? POINT[0] : null, CANT[0],
                 AIM[1] == ORIENTED ? FRAME[1] : null, AIM[1] == POINT_ONLY ? POINT[1] : null, CANT[1], w);
         ALIGN.apply(VM, 1, out);
@@ -745,8 +790,12 @@ public final class ViewmodelRenderer {
                                        Matrix4f out) {
         Sights.Sight sight = list.get(i);
         GunDef.Placement pl = topPlacement(def, s, sight);
-        ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, pl == null ? null : pl.aimOffset(),
-                pl == null ? null : pl.aimRotate(), VM);
+        if (def.anchors() != null) {
+            VM.identity();
+        } else {
+            ViewmodelMath.viewmodel(def.viewmodel(), 1, 0, pl == null || hinted(s, sight) ? null : pl.aimOffset(),
+                    pl == null || hinted(s, sight) ? null : pl.aimRotate(), VM);
+        }
         int kind = aim(rig, list, i, FRAME[0], POINT[0]);
         ALIGN.solve(VM, kind == ORIENTED ? FRAME[0] : null, kind == POINT_ONLY ? POINT[0] : null, sight.cant());
         return WeaponPose.ads(ALIGN.apply(VM, 1, DRAW), rig.metres, rig.butt, out, TIP);
@@ -764,12 +813,26 @@ public final class ViewmodelRenderer {
             if (rig.aim < 0) {
                 return NONE;
             }
-            frame.set(reference[rig.aim]);
+            if (rig.front >= 0) {
+                ModelAnchors.lineFrame(reference[rig.aim], reference[rig.front], frame);
+            } else {
+                frame.set(reference[rig.aim]);
+            }
+            if (rig.cheek >= 0) {
+                Vector3f rear = frame.getTranslation(new Vector3f());
+                Vector3f cheek = reference[rig.cheek].getTranslation(new Vector3f());
+                Vector3f forward = frame.transformDirection(new Vector3f(0, 0, -1)).normalize();
+                frame.setTranslation(rear.fma(cheek.sub(rear).dot(forward), forward));
+            }
             return ORIENTED;
         }
         int a = i - (list.getFirst().path() == null ? 1 : 0);
         if (a >= REF_AIMS.count || !REF_AIMS.valid[a]) {
             return NONE;
+        }
+        if (REF_AIMS.anchored[a]) {
+            frame.set(REF_AIMS.eyeFrames[a]);
+            return ORIENTED;
         }
         if (rig.aim < 0) {
             point.set(REF_AIMS.points[a]);
@@ -782,6 +845,11 @@ public final class ViewmodelRenderer {
     @Nullable
     private static GunDef.Placement topPlacement(GunDef def, GunState s, Sights.Sight sight) {
         return sight.path() != null && sight.path().size() == 1 ? placement(def, s, sight.path().getFirst()) : null;
+    }
+
+    private static boolean hinted(GunState s, Sights.Sight sight) {
+        return sight.path() != null && !com.wf.mineassault.attach.Tree.mount(s.attachments(), sight.path())
+                .def().alternateSights().isEmpty();
     }
 
     @Nullable

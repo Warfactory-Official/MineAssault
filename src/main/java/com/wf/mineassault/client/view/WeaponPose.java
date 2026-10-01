@@ -12,21 +12,25 @@ import org.joml.Vector3fc;
 
 /**
  * Weapon pose in camera view space (eye origin, -Z forward, +Y up, metres):
- * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b R_sprint@b T((1-a)(pocket - (0,0,b_ads.z)) + (0,0,pull)) P_ads};
- * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about the eye); {@code P_ads} =
+ * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b R_sprint@b T(hip + (0,0,pull)) P_ads};
+ * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about an authored butt, with travel capped); {@code P_ads} =
  * pack aim view in metres (eye placement = pack's: sight picture kept), pushed along the view axis to the eye relief
- * ({@link #push}); {@code pocket} = posture pocket + pack / override hip offset; {@code b} = butt now; pivot
- * {@code pv = (1-a) b} (hip: butt, ADS: eye). Not thread-safe (scratch).
+ * ({@link #push}); {@code pocket} = posture pocket + pack / override hip offset. Hip translation places a stocked
+ * sight line at the shoulder pocket, or a handgun grip at the hand pocket. The rifle turns about its butt; a pistol
+ * turns about the right shoulder so its grip and attached arms travel together. Both fade to the eye at ADS.
+ * Not thread-safe (scratch).
  */
 public final class WeaponPose {
     /**
-     * Hip pocket, every posture: sight line point at the butt's depth, from the eye, view space, m. Butt pinned
+     * Shoulder pocket: sight line point at the butt's depth, from the eye, view space, m. Butt pinned
      * FORBIDDEN: butt drop below the sight line 0.06..0.26 m by gun => sight line from above the eye to far below it.
      * Prone own pocket (0.06, 0.01, 0.1) FORBIDDEN: sight line over the eye => gun across the right half.
      */
-    static final Vector3fc STAND = new Vector3f(0.075F, -0.05F, 0.1F);
+    static final Vector3fc STAND = new Vector3f(0.12F, -0.07F, 0.19F);
     /** One-handed (body shorter than {@link #STOCKED_M}): grip at arm's length. */
-    static final Vector3fc PISTOL = new Vector3f(0.11F, -0.135F, -0.38F);
+    static final Vector3fc PISTOL = new Vector3f(0.18F, -0.19F, -0.42F);
+    /** Shoulder relative to the held pistol grip, view m. */
+    static final Vector3fc PISTOL_SHOULDER = new Vector3f(-0.02F, -0.03F, 0.5F);
     static final float SPRINT_PITCH_DEG = -28, SPRINT_YAW_DEG = 24;
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
     public static final float OFF_AIM_DEG = 0.05F;
@@ -50,8 +54,14 @@ public final class WeaponPose {
     static final float REACH_MARGIN = 0.05F;
     private final Matrix4f t = new Matrix4f();
     private final Vector3f bh = new Vector3f();
+    private final Vector3f recoilPivot = new Vector3f();
+    private final Vector3f hipPivot = new Vector3f();
+    /** Maximum receiver travel added by an anchored recoil pivot, metres. */
+    static final float RECOIL_PIVOT_TRAVEL = 0.03F;
     /** Butt of the last {@link #pose}, view space. */
     public final Vector3f butt = new Vector3f();
+    /** Right shoulder for a pistol, butt/rear body for a shoulder weapon, after the last pose. */
+    public final Vector3f pivot = new Vector3f();
 
     /** Shortest shouldered body, m: longest handguns ~0.35 (8 in revolver), shortest stocked guns >= 0.45. */
     static final float STOCKED_M = 0.4F;
@@ -61,10 +71,16 @@ public final class WeaponPose {
      * {@code hold} wins. Short + stockless (pistols, MP5K, MAC-10) => {@link #PISTOL}, two hands from the clip.
      */
     public static Vector3fc pocket(float lengthM, boolean stocked, @Nullable GunDef.Hold hold) {
-        if (hold != null) {
-            return hold == GunDef.Hold.PISTOL ? PISTOL : STAND;
-        }
-        return lengthM < STOCKED_M && !stocked ? PISTOL : STAND;
+        return pistol(lengthM, stocked, hold) ? PISTOL : STAND;
+    }
+
+    public static boolean pistol(float lengthM, boolean stocked, @Nullable GunDef.Hold hold) {
+        return hold != null ? hold == GunDef.Hold.PISTOL : lengthM < STOCKED_M && !stocked;
+    }
+
+    /** Reject a named hand point far outside the pistol body (several legacy sockets are third-person offsets). */
+    public static boolean plausibleGrip(Vector3fc grip, Vector3fc muzzle, float bodyLengthM) {
+        return grip.distance(muzzle) <= Math.max(0.3F, bodyLengthM * 1.2F);
     }
 
     /**
@@ -136,10 +152,31 @@ public final class WeaponPose {
 
     public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, Vector3fc pocket, float ads, float sprint, float pull,
                          float tiltDeg, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil, Matrix4f out) {
+        return pose(pAds, buttAds, pocket, ads, sprint, pull, tiltDeg, sway, q, qRecoil, false, out);
+    }
+
+    public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, Vector3fc pocket, float ads, float sprint, float pull,
+                         float tiltDeg, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil,
+                         boolean anchoredButt, Matrix4f out) {
+        return pose(pAds, buttAds, null, pocket, ads, sprint, pull, tiltDeg, sway, q, qRecoil, anchoredButt, out);
+    }
+
+    /** {@code gripAds} seats a pistol by its hand contact; null uses the stocked butt/rear-body placement. */
+    public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, @Nullable Vector3fc gripAds, Vector3fc pocket,
+                         float ads, float sprint, float pull, float tiltDeg, Vector3fc sway, Quaternionfc q,
+                         Quaternionfc qRecoil, boolean anchoredButt, Matrix4f out) {
         float h = 1 - ads;
-        float dx = h * pocket.x(), dy = h * pocket.y(), dz = h * (pocket.z() - buttAds.z()) + pull;
+        Vector3fc anchor = gripAds == null ? buttAds : gripAds;
+        float dx = h * (gripAds == null ? pocket.x() : pocket.x() - anchor.x());
+        float dy = h * (gripAds == null ? pocket.y() : pocket.y() - anchor.y());
+        float dz = h * (pocket.z() - anchor.z()) + pull;
         out.translation(dx, dy, dz).mul(pAds);
         bh.set(buttAds).add(dx, dy, dz);
+        if (gripAds == null) {
+            hipPivot.set(bh);
+        } else {
+            hipPivot.set(pocket).add(PISTOL_SHOULDER);
+        }
         float w = sprint * h;
         if (w > 0 || tiltDeg != 0) {
             t.translation(bh).rotateX(-ViewmodelMath.rad(tiltDeg))
@@ -147,16 +184,20 @@ public final class WeaponPose {
                     .translate(-bh.x, -bh.y, -bh.z);
             out.mulLocal(t);
         }
-        t.translation(sway).rotate(qRecoil).translate(h * bh.x, h * bh.y, h * bh.z).rotate(q)
-                .translate(-h * bh.x, -h * bh.y, -h * bh.z);
+        float travel = 2 * (float) Math.sin(qRecoil.angle() / 2) * bh.length();
+        float fraction = anchoredButt && travel > 1e-6F ? Math.min(1, RECOIL_PIVOT_TRAVEL / travel) : 0;
+        recoilPivot.set(bh).mul(fraction);
+        t.translation(sway).translate(recoilPivot).rotate(qRecoil).translate(-recoilPivot.x, -recoilPivot.y,
+                        -recoilPivot.z).translate(h * hipPivot.x, h * hipPivot.y, h * hipPivot.z).rotate(q)
+                .translate(-h * hipPivot.x, -h * hipPivot.y, -h * hipPivot.z);
         out.mulLocal(t);
         t.transformPosition(bh, butt);
+        t.transformPosition(hipPivot, pivot);
         return out;
     }
 
     /**
-     * Recoil lead rotation {@code total aim^-1} (about the eye: distance to the eye kept). About the butt FORBIDDEN:
-     * MW per-shot leads (Levka AK-74M 25.7 deg, 3 ticks of auto) swing the receiver through the eye line.
+     * Recoil lead rotation {@code total aim^-1}. The pose chooses a capped pivot when a butt anchor exists.
      */
     public static Quaternionf recoil(Quaternionfc total, Quaternionfc aim, Quaternionf out) {
         return total.mul(aim.conjugate(out), out);

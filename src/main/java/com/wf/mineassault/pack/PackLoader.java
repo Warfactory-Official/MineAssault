@@ -160,6 +160,7 @@ public final class PackLoader {
         final Path source;
         final boolean zip;
         final boolean builtin;
+        boolean anchors;
         final Path root;
         String id;
         String description = "";
@@ -568,6 +569,18 @@ public final class PackLoader {
                 pose(p, rel, file, bytes);
             }
         }
+        // Anchor frames affect sight geometry on both sides; hash their models in the handshake.
+        if (p.anchors && Files.isDirectory(assets)) {
+            TreeMap<String, Path> models = new TreeMap<>();
+            try (Stream<Path> s = Files.walk(assets)) {
+                s.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".gltf")
+                        || f.getFileName().toString().endsWith(".glb"))
+                        .forEach(f -> models.put(assets.relativize(f).toString().replace('\\', '/'), f));
+            } catch (IOException e) {
+                problem(p, "assets", e.toString());
+            }
+            models.forEach((rel, f) -> hash(p, "assets/" + rel, "assets/" + rel, f, digest));
+        }
         p.sha256 = HexFormat.of().formatHex(digest.digest());
     }
 
@@ -631,6 +644,7 @@ public final class PackLoader {
             }
         }
         p.requires = ma.list("requires", JsonIn::string, false, true);
+        p.anchors = ma.bool("anchors", false);
         ma.end();
         Obj pk = o.reqObj("pack");
         JsonElement fmt = pk.required("pack_format");

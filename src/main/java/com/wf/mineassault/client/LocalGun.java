@@ -28,7 +28,9 @@ import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.fire.SightDynamics;
 import com.wf.mineassault.fire.Zeroing;
+import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
@@ -134,6 +136,7 @@ public final class LocalGun {
     private static final AimState aim = new AimState();
     private static final Vector3f ORIGIN = new Vector3f();
     private static final float[] LEAD = new float[2];
+    private static final float[] SIGHT_FLEX = new float[2];
     /** Harness: last shot sent, {@code {dYaw, dPitch}} deg off the player rotation. */
     public static final float[] LAST_SHOT = new float[2];
     /** {@link #zeroed}: next round of state {@code zeroState}. */
@@ -259,6 +262,12 @@ public final class LocalGun {
         recoil.lead(out);
     }
 
+    /** Same sight flex for the reticle and for a shot at {@code time} (client ticks). */
+    public static void sightFlex(GunDef def, Sights.Sight sight, float time, float[] out) {
+        recoil.leadAt(def.recoil(), seed, time, LEAD);
+        SightDynamics.angles(sight, LEAD[0], LEAD[1], out);
+    }
+
     private static void offsetAt(double time, float adsNow, float[] out) {
         aim.ads = adsNow;
         Sway.sway(aim, time, seed, out);
@@ -272,7 +281,8 @@ public final class LocalGun {
      * clipped as the server does); the server round of this seq adopts it, none within RTT + 2 ticks (refused) =>
      * gone. Rockets: entity, not predicted.
      */
-    private static void predict(LocalPlayer p, GunState s, GunDef def, Round rd, int shotSeq, float[] off, Vec3 origin) {
+    private static void predict(LocalPlayer p, GunState s, GunDef def, Round rd, int shotSeq, float[] off, Vec3 origin,
+                                float sightYaw, float sightPitch) {
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         if (rd.motor() != null || preset == null) {
             return;
@@ -282,7 +292,7 @@ public final class LocalGun {
         Vec3 at = ServerFire.clip(p, p.getEyePosition(), origin);
         Zeroing.Solution z = Zeroing.sighted(def, s, preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed,
-                at.subtract(p.getEyePosition()));
+                at.subtract(p.getEyePosition()), sightYaw, sightPitch);
         Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
         // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
         //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
@@ -315,8 +325,9 @@ public final class LocalGun {
             return aim;
         }
         double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
-        return (o == null ? Zeroing.sighted(def, s, preset, aim, speed) : Zeroing.sighted(def, s, preset, aim, speed, o))
-                .dir();
+        sightFlex(def, Sights.active(def, s), now(0), SIGHT_FLEX);
+        return (o == null ? Zeroing.sighted(def, s, preset, aim, speed, SIGHT_FLEX[0], SIGHT_FLEX[1])
+                : Zeroing.sighted(def, s, preset, aim, speed, o, SIGHT_FLEX[0], SIGHT_FLEX[1])).dir();
     }
 
     /** One predicted round ({@code round}) left the gun {@code sub} ticks after this tick. */
@@ -374,10 +385,12 @@ public final class LocalGun {
             }
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
+            sightFlex(def, Sights.active(def, s), clock + sub, SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, s, round, tmp2);
-            predict(p, s, def, round, seq + SHOTS.size(), tmp2, o);
-            SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z));
+            predict(p, s, def, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1]);
+            SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
+                    SIGHT_FLEX[0], SIGHT_FLEX[1]));
             LAST_SHOT[0] = tmp2[0];
             LAST_SHOT[1] = tmp2[1];
             s = sh.after();

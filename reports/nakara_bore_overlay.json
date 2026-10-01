@@ -1,0 +1,3235 @@
+{
+  "staged": {
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/abs91.gltf": {
+      "breech": [
+        -2.087042,
+        2.770764,
+        0.510262
+      ],
+      "muzzle": [
+        6.863365,
+        2.602027,
+        0.534174
+      ],
+      "eject": [
+        -2.091105,
+        2.602027,
+        0.84057
+      ],
+      "distance": 8.952029,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mp61.gltf": {
+      "breech": [
+        -1.138707,
+        -0.006402,
+        0.258659
+      ],
+      "muzzle": [
+        7.591631,
+        -4.535024,
+        -3.830411
+      ],
+      "eject": [
+        -1.067149,
+        -0.033755,
+        0.441732
+      ],
+      "distance": 10.651183,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/ab91.gltf": {
+      "breech": [
+        1.277594,
+        2.97565,
+        0.439338
+      ],
+      "muzzle": [
+        11.679237,
+        2.980403,
+        0.614251
+      ],
+      "eject": [
+        1.271683,
+        2.980403,
+        0.790703
+      ],
+      "distance": 10.403115,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mp5.gltf": {
+      "breech": [
+        -1.113946,
+        2.550898,
+        0.723521
+      ],
+      "muzzle": [
+        4.915473,
+        2.622453,
+        0.719868
+      ],
+      "eject": [
+        -1.114721,
+        2.622453,
+        0.8455
+      ],
+      "distance": 6.029845,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/stg85.gltf": {
+      "breech": [
+        0.282379,
+        1.672335,
+        -0.308845
+      ],
+      "muzzle": [
+        9.148455,
+        1.501928,
+        -0.326283
+      ],
+      "eject": [
+        0.27954,
+        1.501928,
+        -0.087266
+      ],
+      "distance": 8.86773,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/tm45.gltf": {
+      "breech": [
+        0.354759,
+        2.108236,
+        0.133265
+      ],
+      "muzzle": [
+        2.2452,
+        2.120993,
+        0.133596
+      ],
+      "eject": [
+        0.354667,
+        2.120993,
+        0.167503
+      ],
+      "distance": 1.890484,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/sjorgen.gltf": {
+      "breech": [
+        -1.901579,
+        2.42294,
+        0.159796
+      ],
+      "muzzle": [
+        11.090806,
+        2.357766,
+        0.170623
+      ],
+      "eject": [
+        -1.902162,
+        2.357766,
+        0.468174
+      ],
+      "distance": 12.992552,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/sr1.gltf": {
+      "breech": [
+        0.72741,
+        1.676742,
+        0.344666
+      ],
+      "muzzle": [
+        6.352539,
+        1.672945,
+        0.344788
+      ],
+      "eject": [
+        0.727404,
+        1.672945,
+        0.509672
+      ],
+      "distance": 5.62513,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/stg51.gltf": {
+      "breech": [
+        1.161854,
+        3.051294,
+        0.003379
+      ],
+      "muzzle": [
+        8.817637,
+        3.043921,
+        1e-06
+      ],
+      "eject": [
+        1.161922,
+        3.043921,
+        0.174592
+      ],
+      "distance": 7.655788,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/bren.gltf": {
+      "breech": [
+        0.798557,
+        2.030926,
+        -0.113928
+      ],
+      "muzzle": [
+        6.45615,
+        2.025827,
+        -0.114333
+      ],
+      "eject": [
+        0.79856,
+        2.025827,
+        -0.005141
+      ],
+      "distance": 5.657595,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/na.p46.gltf": {
+      "breech": [
+        -0.984531,
+        1.74073,
+        0.271282
+      ],
+      "muzzle": [
+        2.067806,
+        1.74073,
+        0.271282
+      ],
+      "eject": [
+        -0.984531,
+        1.74073,
+        0.406924
+      ],
+      "distance": 3.052338,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mary.gltf": {
+      "breech": [
+        -0.060188,
+        1.349743,
+        0.0
+      ],
+      "muzzle": [
+        4.982587,
+        1.349743,
+        1e-06
+      ],
+      "eject": [
+        -0.060188,
+        1.349743,
+        0.073079
+      ],
+      "distance": 5.042774,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/morgan.gltf": {
+      "breech": [
+        -3.32201,
+        1.567209,
+        4.7087
+      ],
+      "muzzle": [
+        -4.382253,
+        13.685842,
+        4.7087
+      ],
+      "eject": [
+        -3.32201,
+        1.567209,
+        4.838298
+      ],
+      "distance": 12.164924,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/ryog36.gltf": {
+      "breech": [
+        -0.461099,
+        1.639019,
+        -0.356069
+      ],
+      "muzzle": [
+        8.018992,
+        1.639019,
+        -0.356069
+      ],
+      "eject": [
+        -0.461099,
+        1.639019,
+        -0.110012
+      ],
+      "distance": 8.480091,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/stg45.gltf": {
+      "breech": [
+        -0.093816,
+        2.237836,
+        0.002958
+      ],
+      "muzzle": [
+        7.240384,
+        2.206936,
+        -3e-06
+      ],
+      "eject": [
+        -0.093925,
+        2.206936,
+        0.055357
+      ],
+      "distance": 7.334266,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/larsgun.gltf": {
+      "breech": [
+        -1.13601,
+        2.310933,
+        0.362424
+      ],
+      "muzzle": [
+        3.291533,
+        2.310933,
+        0.362424
+      ],
+      "eject": [
+        -1.13601,
+        2.310934,
+        0.543635
+      ],
+      "distance": 4.427542,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/ibr49.gltf": {
+      "breech": [
+        -2.04502,
+        -1.30968,
+        1.617426
+      ],
+      "muzzle": [
+        7.570523,
+        -5.548183,
+        -1.882346
+      ],
+      "eject": [
+        -1.883862,
+        -1.30968,
+        2.060204
+      ],
+      "distance": 11.075738,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/flintlock.gltf": {
+      "breech": [
+        -0.435822,
+        1.952011,
+        0.106876
+      ],
+      "muzzle": [
+        4.464357,
+        1.952011,
+        0.106874
+      ],
+      "eject": [
+        -0.435822,
+        1.952011,
+        0.584267
+      ],
+      "distance": 4.900179,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mar20.gltf": {
+      "breech": [
+        -2.576599,
+        2.538366,
+        -0.030674
+      ],
+      "muzzle": [
+        6.957017,
+        2.623842,
+        -0.034783
+      ],
+      "eject": [
+        -2.577286,
+        2.623842,
+        0.152138
+      ],
+      "distance": 9.533999,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/rpb.gltf": {
+      "breech": [
+        0.642689,
+        1.605221,
+        0.24424
+      ],
+      "muzzle": [
+        7.030337,
+        1.608947,
+        0.326922
+      ],
+      "eject": [
+        0.640237,
+        1.608947,
+        0.433469
+      ],
+      "distance": 6.388184,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/unmr.gltf": {
+      "breech": [
+        2.875628,
+        2.050352,
+        0.181529
+      ],
+      "muzzle": [
+        9.18131,
+        2.074785,
+        0.082004
+      ],
+      "eject": [
+        2.877632,
+        2.074785,
+        0.314472
+      ],
+      "distance": 6.306515,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/dvl10.gltf": {
+      "breech": [
+        -0.933336,
+        2.141494,
+        0.055396
+      ],
+      "muzzle": [
+        11.707928,
+        2.107006,
+        0.056433
+      ],
+      "eject": [
+        -0.933445,
+        2.107006,
+        0.235271
+      ],
+      "distance": 12.641311,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mars12.gltf": {
+      "breech": [
+        3.87125,
+        -0.943414,
+        -1.600419
+      ],
+      "muzzle": [
+        16.3871,
+        -5.338978,
+        -4.375116
+      ],
+      "eject": [
+        3.859457,
+        -1.262444,
+        -1.148218
+      ],
+      "distance": 13.552358,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/m9.gltf": {
+      "breech": [
+        -0.427871,
+        2.077491,
+        -0.007214
+      ],
+      "muzzle": [
+        2.030913,
+        2.07689,
+        -1e-06
+      ],
+      "eject": [
+        -0.428218,
+        2.07689,
+        0.110979
+      ],
+      "distance": 2.458795,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/ab24.gltf": {
+      "breech": [
+        1.382356,
+        -1.225037,
+        0.472154
+      ],
+      "muzzle": [
+        12.576355,
+        -1.218389,
+        0.661434
+      ],
+      "eject": [
+        1.376554,
+        -1.218389,
+        0.815063
+      ],
+      "distance": 11.195601,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/csr49.gltf": {
+      "breech": [
+        0.307241,
+        1.929877,
+        -0.124079
+      ],
+      "muzzle": [
+        6.802759,
+        1.922328,
+        -0.124024
+      ],
+      "eject": [
+        0.307231,
+        1.922328,
+        -0.010804
+      ],
+      "distance": 6.495522,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/cybershot.gltf": {
+      "breech": [
+        -2.126702,
+        -3.351831,
+        -1.449664
+      ],
+      "muzzle": [
+        -2.133042,
+        -7.387985,
+        -1.449665
+      ],
+      "eject": [
+        -2.133042,
+        -7.387985,
+        -1.449665
+      ],
+      "distance": 4.036159,
+      "evidence": "cube.005 min axial face"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/ryogun.gltf": {
+      "breech": [
+        0.930343,
+        1.951532,
+        0.324254
+      ],
+      "muzzle": [
+        4.515599,
+        1.951532,
+        0.324253
+      ],
+      "eject": [
+        0.930343,
+        1.951532,
+        0.396436
+      ],
+      "distance": 3.585256,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/lcmg.gltf": {
+      "breech": [
+        -1.146026,
+        2.044072,
+        -0.045726
+      ],
+      "muzzle": [
+        14.182281,
+        2.120215,
+        0.043533
+      ],
+      "eject": [
+        -1.147185,
+        2.120215,
+        0.088271
+      ],
+      "distance": 15.328757,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/stg20.gltf": {
+      "breech": [
+        -3.028262,
+        0.763011,
+        0.738602
+      ],
+      "muzzle": [
+        3.646241,
+        -2.043833,
+        -3.133543
+      ],
+      "eject": [
+        -3.043476,
+        0.763351,
+        0.71213
+      ],
+      "distance": 8.211021,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/40mm.gltf": {
+      "breech": [
+        16.518305,
+        -2.160766,
+        -0.921521
+      ],
+      "muzzle": [
+        44.657218,
+        -1.320624,
+        -0.332694
+      ],
+      "eject": [
+        16.469177,
+        -1.320624,
+        0.227468
+      ],
+      "distance": 28.15761,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/fal.gltf": {
+      "breech": [
+        -1.048716,
+        1.879367,
+        0.555073
+      ],
+      "muzzle": [
+        10.387769,
+        1.890247,
+        0.557587
+      ],
+      "eject": [
+        -1.04876,
+        1.890247,
+        0.706332
+      ],
+      "distance": 11.436491,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/lar49.gltf": {
+      "breech": [
+        0.172764,
+        2.407502,
+        0.016246
+      ],
+      "muzzle": [
+        7.979533,
+        2.444835,
+        -0.030806
+      ],
+      "eject": [
+        0.172847,
+        2.444835,
+        0.05971
+      ],
+      "distance": 7.807,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mp5sd.gltf": {
+      "breech": [
+        -0.254068,
+        2.514013,
+        0.721542
+      ],
+      "muzzle": [
+        6.987591,
+        2.600567,
+        0.718665
+      ],
+      "eject": [
+        -0.255007,
+        2.600567,
+        0.960334
+      ],
+      "distance": 7.242177,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/galil.gltf": {
+      "breech": [
+        -0.0444,
+        -1.530247,
+        0.204344
+      ],
+      "muzzle": [
+        7.992015,
+        -2.354139,
+        0.833515
+      ],
+      "eject": [
+        -0.041619,
+        -1.366201,
+        0.383644
+      ],
+      "distance": 8.103001,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mac10.gltf": {
+      "breech": [
+        0.071026,
+        2.346655,
+        0.309453
+      ],
+      "muzzle": [
+        2.538714,
+        2.342601,
+        0.311591
+      ],
+      "eject": [
+        0.070918,
+        2.342602,
+        0.426441
+      ],
+      "distance": 2.467693,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mp7.gltf": {
+      "breech": [
+        -0.499078,
+        2.200695,
+        0.545618
+      ],
+      "muzzle": [
+        5.343955,
+        2.191749,
+        0.545586
+      ],
+      "eject": [
+        -0.499091,
+        2.191749,
+        0.745128
+      ],
+      "distance": 5.84304,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/s8rifle.gltf": {
+      "breech": [
+        -0.964882,
+        1.604091,
+        -0.032767
+      ],
+      "muzzle": [
+        4.759168,
+        1.666025,
+        -0.115451
+      ],
+      "eject": [
+        -0.964854,
+        1.666025,
+        0.015538
+      ],
+      "distance": 5.724982,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/cutter.gltf": {
+      "breech": [
+        -1.186591,
+        1.810989,
+        0.072871
+      ],
+      "muzzle": [
+        3.938115,
+        1.810989,
+        0.072869
+      ],
+      "eject": [
+        -1.186591,
+        1.81099,
+        0.299581
+      ],
+      "distance": 5.124706,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/unmr4.gltf": {
+      "breech": [
+        -0.096218,
+        2.832661,
+        0.071826
+      ],
+      "muzzle": [
+        6.622572,
+        2.87786,
+        0.020554
+      ],
+      "eject": [
+        -0.095569,
+        2.87786,
+        0.19676
+      ],
+      "distance": 6.719138,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/rhino.gltf": {
+      "breech": [
+        1.978859,
+        -1.648819,
+        -1.19135
+      ],
+      "muzzle": [
+        4.300433,
+        -2.605149,
+        -1.923359
+      ],
+      "eject": null,
+      "distance": 2.61536,
+      "evidence": "cylinder max axial face"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/irx68.gltf": {
+      "breech": [
+        2.378174,
+        -2.714241,
+        -1.146744
+      ],
+      "muzzle": [
+        9.229994,
+        -5.701591,
+        -6.618198
+      ],
+      "eject": [
+        2.54634,
+        -2.566023,
+        -1.017077
+      ],
+      "distance": 9.263288,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/ab47.gltf": {
+      "breech": [
+        -0.172376,
+        1.428077,
+        0.19773
+      ],
+      "muzzle": [
+        5.611048,
+        1.431873,
+        0.295105
+      ],
+      "eject": [
+        -0.176068,
+        1.431873,
+        0.416866
+      ],
+      "distance": 5.784245,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/csg45.gltf": {
+      "breech": [
+        0.435707,
+        1.322901,
+        0.117336
+      ],
+      "muzzle": [
+        6.673203,
+        1.385973,
+        0.102662
+      ],
+      "eject": null,
+      "distance": 6.237831,
+      "evidence": "slideModel max axial face"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/unmp.gltf": {
+      "breech": [
+        -3.008945,
+        -2.092507,
+        2.51747
+      ],
+      "muzzle": [
+        -2.496704,
+        -4.402747,
+        2.523966
+      ],
+      "eject": [
+        -3.009003,
+        -2.091912,
+        2.733721
+      ],
+      "distance": 2.366357,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mar16.gltf": {
+      "breech": [
+        1.888619,
+        -2.040271,
+        -2.134218
+      ],
+      "muzzle": [
+        13.439309,
+        -7.76904,
+        -9.504954
+      ],
+      "eject": [
+        2.001319,
+        -2.085677,
+        -1.922315
+      ],
+      "distance": 14.85143,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/ithaca.gltf": {
+      "breech": [
+        -3.870553,
+        2.047815,
+        0.001287
+      ],
+      "muzzle": [
+        14.726911,
+        1.93558,
+        0.005567
+      ],
+      "eject": [
+        -3.871272,
+        1.93558,
+        0.184321
+      ],
+      "distance": 18.597803,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/stg91.gltf": {
+      "breech": [
+        -0.10604,
+        -1.534514,
+        -1.173968
+      ],
+      "muzzle": [
+        7.53434,
+        -4.561957,
+        -4.764392
+      ],
+      "eject": [
+        -0.044336,
+        -1.437198,
+        -1.12472
+      ],
+      "distance": 8.968387,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/vk78.gltf": {
+      "breech": [
+        1.133239,
+        3.282827,
+        -0.329821
+      ],
+      "muzzle": [
+        7.606483,
+        3.059541,
+        -0.315325
+      ],
+      "eject": [
+        1.125176,
+        3.059541,
+        -0.168894
+      ],
+      "distance": 6.47711,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/mdr.gltf": {
+      "breech": [
+        -1.202059,
+        1.734826,
+        -2e-06
+      ],
+      "muzzle": [
+        3.965487,
+        1.683074,
+        -2e-06
+      ],
+      "eject": [
+        -1.202578,
+        1.683074,
+        0.205254
+      ],
+      "distance": 5.167806,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/overunder.gltf": {
+      "breech": [
+        -0.10989,
+        2.243275,
+        2e-06
+      ],
+      "muzzle": [
+        12.543906,
+        1.617429,
+        2e-06
+      ],
+      "eject": [
+        -0.140843,
+        1.617429,
+        0.104858
+      ],
+      "distance": 12.669263,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.na0.9hotfix/assets/mwnakara/models/na0.9hotfix/guns/bd23.gltf": {
+      "breech": [
+        -0.840592,
+        2.034479,
+        0.025632
+      ],
+      "muzzle": [
+        14.540102,
+        1.785152,
+        0.028449
+      ],
+      "eject": [
+        -0.844667,
+        1.785152,
+        0.209809
+      ],
+      "distance": 15.382715,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.kaster.gltf": {
+      "breech": [
+        0.93157,
+        0.270779,
+        0.002122
+      ],
+      "muzzle": [
+        1.023303,
+        0.26817,
+        0.001988
+      ],
+      "eject": [
+        0.931516,
+        0.26817,
+        0.015732
+      ],
+      "distance": 0.09177,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ug99.gltf": {
+      "breech": [
+        -0.311367,
+        0.19421,
+        0.009036
+      ],
+      "muzzle": [
+        0.277386,
+        0.184935,
+        0.011791
+      ],
+      "eject": [
+        -0.311617,
+        0.184935,
+        0.03125
+      ],
+      "distance": 0.588833,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.nvr68.gltf": {
+      "breech": [
+        0.207309,
+        0.255877,
+        -0.002875
+      ],
+      "muzzle": [
+        1.016807,
+        0.255877,
+        -0.002875
+      ],
+      "eject": [
+        0.207309,
+        0.255877,
+        0.016481
+      ],
+      "distance": 0.809498,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ashkra.gltf": {
+      "breech": [
+        0.115075,
+        0.257868,
+        0.008531
+      ],
+      "muzzle": [
+        0.762693,
+        0.241257,
+        0.008372
+      ],
+      "eject": [
+        0.114654,
+        0.241257,
+        0.029847
+      ],
+      "distance": 0.647831,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.tm800.gltf": {
+      "breech": [
+        0.22736,
+        0.547232,
+        0.047582
+      ],
+      "muzzle": [
+        4.485641,
+        0.547232,
+        0.047582
+      ],
+      "eject": [
+        0.22736,
+        0.547232,
+        0.026075
+      ],
+      "distance": 4.258281,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.dominator.gltf": {
+      "breech": [
+        1.730254,
+        0.023534,
+        0.029545
+      ],
+      "muzzle": [
+        2.239685,
+        0.023534,
+        0.029545
+      ],
+      "eject": [
+        1.730254,
+        0.023534,
+        0.064257
+      ],
+      "distance": 0.509431,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ballista.gltf": {
+      "breech": [
+        -0.053533,
+        0.329406,
+        0.000925
+      ],
+      "muzzle": [
+        0.784476,
+        0.330568,
+        0.000931
+      ],
+      "eject": [
+        -0.053535,
+        0.330568,
+        0.037201
+      ],
+      "distance": 0.83801,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ch84.gltf": {
+      "breech": [
+        0.005018,
+        0.345445,
+        0.000201
+      ],
+      "muzzle": [
+        0.834763,
+        0.345445,
+        0.000201
+      ],
+      "eject": [
+        0.005018,
+        0.345445,
+        0.015629
+      ],
+      "distance": 0.829745,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.csp.gltf": {
+      "breech": [
+        0.050752,
+        0.403027,
+        -0.000704
+      ],
+      "muzzle": [
+        0.408901,
+        0.402997,
+        0.00126
+      ],
+      "eject": [
+        0.050556,
+        0.402997,
+        0.035109
+      ],
+      "distance": 0.358154,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.is41.gltf": {
+      "breech": [
+        -0.259379,
+        0.277583,
+        -0.005688
+      ],
+      "muzzle": [
+        1.480639,
+        0.277583,
+        -0.005688
+      ],
+      "eject": [
+        -0.259379,
+        0.277583,
+        0.016177
+      ],
+      "distance": 1.740018,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mmar.gltf": {
+      "breech": [
+        -0.125074,
+        0.142667,
+        0.019204
+      ],
+      "muzzle": [
+        0.760815,
+        0.142667,
+        0.019204
+      ],
+      "eject": [
+        -0.125074,
+        0.142667,
+        0.037117
+      ],
+      "distance": 0.885889,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.minigun.gltf": {
+      "breech": [
+        0.588856,
+        0.133655,
+        0.005943
+      ],
+      "muzzle": [
+        1.649573,
+        0.133655,
+        0.005943
+      ],
+      "eject": null,
+      "distance": 1.060716,
+      "evidence": "revolverBarrelModel min axial face"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.g22.gltf": {
+      "breech": [
+        0.265125,
+        0.34681,
+        -0.000567
+      ],
+      "muzzle": [
+        1.484862,
+        0.34681,
+        -0.000567
+      ],
+      "eject": null,
+      "distance": 1.219737,
+      "evidence": "boltModel max axial face"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.lp89.gltf": {
+      "breech": [
+        1.116165,
+        0.484402,
+        0.006327
+      ],
+      "muzzle": [
+        1.400072,
+        0.484402,
+        0.006327
+      ],
+      "eject": [
+        1.116165,
+        0.484402,
+        0.069391
+      ],
+      "distance": 0.283907,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ab24.gltf": {
+      "breech": [
+        0.092191,
+        0.234961,
+        0.009295
+      ],
+      "muzzle": [
+        1.468418,
+        0.23811,
+        0.011105
+      ],
+      "eject": [
+        0.092147,
+        0.23811,
+        0.037085
+      ],
+      "distance": 1.376231,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.eliasgun.gltf": {
+      "breech": [
+        0.222332,
+        0.305149,
+        -0.001479
+      ],
+      "muzzle": [
+        1.736984,
+        0.31939,
+        0.00273
+      ],
+      "eject": [
+        0.222123,
+        0.31939,
+        0.025568
+      ],
+      "distance": 1.514726,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mbsr.gltf": {
+      "breech": [
+        0.086453,
+        0.217119,
+        0.009123
+      ],
+      "muzzle": [
+        1.518956,
+        0.225452,
+        0.009165
+      ],
+      "eject": [
+        0.086403,
+        0.225452,
+        0.0595
+      ],
+      "distance": 1.432527,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.haloar.gltf": {
+      "breech": [
+        -0.476573,
+        0.282141,
+        0.006407
+      ],
+      "muzzle": [
+        1.028626,
+        0.282141,
+        0.006407
+      ],
+      "eject": [
+        -0.476573,
+        0.282141,
+        0.038706
+      ],
+      "distance": 1.505199,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.sg1918.gltf": {
+      "breech": [
+        -0.090207,
+        0.369725,
+        0.016592
+      ],
+      "muzzle": [
+        0.877098,
+        0.37484,
+        0.015848
+      ],
+      "eject": [
+        -0.090205,
+        0.37484,
+        0.054485
+      ],
+      "distance": 0.967319,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ki22.gltf": {
+      "breech": [
+        0.166868,
+        0.230889,
+        0.002183
+      ],
+      "muzzle": [
+        0.569739,
+        0.22311,
+        0.002653
+      ],
+      "eject": [
+        0.166699,
+        0.22311,
+        0.018582
+      ],
+      "distance": 0.402946,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.nvr32.gltf": {
+      "breech": [
+        0.159288,
+        0.249013,
+        -0.004507
+      ],
+      "muzzle": [
+        1.141977,
+        0.249013,
+        -0.004507
+      ],
+      "eject": [
+        0.159288,
+        0.249013,
+        0.015594
+      ],
+      "distance": 0.98269,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ip42.gltf": {
+      "breech": [
+        0.063821,
+        0.317302,
+        -0.007597
+      ],
+      "muzzle": [
+        2.483336,
+        0.363742,
+        0.003308
+      ],
+      "eject": [
+        0.06276,
+        0.363742,
+        0.030001
+      ],
+      "distance": 2.419985,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.chimera.gltf": {
+      "breech": [
+        0.085726,
+        0.210235,
+        0.010527
+      ],
+      "muzzle": [
+        1.259293,
+        0.215927,
+        0.018402
+      ],
+      "eject": [
+        0.085515,
+        0.215927,
+        0.037744
+      ],
+      "distance": 1.173607,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.stg97.gltf": {
+      "breech": [
+        0.167111,
+        0.408748,
+        -0.003155
+      ],
+      "muzzle": [
+        1.221095,
+        0.417387,
+        0.000471
+      ],
+      "eject": [
+        0.166993,
+        0.417387,
+        0.010354
+      ],
+      "distance": 1.054026,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.isr20.gltf": {
+      "breech": [
+        0.115818,
+        0.305543,
+        0.001929
+      ],
+      "muzzle": [
+        0.755979,
+        0.305543,
+        0.001929
+      ],
+      "eject": [
+        0.115818,
+        0.305543,
+        0.021163
+      ],
+      "distance": 0.640161,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.lar49.gltf": {
+      "breech": [
+        -0.07513,
+        0.382992,
+        0.00372
+      ],
+      "muzzle": [
+        0.903726,
+        0.385191,
+        0.005842
+      ],
+      "eject": [
+        -0.075174,
+        0.385191,
+        0.022051
+      ],
+      "distance": 0.978861,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.p96.gltf": {
+      "breech": [
+        0.090553,
+        0.463281,
+        -0.000509
+      ],
+      "muzzle": [
+        0.625903,
+        0.457937,
+        -0.001143
+      ],
+      "eject": [
+        0.09053,
+        0.457937,
+        0.025085
+      ],
+      "distance": 0.535377,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ibr49.gltf": {
+      "breech": [
+        -0.508907,
+        0.218172,
+        0.001686
+      ],
+      "muzzle": [
+        0.625247,
+        0.21838,
+        0.006004
+      ],
+      "eject": [
+        -0.50902,
+        0.21838,
+        0.031475
+      ],
+      "distance": 1.134162,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mg49.gltf": {
+      "breech": [
+        0.173141,
+        0.362785,
+        0.008131
+      ],
+      "muzzle": [
+        1.554558,
+        0.362785,
+        0.008131
+      ],
+      "eject": [
+        0.173141,
+        0.362785,
+        0.029814
+      ],
+      "distance": 1.381417,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ab91.gltf": {
+      "breech": [
+        0.128054,
+        0.253773,
+        0.006105
+      ],
+      "muzzle": [
+        1.151303,
+        0.249414,
+        0.006321
+      ],
+      "eject": [
+        0.128029,
+        0.249414,
+        0.033599
+      ],
+      "distance": 1.023259,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.unmp.gltf": {
+      "breech": [
+        0.056935,
+        0.401913,
+        0.003288
+      ],
+      "muzzle": [
+        0.40477,
+        0.40195,
+        0.004381
+      ],
+      "eject": [
+        0.056831,
+        0.40195,
+        0.036368
+      ],
+      "distance": 0.347837,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.sab43.gltf": {
+      "breech": [
+        0.063427,
+        0.334484,
+        0.012975
+      ],
+      "muzzle": [
+        0.860402,
+        0.334484,
+        0.012975
+      ],
+      "eject": [
+        0.063427,
+        0.334484,
+        0.031535
+      ],
+      "distance": 0.796974,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.kg45.gltf": {
+      "breech": [
+        0.285098,
+        0.249554,
+        0.006815
+      ],
+      "muzzle": [
+        1.155331,
+        0.249097,
+        0.005109
+      ],
+      "eject": [
+        0.285139,
+        0.249097,
+        0.027837
+      ],
+      "distance": 0.870235,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.alienshotgun.gltf": {
+      "breech": [
+        0.355578,
+        0.202496,
+        0.004866
+      ],
+      "muzzle": [
+        1.18157,
+        0.202496,
+        0.004866
+      ],
+      "eject": [
+        0.355578,
+        0.202496,
+        0.054264
+      ],
+      "distance": 0.825992,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.plasmacutter.gltf": {
+      "breech": [
+        -0.239728,
+        0.212628,
+        -0.000626
+      ],
+      "muzzle": [
+        0.636624,
+        0.212628,
+        -0.000626
+      ],
+      "eject": [
+        -0.239727,
+        0.212628,
+        0.045102
+      ],
+      "distance": 0.876352,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.lcmg.gltf": {
+      "breech": [
+        -0.016901,
+        0.362208,
+        0.027981
+      ],
+      "muzzle": [
+        1.288484,
+        0.351826,
+        0.010125
+      ],
+      "eject": [
+        -0.016504,
+        0.351826,
+        0.063047
+      ],
+      "distance": 1.305548,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.musket.gltf": {
+      "breech": [
+        -0.086473,
+        0.265642,
+        -0.004908
+      ],
+      "muzzle": [
+        1.693062,
+        0.265642,
+        -0.004908
+      ],
+      "eject": [
+        -0.086473,
+        0.265642,
+        0.010501
+      ],
+      "distance": 1.779535,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.decayrailgun.gltf": {
+      "breech": [
+        0.173746,
+        0.520773,
+        0.036021
+      ],
+      "muzzle": [
+        1.534713,
+        0.520773,
+        0.036021
+      ],
+      "eject": [
+        0.173746,
+        0.520773,
+        0.122845
+      ],
+      "distance": 1.360966,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mg21.gltf": {
+      "breech": [
+        0.011517,
+        0.314254,
+        -0.020942
+      ],
+      "muzzle": [
+        1.013196,
+        0.301523,
+        -0.009793
+      ],
+      "eject": [
+        0.010991,
+        0.301523,
+        0.011768
+      ],
+      "distance": 1.001822,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.lp38.gltf": {
+      "breech": [
+        0.147714,
+        0.368985,
+        0.000137
+      ],
+      "muzzle": [
+        0.53789,
+        0.377422,
+        0.000413
+      ],
+      "eject": [
+        0.147519,
+        0.377422,
+        0.017456
+      ],
+      "distance": 0.390267,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.asg35.gltf": {
+      "breech": [
+        0.05135,
+        0.279337,
+        0.004827
+      ],
+      "muzzle": [
+        1.060813,
+        0.279337,
+        0.004827
+      ],
+      "eject": [
+        0.05135,
+        0.279337,
+        0.03854
+      ],
+      "distance": 1.009463,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.lastro.gltf": {
+      "breech": [
+        -0.157234,
+        0.185488,
+        0.015799
+      ],
+      "muzzle": [
+        0.7457,
+        0.196428,
+        0.018381
+      ],
+      "eject": [
+        -0.157432,
+        0.196428,
+        0.038587
+      ],
+      "distance": 0.903004,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.scrapsmg.gltf": {
+      "breech": [
+        0.076167,
+        0.280659,
+        -0.008257
+      ],
+      "muzzle": [
+        1.128369,
+        0.280659,
+        -0.008258
+      ],
+      "eject": [
+        0.076167,
+        0.280659,
+        0.032933
+      ],
+      "distance": 1.052202,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.aliendmr.gltf": {
+      "breech": [
+        0.141724,
+        0.253963,
+        0.000808
+      ],
+      "muzzle": [
+        1.387121,
+        0.253963,
+        0.000808
+      ],
+      "eject": [
+        0.141724,
+        0.253963,
+        0.027534
+      ],
+      "distance": 1.245397,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.br22.gltf": {
+      "breech": [
+        -0.191452,
+        0.261831,
+        -0.001331
+      ],
+      "muzzle": [
+        0.780885,
+        0.261831,
+        -0.001331
+      ],
+      "eject": [
+        -0.191452,
+        0.261831,
+        0.039081
+      ],
+      "distance": 0.972337,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.csg45.gltf": {
+      "breech": [
+        0.419754,
+        0.2795,
+        0.000399
+      ],
+      "muzzle": [
+        1.274647,
+        0.27297,
+        -0.000441
+      ],
+      "eject": null,
+      "distance": 0.854918,
+      "evidence": "revolverBarrelModel min axial face"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.p43.gltf": {
+      "breech": [
+        -0.086464,
+        0.417673,
+        0.000936
+      ],
+      "muzzle": [
+        0.521246,
+        0.417673,
+        0.000936
+      ],
+      "eject": [
+        -0.086464,
+        0.417673,
+        0.027655
+      ],
+      "distance": 0.60771,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.parg30.gltf": {
+      "breech": [
+        -0.59486,
+        0.335597,
+        0.003088
+      ],
+      "muzzle": [
+        1.088633,
+        0.329908,
+        0.007617
+      ],
+      "eject": [
+        -0.595062,
+        0.329908,
+        0.07081
+      ],
+      "distance": 1.683509,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.vintora.gltf": {
+      "breech": [
+        0.289305,
+        0.282122,
+        0.013413
+      ],
+      "muzzle": [
+        1.63191,
+        0.282122,
+        0.013413
+      ],
+      "eject": [
+        0.289305,
+        0.282122,
+        0.028288
+      ],
+      "distance": 1.342605,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.marduk.gltf": {
+      "breech": [
+        -0.416721,
+        0.243056,
+        0.006067
+      ],
+      "muzzle": [
+        0.669648,
+        0.245222,
+        0.005465
+      ],
+      "eject": [
+        -0.416712,
+        0.245222,
+        0.030574
+      ],
+      "distance": 1.086372,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mar20.gltf": {
+      "breech": [
+        0.052709,
+        0.24208,
+        0.007016
+      ],
+      "muzzle": [
+        1.06396,
+        0.246548,
+        0.010279
+      ],
+      "eject": [
+        0.052629,
+        0.246548,
+        0.025912
+      ],
+      "distance": 1.011266,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.pm.gltf": {
+      "breech": [
+        0.175754,
+        0.425657,
+        0.001885
+      ],
+      "muzzle": [
+        0.414452,
+        0.425683,
+        0.002758
+      ],
+      "eject": [
+        0.175669,
+        0.425683,
+        0.025127
+      ],
+      "distance": 0.238699,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.pxm21.gltf": {
+      "breech": [
+        0.768175,
+        0.213866,
+        0.002502
+      ],
+      "muzzle": [
+        0.928724,
+        0.213866,
+        0.002502
+      ],
+      "eject": [
+        0.768175,
+        0.213866,
+        0.020035
+      ],
+      "distance": 0.160549,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.hicks86.gltf": {
+      "breech": [
+        -0.1647,
+        0.344313,
+        0.000866
+      ],
+      "muzzle": [
+        1.149861,
+        0.336996,
+        -0.00238
+      ],
+      "eject": [
+        -0.1647,
+        0.336996,
+        0.017316
+      ],
+      "distance": 1.314585,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mar16.gltf": {
+      "breech": [
+        -0.08685,
+        0.264828,
+        0.007764
+      ],
+      "muzzle": [
+        0.99622,
+        0.257359,
+        0.011313
+      ],
+      "eject": [
+        -0.086965,
+        0.257359,
+        0.026886
+      ],
+      "distance": 1.083102,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.admin.gltf": {
+      "breech": [
+        -0.02188,
+        0.348465,
+        0.026309
+      ],
+      "muzzle": [
+        2.483889,
+        0.364367,
+        0.005175
+      ],
+      "eject": [
+        -0.021787,
+        0.364367,
+        0.049239
+      ],
+      "distance": 2.505908,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.psr37.gltf": {
+      "breech": [
+        0.137263,
+        0.302082,
+        -0.002845
+      ],
+      "muzzle": [
+        0.963053,
+        0.303327,
+        9.6e-05
+      ],
+      "eject": [
+        0.137121,
+        0.303327,
+        0.036446
+      ],
+      "distance": 0.825797,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.vk78.gltf": {
+      "breech": [
+        0.237448,
+        0.312409,
+        -0.001024
+      ],
+      "muzzle": [
+        1.044268,
+        0.284924,
+        0.001608
+      ],
+      "eject": [
+        0.236397,
+        0.284924,
+        0.034178
+      ],
+      "distance": 0.807293,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.40mm.gltf": {
+      "breech": [
+        2.180125,
+        0.418382,
+        0.001793
+      ],
+      "muzzle": [
+        2.656003,
+        0.418382,
+        0.001793
+      ],
+      "eject": [
+        2.180125,
+        0.418382,
+        0.028687
+      ],
+      "distance": 0.475878,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.rg49.gltf": {
+      "breech": [
+        0.426205,
+        0.397085,
+        -0.000855
+      ],
+      "muzzle": [
+        0.926136,
+        0.397085,
+        -0.000855
+      ],
+      "eject": [
+        0.426205,
+        0.397085,
+        0.037662
+      ],
+      "distance": 0.499931,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.spas12.gltf": {
+      "breech": [
+        0.16077,
+        0.285136,
+        -0.002772
+      ],
+      "muzzle": [
+        1.432957,
+        0.296913,
+        -0.00231
+      ],
+      "eject": [
+        0.160649,
+        0.296913,
+        0.030601
+      ],
+      "distance": 1.272241,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.csr49.gltf": {
+      "breech": [
+        0.191898,
+        0.257992,
+        0.003202
+      ],
+      "muzzle": [
+        1.017197,
+        0.257992,
+        0.003202
+      ],
+      "eject": [
+        0.191898,
+        0.257992,
+        0.016926
+      ],
+      "distance": 0.825299,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.vg36.gltf": {
+      "breech": [
+        -0.111051,
+        0.262098,
+        0.00791
+      ],
+      "muzzle": [
+        1.123721,
+        0.262098,
+        0.00791
+      ],
+      "eject": [
+        -0.111051,
+        0.262098,
+        0.020726
+      ],
+      "distance": 1.234772,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.stg1951.gltf": {
+      "breech": [
+        0.43172,
+        0.249224,
+        -0.008715
+      ],
+      "muzzle": [
+        1.565435,
+        0.264434,
+        -0.00955
+      ],
+      "eject": [
+        0.431531,
+        0.264434,
+        0.01246
+      ],
+      "distance": 1.133818,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.20mmrail.gltf": {
+      "breech": [
+        0.668721,
+        0.253617,
+        -0.00228
+      ],
+      "muzzle": [
+        0.980122,
+        0.253889,
+        -0.001663
+      ],
+      "eject": [
+        0.668664,
+        0.253889,
+        0.026587
+      ],
+      "distance": 0.311401,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.type72.gltf": {
+      "breech": [
+        0.104846,
+        0.294742,
+        0.012201
+      ],
+      "muzzle": [
+        1.010122,
+        0.294742,
+        0.012201
+      ],
+      "eject": [
+        0.104846,
+        0.294742,
+        0.043911
+      ],
+      "distance": 0.905276,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.abs91.gltf": {
+      "breech": [
+        0.129147,
+        0.257577,
+        0.014631
+      ],
+      "muzzle": [
+        0.848986,
+        0.244071,
+        0.011282
+      ],
+      "eject": [
+        0.128998,
+        0.244071,
+        0.037073
+      ],
+      "distance": 0.719973,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.stg45.gltf": {
+      "breech": [
+        0.165909,
+        0.33049,
+        -0.016984
+      ],
+      "muzzle": [
+        1.50847,
+        0.333985,
+        -0.00608
+      ],
+      "eject": [
+        0.165762,
+        0.333985,
+        -4.1e-05
+      ],
+      "distance": 1.34261,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.p90.gltf": {
+      "breech": [
+        0.00324,
+        0.219616,
+        0.020786
+      ],
+      "muzzle": [
+        0.708656,
+        0.242173,
+        0.003098
+      ],
+      "eject": [
+        0.003403,
+        0.242173,
+        0.056052
+      ],
+      "distance": 0.705998,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.spistol.gltf": {
+      "breech": [
+        0.338101,
+        0.306149,
+        0.000855
+      ],
+      "muzzle": [
+        0.815104,
+        0.30951,
+        -0.002673
+      ],
+      "eject": null,
+      "distance": 0.477028,
+      "evidence": "boltModel max axial face"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ab47.gltf": {
+      "breech": [
+        0.097765,
+        0.232953,
+        0.006827
+      ],
+      "muzzle": [
+        1.363924,
+        0.246423,
+        0.01338
+      ],
+      "eject": [
+        0.097484,
+        0.246423,
+        0.033484
+      ],
+      "distance": 1.266248,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mg94.gltf": {
+      "breech": [
+        -0.068575,
+        0.348977,
+        -0.005447
+      ],
+      "muzzle": [
+        1.65237,
+        0.308067,
+        -0.004714
+      ],
+      "eject": [
+        -0.069584,
+        0.308067,
+        0.080402
+      ],
+      "distance": 1.721431,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mars12.gltf": {
+      "breech": [
+        0.164497,
+        0.32785,
+        -0.003262
+      ],
+      "muzzle": [
+        1.371944,
+        0.296565,
+        -0.000192
+      ],
+      "eject": [
+        0.163587,
+        0.296565,
+        0.036071
+      ],
+      "distance": 1.207856,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.zeramag.gltf": {
+      "breech": [
+        0.285735,
+        0.330169,
+        -0.003981
+      ],
+      "muzzle": [
+        1.307577,
+        0.330169,
+        -0.003981
+      ],
+      "eject": [
+        0.285735,
+        0.330169,
+        0.019584
+      ],
+      "distance": 1.021842,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.kl101.gltf": {
+      "breech": [
+        0.090421,
+        0.492834,
+        0.011601
+      ],
+      "muzzle": [
+        2.16911,
+        0.479003,
+        0.023286
+      ],
+      "eject": [
+        0.089995,
+        0.479003,
+        0.071129
+      ],
+      "distance": 2.078767,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.s8rifle.gltf": {
+      "breech": [
+        -0.211056,
+        0.36775,
+        0.002917
+      ],
+      "muzzle": [
+        0.802951,
+        0.350858,
+        0.000285
+      ],
+      "eject": [
+        -0.21129,
+        0.350858,
+        0.021169
+      ],
+      "distance": 1.014151,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ba62.gltf": {
+      "breech": [
+        0.196675,
+        0.431412,
+        0.005018
+      ],
+      "muzzle": [
+        0.545516,
+        0.433852,
+        0.005325
+      ],
+      "eject": [
+        0.196649,
+        0.433852,
+        0.015809
+      ],
+      "distance": 0.34885,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.krem9.gltf": {
+      "breech": [
+        -0.193827,
+        0.321458,
+        0.046538
+      ],
+      "muzzle": [
+        0.892442,
+        0.342639,
+        -0.000336
+      ],
+      "eject": [
+        -0.194958,
+        0.342639,
+        0.029893
+      ],
+      "distance": 1.087486,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.vinakev.gltf": {
+      "breech": [
+        -0.155752,
+        0.261234,
+        -0.000654
+      ],
+      "muzzle": [
+        0.526389,
+        0.259064,
+        7.9e-05
+      ],
+      "eject": [
+        -0.155769,
+        0.259064,
+        0.0094
+      ],
+      "distance": 0.682145,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ravager.gltf": {
+      "breech": [
+        0.18477,
+        0.292891,
+        0.001337
+      ],
+      "muzzle": [
+        1.430218,
+        0.294457,
+        -0.004767
+      ],
+      "eject": [
+        0.184939,
+        0.294457,
+        0.036177
+      ],
+      "distance": 1.245464,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.marx.gltf": {
+      "breech": [
+        0.618945,
+        0.247881,
+        0.006654
+      ],
+      "muzzle": [
+        1.252553,
+        0.247881,
+        0.006654
+      ],
+      "eject": [
+        0.618945,
+        0.247881,
+        0.039543
+      ],
+      "distance": 0.633608,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.wingman.gltf": {
+      "breech": [
+        0.214463,
+        0.395443,
+        0.00072
+      ],
+      "muzzle": [
+        0.604669,
+        0.395443,
+        0.00072
+      ],
+      "eject": [
+        0.214463,
+        0.395443,
+        0.017698
+      ],
+      "distance": 0.390206,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.isg37.gltf": {
+      "breech": [
+        0.087009,
+        0.335778,
+        0.001383
+      ],
+      "muzzle": [
+        1.034422,
+        0.337181,
+        0.003772
+      ],
+      "eject": [
+        0.086964,
+        0.337181,
+        0.018427
+      ],
+      "distance": 0.947417,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mp61.gltf": {
+      "breech": [
+        0.006822,
+        0.348426,
+        0.005517
+      ],
+      "muzzle": [
+        0.92143,
+        0.345752,
+        0.00823
+      ],
+      "eject": [
+        0.006763,
+        0.345752,
+        0.02266
+      ],
+      "distance": 0.914617,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.stg75.gltf": {
+      "breech": [
+        0.722911,
+        0.392101,
+        -0.000212
+      ],
+      "muzzle": [
+        1.138686,
+        0.395236,
+        0.000217
+      ],
+      "eject": [
+        0.722863,
+        0.395236,
+        0.02321
+      ],
+      "distance": 0.415787,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.sven.gltf": {
+      "breech": [
+        0.242295,
+        0.321779,
+        0.008614
+      ],
+      "muzzle": [
+        1.84886,
+        0.321779,
+        0.008614
+      ],
+      "eject": null,
+      "distance": 1.606566,
+      "evidence": "boltModel max axial face"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.stg1985.gltf": {
+      "breech": [
+        0.291302,
+        0.293122,
+        -0.007237
+      ],
+      "muzzle": [
+        1.024571,
+        0.291105,
+        0.001566
+      ],
+      "eject": [
+        0.29072,
+        0.291105,
+        0.040808
+      ],
+      "distance": 0.733325,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mp44.gltf": {
+      "breech": [
+        0.090781,
+        0.339342,
+        0.002323
+      ],
+      "muzzle": [
+        0.989761,
+        0.339342,
+        0.002323
+      ],
+      "eject": [
+        0.090781,
+        0.339342,
+        0.03556
+      ],
+      "distance": 0.89898,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.larsgun.gltf": {
+      "breech": [
+        -0.02067,
+        0.416528,
+        0.006825
+      ],
+      "muzzle": [
+        0.602765,
+        0.416528,
+        0.006825
+      ],
+      "eject": [
+        -0.02067,
+        0.416528,
+        0.027913
+      ],
+      "distance": 0.623435,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.cloch.gltf": {
+      "breech": [
+        0.104557,
+        0.352013,
+        0.000462
+      ],
+      "muzzle": [
+        0.961862,
+        0.33978,
+        -0.000891
+      ],
+      "eject": [
+        0.104416,
+        0.33978,
+        0.02174
+      ],
+      "distance": 0.857393,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mt10.gltf": {
+      "breech": [
+        0.116579,
+        0.443795,
+        0.003504
+      ],
+      "muzzle": [
+        0.391457,
+        0.443398,
+        0.004641
+      ],
+      "eject": [
+        0.116521,
+        0.443398,
+        0.017346
+      ],
+      "distance": 0.274881,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.nb84.gltf": {
+      "breech": [
+        0.072032,
+        0.304748,
+        0.000604
+      ],
+      "muzzle": [
+        0.443305,
+        0.30273,
+        -0.002403
+      ],
+      "eject": [
+        0.072165,
+        0.30273,
+        0.018405
+      ],
+      "distance": 0.371291,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.nvr338.gltf": {
+      "breech": [
+        0.267101,
+        0.250072,
+        -0.001149
+      ],
+      "muzzle": [
+        1.55639,
+        0.250072,
+        -0.001149
+      ],
+      "eject": [
+        0.267101,
+        0.250072,
+        0.020703
+      ],
+      "distance": 1.289289,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.zerakov.gltf": {
+      "breech": [
+        0.024533,
+        0.332781,
+        -0.000473
+      ],
+      "muzzle": [
+        1.132046,
+        0.314475,
+        0.002725
+      ],
+      "eject": [
+        0.024199,
+        0.314475,
+        0.010464
+      ],
+      "distance": 1.107669,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.lcx.gltf": {
+      "breech": [
+        0.065493,
+        0.275277,
+        0.003332
+      ],
+      "muzzle": [
+        0.813113,
+        0.267414,
+        0.003467
+      ],
+      "eject": [
+        0.065407,
+        0.267414,
+        0.022004
+      ],
+      "distance": 0.747661,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.icr40.gltf": {
+      "breech": [
+        0.13427,
+        0.269872,
+        0.003282
+      ],
+      "muzzle": [
+        0.859174,
+        0.277027,
+        0.002666
+      ],
+      "eject": [
+        0.134214,
+        0.277027,
+        0.020196
+      ],
+      "distance": 0.72494,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.unmr.gltf": {
+      "breech": [
+        0.27494,
+        0.390402,
+        -0.00397
+      ],
+      "muzzle": [
+        1.08403,
+        0.386235,
+        -0.007011
+      ],
+      "eject": [
+        0.275041,
+        0.386235,
+        0.028563
+      ],
+      "distance": 0.809106,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mb53.gltf": {
+      "breech": [
+        0.166196,
+        0.232183,
+        0.006563
+      ],
+      "muzzle": [
+        1.341129,
+        0.238738,
+        0.005335
+      ],
+      "eject": [
+        0.166183,
+        0.238738,
+        0.028993
+      ],
+      "distance": 1.174952,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.sk33.gltf": {
+      "breech": [
+        0.259658,
+        0.29337,
+        -0.000926
+      ],
+      "muzzle": [
+        1.128558,
+        0.29337,
+        -0.000926
+      ],
+      "eject": [
+        0.259658,
+        0.29337,
+        0.013905
+      ],
+      "distance": 0.8689,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ism33.gltf": {
+      "breech": [
+        -0.105954,
+        0.285471,
+        0.018501
+      ],
+      "muzzle": [
+        1.034572,
+        0.296284,
+        0.025815
+      ],
+      "eject": [
+        -0.106138,
+        0.296284,
+        0.031186
+      ],
+      "distance": 1.140601,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.stg20.gltf": {
+      "breech": [
+        -0.400261,
+        0.281225,
+        -0.003055
+      ],
+      "muzzle": [
+        0.842799,
+        0.281225,
+        -0.003055
+      ],
+      "eject": [
+        -0.400261,
+        0.281225,
+        0.024555
+      ],
+      "distance": 1.243061,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.alienpistol.gltf": {
+      "breech": [
+        -0.129309,
+        0.114281,
+        -0.000426
+      ],
+      "muzzle": [
+        0.745673,
+        0.114281,
+        -0.000426
+      ],
+      "eject": [
+        -0.129309,
+        0.114281,
+        0.067371
+      ],
+      "distance": 0.874981,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.greta.gltf": {
+      "breech": [
+        -0.115642,
+        0.29468,
+        -0.000402
+      ],
+      "muzzle": [
+        2.090059,
+        0.323932,
+        0.003853
+      ],
+      "eject": [
+        -0.116085,
+        0.323932,
+        0.02794
+      ],
+      "distance": 2.2059,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.irx68.gltf": {
+      "breech": [
+        0.150383,
+        0.251318,
+        0.007143
+      ],
+      "muzzle": [
+        1.146501,
+        0.251557,
+        0.008926
+      ],
+      "eject": [
+        0.150336,
+        0.251557,
+        0.033836
+      ],
+      "distance": 0.996119,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.bd23.gltf": {
+      "breech": [
+        0.242931,
+        0.329907,
+        -9.9e-05
+      ],
+      "muzzle": [
+        1.686926,
+        0.329907,
+        -9.9e-05
+      ],
+      "eject": [
+        0.242931,
+        0.329907,
+        0.022621
+      ],
+      "distance": 1.443995,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.aa12.gltf": {
+      "breech": [
+        -0.018349,
+        0.207845,
+        -0.002162
+      ],
+      "muzzle": [
+        0.721092,
+        0.220249,
+        0.002253
+      ],
+      "eject": [
+        -0.018373,
+        0.220249,
+        -0.033046
+      ],
+      "distance": 0.739558,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.r53.gltf": {
+      "breech": [
+        -0.310829,
+        0.295056,
+        0.001581
+      ],
+      "muzzle": [
+        0.721511,
+        0.282863,
+        0.002822
+      ],
+      "eject": [
+        -0.311002,
+        0.282863,
+        0.025974
+      ],
+      "distance": 1.032412,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.s8pistol.gltf": {
+      "breech": [
+        -0.106528,
+        0.376161,
+        -0.001936
+      ],
+      "muzzle": [
+        0.516792,
+        0.383365,
+        0.002855
+      ],
+      "eject": [
+        -0.106907,
+        0.383365,
+        0.036627
+      ],
+      "distance": 0.62338,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.rivetgun.gltf": {
+      "breech": [
+        1.120618,
+        0.320658,
+        0.007995
+      ],
+      "muzzle": [
+        1.379879,
+        0.320658,
+        0.007995
+      ],
+      "eject": [
+        1.120618,
+        0.320658,
+        0.036319
+      ],
+      "distance": 0.259261,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.skmp.gltf": {
+      "breech": [
+        0.121081,
+        0.331325,
+        0.000909
+      ],
+      "muzzle": [
+        0.757407,
+        0.327157,
+        0.002386
+      ],
+      "eject": [
+        0.120974,
+        0.327157,
+        0.03521
+      ],
+      "distance": 0.636342,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mor12.gltf": {
+      "breech": [
+        -0.002422,
+        0.383819,
+        0.000233
+      ],
+      "muzzle": [
+        1.074302,
+        0.387968,
+        0.001581
+      ],
+      "eject": [
+        -0.002473,
+        0.387968,
+        0.028305
+      ],
+      "distance": 1.076733,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mg22.gltf": {
+      "breech": [
+        -0.084014,
+        0.406093,
+        -0.002258
+      ],
+      "muzzle": [
+        1.475605,
+        0.36464,
+        -0.00026
+      ],
+      "eject": [
+        -0.085209,
+        0.36464,
+        0.070679
+      ],
+      "distance": 1.560171,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.ppa.gltf": {
+      "breech": [
+        -0.049741,
+        0.33763,
+        0.001606
+      ],
+      "muzzle": [
+        0.972321,
+        0.338547,
+        0.002283
+      ],
+      "eject": [
+        -0.049752,
+        0.338547,
+        0.017493
+      ],
+      "distance": 1.022063,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mattox.gltf": {
+      "breech": [
+        0.060828,
+        0.335614,
+        0.020345
+      ],
+      "muzzle": [
+        0.729827,
+        0.341219,
+        0.002416
+      ],
+      "eject": [
+        0.060621,
+        0.341219,
+        0.014379
+      ],
+      "distance": 0.669263,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.rhino.gltf": {
+      "breech": [
+        0.177703,
+        0.269708,
+        0.004115
+      ],
+      "muzzle": [
+        0.740564,
+        0.280063,
+        0.005557
+      ],
+      "eject": null,
+      "distance": 0.562958,
+      "evidence": "revolverBarrelModel min axial face"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.xlg47.gltf": {
+      "breech": [
+        0.205193,
+        0.297571,
+        0.002275
+      ],
+      "muzzle": [
+        1.114967,
+        0.288269,
+        0.006427
+      ],
+      "eject": [
+        0.205041,
+        0.288269,
+        0.014713
+      ],
+      "distance": 0.909831,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.mp46.gltf": {
+      "breech": [
+        0.274847,
+        0.352216,
+        -0.000346
+      ],
+      "muzzle": [
+        0.971565,
+        0.33967,
+        0.000691
+      ],
+      "eject": [
+        0.274597,
+        0.33967,
+        0.016332
+      ],
+      "distance": 0.696831,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.dm44.gltf": {
+      "breech": [
+        -0.067513,
+        0.343779,
+        0.008055
+      ],
+      "muzzle": [
+        0.356419,
+        0.343779,
+        0.008055
+      ],
+      "eject": [
+        -0.067513,
+        0.343779,
+        0.038089
+      ],
+      "distance": 0.423931,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/nakara.tokarev.gltf": {
+      "breech": [
+        0.176561,
+        0.421322,
+        0.000107
+      ],
+      "muzzle": [
+        0.553577,
+        0.420152,
+        0.001397
+      ],
+      "eject": [
+        0.176506,
+        0.420152,
+        0.015122
+      ],
+      "distance": 0.37702,
+      "evidence": "existing socket_eject projected onto muzzle axis"
+    },
+    "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/attachments/nakara.20mmscope.gltf": {
+      "eye": [
+        0.013009,
+        0.04263,
+        -0.002797
+      ],
+      "lens": [
+        -0.067624,
+        0.043639,
+        -0.003613
+      ],
+      "evidence": "sight_aim centre and scopeModel planar window"
+    }
+  },
+  "unresolved": {}
+}

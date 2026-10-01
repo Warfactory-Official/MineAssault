@@ -19,9 +19,11 @@ import com.wf.wflib.round.effect.ImpactTrigger;
 import com.wf.wflib.warhead.WarheadRegistry;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -87,6 +89,19 @@ class PackLoaderTest {
 
     static ResourceLocation rl(String s) {
         return ResourceLocation.parse(s);
+    }
+
+    @Test
+    void stagedAnchoredPackSmoke() {
+        Path staged = PACKS.getParent().getParent().getParent().resolve("run/client/mineassault/packs");
+        Assumptions.assumeTrue(Files.isDirectory(staged));
+        Content content = PackLoader.load(null, staged, MODS);
+        assertTrue(content.packs().stream().anyMatch(p -> p.id().equals("tz_tacz.tacz_default_gun")));
+        AttachmentDef vudu = content.attachments().get(rl("tz_tacz:attachment/scope_vudu"));
+        assertEquals(1, vudu.alternateSights().size());
+        assertTrue(vudu.alternateSights().getFirst().pip());
+        assertEquals(rl("tz_tacz:textures/reticle/sight_deltapoint_pistol.png"),
+                vudu.alternateSights().getFirst().reticle());
     }
 
     @Test
@@ -185,6 +200,71 @@ class PackLoaderTest {
         assertTrue(dual.animations().containsKey(GunAction.TAKEDOWN));
         assertEquals(GunDef.Parts.NONE, rifle.parts());
         assertEquals(GunDef.Effects.NONE, rifle.effects());
+    }
+
+    @Test
+    void partialAnchorsLeaveLegacyGunsUsable() {
+        Path dir = copy();
+        edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
+                .addProperty("anchors", true)).accept(dir);
+        Content content = PackLoader.load(null, dir, MODS);
+        assertNull(content.guns().get(rl("matestg:rifle")).anchors());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bakedAnchors", "sightHints"})
+    void oldAnchorSwitchesAreRejected(String old) {
+        Path dir = copy();
+        edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
+                .addProperty(old, true)).accept(dir);
+        PackException error = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        assertTrue(error.getMessage().contains(old), error.getMessage());
+    }
+
+    @Test
+    void bakedFramesLoadOnBothSidesAndJoinTheHandshakeHash() throws IOException {
+        Path pack = tmp.resolve("baked");
+        Path model = pack.resolve("assets/baked/models/demo.gltf");
+        Path lang = pack.resolve("assets/baked/lang/en_us.json");
+        Path gun = pack.resolve("mineassault/baked/guns/demo.json");
+        Files.createDirectories(model.getParent());
+        Files.createDirectories(lang.getParent());
+        Files.createDirectories(gun.getParent());
+        Files.writeString(pack.resolve("pack.mcmeta"), MCMETA.formatted("baked", ",\"anchors\":true"));
+        Files.writeString(lang, "{\"item.baked.demo\":\"Demo\"}");
+        Files.writeString(model, """
+                {"asset":{"version":"2.0"},"nodes":[
+                  {"name":"socket_breech"},
+                  {"name":"socket_muzzle","translation":[0,0,-10]},
+                  {"name":"sight_rear","translation":[0,1,2]},
+                  {"name":"sight_front","translation":[0,1,-8]},
+                  {"name":"socket_butt","translation":[0,0,3]},
+                  {"name":"socket_cheek","translation":[0,1,2.5]},
+                  {"name":"grip_r","translation":[1,0,0]},
+                  {"name":"grip_l","translation":[-1,0,-3]},
+                  {"name":"socket_eject","translation":[0,1,0]}
+                ]}
+                """);
+        Files.writeString(gun, """
+                {"model":"baked:models/demo.gltf",
+                 "feed":{"internal":{"capacity":1,"calibres":["wflib:5.56x45"]}},
+                 "fireModes":["semi"],"rpm":60,
+                 "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
+                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"time":0.2},"massKg":1}
+                """);
+        Content before = PackLoader.load(null, tmp, MODS);
+        GunDef def = before.guns().get(rl("baked:demo"));
+        assertTrue(def.anchors().has("sight_rear"));
+        assertEquals(-10, def.anchors().point("socket_muzzle").z, 1e-6);
+        Files.writeString(model, Files.readString(model) + " ");
+        Content after = PackLoader.load(null, tmp, MODS);
+        assertNotEquals(before.packs().getFirst().sha256(), after.packs().getFirst().sha256());
+        Files.writeString(model, Files.readString(model).replace(
+                "\"socket_muzzle\",\"translation\":[0,0,-10]",
+                "\"socket_muzzle\",\"translation\":[0,0,-10],\"rotation\":[0,1,0,0]"));
+        PackException wrongAxis = assertThrows(PackException.class, () -> PackLoader.load(null, tmp, MODS));
+        assertTrue(wrongAxis.getMessage().contains("socket_muzzle -Z does not point along bore"), wrongAxis.getMessage());
     }
 
     @Test

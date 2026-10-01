@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import org.joml.Vector3f;
 
 /** Cross-reference checks over schema-valid defs. A reference into another pack needs it in {@code requires}. */
 final class Validator {
@@ -46,7 +47,8 @@ final class Validator {
 
     /** {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
     private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations, @Nullable String texture,
-                         @Nullable String glow, List<String> files, Set<String> textureSlots) {
+                         @Nullable String glow, List<String> files, Set<String> textureSlots,
+                         @Nullable ModelAnchors anchors, @Nullable JsonObject sightMetadata) {
     }
 
     static final List<String> SOCKETS = List.of("socket_muzzle", "socket_eject");
@@ -192,11 +194,14 @@ final class Validator {
             return null;
         }
         Pack owner = ownerOfAsset(d.pack(), model, "");
-        if (owner == null || !model.getPath().endsWith(".gltf")) {
+        if (owner == null || !(model.getPath().endsWith(".gltf") || model.getPath().endsWith(".glb"))) {
             err(d, "model: " + model + " missing");
             return null;
         }
         ref(d, "model", owner);
+        if (d.pack().anchors && !owner.anchors) {
+            err(d, "model: owning pack " + owner.id + " must enable mineassault.anchors");
+        }
         Model m = model(owner, owner.asset(model, ""), d);
         if (m == null) {
             return null;
@@ -259,7 +264,7 @@ final class Validator {
         }
         Model m = null;
         try {
-            JsonObject g = JsonIn.parse(Files.readString(path)).getAsJsonObject();
+            JsonObject g = GlbJson.read(path);
             Set<String> nodes = new HashSet<>();
             Set<String> meshNodes = new HashSet<>();
             array(g, "nodes").forEach(n -> {
@@ -304,7 +309,12 @@ final class Validator {
                     }
                 });
             }
-            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files, slots);
+            ModelAnchors anchors = owner.anchors ? ModelAnchors.readForPack(g) : null;
+            if (SightHints.has(g) && !owner.anchors) {
+                throw new IllegalArgumentException("model has mineassaultSight frames but pack lacks anchors opt-in");
+            }
+            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files, slots, anchors,
+                    SightHints.has(g) ? g : null);
         } catch (Exception e) {
             loader.problem(owner, "assets/" + owner.root.relativize(path), "invalid glTF: " + e);
             err(d, "model: unreadable");
@@ -469,6 +479,33 @@ final class Validator {
     }
 
     private void attachment(RawDef d, AttachmentDef a, @Nullable Model m) {
+        if (m != null && m.sightMetadata != null) {
+            try {
+                SightHints.Result hints = SightHints.read(m.sightMetadata, m.anchors, a.sight());
+                a = a.withSightHints(hints.primary(), hints.alternates(), m.anchors);
+                defs.put(a.id(), a);
+            } catch (RuntimeException e) {
+                err(d, "model sight hints: " + e.getMessage());
+            }
+        }
+        boolean full = d.pack().anchors && m != null && m.anchors != null
+                && m.anchors.has("sight_eye") && a.sight() != null;
+        if (d.pack().anchors && m != null && m.anchors != null) {
+            defs.put(a.id(), a.withAnchors(m.anchors));
+        }
+        if (full) {
+            requireAnchors(d, m.anchors, "sight_eye", "sight_lens", "mount_base");
+            for (String name : List.of("sight_eye", "sight_lens", "mount_base")) {
+                if (m.meshNodes.contains(name)) {
+                    err(d, "model: anchor " + name + " carries a mesh");
+                }
+            }
+            Vector3f eye = m.anchors.point("sight_eye");
+            Vector3f lens = m.anchors.has("sight_lens") ? m.anchors.point("sight_lens") : null;
+            if (lens != null) {
+                axis(d, m.anchors, "sight_eye", lens.sub(eye), "sight lens");
+            }
+        }
         Set<String> nodes = m == null ? null : m.nodes;
         if (a.magnifier() != null && a.slot() != Slot.MAGNIFIER) {
             err(d, "magnifier: slot " + a.slot().key() + " (magnifier slot only)");
@@ -477,6 +514,14 @@ final class Validator {
         AttachmentDef.Sight s = a.sight();
         if (s == null) {
             return;
+        }
+        if (full) {
+            JsonObject rawSight = obj(d.json(), "sight");
+            for (String field : List.of("aimNode", "height", "eyeRelief")) {
+                if (rawSight != null && rawSight.has(field)) {
+                    err(d, "sight." + field + ": derived from baked anchors");
+                }
+            }
         }
         if (s.aimNode() != null) {
             node(d, nodes, s.aimNode(), "sight.aimNode");
@@ -489,6 +534,17 @@ final class Validator {
         }
         png(d, s.reticle(), "sight.reticle");
         png(d, s.mask(), "sight.mask");
+        for (int channel = 1; channel < a.sightCount(); channel++) {
+            AttachmentDef.Sight alternate = a.sight(channel);
+            String where = "model sight hint " + channel;
+            node(d, nodes, alternate.aimNode(), where + ".aimNode");
+            node(d, nodes, alternate.lensNode(), where + ".lensNode");
+            if (m != null && !m.meshNodes.contains(alternate.lensNode())) {
+                err(d, where + ".lensNode: node has no mesh");
+            }
+            png(d, alternate.reticle(), where + ".reticle");
+            png(d, alternate.mask(), where + ".mask");
+        }
     }
 
     private void png(RawDef d, @Nullable ResourceLocation rl, String where) {
@@ -519,6 +575,9 @@ final class Validator {
         Map<String, Float> defaultLength = new HashMap<>();
         slots.forEach((slot, sd) -> {
             String where = "slots." + slot.key();
+            if (anchored(d) && sd.height() != null) {
+                err(d, where + ".height: derived from baked anchors");
+            }
             if (sd.node() != null) {
                 node(d, nodes, sd.node(), where + ".node");
             }
@@ -536,6 +595,10 @@ final class Validator {
                     err(d, where + ".accepts " + a + ": attachment slot " + ad.slot().key());
                 } else {
                     ref(d, where, raw.get(a).pack());
+                    if (anchored(d) && (ad.sight() != null || !ad.slots().isEmpty())
+                            && !raw.get(a).pack().anchors) {
+                        err(d, where + ".accepts " + a + ": sight-bearing pack must enable anchors");
+                    }
                     if (rail != null && (ad.mountLength() <= 0 || ad.mountLength() > rail.length())) {
                         err(d, where + ".accepts " + a + ": mount length " + ad.mountLength() + " mm off rail "
                                 + sd.rail() + " (" + rail.length() + " mm)");
@@ -549,6 +612,10 @@ final class Validator {
                 defaultLength.merge(sd.rail(), ad.mountLength(), Float::sum);
             }
             sd.placement().forEach((a, pl) -> {
+                if (anchored(d) && (pl.aimNode() != null || pl.aimOffset() != null
+                        || pl.aimRotate() != null)) {
+                    err(d, where + ".placement " + a + ": aimNode/aimOffset/aimRotate replaced by sight_eye");
+                }
                 if (!sd.accepts().contains(a)) {
                     err(d, where + ".placement " + a + ": not in accepts");
                 }
@@ -573,7 +640,72 @@ final class Validator {
         });
     }
 
+    /** A complete authored sight or gun frame set replaces manual sight placement. */
+    private boolean anchored(RawDef d) {
+        return switch (defs.get(d.id())) {
+            case GunDef g -> g.anchors() != null;
+            case AttachmentDef a -> a.anchors() != null && a.anchors().has("sight_eye");
+            default -> false;
+        };
+    }
+
     private void gun(RawDef d, GunDef g, @Nullable Model info) {
+        if (d.pack().anchors && info != null && info.anchors != null
+                && info.anchors.has("socket_butt") && info.anchors.has("socket_cheek")
+                && info.anchors.has("sight_rear") && info.anchors.has("sight_front")) {
+            JsonObject rawGun = d.json().getAsJsonObject();
+            JsonObject rawAds = obj(rawGun, "ads");
+            for (String field : List.of("aimNode", "heightOverBore")) {
+                if (rawAds != null && rawAds.has(field)) {
+                    err(d, "ads." + field + ": derived from baked anchors");
+                }
+            }
+            JsonObject rawPose = obj(rawGun, "pose");
+            JsonObject poseAds = rawPose == null ? null : obj(rawPose, "ads");
+            if (poseAds != null && poseAds.has("eyeRelief")) {
+                err(d, "pose.ads.eyeRelief: derived from baked anchors");
+            }
+            JsonObject rawViewmodel = obj(rawGun, "viewmodel");
+            if (rawViewmodel != null && rawViewmodel.has("aim")) {
+                err(d, "viewmodel.aim: derived from baked anchors");
+            }
+            JsonObject rawRails = obj(rawGun, "rails");
+            if (rawRails != null) {
+                rawRails.entrySet().forEach(en -> {
+                    if (en.getValue() instanceof JsonObject rail && rail.has("height")) {
+                        err(d, "rails." + en.getKey() + ".height: derived from baked anchors");
+                    }
+                });
+            }
+            {
+                ModelAnchors anchors = info.anchors;
+                requireAnchors(d, anchors, "socket_muzzle", "socket_breech", "sight_rear", "sight_front",
+                        "socket_butt", "socket_cheek", "grip_r", "grip_l");
+                for (String name : List.of("socket_muzzle", "socket_breech", "sight_rear", "sight_front",
+                        "socket_butt", "socket_cheek", "grip_r", "grip_l", "socket_eject", "socket_mag")) {
+                    if (info.meshNodes.contains(name)) {
+                        err(d, "model: anchor " + name + " carries a mesh");
+                    }
+                }
+                // An RPG-7 round leaves with its motor; there is no spent case or ejection port to author.
+                if (!(g.feed() instanceof GunDef.Feed.Internal in
+                        && in.calibres().stream().anyMatch(c -> c.toString().equals("wflib:rpg7")))) {
+                    requireAnchors(d, anchors, "socket_eject");
+                }
+                if (!(g.feed() instanceof GunDef.Feed.Internal)) {
+                    requireAnchors(d, anchors, "socket_mag");
+                }
+                if (anchors.has("socket_muzzle") && anchors.has("socket_breech")) {
+                    axis(d, anchors, "socket_muzzle", anchors.point("socket_muzzle")
+                            .sub(anchors.point("socket_breech")), "bore");
+                }
+                if (anchors.has("sight_rear") && anchors.has("sight_front")) {
+                    axis(d, anchors, "sight_rear", anchors.point("sight_front")
+                            .sub(anchors.point("sight_rear")), "iron sight");
+                }
+                defs.put(g.id(), g.withAnchors(anchors));
+            }
+        }
         switch (g.feed()) {
             case GunDef.Feed.Internal in -> in.calibres()
                     .forEach(c -> reachableRound(d, c, "feed.internal calibre " + c));
@@ -715,6 +847,31 @@ final class Validator {
     private void node(RawDef d, @Nullable Set<String> nodes, String n, String where) {
         if (nodes != null && !nodes.contains(n)) {
             err(d, where + ": node '" + n + "' not in model");
+        }
+    }
+
+    private void requireAnchors(RawDef d, ModelAnchors anchors, String... names) {
+        for (String name : names) {
+            if (!anchors.has(name)) {
+                err(d, "model: missing baked anchor " + name);
+            } else {
+                float det = anchors.require(name).determinant3x3();
+                if (!Float.isFinite(det) || Math.abs(det) < 1e-8F) {
+                    err(d, "model: anchor " + name + " has a degenerate frame");
+                }
+            }
+        }
+    }
+
+    /** The authored -Z axis must agree with the independently positioned second anchor. */
+    private void axis(RawDef d, ModelAnchors anchors, String name, Vector3f toward, String where) {
+        if (toward.lengthSquared() < 1e-8F) {
+            err(d, "model: " + where + " anchors coincide");
+            return;
+        }
+        Vector3f forward = anchors.require(name).transformDirection(new Vector3f(0, 0, -1)).normalize();
+        if (forward.dot(toward.normalize()) < 0.98F) {
+            err(d, "model: " + name + " -Z does not point along " + where);
         }
     }
 
