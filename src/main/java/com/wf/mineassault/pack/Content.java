@@ -1,6 +1,7 @@
 package com.wf.mineassault.pack;
 
 import com.google.gson.JsonObject;
+import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -16,7 +17,8 @@ import java.util.Set;
 /**
  * Every installed pack's defs; read once per launch, never reloaded. Maps iterate in registration order.
  * {@code calibres} / {@code rounds}: pack-added WFLib ammo ({@link PackLoader#registerAmmo}) + references;
- * {@code roundSounds}: variant id -> merged round sounds. {@code poseSets}:
+ * {@code roundSounds}: variant id -> merged round sounds. {@code semanticRigs}: explicitly role-annotated model
+ * frames by definition id (empty for legacy models). {@code poseSets}:
  * {@code assets/<ns>/player_animator/<path>.json} player-animator files, validated. {@code unlinked}: non-null
  * until {@link PackLoader#link} (WFLib ammo final); unlinked guns' default {@code coopReload} is false.
  */
@@ -25,10 +27,11 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
                       Map<ResourceLocation, Map<String, GunDef.Sound>> roundSounds,
                       Map<ResourceLocation, MagazineDef> magazines,
                       Map<ResourceLocation, GunDef> guns, Map<ResourceLocation, AttachmentDef> attachments,
-                      Map<ResourceLocation, JsonObject> poseSets, @Nullable Unlinked unlinked) {
+                      Map<ResourceLocation, JsonObject> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,
+                      @Nullable Unlinked unlinked) {
 
     public static final Content EMPTY = new Content(List.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            Map.of(), Map.of(), new Unlinked(List.of(), Set.of()));
+            Map.of(), Map.of(), Map.of(), new Unlinked(List.of(), Set.of()));
 
     /** Reference to WFLib ammo registered outside the packs; {@code problem}: load error text if absent. */
     public record WflibRef(String problem, ResourceLocation id, boolean calibre) {

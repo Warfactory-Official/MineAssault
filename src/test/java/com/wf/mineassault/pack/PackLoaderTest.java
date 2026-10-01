@@ -1,6 +1,7 @@
 package com.wf.mineassault.pack;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -11,6 +12,8 @@ import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticMount;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.wflib.ammo.Calibre;
 import com.wf.wflib.ammo.CalibreKind;
@@ -209,6 +212,108 @@ class PackLoaderTest {
                 .addProperty("anchors", true)).accept(dir);
         Content content = PackLoader.load(null, dir, MODS);
         assertNull(content.guns().get(rl("matestg:rifle")).anchors());
+    }
+
+    /** Roles are explicit metadata; a model's original node names never serve as aliases. */
+    @Test
+    void semanticRigLoadsAndChecksFeedThenSpentCases() {
+        Path dir = copy();
+        edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
+                .addProperty("anchors", true)).accept(dir);
+        String model = GUNS + "assets/matestg/models/rifle.gltf";
+        edit(model, o -> semanticRifle(o, false, false)).accept(dir);
+        PackException missingMount = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        assertTrue(missingMount.getMessage().contains("mag_socket required because feed.type = detachable magazine"),
+                missingMount.getMessage());
+
+        edit(model, o -> {
+            JsonArray nodes = o.getAsJsonArray("nodes");
+            roleNode(nodes, "feedPort", RigRole.MAG_SOCKET, 0, -0.5F, 4);
+        }).accept(dir);
+        Content unlinked = PackLoader.load(null, dir, MODS);
+        assertEquals("feedPort", unlinked.semanticRigs().get(rl("matestg:rifle"))
+                .require(RigRole.MAG_SOCKET).gltfNodeName());
+        PackException missingEject = assertThrows(PackException.class, () -> PackLoader.link(unlinked));
+        assertTrue(missingEject.getMessage().contains("eject required because accepted ammunition produces a spent case"),
+                missingEject.getMessage());
+
+        edit(model, o -> role(o.getAsJsonArray("nodes").get(4).getAsJsonObject(), RigRole.EJECT)).accept(dir);
+        Content linked = load(dir);
+        assertTrue(linked.semanticRigs().get(rl("matestg:rifle")).has(RigRole.EJECT));
+    }
+
+    @Test
+    void semanticRoleMetadataNeedsHashedAnchorOptIn() {
+        Path dir = copy();
+        edit(GUNS + "assets/matestg/models/rifle.gltf", o ->
+                role(o.getAsJsonArray("nodes").get(0).getAsJsonObject(), RigRole.ROOT)).accept(dir);
+        PackException e = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        assertTrue(e.getMessage().contains("mineassaultRole metadata but pack lacks anchors opt-in"), e.getMessage());
+    }
+
+    @Test
+    void canonicalMagazinePairUsesMountFramesWithoutManualOffsets() {
+        Path dir = copy();
+        for (String meta : List.of(BASE + "pack.mcmeta", GUNS + "pack.mcmeta")) {
+            edit(meta, o -> o.getAsJsonObject("mineassault").addProperty("anchors", true)).accept(dir);
+        }
+        edit(GUNS + "assets/matestg/models/magtest.gltf", o -> {
+            JsonArray nodes = o.getAsJsonArray("nodes");
+            role(nodes.get(0).getAsJsonObject(), RigRole.ROOT);
+            role(nodes.get(3).getAsJsonObject(), RigRole.MUZZLE);
+            role(nodes.get(4).getAsJsonObject(), RigRole.EJECT);
+            roleNode(nodes, "barrelOrigin", RigRole.BREECH, 0, 0, 0);
+            JsonObject breech = nodes.get(nodes.size() - 1).getAsJsonObject();
+            breech.add("rotation", JsonParser.parseString("[0,-0.70710678,0,0.70710678]"));
+            roleNode(nodes, "primaryHand", RigRole.GRIP_RIGHT, 0, -0.1F, 0);
+            roleNode(nodes, "magazineWell", RigRole.MAG_SOCKET, 0.1F, -0.12F, 0);
+        }).accept(dir);
+        for (String name : List.of("mag_box", "mag_drum")) {
+            edit(BASE + "assets/matest/models/" + name + ".gltf", o -> {
+                JsonArray nodes = o.getAsJsonArray("nodes");
+                role(nodes.get(0).getAsJsonObject(), RigRole.ROOT);
+                roleNode(nodes, "magazineLip", RigRole.MOUNT, 0, 0.1F, 0);
+            }).accept(dir);
+        }
+        PackException manual = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        assertTrue(manual.getMessage().contains("semantic MAG_SOCKET/MOUNT seating replaces manual offsets"),
+                manual.getMessage());
+        edit(GUNS + "mineassault/matestg/guns/magtest.json", o -> o.remove("magazineRender")).accept(dir);
+        Content content = load(dir);
+        var gun = content.semanticRigs().get(rl("matestg:magtest"));
+        assertTrue(SemanticMount.canSeat(gun, content.semanticRigs().get(rl("matest:mag_box"))));
+        assertTrue(SemanticMount.canSeat(gun, content.semanticRigs().get(rl("matest:mag_drum"))));
+        assertEquals("magazineWell", gun.require(RigRole.MAG_SOCKET).gltfNodeName());
+    }
+
+    private static void semanticRifle(JsonObject gltf, boolean mount, boolean eject) {
+        JsonArray nodes = gltf.getAsJsonArray("nodes");
+        role(nodes.get(0).getAsJsonObject(), RigRole.ROOT);
+        role(nodes.get(3).getAsJsonObject(), RigRole.MUZZLE);
+        if (eject) role(nodes.get(4).getAsJsonObject(), RigRole.EJECT);
+        roleNode(nodes, "chamberBack", RigRole.BREECH, 0, 0.2F, 6);
+        roleNode(nodes, "rightPalm", RigRole.GRIP_RIGHT, 0, -0.2F, 5);
+        roleNode(nodes, "rearBlade", RigRole.SIGHT_REAR, 0, 1, 3);
+        roleNode(nodes, "frontBlade", RigRole.SIGHT_FRONT, 0, 1, 2);
+        if (mount) roleNode(nodes, "feedPort", RigRole.MAG_SOCKET, 0, -0.5F, 4);
+    }
+
+    private static void roleNode(JsonArray nodes, String name, RigRole role, float x, float y, float z) {
+        JsonObject node = new JsonObject();
+        node.addProperty("name", name);
+        JsonArray t = new JsonArray();
+        t.add(x);
+        t.add(y);
+        t.add(z);
+        node.add("translation", t);
+        role(node, role);
+        nodes.add(node);
+    }
+
+    private static void role(JsonObject node, RigRole role) {
+        JsonObject extras = new JsonObject();
+        extras.addProperty("mineassaultRole", role.key());
+        node.add("extras", extras);
     }
 
     @ParameterizedTest

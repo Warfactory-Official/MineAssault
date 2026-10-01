@@ -30,7 +30,7 @@ Contract for the phase-4 loader. The converter's `validate_pack.py` checks legac
 | `pack.description` | string | y | visible creative-tab, tooltip and resource-pack title: `[MA] <Name> <Version if applicable>` |
 | `mineassault.id` | string | y | `[a-z0-9_.-]+`; handshake key; unique across installed packs |
 | `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models, pose sets); missing => load error |
-| `mineassault.anchors` | bool | n | enable model-authored frames and multi-sight `extras.mineassaultSight`; defaults to `false`. Model bytes join the handshake hash. Models may adopt frames incrementally; a complete gun or sight frame set replaces its manual placement fields. |
+| `mineassault.anchors` | bool | n | enable model-authored frames, semantic `extras.mineassaultRole`, and multi-sight `extras.mineassaultSight`; defaults to `false`. Model bytes join the handshake hash. Models may adopt frames incrementally; a role-annotated model receives strict capability validation. |
 
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
@@ -213,6 +213,16 @@ For full gun placement, author meshless `socket_muzzle`, `socket_breech`, `sight
 The common sight list projects the bore line into the active sight frame and derives the horizontal and vertical offset in millimetres. The renderer aligns the iron line at the cheek anchor's depth, or aligns a mounted `sight_eye` frame; skinned hand chains target `grip_r` and `grip_l`. For a complete frame set, `ads.aimNode`, `ads.heightOverBore`, `viewmodel.aim`, `pose.ads.eyeRelief`, sight `aimNode` / `height` / `eyeRelief`, rail / slot `height`, and placement `aimNode` / `aimOffset` / `aimRotate` are invalid. The ballistic solver takes the launch origin, ammunition speed/drag/gravity and selected zero range, then returns the launch ray plus an axis-angle correction whose matrix rotates the sight ray onto that ray. An authored butt anchors recoil rotation with no more than 3 cm of added receiver travel; skinned hands follow their grips.
 
 `grip_r` and `grip_l` can be adopted before a gun has its full frame set: if a gun model has skinned `Arm:Right/Left:{Upper,Lower,Hand}` chains, held poses target these nodes after the weapon's recoil pose. Reload, inspect, and other manipulation actions fade back to their authored hand animation. This hand-only adoption does not turn on full sight or bore calculations.
+
+### Semantic rig metadata (canonical assets)
+
+Set `mineassault.anchors: true` in the owning pack and put `"mineassaultRole": "<role>"` in a glTF node's `extras`, for example `{"name":"BarrelEnd.007","extras":{"mineassaultRole":"muzzle"}}`. The exact lowercase role keys come from `RigRole`; each role may occur once per model. The node's original name stays available for authoring but is not a role alias. Any model with role metadata enters strict semantic validation. Parsed frames are available on both sides through `Content.semanticRigs()`.
+
+Requirements follow the declared mechanics: a gun needs `root`, `muzzle`, `breech`, and `grip_right`; a detachable-magazine feed adds `mag_socket`; a belt feed adds `belt_feed` and `belt_box_socket`; declared iron sights need `sight_rear` and `sight_front`; explicit `pose.hold: shoulder` adds `butt`. After WFLib ammunition registration, any accepted calibre with a spent casing adds `eject`. A separate magazine needs `root` and `mount`. An attachment needs `root` and `mount`, plus `sight_eye` and `sight_lens` when it defines a sight. `cheek`, `grip_left`, and magazine `grab` stay optional until a feature requires them. Required physical frames are meshless and nondegenerate; breech and rear-sight `-Z` must follow their respective forward frames.
+
+Use `python3 tools/verify_baked_assets.py run/client/mineassault/packs --semantic --out /tmp/semantic-rigs.json --gate` for the structural audit of annotated assets. The Java loader also checks ammunition-dependent ejection after content linking. The tool's default mode remains the historical universal full-anchor inventory during migration.
+
+When both a gun and a modeled magazine carry roles, first-person and item/third-person rendering seat the magazine at `Gun.MAG_SOCKET × inverse(Magazine.MOUNT)`. Author the two frames in compatible model units; any needed scale belongs in the authored interface frame rather than a per-gun magazine offset. The canonical pair ignores `magazineRender.transforms`, which are rejected at load time; the gun's `ammoModel` mesh is hidden if present. Keep `MAG_SOCKET` on the gun's rigid body, outside any legacy `ammoModel` subtree that is hidden during rendering. Unannotated pairs keep their existing rendering path while content migrates. Reloads still switch the visible magazine at the authored clip's hidden point; independent magazine travel and hand transfer belong to the later operation/event phase.
 
 ### Multi-sight attachment hints
 

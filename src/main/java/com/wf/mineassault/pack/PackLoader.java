@@ -381,7 +381,7 @@ public final class PackLoader {
         return new Content(List.copyOf(out), Collections.unmodifiableMap(calibres), Collections.unmodifiableMap(rounds),
                 roundSounds(rounds), Collections.unmodifiableMap(mags),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
-                Collections.unmodifiableMap(poseSets(poseSets)),
+                Collections.unmodifiableMap(poseSets(poseSets)), v.semanticRigs(),
                 new Content.Unlinked(v.wflibRefs(), Collections.unmodifiableSet(defaultCoop)));
     }
 
@@ -403,11 +403,46 @@ public final class PackLoader {
         if (!problems.isEmpty()) {
             throw new PackException(problems);
         }
+        c.semanticRigs().forEach((id, rig) -> {
+            GunDef gun = c.guns().get(id);
+            if (gun != null) {
+                RigValidator.gun(gun, rig, ejectsCases(gun, c)).forEach(message ->
+                        problems.add("gun " + id + " model " + gun.display().model() + ": semantic rig: " + message));
+            }
+        });
+        if (!problems.isEmpty()) {
+            throw new PackException(problems);
+        }
         Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
         c.guns().forEach((id, g) -> guns.put(id, c.unlinked().defaultCoop().contains(id)
                 ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
-                Collections.unmodifiableMap(guns), c.attachments(), c.poseSets(), null);
+                Collections.unmodifiableMap(guns), c.attachments(), c.poseSets(), c.semanticRigs(), null);
+    }
+
+    /** WFLib and pack calibres are both available after registration, before content is linked. */
+    static boolean ejectsCases(GunDef gun, Content content) {
+        Set<ResourceLocation> calibres = new HashSet<>();
+        if (gun.feed() instanceof GunDef.Feed.Internal in) {
+            calibres.addAll(in.calibres());
+        } else {
+            for (ResourceLocation id : gun.magazines()) {
+                MagazineDef mag = content.magazines().get(id);
+                if (mag != null) {
+                    calibres.add(mag.calibre());
+                }
+            }
+        }
+        for (ResourceLocation id : calibres) {
+            Calibre calibre = content.calibres().get(id);
+            if (calibre == null) {
+                calibre = Ammo.calibre(id);
+            }
+            if (calibre != null && calibre.casing() != com.wf.wflib.ammo.Casing.NONE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Map<ResourceLocation, JsonObject> poseSets(Map<ResourceLocation, RawDef> raw) {

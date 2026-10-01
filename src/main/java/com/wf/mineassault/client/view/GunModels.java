@@ -3,6 +3,8 @@ package com.wf.mineassault.client.view;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
@@ -39,16 +41,17 @@ public final class GunModels {
         }
         GunRig r = RIGS.get(def);
         if (r == null || r.model != m) {
-            r = new GunRig(m, def);
+            r = new GunRig(m, def, MineAssault.content().semanticRigs().get(def.id()));
             RIGS.put(def, r);
         }
         return r;
     }
 
-    /** Model of a magazine shown in {@code gun} (drawn at its {@code ammoModel}); null: none, no node, not loaded. */
+    /** Own magazine model at a semantic socket or the legacy {@code ammoModel}; null until loaded. */
     @Nullable
     static MagRig magRig(GunRig gun, MagazineDef def) {
-        return gun.hasMagNode() ? magRig(def) : null;
+        MagRig rig = magRig(def);
+        return rig != null && (gun.hasMagNode() || SemanticMount.canSeat(gun.semantic, rig.semantic)) ? rig : null;
     }
 
     /** Magazine model rig (rest pose + round nodes); null: no model or not loaded. */
@@ -63,7 +66,7 @@ public final class GunModels {
         }
         MagRig r = MAG_RIGS.get(def);
         if (r == null || r.model != m) {
-            r = new MagRig(m, def);
+            r = new MagRig(m, def, MineAssault.content().semanticRigs().get(def.id()));
             MAG_RIGS.put(def, r);
         }
         return r;

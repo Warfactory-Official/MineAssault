@@ -4,12 +4,20 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.anim.RigRole;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /** Magazine model at rest, its {@code roundNodes} drawn by the rounds each coupled half holds. */
 public final class MagRig {
     public final GemRenderGltfModel model;
     final MagazineDef def;
+    @Nullable
+    public final SemanticRig semantic;
+    @Nullable
+    private final Matrix4f mountFrame;
     public final Matrix4f[] palette;
     private final NodeTable table;
     private final float[] a;
@@ -19,8 +27,15 @@ public final class MagRig {
     public final float[] morphs;
 
     MagRig(GemRenderGltfModel model, MagazineDef def) {
+        this(model, def, null);
+    }
+
+    MagRig(GemRenderGltfModel model, MagazineDef def, @Nullable SemanticRig semantic) {
         this.model = model;
         this.def = def;
+        this.semantic = semantic;
+        this.mountFrame = semantic == null || !semantic.has(RigRole.MOUNT) ? null
+                : semantic.require(RigRole.MOUNT).referenceTransform();
         table = model.layout().nodeTable();
         a = table.newScratch();
         palette = model.newPalette();
@@ -35,6 +50,11 @@ public final class MagRig {
             }
             counts[i++] = en.getValue();
         }
+    }
+
+    @Nullable
+    public Matrix4fc mountFrame() {
+        return mountFrame;
     }
 
     /**

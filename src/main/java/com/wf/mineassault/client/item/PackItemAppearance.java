@@ -19,6 +19,10 @@ import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.client.view.GunModels;
 import com.wf.mineassault.client.view.MagRig;
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticMount;
+import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.client.view.MountRender;
 import com.wf.mineassault.gun.Guns;
@@ -41,7 +45,8 @@ import java.util.List;
 
 /**
  * Every non-first-person context of a pack item with a glTF: gun = idle pose with MW default-hidden nodes (flash;
- * magazine only while seated; seated magazine with a model drawn at {@code ammoModel} instead). Display transforms in MW enhanced order ({@code RenderGunEnhanced.drawThirdGun}):
+ * magazine only while seated; a modeled magazine uses semantic MOUNT/MAG_SOCKET frames when present, otherwise
+ * {@code ammoModel}). Display transforms in MW enhanced order ({@code RenderGunEnhanced.drawThirdGun}):
  * {@code T(pos) S(0.1 size) Ry(-y) Rx(-x) Rz(-z)}; GUI fits the posed body ({@link #fit}) to the cell. Parts parked
  * off the body in the idle pose (reload spares, e.g. {@code wz.g17 ammoModel_1} at y -65) hidden here.
  */
@@ -51,6 +56,8 @@ public final class PackItemAppearance implements ItemAppearance {
     private final Display display;
     @Nullable
     private final GunDef gun;
+    @Nullable
+    private SemanticRig semanticGun;
     @Nullable
     private GemRenderGltfModel cached;
     @Nullable
@@ -77,7 +84,9 @@ public final class PackItemAppearance implements ItemAppearance {
     private Matrix4f eject;
     /** Magazine node ({@code ammoModel}) slot; -1 => none. */
     private int magSlot = -1;
+    private int semanticMagSlot = -1;
     private final Matrix4f magPose = new Matrix4f();
+    private final Matrix4f magMountInverse = new Matrix4f();
     /** Idle-pose {@code rightArmModel} node (rigging test grip); null => none. */
     @Nullable
     private Matrix4f rightArm;
@@ -107,6 +116,12 @@ public final class PackItemAppearance implements ItemAppearance {
     private void prepare(GemRenderGltfModel m) {
         cached = m;
         NodeTable t = m.layout().nodeTable();
+        semanticGun = gun == null ? null : MineAssault.content().semanticRigs().get(gun.id());
+        semanticMagSlot = semanticGun != null && semanticGun.has(RigRole.MAG_SOCKET)
+                ? t.slotOfName(semanticGun.require(RigRole.MAG_SOCKET).gltfNodeName()) : -1;
+        if (semanticGun != null && semanticGun.has(RigRole.MAG_SOCKET) && semanticMagSlot < 0) {
+            throw new IllegalStateException(gun.id() + ": semantic mag_socket absent from loaded model");
+        }
         GltfAnimation idle = null;
         idleTime = 0;
         List<PoseDriver> hide = new ArrayList<>();
@@ -149,17 +164,31 @@ public final class PackItemAppearance implements ItemAppearance {
         eject = null;
         rightArm = null;
         if (gun != null) {
-            int socket = t.slotOfName("socket_muzzle");
+            int socket = roleOrLegacy(t, RigRole.MUZZLE, "socket_muzzle");
             if (socket >= 0) {
                 muzzle = new Matrix4f(palette[socket]);
             }
-            int port = t.slotOfName("socket_eject");
+            int port = roleOrLegacy(t, RigRole.EJECT, "socket_eject");
             if (port >= 0) {
                 eject = new Matrix4f(palette[port]);
             }
             int arm = t.slotOfName("rightArmModel");
             rightArm = arm >= 0 ? new Matrix4f(palette[arm]) : null;
         }
+    }
+
+    private int roleOrLegacy(NodeTable table, RigRole role, String legacyName) {
+        if (semanticGun == null) {
+            return table.slotOfName(legacyName);
+        }
+        if (!semanticGun.has(role)) {
+            return -1;
+        }
+        int slot = table.slotOfName(semanticGun.require(role).gltfNodeName());
+        if (slot < 0) {
+            throw new IllegalStateException(gun.id() + ": semantic " + role.key() + " absent from loaded model");
+        }
+        return slot;
     }
 
     /**
@@ -258,9 +287,10 @@ public final class PackItemAppearance implements ItemAppearance {
         return gun != null && (m == null || modelled(m)) ? withoutMag : withMag;
     }
 
-    /** Seated magazine drawn from its own model at the magazine node (gun mesh there hidden). */
+    /** Seated magazine drawn from its own model at a semantic socket or legacy magazine node. */
     private boolean modelled(MagRef m) {
-        return magSlot >= 0 && m.def().display().model() != null;
+        return m.def().display().model() != null && (magSlot >= 0 || SemanticMount.canSeat(semanticGun,
+                MineAssault.content().semanticRigs().get(m.def().id())));
     }
 
     @Override
@@ -284,10 +314,16 @@ public final class PackItemAppearance implements ItemAppearance {
         MagRig r = m != null && modelled(m) ? GunModels.magRig(m.def()) : null;
         if (r != null) {
             r.pose(m.contents().total());
-            magPose.set(placed).mul(idlePalette[magSlot]);
-            GunDef.MagRender mr = gun.parts().magazineRender().get(m.def().id());
-            if (mr != null && !mr.transforms().isEmpty()) {
-                MountRender.mw(magPose, mr.transforms().get(m.half()));
+            if (SemanticMount.canSeat(semanticGun, r.semantic)) {
+                SemanticMount.seat(idlePalette[semanticMagSlot],
+                        r.mountFrame(), scratch, magMountInverse);
+                magPose.set(placed).mul(scratch);
+            } else {
+                magPose.set(placed).mul(idlePalette[magSlot]);
+                GunDef.MagRender mr = gun.parts().magazineRender().get(m.def().id());
+                if (mr != null && !mr.transforms().isEmpty()) {
+                    MountRender.mw(magPose, mr.transforms().get(m.half()));
+                }
             }
             DirectRenderer.submit(r.model, r.palette, r.morphs, magPose, light, overlay, 0xFFFFFFFF, pass,
                     VariantUv.NONE, Paint.NONE, 0, null);

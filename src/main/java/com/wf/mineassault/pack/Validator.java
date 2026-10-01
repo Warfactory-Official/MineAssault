@@ -5,6 +5,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.PoseSets;
+import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -48,7 +51,8 @@ final class Validator {
     /** {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
     private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations, @Nullable String texture,
                          @Nullable String glow, List<String> files, Set<String> textureSlots,
-                         @Nullable ModelAnchors anchors, @Nullable JsonObject sightMetadata) {
+                         @Nullable ModelAnchors anchors, @Nullable SemanticRig semantic,
+                         @Nullable JsonObject sightMetadata) {
     }
 
     static final List<String> SOCKETS = List.of("socket_muzzle", "socket_eject");
@@ -61,6 +65,7 @@ final class Validator {
     private final Map<ResourceLocation, Tag> tags;
     private final Map<ResourceLocation, List<ResourceLocation>> calibres = new HashMap<>();
     private final Map<Path, Model> models = new HashMap<>();
+    private final Map<ResourceLocation, SemanticRig> semanticRigs = new HashMap<>();
     private final Map<Pack, Set<String>> closures = new HashMap<>();
     private final List<Content.WflibRef> wflibRefs = new ArrayList<>();
 
@@ -84,6 +89,10 @@ final class Validator {
         return List.copyOf(wflibRefs);
     }
 
+    Map<ResourceLocation, SemanticRig> semanticRigs() {
+        return Map.copyOf(semanticRigs);
+    }
+
     private void wflib(RawDef d, ResourceLocation id, boolean calibre, String msg) {
         wflibRefs.add(new Content.WflibRef(d.pack().id + ": " + d.file() + ": " + msg, id, calibre));
     }
@@ -99,6 +108,23 @@ final class Validator {
                 case AttachmentDef x -> attachment(r, x, display(r, x.display()));
                 case GunDef x -> gun(r, x, display(r, x.display()));
                 default -> throw new IllegalStateException(d.toString());
+            }
+        });
+        semanticMagazineFits();
+    }
+
+    /** Manual half offsets have no meaning once both independent rigs define their seating frames. */
+    private void semanticMagazineFits() {
+        semanticRigs.forEach((id, gunRig) -> {
+            if (!(defs.get(id) instanceof GunDef gun) || !gunRig.has(RigRole.MAG_SOCKET)) {
+                return;
+            }
+            for (var entry : gun.parts().magazineRender().entrySet()) {
+                if (SemanticMount.canSeat(gunRig, semanticRigs.get(entry.getKey()))
+                        && !entry.getValue().transforms().isEmpty()) {
+                    err(raw.get(id), "magazineRender." + entry.getKey()
+                            + ".transforms: semantic MAG_SOCKET/MOUNT seating replaces manual offsets");
+                }
             }
         });
     }
@@ -310,10 +336,14 @@ final class Validator {
                 });
             }
             ModelAnchors anchors = owner.anchors ? ModelAnchors.readForPack(g) : null;
+            if (SemanticRig.hasMetadata(g) && !owner.anchors) {
+                throw new IllegalArgumentException("model has mineassaultRole metadata but pack lacks anchors opt-in");
+            }
+            SemanticRig semantic = SemanticRig.hasMetadata(g) ? SemanticRig.read(g, anchors) : null;
             if (SightHints.has(g) && !owner.anchors) {
                 throw new IllegalArgumentException("model has mineassaultSight frames but pack lacks anchors opt-in");
             }
-            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files, slots, anchors,
+            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files, slots, anchors, semantic,
                     SightHints.has(g) ? g : null);
         } catch (Exception e) {
             loader.problem(owner, "assets/" + owner.root.relativize(path), "invalid glTF: " + e);
@@ -395,6 +425,11 @@ final class Validator {
     }
 
     private void magazine(RawDef d, MagazineDef m, @Nullable Model info) {
+        if (info != null && info.semantic != null) {
+            semanticRigs.put(d.id(), info.semantic);
+            RigValidator.magazine(m, info.semantic).forEach(message ->
+                    err(d, "model " + m.display().model() + ": semantic rig: " + message));
+        }
         reachableRound(d, m.calibre(), "calibre");
         if (m.feed() != MagazineDef.Feed.BELT && m.maxLinks() != 1) {
             err(d, "maxLinks: maxLinks on a box magazine");
@@ -486,6 +521,12 @@ final class Validator {
                 defs.put(a.id(), a);
             } catch (RuntimeException e) {
                 err(d, "model sight hints: " + e.getMessage());
+            }
+        }
+        if (m != null && m.semantic != null) {
+            semanticRigs.put(d.id(), m.semantic);
+            for (String message : RigValidator.attachment(a, m.semantic)) {
+                err(d, "model " + a.display().model() + ": semantic rig: " + message);
             }
         }
         boolean full = d.pack().anchors && m != null && m.anchors != null
@@ -650,6 +691,11 @@ final class Validator {
     }
 
     private void gun(RawDef d, GunDef g, @Nullable Model info) {
+        if (info != null && info.semantic != null) {
+            semanticRigs.put(d.id(), info.semantic);
+            RigValidator.gun(g, info.semantic, false).forEach(message ->
+                    err(d, "model " + g.display().model() + ": semantic rig: " + message));
+        }
         if (d.pack().anchors && info != null && info.anchors != null
                 && info.anchors.has("socket_butt") && info.anchors.has("socket_cheek")
                 && info.anchors.has("sight_rear") && info.anchors.has("sight_front")) {
@@ -784,7 +830,9 @@ final class Validator {
             r.hide().forEach(n -> node(d, nodes, n, where + ".hide"));
             r.show().forEach(n -> node(d, nodes, n, where + ".show"));
             if (defs.get(m) instanceof MagazineDef md && md.display().model() != null && nodes != null
-                    && !nodes.contains("ammoModel")) {
+                    && !nodes.contains("ammoModel")
+                    && !(semanticRigs.get(g.id()) != null
+                            && semanticRigs.get(g.id()).has(RigRole.MAG_SOCKET))) {
                 err(d, where + ": magazine model drawn at ammoModel, not in gun model");
             }
             if (defs.get(m) instanceof MagazineDef md && !r.transforms().isEmpty()) {
