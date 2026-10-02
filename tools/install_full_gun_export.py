@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Audit then stage one full Blender gun GLB, with backups and restage overlay.
+"""Audit then stage one full Blender gun GLB into its single canonical content source.
 
-Preview is the default. --write-run is explicit and updates both run copies,
-the GLB/icon manifests and the one gun icon. Close the client before writing.
+Preview is the default. --write-run is explicit; the run directories are symlink views into content.
+Close the client before writing. Every existing touched file is backed up first.
 """
 import argparse
 import hashlib
@@ -17,8 +17,7 @@ from glb_format import read_doc
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CLIENT = ROOT / 'run/client/mineassault/packs'
-SERVER = ROOT / 'run/server/mineassault/packs'
+CLIENT = ROOT / 'content/client'
 OVERLAYS = ROOT / 'anchor-work/full-overlays'
 
 
@@ -50,10 +49,6 @@ def main():
     pack, model, definition = gun(args.gun_id)
     ns, path = args.gun_id.split(':', 1)
     definition_path = pack / 'mineassault' / ns / 'guns' / (path + '.json')
-    server_model = SERVER / model.relative_to(CLIENT)
-    server_def = SERVER / definition_path.relative_to(CLIENT)
-    if model.read_bytes() != server_model.read_bytes() or definition_path.read_bytes() != server_def.read_bytes():
-        raise ValueError('client/server model or definition differs before install')
     existing = read_doc(model)
     base = existing.get('extras', {}).get('mineassaultFullOverlayBaseSha256') or \
         existing.get('extras', {}).get('mineassaultGlbSourceSha256')
@@ -67,12 +62,11 @@ def main():
     icon_target = CLIENT / icon_info['pack'] / icon_info['icon']
     glb_report = ROOT / 'reports/GLB_conversion.json'
     icon_report = ROOT / 'reports/Gun_icon_bake.json'
-    touch = [model, server_model, definition_path, server_def, icon_artifact, icon_target,
-             glb_report, icon_report]
+    touch = [model, definition_path, icon_artifact, icon_target, glb_report, icon_report]
     authored = []
     for texture in audit['authoredTextures']:
         rel = Path(texture['targetRel'])
-        authored.extend([pack / rel, SERVER / pack.name / rel])
+        authored.append(pack / rel)
     touch.extend(authored)
     old = {p: p.read_bytes() if p.is_file() else None for p in touch}
     backup = ROOT / 'anchor-work/backups/full' / args.gun_id.replace(':', '/')
@@ -81,22 +75,35 @@ def main():
     archived = backup / (original_sha + '.glb')
     if not archived.exists():
         archived.write_bytes(old[model])
+    file_backup = backup / (original_sha + '.files')
+    file_backup.mkdir(exist_ok=True)
+    backup_rows = {}
+    for path, data in old.items():
+        relative = path.resolve().relative_to(ROOT.resolve())
+        key = relative.as_posix()
+        if data is None:
+            backup_rows[key] = {'existed': False}
+        else:
+            destination = file_backup / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if not destination.exists():
+                destination.write_bytes(data)
+            backup_rows[key] = {'existed': True, 'backup': relative.as_posix()}
+    (file_backup / 'manifest.json').write_text(json.dumps({'gunId': args.gun_id,
+            'baseSha256': original_sha, 'files': backup_rows}, indent=2) + '\n')
     overlay = OVERLAYS / args.gun_id.replace(':', '/')
     temp = overlay.with_name(overlay.name + '.staging')
     if temp.exists():
         raise ValueError(f'{temp} exists; keep it for recovery before retrying')
     try:
         put(model, out.read_bytes())
-        put(server_model, out.read_bytes())
         candidate_def = out.parent / 'candidate_gun.json'
         if candidate_def.is_file():
             put(definition_path, candidate_def.read_bytes())
-            put(server_def, candidate_def.read_bytes())
         for texture in audit['authoredTextures']:
             rel = Path(texture['targetRel'])
             raw = Path(texture['artifact']).read_bytes()
             put(pack / rel, raw)
-            put(SERVER / pack.name / rel, raw)
         state = json.loads(glb_report.read_text())
         state['glbBytes'] += out.stat().st_size - state['models'][model_rel]['bytes']
         state['models'][model_rel]['sha256'] = hashlib.sha256(out.read_bytes()).hexdigest()
@@ -107,8 +114,6 @@ def main():
         subprocess.run([sys.executable, str(ROOT / 'tools/bake_gun_icons.py'),
                         '--only', args.gun_id, '--workers', '1'], check=True)
         subprocess.run([sys.executable, str(ROOT / 'tools/bake_gun_icons.py'), '--reindex'], check=True)
-        subprocess.run([sys.executable, str(ROOT / 'tools/convert_packs_glb.py'),
-                        str(CLIENT), str(SERVER), '--verify-only'], check=True)
     except Exception:
         for file, data in old.items():
             put(file, data)
@@ -143,7 +148,7 @@ def main():
         if prior is not None and not overlay.exists():
             shutil.copytree(prior, overlay)
         raise
-    print(f'installed to client/server; previous GLB saved at {archived}; replay overlay {overlay}')
+    print(f'installed to canonical content source once; previous GLB saved at {archived}; replay overlay {overlay}')
     print('If sharing ZIP packs, rerun python3 tools/package_glb_packs.py.')
 
 

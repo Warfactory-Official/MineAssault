@@ -1,0 +1,65 @@
+package com.wf.mineassault.pack;
+
+import com.google.gson.JsonParser;
+import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GunDef;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DefParserTest {
+    @Test
+    void opticChannelsKeepGameplaySettingsInDefinitionData() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        AttachmentDef optic = DefParser.attachment(ResourceLocation.parse("test:optic"), JsonParser.parseString("""
+                {"slot":"sight","sight":{"zoom":[4],"zeros":[100,300],"channels":[
+                  {"id":"main","zoom":[6.5,1.35],"pip":true},
+                  {"id":"side","zoom":[1],"pip":false,
+                   "reticle":"test:textures/reticle/side.png","misalignment":[0.1,-0.05]}]}}
+                """), sink);
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals("main", optic.sight(0).channelId());
+        assertEquals(java.util.List.of(6.5F, 1.35F), optic.sight(0).zoom());
+        assertTrue(optic.sight(0).pip());
+        assertEquals("side", optic.sight(1).channelId());
+        assertFalse(optic.sight(1).pip());
+        assertEquals(0.1F, optic.sight(1).misalignmentYaw());
+        assertEquals(-0.05F, optic.sight(1).misalignmentPitch());
+        assertEquals(java.util.List.of(100F, 300F), optic.sight(1).zeros());
+    }
+
+    @Test
+    void persistentAnimationLayerParsesEnterLoopExitAndActivation() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var parsed = DefParser.gun(ResourceLocation.parse("test:rotary"), JsonParser.parseString("""
+                {"feed":{"internal":{"capacity":1,"calibres":["test:round"]}},
+                 "fireModes":["auto"],"rpm":700,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"time":0.2},"massKg":4,
+                 "layers":{"firing":{"enter":{"clip":"spin_up","start":0,"end":0.2},
+                   "loop":{"clip":"spin","start":0,"end":1},
+                   "exit":{"clip":"spin_down","start":0,"end":0.3},
+                   "activation":"trigger_held","blend":"additive","fadeIn":0.15,"fadeOut":0.4}}}
+                """), sink);
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        GunDef.AnimationLayer firing = parsed.def().layers().get("firing");
+        assertEquals("spin_up", firing.enter().clip());
+        assertEquals("spin", firing.loop().clip());
+        assertEquals("spin_down", firing.exit().clip());
+        assertEquals(GunDef.LayerActivation.TRIGGER_HELD, firing.activation());
+        assertEquals(GunDef.LayerBlend.ADDITIVE, firing.blend());
+        assertEquals(0.15F, firing.fadeIn());
+        assertEquals(0.4F, firing.fadeOut());
+    }
+}

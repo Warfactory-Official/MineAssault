@@ -96,6 +96,6 @@ public final class GunSoundKeys {
 
     /** Segment playback seconds (static pose held {@code 1 / speed}). */
     public static float duration(GunDef.Segment s) {
-        return s.start() == s.end() ? 1 / s.speed() : (s.end() - s.start()) / s.speed();
+        return s.start() == s.end() ? 1 / s.speed() : Math.abs(s.end() - s.start()) / s.speed();
     }
 }

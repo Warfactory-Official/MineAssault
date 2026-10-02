@@ -25,6 +25,13 @@ class WeaponPoseTest {
     static final Vector3f MUZZLE = new Vector3f(12, -0.5F, 0);
 
     @Test
+    void rejectsDistantHipGripMarkersUntilGunExplicitlySelectsOne() {
+        Vector3f grip = new Vector3f(0, 0, -1.07F);
+        Vector3f muzzle = new Vector3f(0, 0, -1.666F);
+        assertTrue(!WeaponPose.plausibleGrip(grip, muzzle, 0.2F), "long-barrel marker exceeds generic cap");
+    }
+
+    @Test
     void anchoredRecoilMovesAboutTheButtWithinTravelLimit() {
         Vector3f b = new Vector3f(0, -0.1F, 0.6F);
         Quaternionf kick = new Quaternionf().rotateY((float) Math.toRadians(20));

@@ -110,7 +110,7 @@ public final class AttachScreen extends Screen {
             String indent = "  ".repeat(path.size() - 1);
             int x = X + 210;
             if (m != null) {
-                String notch = sd.rail() == null ? "" : " @" + m.notch() + "/" + (def.rails().get(sd.rail()).notches() - 1);
+                String notch = sd.rail() == null ? "" : " @" + m.notch() + "/" + (def.railNotches(sd.rail()) - 1);
                 lines.add(new Line(y[0] + 6, Component.literal(indent + slot.key() + ": ")
                         .append(new ItemStack(m.item()).getHoverName()).append(notch)));
                 addRenderableWidget(Button.builder(Component.translatable("mineassault.remove"),

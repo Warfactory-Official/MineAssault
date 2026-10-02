@@ -50,12 +50,14 @@ public final class GunRig {
     final SemanticRig semantic;
     final NodeTable table;
     private final float[] a;
-    private final AnimationBlend blend = new AnimationBlend(4 + 2 * GunAnimator.MAX_FADES);
+    private final AnimationBlend blend = new AnimationBlend(6 + 2 * GunAnimator.MAX_FADES + GunAnimator.MAX_STATE_LAYERS);
     /** Additive layer bases: first frame of the {@code bipod} / {@code selector} clip; null => not authored. */
     @Nullable
     final AdditiveReference bipodRef;
     @Nullable
     final AdditiveReference selectorRef;
+    /** First frame of each persistent additive layer's preferred motion clip. */
+    final Map<String, AdditiveReference> stateLayerRefs;
     /** {@code sprint.nodes} and its complement; null => sprint unmasked. */
     @Nullable
     final BlendMask sprintMask;
@@ -150,6 +152,15 @@ public final class GunRig {
         clips.put("*", new GltfAnimation("*", all, longest));
         bipodRef = layerRef(def, GunAction.BIPOD);
         selectorRef = layerRef(def, GunAction.SELECTOR);
+        Map<String, AdditiveReference> layerReferences = new HashMap<>();
+        def.layers().forEach((name, stateLayer) -> {
+            GunDef.Segment reference = stateLayer.loop() != null ? stateLayer.loop()
+                    : stateLayer.enter() != null ? stateLayer.enter() : stateLayer.exit();
+            if (stateLayer.blend() == GunDef.LayerBlend.ADDITIVE && reference != null) {
+                layerReferences.put(name, layerRef(reference));
+            }
+        });
+        stateLayerRefs = Map.copyOf(layerReferences);
         sprintMask = def.sprint().masked() ? BlendMask.nodes(table, def.sprint().nodes().toArray(String[]::new)) : null;
         sprintRest = sprintMask == null ? null : sprintMask.complement(table);
         rightArm = table.slotOfName("rightArmModel");
@@ -247,6 +258,10 @@ public final class GunRig {
         }
     }
 
+    boolean armIkEnabled() {
+        return armSkin.length > 0;
+    }
+
     /** Fraction of the gun grip target during an action crossfade. */
     static float gripWeight(@Nullable GunAction action, float poseWeight) {
         boolean held = action == null || switch (action) {
@@ -259,14 +274,19 @@ public final class GunRig {
     @Nullable
     private AdditiveReference layerRef(GunDef def, GunAction a) {
         List<GunDef.Segment> segs = def.animations().get(a);
-        return segs == null ? null : AdditiveReference.frame(table, clip(segs.getFirst().clip()), segs.getFirst().start());
+        return segs == null ? null : AdditiveReference.frame(table, clip(segs.getFirst().clip()),
+                segs.getFirst().playbackStart());
+    }
+
+    private AdditiveReference layerRef(GunDef.Segment motion) {
+        return AdditiveReference.frame(table, clip(motion.clip()), motion.playbackStart());
     }
 
     private Matrix4f[] reference(boolean empty) {
         Matrix4f[] out = model.newPalette();
         GunAnimator.Sample ref = new GunAnimator.Sample();
         GunAnimator.reference(def, empty, ref);
-        blend(table, blend, ref, clipOf, null, null, null, null, a, blendScratch);
+        blend(table, blend, ref, clipOf, null, null, Map.of(), null, null, a, blendScratch);
         GltfPose.evaluate(model.layout(), a, out, model.morphs(), morphs == null ? null : new float[morphs.length],
                 scratch);
         return out;
@@ -376,13 +396,14 @@ public final class GunRig {
     }
 
     /**
-     * {@code s} (clip + outgoing layers, sprint lerped in on {@code sprintMask}, then additive bipod / selector over
-     * them) -> node state {@code out}. Sprint: base x (1 - w) everywhere + base x w on {@code sprintRest} + sprint x w
-     * on the mask.
+     * {@code s} (clip + outgoing layers, sprint lerped in on {@code sprintMask}, then additive bipod / selector / fire
+     * loop over them) -> node state {@code out}. Sprint: base x (1 - w) everywhere + base x w on {@code sprintRest} +
+     * sprint x w on the mask.
      */
     static void blend(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
                       Function<String, GltfAnimation> clips, @Nullable AdditiveReference bipodRef,
-                      @Nullable AdditiveReference selectorRef, @Nullable BlendMask sprintMask,
+                      @Nullable AdditiveReference selectorRef, Map<String, AdditiveReference> stateLayerRefs,
+                      @Nullable BlendMask sprintMask,
                       @Nullable BlendMask sprintRest, float[] out, BlendEvaluator.Scratch scratch) {
         blend.clear();
         float w = s.sprintClip == null || sprintMask == null ? 0 : Math.min(1, s.sprintWeight);
@@ -396,6 +417,18 @@ public final class GunRig {
         }
         if (s.selectorClip != null) {
             blend.additive(clips.apply(s.selectorClip), s.selectorTime, 1, BlendMask.ALL, selectorRef);
+        }
+        for (int i = 0; i < s.stateLayerCount; i++) {
+            GltfAnimation motion = clips.apply(s.stateLayerClip[i]);
+            float weight = s.stateLayerWeight[i];
+            if (s.stateLayerAdditive[i]) {
+                AdditiveReference reference = stateLayerRefs.get(s.stateLayerName[i]);
+                if (reference != null) {
+                    blend.additive(motion, s.stateLayerTime[i], weight, BlendMask.ALL, reference);
+                }
+            } else {
+                blend.override(motion, s.stateLayerTime[i], weight, BlendMask.ALL);
+            }
         }
         BlendEvaluator.evaluate(table, blend, out, scratch);
     }
@@ -472,7 +505,7 @@ public final class GunRig {
      */
     void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount, @Nullable MagNodes magNodes,
               int rounds, int spent, @Nullable Matrix4f magPose) {
-        blend(table, blend, s, clipOf, bipodRef, selectorRef, sprintMask, sprintRest, a, blendScratch);
+        blend(table, blend, s, clipOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a, blendScratch);
         int[] show = magNodes == null ? NONE : magNodes.show;
         hidden:
         for (int h : hidden) {

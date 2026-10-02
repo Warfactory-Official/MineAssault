@@ -22,10 +22,11 @@ from PIL import Image, PngImagePlugin
 
 from verify_baked_assets import assets, frames
 from glb_format import read_doc
+from content_paths import pack_roots_with_client_overrides
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKS = ROOT / 'run/client/mineassault/packs'
+PACKS = pack_roots_with_client_overrides()
 ARTIFACTS = ROOT / 'generated/gun_icons'
 REPORT = ROOT / 'reports/Gun_icon_bake.json'
 BLENDER = Path('/var/lib/flatpak/app/org.blender.Blender/x86_64/stable/active/files/blender/blender')
@@ -63,45 +64,46 @@ def dependency_hash(path, gltf):
 
 def inventory():
     rows = []
-    for kind, rid, pack, data in assets(PACKS):
-        if kind != 'guns' or not data.get('model'):
-            continue
-        ns, rel = data['model'].split(':', 1)
-        path = pack / 'assets' / ns / rel
-        gltf = read_doc(path)
-        names = [n.get('name') for n in gltf['nodes']]
-        parents = {child: j for j, node in enumerate(gltf['nodes']) for child in node.get('children', [])}
-        hidden = {name.lower() for name in data.get('hide', [])}
-        auxiliary = False
-        for j, node in enumerate(gltf['nodes']):
-            if 'mesh' not in node:
+    for pack_root in PACKS:
+        for kind, rid, pack, data in assets(pack_root):
+            if kind != 'guns' or not data.get('model'):
                 continue
-            while True:
-                name = (names[j] or '').lower()
-                if name in hidden or name.startswith(('flashmodel', 'ammomodel', 'leftarm', 'rightarm',
-                                                       'arm:', 'socket_', 'grip_', 'sight_', 'bullet', 'shell')):
-                    auxiliary = True
+            ns, rel = data['model'].split(':', 1)
+            path = pack / 'assets' / ns / rel
+            gltf = read_doc(path)
+            names = [n.get('name') for n in gltf['nodes']]
+            parents = {child: j for j, node in enumerate(gltf['nodes']) for child in node.get('children', [])}
+            hidden = {name.lower() for name in data.get('hide', [])}
+            auxiliary = False
+            for j, node in enumerate(gltf['nodes']):
+                if 'mesh' not in node:
+                    continue
+                while True:
+                    name = (names[j] or '').lower()
+                    if name in hidden or name.startswith(('flashmodel', 'ammomodel', 'leftarm', 'rightarm',
+                                                           'arm:', 'socket_', 'grip_', 'sight_', 'bullet', 'shell')):
+                        auxiliary = True
+                        break
+                    if j not in parents:
+                        break
+                    j = parents[j]
+                if auxiliary:
                     break
-                if j not in parents:
-                    break
-                j = parents[j]
-            if auxiliary:
-                break
-        if names.count('sight_aim') != 1:
-            raise ValueError(f'{rid}: source aim frame missing or duplicated')
-        aim = frames(gltf['nodes'])[names.index('sight_aim')]
-        forward = -aim[:3, 2]
-        forward /= np.linalg.norm(forward)
-        # Blender's glTF importer changes Y-up to Z-up: (x, y, z) -> (x, -z, y).
-        blender_forward = [float(forward[0]), float(-forward[2]), float(forward[1])]
-        id_ns, id_path = rid.split(':', 1)
-        icon_rel = Path('assets') / id_ns / 'textures/gun_icons' / (id_path + '.png')
-        rows.append({'id': rid, 'pack': pack.name, 'model': str(path.resolve()),
-                     'icon': str(icon_rel), 'output': str((ARTIFACTS / pack.name / icon_rel).resolve()),
-                     'target': str((pack / icon_rel).resolve()),
-                     'forward': blender_forward, 'hide': data.get('hide', []),
-                     'refreshAux': auxiliary,
-                     'sourceSha256': dependency_hash(path, gltf)})
+            if names.count('sight_aim') != 1:
+                raise ValueError(f'{rid}: source aim frame missing or duplicated')
+            aim = frames(gltf['nodes'])[names.index('sight_aim')]
+            forward = -aim[:3, 2]
+            forward /= np.linalg.norm(forward)
+            # Blender's glTF importer changes Y-up to Z-up: (x, y, z) -> (x, -z, y).
+            blender_forward = [float(forward[0]), float(-forward[2]), float(forward[1])]
+            id_ns, id_path = rid.split(':', 1)
+            icon_rel = Path('assets') / id_ns / 'textures/gun_icons' / (id_path + '.png')
+            rows.append({'id': rid, 'pack': pack.name, 'model': str(path.resolve()),
+                         'icon': str(icon_rel), 'output': str((ARTIFACTS / pack.name / icon_rel).resolve()),
+                         'target': str((pack / icon_rel).resolve()),
+                         'forward': blender_forward, 'hide': data.get('hide', []),
+                         'refreshAux': auxiliary,
+                         'sourceSha256': dependency_hash(path, gltf)})
     if len(rows) != 1075:
         raise ValueError(f'expected 1075 active guns, found {len(rows)}')
     return sorted(rows, key=lambda r: (r['pack'], r['id']))

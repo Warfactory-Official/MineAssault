@@ -12,5 +12,6 @@ Mod id `mineassault`, package `com.wf.mineassault`. Gun mod built against WFLib;
 | `GLB_CONVERSION.md` | GLB converter, compact ZIP releases, and safe Blender workbench |
 | `BLENDER_FULL_GUN_EXPORT.md` | complete Blender mesh, rig, animation, texture, and gun JSON workflow |
 | `MULTI_SIGHT_SCOPE.md` | node-authored multi-sight scope tutorial and TACZ Vudu example |
+| `CONTENT_POLICY.md` | T1–T4 policy, local single source of truth, and the two deliberate MAPack conversion entry points |
 
 Hit parts, lag comp, stances: `../../Advanced-Hitbox-Framework/docs/DESIGN.md`.

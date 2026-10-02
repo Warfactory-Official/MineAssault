@@ -1,6 +1,7 @@
 package com.wf.mineassault.fire;
 
 import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.round.Round;
@@ -33,7 +34,8 @@ public final class Zeroing {
 
     public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed,
                                    float sightYaw, float sightPitch) {
-        Sights.Sight sight = Sights.active(def, gs);
+        SightGeometry geometry = SightGeometry.active(def, gs);
+        Sights.Sight sight = geometry.selection();
         Vec3 unit = aim.normalize();
         Vec3 right = Math.abs(unit.y) > 0.999 ? new Vec3(1, 0, 0) : unit.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(unit);
@@ -52,7 +54,7 @@ public final class Zeroing {
 
     public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed, Vec3 o,
                                    float sightYaw, float sightPitch) {
-        return solveWithSightError(aim, o, Sights.active(def, gs).zeroRange(), speed, preset::decay,
+        return solveWithSightError(aim, o, SightGeometry.active(def, gs).zeroRange(), speed, preset::decay,
                 preset.gravity(), sightYaw, sightPitch);
     }
 

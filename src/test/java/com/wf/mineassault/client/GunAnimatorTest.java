@@ -42,6 +42,14 @@ class GunAnimatorTest {
                 d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose());
     }
 
+    static GunDef withLayers(GunDef d, Map<String, GunDef.AnimationLayer> layers) {
+        return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
+                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
+                d.slots(), d.animations(), d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(),
+                d.parts(), d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose(),
+                d.anchors(), d.semanticRig(), layers);
+    }
+
     static Segment seg(float start, float end) {
         return new Segment("clip", start, end, 1);
     }
@@ -119,6 +127,35 @@ class GunAnimatorTest {
         assertTrue(a.busy(11.99F));
         assertFalse(a.busy(12.01F));
         assertEquals(ActionTimes.ticks(d, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL), Math.round(2 * 20F));
+    }
+
+    @Test
+    void reverseSegmentPlaysFromEndToStartWithPositiveDuration() {
+        Map<GunAction, List<Segment>> animations = anims();
+        animations.put(GunAction.TAKEDOWN, List.of(new Segment("draw", 0, 1, 1, true)));
+        GunAnimator animator = new GunAnimator(with(animations));
+        animator.play(GunAction.TAKEDOWN, 3);
+        GunAnimator.Sample sample = at(animator, 3.25F);
+        assertEquals(GunAction.TAKEDOWN, sample.action);
+        assertEquals(0.75F, sample.time, E, "reverse playback starts at the segment end");
+        assertEquals(1, animator.takedown(false), E, "reverse playback keeps a positive duration");
+        sample = at(animator, 3.9F);
+        assertEquals(0.1F, sample.time, E, "reverse playback approaches the segment start");
+    }
+
+    @Test
+    void reversedOutgoingClipContinuesBackwardUnderCrossfade() {
+        Map<GunAction, List<Segment>> animations = anims();
+        animations.put(GunAction.TAKEDOWN, List.of(new Segment("draw", 0, 1, 1, true)));
+        GunAnimator animator = new GunAnimator(with(animations));
+        animator.play(GunAction.TAKEDOWN, 3);
+        at(animator, 3.95F);
+        animator.play(GunAction.INSPECT, 3.95F);
+        GunAnimator.Sample sample = at(animator, 4.0F);
+        assertEquals("draw", sample.fromClip[0]);
+        assertEquals(0.0F, sample.fromTime[0], E);
+        sample = at(animator, 4.05F);
+        assertEquals(0.0F, sample.fromTime[0], E, "outgoing reverse clip holds at its first frame");
     }
 
     @Test
@@ -211,6 +248,33 @@ class GunAnimatorTest {
         assertNull(s.bipodClip, "stowed: no bipod layer");
         assertNull(s.selectorClip, "first mode: no selector layer");
         assertNull(new GunAnimator(RIFLE).sample(1, 0, new GunAnimator.Sample()).bipodClip, "not authored");
+    }
+
+    @Test
+    void persistentLayerLoopsWhileActiveAndFadesOnRelease() {
+        GunDef.AnimationLayer firing = new GunDef.AnimationLayer(null, new Segment("spin", 0, 1, 1), null,
+                GunDef.LayerActivation.TRIGGER_HELD, GunDef.LayerBlend.ADDITIVE, 0.15F, 0.4F);
+        GunAnimator a = new GunAnimator(withLayers(with(anims()), Map.of("firing", firing)));
+        a.equip(false, 0);
+        GunAnimator.Sample s = new GunAnimator.Sample();
+
+        a.layers(0, 0, 0, false, 5.25F, s);
+        assertEquals(0, s.stateLayerCount, "spin layer is off after trigger release");
+        a.layers(0, 0, 0, true, 5.25F, s);
+        assertEquals(0, s.stateLayerCount, "fade-in starts from no contribution");
+        a.layers(0, 0, 0, true, 5.5F, s);
+        assertEquals(1, s.stateLayerCount);
+        assertEquals("spin", s.stateLayerClip[0]);
+        assertEquals(1, s.stateLayerWeight[0], E, "fade-in elapsed");
+        a.layers(0, 0, 0, true, 6.5F, s);
+        assertEquals("spin", s.stateLayerClip[0]);
+        assertEquals(0.25F, s.stateLayerTime[0], E, "layer loops without restarting at each shot");
+        a.layers(0, 0, 0, false, 6.7F, s);
+        assertEquals(1, s.stateLayerCount);
+        a.layers(0, 0, 0, false, 6.9F, s);
+        assertTrue(s.stateLayerWeight[0] < 1, "release begins fading the persistent layer");
+        a.layers(0, 0, 0, false, 7.2F, s);
+        assertEquals(0, s.stateLayerCount, "faded layer is removed");
     }
 
     @Test

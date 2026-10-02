@@ -26,9 +26,13 @@ GUN = ('socket_muzzle', 'socket_breech', 'sight_rear', 'sight_front', 'socket_bu
 SIGHT = ('mount_base', 'sight_eye', 'sight_lens')
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
                       'mag_socket load_socket pump pump_grab charging_handle charging_grab bolt slide trigger '
-                      'selector mount grab sight_eye sight_lens belt_feed belt_box_socket'.split())
+                      'selector mount grab sight_eye sight_lens belt_feed belt_box_socket rail_start rail_end '
+                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket '
-                        'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket'.split())
+                        'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket '
+                        'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
+                        'bipod_right_contact'.split())
+REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket'))
 
 
 def frames(nodes):
@@ -165,12 +169,18 @@ def inspect_semantic(kind, ident, pack, data):
         nodes = gltf['nodes']
     except (ValueError, OSError, KeyError, json.JSONDecodeError) as exc:
         return [f'model unreadable: {exc}']
-    if not any(isinstance(n.get('extras'), dict) and 'mineassaultRole' in n['extras'] for n in nodes):
-        return None
+    has_roles = any(isinstance(n.get('extras'), dict) and 'mineassaultRole' in n['extras'] for n in nodes)
+    if not has_roles:
+        return (['mineassaultInterface must be paired with mineassaultRole']
+                if any(isinstance(n.get('extras'), dict) and 'mineassaultInterface' in n['extras'] for n in nodes)
+                else None)
     errors = []
+    if any(isinstance(n.get('extras'), dict) and 'mineassaultSight' in n['extras'] for n in nodes):
+        errors.append('extras.mineassaultSight is retired beside semantic roles; use sight.channels')
     if not json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {}).get('anchors', False):
         errors.append('mineassault.anchors: required to hash semantic model frames')
     roles = {}
+    interfaces = {}
     names = collections.Counter(n.get('name') for n in nodes if n.get('name'))
     for i, node in enumerate(nodes):
         if not isinstance(node.get('extras'), dict) or 'mineassaultRole' not in node['extras']:
@@ -182,12 +192,38 @@ def inspect_semantic(kind, ident, pack, data):
         name = node.get('name')
         if not isinstance(name, str) or not name.strip() or names[name] != 1:
             errors.append(f'{role}: role needs one uniquely named node')
-        if role in roles:
+        interface = node['extras'].get('mineassaultInterface')
+        if role in REPEATABLE_ROLES and interface is None:
+            errors.append(f'{role}: requires mineassaultInterface')
+        if interface is not None:
+            if not isinstance(interface, str) or not interface.strip():
+                errors.append(f'{role}: mineassaultInterface must be a non-empty string')
+                interface = None
+            elif role not in REPEATABLE_ROLES:
+                errors.append(f'{role}: role cannot belong to a repeatable interface')
+                interface = None
+        if interface is None and role in roles:
             errors.append(f'{role}: duplicate role on nodes {roles[role]} and {i}')
-        else:
+        elif interface is None:
             roles[role] = i
+        else:
+            members = interfaces.setdefault(interface, {})
+            if role in members:
+                errors.append(f'{interface}.{role}: ambiguous repeated interface member')
+            else:
+                members[role] = i
         if role in FRAME_ROLES and 'mesh' in node:
             errors.append(f'{role}: frame carries a mesh')
+        if role == 'sight_lens' and 'mesh' not in node:
+            errors.append('sight_lens: role must identify the lens surface mesh')
+
+    for ident, members in interfaces.items():
+        optic = {'sight_eye', 'sight_lens'} <= members.keys()
+        rail = {'rail_start', 'rail_end'} <= members.keys()
+        socket = set(members) == {'mount_socket'}
+        if sum((optic, rail, socket)) != 1 or optic and set(members) != {'sight_eye', 'sight_lens'} \
+                or rail and set(members) != {'rail_start', 'rail_end'}:
+            errors.append(f'{ident}: interface must be one optic pair, one rail pair, or one mount_socket')
 
     def require(role, why):
         if role not in roles:
@@ -195,6 +231,36 @@ def inspect_semantic(kind, ident, pack, data):
 
     require('root', f'canonical {kind[:-1]} needs a root')
     if kind == 'guns':
+        for slot, spec in data.get('slots', {}).items():
+            if spec.get('node') is not None:
+                errors.append(f'slots.{slot}.node: canonical placement uses semantic mount interfaces')
+            if spec.get('height') is not None:
+                errors.append(f'slots.{slot}.height: canonical height is derived from semantic frames')
+            if spec.get('transform') not in (None, {}, {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [1, 1, 1]}):
+                errors.append(f'slots.{slot}.transform: canonical placement uses semantic mount frames')
+            rail_id = spec.get('rail')
+            ident = rail_id if rail_id is not None else slot
+            members = interfaces.get(ident, {})
+            expected = {'rail_start', 'rail_end'} if rail_id is not None else {'mount_socket'}
+            if not expected <= members.keys():
+                errors.append(f'slots.{slot}: needs semantic interface {ident!r} with {sorted(expected)}')
+            for attachment_id, placement in spec.get('placement', {}).items():
+                if any(placement.get(key) is not None for key in ('node', 'aimNode', 'aimOffset', 'aimRotate')) \
+                        or placement.get('transform') not in (
+                            None, {}, {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [1, 1, 1]}):
+                    errors.append(f'slots.{slot}.placement.{attachment_id}: canonical placement uses semantic frames')
+        for rail_id, rail in data.get('rails', {}).items():
+            if any(key in rail for key in ('start', 'end', 'length', 'height')):
+                errors.append(f'rails.{rail_id}: start/end/length/height are legacy fields; use semantic rail frames')
+        if {'breech', 'muzzle', 'sight_rear', 'sight_front'} <= roles.keys():
+            ads = data.get('ads', {})
+            for field in ('aimNode', 'heightOverBore'):
+                if field in ads:
+                    errors.append(f'ads.{field}: derive sight geometry from semantic frames')
+            if 'aim' in data.get('viewmodel', {}):
+                errors.append('viewmodel.aim: derive sight alignment from semantic frames')
+            if {'butt', 'cheek'} <= roles.keys() and 'eyeRelief' in data.get('pose', {}).get('ads', {}):
+                errors.append('pose.ads.eyeRelief: derive eye relief from semantic contact frames')
         for role, why in (('muzzle', 'projectile origin'), ('breech', 'physical bore'),
                           ('grip_right', 'primary hand contact')):
             require(role, why)
@@ -209,25 +275,71 @@ def inspect_semantic(kind, ident, pack, data):
             require('sight_front', 'integral iron sights')
         if data.get('pose', {}).get('hold') == 'shoulder':
             require('butt', 'pose.hold = shoulder')
+        if data.get('bipod', False):
+            require('bipod', 'bipod = true')
+            require('bipod_left_contact', 'bipod = true needs the left support contact')
+            require('bipod_right_contact', 'bipod = true needs the right support contact')
     elif kind == 'magazines':
         require('mount', 'a detachable magazine needs a seating frame')
     elif kind == 'attachments':
         require('mount', 'an attachment needs a mounting frame')
+        if data.get('suppressor', False):
+            require('muzzle', 'a suppressor needs an exit frame for shot origins and effects')
+        for slot in data.get('slots', {}):
+            if 'mount_socket' not in interfaces.get(slot, {}):
+                errors.append(f'slots.{slot}: needs semantic mount_socket interface {slot!r}')
+            slot_spec = data['slots'][slot]
+            if slot_spec.get('node') is not None or slot_spec.get('transform') not in (
+                    None, {}, {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [1, 1, 1]}):
+                errors.append(f'slots.{slot}: canonical placement uses semantic mount frames')
         if 'sight' in data:
-            require('sight_eye', 'an optic needs an exit pupil')
-            require('sight_lens', 'an optic needs lens geometry')
+            channels = data['sight'].get('channels', [])
+            if not channels:
+                errors.append('sight.channels: required on a semantic optic')
+            for channel in channels:
+                ident = channel.get('id') if isinstance(channel, dict) else None
+                if not isinstance(ident, str) or not ident:
+                    errors.append('sight.channels: channel needs an id')
+                elif ident not in interfaces or not {'sight_eye', 'sight_lens'} <= interfaces[ident].keys():
+                    errors.append(f'{ident}: sight channel has no matching optic interface')
+            for ident, members in interfaces.items():
+                if 'sight_eye' in members and ident not in {c.get('id') for c in channels if isinstance(c, dict)}:
+                    errors.append(f'{ident}: optic interface has no sight.channels entry')
+            for field in ('aimNode', 'lensNode', 'height'):
+                if field in data['sight']:
+                    errors.append(f'sight.{field}: physical geometry comes from semantic optic interfaces')
 
     slots = len(nodes) + sum(len(s['joints']) for s in gltf.get('skins', []))
     if slots > 256:
         errors.append(f'palette: {slots} > 256')
     try:
         world = frames(nodes)
-        for role, index in roles.items():
-            det = np.linalg.det(world[index][:3, :3])
+        for role, index in [*roles.items(), *((role, i) for ident, members in interfaces.items()
+                                                 for role, i in members.items())]:
+            linear = world[index][:3, :3]
+            det = np.linalg.det(linear)
             if not np.isfinite(det) or abs(det) < 1e-8:
                 errors.append(f'{role}: degenerate frame')
+            lengths = np.linalg.norm(linear, axis=0)
+            if np.min(lengths) <= 1e-6:
+                errors.append(f'{role}: frame needs nonzero scale')
+            elif role != 'sight_lens' and np.max(lengths) - np.min(lengths) > 1e-4 * np.max(lengths):
+                errors.append(f'{role}: frame needs nonzero uniform scale')
+            elif role != 'sight_lens':
+                gram = linear.T @ linear
+                if max(abs(gram[0, 1]), abs(gram[0, 2]), abs(gram[1, 2])) > 1e-4 * max(gram[0, 0], gram[1, 1], gram[2, 2]):
+                    errors.append(f'{role}: frame axes are not orthogonal')
+        for ident, members in interfaces.items():
+            if {'sight_eye', 'sight_lens'} <= members.keys():
+                if not axis(world, members, 'sight_eye', 'sight_eye', 'sight_lens'):
+                    errors.append(f'{ident}: optic sight_eye -Z disagrees with sight_lens')
+            if {'rail_start', 'rail_end'} <= members.keys():
+                if not axis(world, members, 'rail_start', 'rail_start', 'rail_end'):
+                    errors.append(f'{ident}: rail_start -Z disagrees with rail_end')
         for rear, front, label in (('breech', 'muzzle', 'bore'),
-                                   ('sight_rear', 'sight_front', 'iron sight')):
+                                   ('sight_rear', 'sight_front', 'iron sight'),
+                                   ('mount', 'mount_end', 'attachment footprint'),
+                                   ('mount', 'muzzle', 'suppressor exit')):
             if rear in roles and front in roles:
                 if not axis(world, {rear: roles[rear], front: roles[front]}, rear, rear, front):
                     errors.append(f'{label}: {rear} -Z disagrees with {front}')
@@ -252,7 +364,8 @@ def main():
             continue
         problems = inspect_semantic(kind, ident, pack, data) if args.semantic else inspect(kind, ident, pack, data)
         if problems is not None:
-            rows[ident] = problems
+            metadata = json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {})
+            rows[f'{metadata.get("id", pack.name)}:{ident}'] = problems
     if args.only is not None and not rows:
         raise SystemExit(f'no {"semantic" if args.semantic else "gun or sight"} definition {args.only}')
     summary = collections.Counter()

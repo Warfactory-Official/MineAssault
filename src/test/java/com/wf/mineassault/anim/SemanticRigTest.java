@@ -53,4 +53,39 @@ class SemanticRigTest {
         assertThrows(IllegalArgumentException.class,
                 () -> read(MODEL.replace("\"translation\":[0,1,-3]", "\"scale\":[0,1,1]")));
     }
+
+    @Test
+    void interfacesAreIndexedSeparatelyAndKeepNodeHierarchy() {
+        String json = """
+                {"nodes":[
+                  {"name":"optic_root","translation":[2,0,0],"children":[1,2]},
+                  {"name":"eye_main","translation":[0,0,1],"extras":{"mineassaultRole":"sight_eye","mineassaultInterface":"main"}},
+                  {"name":"lens_main","translation":[0,0,-1],"mesh":0,"extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"main"}},
+                  {"name":"eye_side","extras":{"mineassaultRole":"sight_eye","mineassaultInterface":"side"}},
+                  {"name":"lens_side","mesh":1,"translation":[0,0,-1],"extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"side"}}]}
+                """;
+        JsonObject gltf = JsonParser.parseString(json).getAsJsonObject();
+        var frames = ModelAnchors.read(gltf);
+        SemanticRig rig = SemanticRig.read(gltf, frames);
+
+        assertFalse(rig.has(RigRole.SIGHT_EYE), "repeatable roles are addressed through interface IDs");
+        assertEquals(2, rig.interfaces(RigRole.SIGHT_EYE).size());
+        var eye = rig.interfaceById("main").require(RigRole.SIGHT_EYE);
+        assertEquals(1, eye.nodeSlot());
+        assertEquals(0, eye.parentSlot());
+        assertEquals(0, eye.localTransform().m30(), 1e-6F);
+        assertEquals(2, eye.referenceTransform().m30(), 1e-6F);
+        assertEquals("lens_main", rig.interfaceById("main").require(RigRole.SIGHT_LENS).gltfNodeName());
+    }
+
+    @Test
+    void interfaceIdsMustResolveUnambiguousRolePairs() {
+        String broken = """
+                {"nodes":[
+                  {"name":"eye","extras":{"mineassaultRole":"sight_eye","mineassaultInterface":"optic"}},
+                  {"name":"lens","mesh":0,"extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"optic"}},
+                  {"name":"other_lens","mesh":1,"extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"optic"}}]}
+                """;
+        assertThrows(IllegalArgumentException.class, () -> read(broken));
+    }
 }

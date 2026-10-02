@@ -7,6 +7,10 @@ import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
+import com.wf.mineassault.pack.ModelAnchors;
+import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.anim.SemanticMount;
+import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -16,6 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.junit.jupiter.api.Test;
+import com.google.gson.JsonParser;
 
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -67,6 +72,77 @@ class FitTest {
         assertEquals(Fit.Refusal.NOT_ACCEPTED, Fit.check(CARBINE, Map.of(), List.of(Slot.SIGHT), def("magnifier"), 0,
                 false));
         assertEquals(Fit.Refusal.NO_SLOT, Fit.check(CARBINE, t, List.of(Slot.GRIP), def("rmr"), 0, false));
+    }
+
+    @Test
+    void canonicalRailFitUsesAuthoredFramesForLengthAndFootprints() {
+        GunDef canonicalGun = CARBINE.withSemanticRig(railRig("top", 200, CARBINE.metresPerUnit()));
+        AttachmentDef optic = def("optic").withSemanticRig(mountRig(60, def("optic").metresPerUnit()));
+        AttachmentDef magnifier = def("magnifier").withSemanticRig(
+                mountRig(50, def("magnifier").metresPerUnit()));
+        Map<Slot, Mount> tree = Map.of(Slot.SIGHT,
+                Mount.of(Holder.direct(new AttachmentItem(optic)), 0));
+
+        assertEquals(Fit.Refusal.RAIL_OVERLAP,
+                Fit.check(canonicalGun, tree, List.of(Slot.MAGNIFIER), magnifier, 5, false));
+        assertNull(Fit.check(canonicalGun, tree, List.of(Slot.MAGNIFIER), magnifier, 6, false));
+        assertNull(Fit.check(canonicalGun, tree, List.of(Slot.MAGNIFIER), magnifier, 15, false));
+        assertEquals(Fit.Refusal.RAIL_RANGE,
+                Fit.check(canonicalGun, tree, List.of(Slot.MAGNIFIER), magnifier, 16, false));
+        assertEquals(6, Fit.firstNotch(canonicalGun, tree, List.of(Slot.MAGNIFIER), magnifier));
+    }
+
+    @Test
+    void semanticSuppressorExitReplacesTheGunMuzzleForShotGeometry() {
+        GunDef canonicalGun = CARBINE.withSemanticRig(barrelGunRig());
+        AttachmentDef base = def("suppressor");
+        AttachmentDef suppressor = base.withSemanticRig(muzzleAttachmentRig());
+        Map<Slot, Mount> tree = Map.of(Slot.BARREL, Mount.of(
+                Holder.direct(new AttachmentItem(suppressor)), 0));
+        var muzzle = SemanticMount.effectiveMuzzle(canonicalGun, tree, new org.joml.Matrix4f());
+        assertEquals(0.2F, muzzle.m30(), 1e-6F, "the suppressor exit is aligned through MOUNT");
+        assertEquals(-1, muzzle.m32(), 1e-6F);
+    }
+
+    private static SemanticRig railRig(String id, float lengthMm, float metresPerUnit) {
+        float lengthModel = lengthMm / (metresPerUnit * 1000);
+        var gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"rail_start","extras":{"mineassaultRole":"rail_start","mineassaultInterface":"%s"}},
+                  {"name":"rail_end","translation":[0,0,-%s],
+                   "extras":{"mineassaultRole":"rail_end","mineassaultInterface":"%s"}}]}
+                """.formatted(id, lengthModel, id)).getAsJsonObject();
+        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+    }
+
+    private static SemanticRig mountRig(float footprintMm, float metresPerUnit) {
+        float footprintModel = footprintMm / (metresPerUnit * 1000);
+        var gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"mount","extras":{"mineassaultRole":"mount"}},
+                  {"name":"mount_end","translation":[0,0,-%s],"extras":{"mineassaultRole":"mount_end"}}]}
+                """.formatted(footprintModel)).getAsJsonObject();
+        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+    }
+
+    private static SemanticRig barrelGunRig() {
+        var gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"gun_muzzle","translation":[0,0,-4],
+                   "extras":{"mineassaultRole":"muzzle"}},
+                  {"name":"barrel_socket","translation":[0.2,0,0],
+                   "extras":{"mineassaultRole":"mount_socket","mineassaultInterface":"barrel"}}]}
+                """).getAsJsonObject();
+        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+    }
+
+    private static SemanticRig muzzleAttachmentRig() {
+        var gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"mount","translation":[0.1,0,0],"extras":{"mineassaultRole":"mount"}},
+                  {"name":"exit","translation":[0.1,0,-1],"extras":{"mineassaultRole":"muzzle"}}]}
+                """).getAsJsonObject();
+        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
     }
 
     /** Slide: the mount itself never blocks; its neighbours do. */

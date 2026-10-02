@@ -138,6 +138,8 @@ public final class ViewmodelRenderer {
     private static final Vector3f HIP_GRIP_ADS = new Vector3f();
     private static final Vector3f HAND_CANDIDATE_ADS = new Vector3f();
     private static final Vector3f MUZZLE_ADS = new Vector3f();
+    private static final Matrix4f MUZZLE_FRAME = new Matrix4f();
+    // TODO(stage 11): keep these legacy contact-name fallbacks only until old packs author GRIP_RIGHT frames.
     private static final String[] HIP_GRIP_NODES = {"grip_r", "socket_righthand_pos", "gun_hand2"};
     private static boolean pistolHold;
     private static String hipGripSource = "rear fallback";
@@ -316,7 +318,8 @@ public final class ViewmodelRenderer {
 
         anim.stride(LocalGun.stride(pt));
         anim.sample(now, ads, SAMPLE);
-        anim.layers(bipodLayer ? ViewmodelMath.ease(LocalGun.bipod(pt)) : 0, LocalGun.selector(pt), sprint, now, SAMPLE);
+        anim.layers(bipodLayer ? ViewmodelMath.ease(LocalGun.bipod(pt)) : 0, LocalGun.selector(pt), sprint,
+                LocalGun.triggerHeld(), now, SAMPLE);
         if (s.attachments() != fitted || rig != fittedRig) {
             fitted = s.attachments();
             fittedRig = rig;
@@ -359,18 +362,26 @@ public final class ViewmodelRenderer {
         offsets(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt), p.getViewXRot(pt),
                 AhfStance.cameraRoll(p, pt), OFFSET, LEAD, QOFF, QAIM, QREC);
         long w0 = System.nanoTime();
-        wall(p, cam, rig, ads, sprint, w0);
+        wall(p, cam, def, s, rig, ads, sprint, w0);
         swayAt = now;
         POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, ads, sprint, pull, tiltDrawn,
                 SWAY, QAIM, QREC, rig.buttNode >= 0, X);
         rig.armIk(X, SAMPLE);
         m.set(BASE).mul(X);
         var win = mc.getWindow();
+        if (mc.level != null) {
+            ViewmodelTrace.frame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, pull, tiltDrawn, worldFov,
+                    cam.getYRot(), cam.getXRot(), cam.getRoll(), win.getWidth(), win.getHeight(), P_ADS, X, BASE, m,
+                    POCKET, HIP_GRIP_ADS, hipGripSource,
+                    pistolHold, push, CLEAR);
+        }
         handNear = WeaponPose.handNear(adsCut, pull, ads);
         RenderSystem.setProjectionMatrix(WeaponPose.handProjection(handFov, (float) win.getWidth() / win.getHeight(),
                 handNear, HAND_PROJ), VertexSorting.DISTANCE_TO_ORIGIN);
         NodePoints.pose(pistolHold, hipGripSource, POCKET, POSE.pivot, POSE.butt, BASE);
         NodePoints.capture("gun", rig.table, rig.palette, m);
+        if (rig.semantic != null) NodePoints.captureSemantic("gun", rig.semantic, rig.palette, m);
+        NodePoints.captureHandTargets(rig.table, rig.palette, m);
         long pose = System.nanoTime() - w0;
 
         int light = e.getPackedLight();
@@ -395,11 +406,11 @@ public final class ViewmodelRenderer {
         MountRender.draw(def, s, rig.table, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
         PipScope.hand(def, s, rig, m, handFov, now, AIMS);
         Reticle.hand(def, s, rig, m, AIMS, REF_AIMS, ads, handFov, now);
-        if (rig.muzzle >= 0) {
-            MUZZLE.set(X).mul(rig.palette[rig.muzzle]);
+        if (muzzleFrame(def, s, rig, rig.palette, MUZZLE_FRAME)) {
+            MUZZLE.set(X).mul(MUZZLE_FRAME);
             muzzleValid = true;
             if (BarrelProbe.on) {
-                project(P.set(DRAW.set(m).mul(rig.palette[rig.muzzle]).getTranslation(TIP), 1), MUZZLE_DRAWN_PX);
+                project(P.set(DRAW.set(m).mul(MUZZLE_FRAME).getTranslation(TIP), 1), MUZZLE_DRAWN_PX);
             }
         }
         if (!rig.skinnedArms) {
@@ -511,15 +522,16 @@ public final class ViewmodelRenderer {
      * Wall: butt -> muzzle of the unpulled pose against blocks; overlap + {@link #WALL_MARGIN} => pull back along the
      * gun axis, beyond {@link #PULL_MAX} tilt down; eased ({@link #WALL_TAU_S}). No muzzle => none.
      */
-    private static void wall(LocalPlayer p, Camera cam, GunRig rig, float ads, float sprint, long nanos) {
+    private static void wall(LocalPlayer p, Camera cam, GunDef def, GunState state, GunRig rig, float ads, float sprint,
+                             long nanos) {
         wallFrame = frame;
         float need = 0;
-        if (rig.muzzle >= 0) {
+        if (muzzleFrame(def, state, rig, reference, MUZZLE_FRAME)) {
             POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, ads, sprint, 0, 0,
                     SWAY, QAIM, QREC, rig.buttNode >= 0, XS);
             // TODO: ClipContext + Vec3 + BlockHitResult allocated per frame; Level.clip takes no reusable context.
             Vec3 from = toWorld(cam, POSE.butt);
-            Vec3 to = toWorld(cam, XS.mul(reference[rig.muzzle], DRAW).getTranslation(TIP));
+            Vec3 to = toWorld(cam, XS.mul(MUZZLE_FRAME, DRAW).getTranslation(TIP));
             BlockHitResult hit = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, p));
             if (hit.getType() != HitResult.Type.MISS) {
@@ -533,10 +545,10 @@ public final class ViewmodelRenderer {
         pull = pullTo + (pull - pullTo) * k;
         tilt = tiltTo + (tilt - tiltTo) * k;
         tiltDrawn = 0;
-        if (tilt > 1e-3F && rig.muzzle >= 0) {
+        if (tilt > 1e-3F && muzzleFrame(def, state, rig, reference, MUZZLE_FRAME)) {
             POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, ads, sprint, PULL_MAX, 0,
                     SWAY, QAIM, QREC, rig.buttNode >= 0, XS);
-            XS.mul(reference[rig.muzzle], DRAW).getTranslation(TIP);
+            XS.mul(MUZZLE_FRAME, DRAW).getTranslation(TIP);
             tiltDrawn = Math.min(tilt, WeaponPose.tiltCap(POSE.butt, TIP,
                     1 / RenderSystem.getProjectionMatrix().m11(), TILT_MAX_DEG));
         }
@@ -591,24 +603,30 @@ public final class ViewmodelRenderer {
         HIP_GRIP_ADS.set(BUTT_ADS);
         hipGripSource = "rear fallback";
         if (pistolHold) {
-            if (rig.muzzle >= 0) {
-                reference[rig.muzzle].getTranslation(TIP);
+            if (muzzleFrame(def, s, rig, reference, MUZZLE_FRAME)) {
+                MUZZLE_FRAME.getTranslation(TIP);
                 P_ADS.transformPosition(TIP, MUZZLE_ADS);
             }
-            String[] contacts = rig.semantic == null ? HIP_GRIP_NODES : null;
-            if (rig.semantic != null) {
+            String authoredHipGripNode = pose.hipGripNode();
+            int authoredHipGripSlot = authoredHipGripNode == null ? -1 : rig.slot(authoredHipGripNode);
+            if (authoredHipGripSlot >= 0) {
+                reference[authoredHipGripSlot].getTranslation(TIP);
+                P_ADS.transformPosition(TIP, HIP_GRIP_ADS);
+                hipGripSource = authoredHipGripNode;
+            } else if (rig.semantic != null) {
                 int slot = rig.roleSlot(RigRole.GRIP_RIGHT);
                 reference[slot].getTranslation(TIP);
                 P_ADS.transformPosition(TIP, HIP_GRIP_ADS);
                 hipGripSource = rig.semantic.require(RigRole.GRIP_RIGHT).gltfNodeName();
-            }
-            if (contacts != null) {
+            } else {
+                String[] contacts = HIP_GRIP_NODES;
                 for (String name : contacts) {
                     int slot = rig.slot(name);
                     if (slot >= 0) {
                         reference[slot].getTranslation(TIP);
                         P_ADS.transformPosition(TIP, HAND_CANDIDATE_ADS);
-                        if (rig.muzzle < 0 || WeaponPose.plausibleGrip(HAND_CANDIDATE_ADS, MUZZLE_ADS, rig.length)) {
+                        if (!muzzleFrame(def, s, rig, reference, MUZZLE_FRAME)
+                                || WeaponPose.plausibleGrip(HAND_CANDIDATE_ADS, MUZZLE_ADS, rig.length)) {
                             HIP_GRIP_ADS.set(HAND_CANDIDATE_ADS);
                             hipGripSource = name;
                             break;
@@ -624,7 +642,8 @@ public final class ViewmodelRenderer {
         alignedRaw(def, s, rig, list, i, RAW);
         List<Object> key = List.of(rig, reference, s.attachments(), i, BarrelProbe.on ? Math.round(worldFov) : 0);
         float[] row = CLEARANCE.get(key);
-        float muzzle = rig.muzzle < 0 ? 0 : -RAW.mul(reference[rig.muzzle], DRAW).m32();
+        float muzzle = muzzleFrame(def, s, rig, reference, MUZZLE_FRAME)
+                ? -RAW.mul(MUZZLE_FRAME, DRAW).m32() : 0;
         if (row == null) {
             if (CLEARANCE.size() > 64) {
                 CLEARANCE.clear();
@@ -635,6 +654,10 @@ public final class ViewmodelRenderer {
         lastClear = row;
         return def.anchors() != null ? 0
                 : WeaponPose.push(row[0], row[7], pose.eyeRelief(), muzzle, refined(def, s, list.get(i)));
+    }
+
+    private static boolean muzzleFrame(GunDef def, GunState state, GunRig rig, Matrix4f[] palette, Matrix4f out) {
+        return MountRender.muzzle(def, state, rig.table, palette, out);
     }
 
     /**
@@ -686,7 +709,7 @@ public final class ViewmodelRenderer {
         int[] hidden = Arrays.copyOf(rig.hidden, rig.hidden.length + hideCount);
         System.arraycopy(HIDE, 0, hidden, rig.hidden.length, hideCount);
         c.add(rig.model, reference, eye, hidden, hidden.length);
-        MountRender.visit(def, s, rig.table, reference, (model, rest, frame) ->
+        MountRender.visit(def, s, rig.table, reference, (attachment, slot, model, rest, frame) ->
                 c.add(model, rest, DRAW.set(eye).mul(frame), NO_HIDE, 0));
         float block = c.block(packNear);
         float cut = block > 0 ? block + WeaponPose.BLOCK_MARGIN : 0;
@@ -716,10 +739,11 @@ public final class ViewmodelRenderer {
                                       float[] lead, Vector3f out) {
         GunRig rig = GunModels.rig(def);
         GunAnimator anim = LocalGun.animator();
-        if (rig == null || rig.muzzle < 0 || anim == null) {
+        if (rig == null || anim == null) {
             return null;
         }
         prepare(def, s, rig, anim, LocalGun.now(0));
+        if (!muzzleFrame(def, s, rig, reference, MUZZLE_FRAME)) return null;
         float yaw = p.getYRot(), pitch = p.getXRot(), roll = AhfStance.cameraRoll(p, 1);
         offsets(yaw, pitch, roll, yaw, pitch, roll, off, lead, Q, QA, QR);
         float e = ViewmodelMath.ease(ads);
@@ -728,7 +752,7 @@ public final class ViewmodelRenderer {
                 p.bob, e, swayAction, LocalGun.stanceFactor()), es, TIP);
         SHOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, e, es, pull,
                 tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
-        XS.mul(reference[rig.muzzle]).getTranslation(out);
+        XS.mul(MUZZLE_FRAME).getTranslation(out);
         return WeaponPose.camera(yaw, pitch, roll, QS).transform(out);
     }
 

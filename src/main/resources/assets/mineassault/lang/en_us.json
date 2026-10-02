@@ -49,6 +49,7 @@
   "mineassault.refusal.no_sight": "No such sight",
   "mineassault.refusal.no_zero": "No such zero",
   "mineassault.refusal.no_magnifier": "No magnifier",
+  "mineassault.refusal.no_interface": "No compatible mount interface",
   "mineassault.load": "Load magazine",
   "mineassault.load.primary": "Round: %s",
   "mineassault.load.mix": "Mix: %s",

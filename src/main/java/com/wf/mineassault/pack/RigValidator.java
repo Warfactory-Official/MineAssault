@@ -6,11 +6,14 @@ import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.Slot;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Capability-derived requirements for explicitly role-annotated models. Legacy assets are validated elsewhere. */
 public final class RigValidator {
@@ -18,7 +21,9 @@ public final class RigValidator {
             RigRole.BUTT, RigRole.CHEEK, RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT, RigRole.SIGHT_REAR,
             RigRole.SIGHT_FRONT, RigRole.MAG_SOCKET, RigRole.LOAD_SOCKET, RigRole.PUMP_GRAB,
             RigRole.CHARGING_GRAB, RigRole.MOUNT, RigRole.GRAB, RigRole.SIGHT_EYE, RigRole.BELT_FEED,
-            RigRole.BELT_BOX_SOCKET);
+            RigRole.BELT_BOX_SOCKET, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
+            RigRole.MOUNT_SOCKET,
+            RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT);
 
     private RigValidator() {
     }
@@ -43,8 +48,26 @@ public final class RigValidator {
             require(rig, errors, RigRole.SIGHT_REAR, "integral iron sights need a rear frame");
             require(rig, errors, RigRole.SIGHT_FRONT, "integral iron sights need a front frame");
         }
+        for (var entry : gun.slots().entrySet()) {
+            String interfaceId = entry.getValue().rail() == null ? entry.getKey().key() : entry.getValue().rail();
+            var mountInterface = rig.interfaceById(interfaceId);
+            if (entry.getValue().rail() == null) {
+                if (mountInterface == null || !mountInterface.nodes().containsKey(RigRole.MOUNT_SOCKET)) {
+                    errors.add("slot '" + entry.getKey().key() + "' needs mount_socket interface '"
+                            + interfaceId + "'");
+                }
+            } else if (mountInterface == null || !mountInterface.nodes().containsKey(RigRole.RAIL_START)
+                    || !mountInterface.nodes().containsKey(RigRole.RAIL_END)) {
+                errors.add("rail '" + interfaceId + "' needs rail_start and rail_end interface frames");
+            }
+        }
         if (gun.pose().hold() == GunDef.Hold.SHOULDER) {
             require(rig, errors, RigRole.BUTT, "pose.hold = shoulder");
+        }
+        if (gun.bipod()) {
+            require(rig, errors, RigRole.BIPOD, "bipod = true");
+            require(rig, errors, RigRole.BIPOD_LEFT_CONTACT, "bipod = true needs the left support contact");
+            require(rig, errors, RigRole.BIPOD_RIGHT_CONTACT, "bipod = true needs the right support contact");
         }
         if (ejectsCases) {
             require(rig, errors, RigRole.EJECT, "accepted ammunition produces a spent case");
@@ -67,9 +90,47 @@ public final class RigValidator {
         List<String> errors = new ArrayList<>();
         require(rig, errors, RigRole.ROOT, "a separate attachment needs a root");
         require(rig, errors, RigRole.MOUNT, "an attachment needs a mounting frame");
+        if (attachment.suppressor()) {
+            require(rig, errors, RigRole.MUZZLE, "a suppressor needs an exit frame for shot origins and effects");
+        }
         if (attachment.sight() != null) {
-            require(rig, errors, RigRole.SIGHT_EYE, "an optic needs an eye/exit-pupil frame");
-            require(rig, errors, RigRole.SIGHT_LENS, "an optic needs lens geometry");
+            Set<String> declared = new HashSet<>();
+            for (int channel = 0; channel < attachment.sightCount(); channel++) {
+                AttachmentDef.Sight sight = attachment.sight(channel);
+                String id = sight.channelId();
+                if (id == null) {
+                    errors.add("sight.channels[" + channel + "] needs an id matching a semantic optic interface");
+                    continue;
+                }
+                declared.add(id);
+                var frames = rig.interfaceById(id);
+                if (frames == null) {
+                    errors.add("sight.channels[" + channel + "].id '" + id + "' has no matching model interface");
+                } else if (!frames.nodes().containsKey(RigRole.SIGHT_EYE)
+                        || !frames.nodes().containsKey(RigRole.SIGHT_LENS)) {
+                    errors.add("sight.channels[" + channel + "].id '" + id
+                            + "' must resolve sight_eye and sight_lens");
+                }
+            }
+            for (var frames : rig.interfaces().values()) {
+                if (frames.nodes().containsKey(RigRole.SIGHT_EYE) && !declared.contains(frames.id())) {
+                    errors.add("model optic interface '" + frames.id() + "' has no sight.channels entry");
+                }
+            }
+        }
+        for (Slot slot : attachment.slots().keySet()) {
+            var mountInterface = rig.interfaceById(slot.key());
+            if (mountInterface == null || !mountInterface.nodes().containsKey(RigRole.MOUNT_SOCKET)) {
+                errors.add("nested slot '" + slot.key() + "' needs mount_socket interface '" + slot.key() + "'");
+            }
+        }
+        if (rig.has(RigRole.MOUNT) && rig.has(RigRole.MOUNT_END)) {
+            axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MOUNT_END)), errors,
+                    "attachment mount footprint");
+        }
+        if (attachment.suppressor() && rig.has(RigRole.MOUNT) && rig.has(RigRole.MUZZLE)) {
+            axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MUZZLE)), errors,
+                    "suppressor exit");
         }
         frames(rig, errors);
         return List.copyOf(errors);
@@ -84,10 +145,62 @@ public final class RigValidator {
     private static void frames(SemanticRig rig, List<String> errors) {
         for (RigRole role : FRAME_ROLES) {
             RigNode node = rig.get(role);
-            if (node != null && node.mesh()) {
-                errors.add("semantic role " + role.key() + " on " + node.gltfNodeName()
+            if (node != null) {
+                if (node.mesh()) errors.add("semantic role " + role.key() + " on " + node.gltfNodeName()
                         + " must be a meshless frame");
+                validateFrame(node, errors, true);
             }
+        }
+        for (var semanticInterface : rig.interfaces().values()) {
+            for (RigNode node : semanticInterface.nodes().values()) {
+                if (node.mesh() && node.role() != RigRole.SIGHT_LENS) {
+                    errors.add("semantic role " + node.role().key() + " on " + node.gltfNodeName()
+                            + " must be a meshless frame");
+                }
+                if (!node.mesh() && node.role() == RigRole.SIGHT_LENS) {
+                    errors.add("semantic role sight_lens on " + node.gltfNodeName()
+                            + " must identify the lens surface mesh");
+                }
+                validateFrame(node, errors, node.role() != RigRole.SIGHT_LENS);
+            }
+            if (semanticInterface.nodes().containsKey(RigRole.SIGHT_EYE)) {
+                axis(List.of(semanticInterface.require(RigRole.SIGHT_EYE),
+                        semanticInterface.require(RigRole.SIGHT_LENS)), errors,
+                        "optic interface '" + semanticInterface.id() + "'");
+            }
+            if (semanticInterface.nodes().containsKey(RigRole.RAIL_START)) {
+                axis(List.of(semanticInterface.require(RigRole.RAIL_START),
+                        semanticInterface.require(RigRole.RAIL_END)), errors,
+                        "rail interface '" + semanticInterface.id() + "'");
+            }
+        }
+    }
+
+    private static void validateFrame(RigNode node, List<String> errors, boolean uniformScale) {
+        var frame = node.referenceTransform();
+        float[] matrix = new float[16];
+        frame.get(matrix);
+        boolean finite = true;
+        for (float value : matrix) finite &= Float.isFinite(value);
+        float x = (float) Math.sqrt(frame.m00() * frame.m00() + frame.m01() * frame.m01() + frame.m02() * frame.m02());
+        float y = (float) Math.sqrt(frame.m10() * frame.m10() + frame.m11() * frame.m11() + frame.m12() * frame.m12());
+        float z = (float) Math.sqrt(frame.m20() * frame.m20() + frame.m21() * frame.m21() + frame.m22() * frame.m22());
+        float xy = frame.m00() * frame.m10() + frame.m01() * frame.m11() + frame.m02() * frame.m12();
+        float xz = frame.m00() * frame.m20() + frame.m01() * frame.m21() + frame.m02() * frame.m22();
+        float yz = frame.m10() * frame.m20() + frame.m11() * frame.m21() + frame.m12() * frame.m22();
+        float det = frame.determinant3x3();
+        if (!finite || !Float.isFinite(det) || !Float.isFinite(x) || !Float.isFinite(y) || !Float.isFinite(z)
+                || Math.abs(det) < 1e-8F || x < 1e-6F || y < 1e-6F || z < 1e-6F) {
+            errors.add("semantic role " + node.role().key() + " on " + node.gltfNodeName()
+                    + " needs a finite, invertible frame with nonzero scale");
+        } else if (uniformScale && (Math.abs(x - y) > 1e-4F * Math.max(x, y)
+                || Math.abs(x - z) > 1e-4F * Math.max(x, z))) {
+            errors.add("semantic role " + node.role().key() + " on " + node.gltfNodeName()
+                    + " needs nonzero uniform scale");
+        } else if (uniformScale && (Math.abs(xy) > 1e-4F * x * y || Math.abs(xz) > 1e-4F * x * z
+                || Math.abs(yz) > 1e-4F * y * z)) {
+            errors.add("semantic role " + node.role().key() + " on " + node.gltfNodeName()
+                    + " axes are not orthogonal");
         }
     }
 
@@ -107,5 +220,18 @@ public final class RigValidator {
         if (forward.dot(toward.normalize()) < 0.98F) {
             errors.add("semantic role " + rear.key() + " -Z does not point along the " + label);
         }
+    }
+
+    private static void axis(List<RigNode> frames, List<String> errors, String label) {
+        if (frames.size() != 2) return;
+        RigNode eye = frames.getFirst(), target = frames.getLast();
+        Vector3f toward = target.referenceTransform().getTranslation(new Vector3f())
+                .sub(eye.referenceTransform().getTranslation(new Vector3f()));
+        if (toward.lengthSquared() < 1e-8F) {
+            errors.add(label + " semantic frames coincide");
+            return;
+        }
+        Vector3f forward = eye.referenceTransform().transformDirection(new Vector3f(0, 0, -1)).normalize();
+        if (forward.dot(toward.normalize()) < 0.98F) errors.add(label + " -Z does not point along its frame pair");
     }
 }

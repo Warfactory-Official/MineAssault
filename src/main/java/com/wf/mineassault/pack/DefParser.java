@@ -7,7 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.net.ShotAck;
-import com.wf.mineassault.pack.JsonIn.Obj;
+import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -37,13 +37,17 @@ import org.joml.Vector2fc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** JSON -> def records; schema only. Cross-references: {@link Validator}. */
+/**
+ * Converts pack JSON into definition records and reports field-level schema errors.
+ * Cross-definition references and pack-wide consistency are checked by {@link Validator}.
+ */
 final class DefParser {
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire",
             "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill", "lockSeeking",
@@ -59,96 +63,101 @@ final class DefParser {
     private DefParser() {
     }
 
-    /** {@code coopReload} as written; null => default rule. */
-    /** Bare name => built-in namespace; null => not an RL. Pack sets checked by {@code Validator}. */
+    /**
+     * Resolves a pose-set name, using the built-in namespace when none is provided.
+     * Returns {@code null} when the value is not a valid resource location.
+     */
     @Nullable
     static ResourceLocation poseSet(String s) {
         String rl = s.indexOf(':') < 0 ? PoseSets.RIFLE.getNamespace() + ":" + s : s;
         return JsonIn.isRl(rl) ? ResourceLocation.parse(rl) : null;
     }
 
+    /** The parsed gun and an optional explicit {@code coopReload} setting; null keeps the loader's default rule. */
     record ParsedGun(GunDef def, @Nullable Boolean coopReload) {
     }
 
     // ------------------------------------------------------------------ display
 
-    static Display display(Obj o) {
-        ResourceLocation model = o.rl("model");
-        List<Display.Skin> skins = o.list("skins", DefParser::skin, true, false);
-        Obj d = o.obj("display");
+    static Display display(JsonObjectReader definitionObject) {
+        ResourceLocation model = definitionObject.rl("model");
+        List<Display.Skin> skins = definitionObject.list("skins", DefParser::skin, true, false);
+        JsonObjectReader displayObject = definitionObject.obj("display");
         Transform gui = null, ground = null, frame = null, third = null;
-        if (d != null) {
-            gui = d.optTransform("gui");
-            ground = d.optTransform("ground");
-            frame = d.optTransform("frame");
-            third = d.optTransform("thirdPerson");
-            d.end();
+        if (displayObject != null) {
+            gui = displayObject.optTransform("gui");
+            ground = displayObject.optTransform("ground");
+            frame = displayObject.optTransform("frame");
+            third = displayObject.optTransform("thirdPerson");
+            displayObject.end();
         }
         return new Display(model, skins, gui, ground, frame, third);
     }
 
     @Nullable
     private static Display.Skin skin(JsonElement e, String path, Sink s) {
-        Obj o = Obj.of(e, path, s);
-        String name = o.reqStr("name");
-        ResourceLocation texture = o.reqRl("texture");
-        ResourceLocation glow = o.rl("glow");
-        o.end();
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
+        String name = definitionObject.reqStr("name");
+        ResourceLocation texture = definitionObject.reqRl("texture");
+        ResourceLocation glow = definitionObject.rl("glow");
+        definitionObject.end();
         return texture == null ? null : new Display.Skin(name, texture, glow);
     }
 
     // ------------------------------------------------------------------ round
 
     static RoundDef round(ResourceLocation id, JsonElement e, Sink s) {
-        Obj o = Obj.of(e, "", s);
-        if (o.has("variant")) {
-            ResourceLocation ref = o.reqRl("variant");
-            Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::roundSoundKey, DefParser::sound);
-            o.end();
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        if (definitionObject.has("variant")) {
+            ResourceLocation ref = definitionObject.reqRl("variant");
+            Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::roundSoundKey, DefParser::sound);
+            definitionObject.end();
             return ref == null ? null : new RoundDef(id, ref, null, Map.copyOf(sounds));
         }
-        ResourceLocation calibre = o.reqRl("calibre");
-        String name = o.reqStr("name");
-        float speed = o.reqNum("speed", Range.POS);
-        float mass = o.reqNum("projectileMassKg", Range.POS);
-        float drag = o.num("drag", 0, Range.UNIT_OPEN);
-        float quadraticDrag = o.num("quadraticDrag", 0, Range.NONNEG);
-        float gravity = o.num("gravity", 9.8, Range.NONNEG);
-        float damagePerKJ = o.reqNum("damagePerKJ", Range.NONNEG);
-        int pellets = o.integer("pellets", 1, 1);
+        ResourceLocation calibre = definitionObject.reqRl("calibre");
+        String name = definitionObject.reqStr("name");
+        float speed = definitionObject.reqNum("speed", Range.POS);
+        float mass = definitionObject.reqNum("projectileMassKg", Range.POS);
+        float drag = definitionObject.num("drag", 0, Range.UNIT_OPEN);
+        float quadraticDrag = definitionObject.num("quadraticDrag", 0, Range.NONNEG);
+        float gravity = definitionObject.num("gravity", 9.8, Range.NONNEG);
+        float damagePerKJ = definitionObject.reqNum("damagePerKJ", Range.NONNEG);
+        int pellets = definitionObject.integer("pellets", 1, 1);
         if (pellets > ShotAck.MAX_KEYS) {
             s.add("pellets", pellets + " above " + ShotAck.MAX_KEYS + " (keys one shot ack carries)");
             pellets = ShotAck.MAX_KEYS;
         }
-        int tracer = rgb(o, "tracer", s, true);
-        int tip = rgb(o, "tip", s, false);
+        int tracer = rgb(definitionObject, "tracer", s, true);
+        int tip = rgb(definitionObject, "tip", s, false);
         AmmoVariant.Pierce pierce = null;
-        Obj po = o.obj("pierce");
-        if (po != null) {
-            pierce = new AmmoVariant.Pierce(po.reqNum("dt", Range.NONNEG), po.reqNum("dr", Range.UNIT));
-            po.end();
+        JsonObjectReader pierceObject = definitionObject.obj("pierce");
+        if (pierceObject != null) {
+            pierce = new AmmoVariant.Pierce(pierceObject.reqNum("dt", Range.NONNEG),
+                    pierceObject.reqNum("dr", Range.UNIT));
+            pierceObject.end();
         }
         AmmoVariant.Explosive explosive = null;
-        Obj eo = o.obj("explosive");
-        if (eo != null) {
-            ResourceLocation warhead = eo.reqRl("warhead");
-            float size = eo.reqNum("size", Range.ANY);
-            eo.end();
+        JsonObjectReader explosiveObject = definitionObject.obj("explosive");
+        if (explosiveObject != null) {
+            ResourceLocation warhead = explosiveObject.reqRl("warhead");
+            float size = explosiveObject.reqNum("size", Range.ANY);
+            explosiveObject.end();
             if (warhead != null) {
                 explosive = new AmmoVariant.Explosive(warhead, size);
             }
         }
         AmmoVariant.Motor motor = null;
-        Obj mo = o.obj("motor");
-        if (mo != null) {
-            motor = new AmmoVariant.Motor(mo.reqNum("accel", Range.NONNEG), mo.reqNum("burn", Range.NONNEG));
-            mo.end();
+        JsonObjectReader motorObject = definitionObject.obj("motor");
+        if (motorObject != null) {
+            motor = new AmmoVariant.Motor(motorObject.reqNum("accel", Range.NONNEG),
+                    motorObject.reqNum("burn", Range.NONNEG));
+            motorObject.end();
         }
-        float blockPen = o.num("blockPen", 0, Range.NONNEG);
-        float armorPen = o.num("armorPenMm", 0, Range.NONNEG);
-        List<AmmoVariant.Effect> effects = o.list("effects", DefParser::effect, false, false);
-        ProjectileLook.Override look = look(o.obj("look"), s);
-        Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::roundSoundKey, DefParser::sound);
+        float blockPen = definitionObject.num("blockPen", 0, Range.NONNEG);
+        float armorPen = definitionObject.num("armorPenMm", 0, Range.NONNEG);
+        List<AmmoVariant.Effect> effects = definitionObject.list("effects", DefParser::effect, false, false);
+        ProjectileLook.Override look = look(definitionObject.obj("look"), s);
+        Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::roundSoundKey, DefParser::sound);
         if (explosive != null && !sounds.isEmpty()) {
             s.add("sounds", "explosive round: impacts are the warhead's");
         }
@@ -158,7 +167,7 @@ final class DefParser {
         if (motor != null && blockPen > 0) {
             s.add("blockPen", "rockets never pierce");
         }
-        o.end();
+        definitionObject.end();
         if (calibre == null || name == null) {
             return null;
         }
@@ -172,55 +181,55 @@ final class DefParser {
         }
     }
 
-    /** {@code #rrggbb} -> rgb; absent => -1. */
-    private static int rgb(Obj o, String key, Sink s, boolean tracer) {
-        JsonElement t = o.get(key);
-        if (t == null) {
+    /** Parses a hexadecimal {@code #rrggbb} color; returns {@link AmmoVariant#NONE} when absent or invalid. */
+    private static int rgb(JsonObjectReader definitionObject, String key, Sink s, boolean tracer) {
+        JsonElement colorElement = definitionObject.get(key);
+        if (colorElement == null) {
             return AmmoVariant.NONE;
         }
-        if (t instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
+        if (colorElement instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
             int v = Integer.parseInt(p.getAsString().substring(1), 16);
             if (tracer && v == 0) {
                 s.add(key, "#000000 draws nothing; omit for no tracer");
             }
             return v;
         }
-        s.add(key, "expected #rrggbb, got " + JsonIn.show(t));
+        s.add(key, "expected #rrggbb, got " + JsonIn.show(colorElement));
         return AmmoVariant.NONE;
     }
 
-    private static ProjectileLook.Override look(@Nullable Obj l, Sink s) {
-        if (l == null) {
+    private static ProjectileLook.Override look(@Nullable JsonObjectReader lookObject, Sink s) {
+        if (lookObject == null) {
             return ProjectileLook.Override.NONE;
         }
-        Boolean visible = l.optBool("visible");
-        String shapeKey = l.str("shape");
+        Boolean visible = lookObject.optBool("visible");
+        String shapeKey = lookObject.str("shape");
         ProjectileLook.Shape shape = null;
         if (shapeKey != null) {
             try {
                 shape = ProjectileLook.Shape.byKey(shapeKey);
             } catch (IllegalArgumentException x) {
-                s.add(l.at("shape"), x.getMessage());
+                s.add(lookObject.at("shape"), x.getMessage());
             }
         }
-        ResourceLocation model = l.rl("model");
-        Float length = l.has("length") ? l.reqNum("length", Range.POS) : null;
-        Float diameter = l.has("diameter") ? l.reqNum("diameter", Range.POS) : null;
-        Integer body = l.has("body") ? rgb(l, "body", s, false) : null;
-        Integer band = l.has("band") ? rgb(l, "band", s, false) : null;
-        Float spin = l.has("spin") ? l.reqNum("spin", Range.NONNEG) : null;
-        Boolean trail = l.optBool("trail");
-        Boolean flame = l.optBool("flame");
-        l.end();
+        ResourceLocation model = lookObject.rl("model");
+        Float length = lookObject.has("length") ? lookObject.reqNum("length", Range.POS) : null;
+        Float diameter = lookObject.has("diameter") ? lookObject.reqNum("diameter", Range.POS) : null;
+        Integer body = lookObject.has("body") ? rgb(lookObject, "body", s, false) : null;
+        Integer band = lookObject.has("band") ? rgb(lookObject, "band", s, false) : null;
+        Float spin = lookObject.has("spin") ? lookObject.reqNum("spin", Range.NONNEG) : null;
+        Boolean trail = lookObject.optBool("trail");
+        Boolean flame = lookObject.optBool("flame");
+        lookObject.end();
         return new ProjectileLook.Override(visible, shape, model, length, diameter, body, band, spin, trail, flame);
     }
 
     // ------------------------------------------------------------------ calibre
 
     static Calibre calibre(ResourceLocation id, JsonElement e, Sink s) {
-        Obj o = Obj.of(e, "", s);
-        String name = o.reqStr("name");
-        String kindKey = o.reqStr("kind");
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        String name = definitionObject.reqStr("name");
+        String kindKey = definitionObject.reqStr("kind");
         CalibreKind kind = null;
         if (kindKey != null) {
             try {
@@ -229,15 +238,15 @@ final class DefParser {
                 s.add("kind", x.getMessage());
             }
         }
-        float bullet = o.reqNum("bulletMm", Range.POS);
-        float caseLen = o.reqNum("caseLengthMm", Range.POS);
-        float caseMm = o.reqNum("caseMm", Range.POS);
-        float neck = o.num("neckMm", caseMm, Range.POS);
-        float rim = o.num("rimMm", caseMm, Range.POS);
-        float overall = o.reqNum("overallMm", Range.POS);
-        float projectile = o.reqNum("projectileLengthMm", Range.POS);
+        float bullet = definitionObject.reqNum("bulletMm", Range.POS);
+        float caseLen = definitionObject.reqNum("caseLengthMm", Range.POS);
+        float caseMm = definitionObject.reqNum("caseMm", Range.POS);
+        float neck = definitionObject.num("neckMm", caseMm, Range.POS);
+        float rim = definitionObject.num("rimMm", caseMm, Range.POS);
+        float overall = definitionObject.reqNum("overallMm", Range.POS);
+        float projectile = definitionObject.reqNum("projectileLengthMm", Range.POS);
         CaseMaterial material = CaseMaterial.BRASS;
-        String mat = o.str("caseMaterial");
+        String mat = definitionObject.str("caseMaterial");
         if (mat != null) {
             try {
                 material = CaseMaterial.byKey(mat);
@@ -246,7 +255,7 @@ final class DefParser {
             }
         }
         Casing casing = null;
-        String cas = o.str("casing");
+        String cas = definitionObject.str("casing");
         if (cas != null) {
             try {
                 casing = Casing.byKey(cas);
@@ -254,9 +263,9 @@ final class DefParser {
                 s.add("casing", x.getMessage());
             }
         }
-        float massKg = o.num("massKg", 0, Range.NONNEG);
-        int stack = o.has("stackSize") ? o.integer("stackSize", 64, 1) : -1;
-        o.end();
+        float massKg = definitionObject.num("massKg", 0, Range.NONNEG);
+        int stack = definitionObject.has("stackSize") ? definitionObject.integer("stackSize", 64, 1) : -1;
+        definitionObject.end();
         if (name == null || kind == null) {
             return null;
         }
@@ -270,7 +279,10 @@ final class DefParser {
         }
     }
 
-    /** Registered id => params bound now (WFLib built-ins always); else at preset build. */
+    /**
+     * Parses an impact effect. Registered effects are bound immediately to validate their parameters;
+     * parameters for effects registered later are retained for validation when the preset is built.
+     */
     @Nullable
     private static AmmoVariant.Effect effect(JsonElement e, String path, Sink s) {
         if (!(e instanceof JsonObject j)) {
@@ -315,36 +327,36 @@ final class DefParser {
     // ------------------------------------------------------------------ magazine
 
     static MagazineDef magazine(ResourceLocation id, JsonElement e, Sink s) {
-        Obj o = Obj.of(e, "", s);
-        Display display = display(o);
-        ResourceLocation calibre = o.reqRl("calibre");
-        int capacity = o.reqInt("capacity", 1);
-        MagazineDef.Feed feed = o.choice("feed", MagazineDef.Feed.class, MagazineDef.Feed.BOX);
-        int maxLinks = o.integer("maxLinks", 1, 1);
-        int coupled = o.integer("coupled", 1, 1);
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        Display display = display(definitionObject);
+        ResourceLocation calibre = definitionObject.reqRl("calibre");
+        int capacity = definitionObject.reqInt("capacity", 1);
+        MagazineDef.Feed feed = definitionObject.choice("feed", MagazineDef.Feed.class, MagazineDef.Feed.BOX);
+        int maxLinks = definitionObject.integer("maxLinks", 1, 1);
+        int coupled = definitionObject.integer("coupled", 1, 1);
         if (coupled > MagazineDef.MAX_COUPLED) {
             s.add("coupled", coupled + " above " + MagazineDef.MAX_COUPLED);
         }
         if (coupled > 1 && feed == MagazineDef.Feed.BELT) {
             s.add("coupled", "coupled belt");
         }
-        Map<String, Integer> roundNodes = nodeCounts(o, "roundNodes");
-        float massKg = o.num("massKg", 0, Range.NONNEG);
+        Map<String, Integer> roundNodes = nodeCounts(definitionObject, "roundNodes");
+        float massKg = definitionObject.num("massKg", 0, Range.NONNEG);
         List<Vector2fc> hud = List.of();
-        JsonElement h = o.get("hudShape");
+        JsonElement h = definitionObject.get("hudShape");
         if (h != null) {
-            hud = JsonIn.list(h, o.at("hudShape"), s, DefParser::point, false, false);
+            hud = JsonIn.list(h, definitionObject.at("hudShape"), s, DefParser::point, false, false);
             if (h instanceof JsonArray a && (a.size() < 3 || a.size() > MagazineDef.MAX_HUD_POINTS)) {
                 s.add("hudShape", "polygon needs 3.." + MagazineDef.MAX_HUD_POINTS + " points");
             }
         }
-        o.end();
+        definitionObject.end();
         return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud, coupled, roundNodes);
     }
 
-    /** {@code node -> count >= 0}. */
-    private static Map<String, Integer> nodeCounts(Obj o, String key) {
-        return Map.copyOf(o.map(key, JsonIn::string, (ve, vp, vs) -> JsonIn.integer(ve, vp, vs, 0, 0)));
+    /** Reads optional model-node counts, requiring every count to be a non-negative integer. */
+    private static Map<String, Integer> nodeCounts(JsonObjectReader definitionObject, String key) {
+        return Map.copyOf(definitionObject.map(key, JsonIn::string, (ve, vp, vs) -> JsonIn.integer(ve, vp, vs, 0, 0)));
     }
 
     @Nullable
@@ -360,35 +372,36 @@ final class DefParser {
     // ------------------------------------------------------------------ attachment
 
     static AttachmentDef attachment(ResourceLocation id, JsonElement e, Sink s) {
-        Obj o = Obj.of(e, "", s);
-        Display display = display(o);
-        Slot slot = o.reqChoice("slot", Slot.class, Slot.SIGHT);
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        Display display = display(definitionObject);
+        Slot slot = definitionObject.reqChoice("slot", Slot.class, Slot.SIGHT);
         Map<AttachmentDef.Stat, AttachmentDef.Modifier> modifiers = new EnumMap<>(AttachmentDef.Stat.class);
-        modifiers.putAll(o.map("modifiers", named(AttachmentDef.Stat.class), (me, mp, ms) -> {
-            Obj m = Obj.of(me, mp, ms);
-            AttachmentDef.Modifier mod = new AttachmentDef.Modifier(m.num("addend", 0, Range.ANY),
-                    m.num("percent", 0, Range.ANY), m.num("multiplier", 1, Range.ANY));
-            m.end();
-            return mod;
+        modifiers.putAll(definitionObject.map("modifiers", named(AttachmentDef.Stat.class), (me, mp, ms) -> {
+            JsonObjectReader modifierObject = JsonObjectReader.of(me, mp, ms);
+            AttachmentDef.Modifier modifier = new AttachmentDef.Modifier(modifierObject.num("addend", 0, Range.ANY),
+                    modifierObject.num("percent", 0, Range.ANY), modifierObject.num("multiplier", 1, Range.ANY));
+            modifierObject.end();
+            return modifier;
         }));
         AttachmentDef.Sight sight = null;
-        Obj so = o.obj("sight");
-        if (so != null) {
-            List<Float> zoom = so.reqList("zoom", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.GE1, 1), true,
+        List<AttachmentDef.Sight> alternateSights = List.of();
+        JsonObjectReader sightObject = definitionObject.obj("sight");
+        if (sightObject != null) {
+            List<Float> zoom = sightObject.reqList("zoom", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.GE1, 1), true,
                     false);
-            Float eyeRelief = so.has("eyeRelief") ? so.num("eyeRelief", 0, Range.POS) : null;
-            boolean pip = so.bool("pip", false);
-            ResourceLocation mask = so.rl("mask");
+            Float eyeRelief = sightObject.has("eyeRelief") ? sightObject.num("eyeRelief", 0, Range.POS) : null;
+            boolean pip = sightObject.bool("pip", false);
+            ResourceLocation mask = sightObject.rl("mask");
             if (mask != null && !pip) {
                 s.add("sight.mask", "mask without pip");
             }
-            String lensNode = so.str("lensNode");
-            if (pip && lensNode != null && (so.has("reticleSize") || so.has("reticleColor"))) {
+            String lensNode = sightObject.str("lensNode");
+            if (pip && lensNode != null && (sightObject.has("reticleSize") || sightObject.has("reticleColor"))) {
                 s.add("sight.reticleSize", "reticleSize / reticleColor with pip (reticle fills the picture)");
             }
-            float reticleSize = so.num("reticleSize", AttachmentDef.Sight.RETICLE_SIZE_MOA, Range.POS);
+            float reticleSize = sightObject.num("reticleSize", AttachmentDef.Sight.RETICLE_SIZE_MOA, Range.POS);
             int reticleColor = AttachmentDef.Sight.WHITE;
-            JsonElement rc = so.get("reticleColor");
+            JsonElement rc = sightObject.get("reticleColor");
             if (rc != null) {
                 if (rc instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
                     reticleColor = Integer.parseInt(p.getAsString().substring(1), 16);
@@ -396,46 +409,105 @@ final class DefParser {
                     s.add("sight.reticleColor", "expected #rrggbb, got " + JsonIn.show(rc));
                 }
             }
-            sight = new AttachmentDef.Sight(zoom, pip, so.str("aimNode"), lensNode, so.rl("reticle"), mask,
-                    so.num("height", 0, Range.NONNEG), zeros(so), eyeRelief, reticleSize, reticleColor);
-            so.end();
+            sight = new AttachmentDef.Sight(zoom, pip, sightObject.str("aimNode"), lensNode, sightObject.rl("reticle"), mask,
+                    sightObject.num("height", 0, Range.NONNEG), zeros(sightObject), eyeRelief, reticleSize, reticleColor);
+            AttachmentDef.Sight baseSight = sight;
+            List<AttachmentDef.Sight> channels = sightObject.list("channels",
+                    (ce, cp, cs) -> sightChannel(ce, cp, cs, baseSight), true, false);
+            if (!channels.isEmpty()) {
+                if (channels.size() > 16) {
+                    s.add("sight.channels", "at most 16 channels");
+                }
+                Set<String> ids = new HashSet<>();
+                for (AttachmentDef.Sight channel : channels) {
+                    if (channel.channelId() != null && !ids.add(channel.channelId())) {
+                        s.add("sight.channels", "duplicate channel id '" + channel.channelId() + "'");
+                    }
+                }
+                sight = channels.getFirst();
+                alternateSights = List.copyOf(channels.subList(1, channels.size()));
+            }
+            sightObject.end();
         }
         AttachmentDef.Magnifier magnifier = null;
-        Obj mo = o.obj("magnifier");
-        if (mo != null) {
-            magnifier = new AttachmentDef.Magnifier(mo.reqNum("zoom", Range.GE1), mo.transform("folded"));
-            mo.end();
+        JsonObjectReader magnifierObject = definitionObject.obj("magnifier");
+        if (magnifierObject != null) {
+            magnifier = new AttachmentDef.Magnifier(magnifierObject.reqNum("zoom", Range.GE1),
+                    magnifierObject.transform("folded"));
+            magnifierObject.end();
         }
-        boolean suppressor = o.bool("suppressor", false);
-        boolean hideFlash = o.bool("hideFlash", false);
-        float massKg = o.num("massKg", 0, Range.NONNEG);
+        boolean suppressor = definitionObject.bool("suppressor", false);
+        boolean hideFlash = definitionObject.bool("hideFlash", false);
+        float massKg = definitionObject.num("massKg", 0, Range.NONNEG);
         float mount = 0;
-        Obj mt = o.obj("mount");
-        if (mt != null) {
-            mount = mt.reqNum("length", Range.POS);
-            mt.end();
+        JsonObjectReader mountObject = definitionObject.obj("mount");
+        if (mountObject != null) {
+            mount = mountObject.reqNum("length", Range.POS);
+            mountObject.end();
         }
         Map<Slot, GunDef.SlotDef> slots = new EnumMap<>(Slot.class);
-        slots.putAll(o.map("slots", named(Slot.class), (se, sp, ss) -> slot(se, sp, ss, null)));
+        slots.putAll(definitionObject.map("slots", named(Slot.class), (se, sp, ss) -> slot(se, sp, ss, null)));
         slots.forEach((k, sd) -> {
             if (sd.rail() != null) {
                 s.add("slots." + k.key() + ".rail", "rails on attachment slots unsupported");
             }
         });
-        o.end();
+        definitionObject.end();
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
-                massKg, mount, Map.copyOf(slots));
+                massKg, mount, Map.copyOf(slots), null, alternateSights);
     }
 
-    /** {@code zeros}: m, strictly ascending, non-empty; absent => {@link GunDef.Ads#DEFAULT_ZEROS}. */
-    private static List<Float> zeros(Obj o) {
-        if (!o.has("zeros")) {
+    private static AttachmentDef.Sight sightChannel(JsonElement e, String path, Sink s,
+                                                     AttachmentDef.Sight defaults) {
+        JsonObjectReader channelObject = JsonObjectReader.of(e, path, s);
+        String id = channelObject.reqStr("id");
+        List<Float> zoom = channelObject.reqList("zoom", (ze, zp, zs) ->
+                (float) JsonIn.num(ze, zp, zs, Range.GE1, 1), true, false);
+        boolean pip = channelObject.bool("pip", defaults.pip());
+        ResourceLocation reticle = channelObject.rl("reticle");
+        if (reticle == null && !channelObject.has("reticle")) reticle = defaults.reticle();
+        ResourceLocation mask = channelObject.rl("mask");
+        if (mask == null && !channelObject.has("mask")) mask = defaults.mask();
+        float size = channelObject.num("reticleSize", defaults.reticleSize(), Range.POS);
+        int color = defaults.reticleColor();
+        JsonElement rc = channelObject.get("reticleColor");
+        if (rc != null) {
+            if (rc instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
+                color = Integer.parseInt(p.getAsString().substring(1), 16);
+            } else {
+                s.add(channelObject.at("reticleColor"), "expected #rrggbb, got " + JsonIn.show(rc));
+            }
+        }
+        float yaw = defaults.misalignmentYaw(), pitch = defaults.misalignmentPitch();
+        JsonElement alignment = channelObject.get("misalignment");
+        if (alignment != null) {
+            if (!(alignment instanceof JsonArray a) || a.size() != 2) {
+                s.add(channelObject.at("misalignment"), "expected [yaw, pitch]");
+            } else {
+                yaw = (float) JsonIn.num(a.get(0), channelObject.at("misalignment") + "[0]", s,
+                        new Range(-0.25, false, 0.25, false), 0);
+                pitch = (float) JsonIn.num(a.get(1), channelObject.at("misalignment") + "[1]", s,
+                        new Range(-0.25, false, 0.25, false), 0);
+            }
+        }
+        if (mask != null && !pip) s.add(channelObject.at("mask"), "mask requires pip");
+        if (pip && (channelObject.has("reticleSize") || channelObject.has("reticleColor"))) {
+            s.add(path, "PiP reticle fills the picture; reticleSize / reticleColor are not applicable");
+        }
+        channelObject.end();
+        return new AttachmentDef.Sight(zoom, pip, null, null, reticle, mask, defaults.height(), defaults.zeros(),
+                defaults.eyeRelief(), size, color, yaw, pitch, id);
+    }
+
+    /** Reads zeroing distances in meters; absent values use defaults, while provided values must ascend. */
+    private static List<Float> zeros(JsonObjectReader definitionObject) {
+        if (!definitionObject.has("zeros")) {
             return GunDef.Ads.DEFAULT_ZEROS;
         }
-        List<Float> z = o.list("zeros", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.POS, 100), true, true);
+        List<Float> z = definitionObject.list("zeros", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.POS, 100), true, true);
         for (int i = 1; i < z.size(); i++) {
             if (z.get(i) <= z.get(i - 1)) {
-                o.sink.add(o.at("zeros"), "not strictly ascending");
+                definitionObject.sink.add(definitionObject.at("zeros"), "not strictly ascending");
                 break;
             }
         }
@@ -443,109 +515,120 @@ final class DefParser {
     }
 
     private static GunDef.Rail rail(JsonElement e, String path, Sink s) {
-        Obj o = Obj.of(e, path, s);
-        GunDef.Rail r = new GunDef.Rail(o.reqStr("start"), o.reqStr("end"), o.reqNum("length", Range.POS),
-                o.num("height", GunDef.Ads.DEFAULT_HEIGHT_MM, Range.NONNEG));
-        o.end();
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
+        GunDef.Rail r = new GunDef.Rail(definitionObject.str("start"), definitionObject.str("end"),
+                definitionObject.num("length", 0, Range.NONNEG),
+                definitionObject.num("height", GunDef.Ads.DEFAULT_HEIGHT_MM, Range.NONNEG));
+        definitionObject.end();
         return r;
     }
 
     // ------------------------------------------------------------------ gun
 
     static ParsedGun gun(ResourceLocation id, JsonElement e, Sink s) {
-        Obj o = Obj.of(e, "", s);
-        Display display = display(o);
-        GunDef.Feed feed = feed(o);
-        GunDef.Action action = o.choice("action", GunDef.Action.class, GunDef.Action.CLOSED);
-        List<GunDef.FireMode> modes = o.reqList("fireModes",
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        Display display = display(definitionObject);
+        GunDef.Feed feed = feed(definitionObject);
+        GunDef.Action action = definitionObject.choice("action", GunDef.Action.class, GunDef.Action.CLOSED);
+        List<GunDef.FireMode> modes = definitionObject.reqList("fireModes",
                 (me, mp, ms) -> JsonIn.choice(me, mp, ms, GunDef.FireMode.class, null), true, true);
-        int burst = o.integer("burst", 3, 2);
-        if (o.has("burst") && !modes.contains(GunDef.FireMode.BURST)) {
+        int burst = definitionObject.integer("burst", 3, 2);
+        if (definitionObject.has("burst") && !modes.contains(GunDef.FireMode.BURST)) {
             s.add("burst", "burst without burst fire mode");
         }
-        float rpm = o.reqNum("rpm", Range.POS);
+        float rpm = definitionObject.reqNum("rpm", Range.POS);
         float velocityFactor = 1, damageFactor = 1;
-        Obj b = o.obj("ballistics");
-        if (b != null) {
-            velocityFactor = b.num("velocityFactor", 1, Range.POS);
-            damageFactor = b.num("damageFactor", 1, Range.NONNEG);
-            b.end();
+        JsonObjectReader ballisticsObject = definitionObject.obj("ballistics");
+        if (ballisticsObject != null) {
+            velocityFactor = ballisticsObject.num("velocityFactor", 1, Range.POS);
+            damageFactor = ballisticsObject.num("damageFactor", 1, Range.NONNEG);
+            ballisticsObject.end();
         }
-        Obj sp = o.reqObj("spread");
-        GunDef.Spread spread = new GunDef.Spread(sp.reqNum("stand", Range.NONNEG), sp.reqNum("kneel", Range.NONNEG),
-                sp.reqNum("prone", Range.NONNEG), sp.reqNum("move", Range.NONNEG), sp.reqNum("ads", Range.NONNEG));
-        sp.end();
-        GunDef.Recoil recoil = recoil(o.reqObj("recoil"));
-        Obj a = o.reqObj("ads");
-        GunDef.Ads ads = new GunDef.Ads(a.reqNum("time", Range.POS), a.num("zoom", 1, Range.GE1), a.str("aimNode"),
-                a.num("heightOverBore", GunDef.Ads.DEFAULT_HEIGHT_MM, Range.NONNEG), zeros(a));
-        a.end();
+        JsonObjectReader spreadObject = definitionObject.reqObj("spread");
+        GunDef.Spread spread = new GunDef.Spread(spreadObject.reqNum("stand", Range.NONNEG),
+                spreadObject.reqNum("kneel", Range.NONNEG), spreadObject.reqNum("prone", Range.NONNEG),
+                spreadObject.reqNum("move", Range.NONNEG), spreadObject.reqNum("ads", Range.NONNEG));
+        spreadObject.end();
+        GunDef.Recoil recoil = recoil(definitionObject.reqObj("recoil"));
+        JsonObjectReader adsObject = definitionObject.reqObj("ads");
+        GunDef.Ads ads = new GunDef.Ads(adsObject.reqNum("time", Range.POS), adsObject.num("zoom", 1, Range.GE1),
+                adsObject.str("aimNode"), adsObject.num("heightOverBore", GunDef.Ads.DEFAULT_HEIGHT_MM, Range.NONNEG),
+                zeros(adsObject));
+        adsObject.end();
         GunDef.Viewmodel viewmodel;
-        Obj v = o.obj("viewmodel");
-        if (v != null) {
-            viewmodel = new GunDef.Viewmodel(v.transform("base"), v.transform("hip"), v.transform("aim"),
-                    v.transform("sprint"));
-            v.end();
+        JsonObjectReader viewmodelObject = definitionObject.obj("viewmodel");
+        if (viewmodelObject != null) {
+            viewmodel = new GunDef.Viewmodel(viewmodelObject.transform("base"), viewmodelObject.transform("hip"),
+                    viewmodelObject.transform("aim"), viewmodelObject.transform("sprint"));
+            viewmodelObject.end();
         } else {
             viewmodel = new GunDef.Viewmodel(Transform.IDENTITY, Transform.IDENTITY, Transform.IDENTITY,
                     Transform.IDENTITY);
         }
-        List<String> hide = o.list("hide", JsonIn::string, false, true);
-        Map<String, GunDef.Rail> rails = Map.copyOf(o.map("rails", JsonIn::string, DefParser::rail));
+        List<String> hide = definitionObject.list("hide", JsonIn::string, false, true);
+        Map<String, GunDef.Rail> rails = Map.copyOf(definitionObject.map("rails", JsonIn::string, DefParser::rail));
         Map<Slot, GunDef.SlotDef> slots = new EnumMap<>(Slot.class);
-        slots.putAll(o.map("slots", named(Slot.class), (se, sep, ss) -> slot(se, sep, ss, "gunModel")));
+        slots.putAll(definitionObject.map("slots", named(Slot.class), (se, sep, ss) -> slot(se, sep, ss, "gunModel")));
         Map<GunAction, List<GunDef.Segment>> animations = new EnumMap<>(GunAction.class);
-        GunDef.Sprint[] sprint = {GunDef.Sprint.BASE};
-        animations.putAll(o.map("animations", named(GunAction.class), (se, sp2, ss) -> se instanceof JsonArray
+        GunDef.Sprint[] sprintState = {GunDef.Sprint.BASE};
+        animations.putAll(definitionObject.map("animations", named(GunAction.class), (se, sp2, ss) -> se instanceof JsonArray
                 ? JsonIn.list(se, sp2, ss, DefParser::segment, true, false)
-                : single(segment(se, sp2, ss, sp2.equals("animations." + GunAction.SPRINT.key()) ? sprint : null))));
-        Map<String, GunDef.Sound> sounds = o.map("sounds", DefParser::soundKey, DefParser::sound);
-        float massKg = o.reqNum("massKg", Range.NONNEG);
-        Boolean coop = o.optBool("coopReload");
-        boolean bipod = o.bool("bipod", false);
-        GunDef.Flash flash = o.choice("flash", GunDef.Flash.class, GunDef.Flash.RIFLE);
-        GunDef.Crosshair crosshair = o.choice("crosshair", GunDef.Crosshair.class, null);
-        GunDef.Camera camera = null;
-        Obj co = o.obj("camera");
-        if (co != null) {
-            String node = co.reqStr("node");
-            camera = node == null ? null : new GunDef.Camera(node, co.num("scale", 0.25, Range.UNIT));
-            co.end();
+                : single(segment(se, sp2, ss,
+                        sp2.equals("animations." + GunAction.SPRINT.key()) ? sprintState : null))));
+        Map<String, GunDef.AnimationLayer> layers = Map.copyOf(
+                definitionObject.map("layers", JsonIn::string, DefParser::animationLayer));
+        if (layers.size() > GunDef.MAX_ANIMATION_LAYERS) {
+            s.add("layers", "at most " + GunDef.MAX_ANIMATION_LAYERS + " persistent layers");
         }
-        Map<ResourceLocation, GunDef.MagRender> magRender = Map.copyOf(o.map("magazineRender", JsonIn::rl,
+        Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::soundKey, DefParser::sound);
+        float massKg = definitionObject.reqNum("massKg", Range.NONNEG);
+        Boolean coop = definitionObject.optBool("coopReload");
+        boolean bipod = definitionObject.bool("bipod", false);
+        GunDef.Flash flash = definitionObject.choice("flash", GunDef.Flash.class, GunDef.Flash.RIFLE);
+        GunDef.Crosshair crosshair = definitionObject.choice("crosshair", GunDef.Crosshair.class, null);
+        GunDef.Camera camera = null;
+        JsonObjectReader cameraObject = definitionObject.obj("camera");
+        if (cameraObject != null) {
+            String node = cameraObject.reqStr("node");
+            camera = node == null ? null : new GunDef.Camera(node, cameraObject.num("scale", 0.25, Range.UNIT));
+            cameraObject.end();
+        }
+        Map<ResourceLocation, GunDef.MagRender> magRender = Map.copyOf(definitionObject.map("magazineRender", JsonIn::rl,
                 (me, mp, ms) -> {
-                    Obj m = Obj.of(me, mp, ms);
-                    GunDef.MagRender r = new GunDef.MagRender(m.list("transforms", JsonIn::transform, true, false),
-                            m.list("hide", JsonIn::string, false, true), m.list("show", JsonIn::string, false, true));
-                    m.end();
-                    return r;
+                    JsonObjectReader magazineRenderObject = JsonObjectReader.of(me, mp, ms);
+                    GunDef.MagRender magazineRender = new GunDef.MagRender(
+                            magazineRenderObject.list("transforms", JsonIn::transform, true, false),
+                            magazineRenderObject.list("hide", JsonIn::string, false, true),
+                            magazineRenderObject.list("show", JsonIn::string, false, true));
+                    magazineRenderObject.end();
+                    return magazineRender;
                 }));
-        GunDef.Parts parts = new GunDef.Parts(camera, nodeCounts(o, "roundNodes"), nodeCounts(o, "shellNodes"),
+        GunDef.Parts parts = new GunDef.Parts(camera, nodeCounts(definitionObject, "roundNodes"), nodeCounts(definitionObject, "shellNodes"),
                 magRender);
-        GunDef.Effects effects = new GunDef.Effects(o.num("ejectDelay", 0, Range.NONNEG), o.bool("ejectSmoke", false),
-                o.num("smoke", 1, Range.NONNEG));
+        GunDef.Effects effects = new GunDef.Effects(definitionObject.num("ejectDelay", 0, Range.NONNEG), definitionObject.bool("ejectSmoke", false),
+                definitionObject.num("smoke", 1, Range.NONNEG));
         ResourceLocation poseSet = PoseSets.RIFLE;
-        Obj tp = o.obj("thirdPerson");
-        if (tp != null) {
-            String anim = tp.str("animation");
-            if (anim != null) {
-                ResourceLocation set = poseSet(anim);
+        JsonObjectReader thirdPersonObject = definitionObject.obj("thirdPerson");
+        if (thirdPersonObject != null) {
+            String animationName = thirdPersonObject.str("animation");
+            if (animationName != null) {
+                ResourceLocation set = poseSet(animationName);
                 if (set == null || set.getNamespace().equals(PoseSets.RIFLE.getNamespace())
                         && !PoseSets.IDS.contains(set)) {
-                    s.add("thirdPerson.animation", "unknown pose set " + anim + ", built-in " + PoseSets.IDS);
+                    s.add("thirdPerson.animation", "unknown pose set " + animationName + ", built-in " + PoseSets.IDS);
                 } else {
                     poseSet = set;
                 }
             }
-            tp.end();
+            thirdPersonObject.end();
         }
-        GuidedDef guided = guided(o.obj("guided"));
-        GunDef.Pose pose = pose(o.obj("pose"), s);
-        GunDef.Disposable disposable = o.bool("disposable", false) ? new GunDef.Disposable(o.rl("spent")) : null;
-        if (disposable == null && o.has("spent")) {
+        GuidedDef guided = guided(definitionObject.obj("guided"));
+        GunDef.Pose pose = pose(definitionObject.obj("pose"), s);
+        GunDef.Disposable disposable = definitionObject.bool("disposable", false) ? new GunDef.Disposable(definitionObject.rl("spent")) : null;
+        if (disposable == null && definitionObject.has("spent")) {
             s.add("spent", "spent without disposable");
         }
-        o.end();
+        definitionObject.end();
         boolean internal = feed instanceof GunDef.Feed.Internal;
         if (guided != null && !internal) {
             s.add("guided", "needs feed.internal");
@@ -565,7 +648,7 @@ final class DefParser {
                 }
             }
         }
-        JsonElement rawAnims = o.json.get("animations");
+        JsonElement rawAnims = definitionObject.json.get("animations");
         sounds.keySet().forEach(k -> {
             var m = SEGMENT_SOUND.matcher(k);
             if (m.matches()) {
@@ -579,7 +662,7 @@ final class DefParser {
         animations.forEach((act, segs) -> {
             for (int i = 0; i < segs.size(); i++) {
                 if (segs.get(i).end() < segs.get(i).start()) {
-                    s.add("animations." + act.key() + "[" + i + "]", "end < start");
+                    s.add("animations." + act.key() + "[" + i + "]", "end < start; use reverse:true");
                 }
             }
             if ((act == GunAction.BIPOD || act == GunAction.SELECTOR)
@@ -592,85 +675,111 @@ final class DefParser {
         }
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable, sprint[0], pose);
+                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
+                sprintState[0], pose, null, null, layers);
         return new ParsedGun(def, coop);
+    }
+
+    private static GunDef.AnimationLayer animationLayer(JsonElement e, String path, Sink s) {
+        JsonObjectReader layerObject = JsonObjectReader.of(e, path, s);
+        GunDef.Segment enter = layerObject.get("enter") == null ? null
+                : segment(layerObject.json.get("enter"), layerObject.at("enter"), s);
+        GunDef.Segment loop = layerObject.get("loop") == null ? null
+                : segment(layerObject.json.get("loop"), layerObject.at("loop"), s);
+        GunDef.Segment exit = layerObject.get("exit") == null ? null
+                : segment(layerObject.json.get("exit"), layerObject.at("exit"), s);
+        GunDef.LayerActivation activation = layerObject.reqChoice("activation", GunDef.LayerActivation.class,
+                GunDef.LayerActivation.TRIGGER_HELD);
+        GunDef.LayerBlend blend = layerObject.reqChoice("blend", GunDef.LayerBlend.class,
+                GunDef.LayerBlend.ADDITIVE);
+        float fadeIn = layerObject.num("fadeIn", 0, Range.NONNEG);
+        float fadeOut = layerObject.num("fadeOut", 0, Range.NONNEG);
+        layerObject.end();
+        if (enter == null && loop == null && exit == null) {
+            s.add(path, "layer needs an enter, loop, or exit motion");
+        }
+        return new GunDef.AnimationLayer(enter, loop, exit, activation, blend, fadeIn, fadeOut);
     }
 
     @Nullable
     static final Range RELIEF = new Range(GunDef.Pose.RELIEF_MIN, false, GunDef.Pose.RELIEF_MAX, false);
 
-    /** {@code pose: {hip: {offset: [x,y,z]}, ads: {eyeRelief}, hold}}; offset per axis within the tuner bound. */
-    static GunDef.Pose pose(@Nullable Obj p, Sink s) {
-        if (p == null) {
+    /** Reads the optional hip offset, ADS eye relief, and hold style for the gun pose. */
+    static GunDef.Pose pose(@Nullable JsonObjectReader poseObject, Sink s) {
+        if (poseObject == null) {
             return GunDef.Pose.NONE;
         }
         Vector3f offset = new Vector3f();
-        Obj hip = p.obj("hip");
-        if (hip != null) {
-            offset = hip.vec3("offset", offset);
-            hip.end();
+        String hipGripNode = null;
+        JsonObjectReader hipObject = poseObject.obj("hip");
+        if (hipObject != null) {
+            offset = hipObject.vec3("offset", offset);
+            hipGripNode = hipObject.str("gripNode");
+            hipObject.end();
             if (Math.max(Math.abs(offset.x), Math.max(Math.abs(offset.y), Math.abs(offset.z)))
                     > GunDef.Pose.HIP_OFFSET_MAX) {
-                s.add(p.at("hip") + ".offset", "each axis within +-" + GunDef.Pose.HIP_OFFSET_MAX + " m");
+                s.add(poseObject.at("hip") + ".offset", "each axis within +-" + GunDef.Pose.HIP_OFFSET_MAX + " m");
             }
         }
         Float relief = null;
-        Obj ads = p.obj("ads");
-        if (ads != null) {
-            relief = ads.has("eyeRelief") ? ads.num("eyeRelief", 0, RELIEF) : null;
-            ads.end();
+        JsonObjectReader adsObject = poseObject.obj("ads");
+        if (adsObject != null) {
+            relief = adsObject.has("eyeRelief") ? adsObject.num("eyeRelief", 0, RELIEF) : null;
+            adsObject.end();
         }
-        GunDef.Hold hold = p.choice("hold", GunDef.Hold.class, null);
-        p.end();
-        return new GunDef.Pose(offset, relief, hold);
+        GunDef.Hold hold = poseObject.choice("hold", GunDef.Hold.class, null);
+        poseObject.end();
+        return new GunDef.Pose(offset, relief, hold, hipGripNode);
     }
 
-    private static GuidedDef guided(@Nullable Obj g) {
-        if (g == null) {
+    private static GuidedDef guided(@Nullable JsonObjectReader guidedObject) {
+        if (guidedObject == null) {
             return null;
         }
-        GuidedDef.Seeker seeker = g.reqChoice("seeker", GuidedDef.Seeker.class, GuidedDef.Seeker.INFRARED);
-        GuidedDef.Missile missile = missile(g);
-        GuidedDef def = new GuidedDef(seeker, missile, g.num("lockTime", 2.5, Range.POS),
-                g.num("lockCone", 4, CONE), g.num("lockRange", 512, Range.POS), g.num("lockGrace", 0.5, Range.NONNEG),
-                g.bool("requireLock", true), g.num("minSignature", 0.1, Range.NONNEG),
-                g.choice("targets", GuidedDef.Targets.class, GuidedDef.Targets.ANY),
-                g.num("decoyChance", 0.9, Range.UNIT), g.num("seekerFov", 30, FOV),
-                g.num("launchSpeed", 25, Range.NONNEG));
-        g.end();
-        return def;
+        GuidedDef.Seeker seeker = guidedObject.reqChoice("seeker", GuidedDef.Seeker.class, GuidedDef.Seeker.INFRARED);
+        GuidedDef.Missile missile = missile(guidedObject);
+        GuidedDef guidedDefinition = new GuidedDef(seeker, missile, guidedObject.num("lockTime", 2.5, Range.POS),
+                guidedObject.num("lockCone", 4, CONE), guidedObject.num("lockRange", 512, Range.POS),
+                guidedObject.num("lockGrace", 0.5, Range.NONNEG), guidedObject.bool("requireLock", true),
+                guidedObject.num("minSignature", 0.1, Range.NONNEG),
+                guidedObject.choice("targets", GuidedDef.Targets.class, GuidedDef.Targets.ANY),
+                guidedObject.num("decoyChance", 0.9, Range.UNIT), guidedObject.num("seekerFov", 30, FOV),
+                guidedObject.num("launchSpeed", 25, Range.NONNEG));
+        guidedObject.end();
+        return guidedDefinition;
     }
 
-    /** RL => WFLib preset; object => inline airframe. */
-    private static GuidedDef.Missile missile(Obj g) {
-        JsonElement e = g.required("missile");
+    /** Reads either a WFLib missile preset resource location or an inline missile airframe object. */
+    private static GuidedDef.Missile missile(JsonObjectReader guidedObject) {
+        JsonElement missileElement = guidedObject.required("missile");
         GuidedDef.Missile fallback = new GuidedDef.Preset(ResourceLocation.withDefaultNamespace("none"));
-        if (e == null) {
+        if (missileElement == null) {
             return fallback;
         }
-        if (e instanceof JsonPrimitive) {
-            ResourceLocation id = JsonIn.rl(e, g.at("missile"), g.sink);
+        if (missileElement instanceof JsonPrimitive) {
+            ResourceLocation id = JsonIn.rl(missileElement, guidedObject.at("missile"), guidedObject.sink);
             return id == null ? fallback : new GuidedDef.Preset(id);
         }
-        Obj m = Obj.of(e, g.at("missile"), g.sink);
-        ResourceLocation model = m.rl("model");
-        ResourceLocation warhead = m.rl("warhead");
+        JsonObjectReader missileObject = JsonObjectReader.of(missileElement, guidedObject.at("missile"), guidedObject.sink);
+        ResourceLocation model = missileObject.rl("model");
+        ResourceLocation warhead = missileObject.rl("warhead");
         float blast = 0;
         boolean breaks = true;
-        Obj b = m.obj("blast");
-        if (b != null) {
-            blast = b.num("size", 0, Range.NONNEG);
-            breaks = b.bool("breaksBlocks", true);
-            b.end();
+        JsonObjectReader blastObject = missileObject.obj("blast");
+        if (blastObject != null) {
+            blast = blastObject.num("size", 0, Range.NONNEG);
+            breaks = blastObject.bool("breaksBlocks", true);
+            blastObject.end();
         }
         GuidedDef.Inline in = new GuidedDef.Inline(
                 model == null ? ResourceLocation.fromNamespaceAndPath("wflib", "guided_rocket") : model,
                 warhead == null ? ResourceLocation.fromNamespaceAndPath("wflib", "standard") : warhead,
-                m.reqNum("speed", Range.POS), m.num("accel", 200, Range.POS), m.num("burn", 3, Range.POS),
-                m.num("drag", 0, Range.NONNEG), m.num("maxG", 20, Range.POS), m.num("gSpeed", 50, Range.POS),
-                m.num("proximity", 0, Range.NONNEG),
-                m.num("impactDamage", 0, Range.NONNEG), blast, breaks, m.num("health", 10, Range.POS));
-        m.end();
+                missileObject.reqNum("speed", Range.POS), missileObject.num("accel", 200, Range.POS),
+                missileObject.num("burn", 3, Range.POS), missileObject.num("drag", 0, Range.NONNEG),
+                missileObject.num("maxG", 20, Range.POS), missileObject.num("gSpeed", 50, Range.POS),
+                missileObject.num("proximity", 0, Range.NONNEG), missileObject.num("impactDamage", 0, Range.NONNEG),
+                blast, breaks, missileObject.num("health", 10, Range.POS));
+        missileObject.end();
         return in;
     }
 
@@ -679,109 +788,114 @@ final class DefParser {
         return t == null ? null : List.of(t);
     }
 
-    private static GunDef.Feed feed(Obj o) {
-        JsonElement e = o.required("feed");
+    private static GunDef.Feed feed(JsonObjectReader definitionObject) {
+        JsonElement e = definitionObject.required("feed");
         GunDef.Feed fallback = new GunDef.Feed.Internal(1, List.of(), true);
         if (e == null) {
             return fallback;
         }
-        String path = o.at("feed");
+        String path = definitionObject.at("feed");
         if (!(e instanceof JsonObject f) || f.size() != 1) {
-            o.sink.add(path, "expected exactly one of [belt, internal, magazine]");
+            definitionObject.sink.add(path, "expected exactly one of [belt, internal, magazine]");
             return fallback;
         }
         Map.Entry<String, JsonElement> en = f.entrySet().iterator().next();
         String p = path + "." + en.getKey();
         switch (en.getKey()) {
             case "magazine", "belt" -> {
-                Obj a = Obj.of(en.getValue(), p, o.sink);
-                GunDef.Accepts accepts = accepts(a);
-                a.end();
+                JsonObjectReader feedObject = JsonObjectReader.of(en.getValue(), p, definitionObject.sink);
+                GunDef.Accepts accepts = accepts(feedObject);
+                feedObject.end();
                 return en.getKey().equals("belt") ? new GunDef.Feed.Belt(accepts) : new GunDef.Feed.Magazine(accepts);
             }
             case "internal" -> {
-                Obj i = Obj.of(en.getValue(), p, o.sink);
-                GunDef.Feed.Internal in = new GunDef.Feed.Internal(i.reqInt("capacity", 1),
-                        i.reqList("calibres", JsonIn::rl, true, true), i.bool("perRound", true));
-                i.end();
-                return in;
+                JsonObjectReader internalFeedObject = JsonObjectReader.of(en.getValue(), p, definitionObject.sink);
+                GunDef.Feed.Internal internalFeed = new GunDef.Feed.Internal(
+                        internalFeedObject.reqInt("capacity", 1),
+                        internalFeedObject.reqList("calibres", JsonIn::rl, true, true),
+                        internalFeedObject.bool("perRound", true));
+                internalFeedObject.end();
+                return internalFeed;
             }
             default -> {
-                o.sink.add(path, "'" + en.getKey() + "' not in [belt, internal, magazine]");
+                definitionObject.sink.add(path, "'" + en.getKey() + "' not in [belt, internal, magazine]");
                 return fallback;
             }
         }
     }
 
-    private static GunDef.Accepts accepts(Obj a) {
-        JsonElement e = a.required("accepts");
-        if (e == null) {
+    private static GunDef.Accepts accepts(JsonObjectReader feedObject) {
+        JsonElement acceptsElement = feedObject.required("accepts");
+        if (acceptsElement == null) {
             return new GunDef.Accepts(null, List.of());
         }
-        if (e instanceof JsonPrimitive) {
-            return new GunDef.Accepts(JsonIn.tag(e, a.at("accepts"), a.sink), List.of());
+        if (acceptsElement instanceof JsonPrimitive) {
+            return new GunDef.Accepts(JsonIn.tag(acceptsElement, feedObject.at("accepts"), feedObject.sink), List.of());
         }
-        return new GunDef.Accepts(null, JsonIn.list(e, a.at("accepts"), a.sink, JsonIn::rl, true, true));
+        return new GunDef.Accepts(null, JsonIn.list(acceptsElement, feedObject.at("accepts"), feedObject.sink,
+                JsonIn::rl, true, true));
     }
 
-    private static GunDef.Recoil recoil(Obj r) {
-        List<GunDef.CurveKey> pitch = r.reqList("pitch", DefParser::curveKey, true, false);
-        List<GunDef.CurveKey> yaw = r.reqList("yaw", DefParser::curveKey, true, false);
-        float ads = r.num("ads", 1, Range.NONNEG);
-        float kneel = r.num("kneel", 1, Range.NONNEG);
+    private static GunDef.Recoil recoil(JsonObjectReader recoilObject) {
+        List<GunDef.CurveKey> pitch = recoilObject.reqList("pitch", DefParser::curveKey, true, false);
+        List<GunDef.CurveKey> yaw = recoilObject.reqList("yaw", DefParser::curveKey, true, false);
+        float ads = recoilObject.num("ads", 1, Range.NONNEG);
+        float kneel = recoilObject.num("kneel", 1, Range.NONNEG);
         float pp = 1, py = 1, delay = 0, rate = 0;
-        Obj p = r.obj("prone");
-        if (p != null) {
-            pp = p.reqNum("pitch", Range.NONNEG);
-            py = p.reqNum("yaw", Range.NONNEG);
-            p.end();
+        JsonObjectReader proneObject = recoilObject.obj("prone");
+        if (proneObject != null) {
+            pp = proneObject.reqNum("pitch", Range.NONNEG);
+            py = proneObject.reqNum("yaw", Range.NONNEG);
+            proneObject.end();
         }
-        Obj rec = r.obj("recovery");
-        if (rec != null) {
-            delay = rec.reqNum("delay", Range.NONNEG);
-            rate = rec.reqNum("rate", Range.NONNEG);
-            rec.end();
+        JsonObjectReader recoveryObject = recoilObject.obj("recovery");
+        if (recoveryObject != null) {
+            delay = recoveryObject.reqNum("delay", Range.NONNEG);
+            rate = recoveryObject.reqNum("rate", Range.NONNEG);
+            recoveryObject.end();
         }
-        r.end();
+        recoilObject.end();
         return new GunDef.Recoil(pitch, yaw, ads, kneel, pp, py, delay, rate);
     }
 
     @Nullable
     private static GunDef.CurveKey curveKey(JsonElement e, String path, Sink s) {
-        Obj o = Obj.of(e, path, s);
-        float time = o.reqNum("time", Range.NONNEG);
-        JsonElement v = o.required("value");
-        o.end();
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
+        float time = definitionObject.reqNum("time", Range.NONNEG);
+        JsonElement v = definitionObject.required("value");
+        definitionObject.end();
         if (v == null) {
             return null;
         }
         if (!(v instanceof JsonArray a) || a.size() != 2) {
-            s.add(o.at("value"), "expected [min, max], got " + JsonIn.show(v));
+            s.add(definitionObject.at("value"), "expected [min, max], got " + JsonIn.show(v));
             return null;
         }
-        return new GunDef.CurveKey(time, (float) JsonIn.num(a.get(0), o.at("value") + "[0]", s, Range.ANY, 0),
-                (float) JsonIn.num(a.get(1), o.at("value") + "[1]", s, Range.ANY, 0));
+        return new GunDef.CurveKey(time, (float) JsonIn.num(a.get(0), definitionObject.at("value") + "[0]", s, Range.ANY, 0),
+                (float) JsonIn.num(a.get(1), definitionObject.at("value") + "[1]", s, Range.ANY, 0));
     }
 
-    /** {@code defaultNode}: absent {@code node}; null => attachment root. */
+    /** Uses {@code defaultNode} when the slot omits {@code node}; a null default means the attachment root. */
     private static GunDef.SlotDef slot(JsonElement e, String path, Sink s, @Nullable String defaultNode) {
-        Obj o = Obj.of(e, path, s);
-        List<ResourceLocation> accepts = o.reqList("accepts", JsonIn::rl, true, true);
-        String node = o.str("node");
-        Transform transform = o.transform("transform");
-        ResourceLocation def = o.rl("default");
-        Map<ResourceLocation, GunDef.Placement> placement = o.map("placement", JsonIn::rl, (pe, pp, ps) -> {
-            Obj p = Obj.of(pe, pp, ps);
-            GunDef.Placement pl = new GunDef.Placement(p.str("node"), p.transform("transform"), p.str("aimNode"),
-                    p.optVec3("aimOffset"), p.optVec3("aimRotate"), p.list("hide", JsonIn::string, false, false),
-                    p.list("show", JsonIn::string, false, false));
-            p.end();
-            return pl;
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
+        List<ResourceLocation> accepts = definitionObject.reqList("accepts", JsonIn::rl, true, true);
+        String node = definitionObject.str("node");
+        Transform transform = definitionObject.transform("transform");
+        ResourceLocation def = definitionObject.rl("default");
+        Map<ResourceLocation, GunDef.Placement> placement = definitionObject.map("placement", JsonIn::rl, (pe, pp, ps) -> {
+            JsonObjectReader placementObject = JsonObjectReader.of(pe, pp, ps);
+            GunDef.Placement placementDefinition = new GunDef.Placement(placementObject.str("node"),
+                    placementObject.transform("transform"), placementObject.str("aimNode"),
+                    placementObject.optVec3("aimOffset"), placementObject.optVec3("aimRotate"),
+                    placementObject.list("hide", JsonIn::string, false, false),
+                    placementObject.list("show", JsonIn::string, false, false));
+            placementObject.end();
+            return placementDefinition;
         });
-        String rail = o.str("rail");
-        Float height = o.has("height") ? o.num("height", 0, Range.NONNEG) : null;
-        float cant = o.num("cant", 0, new Range(-180, false, 180, false));
-        o.end();
+        String rail = definitionObject.str("rail");
+        Float height = definitionObject.has("height") ? definitionObject.num("height", 0, Range.NONNEG) : null;
+        float cant = definitionObject.num("cant", 0, new Range(-180, false, 180, false));
+        definitionObject.end();
         return new GunDef.SlotDef(accepts, node == null ? defaultNode : node, transform, def, Map.copyOf(placement),
                 rail, height, cant);
     }
@@ -791,17 +905,18 @@ final class DefParser {
         return segment(e, path, s, null);
     }
 
-    /** {@code sprint} non-null: {@code nodes} / {@code phase} read into {@code sprint[0]}, else unknown fields. */
+    /** Reads sprint-only node and phase fields into {@code sprintState} when supplied; otherwise reports them unknown. */
     @Nullable
     private static GunDef.Segment segment(JsonElement e, String path, Sink s, @Nullable GunDef.Sprint[] sprint) {
-        Obj o = Obj.of(e, path, s);
-        GunDef.Segment seg = new GunDef.Segment(o.reqStr("clip"), o.reqNum("start", Range.NONNEG),
-                o.reqNum("end", Range.NONNEG), o.num("speed", 1, Range.POS));
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
+        GunDef.Segment seg = new GunDef.Segment(definitionObject.reqStr("clip"), definitionObject.reqNum("start", Range.NONNEG),
+                definitionObject.reqNum("end", Range.NONNEG), definitionObject.num("speed", 1, Range.POS),
+                definitionObject.bool("reverse", false));
         if (sprint != null) {
-            sprint[0] = new GunDef.Sprint(o.list("nodes", JsonIn::string, true, true),
-                    o.choice("phase", Phase.class, Phase.TIME) == Phase.MOVE);
+            sprint[0] = new GunDef.Sprint(definitionObject.list("nodes", JsonIn::string, true, true),
+                    definitionObject.choice("phase", Phase.class, Phase.TIME) == Phase.MOVE);
         }
-        o.end();
+        definitionObject.end();
         return seg;
     }
 
@@ -853,11 +968,11 @@ final class DefParser {
 
     @Nullable
     private static GunDef.Sound sound(JsonElement e, String path, Sink s) {
-        Obj o = Obj.of(e, path, s);
-        ResourceLocation event = o.reqRl("event");
-        GunDef.Sound snd = new GunDef.Sound(event, o.num("volume", 1, Range.NONNEG), o.num("pitch", 1, Range.POS),
-                o.num("pitchRandom", 0, Range.NONNEG), o.num("range", 16, Range.NONNEG), o.num("delay", 0, Range.NONNEG));
-        o.end();
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
+        ResourceLocation event = definitionObject.reqRl("event");
+        GunDef.Sound snd = new GunDef.Sound(event, definitionObject.num("volume", 1, Range.NONNEG), definitionObject.num("pitch", 1, Range.POS),
+                definitionObject.num("pitchRandom", 0, Range.NONNEG), definitionObject.num("range", 16, Range.NONNEG), definitionObject.num("delay", 0, Range.NONNEG));
+        definitionObject.end();
         return event == null ? null : snd;
     }
 
@@ -867,10 +982,10 @@ final class DefParser {
 
     // ------------------------------------------------------------------ tag
 
-    /** {@code values}: RL or {@code #RL}; tag entries prefixed '#'. */
+    /** Reads resource-location values; values beginning with {@code #} refer to resource tags. */
     static List<String> tag(JsonElement e, Sink s) {
-        Obj o = Obj.of(e, "", s);
-        List<String> values = o.reqList("values", (ve, vp, vs) -> {
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        List<String> values = definitionObject.reqList("values", (ve, vp, vs) -> {
             if (ve instanceof JsonPrimitive p && p.isString() && p.getAsString().startsWith("#")) {
                 ResourceLocation t = JsonIn.tag(ve, vp, vs);
                 return t == null ? null : "#" + t;
@@ -878,7 +993,7 @@ final class DefParser {
             ResourceLocation r = JsonIn.rl(ve, vp, vs);
             return r == null ? null : r.toString();
         }, true, true);
-        o.end();
+        definitionObject.end();
         return new ArrayList<>(values);
     }
 }

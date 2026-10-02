@@ -8,6 +8,12 @@ import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticInterface;
+import com.wf.mineassault.anim.SemanticMount;
+import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.client.SightControl;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -30,9 +36,11 @@ import java.util.Map;
 public final class MountRender {
     private static final Map<GemRenderGltfModel, Matrix4f[]> REST = new IdentityHashMap<>();
     private static final Map<GemRenderGltfModel, Vector3f> CENTRE = new IdentityHashMap<>();
-    private static final Map<GemRenderGltfModel, Matrix4f[]> NO_LENS = new IdentityHashMap<>();
+    private static final Map<GemRenderGltfModel, Map<String, Matrix4f[]>> NO_LENS = new IdentityHashMap<>();
     private static final Matrix4f[] FRAME = new Matrix4f[Tree.MAX_DEPTH + 1];
     private static final Matrix4f DRAW = new Matrix4f();
+    private static final Matrix4f SEAT = new Matrix4f();
+    private static final Matrix4f MOUNT_INVERSE = new Matrix4f();
     private static final Vector3f A = new Vector3f();
     private static final Vector3f B = new Vector3f();
 
@@ -81,12 +89,13 @@ public final class MountRender {
             return;
         }
         FRAME[0].identity();
-        level(def, s, def.slots(), s.attachments(), table, gun, 0, pose, light, overlay, pass, aims, true, null);
+        level(def, def.semanticRig(), def.metresPerUnit(), s, def.slots(), s.attachments(), table, gun, 0, pose,
+                light, overlay, pass, aims, true, null, new java.util.ArrayList<>());
     }
 
     /** Mounted models posed as drawn (rest, non-PiP lens zeroed); {@code frame}: model -> gun model space. */
     interface Visitor {
-        void mount(GemRenderGltfModel model, Matrix4f[] rest, Matrix4fc frame);
+        void mount(AttachmentDef attachment, Slot slot, GemRenderGltfModel model, Matrix4f[] rest, Matrix4fc frame);
     }
 
     /** Every loaded mounted model of {@code s} on the posed gun palette {@code gun}. */
@@ -95,57 +104,101 @@ public final class MountRender {
             return;
         }
         FRAME[0].identity();
-        level(def, s, def.slots(), s.attachments(), table, gun, 0, null, 0, 0, DirectPass.HAND, null, true, v);
+        level(def, def.semanticRig(), def.metresPerUnit(), s, def.slots(), s.attachments(), table, gun, 0, null,
+                0, 0, DirectPass.HAND, null, true, v, new java.util.ArrayList<>());
     }
 
-    private static void level(GunDef def, GunState s, Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level,
-                              NodeTable table, Matrix4f[] palette, int depth, @Nullable Matrix4f pose, int light,
-                              int overlay,
-                              DirectPass pass, @Nullable Aims aims, boolean top, @Nullable Visitor visit) {
+    /** Effective muzzle in gun model space, using an attached barrel/suppressor exit when one is authored. */
+    static boolean muzzle(GunDef def, GunState state, NodeTable table, Matrix4f[] palette, Matrix4f out) {
+        int gunMuzzle = def.semanticRig() == null ? table.slotOfName(GunRig.MUZZLE)
+                : def.semanticRig().has(RigRole.MUZZLE) ? def.semanticRig().require(RigRole.MUZZLE).nodeSlot() : -1;
+        if (gunMuzzle >= 0) out.set(palette[gunMuzzle]);
+        final boolean[] hasAttachmentMuzzle = {false};
+        visit(def, state, table, palette, (attachment, slot, model, rest, frame) -> {
+            if (attachment.semanticRig() == null || !attachment.semanticRig().has(RigRole.MUZZLE)
+                    || slot != Slot.BARREL && !attachment.suppressor()) return;
+            int muzzleSlot = attachment.semanticRig().require(RigRole.MUZZLE).nodeSlot();
+            out.set(frame).mul(rest[muzzleSlot]);
+            hasAttachmentMuzzle[0] = true;
+        });
+        return hasAttachmentMuzzle[0] || gunMuzzle >= 0;
+    }
+
+    private static void level(GunDef def, @Nullable SemanticRig parentSemantic, float parentMetresPerUnit,
+                              GunState s, Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level,
+                              NodeTable table, Matrix4f[] palette, int depth, @Nullable Matrix4f pose, int light, int overlay,
+                              DirectPass pass, @Nullable Aims aims, boolean top, @Nullable Visitor visit,
+                              java.util.List<Slot> path) {
         for (Slot slot : Slot.values()) {
             Mount m = level.get(slot);
             GunDef.SlotDef sd = defs.get(slot);
             if (m == null || sd == null || depth + 1 >= FRAME.length) {
                 continue;
             }
+            path.add(slot);
             AttachmentDef a = m.def();
             GunDef.Placement pl = sd.placement().get(a.id());
             Matrix4f f = FRAME[depth + 1].set(FRAME[depth]);
-            String node = pl != null && pl.node() != null ? pl.node() : sd.node();
-            int n = node == null ? -1 : table.slotOfName(node);
-            if (top && sd.rail() != null) {
-                GunDef.Rail r = def.rails().get(sd.rail());
-                palette[table.slotOfName(r.start())].getTranslation(A);
-                palette[table.slotOfName(r.end())].getTranslation(B);
-                A.lerp(B, Math.min(m.notch() * GunDef.Rail.PITCH_MM / r.length(), 1));
-                if (n >= 0) {
-                    f.mul(DRAW.set(palette[n]).setTranslation(A));
+            if (parentSemantic != null) {
+                Matrix4f socket;
+                if (sd.rail() != null) {
+                    SemanticInterface rail = parentSemantic.interfaceById(sd.rail());
+                    if (rail == null) throw new IllegalStateException(def.id() + ": missing semantic rail " + sd.rail());
+                    int startSlot = rail.require(RigRole.RAIL_START).nodeSlot();
+                    int endSlot = rail.require(RigRole.RAIL_END).nodeSlot();
+                    socket = SemanticMount.railFrame(palette[startSlot], palette[endSlot],
+                            m.notch() * GunDef.Rail.PITCH_MM, parentMetresPerUnit, DRAW);
                 } else {
-                    f.translate(A);
+                    socket = SemanticMount.socket(parentSemantic, slot.key(), palette, DRAW);
+                    if (socket == null) throw new IllegalStateException(def.id() + ": missing mount_socket " + slot.key());
                 }
-            } else if (n >= 0) {
-                f.mul(palette[n]);
+                Matrix4f mountFrame = a.semanticRig() != null && a.semanticRig().has(RigRole.MOUNT)
+                        ? a.semanticRig().require(RigRole.MOUNT).referenceTransform() : null;
+                if (mountFrame == null) throw new IllegalStateException(a.id() + ": missing semantic mount frame");
+                f.mul(SemanticMount.attach(socket, mountFrame, SEAT, MOUNT_INVERSE));
+            } else {
+                // TODO(stage 11): retire node-name and numeric placement lookup after legacy packs are converted.
+                String node = pl != null && pl.node() != null ? pl.node() : sd.node();
+                int n = node == null ? -1 : table.slotOfName(node);
+                if (top && sd.rail() != null) {
+                    GunDef.Rail r = def.rails().get(sd.rail());
+                    palette[table.slotOfName(r.start())].getTranslation(A);
+                    palette[table.slotOfName(r.end())].getTranslation(B);
+                    A.lerp(B, Math.min(m.notch() * GunDef.Rail.PITCH_MM / r.length(), 1));
+                    if (n >= 0) {
+                        f.mul(DRAW.set(palette[n]).setTranslation(A));
+                    } else {
+                        f.translate(A);
+                    }
+                } else if (n >= 0) {
+                    f.mul(palette[n]);
+                }
+                mw(f, sd.transform());
+                if (pl != null) mw(f, pl.transform());
             }
-            mw(f, sd.transform());
-            if (pl != null) {
-                mw(f, pl.transform());
-            }
-            if (def.anchors() != null && a.anchors() != null && a.anchors().has("mount_base")) {
-                f.mul(a.anchors().require("mount_base").invertAffine());
+            if (parentSemantic == null) {
+                Matrix4f mountFrame = a.mountFrame();
+                if (mountFrame != null) f.mul(mountFrame.invertAffine());
             }
             if (a.magnifier() != null && !s.magnifier()) {
                 mw(f, a.magnifier().folded());
             }
             GemRenderGltfModel model = a.display().model() == null ? null : GunModels.model(a.display().model());
             Matrix4f[] rest = model == null ? null : rest(model);
+            AttachmentDef.Sight activeMode = activeMode(def, s, path, a);
+            String lensNode = activeMode == null ? null : a.lensNode(activeMode);
             if (model != null && visit != null) {
-                visit.mount(model, drawn(model, rest, a.sight()), f);
+                visit.mount(a, slot, model, drawn(model, rest, activeMode, lensNode), f);
             }
             if (model != null && pose != null) {
-                DirectRenderer.submit(model, drawn(model, rest, a.sight()), null, DRAW.set(pose).mul(f), light,
+                DirectRenderer.submit(model, drawn(model, rest, activeMode, lensNode), null,
+                        DRAW.set(pose).mul(f), light,
                         overlay, 0xFFFFFFFF, pass, VariantUv.NONE, Paint.NONE, 0, rest);
                 if (pass == DirectPass.HAND) {
                     NodePoints.capture(a.id().toString(), model.layout().nodeTable(), rest, DRAW);
+                    if (a.semanticRig() != null) {
+                        NodePoints.captureSemantic(a.id().toString(), a.semanticRig(), rest, DRAW);
+                    }
                 }
             }
             if (aims != null) {
@@ -154,16 +207,21 @@ public final class MountRender {
                     int k = aims.count++;
                     aims.frames[k].set(f);
                     aims.models[k] = model;
-                    boolean hinted = !a.alternateSights().isEmpty();
-                    aims.anchored[k] = model != null && a.anchors() != null && (hinted || def.anchors() != null);
-                    String aim = pl != null && pl.aimNode() != null && !hinted
-                            ? pl.aimNode() : mode.aimNode();
+                    String semanticEye = a.eyeNode(mode);
+                    boolean semantic = mode.channelId() != null && a.semanticRig() != null;
+                    boolean hinted = !a.alternateSights().isEmpty() && !semantic;
+                    aims.anchored[k] = model != null && (semantic || a.anchors() != null && (hinted || def.anchors() != null));
+                    // Legacy-only node-name fallback; canonical channels resolve the eye role above.
+                    String aim = semanticEye != null ? semanticEye
+                            : pl != null && pl.aimNode() != null && !hinted ? pl.aimNode()
+                            : mode.aimNode() != null ? mode.aimNode()
+                            : a.anchors() != null && a.anchors().has("sight_eye") ? "sight_eye" : null;
                     int as = model == null || aim == null ? -1 : model.layout().nodeTable().slotOfName(aim);
                     aims.valid[k] = aims.anchored[k] || as >= 0
                             || model != null && (pl == null || pl.aimOffset() == null);
                     if (aims.anchored[k]) {
                         NodeTable at = model.layout().nodeTable();
-                        aims.eyeFrames[k].set(f).mul(rest[at.slotOfName(hinted ? aim : "sight_eye")]);
+                        aims.eyeFrames[k].set(f).mul(rest[at.slotOfName(aim)]);
                         DRAW.set(aims.eyeFrames[k]).getTranslation(aims.points[k]);
                     } else if (as >= 0) {
                         DRAW.set(f).mul(rest[as]).getTranslation(aims.points[k]);
@@ -173,12 +231,25 @@ public final class MountRender {
                 }
             }
             if (!m.children().isEmpty() && model != null) {
-                level(def, s, a.slots(), m.children(), model.layout().nodeTable(), rest, depth + 1, pose, light,
-                        overlay, pass, aims, false, visit);
+                level(def, a.semanticRig(), a.metresPerUnit(), s, a.slots(), m.children(),
+                        model.layout().nodeTable(), rest, depth + 1, pose, light, overlay, pass, aims, false, visit,
+                        path);
             } else if (aims != null && !m.children().isEmpty()) {
                 skip(a.slots(), m.children(), aims);
             }
+            path.removeLast();
         }
+    }
+
+    @Nullable
+    private static AttachmentDef.Sight activeMode(GunDef def, GunState state, java.util.List<Slot> path,
+                                                   AttachmentDef attachment) {
+        java.util.List<Sights.Sight> sights = SightControl.list(def, state);
+        int selected = SightControl.active();
+        if (selected < 0 || selected >= sights.size()) selected = Sights.index(sights, state);
+        Sights.Sight sight = sights.get(selected);
+        return path.equals(sight.path()) && sight.channel() >= 0 && sight.channel() < attachment.sightCount()
+                ? attachment.sight(sight.channel()) : null;
     }
 
     /** Rest-pose bounds centre, model space: sight without {@code aimNode} or placement {@code aimOffset}. */
@@ -206,18 +277,20 @@ public final class MountRender {
     }
 
     /** Non-PiP sight: lens mesh = reticle window ({@link Reticle}), never drawn (opaque glass). Else {@code rest}. */
-    private static Matrix4f[] drawn(GemRenderGltfModel model, Matrix4f[] rest, @Nullable AttachmentDef.Sight sight) {
-        if (sight == null || sight.lensNode() == null || ScopeMath.pip(sight)) {
+    private static Matrix4f[] drawn(GemRenderGltfModel model, Matrix4f[] rest, @Nullable AttachmentDef.Sight sight,
+                                    @Nullable String lensNode) {
+        if (sight == null || lensNode == null || ScopeMath.pip(sight)) {
             return rest;
         }
-        Matrix4f[] r = NO_LENS.get(model);
+        Map<String, Matrix4f[]> byLens = NO_LENS.computeIfAbsent(model, ignored -> new java.util.HashMap<>());
+        Matrix4f[] r = byLens.get(lensNode);
         if (r == null) {
             r = rest.clone();
-            int lens = model.layout().nodeTable().slotOfName(sight.lensNode());
+            int lens = model.layout().nodeTable().slotOfName(lensNode);
             if (lens >= 0) {
                 r[lens] = new Matrix4f().zero();
             }
-            NO_LENS.put(model, r);
+            byLens.put(lensNode, r);
         }
         return r;
     }

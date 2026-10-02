@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 
 from glb_format import read_doc
+from verify_baked_assets import inspect_semantic
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,21 @@ def _meta_with_anchors(value, path, errors):
                 ma.pop(old)
     _old_meta(normalized, path, errors)
 up.MCMETA = _meta_with_anchors
+
+# The upstream validator predates the weapon pose schema. Add the fields this
+# adapter's Java pack parser accepts so preview candidates remain schema-checked.
+up.GUN_FIELDS['pose'] = up.obj({
+    'hip': up.obj({'offset': up.VEC3, 'gripNode': up.string}),
+    'ads': up.obj({'eyeRelief': up.num(0.02, 0.4)}),
+    'hold': up.enum('pistol', 'shoulder'),
+})
+up.SEGMENT = up.obj({'clip': up.string, 'start': up.NONNEG, 'end': up.NONNEG, 'speed': up.POS,
+                     'reverse': up.boolean}, ('clip', 'start', 'end'))
+up.ANIM_SEGMENT = up.obj({'clip': up.string, 'start': up.NONNEG, 'end': up.NONNEG, 'speed': up.POS,
+                          'nodes': up.lst(up.string, nonempty=True, unique=True),
+                          'phase': up.enum('time', 'move'), 'reverse': up.boolean}, ('clip', 'start', 'end'))
+up.GUN_FIELDS['animations'] = up.mapof(up.enum(*up.ACTIONS),
+                                       up.either(up.ANIM_SEGMENT, up.lst(up.SEGMENT, nonempty=True)))
 
 
 class Validator(up.Validator):
@@ -109,6 +125,12 @@ def validate(dirs):
     if not packs:
         raise ValueError('no MineAssault packs found')
     errors = Validator(packs).run()
+    for pack in packs:
+        for (kind, ident), definition in pack.defs.items():
+            semantic = inspect_semantic(kind, ident, pack.root, definition)
+            if semantic:
+                errors.extend(f'{pack.id}: {kind[:-1]} {ident}: semantic rig: {problem}'
+                              for problem in semantic)
     return len(packs), sum(len(p.defs) for p in packs), errors
 
 

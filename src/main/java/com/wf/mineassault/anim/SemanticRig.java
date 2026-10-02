@@ -8,18 +8,25 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.EnumMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Explicit glTF role assignments. Node names are retained for diagnostics, never inferred as roles. */
 public final class SemanticRig {
     private final Map<RigRole, RigNode> roles;
+    private final Map<String, SemanticInterface> interfaces;
 
-    private SemanticRig(Map<RigRole, RigNode> roles) {
-        this.roles = Map.copyOf(roles);
+    private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces) {
+        EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
+        roleCopy.putAll(roles);
+        this.roles = Collections.unmodifiableMap(roleCopy);
+        this.interfaces = Collections.unmodifiableMap(new LinkedHashMap<>(interfaces));
     }
 
     public boolean isEmpty() {
-        return roles.isEmpty();
+        return roles.isEmpty() && interfaces.isEmpty();
     }
 
     public boolean has(RigRole role) {
@@ -37,6 +44,18 @@ public final class SemanticRig {
             throw new IllegalArgumentException("missing semantic rig role " + role.key());
         }
         return node;
+    }
+
+    /** Immutable ID lookup for repeatable interfaces, independent of singleton role lookup. */
+    public Map<String, SemanticInterface> interfaces() { return interfaces; }
+
+    /** Immutable singleton-role lookup; repeatable roles remain in {@link #interfaces()}. */
+    public Map<RigRole, RigNode> roles() { return roles; }
+
+    @Nullable public SemanticInterface interfaceById(String id) { return interfaces.get(id); }
+
+    public List<SemanticInterface> interfaces(RigRole role) {
+        return interfaces.values().stream().filter(i -> i.nodes().containsKey(role)).toList();
     }
 
     /** Any role marks this model as canonical for capability validation. */
@@ -60,7 +79,9 @@ public final class SemanticRig {
             throw new IllegalArgumentException("glTF has no nodes");
         }
         Map<RigRole, RigNode> roles = new EnumMap<>(RigRole.class);
-        for (JsonElement e : nodes) {
+        Map<String, Map<RigRole, RigNode>> grouped = new LinkedHashMap<>();
+        for (int slot = 0; slot < nodes.size(); slot++) {
+            JsonElement e = nodes.get(slot);
             JsonObject node = e.getAsJsonObject();
             JsonObject extras = node.getAsJsonObject("extras");
             if (extras == null || !extras.has("mineassaultRole")) {
@@ -77,17 +98,74 @@ public final class SemanticRig {
                 throw new IllegalArgumentException("role " + role.key() + " needs a named glTF node");
             }
             String name = node.get("name").getAsString();
-            Matrix4f frame = frames.require(name);
+            ModelAnchors.NodeFrame source = frames.node(slot);
+            Matrix4f frame = source.reference();
             float det = frame.determinant3x3();
-            if (!Float.isFinite(det) || Math.abs(det) < 1e-8F) {
+            if (!finite(frame) || !Float.isFinite(det) || Math.abs(det) < 1e-8F) {
                 throw new IllegalArgumentException("role " + role.key() + " has a degenerate frame on " + name);
             }
-            RigNode prev = roles.putIfAbsent(role, new RigNode(role, name, frame, node.has("mesh")));
-            if (prev != null) {
-                throw new IllegalArgumentException("duplicate rig role " + role.key() + " on "
-                        + prev.gltfNodeName() + " and " + name);
+            String interfaceId = null;
+            if (extras.has("mineassaultInterface")) {
+                JsonElement id = extras.get("mineassaultInterface");
+                if (!id.isJsonPrimitive() || !id.getAsJsonPrimitive().isString()
+                        || id.getAsString().isBlank()) {
+                    throw new IllegalArgumentException("mineassaultInterface must be a non-empty string on " + name);
+                }
+                interfaceId = id.getAsString();
+                if (!repeatable(role)) {
+                    throw new IllegalArgumentException("role " + role.key() + " cannot belong to a repeatable interface");
+                }
+            } else if (repeatable(role)) {
+                throw new IllegalArgumentException("role " + role.key() + " requires mineassaultInterface");
+            }
+            RigNode value = new RigNode(role, name, slot, source.parent(), source.local(), frame, node.has("mesh"));
+            if (interfaceId == null) {
+                RigNode prev = roles.putIfAbsent(role, value);
+                if (prev != null) {
+                    throw new IllegalArgumentException("duplicate rig role " + role.key() + " on "
+                            + prev.gltfNodeName() + " and " + name);
+                }
+            } else {
+                Map<RigRole, RigNode> members = grouped.computeIfAbsent(interfaceId, ignored -> new EnumMap<>(RigRole.class));
+                RigNode prev = members.putIfAbsent(role, value);
+                if (prev != null) {
+                    throw new IllegalArgumentException("ambiguous interface '" + interfaceId + "' role " + role.key()
+                            + " on " + prev.gltfNodeName() + " and " + name);
+                }
             }
         }
-        return new SemanticRig(roles);
+        Map<String, SemanticInterface> interfaces = new LinkedHashMap<>();
+        grouped.forEach((id, members) -> interfaces.put(id, new SemanticInterface(id, members)));
+        // Reject incomplete semantic pairs now so sight/rail consumers never guess a counterpart.
+        for (SemanticInterface semanticInterface : interfaces.values()) {
+            Map<RigRole, RigNode> members = semanticInterface.nodes();
+            boolean eye = members.containsKey(RigRole.SIGHT_EYE), lens = members.containsKey(RigRole.SIGHT_LENS);
+            if (eye != lens) throw new IllegalArgumentException("interface '" + semanticInterface.id()
+                    + "' must declare both sight_eye and sight_lens");
+            boolean start = members.containsKey(RigRole.RAIL_START), end = members.containsKey(RigRole.RAIL_END);
+            if (start != end) throw new IllegalArgumentException("interface '" + semanticInterface.id()
+                    + "' must declare both rail_start and rail_end");
+            if (eye && start) throw new IllegalArgumentException("interface '" + semanticInterface.id()
+                    + "' cannot describe both an optic channel and a rail segment");
+            boolean mountSocket = members.containsKey(RigRole.MOUNT_SOCKET);
+            int interfaceKinds = (eye ? 1 : 0) + (start ? 1 : 0) + (mountSocket ? 1 : 0);
+            if (interfaceKinds != 1 || mountSocket && members.size() != 1) {
+                throw new IllegalArgumentException("interface '" + semanticInterface.id()
+                        + "' must describe exactly one optic pair, rail pair, or mount_socket");
+            }
+        }
+        return new SemanticRig(roles, interfaces);
+    }
+
+    private static boolean repeatable(RigRole role) {
+        return role == RigRole.SIGHT_EYE || role == RigRole.SIGHT_LENS
+                || role == RigRole.RAIL_START || role == RigRole.RAIL_END || role == RigRole.MOUNT_SOCKET;
+    }
+
+    private static boolean finite(Matrix4f m) {
+        float[] values = new float[16];
+        m.get(values);
+        for (float value : values) if (!Float.isFinite(value)) return false;
+        return true;
     }
 }

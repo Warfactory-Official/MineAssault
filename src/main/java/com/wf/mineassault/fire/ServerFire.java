@@ -223,7 +223,7 @@ public final class ServerFire {
         float hi = st.ads.hi(ADS_JITTER_TICKS, fast);
         long seed = AimMath.playerSeed(p.getUUID());
         if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
-                || !SightDynamics.matches(com.wf.mineassault.attach.Sights.active(def, gs), LEAD_LO, LEAD_HI,
+                || !SightDynamics.matches(com.wf.mineassault.attach.SightGeometry.active(def, gs).selection(), LEAD_LO, LEAD_HI,
                         s.sightYaw(), s.sightPitch())) {
             return Launch.refused(Verdict.DIRECTION);
         }

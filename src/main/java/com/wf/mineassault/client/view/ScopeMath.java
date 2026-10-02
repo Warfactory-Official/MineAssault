@@ -18,9 +18,9 @@ public final class ScopeMath {
     private ScopeMath() {
     }
 
-    /** PiP needs a lens to draw on; a {@code pip} sight without one is an ordinary zoomed sight. */
+    /** PiP needs a physical lens, supplied by a legacy node name or a semantic channel ID. */
     public static boolean pip(AttachmentDef.Sight s) {
-        return s.pip() && s.lensNode() != null;
+        return s.pip() && (s.lensNode() != null || s.channelId() != null);
     }
 
     /** World FOV divisor at full ADS: PiP => gun {@code ads.zoom} (magnification in the picture), else {@code zoom[0]}. */
