@@ -9,7 +9,7 @@ from glb_format import read_doc
 
 ROOT = Path(__file__).resolve().parents[1]
 BLENDER = Path('/var/lib/flatpak/app/org.blender.Blender/x86_64/stable/active/files/blender/blender')
-MODEL = ROOT / 'run/client/mineassault/packs/tz_tacz.tacz_default_gun/assets/tz_tacz/models/attachment/scope_vudu.glb'
+MODEL = ROOT / 'content/client/tz_tacz.tacz_default_gun/assets/tz_tacz/models/attachment/scope_vudu.glb'
 WORK = ROOT / 'anchor-work/tz_tacz/attachment/scope_vudu'
 
 

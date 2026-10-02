@@ -4,7 +4,7 @@ This guide uses the three RPG-7s as the first examples. Their iron sights sit to
 
 ## Current RPG-7 test state
 
-`tools/rpg_anchor_overlay.py` stages these changes in both `run/client` and `run/server`:
+These previously verified RPG corrections are preserved in the canonical T1/T2 content sources:
 
 | Gun id | Converter model | Source forward | What is staged |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ This guide uses the three RPG-7s as the first examples. Their iron sights sit to
 | `mwlevka:levkapack_0.3.0_beta_3/lev.rpg7` | `levka/levkapack_0.3.0_beta_3/assets/mwlevka/models/levkapack_0.3.0_beta_3/guns/lev.rpg7.gltf` | glTF `+X` | Same; the side-mounted sight stays off the bore |
 | `mwarchive:s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns/rpg.7u` | `general/s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns/assets/mwarchive/models/s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns/guns_mwbasic/rpg.7u.gltf` | glTF `+X` | Same |
 
-The paths in the table are relative to `../modular-archive-gltf/mineassault`. They are converter output. The overlay changes intermediate run glTF copies before GLB conversion; a converter rerun can replace its own output. `python3 tools/stage_all_packs.py` copies all 49 packs, reapplies the RPG overlay and converts the models to GLB. `python3 tools/stage_all_packs.py --verify-only` checks both active runs.
+The original source paths identify converter provenance. The corrected GLBs and definitions now live under `content/T1` / `content/T2`; the old auto-restage pipeline has been removed. Conversions create candidates under `content/incoming` and cannot rewrite these approved tier sources.
 
 These RPG models still use the repaired legacy `sight_aim` for first-person ADS. Their full anchor sets are not authored yet. Levka's optional PGO-7 optic needs its own `mount_base`, `sight_eye`, and `sight_lens` frames before it can use full anchor placement.
 
@@ -61,7 +61,7 @@ python3 tools/export_blender_anchors.py mwlevka:levkapack_0.3.0_beta_3/lev.rpg7 
   --names socket_breech,socket_muzzle,sight_rear,sight_front --write-run
 ```
 
-The exporter stores a replayable JSON patch under `anchor-work/overlays/`. The merge changes only the named node frames and hierarchy, preserving mesh data, animation clips, and binary buffers in the GLB. It checks bore and sight axes and the 256-slot palette, then updates the GLB and icon manifests. A future `tools/stage_all_packs.py` restage reapplies your saved frame patch before rebuilding the GLB. If you share ZIP releases, rerun `python3 tools/package_glb_packs.py` after accepting a patch.
+The exporter stores a replayable JSON patch under `anchor-work/overlays/`. The merge changes only the named node frames and hierarchy, preserving mesh data, animation clips, and binary buffers in the GLB. It checks bore and sight axes and the 256-slot palette, then updates the GLB and icon manifests. Run startup does not replay patches or rebuild models. `--write-run` changes the one canonical file reached through `content/client` and keeps a hash-named backup. If you share ZIP releases, rerun `python3 tools/package_glb_packs.py` after accepting a patch.
 
 **Do not use Blender's File → Export over the run GLB.** A direct Tokarev export changed `idle` to `idle.001`, `reload` to `reload.001`, and other clip names; MineAssault refused to launch because the gun definition requested the original names. The edited Tokarev glTF, bin, and PNG are preserved under `anchor-work/recovery/2026-10-01-tokarev/`; the run copy was restored and validated. The new workbench path exports frames only.
 
@@ -72,7 +72,7 @@ For changes to the whole mesh, rig, animation clips, textures, or gun JSON, use 
 Run the structural check on the active run copy:
 
 ```bash
-python3 tools/verify_baked_assets.py run/client/mineassault/packs \
+python3 tools/verify_baked_assets.py content/T1 content/T2 \
   --only mwlevka:levkapack_0.3.0_beta_3/lev.rpg7 \
   --out /tmp/lev-rpg7-anchors.json --gate
 ```
@@ -83,16 +83,16 @@ Restart the client after staging or merging; packs are scanned on construction. 
 
 ## Playable hand-grip prototype
 
-The staged `mwshining:official/tcp.ak74` (creative name **SIZ AK74**) is the first feel test for `grip_r` and `grip_l`. `tools/grip_anchor_overlay.py` places them under `gunModel` at the source rig's right and left hand contacts. At idle those contacts agree with the animated hand joints within 0.0003 model units. The renderer now reads grip nodes on skinned-arm guns even while their pack still uses legacy sight data. It solves the shoulder and elbow to the grip each frame *after* the weapon pose, including its existing recoil kick. During reload and inspect the target fades back to the authored hand animation so those actions can let go of the weapon.
+The T1 Shining AK-74 (`mwshining:official/tcp.ak74`, creative name **SIZ AK74**) remains the first feel test for `grip_r` and `grip_l`. Its previously authored grip frames are preserved in `content/T2/mwshining.official`; the one-off grip overlay has been retired. At idle those contacts agree with the animated hand joints within 0.0003 model units. The renderer reads grip nodes on skinned-arm guns even while their pack still uses legacy sight data. It solves the shoulder and elbow to the grip each frame *after* the weapon pose, including the existing recoil kick. During reload and inspect the target fades back to the authored hand animation so those actions can let go of the weapon.
 
-Run `python3 tools/stage_all_packs.py`, restart the client, then hold the AK-74 at hip and ADS, fire a single round and a burst, reload, and inspect. Watch whether the support hand remains on the handguard during the kick and leaves it cleanly during the reload. To tune the feel in Blender, run `tools/prepare_blender_gun.py mwshining:official/tcp.ak74`, move only `grip_r` or `grip_l` by a small, visible amount, save the `.blend`, then use `tools/export_blender_anchors.py mwshining:official/tcp.ak74 --names grip_r,grip_l --write-run`. Grip nodes set contact points; the separate recoil pose controls the kick. Extra spring lag or different grip stiffness per hand is not yet implemented.
+Run `gradlew linkContentViews`, restart the client, then hold the AK-74 at hip and ADS, fire a single round and a burst, reload, and inspect. Watch whether the support hand remains on the handguard during the kick and leaves it cleanly during the reload. To tune the feel in Blender, run `tools/prepare_blender_gun.py mwshining:official/tcp.ak74`, move only `grip_r` or `grip_l` by a small, visible amount, save the `.blend`, then use `tools/export_blender_anchors.py mwshining:official/tcp.ak74 --names grip_r,grip_l --write-run`. Grip nodes set contact points; the separate recoil pose controls the kick. Extra spring lag or different grip stiffness per hand is not yet implemented.
 
 The filterable workbook `reports/MineAssault_Gun_TODO.xlsx` lists every active gun, direct attachment and magazine compatibility, animation actions, sight evidence, node coverage, and one row per open task. Rebuild it after staging or Blender merges with `python3 tools/export_gun_todo.py`. Its old `fs55-c` sight rows are labelled historical; a current in-client screenshot is needed before a gun can be marked proven aligned.
 
 ## Nakara run state
 
-Both Nakara packs are staged in `run/client/mineassault/packs` and `run/server/mineassault/packs`. `tools/nakara_bore_overlay.py` gives each of their 171 guns a `socket_breech` and an oriented `socket_muzzle`. It uses the model's existing `sight_aim` axis and either the eject-port station or a named barrel, bolt, or cylinder face. The muzzle point is unchanged. The 1.7 20 mm scope has `mount_base`, `sight_eye`, and `sight_lens` from its existing aim point and a measured planar window. `na.cybershot` had its muzzle under a zero-scale laser node; the overlay repairs that hierarchy while keeping the authored muzzle point. Its eject point still needs visual placement.
+Both Nakara packs are canonical sources in `content/T1` and `content/T2`; client and server run directories link to the selected content view. Their previously authored models contain `socket_breech` and bore-facing `socket_muzzle` frames. The 1.7 20 mm scope has `mount_base`, `sight_eye`, and `sight_lens` from its existing aim point and a measured planar window. The `na.cybershot` muzzle and eject hierarchy fix is preserved; its eject point still needs visual placement. The old automatic bore overlay has been retired.
 
 The [Nakara gate report](../reports/Nakara_anchor_gate.json) identifies the remaining nodes per definition. All 171 guns still need `socket_butt`, `socket_cheek`, `grip_r`, and `grip_l`; 153 need `socket_mag`; 43 lack a verified iron pair; eight have no eject socket. Three of four Nakara sights still need all optic frames. These require feature-level authoring in Blender, especially the hand contacts and the models with no captured iron features. Nakara's arm nodes are unskinned legacy arm placements, so the current hand IK cannot use grip empties on this pack. The pack also accepts sights from legacy external packs. `anchors` is still off for Nakara: the new breech and optic frames are inspectable in the run assets, but Nakara ADS still uses the legacy path. Enable the switch after checking the authored geometry and a current in-game sight picture.
 
-Run `python3 tools/stage_all_packs.py --verify-only` to check both staged copies, or regenerate the focused report with `python3 tools/verify_baked_assets.py run/client/mineassault/packs --pack-prefix mwnakara. --out reports/Nakara_anchor_gate.json`. `python3 tools/stage_all_packs.py` reapplies the bore and 20 mm optic overlays after a converter restage. Use the Blender merge workflow above for the remaining frames, then re-run the focused gate and check full ADS and impacts in the client.
+Regenerate the focused report with `python3 tools/verify_baked_assets.py content/T1 content/T2 --pack-prefix mwnakara. --out reports/Nakara_anchor_gate.json`. No converter restage or automatic overlay replay occurs. Use the Blender merge workflow above for the remaining frames, then re-run the focused gate and check full ADS and impacts in the client.

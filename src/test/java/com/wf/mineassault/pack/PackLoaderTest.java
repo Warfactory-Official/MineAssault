@@ -222,6 +222,10 @@ class PackLoaderTest {
                 .addProperty("anchors", true)).accept(dir);
         String model = GUNS + "assets/matestg/models/rifle.gltf";
         edit(model, o -> semanticRifle(o, false, false)).accept(dir);
+        edit(GUNS + "mineassault/matestg/guns/rifle.json", o ->
+                o.getAsJsonObject("ads").remove("aimNode")).accept(dir);
+        // This test isolates bore/feed/eject capabilities; fixed-slot interfaces are covered separately.
+        edit(GUNS + "mineassault/matestg/guns/rifle.json", gunJson -> gunJson.remove("slots")).accept(dir);
         PackException missingMount = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
         assertTrue(missingMount.getMessage().contains("mag_socket required because feed.type = detachable magazine"),
                 missingMount.getMessage());
@@ -240,6 +244,17 @@ class PackLoaderTest {
         edit(model, o -> role(o.getAsJsonArray("nodes").get(4).getAsJsonObject(), RigRole.EJECT)).accept(dir);
         Content linked = load(dir);
         assertTrue(linked.semanticRigs().get(rl("matestg:rifle")).has(RigRole.EJECT));
+    }
+
+    @Test
+    void completeSemanticSightRejectsLegacyAimNode() {
+        Path dir = copy();
+        edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
+                .addProperty("anchors", true)).accept(dir);
+        edit(GUNS + "assets/matestg/models/rifle.gltf", o -> semanticRifle(o, true, false)).accept(dir);
+        PackException error = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        assertTrue(error.getMessage().contains("ads.aimNode: derive sight geometry from semantic frames"),
+                error.getMessage());
     }
 
     @Test
@@ -781,10 +796,10 @@ class PackLoaderTest {
                         CARBINE, "slots.magnifier.rail: no rail 'side'"),
                 new Case("rail slot height", edit(CARBINE, o -> slotOf(o, "magnifier").addProperty("height", 5)),
                         CARBINE, "slots.magnifier.height: rail slot takes the rail's height"),
-                new Case("rail without mount", edit(MAGNIFIER, o -> o.remove("mount")), CARBINE,
-                        "slots.magnifier.accepts matest:magnifier: mount length 0.0 mm off rail top (200.0 mm)"),
+                    new Case("rail without mount", edit(MAGNIFIER, o -> o.remove("mount")), CARBINE,
+                        "slots.magnifier.accepts matest:magnifier: mount footprint 0.0 mm off rail top (200.0 mm)"),
                 new Case("mount past rail", edit(MAGNIFIER, o -> o.add("mount", obj("{\"length\":201}"))), CARBINE,
-                        "slots.magnifier.accepts matest:magnifier: mount length 201.0 mm off rail top (200.0 mm)"),
+                        "slots.magnifier.accepts matest:magnifier: mount footprint 201.0 mm off rail top (200.0 mm)"),
                 new Case("defaults overflow rail", edit(CARBINE, o -> {
                     slotOf(o, "sight").addProperty("default", "matest:optic");
                     slotOf(o, "magnifier").addProperty("default", "matest:magnifier");
@@ -844,6 +859,8 @@ class PackLoaderTest {
                         RIFLE, "pose.ads.eyeRelief: 0.5 above"),
                 new Case("pose hold", edit(RIFLE, o -> o.add("pose", obj("{\"hold\":\"hip\"}"))), RIFLE,
                         "pose.hold: \"hip\" not in"),
+                new Case("pose grip node", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"gripNode\":\"missingGrip\"}}"))),
+                        RIFLE, "pose.hip.gripNode: node 'missingGrip' not in model"),
                 new Case("pose unknown field", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0,0,0],"
                         + "\"rotate\":[0,0,0]}}"))), RIFLE, "pose.hip: unknown field 'rotate'"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
@@ -854,12 +871,24 @@ class PackLoaderTest {
     void poseParses() {
         Path dir = copy();
         assertEquals(com.wf.mineassault.pack.def.GunDef.Pose.NONE, load(dir).guns().get(rl("matestg:rifle")).pose());
-        edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0.01,-0.02,0.03]},\"ads\":{\"eyeRelief\":0.09},"
+        edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0.01,-0.02,0.03],\"gripNode\":\"aim\"},\"ads\":{\"eyeRelief\":0.09},"
                 + "\"hold\":\"pistol\"}"))).accept(dir);
         var p = load(dir).guns().get(rl("matestg:rifle")).pose();
         assertEquals(new org.joml.Vector3f(0.01F, -0.02F, 0.03F), p.hipOffset());
         assertEquals(0.09F, p.eyeRelief(), 1e-6F);
         assertEquals(com.wf.mineassault.pack.def.GunDef.Hold.PISTOL, p.hold());
+        assertEquals("aim", p.hipGripNode());
+    }
+
+    @Test
+    void reverseAnimationSegmentParses() {
+        Path dir = copy();
+        edit(RIFLE, gun -> anim(gun, "fire").addProperty("reverse", true)).accept(dir);
+        var segment = load(dir).guns().get(rl("matestg:rifle")).animations()
+                .get(com.wf.mineassault.pack.def.GunAction.FIRE).getFirst();
+        assertTrue(segment.reverse());
+        assertEquals(0.2F, segment.playbackStart(), 1e-6F);
+        assertEquals(0.0F, segment.playbackEnd(), 1e-6F);
     }
 
     /** Guided block defaults + both missile forms; disposable default coop off, spent item kept. */

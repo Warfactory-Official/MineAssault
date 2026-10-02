@@ -25,7 +25,7 @@ from verify_baked_assets import assets, axis, frames
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKS = ROOT / 'run/client/mineassault/packs'
+PACKS = ROOT / 'content/client'
 
 
 def gun(gun_id):

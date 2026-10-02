@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.wf.mineassault.anim.PoseSets;
-import com.wf.mineassault.pack.JsonIn.Obj;
+import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
@@ -667,10 +667,10 @@ public final class PackLoader {
 
     private void mcmeta(Pack p, JsonElement m) {
         Sink s = sink(p, "pack.mcmeta");
-        Obj o = Obj.of(m, "", s);
+        JsonObjectReader manifestObject = JsonObjectReader.of(m, "", s);
         // id first: later problems carry it.
-        Obj ma = o.reqObj("mineassault");
-        JsonElement id = ma.required("id");
+        JsonObjectReader mineAssaultObject = manifestObject.reqObj("mineassault");
+        JsonElement id = mineAssaultObject.required("id");
         if (id != null) {
             if (id instanceof JsonPrimitive i && i.isString() && PACK_ID.matcher(i.getAsString()).matches()) {
                 p.id = i.getAsString();
@@ -678,17 +678,18 @@ public final class PackLoader {
                 s.add("mineassault.id", "invalid pack id " + JsonIn.show(id));
             }
         }
-        p.requires = ma.list("requires", JsonIn::string, false, true);
-        p.anchors = ma.bool("anchors", false);
-        ma.end();
-        Obj pk = o.reqObj("pack");
-        JsonElement fmt = pk.required("pack_format");
-        if (fmt != null && !(fmt instanceof JsonPrimitive f && f.isNumber() && f.getAsString().equals("" + PACK_FORMAT))) {
-            s.add("pack.pack_format", JsonIn.show(fmt) + " != " + PACK_FORMAT);
+        p.requires = mineAssaultObject.list("requires", JsonIn::string, false, true);
+        p.anchors = mineAssaultObject.bool("anchors", false);
+        mineAssaultObject.end();
+        JsonObjectReader packObject = manifestObject.reqObj("pack");
+        JsonElement packFormatElement = packObject.required("pack_format");
+        if (packFormatElement != null && !(packFormatElement instanceof JsonPrimitive formatPrimitive
+                && formatPrimitive.isNumber() && formatPrimitive.getAsString().equals("" + PACK_FORMAT))) {
+            s.add("pack.pack_format", JsonIn.show(packFormatElement) + " != " + PACK_FORMAT);
         }
-        p.description = pk.reqStr("description");
-        pk.end();
-        o.end();
+        p.description = packObject.reqStr("description");
+        packObject.end();
+        manifestObject.end();
     }
 
     @Nullable

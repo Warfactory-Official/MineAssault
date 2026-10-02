@@ -12,7 +12,7 @@ from verify_baked_assets import GUN, assets
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKS = ROOT / 'run/client/mineassault/packs'
+PACKS = ROOT / 'content/client'
 BLENDER = Path('/var/lib/flatpak/app/org.blender.Blender/x86_64/stable/active/files/blender/blender')
 
 

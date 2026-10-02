@@ -34,11 +34,23 @@ public enum RigRole {
     SELECTOR,
 
     MOUNT,
+    /** Parent-side transform for one fixed attachment slot; the interface ID is the slot key. */
+    MOUNT_SOCKET,
     GRAB,
     SIGHT_EYE,
     SIGHT_LENS,
     BELT_FEED,
-    BELT_BOX_SOCKET;
+    BELT_BOX_SOCKET,
+
+    /** Indexed frame pairs used to describe authored linear mounting rails. */
+    RAIL_START,
+    RAIL_END,
+    MOUNT_END,
+    BOLT_GRAB,
+    STOCK,
+    BIPOD,
+    BIPOD_LEFT_CONTACT,
+    BIPOD_RIGHT_CONTACT;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {

@@ -26,7 +26,7 @@ public final class ActionTimes {
     public static float seconds(List<GunDef.Segment> segments) {
         float t = 0;
         for (GunDef.Segment s : segments) {
-            t += s.start() == s.end() ? 1 / s.speed() : (s.end() - s.start()) / s.speed();
+            t += s.start() == s.end() ? 1 / s.speed() : Math.abs(s.end() - s.start()) / s.speed();
         }
         return t;
     }

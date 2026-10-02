@@ -152,43 +152,6 @@ def installClientMods = tasks.register('installClientMods') {
 neoForge.ideSyncTask(installClientMods)
 tasks.named('prepareClientRun').configure { dependsOn installClientMods }
 
-// dev_pack + mineassault.requires closure, found by id among packs_source_dir/<group>/<pack>. Id -> dir.
-def devPacks = {
-    File root = file(packs_source_dir)
-    Map<String, File> byId = [:]
-    root.eachDir { group ->
-        group.eachDir { pack ->
-            File meta = new File(pack, 'pack.mcmeta')
-            def id = meta.isFile() ? new JsonSlurper().parse(meta)?.mineassault?.id : null
-            if (id != null) {
-                if (byId.containsKey(id)) {
-                    throw new GradleException("pack id ${id}: ${byId[id]} and ${pack}")
-                }
-                byId[id] = pack
-            }
-        }
-    }
-    File start = new File(root, dev_pack)
-    Map<String, File> out = [:]
-    List<File> todo = [start]
-    while (!todo.isEmpty()) {
-        File p = todo.remove(0)
-        def meta = new JsonSlurper().parse(new File(p, 'pack.mcmeta')).mineassault
-        if (out.containsKey(meta.id)) {
-            continue
-        }
-        out[meta.id] = p
-        meta.requires?.each { r ->
-            File q = byId[r]
-            if (q == null) {
-                throw new GradleException("${p}: requires ${r}, not found under ${root}")
-            }
-            todo << q
-        }
-    }
-    out
-}
-
 // Built-in packs: builtin_packs (comma list of dirs under builtin_packs_source_dir) -> jar mineassault_packs/<id>/.
 // Source dir unset => none. Id -> dir, parsed once.
 Map<String, File> builtinPacksCache = null
@@ -247,26 +210,106 @@ tasks.named('jar', Jar).configure {
     }
 }
 
-// The dev client/server use every converted pack. The Python stager preserves
-// verified model, title and baked-icon overlays while syncing both run copies.
-def stageAllConvertedPacks = tasks.register('stageAllConvertedPacks', Exec) {
+// Dev runs link selected content packs; conversion is a separate deliberate command.
+def linkContentViews = tasks.register('linkContentViews') {
     group = 'mineassault'
-    description = 'Syncs all converted packs and reapplies verified dev-run overlays.'
-    workingDir projectDir
-    commandLine 'python3', 'tools/stage_all_packs.py', '--source', file(packs_source_dir).absolutePath
-}
-tasks.named('prepareClientRun').configure { dependsOn stageAllConvertedPacks }
-tasks.named('prepareServerRun').configure { dependsOn stageAllConvertedPacks }
-
-// Gametests: synthetic packs from src/test/packs; -PwithDevPacks adds the dev pack set.
-def stageGameTestPacks = tasks.register('stageGameTestPacks', Sync) {
-    group = 'mineassault'
-    from 'src/test/packs'
-    if (project.hasProperty('withDevPacks')) {
-        def builtin = builtinPacks()
-        devPacks().findAll { id, p -> !builtin.containsKey(id) }.each { id, p -> from(p) { into id } }
+    description = 'Links selected content/T1 and content/T2 pack sources into client, testing, and dev-run views.'
+    inputs.file('content/pack-policy.json').optional()
+    outputs.dir('content/client').optional()
+    outputs.dir('content/testing').optional()
+    outputs.upToDateWhen { false }
+    doLast {
+        File content = file('content')
+        File policyFile = file('content/pack-policy.json')
+        Map policy = policyFile.isFile() ? new JsonSlurper().parse(policyFile) as Map : [:]
+        Map packs = (policy.packs ?: [:]) as Map
+        Map views = (policy.views ?: [:]) as Map
+        Map overrides = (policy.viewOverrides ?: [:]) as Map
+        java.nio.file.Path contentPath = content.toPath().toAbsolutePath().normalize()
+        def link = { File view, String name, File source ->
+            view.mkdirs()
+            File dest = new File(view, name)
+            if (!source.isDirectory()) {
+                logger.lifecycle("${view.name}: source for ${name} not installed; skipping link")
+                if (java.nio.file.Files.isSymbolicLink(dest.toPath())) java.nio.file.Files.delete(dest.toPath())
+                return
+            }
+            java.nio.file.Path target = source.toPath().toAbsolutePath().normalize()
+            if (java.nio.file.Files.isSymbolicLink(dest.toPath())) {
+                java.nio.file.Path current = java.nio.file.Files.readSymbolicLink(dest.toPath())
+                java.nio.file.Path resolved = dest.toPath().parent.resolve(current).normalize().toAbsolutePath()
+                if (resolved == target) return
+                java.nio.file.Files.delete(dest.toPath())
+            } else if (dest.exists()) {
+                throw new GradleException("refusing to replace non-link content view entry ${dest}")
+            }
+            java.nio.file.Path relative = dest.toPath().parent.toAbsolutePath().normalize().relativize(target)
+            java.nio.file.Files.createSymbolicLink(dest.toPath(), relative)
+        }
+        ['client', 'testing'].each { viewName ->
+            File view = new File(content, viewName)
+            Set<String> desiredIds = ((views[viewName] ?: []) as List).collect { it.toString() } as Set
+            Set<String> desiredNames = new HashSet<>(desiredIds)
+            if (viewName == 'testing') desiredNames.addAll(['matest_base', 'matest_guns'])
+            view.listFiles()?.each { existing ->
+                if (java.nio.file.Files.isSymbolicLink(existing.toPath()) && !desiredNames.contains(existing.name)) {
+                    java.nio.file.Files.delete(existing.toPath())
+                } else if (existing.exists() && !java.nio.file.Files.isSymbolicLink(existing.toPath())
+                        && !desiredNames.contains(existing.name)) {
+                    throw new GradleException("refusing to remove non-link from ${view}: ${existing}")
+                }
+            }
+            desiredIds.each { id ->
+                Map pack = (packs[id] ?: [:]) as Map
+                String relative = ((overrides[viewName] ?: [:]) as Map)[id]?.toString()
+                        ?: pack.source?.toString()
+                if (relative == null) throw new GradleException("content/pack-policy.json: ${viewName} includes unknown pack ${id}")
+                java.nio.file.Path sourcePath = contentPath.resolve(relative).normalize()
+                if (!sourcePath.startsWith(contentPath)) throw new GradleException("content view path escapes content/: ${relative}")
+                File source = sourcePath.toFile()
+                if (source.isDirectory()) {
+                    File meta = new File(source, 'pack.mcmeta')
+                    def actualId = meta.isFile() ? new JsonSlurper().parse(meta)?.mineassault?.id : null
+                    if (actualId != id) throw new GradleException("${source}: expected pack id ${id}, found ${actualId}")
+                }
+                link(view, id, source)
+            }
+        }
+        // Synthetic fixtures remain test-only and are linked into the same test view.
+        File testing = new File(content, 'testing')
+        file('src/test/packs').eachDir { fixture -> link(testing, fixture.name, fixture) }
+        def linkRun = { File runPackDir, File view ->
+            runPackDir.parentFile.mkdirs()
+            if (java.nio.file.Files.isSymbolicLink(runPackDir.toPath())) {
+                java.nio.file.Path current = java.nio.file.Files.readSymbolicLink(runPackDir.toPath())
+                java.nio.file.Path resolved = runPackDir.toPath().parent.resolve(current).normalize().toAbsolutePath()
+                java.nio.file.Path target = view.toPath().toAbsolutePath().normalize()
+                if (resolved == target) return
+                java.nio.file.Files.delete(runPackDir.toPath())
+            } else if (runPackDir.exists()) {
+                if (runPackDir.listFiles()?.length) {
+                    throw new GradleException("refusing to replace nonempty pack directory ${runPackDir}; migrate it into content/T1 or content/T2 first")
+                }
+                project.delete(runPackDir)
+            }
+            java.nio.file.Path relative = runPackDir.toPath().parent.toAbsolutePath().normalize()
+                    .relativize(view.toPath().toAbsolutePath().normalize())
+            java.nio.file.Files.createSymbolicLink(runPackDir.toPath(), relative)
+        }
+        linkRun(file('run/client/mineassault/packs'), new File(content, 'client'))
+        linkRun(file('run/server/mineassault/packs'), new File(content, 'client'))
+        linkRun(file('run/gametest/mineassault/packs'), testing)
+        logger.lifecycle("content views linked from ${packs.size()} tier entries; no conversion or pack copy performed")
     }
-    into 'run/gametest/mineassault/packs'
+}
+tasks.named('prepareClientRun').configure { dependsOn linkContentViews }
+tasks.named('prepareServerRun').configure { dependsOn linkContentViews }
+
+// Gametests read linked fixtures and selected T1 packs from content/testing; no pack copy occurs.
+def stageGameTestPacks = tasks.register('stageGameTestPacks') {
+    group = 'mineassault'
+    description = 'Ensures the GameTest pack path links to content/testing.'
+    dependsOn linkContentViews
 }
 tasks.named('prepareGameTestServerRun').configure { dependsOn stageGameTestPacks }
 

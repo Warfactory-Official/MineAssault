@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Replace converted pack glTF+BIN assets with single-buffer GLBs.
+"""Internal helper: replace candidate MAPack glTF+BIN assets with single-buffer GLBs.
 
 Images remain external PNG resources so skins shared by guns are not copied
 into every GLB. All definition model references are updated together. The
 source glTF/BIN files are deleted only after both pack trees validate.
 
-  python3 tools/convert_packs_glb.py run/client/mineassault/packs run/server/mineassault/packs --write
-  python3 tools/convert_packs_glb.py run/client/mineassault/packs run/server/mineassault/packs --verify-only
+Only `content/incoming/<candidate>/MAPack` roots may be written. Use
+`tools/mw_to_mapack.py` or `tools/tacz_to_mapack.py` for supported conversions.
 """
 import argparse
 import collections
@@ -19,6 +19,7 @@ from glb_format import bake, chunks, read_doc
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REPORT = ROOT / 'reports/GLB_conversion.json'
+WRITABLE_CANDIDATES = ROOT / 'content' / 'incoming'
 
 
 def sha(raw):
@@ -128,6 +129,13 @@ def main():
             check_tree(root, rows)
             print(f'{root}: {len(rows)} GLBs verified')
         return
+    for root in roots:
+        if not root.is_relative_to(WRITABLE_CANDIDATES.resolve()):
+            raise ValueError(f'refusing to rewrite MAPack outside content/incoming: {root}')
+    if not args.report.resolve().is_relative_to(WRITABLE_CANDIDATES.resolve()):
+        raise ValueError(f'refusing to write a conversion report outside content/incoming: {args.report}')
+    if args.report.exists():
+        raise ValueError(f'refusing to replace existing candidate report: {args.report}')
     prepared = [make_rows(root) for root in roots]
     rows = prepared[0][0]
     if any(set(other[0]) != set(rows) or

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export only the Vudu's two Blender sight frames; optionally stage them in both runs."""
+"""Export only the Vudu's two Blender sight frames; optionally update the linked candidate pack."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,7 @@ BLENDER = Path('/var/lib/flatpak/app/org.blender.Blender/x86_64/stable/active/fi
 BLEND = ROOT / 'anchor-work/tz_tacz/attachment/scope_vudu/workbench.blend'
 PATCH = ROOT / 'anchor-work/vudu_sight_frames.json'
 PREVIEW = BLEND.parent / 'preview-sight-frames.json'
-MODEL = ROOT / 'run/client/mineassault/packs/tz_tacz.tacz_default_gun/assets/tz_tacz/models/attachment/scope_vudu.glb'
+MODEL = ROOT / 'content/client/tz_tacz.tacz_default_gun/assets/tz_tacz/models/attachment/scope_vudu.glb'
 NAMES = 'socket_scope_view_2,socket_scope_view'
 
 
@@ -35,6 +35,11 @@ def main():
     subprocess.run([str(BLENDER), '-b', str(BLEND), '--python',
                     str(ROOT / 'tools/blender_export_anchor_frames.py'), '--', str(PREVIEW), NAMES], check=True)
     patch = json.loads(PREVIEW.read_text())
+    if PATCH.is_file():
+        prior_patch = json.loads(PATCH.read_text())
+        mount = prior_patch.get('anchors', {}).get('socket_mount')
+        if mount is not None:
+            patch.setdefault('anchors', {})['socket_mount'] = mount
     _, _, report = merge(MODEL, patch)
     print(json.dumps(report, indent=2))
     if args.write_run:
@@ -48,7 +53,7 @@ def main():
                 PATCH.write_bytes(prior)
             raise
     else:
-        print('Preview only. Use --write-run after checking both sight frames.')
+        print('Preview only. Use --write-run after checking both sight frames; only the linked content source is changed.')
 
 
 if __name__ == '__main__':

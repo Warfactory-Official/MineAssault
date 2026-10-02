@@ -5,10 +5,11 @@ import hashlib
 import json
 from pathlib import Path
 import zipfile
+from content_paths import tier_pack_dirs
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKS = ROOT / 'run/client/mineassault/packs'
+PACKS = tier_pack_dirs
 OUT = ROOT / 'generated/glb_pack_archives'
 REPORT = ROOT / 'reports/GLB_pack_archives.json'
 
@@ -21,9 +22,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--verify-only', action='store_true')
     args = ap.parse_args()
-    packs = sorted(p for p in PACKS.iterdir() if p.is_dir() and (p / 'pack.mcmeta').is_file())
-    if len(packs) != 49:
-        raise ValueError(f'expected 49 active packs, found {len(packs)}')
+    packs = PACKS()
+    if not packs:
+        raise ValueError('no T1/T2 MAPack sources installed')
     OUT.mkdir(parents=True, exist_ok=True)
     rows = {}
     for pack in packs:

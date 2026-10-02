@@ -20,8 +20,7 @@ from verify_baked_assets import axis, frames
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CLIENT = ROOT / 'run/client/mineassault/packs'
-SERVER = ROOT / 'run/server/mineassault/packs'
+CLIENT = ROOT / 'content/client'
 OVERLAYS = ROOT / 'anchor-work/overlays'
 
 
@@ -105,9 +104,6 @@ def apply(patch_file, write):
     if patch.get('version') != 1 or not patch.get('anchors'):
         raise ValueError(f'{patch_file}: unsupported or empty anchor patch')
     client = gun_model(patch['gunId'])
-    server = SERVER / client.relative_to(CLIENT)
-    if not server.is_file() or server.read_bytes() != client.read_bytes():
-        raise ValueError(f'{client}: client/server model bytes differ before merge')
     prior, output, report = merge(client, patch)
     print(json.dumps({'gun': patch['gunId'], 'anchors': report}, indent=2))
     if not write:
@@ -118,7 +114,6 @@ def apply(patch_file, write):
     if not backup.exists():
         backup.write_bytes(prior)
     client.write_bytes(output)
-    server.write_bytes(output)
     report_file = ROOT / 'reports/GLB_conversion.json'
     if client.suffix == '.glb' and report_file.is_file():
         state = json.loads(report_file.read_text())
@@ -128,7 +123,7 @@ def apply(patch_file, write):
         report_file.write_text(json.dumps(state, indent=2) + '\n')
     if (ROOT / 'reports/Gun_icon_bake.json').is_file():
         subprocess.run([sys.executable, str(ROOT / 'tools/bake_gun_icons.py'), '--reindex'], check=True)
-    print(f'wrote both run models; previous bytes saved at {backup}')
+    print(f'wrote canonical content model once; previous bytes saved at {backup}')
 
 
 def main():

@@ -2,7 +2,7 @@
 """Built-in FX assets -> src/main/resources/assets/mineassault: particle textures, casing glTFs, default crack sounds,
 lock tones, generic reticles.
 
-python3 tools/fx_assets.py [ma_synth pack dir = ../modular-archive-gltf/mineassault/synth/ma_synth]
+python3 tools/fx_assets.py [ma_synth pack dir = content/T2/ma_synth]
 python3 tools/fx_assets.py tones          lock tones only (ffmpeg libvorbis)
 python3 tools/fx_assets.py reticles       reticles only
 Crack oggs copied from the converters' `sound_fx.py` output (`ma_synth:crack.<class>`)."""
@@ -362,7 +362,7 @@ def main():
     if sys.argv[1:] == ['reticles']:
         reticles()
         return
-    synth = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / 'modular-archive-gltf/mineassault/synth/ma_synth'
+    synth = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'content/T2/ma_synth'
     textures()
     for name, (profile, bands) in CASINGS.items():
         casing(name, profile, bands)

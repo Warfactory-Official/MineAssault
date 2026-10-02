@@ -34,7 +34,7 @@ Save your edited `.blend` under a new name before major rig or animation changes
 - **Mesh and UVs:** edit geometry in Edit Mode where possible. Keep the original object names and pivots used by animation and attachments. Preserve UV maps and the default skin's image dimensions. A new material or image slot needs a deliberate pack-resource mapping; the automatic preflight will stop if the counts change.
 - **Rig and nodes:** keep every original named node, including `gunModel`, `ammoModel`, `sight_aim`, `socket_muzzle`, `socket_eject`, sight and rail nodes, and any nodes named in the gun JSON. Keep skin weights and joints if the gun has an armature. The preflight rejects missing/duplicate names and more than 256 palette slots. Blender is Z-up; exported glTF/GLB is Y-up. Check exported anchor axes with the [anchor guide](ANCHOR_AUTHORING.md).
 - **Animation:** inspect `idle`, draw, fire, reload, inspect, and aim in the Action Editor/NLA Editor. Keep each required clip available to the glTF exporter as an active or stashed Action/NLA track. Rename duplicate `.001` Actions or tracks deliberately; the preflight can repair only a unique, unambiguous suffix. Check the last keyframe against the `end` value of each segment in the gun JSON. One Tokarev fire clip lost one 60 Hz frame on export.
-- **Gun specification:** the JSON under `run/client/mineassault/packs/<pack>/mineassault/<ns>/guns/<path>.json` defines clip assignments, feed, compatible magazines, slots, sounds, recoil, and ADS behavior. Edit a **copy** in `anchor-work/`, and pass it with `--definition` below. Keep its `model` reference pointing at the staged GLB. The installer validates the complete pack schema before accepting it.
+- **Gun specification:** the JSON under `content/client/<pack-id>/mineassault/<ns>/guns/<path>.json` defines clip assignments, feed, compatible magazines, slots, sounds, recoil, and ADS behavior. Edit a **copy** in `anchor-work/`, and pass it with `--definition` below. Keep its `model` reference pointing at the linked MAPack GLB. The installer validates the complete pack schema before accepting it.
 
 ## 3. Save, export to scratch, and review
 
@@ -65,13 +65,12 @@ After the preview has no errors, close the client and repeat the same command wi
 python3 tools/export_blender_full_gun.py mwnakara:nakara_1.7/nakara.tokarev --write-run
 ```
 
-Carry over any `--accept-texture-changes` and `--definition` flags used during preview. The installer backs up the old GLB, stages the normalized model and any edited definition/PNG in **both** client and server packs, runs the 49-pack schema check, rebakes that gun's inventory icon, verifies GLB references, and stores a replayable full-model overlay under `anchor-work/full-overlays/`. `tools/stage_all_packs.py` reapplies it after future converter runs.
+Carry over any `--accept-texture-changes` and `--definition` flags used during preview. The installer backs up every touched file, updates the one content source reached through `content/client`, validates that view, and rebakes that gun's inventory icon. It never writes a separate server copy. A conversion run creates a new candidate and does not replay this edit over it.
 
 Check the result before opening your world:
 
 ```bash
-python3 tools/stage_all_packs.py --verify-only
-python3 tools/validate_glb_pack_schema.py run/client/mineassault/packs
+python3 tools/validate_glb_pack_schema.py content/client
 ```
 
 Restart the client. In a test world, inspect the gun at hip and full ADS, fire single shots and a burst, reload from both full and empty, inspect it, and fit its declared sights, magazines, and muzzle devices. Compare shot impacts with the sight picture. A schema pass proves names and references; it cannot prove the visual alignment or animation feel. To refresh shareable ZIP packs after a successful edit, run `python3 tools/package_glb_packs.py`.

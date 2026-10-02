@@ -1,0 +1,456 @@
+{
+  "format": 1,
+  "defaultTier": "T2",
+  "tiers": {
+    "T1": [
+      "mwlevka.levkapack_0.3.0_beta_3",
+      "mwnakara.nakara_1.7",
+      "mwwarzone.warzone0.1",
+      "tz_tacz.tacz_default_gun"
+    ],
+    "T2": [
+      "ma_rails",
+      "ma_synth",
+      "mwarchive.armed_forces_of_the_russian_federation",
+      "mwarchive.bespokesuits",
+      "mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1",
+      "mwarchive.bundeswehr",
+      "mwarchive.call_of_duty_content_pack",
+      "mwarchive.callofduty_reloaded",
+      "mwarchive.cod4_pack_by_knuspie",
+      "mwarchive.cool-guns_v1.1",
+      "mwarchive.dimas_chechen_war",
+      "mwarchive.ecw_insurgency_2",
+      "mwarchive.ecwlowpoly_operation",
+      "mwarchive.eftnear__eft",
+      "mwarchive.entry_team_0.4",
+      "mwarchive.espace-from_minecraft-0.1.1",
+      "mwarchive.fairhell-1.1.0-contentpack",
+      "mwarchive.firstlightsmp0.1",
+      "mwarchive.half-life_2_pack",
+      "mwarchive.just_a_minigun",
+      "mwarchive.militarypack-1.0.2__militarypack-1.0.2",
+      "mwarchive.mk18",
+      "mwarchive.modularwarfare_shining",
+      "mwarchive.mw19_0.2",
+      "mwarchive.mw_gun1g-20260221t150434z-3-001__stcop_wp_2.0_guns",
+      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks",
+      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux",
+      "mwarchive.myguns",
+      "mwarchive.myguns-early",
+      "mwarchive.pcw-1.0-contentpack",
+      "mwarchive.pro_2_type",
+      "mwarchive.prototype-1.0.16f-contentpack",
+      "mwarchive.qimdemolitionpack_1.0__qimdemolitionpack_1.0",
+      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7",
+      "mwarchive.qimpacks_0.0.7__qimweaponspack_0.0.7",
+      "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns",
+      "mwarchive.stalker_xelen_guns",
+      "mwarchive.tasty-guns-v1.0",
+      "mwarchive.the_autumn_soldiers",
+      "mwarchive.thegreatwar_v1.0__ww1",
+      "mwarchive.veniamin-contentpack",
+      "mwarchive.vulkan-m_malyuk__vulkan-m_malyuk",
+      "mwnakara.na0.9hotfix",
+      "mwshining.official",
+      "mwshining.simplepart"
+    ]
+  },
+  "packs": {
+    "ma_rails": {
+      "tier": "T2",
+      "source": "T2/ma_rails",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/rails/ma_rails"
+    },
+    "ma_synth": {
+      "tier": "T2",
+      "source": "T2/ma_synth",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/synth/ma_synth"
+    },
+    "mwarchive.armed_forces_of_the_russian_federation": {
+      "tier": "T2",
+      "source": "T2/mwarchive.armed_forces_of_the_russian_federation",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/armed_forces_of_the_russian_federation"
+    },
+    "mwarchive.bespokesuits": {
+      "tier": "T2",
+      "source": "T2/mwarchive.bespokesuits",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/bespokesuits"
+    },
+    "mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1": {
+      "tier": "T2",
+      "source": "T2/mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/blockade-weapon-pack-1.1__blockade-pack-1.1"
+    },
+    "mwarchive.bundeswehr": {
+      "tier": "T2",
+      "source": "T2/mwarchive.bundeswehr",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/bundeswehr"
+    },
+    "mwarchive.call_of_duty_content_pack": {
+      "tier": "T2",
+      "source": "T2/mwarchive.call_of_duty_content_pack",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/call_of_duty_content_pack"
+    },
+    "mwarchive.callofduty_reloaded": {
+      "tier": "T2",
+      "source": "T2/mwarchive.callofduty_reloaded",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/callofduty_reloaded"
+    },
+    "mwarchive.cod4_pack_by_knuspie": {
+      "tier": "T2",
+      "source": "T2/mwarchive.cod4_pack_by_knuspie",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/cod4_pack_by_knuspie"
+    },
+    "mwarchive.cool-guns_v1.1": {
+      "tier": "T2",
+      "source": "T2/mwarchive.cool-guns_v1.1",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/cool-guns_v1.1"
+    },
+    "mwarchive.dimas_chechen_war": {
+      "tier": "T2",
+      "source": "T2/mwarchive.dimas_chechen_war",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/dimas_chechen_war"
+    },
+    "mwarchive.ecw_insurgency_2": {
+      "tier": "T2",
+      "source": "T2/mwarchive.ecw_insurgency_2",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/ecw_insurgency_2"
+    },
+    "mwarchive.ecwlowpoly_operation": {
+      "tier": "T2",
+      "source": "T2/mwarchive.ecwlowpoly_operation",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/ecwlowpoly_operation"
+    },
+    "mwarchive.eftnear__eft": {
+      "tier": "T2",
+      "source": "T2/mwarchive.eftnear__eft",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/eftnear__eft"
+    },
+    "mwarchive.entry_team_0.4": {
+      "tier": "T2",
+      "source": "T2/mwarchive.entry_team_0.4",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/entry_team_0.4"
+    },
+    "mwarchive.espace-from_minecraft-0.1.1": {
+      "tier": "T2",
+      "source": "T2/mwarchive.espace-from_minecraft-0.1.1",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/espace-from_minecraft-0.1.1"
+    },
+    "mwarchive.fairhell-1.1.0-contentpack": {
+      "tier": "T2",
+      "source": "T2/mwarchive.fairhell-1.1.0-contentpack",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/fairhell-1.1.0-contentpack"
+    },
+    "mwarchive.firstlightsmp0.1": {
+      "tier": "T2",
+      "source": "T2/mwarchive.firstlightsmp0.1",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/firstlightsmp0.1"
+    },
+    "mwarchive.half-life_2_pack": {
+      "tier": "T2",
+      "source": "T2/mwarchive.half-life_2_pack",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/half-life_2_pack"
+    },
+    "mwarchive.just_a_minigun": {
+      "tier": "T2",
+      "source": "T2/mwarchive.just_a_minigun",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/just_a_minigun"
+    },
+    "mwarchive.militarypack-1.0.2__militarypack-1.0.2": {
+      "tier": "T2",
+      "source": "T2/mwarchive.militarypack-1.0.2__militarypack-1.0.2",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/militarypack-1.0.2__militarypack-1.0.2"
+    },
+    "mwarchive.mk18": {
+      "tier": "T2",
+      "source": "T2/mwarchive.mk18",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/mk18"
+    },
+    "mwarchive.modularwarfare_shining": {
+      "tier": "T2",
+      "source": "T2/mwarchive.modularwarfare_shining",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/modularwarfare_shining"
+    },
+    "mwarchive.mw19_0.2": {
+      "tier": "T2",
+      "source": "T2/mwarchive.mw19_0.2",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/mw19_0.2"
+    },
+    "mwarchive.mw_gun1g-20260221t150434z-3-001__stcop_wp_2.0_guns": {
+      "tier": "T2",
+      "source": "T2/mwarchive.mw_gun1g-20260221t150434z-3-001__stcop_wp_2.0_guns",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/mw_gun1g-20260221t150434z-3-001__stcop_wp_2.0_guns"
+    },
+    "mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks": {
+      "tier": "T2",
+      "source": "T2/mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks"
+    },
+    "mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux": {
+      "tier": "T2",
+      "source": "T2/mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux"
+    },
+    "mwarchive.myguns": {
+      "tier": "T2",
+      "source": "T2/mwarchive.myguns",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/myguns"
+    },
+    "mwarchive.myguns-early": {
+      "tier": "T2",
+      "source": "T2/mwarchive.myguns-early",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/myguns-early"
+    },
+    "mwarchive.pcw-1.0-contentpack": {
+      "tier": "T2",
+      "source": "T2/mwarchive.pcw-1.0-contentpack",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/pcw-1.0-contentpack"
+    },
+    "mwarchive.pro_2_type": {
+      "tier": "T2",
+      "source": "T2/mwarchive.pro_2_type",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/pro_2_type"
+    },
+    "mwarchive.prototype-1.0.16f-contentpack": {
+      "tier": "T2",
+      "source": "T2/mwarchive.prototype-1.0.16f-contentpack",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/prototype-1.0.16f-contentpack"
+    },
+    "mwarchive.qimdemolitionpack_1.0__qimdemolitionpack_1.0": {
+      "tier": "T2",
+      "source": "T2/mwarchive.qimdemolitionpack_1.0__qimdemolitionpack_1.0",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/qimdemolitionpack_1.0__qimdemolitionpack_1.0"
+    },
+    "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7": {
+      "tier": "T2",
+      "source": "T2/mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/qimpacks_0.0.7__qimattachmentspack_0.0.7"
+    },
+    "mwarchive.qimpacks_0.0.7__qimweaponspack_0.0.7": {
+      "tier": "T2",
+      "source": "T2/mwarchive.qimpacks_0.0.7__qimweaponspack_0.0.7",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/qimpacks_0.0.7__qimweaponspack_0.0.7"
+    },
+    "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns": {
+      "tier": "T2",
+      "source": "T2/mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._guns"
+    },
+    "mwarchive.stalker_xelen_guns": {
+      "tier": "T2",
+      "source": "T2/mwarchive.stalker_xelen_guns",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/stalker_xelen_guns"
+    },
+    "mwarchive.tasty-guns-v1.0": {
+      "tier": "T2",
+      "source": "T2/mwarchive.tasty-guns-v1.0",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/tasty-guns-v1.0"
+    },
+    "mwarchive.the_autumn_soldiers": {
+      "tier": "T2",
+      "source": "T2/mwarchive.the_autumn_soldiers",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/the_autumn_soldiers"
+    },
+    "mwarchive.thegreatwar_v1.0__ww1": {
+      "tier": "T2",
+      "source": "T2/mwarchive.thegreatwar_v1.0__ww1",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/thegreatwar_v1.0__ww1"
+    },
+    "mwarchive.veniamin-contentpack": {
+      "tier": "T2",
+      "source": "T2/mwarchive.veniamin-contentpack",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/veniamin-contentpack"
+    },
+    "mwarchive.vulkan-m_malyuk__vulkan-m_malyuk": {
+      "tier": "T2",
+      "source": "T2/mwarchive.vulkan-m_malyuk__vulkan-m_malyuk",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/general/vulkan-m_malyuk__vulkan-m_malyuk"
+    },
+    "mwlevka.levkapack_0.3.0_beta_3": {
+      "tier": "T1",
+      "source": "T1/mwlevka.levkapack_0.3.0_beta_3",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T1/levka/levkapack_0.3.0_beta_3"
+    },
+    "mwnakara.na0.9hotfix": {
+      "tier": "T2",
+      "source": "T2/mwnakara.na0.9hotfix",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/nakara/na0.9hotfix"
+    },
+    "mwnakara.nakara_1.7": {
+      "tier": "T1",
+      "source": "T1/mwnakara.nakara_1.7",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T1/nakara/nakara_1.7"
+    },
+    "mwshining.official": {
+      "tier": "T2",
+      "source": "T2/mwshining.official",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/shining/official"
+    },
+    "mwshining.simplepart": {
+      "tier": "T2",
+      "source": "T2/mwshining.simplepart",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T2/shining/simplepart"
+    },
+    "mwwarzone.warzone0.1": {
+      "tier": "T1",
+      "source": "T1/mwwarzone.warzone0.1",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T1/warzone/warzone0.1"
+    },
+    "tz_tacz.tacz_default_gun": {
+      "tier": "T1",
+      "source": "T1/tz_tacz.tacz_default_gun",
+      "seededFrom": "active client run; client-only baked icons preserved",
+      "protected": true,
+      "sourceOrigin": "T1/tacz/tacz_default_gun"
+    }
+  },
+  "views": {
+    "client": [
+      "ma_rails",
+      "ma_synth",
+      "mwarchive.entry_team_0.4",
+      "mwarchive.militarypack-1.0.2__militarypack-1.0.2",
+      "mwarchive.modularwarfare_shining",
+      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks",
+      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux",
+      "mwarchive.pro_2_type",
+      "mwarchive.prototype-1.0.16f-contentpack",
+      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7",
+      "mwarchive.stalker_xelen_guns",
+      "mwlevka.levkapack_0.3.0_beta_3",
+      "mwnakara.na0.9hotfix",
+      "mwnakara.nakara_1.7",
+      "mwwarzone.warzone0.1",
+      "tz_tacz.tacz_default_gun"
+    ],
+    "testing": [
+      "ma_rails",
+      "ma_synth",
+      "mwarchive.entry_team_0.4",
+      "mwarchive.militarypack-1.0.2__militarypack-1.0.2",
+      "mwarchive.modularwarfare_shining",
+      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks",
+      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux",
+      "mwarchive.pro_2_type",
+      "mwarchive.prototype-1.0.16f-contentpack",
+      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7",
+      "mwarchive.stalker_xelen_guns",
+      "mwlevka.levkapack_0.3.0_beta_3",
+      "mwnakara.na0.9hotfix",
+      "mwnakara.nakara_1.7",
+      "mwwarzone.warzone0.1",
+      "tz_tacz.tacz_default_gun"
+    ]
+  },
+  "viewOverrides": {
+    "client": {
+      "tz_tacz.tacz_default_gun": "incoming/20261002T152607.068781Z-tacz-default-reverse-draw-unequip-11da99e3/MAPack/tacz/tacz_default_gun"
+    },
+    "testing": {
+      "tz_tacz.tacz_default_gun": "incoming/20261002T152607.068781Z-tacz-default-reverse-draw-unequip-11da99e3/MAPack/tacz/tacz_default_gun"
+    }
+  },
+  "notes": [
+    "T1 and T2 pack directories were seeded from the active client run to preserve existing model/definition/icon corrections.",
+    "The TACZ client/testing symlink points at the newest unapproved incoming conversion candidate. Its protected T1 source and earlier candidates remain intact.",
+    "The TACZ candidate records a user-approved 2.5x recoil boost, upright SPAS-12 ADS marker corrections, Taurus 500 grip-depth match, a Taurus-only explicit hip grip and hip depth test, and reverse-draw TACZ unequip clips; it also has deliberate Vudu semantic sight and bottom-center mount overlays and geometry-confirmed static bipods.",
+    "Conversion candidates are never promoted or installed automatically."
+  ]
+}

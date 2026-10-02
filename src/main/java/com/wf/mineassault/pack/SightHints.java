@@ -12,7 +12,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Blender node custom properties exported as glTF extras. The node frame is the sight's eye and orientation. */
+/**
+ * Legacy Blender {@code extras.mineassaultSight} reader for unannotated packs during migration.
+ * Canonical optics use {@code sight.channels} with semantic eye/lens roles.
+ *
+ * @deprecated Use semantic optic interfaces and definition channel settings.
+ */
+@Deprecated(forRemoval = false)
 final class SightHints {
     record Result(AttachmentDef.Sight primary, List<AttachmentDef.Sight> alternates) {
     }

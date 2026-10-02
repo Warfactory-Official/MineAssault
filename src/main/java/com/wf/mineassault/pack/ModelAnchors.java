@@ -10,27 +10,52 @@ import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /** Rest-pose glTF node frames, in model units. Kept with the definition so both sides use the same sight geometry. */
 public final class ModelAnchors {
     private final Map<String, Matrix4f> frames;
+    private final List<NodeFrame> nodes;
 
-    private ModelAnchors(Map<String, Matrix4f> frames) {
-        this.frames = Map.copyOf(frames);
+    /** Resolved glTF slot and its local/reference transforms. Matrices are copied on ingress and access. */
+    public record NodeFrame(int slot, int parent, @Nullable String name, Matrix4f local, Matrix4f reference) {
+        public NodeFrame {
+            local = new Matrix4f(local);
+            reference = new Matrix4f(reference);
+        }
+
+        @Override public Matrix4f local() { return new Matrix4f(local); }
+        @Override public Matrix4f reference() { return new Matrix4f(reference); }
     }
 
+    private ModelAnchors(Map<String, Matrix4f> frames, List<NodeFrame> nodes) {
+        this.frames = Map.copyOf(frames);
+        this.nodes = List.copyOf(nodes);
+    }
+
+    /** @deprecated Use a semantic role/interface for canonical model geometry. */
+    @Deprecated(forRemoval = false)
     public boolean has(String name) {
         return frames.containsKey(name);
     }
 
+    /**
+     * Legacy name-based frame lookup. Canonical physical roles use {@link com.wf.mineassault.anim.SemanticRig}; node
+     * names remain only for migration, diagnostics, and renderer palette lookup.
+     *
+     * @deprecated Use a semantic role/interface for canonical model geometry.
+     */
+    @Deprecated(forRemoval = false)
     @Nullable
     public Matrix4f frame(String name) {
         Matrix4f m = frames.get(name);
         return m == null ? null : new Matrix4f(m);
     }
 
+    /** @deprecated Use a semantic role/interface for canonical model geometry. */
+    @Deprecated(forRemoval = false)
     public Matrix4f require(String name) {
         Matrix4f m = frame(name);
         if (m == null) {
@@ -39,8 +64,18 @@ public final class ModelAnchors {
         return m;
     }
 
+    /** @deprecated Use a semantic role/interface for canonical model geometry. */
+    @Deprecated(forRemoval = false)
     public Vector3f point(String name) {
         return require(name).getTranslation(new Vector3f());
+    }
+
+    public NodeFrame node(int slot) {
+        return nodes.get(slot);
+    }
+
+    public int nodeCount() {
+        return nodes.size();
     }
 
     /** Aim frame through two authored points; rear supplies roll/up, front supplies the actual sight direction. */
@@ -94,9 +129,14 @@ public final class ModelAnchors {
             }
         }
         Matrix4f[] world = new Matrix4f[nodes.size()];
+        Matrix4f[] local = new Matrix4f[nodes.size()];
         Map<String, Matrix4f> frames = new HashMap<>();
+        List<NodeFrame> resolved = new java.util.ArrayList<>(nodes.size());
         for (int i = 0; i < nodes.size(); i++) {
-            Matrix4f m = world(i, nodes, parent, world, new HashSet<>());
+            local[i] = local(nodes.get(i).getAsJsonObject());
+        }
+        for (int i = 0; i < nodes.size(); i++) {
+            Matrix4f m = world(i, parent, local, world, new HashSet<>());
             JsonObject node = nodes.get(i).getAsJsonObject();
             if (node.has("name")) {
                 String name = node.get("name").getAsString();
@@ -113,30 +153,41 @@ public final class ModelAnchors {
                     }
                 }
             }
+            resolved.add(new NodeFrame(i, parent[i], node.has("name") ? node.get("name").getAsString() : null,
+                    local[i], m));
         }
-        return new ModelAnchors(frames);
+        return new ModelAnchors(frames, resolved);
     }
 
-    private static Matrix4f world(int i, JsonArray nodes, int[] parent, Matrix4f[] world, Set<Integer> path) {
+    private static Matrix4f local(JsonObject n) {
+        if (n.has("matrix")) {
+            if (n.has("translation") || n.has("rotation") || n.has("scale")) {
+                throw new IllegalArgumentException("glTF node cannot define matrix and TRS together");
+            }
+            return new Matrix4f().set(values(n.getAsJsonArray("matrix"), 16, null));
+        }
+        float[] t = values(n.getAsJsonArray("translation"), 3, new float[]{0, 0, 0});
+        float[] r = values(n.getAsJsonArray("rotation"), 4, new float[]{0, 0, 0, 1});
+        float[] s = values(n.getAsJsonArray("scale"), 3, new float[]{1, 1, 1});
+        float q2 = r[0] * r[0] + r[1] * r[1] + r[2] * r[2] + r[3] * r[3];
+        if (!Float.isFinite(q2) || q2 < 1e-12F) {
+            throw new IllegalArgumentException("glTF node rotation is degenerate");
+        }
+        return new Matrix4f().translation(t[0], t[1], t[2])
+                .rotate(new org.joml.Quaternionf(r[0], r[1], r[2], r[3]).normalize())
+                .scale(s[0], s[1], s[2]);
+    }
+
+    private static Matrix4f world(int i, int[] parent, Matrix4f[] local, Matrix4f[] world, Set<Integer> path) {
         if (world[i] != null) {
             return world[i];
         }
         if (!path.add(i)) {
             throw new IllegalArgumentException("glTF node cycle at " + i);
         }
-        JsonObject n = nodes.get(i).getAsJsonObject();
-        Matrix4f m;
-        if (n.has("matrix")) {
-            m = new Matrix4f().set(values(n.getAsJsonArray("matrix"), 16, null));
-        } else {
-            float[] t = values(n.getAsJsonArray("translation"), 3, new float[]{0, 0, 0});
-            float[] r = values(n.getAsJsonArray("rotation"), 4, new float[]{0, 0, 0, 1});
-            float[] s = values(n.getAsJsonArray("scale"), 3, new float[]{1, 1, 1});
-            m = new Matrix4f().translation(t[0], t[1], t[2]).rotate(new org.joml.Quaternionf(r[0], r[1], r[2], r[3]))
-                    .scale(s[0], s[1], s[2]);
-        }
+        Matrix4f m = new Matrix4f(local[i]);
         if (parent[i] >= 0) {
-            m = new Matrix4f(world(parent[i], nodes, parent, world, path)).mul(m);
+            m = new Matrix4f(world(parent[i], parent, local, world, path)).mul(m);
         }
         path.remove(i);
         return world[i] = m;

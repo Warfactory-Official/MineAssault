@@ -83,7 +83,7 @@ class GunRigTest {
         s.fromTime[0] = 0.5F;
         s.fromWeight[0] = 0.75F;
         float[] out = table.newScratch();
-        GunRig.blend(table, new AnimationBlend(1 + GunAnimator.MAX_FADES), s, clips::get, null, null, null, null, out,
+        GunRig.blend(table, new AnimationBlend(1 + GunAnimator.MAX_FADES), s, clips::get, null, null, null, null, null, out,
                 new BlendEvaluator.Scratch());
         assertEquals(0.75F, out[0], 1e-6, "outgoing layer at 0.75");
         assertEquals(0.5F, out[1], 1e-6, "incoming layer at 0.25");
@@ -109,17 +109,17 @@ class GunRigTest {
         s.sprintWeight = 0.25F;
         BlendMask mask = BlendMask.nodes(table, "root");
         float[] out = table.newScratch();
-        GunRig.blend(table, new AnimationBlend(2), s, clips::get, null, null, mask, mask.complement(table), out,
+        GunRig.blend(table, new AnimationBlend(2), s, clips::get, null, null, null, mask, mask.complement(table), out,
                 new BlendEvaluator.Scratch());
         assertEquals(4, out[0], 1e-5, "unmasked node: base blend only");
         assertEquals(0.75F * 4 + 0.25F * 10, out[10], 1e-5, "masked node: lerp base -> sprint by weight");
         s.sprintWeight = 1;
-        GunRig.blend(table, new AnimationBlend(2), s, clips::get, null, null, mask, mask.complement(table), out,
+        GunRig.blend(table, new AnimationBlend(2), s, clips::get, null, null, null, mask, mask.complement(table), out,
                 new BlendEvaluator.Scratch());
         assertEquals(4, out[0], 1e-5, "full sprint: unmasked node untouched");
         assertEquals(10, out[10], 1e-5, "full sprint: masked node = sprint clip");
         s.sprintClip = null;
-        GunRig.blend(table, new AnimationBlend(2), s, clips::get, null, null, mask, mask.complement(table), out,
+        GunRig.blend(table, new AnimationBlend(2), s, clips::get, null, null, null, mask, mask.complement(table), out,
                 new BlendEvaluator.Scratch());
         assertEquals(4, out[10], 1e-5, "no layer: base");
     }
@@ -147,11 +147,35 @@ class GunRigTest {
         s.bipodClip = "legs";
         s.bipodTime = 0.5F;
         float[] out = table.newScratch();
-        GunRig.blend(table, new AnimationBlend(3), s, clips::get, AdditiveReference.frame(table, legs, 0), null, null, null, out,
+        GunRig.blend(table, new AnimationBlend(3), s, clips::get, AdditiveReference.frame(table, legs, 0), null, null, null, null, out,
                 new BlendEvaluator.Scratch());
         assertEquals(2, out[1], 1e-6, "base clip kept");
         assertEquals(5, out[10], 1e-6, "leg rest");
         assertEquals(2, out[11], 1e-6, "leg half deployed");
+    }
+
+    @Test
+    void persistentAdditiveLayerAddsItsPoseOverShotAction() {
+        NodeTable table = NodeTable.ofNodes(new String[]{"barrel"}, new int[]{-1}, new float[]{
+                0, 0, 0, 0, 0, 0, 1, 1, 1, 1});
+        GltfAnimation base = hold("fire", new float[]{3, 0, 0});
+        GltfAnimation spin = new GltfAnimation("spin", List.of(new PoseChannel(new LinearInterpolatedChannel(
+                new float[]{0, 1}, new float[][]{{0, 0, 0}, {0, 2, 0}}), 0, 3)), 1);
+        Map<String, GltfAnimation> clips = Map.of("fire", base, "spin", spin);
+        GunAnimator.Sample s = new GunAnimator.Sample();
+        s.clip = "fire";
+        s.stateLayerCount = 1;
+        s.stateLayerName[0] = "firing";
+        s.stateLayerClip[0] = "spin";
+        s.stateLayerTime[0] = 0.5F;
+        s.stateLayerWeight[0] = 1;
+        s.stateLayerAdditive[0] = true;
+        float[] out = table.newScratch();
+        AdditiveReference reference = AdditiveReference.frame(table, spin, 0);
+        GunRig.blend(table, new AnimationBlend(2), s, clips::get, null, null, Map.of("firing", reference), null, null, out,
+                new BlendEvaluator.Scratch());
+        assertEquals(3, out[0], 1e-6, "shot action remains the base");
+        assertEquals(1, out[1], 1e-6, "barrel spin is layered at half clip time");
     }
 
     /**
@@ -232,7 +256,7 @@ class GunRigTest {
                     for (int i = 0; i < s.fromCount; i++) {
                         s.fromTime[i] = ((k + 13 * (i + 1)) % 97) * clip.duration() / 97;
                     }
-                    GunRig.blend(table, blend, s, clips::get, bipodRef, selectorRef, null, null, state, bs);
+                    GunRig.blend(table, blend, s, clips::get, bipodRef, selectorRef, null, null, null, state, bs);
                     GltfPose.evaluate(layout, state, palette, GltfMorphLayout.NONE, null, ps);
                 }
                 best = Math.min(best, (System.nanoTime() - t0) / (double) n);

@@ -20,6 +20,7 @@ import com.wf.mineassault.client.item.PackItemAppearance;
 import com.wf.mineassault.client.item.PackAmmoTooltip;
 import com.wf.mineassault.entity.ModEntities;
 import com.wf.mineassault.client.view.ViewmodelRenderer;
+import com.wf.mineassault.client.view.ViewmodelTrace;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
@@ -124,6 +125,8 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onTick);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onCommands);
+        NeoForge.EVENT_BUS.addListener(ViewmodelTrace::onCommands);
+        NeoForge.EVENT_BUS.addListener(ViewmodelTrace::onGameShutdown);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(GunHud::onLayer);

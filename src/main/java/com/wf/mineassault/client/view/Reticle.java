@@ -125,7 +125,8 @@ public final class Reticle {
         if (active.pip() || k < 0 || k >= aims.count || k >= ref.count || aims.models[k] == null) {
             return;
         }
-        AttachmentDef.Sight sight = Tree.mount(s.attachments(), active.path()).def().sight(active.channel());
+        AttachmentDef attachment = Tree.mount(s.attachments(), active.path()).def();
+        AttachmentDef.Sight sight = attachment.sight(active.channel());
         alpha = ReticleMath.fade(ads);
         if (sight.reticle() == null || alpha <= 0) {
             return;
@@ -141,7 +142,7 @@ public final class Reticle {
             cSight = sight;
             C_VMF.set(VMF);
             C_REF.set(ref.frames[k]);
-            cOk = window(sight, model, rest, ref.frames[k]);
+            cOk = window(attachment.lensNode(sight), model, rest, ref.frames[k]);
             CC.set(C);
             CU.set(U);
             CV.set(V);
@@ -184,10 +185,10 @@ public final class Reticle {
      * axis). Lens node: its bounds, the two box axes widest across the axis, at its near face. Else circle about the axis
      * inscribed in the sight's bounds, at their far (front) end. False => none.
      */
-    private static boolean window(AttachmentDef.Sight sight, GemRenderGltfModel model, Matrix4f[] rest,
+    private static boolean window(@Nullable String lensNode, GemRenderGltfModel model, Matrix4f[] rest,
                                   Matrix4f frame) {
         SkinnedBounds b = model.bounds();
-        int lens = sight.lensNode() == null ? -1 : model.layout().nodeTable().slotOfName(sight.lensNode());
+        int lens = lensNode == null ? -1 : model.layout().nodeTable().slotOfName(lensNode);
         if (lens >= 0) {
             for (int i = 0; i < b.size(); i++) {
                 if (b.slot(i) != lens) {

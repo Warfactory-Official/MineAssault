@@ -131,7 +131,7 @@ public final class PackItemAppearance implements ItemAppearance {
             if (segs != null) {
                 GunDef.Segment s = segs.getFirst();
                 idle = s.clip().equals("*") ? null : m.animation(s.clip());
-                idleTime = s.start();
+                idleTime = s.playbackStart();
             }
             for (String n : gun.hide()) {
                 hide.add(NodeHide.of(t, t.slotOfName(n)));

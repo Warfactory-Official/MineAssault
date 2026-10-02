@@ -31,6 +31,7 @@ import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.SightDynamics;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
@@ -97,6 +98,7 @@ public final class LocalGun {
     private static GunState pred;
     private static double nextShot;
     private static boolean triggerWas;
+    private static boolean triggerHeld;
     private static int burstLeft;
     private static final List<FireShot.Shot> SHOTS = new ArrayList<>();
     private static int slot = -1;
@@ -174,6 +176,11 @@ public final class LocalGun {
     @Nullable
     public static GunAnimator animator() {
         return anim;
+    }
+
+    /** Trigger state for looping viewmodel layers such as TACZ's minigun barrel spin. */
+    public static boolean triggerHeld() {
+        return triggerHeld;
     }
 
     @Nullable
@@ -325,7 +332,7 @@ public final class LocalGun {
             return aim;
         }
         double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
-        sightFlex(def, Sights.active(def, s), now(0), SIGHT_FLEX);
+        sightFlex(def, SightGeometry.active(def, s).selection(), now(0), SIGHT_FLEX);
         return (o == null ? Zeroing.sighted(def, s, preset, aim, speed, SIGHT_FLEX[0], SIGHT_FLEX[1])
                 : Zeroing.sighted(def, s, preset, aim, speed, o, SIGHT_FLEX[0], SIGHT_FLEX[1])).dir();
     }
@@ -354,6 +361,7 @@ public final class LocalGun {
      */
     private static void fire(Minecraft mc, LocalPlayer p, ItemStack stack, GunDef def, boolean allowed) {
         boolean trigger = allowed && mc.options.keyAttack.isDown() && mc.screen == null;
+        triggerHeld = trigger;
         boolean press = trigger && !triggerWas;
         triggerWas = trigger;
         GunState s = state(stack);
@@ -385,7 +393,7 @@ public final class LocalGun {
             }
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
-            sightFlex(def, Sights.active(def, s), clock + sub, SIGHT_FLEX);
+            sightFlex(def, SightGeometry.active(def, s).selection(), clock + sub, SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, s, round, tmp2);
             predict(p, s, def, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1]);
@@ -489,6 +497,7 @@ public final class LocalGun {
         pred = null;
         nextShot = 0;
         triggerWas = false;
+        triggerHeld = false;
         packets = 0;
     }
 

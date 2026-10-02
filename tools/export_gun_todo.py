@@ -2,7 +2,7 @@
 """Build a filterable Excel inventory of the active MineAssault gun packs.
 
 Sight captures are historical evidence, never a current-build pass. The staged
-run/client pack tree supplies definitions and models (including local overlays).
+content/client link view supplies the selected definitions and models, including an active preview override.
 """
 import argparse
 import collections
@@ -18,7 +18,7 @@ from verify_baked_assets import GUN, axis, frames, inspect
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_PACKS = ROOT / 'run/client/mineassault/packs'
+DEFAULT_PACKS = ROOT / 'content/client'
 DEFAULT_ROWS = ROOT.parent / 'mc-harness/instances/fs55-c/sights/rows.jsonl'
 DEFAULT_OUT = ROOT / 'reports/MineAssault_Gun_TODO.xlsx'
 NAVY = '1F3855'
@@ -360,7 +360,7 @@ def main():
         cell.fill = PatternFill('solid', fgColor=NAVY)
         cell.font = Font(color='FFFFFF', bold=True)
     readme = sheet(wb, 'Read Me', ('Topic', 'Interpretation'), [
-        ('Scope', f'{len(packs)} active client packs; {len(guns)} guns; generated from run/client/mineassault/packs'),
+        ('Scope', f'{len(packs)} active client packs; {len(guns)} guns; generated from content/client'),
         ('Current sight proof', 'No gun is marked proven on the current build: a new full-ADS capture is required.'),
         ('Historical sight evidence', 'fs55-c rows may predate model and renderer edits. <=2 px is historical only.'),
         ('Model-space evidence', 'Axis checks use staged glTF node frames. The three RPG overlays additionally project the front sight onto centre.'),

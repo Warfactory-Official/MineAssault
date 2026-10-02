@@ -3,6 +3,10 @@ package com.wf.mineassault.client.view;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.RigNode;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticInterface;
+import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.client.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,8 +26,11 @@ import java.util.Locale;
 public final class NodePoints {
     private record Point(float x, float y, String name, int color, boolean label) {
     }
+    private record Axis(float x0, float y0, float x1, float y1, String name, int color) {
+    }
 
     private static final List<Point> POINTS = new ArrayList<>();
+    private static final List<Axis> AXES = new ArrayList<>();
     private static final Matrix4f BASE = new Matrix4f();
     private static final Vector4f CLIP = new Vector4f();
     private static final Vector3f POSITION = new Vector3f();
@@ -52,6 +59,7 @@ public final class NodePoints {
 
     static void begin() {
         POINTS.clear();
+        AXES.clear();
         pose = "";
         pocketLine = pivotLine = "";
         totalNodes = 0;
@@ -69,6 +77,7 @@ public final class NodePoints {
         pivotLine = String.format(Locale.ROOT, "pivot (%.2f, %.2f, %.2f) butt (%.2f, %.2f, %.2f) m",
                 pivot.x(), pivot.y(), pivot.z(), butt.x(), butt.y(), butt.z());
         projection(viewToPose);
+        point("pocket", pocket, 0xFFFF72D2, true);
         point("hip pivot", pivot, 0xFFFF50CB, true);
         point("butt", butt, 0xFFFFAA33, true);
     }
@@ -78,6 +87,7 @@ public final class NodePoints {
             return;
         }
         projection(modelToPose);
+        point(prefix + ":model_origin", new Vector3f(), 0xFFFFFFFF, true);
         totalNodes += table.nodeCount();
         for (int i = 0; i < table.nodeCount(); i++) {
             String name = table.nodeName(i);
@@ -89,6 +99,77 @@ public final class NodePoints {
             if (POINTS.size() != before) {
                 visibleNodes++;
             }
+        }
+    }
+
+    static void captureSemantic(String prefix, SemanticRig rig, Matrix4f[] palette, Matrix4fc modelToPose) {
+        if (!enabled() || pose.isEmpty()) return;
+        projection(modelToPose);
+        rig.roles().forEach((role, node) -> semanticPoint(prefix, role.key(), node, palette));
+        for (SemanticInterface semanticInterface : rig.interfaces().values()) {
+            for (var entry : semanticInterface.nodes().entrySet()) {
+                semanticPoint(prefix, semanticInterface.id() + "." + entry.getKey().key(), entry.getValue(), palette);
+            }
+            if (semanticInterface.nodes().containsKey(RigRole.RAIL_START)) {
+                addAxis(prefix + ":rail:" + semanticInterface.id(),
+                        semanticInterface.require(RigRole.RAIL_START), semanticInterface.require(RigRole.RAIL_END),
+                        palette, 0xFFFFD44A);
+            }
+            if (semanticInterface.nodes().containsKey(RigRole.SIGHT_EYE)) {
+                addAxis(prefix + ":optic:" + semanticInterface.id(),
+                        semanticInterface.require(RigRole.SIGHT_EYE), semanticInterface.require(RigRole.SIGHT_LENS),
+                        palette, 0xFF4AFFFF);
+            }
+        }
+        if (rig.has(RigRole.BREECH) && rig.has(RigRole.MUZZLE)) {
+            addAxis(prefix + ":bore", rig.require(RigRole.BREECH), rig.require(RigRole.MUZZLE),
+                    palette, 0xFFFF8033);
+        }
+        if (rig.has(RigRole.SIGHT_REAR) && rig.has(RigRole.SIGHT_FRONT)) {
+            addAxis(prefix + ":sight_axis", rig.require(RigRole.SIGHT_REAR), rig.require(RigRole.SIGHT_FRONT),
+                    palette, 0xFF4AFFFF);
+        }
+    }
+
+    static void captureHandTargets(NodeTable table, Matrix4f[] palette, Matrix4fc modelToPose) {
+        if (!enabled() || pose.isEmpty()) return;
+        projection(modelToPose);
+        for (String name : new String[]{"Arm:Right:Hand", "Arm:Left:Hand"}) {
+            int slot = table.slotOfName(name);
+            if (slot >= 0) {
+                palette[slot].getTranslation(POSITION);
+                point(name.equals("Arm:Right:Hand") ? "hand_target:right" : "hand_target:left",
+                        POSITION, 0xFFFF50CB, true);
+            }
+        }
+    }
+
+    private static void semanticPoint(String prefix, String label, RigNode node, Matrix4f[] palette) {
+        int slot = node.nodeSlot();
+        if (slot < 0 || slot >= palette.length) return;
+        palette[slot].getTranslation(POSITION);
+        point(prefix + ":" + label, POSITION, roleColor(node.role()), true);
+    }
+
+    private static int roleColor(RigRole role) {
+        return switch (role) {
+            case SIGHT_REAR, SIGHT_FRONT, SIGHT_EYE, SIGHT_LENS -> 0xFF4AFFFF;
+            case GRIP_RIGHT, GRIP_LEFT, GRAB, PUMP_GRAB, CHARGING_GRAB, BOLT_GRAB, BUTT, CHEEK -> 0xFFFF50CB;
+            case MUZZLE, BREECH, EJECT -> 0xFFFF8033;
+            default -> 0xFFFFD44A;
+        };
+    }
+
+    private static void addAxis(String name, RigNode from, RigNode to, Matrix4f[] palette, int color) {
+        int fromSlot = from.nodeSlot(), toSlot = to.nodeSlot();
+        if (fromSlot < 0 || fromSlot >= palette.length || toSlot < 0 || toSlot >= palette.length) return;
+        Vector3f start = palette[fromSlot].getTranslation(new Vector3f());
+        Vector3f end = palette[toSlot].getTranslation(new Vector3f());
+        var window = Minecraft.getInstance().getWindow();
+        Vector3f screenStart = new Vector3f(), screenEnd = new Vector3f();
+        if (project(BASE, start, window.getWidth(), window.getHeight(), screenStart)
+                && project(BASE, end, window.getWidth(), window.getHeight(), screenEnd)) {
+            AXES.add(new Axis(screenStart.x, screenStart.y, screenEnd.x, screenEnd.y, name, color));
         }
     }
 
@@ -129,7 +210,8 @@ public final class NodePoints {
         var win = mc.getWindow();
         float sx = win.getGuiScaledWidth() / (float) win.getWidth();
         float sy = win.getGuiScaledHeight() / (float) win.getHeight();
-        String header = pose + " | nodes " + visibleNodes + "/" + totalNodes + " visible";
+        String header = pose + " | nodes " + visibleNodes + "/" + totalNodes + " visible | semantic axes "
+                + AXES.size();
         Point nearest = null;
         float near = Float.POSITIVE_INFINITY;
         for (Point p : POINTS) {
@@ -139,6 +221,9 @@ public final class NodePoints {
                 near = d;
                 nearest = p;
             }
+        }
+        for (Axis axis : AXES) {
+            drawLine(g, axis, sx, sy);
         }
         String nearestLine = nearest == null ? "nearest centre: none"
                 : "nearest centre: " + nearest.name + " (" + Math.round(Math.sqrt(near)) + " px)";
@@ -156,6 +241,18 @@ public final class NodePoints {
             if (p.label) {
                 g.drawString(mc.font, p.name, x + 4, y - 4, p.color);
             }
+        }
+    }
+
+    private static void drawLine(GuiGraphics graphics, Axis axis, float sx, float sy) {
+        int x0 = Math.round(axis.x0 * sx), y0 = Math.round(axis.y0 * sy);
+        int x1 = Math.round(axis.x1 * sx), y1 = Math.round(axis.y1 * sy);
+        int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        if (steps == 0) return;
+        for (int i = 0; i <= steps; i++) {
+            float t = i / (float) steps;
+            int x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t);
+            graphics.fill(x, y, x + 1, y + 1, axis.color);
         }
     }
 }

@@ -211,12 +211,12 @@ final class JsonIn {
     }
 
     static Transform transform(JsonElement e, String path, Sink s) {
-        Obj o = Obj.of(e, path, s);
-        Vector3f t = o.vec3("translate", new Vector3f());
-        Vector3f r = o.vec3("rotate", new Vector3f());
-        Vector3f sc = o.vec3("scale", new Vector3f(1, 1, 1));
-        o.end();
-        return new Transform(t, r, sc);
+        JsonObjectReader transformObject = JsonObjectReader.of(e, path, s);
+        Vector3f translation = transformObject.vec3("translate", new Vector3f());
+        Vector3f rotation = transformObject.vec3("rotate", new Vector3f());
+        Vector3f scale = transformObject.vec3("scale", new Vector3f(1, 1, 1));
+        transformObject.end();
+        return new Transform(translation, rotation, scale);
     }
 
     static <T> List<T> list(JsonElement e, String path, Sink s, Item<T> item, boolean nonEmpty, boolean unique) {
@@ -259,25 +259,28 @@ final class JsonIn {
 
     // ------------------------------------------------------------------ objects
 
-    /** Unknown keys reported by {@link #end()}: read every field before it. */
-    static final class Obj {
+    /**
+     * Reads typed fields from one JSON object while tracking which fields were consumed.
+     * Call {@link #end()} after reading the object to report any unrecognized fields.
+     */
+    static final class JsonObjectReader {
         final JsonObject json;
         final String path;
         final Sink sink;
         private final Set<String> seen = new HashSet<>();
 
-        private Obj(JsonObject json, String path, Sink sink) {
+        private JsonObjectReader(JsonObject json, String path, Sink sink) {
             this.json = json;
             this.path = path;
             this.sink = sink;
         }
 
-        static Obj of(JsonElement e, String path, Sink s) {
+        static JsonObjectReader of(JsonElement e, String path, Sink s) {
             if (e instanceof JsonObject o) {
-                return new Obj(o, path, s);
+                return new JsonObjectReader(o, path, s);
             }
             s.add(path, "expected object, got " + show(e));
-            return new Obj(new JsonObject(), path, s);
+            return new JsonObjectReader(new JsonObject(), path, s);
         }
 
         @Nullable
@@ -384,14 +387,15 @@ final class JsonIn {
         }
 
         @Nullable
-        Obj obj(String key) {
+        JsonObjectReader obj(String key) {
             JsonElement e = get(key);
-            return e == null ? null : Obj.of(e, at(key), sink);
+            return e == null ? null : JsonObjectReader.of(e, at(key), sink);
         }
 
-        Obj reqObj(String key) {
+        JsonObjectReader reqObj(String key) {
             JsonElement e = required(key);
-            return e == null ? Obj.of(new JsonObject(), at(key), sink) : Obj.of(e, at(key), sink);
+            return e == null ? JsonObjectReader.of(new JsonObject(), at(key), sink)
+                    : JsonObjectReader.of(e, at(key), sink);
         }
 
         Vector3f vec3(String key, Vector3f def) {

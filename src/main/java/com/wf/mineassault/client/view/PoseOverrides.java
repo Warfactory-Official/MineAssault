@@ -58,7 +58,7 @@ public final class PoseOverrides {
         }
         GunDef.Pose p = def.pose();
         return new GunDef.Pose(e.offset() != null ? e.offset() : p.hipOffset(),
-                e.eyeRelief() != null ? e.eyeRelief() : p.eyeRelief(), p.hold());
+                e.eyeRelief() != null ? e.eyeRelief() : p.eyeRelief(), p.hold(), p.hipGripNode());
     }
 
     @Nullable

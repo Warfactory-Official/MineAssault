@@ -7,6 +7,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -26,6 +27,7 @@ public final class GunAnimator {
 
     /** Outgoing poses kept; an older one is dropped (oldest takes the rest => its weight moves up one). */
     public static final int MAX_FADES = 6;
+    public static final int MAX_STATE_LAYERS = GunDef.MAX_ANIMATION_LAYERS;
 
     /** {@code clip == null} => rest pose. */
     public static final class Sample {
@@ -48,6 +50,13 @@ public final class GunAnimator {
         @Nullable
         public String selectorClip;
         public float selectorTime;
+        /** Named persistent state layers, in stable name order. */
+        public int stateLayerCount;
+        public final String[] stateLayerName = new String[MAX_STATE_LAYERS];
+        public final String[] stateLayerClip = new String[MAX_STATE_LAYERS];
+        public final float[] stateLayerTime = new float[MAX_STATE_LAYERS];
+        public final float[] stateLayerWeight = new float[MAX_STATE_LAYERS];
+        public final boolean[] stateLayerAdditive = new boolean[MAX_STATE_LAYERS];
         /** Masked sprint layer, lerped in by {@code sprintWeight} on {@code def.sprint().nodes()}; clip null => off. */
         @Nullable
         public String sprintClip;
@@ -92,6 +101,7 @@ public final class GunAnimator {
     private int fadeCount;
     private final Sample scratch = new Sample();
     private final Sample layer = new Sample();
+    private final List<LayerState> stateLayers = new ArrayList<>();
     private float adsHint;
     /** Horizontal blocks moved sprinting ({@link GunDef.Sprint#move} clock). */
     private float stride;
@@ -110,7 +120,7 @@ public final class GunAnimator {
      * {@code mode / (fireModes - 1)} of its length ({@code mode}: fire-mode index, fractional while moving). 0 => off
      * (first frame = base: no delta). {@code sprint}: masked sprint layer weight before the action gate.
      */
-    public void layers(float bipod, float mode, float sprint, float now, Sample out) {
+    public void layers(float bipod, float mode, float sprint, boolean triggerHeld, float now, Sample out) {
         List<GunDef.Segment> segs = def.animations().get(GunAction.BIPOD);
         out.bipodClip = null;
         if (segs != null && bipod > 0) {
@@ -125,6 +135,10 @@ public final class GunAnimator {
             out.selectorClip = layer.clip;
             out.selectorTime = layer.time;
         }
+        out.stateLayerCount = 0;
+        for (LayerState stateLayer : stateLayers) {
+            stateLayer.sample(triggerHeld, now, out);
+        }
         segs = def.animations().get(GunAction.SPRINT);
         out.sprintClip = null;
         float w = sprint * gate(now);
@@ -133,6 +147,102 @@ public final class GunAnimator {
             out.sprintClip = layer.clip;
             out.sprintTime = layer.time;
             out.sprintWeight = w;
+        }
+    }
+
+    /** Compatibility overload for callers that do not provide trigger state. */
+    public void layers(float bipod, float mode, float sprint, float now, Sample out) {
+        layers(bipod, mode, sprint, false, now, out);
+    }
+
+    private static float motionSeconds(@Nullable GunDef.Segment motion) {
+        if (motion == null) {
+            return 0;
+        }
+        return motion.start() == motion.end() ? 1 / motion.speed()
+                : Math.abs(motion.end() - motion.start()) / motion.speed();
+    }
+
+    private static float motionTime(GunDef.Segment motion, float elapsed) {
+        if (motion.start() == motion.end()) return motion.start();
+        return motion.reverse() ? motion.end() - elapsed * motion.speed()
+                : motion.start() + elapsed * motion.speed();
+    }
+
+    private enum LayerPhase {OFF, ENTER, LOOP, EXIT}
+
+    private static final class LayerState {
+        private final String name;
+        private final GunDef.AnimationLayer definition;
+        private LayerPhase phase = LayerPhase.OFF;
+        private float phaseStart;
+        private float activationStart;
+
+        private LayerState(String name, GunDef.AnimationLayer definition) {
+            this.name = name;
+            this.definition = definition;
+        }
+
+        private void sample(boolean triggerHeld, float now, Sample out) {
+            // TODO: Drive rotary mechanisms from RPM and model-axis metadata instead of authored loop time.
+            boolean active = switch (definition.activation()) {
+                case TRIGGER_HELD -> triggerHeld;
+            };
+            if (active && (phase == LayerPhase.OFF || phase == LayerPhase.EXIT)) {
+                phase = definition.enter() == null ? LayerPhase.LOOP : LayerPhase.ENTER;
+                phaseStart = activationStart = now;
+            } else if (!active && (phase == LayerPhase.ENTER || phase == LayerPhase.LOOP)) {
+                phase = definition.exit() == null && definition.fadeOut() <= 0 ? LayerPhase.OFF : LayerPhase.EXIT;
+                phaseStart = now;
+            }
+            if (phase == LayerPhase.ENTER && now - phaseStart >= motionSeconds(definition.enter())) {
+                if (definition.loop() != null) {
+                    phase = LayerPhase.LOOP;
+                    phaseStart += motionSeconds(definition.enter());
+                } else if (!active) {
+                    phase = definition.exit() == null && definition.fadeOut() <= 0 ? LayerPhase.OFF : LayerPhase.EXIT;
+                    phaseStart = now;
+                }
+            }
+            if (phase == LayerPhase.EXIT
+                    && now - phaseStart >= Math.max(motionSeconds(definition.exit()), definition.fadeOut())) {
+                phase = LayerPhase.OFF;
+            }
+            if (phase == LayerPhase.OFF) {
+                return;
+            }
+            GunDef.Segment motion = switch (phase) {
+                case ENTER -> definition.enter();
+                case LOOP -> definition.loop();
+                case EXIT -> definition.exit() == null ? definition.loop() : definition.exit();
+                case OFF -> null;
+            };
+            if (motion == null) {
+                return;
+            }
+            float elapsed = Math.max(0, now - phaseStart);
+            if (phase == LayerPhase.LOOP || phase == LayerPhase.EXIT && definition.exit() == null) {
+                float duration = motionSeconds(motion);
+                elapsed = duration > 0 ? elapsed % duration : 0;
+            } else {
+                elapsed = Math.min(elapsed, motionSeconds(motion));
+            }
+            float weight = switch (phase) {
+                case EXIT -> definition.fadeOut() <= 0 ? 0 :
+                        1 - smooth((now - phaseStart) / definition.fadeOut());
+                case ENTER, LOOP -> definition.fadeIn() <= 0 ? 1 :
+                        smooth((now - activationStart) / definition.fadeIn());
+                case OFF -> 0;
+            };
+            if (weight <= 0) {
+                return;
+            }
+            int index = out.stateLayerCount++;
+            out.stateLayerName[index] = name;
+            out.stateLayerClip[index] = motion.clip();
+            out.stateLayerTime[index] = motionTime(motion, elapsed);
+            out.stateLayerWeight[index] = weight;
+            out.stateLayerAdditive[index] = definition.blend() == GunDef.LayerBlend.ADDITIVE;
         }
     }
 
@@ -184,6 +294,8 @@ public final class GunAnimator {
 
     public GunAnimator(GunDef def) {
         this.def = def;
+        def.layers().entrySet().stream().sorted(Comparator.comparing(java.util.Map.Entry::getKey))
+                .forEach(e -> stateLayers.add(new LayerState(e.getKey(), e.getValue())));
         for (int i = 0; i < MAX_FADES; i++) {
             fades[i] = new Fade();
         }
@@ -325,7 +437,9 @@ public final class GunAnimator {
             remaining -= w;
             int k = out.fromCount++;
             out.fromClip[k] = f.clip;
-            out.fromTime[k] = f.speed == 0 ? f.time : Math.min(f.holdAt, f.time + (now - f.at) * f.speed);
+            float time = f.speed == 0 ? f.time : f.time + (now - f.at) * f.speed;
+            out.fromTime[k] = f.speed == 0 ? f.time
+                    : f.speed < 0 ? Math.max(f.holdAt, time) : Math.min(f.holdAt, time);
             out.fromWeight[k] = w;
         }
         return out;
@@ -506,17 +620,18 @@ public final class GunAnimator {
             float d = duration(s);
             if (e < d) {
                 out.clip = s.clip();
-                out.time = s.start() == s.end() ? s.start() : s.start() + e * s.speed();
-                out.speed = s.start() == s.end() ? 0 : s.speed();
-                out.holdAt = s.end();
+                out.time = s.start() == s.end() ? s.start() : motionTime(s, e);
+                out.speed = s.start() == s.end() ? 0 : s.reverse() ? -s.speed() : s.speed();
+                out.holdAt = s.playbackEnd();
                 return;
             }
             e -= d;
         }
         GunDef.Segment last = segs.getLast();
         out.clip = last.clip();
-        out.time = last.end();
+        out.time = last.playbackEnd();
         out.speed = 0;
+        out.holdAt = last.playbackEnd();
     }
 
     static float duration(GunDef.Segment s) {

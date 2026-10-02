@@ -2,11 +2,15 @@ package com.wf.mineassault.pack;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.pack.def.GunDef;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +38,53 @@ class RigValidatorTest {
         return SemanticRig.read(gltf, ModelAnchors.read(gltf));
     }
 
+    private static SemanticRig gunRig(GunDef gun, RigRole... roles) {
+        JsonObject gltf = new JsonObject();
+        JsonArray nodes = new JsonArray();
+        int index = 0;
+        for (RigRole role : roles) {
+            JsonObject node = new JsonObject(), extras = new JsonObject();
+            node.addProperty("name", "role_node_" + index++);
+            extras.addProperty("mineassaultRole", role.key());
+            node.add("extras", extras);
+            JsonArray translation = new JsonArray();
+            translation.add(0);
+            translation.add(role == RigRole.SIGHT_REAR || role == RigRole.SIGHT_FRONT ? 1 : 0);
+            translation.add(role == RigRole.MUZZLE || role == RigRole.SIGHT_FRONT ? -1 : 0);
+            node.add("translation", translation);
+            nodes.add(node);
+        }
+        Set<String> addedRails = new HashSet<>();
+        for (var entry : gun.slots().entrySet()) {
+            String interfaceId = entry.getValue().rail() == null ? entry.getKey().key() : entry.getValue().rail();
+            if (entry.getValue().rail() == null) {
+                JsonObject node = new JsonObject(), extras = new JsonObject();
+                node.addProperty("name", "socket_" + interfaceId);
+                extras.addProperty("mineassaultRole", RigRole.MOUNT_SOCKET.key());
+                extras.addProperty("mineassaultInterface", interfaceId);
+                node.add("extras", extras);
+                nodes.add(node);
+            } else if (addedRails.add(interfaceId)) {
+                addInterfaceNode(nodes, "rail_start_" + interfaceId, RigRole.RAIL_START, interfaceId, 0);
+                addInterfaceNode(nodes, "rail_end_" + interfaceId, RigRole.RAIL_END, interfaceId, -1);
+            }
+        }
+        gltf.add("nodes", nodes);
+        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+    }
+
+    private static void addInterfaceNode(JsonArray nodes, String name, RigRole role, String id, float z) {
+        JsonObject node = new JsonObject(), extras = new JsonObject();
+        node.addProperty("name", name);
+        JsonArray translation = new JsonArray();
+        translation.add(0); translation.add(0); translation.add(z);
+        node.add("translation", translation);
+        extras.addProperty("mineassaultRole", role.key());
+        extras.addProperty("mineassaultInterface", id);
+        node.add("extras", extras);
+        nodes.add(node);
+    }
+
     private static boolean mentions(List<String> errors, String part) {
         return errors.stream().anyMatch(s -> s.contains(part));
     }
@@ -41,19 +92,20 @@ class RigValidatorTest {
     @Test
     void gunRequirementsFollowFeedAndAuthoredIronSights() {
         var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
-        SemanticRig withoutMag = rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT,
-                RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT);
-        List<String> errors = RigValidator.gun(rifle, withoutMag, false);
+        List<String> errors = RigValidator.gun(rifle, gunRig(rifle, RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE,
+                RigRole.GRIP_RIGHT, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT), false);
         assertTrue(mentions(errors, "mag_socket required because feed.type = detachable magazine"));
         assertFalse(mentions(errors, "grip_left"), "the support hand is optional");
         assertFalse(mentions(errors, "butt"), "hold is not declared shoulder");
-        SemanticRig complete = rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT,
+        SemanticRig complete = gunRig(rifle, RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT,
                 RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, RigRole.MAG_SOCKET);
-        assertTrue(RigValidator.gun(rifle, complete, false).isEmpty());
+        assertTrue(RigValidator.gun(rifle, complete, false).isEmpty(),
+                () -> String.join("; ", RigValidator.gun(rifle, complete, false)));
         assertTrue(mentions(RigValidator.gun(rifle, complete, true), "eject required because accepted ammunition"));
 
         var launcher = CONTENT.guns().get(PackLoaderTest.rl("matestg:launcher"));
-        assertFalse(mentions(RigValidator.gun(launcher, withoutMag, false), "mag_socket"),
+        assertFalse(mentions(RigValidator.gun(launcher, gunRig(launcher, RigRole.ROOT, RigRole.BREECH,
+                RigRole.MUZZLE, RigRole.GRIP_RIGHT), false), "mag_socket"),
                 "an internal feed needs no detachable magazine socket");
     }
 
@@ -64,9 +116,69 @@ class RigValidatorTest {
         assertTrue(RigValidator.magazine(mag, rig(RigRole.ROOT, RigRole.MOUNT)).isEmpty(),
                 "grab becomes required when procedural manipulation is enabled later");
         var optic = CONTENT.attachments().get(PackLoaderTest.rl("matest:optic"));
-        assertTrue(mentions(RigValidator.attachment(optic, rig(RigRole.ROOT, RigRole.MOUNT)), "sight_eye"));
-        assertTrue(mentions(RigValidator.attachment(optic, rig(RigRole.ROOT, RigRole.MOUNT)), "sight_lens"));
-        assertTrue(RigValidator.attachment(optic,
-                rig(RigRole.ROOT, RigRole.MOUNT, RigRole.SIGHT_EYE, RigRole.SIGHT_LENS)).isEmpty());
+        assertTrue(mentions(RigValidator.attachment(optic, rig(RigRole.ROOT, RigRole.MOUNT)),
+                "needs an id matching a semantic optic interface"));
+    }
+
+    @Test
+    void opticDefinitionChannelsMustMatchSemanticFrames() {
+        var optic = DefParser.attachment(PackLoaderTest.rl("test:optic"), JsonParser.parseString("""
+                {"slot":"sight","sight":{"zoom":[4],"channels":[
+                  {"id":"main","zoom":[4]},{"id":"side","zoom":[1]}]}}
+                """), (path, message) -> { });
+        JsonObject gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"root","extras":{"mineassaultRole":"root"}},
+                  {"name":"mount","extras":{"mineassaultRole":"mount"}},
+                  {"name":"eye_main","extras":{"mineassaultRole":"sight_eye","mineassaultInterface":"main"}},
+                  {"name":"lens_main","translation":[0,0,-1],"mesh":0,"extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"main"}},
+                  {"name":"eye_side","extras":{"mineassaultRole":"sight_eye","mineassaultInterface":"side"}},
+                  {"name":"lens_side","translation":[0,0,-1],"mesh":1,"extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"side"}}]}
+                """).getAsJsonObject();
+        SemanticRig rig = SemanticRig.read(gltf, ModelAnchors.read(gltf));
+        assertTrue(RigValidator.attachment(optic, rig).isEmpty());
+        var mismatched = DefParser.attachment(PackLoaderTest.rl("test:optic"), JsonParser.parseString("""
+                {"slot":"sight","sight":{"zoom":[4],"channels":[{"id":"missing","zoom":[4]}]}}
+                """), (path, message) -> { });
+        assertTrue(RigValidator.attachment(mismatched, rig).stream()
+                .anyMatch(error -> error.contains("has no matching model interface")));
+    }
+
+    @Test
+    void rigidInterfacesRejectNonuniformScaleAndShear() {
+        JsonObject gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"root","extras":{"mineassaultRole":"root"}},
+                  {"name":"mount","scale":[1,2,1],"extras":{"mineassaultRole":"mount"}}]}
+                """).getAsJsonObject();
+        var mag = CONTENT.magazines().get(PackLoaderTest.rl("matest:stanag"));
+        var nonuniform = RigValidator.magazine(mag, SemanticRig.read(gltf, ModelAnchors.read(gltf)));
+        assertTrue(nonuniform.stream().anyMatch(error -> error.contains("nonzero uniform scale")));
+
+        JsonObject sheared = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"root","extras":{"mineassaultRole":"root"}},
+                  {"name":"mount","matrix":[1,0,0,0,0.5,0.8660254,0,0,0,0,1,0,0,0,0,1],
+                   "extras":{"mineassaultRole":"mount"}}]}
+                """).getAsJsonObject();
+        var shearErrors = RigValidator.magazine(mag, SemanticRig.read(sheared, ModelAnchors.read(sheared)));
+        assertTrue(shearErrors.stream().anyMatch(error -> error.contains("axes are not orthogonal")), shearErrors.toString());
+    }
+
+    @Test
+    void bipodCapabilityRequiresBothSupportContacts() {
+        var base = CONTENT.guns().get(PackLoaderTest.rl("matestg:launcher"));
+        var bipod = new com.wf.mineassault.pack.def.GunDef(base.id(), base.display(), base.feed(), base.action(),
+                base.fireModes(), base.burst(), base.rpm(), base.velocityFactor(), base.damageFactor(), base.spread(),
+                base.recoil(), base.ads(), base.viewmodel(), base.hide(), base.rails(), base.slots(), base.animations(),
+                base.sounds(), base.massKg(), base.coopReload(), true, base.poseSet(), base.flash(), base.parts(),
+                base.effects(), base.crosshair(), base.magazines(), base.guided(), base.disposable(), base.sprint(),
+                base.pose());
+        var incomplete = RigValidator.gun(bipod,
+                rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT, RigRole.BIPOD), false);
+        assertTrue(mentions(incomplete, "bipod_left_contact required because bipod = true"));
+        assertTrue(mentions(incomplete, "bipod_right_contact required because bipod = true"));
+        assertTrue(RigValidator.gun(bipod, rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT,
+                RigRole.BIPOD, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT), false).isEmpty());
     }
 }

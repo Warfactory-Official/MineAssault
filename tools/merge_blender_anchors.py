@@ -3,7 +3,7 @@
 
 The edited export is used only for node world transforms. Meshes, binary data,
 materials, skins, animation channels, and node indices stay in the staged glTF.
-Use --write-run with a run/client model to update its matching run/server copy.
+Use --write-run with a content/client model to update its canonical tier source once.
 
 usage: merge_blender_anchors.py ORIGINAL EDITED --names NAME,NAME [--write-run]
 """
@@ -165,19 +165,12 @@ def main():
     report = merge(original, edited, [n.strip() for n in args.names.split(',') if n.strip()])
     print(json.dumps(report, indent=2))
     if args.write_run:
-        client = ROOT / 'run/client/mineassault/packs'
+        client = ROOT / 'content/client'
         if not args.original.resolve().is_relative_to(client.resolve()):
-            raise ValueError('--write-run needs ORIGINAL under run/client/mineassault/packs')
-        server = ROOT / 'run/server/mineassault/packs' / args.original.resolve().relative_to(client.resolve())
-        if not server.is_file():
-            raise ValueError(f'matching server model missing: {server}')
-        # The two sides start with the same model; a stale server must be staged first.
-        if server.read_bytes() != args.original.read_bytes():
-            raise ValueError('client/server models differ before the merge')
+            raise ValueError('--write-run needs ORIGINAL under content/client')
         raw = json.dumps(original.g, separators=(',', ':')).encode()
         args.original.write_bytes(raw)
-        server.write_bytes(raw)
-        print(f'wrote {args.original} and {server}')
+        print(f'wrote canonical content model once: {args.original.resolve()}')
 
 
 if __name__ == '__main__':

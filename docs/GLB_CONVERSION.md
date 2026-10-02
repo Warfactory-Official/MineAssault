@@ -1,25 +1,18 @@
-# GLB conversion and editable run packs
+# MAPack conversion
 
-The active client and server runs each contain 49 packs and 2,045 GLB models. `tools/convert_packs_glb.py` combines every model's JSON and geometry buffers into one GLB, updates all pack model references, checks buffer bounds and external textures, then removes the old glTF and bin files. PNG skins stay external so one skin can be shared across models. `reports/GLB_conversion.json` records each GLB hash.
+All active MAPacks have one local source under `content/T1` or `content/T2`. `content/client` and `content/testing` are symlink views selected by `content/pack-policy.json`; the Gradle run directories point to those views. Run preparation refreshes links only. It does not convert, export, bake, overlay, or copy pack contents.
 
-The upstream `modular-archive-gltf` checkout is read only here. Use the writable MineAssault converter entry point for a new archive conversion:
-
-```bash
-python3 tools/convert_mineassault_glb.py <archive-dir> <work-dir> <out-dir> [upstream options]
-```
-
-It invokes the upstream converter, sets readable `[MA]` pack titles, and changes its output to GLB packs. For the existing dev run, use `python3 tools/stage_all_packs.py`; it stages all 49 source packs, reapplies the verified node and title overlays, converts them to GLB, and restores Blender baked gun icons. Check both copies with:
+There are two deliberate conversion entry points:
 
 ```bash
-python3 tools/convert_packs_glb.py run/client/mineassault/packs run/server/mineassault/packs --verify-only
-python3 tools/bake_gun_icons.py --verify-only
-python3 tools/stage_all_packs.py --verify-only
+python3 tools/mw_to_mapack.py --archive <MW-archive-dir-or-zip> --work <scratch-dir> [--tier T2]
+python3 tools/tacz_to_mapack.py <TACZ-pack-or-jar> [--tacz-jar <TACZ-jar>] [--tier T2]
 ```
 
-GLBs reduce the model geometry file count from 4,520 glTF and bin files to 2,045 GLBs per run. They do **not** reduce raw disk bytes in this pack set: some generated models share external geometry buffers, and embedding those buffers in each GLB duplicates about 98 MB. The client pack directory is about 1.65 GB with icons, versus 1.52 GB before GLB conversion. For smaller distribution files, `python3 tools/package_glb_packs.py` writes 49 loadable ZIP packs into `generated/glb_pack_archives/`. Those archives total about 1.17 GB; `reports/GLB_pack_archives.json` records their hashes and byte counts. The editable run keeps unpacked directories for fast Blender authoring.
+Each writes a unique candidate in `content/incoming/`, converts glTF/BIN models into GLBs, validates the result, and records conversion metadata/reports. The tier argument is a proposal. The commands do not update T1/T2, the pack-policy views, or either run directory. Existing tier sources are protected even if a converter is run repeatedly. Review a candidate and promote selected files manually only after approval.
 
-For manual node corrections, run `python3 tools/prepare_blender_gun.py <gun-id>`, open the generated `.blend`, move named Empties, save, then run `python3 tools/export_blender_anchors.py <gun-id> --names <comma-separated-nodes>`. Review its preview and repeat with `--write-run`. The workbench packs source textures, locks mesh editing, and marks unplaced anchors. Only Empty frames move back to the GLB; animation names, mesh buffers, materials and skinning remain intact. The replayable patch lives under `anchor-work/overlays/` and survives `tools/stage_all_packs.py` restaging. For complete mesh, rig, clip, texture, and gun-JSON changes, use [BLENDER_FULL_GUN_EXPORT.md](BLENDER_FULL_GUN_EXPORT.md).
+`tools/mapack_conversion.py` contains shared safety and validation helpers. `tools/convert_packs_glb.py` is an internal candidate helper; write mode refuses paths outside `content/incoming/`. The old restaging pipeline was removed.
 
-After a manual patch, rerun `python3 tools/package_glb_packs.py` to refresh the compressed release archives. The editable run and its GLB/icon manifests update when the patch is applied; the ZIPs are separate artifacts.
+The current client/testing TACZ link points to the initial, unapproved conversion candidate for review. Its prior T1 pack remains intact. Remove the TACZ `viewOverrides` entries from `content/pack-policy.json` to switch back to the T1 source.
 
-The prior direct Blender export of Nakara Tokarev renamed animation clips, preventing client startup. Its edited glTF, bin and PNG were saved in `anchor-work/recovery/2026-10-01-tokarev/`; the staged Tokarev GLB has the original clip names. If you need to alter **mesh geometry or animation**, keep a separate authored Blender source and explicitly update the pack definition's clips after export. The frame-only workflow handles anchor corrections safely.
+For anchor or full-model edits, use the Blender guides. Their explicit write commands update one canonical content source and back it up first; they never mirror edits into a second server copy. ZIP packaging remains a deliberate separate command through `tools/package_glb_packs.py`.

@@ -375,7 +375,7 @@ public final class PipScope {
         if (model == null) {
             return;
         }
-        int lens = model.layout().nodeTable().slotOfName(mode.lensNode());
+        int lens = model.layout().nodeTable().slotOfName(a.lensNode(mode));
         if (lens < 0 || !box(model.bounds(), lens)) {
             return;
         }
