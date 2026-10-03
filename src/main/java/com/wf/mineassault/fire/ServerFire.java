@@ -10,6 +10,9 @@ import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.ServerConfig;
 import com.wf.mineassault.aim.AdsRamp;
 import com.wf.mineassault.aim.AimMath;
+import com.wf.mineassault.aim.BreathHold;
+import com.wf.mineassault.aim.BreathHoldSway;
+import com.wf.mineassault.aim.BreathHoldTime;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.compat.medical.Medical;
@@ -24,6 +27,8 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.FireShot;
+import com.wf.mineassault.net.BreathHoldState;
+import com.wf.mineassault.net.BreathHoldState;
 import com.wf.mineassault.net.ShotAck;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
@@ -120,6 +125,10 @@ public final class ServerFire {
         Item item;
         final ShotRing ring = new ShotRing();
         final FireMath.AdsTrack ads = new FireMath.AdsTrack();
+        final BreathHold breathHold = new BreathHold();
+        Item breathItem;
+        int breathSlot = -1;
+        long breathSwayGraceUntil;
         Vec3 lastPos;
         boolean moving;
         boolean crouch;
@@ -143,12 +152,62 @@ public final class ServerFire {
         return SHOOTERS.computeIfAbsent(p.getUUID(), u -> new Shooter());
     }
 
+    /** The server validates stamina, duration, cooldown, and forced release; the client never supplies a timer. */
+    public static void breathHold(ServerPlayer player, boolean pressed) {
+        Shooter state = shooter(player);
+        long now = player.level().getGameTime();
+        updateBreathHold(player, state, now);
+        long overrunCooldown = BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_OVERRUN_COOLDOWN.get(), true);
+        if (pressed) {
+            if (state.breathHold.press(now,
+                    BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_TIME.get(), false),
+                    breathEligible(player, state))) {
+                state.breathItem = player.getMainHandItem().getItem();
+                state.breathSlot = player.getInventory().selected;
+            }
+        } else {
+            boolean wasActive = state.breathHold.active();
+            state.breathHold.release(now, overrunCooldown);
+            if (wasActive) state.breathSwayGraceUntil = now + (long) Math.ceil(BreathHoldSway.EASE_TICKS);
+            state.breathItem = null;
+            state.breathSlot = -1;
+        }
+        sendBreathHoldState(player, state, now);
+    }
+
+    private static boolean breathEligible(ServerPlayer player, Shooter state) {
+        Item held = player.getMainHandItem().getItem();
+        if (!player.isAlive() || player.isSpectator() || Gates.blocked(player)
+                || !(held instanceof GunItem)) return false;
+        if (state.breathHold.active() && (state.breathItem != held
+                || state.breathSlot != player.getInventory().selected)) return false;
+        return !WEIGHT || WeightServer.staminaFraction(player) >= ServerConfig.BREATH_HOLD_MIN_STAMINA.get().floatValue();
+    }
+
+    private static void updateBreathHold(ServerPlayer player, Shooter state, long now) {
+        if (!state.breathHold.active()) return;
+        long cooldown = BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_OVERRUN_COOLDOWN.get(), true);
+        if (state.breathHold.update(now, breathEligible(player, state), cooldown)) {
+            state.breathSwayGraceUntil = now + (long) Math.ceil(BreathHoldSway.EASE_TICKS);
+            state.breathItem = null;
+            state.breathSlot = -1;
+            sendBreathHoldState(player, state, now);
+        }
+    }
+
+    private static void sendBreathHoldState(ServerPlayer player, Shooter state, long now) {
+        PacketDistributor.sendToPlayer(player, new BreathHoldState(state.breathHold.active(),
+                state.breathHold.releaseRequired(), state.breathHold.remainingHold(now),
+                state.breathHold.remainingCooldown(now)));
+    }
+
     /**
      * One verdict per shot; acks queued for {@link #onServerTick}. Seq: equal => in order; ahead => refused and
      * resynced forward; behind (replay) => refused, expected seq kept. Client ticks strictly rise per packet.
      */
     public static List<Verdict> handle(ServerPlayer p, FireShot f) {
         Shooter st = shooter(p);
+        updateBreathHold(p, st, p.level().getGameTime());
         long now = System.nanoTime();
         Verdict packet = null;
         if (f.seq() != st.nextSeq) {
@@ -320,28 +379,33 @@ public final class ServerFire {
                                  Rest rest, float adsLo, float adsHi, long seed) {
         float fat = WEIGHT ? WeightServer.fatigue(p) : 0;
         Rest now = RestLogic.target(p, rest == Rest.BIPOD, posture.lying());
+        boolean plantedBipod = rest == Rest.BIPOD || now == Rest.BIPOD;
         PAIN[0] = PAIN[1] = 0;
-        Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
+        if (!plantedBipod) Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
         st.ring.lead(def.recoil(), seed, t, false, LEAD_LO);
         st.ring.lead(def.recoil(), seed, t, true, LEAD_HI);
         float dx = s.dYaw() - PAIN[0] - (LEAD_LO[0] + LEAD_HI[0]) / 2;
         float dy = s.dPitch() - PAIN[1] - (LEAD_LO[1] + LEAD_HI[1]) / 2;
         float leadSlack = (float) Math.hypot(LEAD_LO[0] - LEAD_HI[0], LEAD_LO[1] - LEAD_HI[1]) / 2;
         float f0 = Sway.fatigue(rest, fat), f1 = Sway.fatigue(now, fat);
-        float res = residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f0);
+        boolean breathHeld = st.breathHold.active()
+                || p.level().getGameTime() < st.breathSwayGraceUntil;
+        float res = residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f0, breathHeld);
         if (f1 != f0) {
-            res = Math.min(res, residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f1));
+            res = Math.min(res, residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f1,
+                    breathHeld));
         }
         return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack;
     }
 
     private static float residual(Shooter st, double t, float dx, float dy, Posture posture, Rest rest, Rest now,
-                                  float adsLo, float adsHi, long seed, float fatigue) {
+                                  float adsLo, float adsHi, long seed, float fatigue, boolean breathHeld) {
         float loadMax = WEIGHT ? Sway.LOAD_CAP : 0;
         float rMin = Math.min(Sway.restFactor(rest), Sway.restFactor(now));
         float rMax = Math.max(Sway.restFactor(rest), Sway.restFactor(now));
         boolean recent = st.crouchAge <= ADS_JITTER_TICKS;
-        float aMin = Sway.amplitude(adsHi, Sway.postureFactor(posture, st.crouch || recent), rMin, 0, fatigue);
+        float aMin = breathHeld ? 0
+                : Sway.amplitude(adsHi, Sway.postureFactor(posture, st.crouch || recent), rMin, 0, fatigue);
         float aMax = Sway.amplitude(adsLo, Sway.postureFactor(posture, st.crouch && !recent), rMax, loadMax, fatigue);
         Sway.pattern(fatigue, t, seed, PATTERN);
         return FireMath.residual(dx, dy, PATTERN[0], PATTERN[1], aMin, aMax);
@@ -420,6 +484,7 @@ public final class ServerFire {
         Shooter st = SHOOTERS.get(p.getUUID());
         if (!(held.getItem() instanceof GunItem g)) {
             if (st != null) {
+                updateBreathHold(p, st, p.level().getGameTime());
                 st.equip(p);
             }
             return;
@@ -428,6 +493,7 @@ public final class ServerFire {
             st = shooter(p);
         }
         st.equip(p);
+        updateBreathHold(p, st, p.level().getGameTime());
         GunState gs = Guns.state(held);
         StanceState stance = AhfStance.get(p);
         boolean blocked = Gates.blocked(p);

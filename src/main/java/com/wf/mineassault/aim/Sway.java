@@ -13,7 +13,8 @@ public final class Sway {
     static final float KNEEL = 0.7F;
     static final float PRONE = 0.4F;
     static final float RESTED = 0.35F;
-    static final float BIPOD = 0.1F;
+    // TODO: Add bipod anchoring separately; the current Rest.BIPOD behavior only cancels sway.
+    static final float BIPOD = 0.0F;
     /** Amplitude gain per unit load (carried / capacity), load capped at {@link #LOAD_CAP}. */
     static final float LOAD_GAIN = 0.8F;
     public static final float LOAD_CAP = 1.5F;
@@ -29,7 +30,7 @@ public final class Sway {
 
     public static float amplitude(AimState s) {
         return amplitude(s.ads, postureFactor(s.posture, s.crouching), restFactor(s.rest), s.load,
-                fatigue(s.rest, s.fatigue));
+                fatigue(s.rest, s.fatigue)) * Math.clamp(s.breathSwayScale, 0, 1);
     }
 
     /** Braced (RESTED / BIPOD) => 0: stamina moves an unbraced aim only. */
@@ -63,6 +64,10 @@ public final class Sway {
 
     /** {@code time}: client clock ticks (fractional). {@link #pattern} x {@link #amplitude} + {@link #pain}. */
     public static void sway(AimState s, double time, long seed, float[] out) {
+        if (s.rest == Rest.BIPOD) {
+            out[0] = out[1] = 0;
+            return;
+        }
         pattern(fatigue(s.rest, s.fatigue), time, seed, out);
         float a = amplitude(s);
         out[0] *= a;

@@ -13,8 +13,13 @@ public final class WeightClient {
     public static void read(AimState s) {
         WeightUpdatePacket1211 w = UltimateWeightClientState1211.latest();
         s.load = w.carryCapacityKg() > 0 ? (float) (w.totalWeightKg() / w.carryCapacityKg()) : 0;
-        StaminaUpdatePacket1211 st = UltimateWeightClientState1211.latestStamina();
-        s.fatigue = st.staminaEnabled() && st.maxStamina() > 0
-                ? (float) Math.min(Math.max(1 - st.currentStamina() / st.maxStamina(), 0), 1) : 0;
+        s.staminaFraction = staminaFraction();
+        s.fatigue = 1 - s.staminaFraction;
+    }
+
+    public static float staminaFraction() {
+        StaminaUpdatePacket1211 stamina = UltimateWeightClientState1211.latestStamina();
+        return stamina.staminaEnabled() && stamina.maxStamina() > 0
+                ? (float) Math.clamp(stamina.currentStamina() / stamina.maxStamina(), 0, 1) : 1;
     }
 }

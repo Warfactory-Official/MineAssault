@@ -2,6 +2,7 @@ package com.wf.mineassault.pack.def;
 
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Vector2fc;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -13,13 +14,24 @@ import java.util.Map;
  */
 public record MagazineDef(ResourceLocation id, Display display, ResourceLocation calibre, int capacity, Feed feed,
                           int maxLinks, float massKg, List<Vector2fc> hudShape, int coupled,
-                          Map<String, Integer> roundNodes) {
+                          Map<String, Integer> roundNodes, @Nullable MassProperties massProperties) {
     public static final int MAX_HUD_POINTS = 32;
     public static final int MAX_COUPLED = 8;
+
+    public MagazineDef(ResourceLocation id, Display display, ResourceLocation calibre, int capacity, Feed feed,
+                       int maxLinks, float massKg, List<Vector2fc> hudShape, int coupled,
+                       Map<String, Integer> roundNodes) {
+        this(id, display, calibre, capacity, feed, maxLinks, massKg, hudShape, coupled, roundNodes, null);
+    }
 
     /** Rounds one link holds: {@code capacity} per coupled magazine. */
     public int perLink() {
         return capacity * coupled;
+    }
+
+    public float metresPerUnit() {
+        return GunDef.MODEL_METRES_PER_UNIT
+                * (display.thirdPerson() == null ? 1 : display.thirdPerson().scale().x());
     }
 
     public enum Feed implements Named {

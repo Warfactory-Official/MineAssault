@@ -391,6 +391,39 @@ public final class GunRig {
         return require(semantic.require(role).gltfNodeName());
     }
 
+    /** Average of available held contact points in model units; rifles add the authored/derived shoulder contact. */
+    boolean handlingPivot(boolean oneHanded, Vector3f out) {
+        out.zero();
+        int contacts = 0;
+        // TODO(stage 11): retire TACZ hand-socket name fallbacks when all guns author GRIP_RIGHT/GRIP_LEFT roles.
+        int right = grip[0] >= 0 ? grip[0] : firstNode("grip_r", "socket_righthand_pos", "gun_hand2");
+        int left = grip[1] >= 0 ? grip[1] : firstNode("grip_l", "socket_lefthand_pos", "gun_hand");
+        if (right < 0) return false;
+        reference[right].getTranslation(out);
+        contacts++;
+        if (!oneHanded && left >= 0) {
+            reference[left].getTranslation(hand);
+            out.add(hand);
+            contacts++;
+        }
+        if (!oneHanded && buttSet) {
+            if (buttNode >= 0) reference[buttNode].getTranslation(hand);
+            else hand.set(butt);
+            out.add(hand);
+            contacts++;
+        }
+        out.div(contacts);
+        return true;
+    }
+
+    private int firstNode(String... candidates) {
+        for (String candidate : candidates) {
+            int slot = table.slotOfName(candidate);
+            if (slot >= 0) return slot;
+        }
+        return -1;
+    }
+
     private int semanticOrLegacy(RigRole role, String legacyName) {
         return semantic == null ? table.slotOfName(legacyName) : roleSlot(role);
     }

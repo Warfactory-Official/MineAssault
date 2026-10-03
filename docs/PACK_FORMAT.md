@@ -159,6 +159,8 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `feed` | `box` / `belt` | | `box` | n |
 | `maxLinks` | int >= 1 | `belt` only | 1 | n |
 | `massKg` | float >= 0 | empty | 0 | n |
+| `centerOfMass` | vec3 | metres in component-local axes | geometry-bounds center | n |
+| `inertia` | vec3 | diagonal `[Ix, Iy, Iz]`, kg m^2 | geometry-box estimate | n |
 | `hudShape` | vec2[3..32] | closed polygon in [0,1]^2, y up; filled bottom -> top | from `feed` | n |
 | `coupled` | int 1..8 | magazines taped together, `capacity` each; not with `feed: belt` | 1 | n |
 | `roundNodes` | map node -> int >= 0 | own model; node `n` drawn while its half (`n / capacity`, fed order) holds more than `n % capacity`; uncoupled: while rounds > `n` | {} | n |
@@ -185,6 +187,8 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `animations` | map action -> segment / segment[] | | {} | n |
 | `sounds` | map key -> sound | | {} | n |
 | `massKg` | float >= 0 | unloaded, no attachments | | y |
+| `centerOfMass` | vec3 | metres in gun-local axes | geometry-bounds center | n |
+| `inertia` | vec3 | diagonal `[Ix, Iy, Iz]`, kg m^2 | geometry-box estimate | n |
 | `coopReload` | bool | | `feed.belt` present or every accepted round (all mods' variants, item registration) has `explosive` | n |
 | `bipod` | bool | | false | n |
 | `flash` | `none` / `pistol` / `rifle` / `shotgun` / `mg` / `sniper` / `launcher` / `suppressed` | muzzle effect preset at `socket_muzzle`; `none` => no flash; `suppressor` attachment => `suppressed` | `rifle` | n |
@@ -403,6 +407,8 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 | `suppressor` | bool | | false | n |
 | `hideFlash` | bool | | false | n |
 | `massKg` | float >= 0 | | 0 | n |
+| `centerOfMass` | vec3 | metres in attachment-local axes | geometry-bounds center | n |
+| `inertia` | vec3 | diagonal `[Ix, Iy, Iz]`, kg m^2 | geometry-box estimate | n |
 
 - Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`; over the whole mounted tree.
 - Sight list (ADS cycle order): iron (no gun-level `sight` fitted, or no mounted `sight` at all) first, then every mounted `sight` depth first, slots in the table order above. Never empty. Aim point: placement `aimNode` > `sight.aimNode` > placement `aimOffset` (view as authored, not aligned: MW / TACZ) > attachment bounds centre.
@@ -410,3 +416,22 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Non-PiP reticle: collimated (image centre = sight axis at infinity), `reticleSize` = image width, object space (world zoom scales it on screen); drawn >= 16 px per 1080 px of window height; rgb x `reticleColor`, unlit; fades in over eased ADS 0.5..0.9. Window = `lensNode` bounds (mesh never drawn), else circle about the axis inscribed in the sight bounds, at their front. No `reticle` => none.
 - Built-in reticles `mineassault:textures/reticle/<name>.png` (MOA): `red_dot` / `green_dot` / `dot` (white) 8 (2 MOA dot), `holo` 80 (65 MOA ring), `acog` 400 (chevron = aim point, BDC stadia).
 - Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.
+
+## Component mass properties
+
+Guns, attachments, and magazines use their existing `massKg` value together with the optional pair `centerOfMass` and
+`inertia`. `centerOfMass` is a component-local point in metres. `inertia` contains the principal diagonal moments
+`[Ix, Iy, Iz]` in kg m^2 about that point, with axes matching the component's local X/Y/Z axes. The parser rejects a
+partial pair, negative moments, non-finite values, and principal moments that violate the rigid-body triangle
+inequalities.
+
+The conversion pipeline can derive a default center from the component mesh bounds, or from the origin of a meshless
+glTF node named `mass_center`. It estimates the diagonal moments using a uniform box with those bounds and the
+component mass. Explicit `centerOfMass` and `inertia` values take precedence and are preserved by the baker. These
+defaults are estimates; use authored values when model bounds do not represent the component's mass distribution.
+
+During assembly, the runtime rotates each component tensor into gun space and applies the parallel-axis theorem from
+its component center to the stance handling pivot. It does not use `ROOT` or center of mass as the handling pivot.
+The TACZ handling pass currently excludes magazine mass: those inventory definitions have no models or consistent
+per-gun magazine frames, so changing magazines does not change TACZ turning inertia. Add that contribution after the
+magazine component has an authored placement and mass properties.

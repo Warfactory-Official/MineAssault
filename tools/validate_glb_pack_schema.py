@@ -53,6 +53,28 @@ up.ANIM_SEGMENT = up.obj({'clip': up.string, 'start': up.NONNEG, 'end': up.NONNE
                           'phase': up.enum('time', 'move'), 'reverse': up.boolean}, ('clip', 'start', 'end'))
 up.GUN_FIELDS['animations'] = up.mapof(up.enum(*up.ACTIONS),
                                        up.either(up.ANIM_SEGMENT, up.lst(up.SEGMENT, nonempty=True)))
+up.GUN_FIELDS['centerOfMass'] = up.VEC3
+up.GUN_FIELDS['inertia'] = up.VEC3
+up.MAGAZINE = up.obj(dict(up.COMMON, calibre=up.rl, capacity=up.num(1, integer=True),
+                          feed=up.enum('box', 'belt'), maxLinks=up.num(1, integer=True), massKg=up.NONNEG,
+                          hudShape=up.polygon, coupled=up.num(1, 8, integer=True), roundNodes=up.NODE_COUNTS,
+                          centerOfMass=up.VEC3, inertia=up.VEC3), ('calibre', 'capacity'))
+_old_attachment = up.ATTACHMENT
+def _attachment_with_mass_properties(value, path, errors):
+    if not isinstance(value, dict):
+        _old_attachment(value, path, errors)
+        return
+    normalized = {key: child for key, child in value.items() if key not in ('centerOfMass', 'inertia')}
+    _old_attachment(normalized, path, errors)
+    if ('centerOfMass' in value) != ('inertia' in value):
+        errors.append(f'{path}: centerOfMass and inertia must be authored together')
+    if 'centerOfMass' in value:
+        up.VEC3(value['centerOfMass'], path + '.centerOfMass', errors)
+    if 'inertia' in value:
+        up.VEC3(value['inertia'], path + '.inertia', errors)
+up.ATTACHMENT = _attachment_with_mass_properties
+up.SCHEMA['magazines'] = up.MAGAZINE
+up.SCHEMA['attachments'] = up.ATTACHMENT
 
 
 class Validator(up.Validator):

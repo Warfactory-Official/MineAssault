@@ -75,5 +75,6 @@ public final class GunModels {
     public static void onReload(EndClientResourceReloadEvent e) {
         RIGS.clear();
         MAG_RIGS.clear();
+        ModelMassProperties.clear();
     }
 }

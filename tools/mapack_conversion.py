@@ -15,6 +15,7 @@ INCOMING = ROOT / 'content' / 'incoming'
 UPSTREAM = ROOT.parent / 'modular-archive-gltf'
 GLB_CONVERTER = ROOT / 'tools' / 'convert_packs_glb.py'
 PACK_VALIDATOR = ROOT / 'tools' / 'validate_glb_pack_schema.py'
+MASS_PROPERTY_BAKER = ROOT / 'tools' / 'bake_mass_properties.py'
 
 
 def candidate_dir(family: str, name: str | None = None) -> Path:
@@ -60,6 +61,7 @@ def run_candidate(family: str, tier: str, inputs: list[str], converter_command: 
             if corrections:
                 metadata['manualCorrections'] = corrections
                 record.write_text(json.dumps(metadata, indent=2) + '\n')
+        subprocess.run([sys.executable, str(MASS_PROPERTY_BAKER), str(mapack), '--write'], check=True, cwd=ROOT)
         subprocess.run([sys.executable, str(PACK_VALIDATOR), str(mapack)], check=True, cwd=ROOT)
         metadata['status'] = 'converted-and-validated'
         metadata['note'] = 'Review and explicitly promote into content/T1 or content/T2; no automatic install occurs.'

@@ -46,6 +46,32 @@ class AimTest {
     }
 
     @Test
+    void breathHoldSuppressesBreathingButPreservesPainSway() {
+        AimState s = new AimState();
+        s.pain = 1;
+        s.painAmpDeg = 0.4F;
+        float[] actual = new float[2];
+        float[] expectedPain = new float[2];
+        Sway.sway(s, 123.4, SEED, actual);
+        Sway.pain(s.painAmpDeg, 123.4, SEED, expectedPain);
+        s.breathSwayScale = 0;
+        Sway.sway(s, 123.4, SEED, actual);
+        assertArrayEquals(expectedPain, actual, 1e-6F);
+    }
+
+    @Test
+    void bipodSuppressesAllSwayIncludingPain() {
+        AimState s = new AimState();
+        s.rest = Rest.BIPOD;
+        s.pain = 1;
+        s.painAmpDeg = 5;
+        float[] actual = new float[2];
+        Sway.sway(s, 123.4, SEED, actual);
+        assertArrayEquals(new float[]{0, 0}, actual);
+        assertEquals(0, Sway.restFactor(Rest.BIPOD));
+    }
+
+    @Test
     void swayStaysInsideItsBoundAndShrinksWithAdsPostureRest() {
         AimState s = new AimState();
         float hip = maxAbs(s, SEED);

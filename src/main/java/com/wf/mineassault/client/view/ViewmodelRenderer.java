@@ -22,9 +22,12 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MassProperties;
 import com.wf.mineassault.pack.ModelAnchors;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.gun.Weights;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -56,6 +59,7 @@ import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.joml.Vector2f;
 import org.joml.Vector4f;
 
 import java.util.Arrays;
@@ -98,7 +102,18 @@ public final class ViewmodelRenderer {
     private static final int[] HIDE = new int[32];
     private static final Matrix4f MAG_POSE = new Matrix4f();
     private static final Matrix4f MAG_MOUNT_INV = new Matrix4f();
+    private static final Matrix4f HANDLING_MAG_POSE = new Matrix4f();
+    private static final Matrix4f HANDLING_IDENTITY = new Matrix4f();
+    private static final Matrix4f TURN_TRANSFORM = new Matrix4f();
     private static final Matrix4f DRAW = new Matrix4f();
+    private static final HandlingInertia HANDLING = new HandlingInertia();
+    private static final TurnInertia TURN_INERTIA = new TurnInertia();
+    private static volatile float serverTurnInertiaMultiplier = 1.0F;
+    private static final Vector2f TURN_LAG = new Vector2f();
+    private static final Quaternionf TURN_QUAT = new Quaternionf();
+    private static final Vector3f HANDLING_PIVOT_MODEL = new Vector3f();
+    private static final Vector3f HANDLING_PIVOT_METERS = new Vector3f();
+    private static final Vector3f HANDLING_PIVOT_VIEW = new Vector3f();
     private static final ArmSkin ARM_SKIN = new ArmSkin();
     private static final float[] SHAKE_DEG = new float[3];
     /** View-space camera shake of the last drawn hand frame ({@code parts.camera}); frame counter it was set in. */
@@ -368,6 +383,7 @@ public final class ViewmodelRenderer {
                 SWAY, QAIM, QREC, rig.buttNode >= 0, X);
         rig.armIk(X, SAMPLE);
         m.set(BASE).mul(X);
+        applyTurnInertia(m, def, s, rig, md, magRig, semanticMag);
         var win = mc.getWindow();
         if (mc.level != null) {
             ViewmodelTrace.frame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, pull, tiltDrawn, worldFov,
@@ -658,6 +674,74 @@ public final class ViewmodelRenderer {
 
     private static boolean muzzleFrame(GunDef def, GunState state, GunRig rig, Matrix4f[] palette, Matrix4f out) {
         return MountRender.muzzle(def, state, rig.table, palette, out);
+    }
+
+    /** Adds a view-only angular lag around the current contact pivot; camera aim and projectile direction stay put. */
+    private static void applyTurnInertia(Matrix4f modelToView, GunDef def, GunState state, GunRig rig, MagDraw mag,
+                                         MagRig magazineRig, boolean semanticMagazine) {
+        long now = System.nanoTime();
+        if (!rig.handlingPivot(pistolHold, HANDLING_PIVOT_MODEL)) {
+            TURN_INERTIA.sample(0, 0, true, now, TURN_LAG);
+            return;
+        }
+        HANDLING_PIVOT_METERS.set(HANDLING_PIVOT_MODEL).mul(def.metresPerUnit());
+        HANDLING.clear();
+        MassProperties gunMass = ModelMassProperties.resolve(rig.model, def.massKg(), def.massProperties(),
+                def.metresPerUnit(), true);
+        HANDLING.add(gunMass, HANDLING_IDENTITY.identity(), def.metresPerUnit(), def.metresPerUnit(),
+                HANDLING_PIVOT_METERS);
+        MountRender.visit(def, state, rig.table, rig.reference, (attachment, slot, model, rest, frame) -> {
+            MassProperties properties = ModelMassProperties.resolve(model, attachment.massKg(),
+                    attachment.massProperties(), attachment.metresPerUnit(), false);
+            HANDLING.add(properties, frame, attachment.metresPerUnit(), def.metresPerUnit(),
+                    HANDLING_PIVOT_METERS);
+        });
+        // TODO: Add TACZ magazine inertia after its model-less magazine defs gain per-gun mount/COM data.
+        if (mag != null && magazineRig != null) {
+            HANDLING_MAG_POSE.set(MAG_POSE);
+            if (!semanticMagazine && mag.render() != null && !mag.render().transforms().isEmpty()) {
+                MountRender.mw(HANDLING_MAG_POSE, mag.render().transforms().get(mag.half()));
+            }
+            float magazineMassKg = mag.def().massKg();
+            MagRef seated = state.mag().orElse(null);
+            if (seated != null && seated.def() == mag.def()) {
+                magazineMassKg = (float) Weights.magazine(mag.def(), seated.contents());
+            }
+            MassProperties magazineProperties = ModelMassProperties.resolve(magazineRig.model, mag.def().massKg(),
+                    mag.def().massProperties(), mag.def().metresPerUnit(), false);
+            magazineProperties = withMass(magazineProperties, magazineMassKg);
+            HANDLING.add(magazineProperties, HANDLING_MAG_POSE, mag.def().metresPerUnit(),
+                    def.metresPerUnit(), HANDLING_PIVOT_METERS);
+        }
+        HANDLING.scale(serverTurnInertiaMultiplier);
+        TURN_INERTIA.sample(HANDLING.pitchKgM2(), HANDLING.yawKgM2(), LocalGun.triggerHeld(), now, TURN_LAG);
+        if (TURN_LAG.lengthSquared() < 1e-6F) return;
+        modelToView.transformPosition(HANDLING_PIVOT_MODEL, HANDLING_PIVOT_VIEW);
+        TURN_QUAT.rotationXYZ(ViewmodelMath.rad(TURN_LAG.y), ViewmodelMath.rad(TURN_LAG.x), 0);
+        TURN_TRANSFORM.translation(HANDLING_PIVOT_VIEW).rotate(TURN_QUAT)
+                .translate(-HANDLING_PIVOT_VIEW.x, -HANDLING_PIVOT_VIEW.y, -HANDLING_PIVOT_VIEW.z);
+        modelToView.mulLocal(TURN_TRANSFORM);
+    }
+
+    private static MassProperties withMass(MassProperties properties, float massKg) {
+        if (properties.massKg() <= 0 || massKg == properties.massKg()) {
+            return new MassProperties(massKg, properties.centerOfMass(),
+                    properties.massKg() <= 0 ? new Vector3f() : properties.principalInertia());
+        }
+        return new MassProperties(massKg, properties.centerOfMass(),
+                properties.principalInertia().mul(massKg / properties.massKg()));
+    }
+
+    public static void turnInput(float yawDeltaDeg, float pitchDeltaDeg, long timeNanos) {
+        TURN_INERTIA.recordTurn(yawDeltaDeg, pitchDeltaDeg, timeNanos);
+    }
+
+    public static void resetTurnInertia() {
+        TURN_INERTIA.reset();
+    }
+
+    public static void onServerRules(ServerRules rules) {
+        serverTurnInertiaMultiplier = Math.clamp(rules.turnInertiaMultiplier(), 0, 5);
     }
 
     /**

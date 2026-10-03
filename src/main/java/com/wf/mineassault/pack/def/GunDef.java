@@ -30,7 +30,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      Effects effects, @Nullable Crosshair crosshair, List<ResourceLocation> magazines,
                      @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint, Pose pose,
                      @Nullable ModelAnchors anchors, @Nullable SemanticRig semanticRig,
-                     Map<String, AnimationLayer> layers) {
+                     Map<String, AnimationLayer> layers, @Nullable MassProperties massProperties) {
     public static final int MAX_ANIMATION_LAYERS = 8;
 
     public GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
@@ -71,16 +71,45 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                 effects, crosshair, magazines, guided, disposable, sprint, pose, anchors, semanticRig, Map.of());
     }
 
+    /** Compatibility constructor for pack and test code predating authored mass properties. */
+    public GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
+                  int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
+                  Ads ads, Viewmodel viewmodel, List<String> hide, Map<String, Rail> rails, Map<Slot, SlotDef> slots,
+                  Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
+                  boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
+                  Effects effects, @Nullable Crosshair crosshair, List<ResourceLocation> magazines,
+                  @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint, Pose pose,
+                  @Nullable ModelAnchors anchors, @Nullable SemanticRig semanticRig,
+                  Map<String, AnimationLayer> layers) {
+        this(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread, recoil, ads,
+                viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
+                effects, crosshair, magazines, guided, disposable, sprint, pose, anchors, semanticRig, layers, null);
+    }
+
+    /** Keep the existing mass field as the source until every component has authored physical properties. */
+    public MassProperties resolvedMassProperties() {
+        return massProperties;
+    }
+
     public GunDef withAnchors(ModelAnchors anchors) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
-                parts, effects, crosshair, magazines, guided, disposable, sprint, pose, anchors, semanticRig, layers);
+                parts, effects, crosshair, magazines, guided, disposable, sprint, pose, anchors, semanticRig, layers,
+                massProperties);
     }
 
     public GunDef withSemanticRig(SemanticRig rig) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet,
-                flash, parts, effects, crosshair, magazines, guided, disposable, sprint, pose, anchors, rig, layers);
+                flash, parts, effects, crosshair, magazines, guided, disposable, sprint, pose, anchors, rig, layers,
+                massProperties);
+    }
+
+    public GunDef withMassProperties(@Nullable MassProperties properties) {
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
+                recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet,
+                flash, parts, effects, crosshair, magazines, guided, disposable, sprint, pose, anchors, semanticRig,
+                layers, properties);
     }
 
     /** glTF material {@code extras.textureSlot} names the first-person renderer binds to the player's skin. */
@@ -107,7 +136,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash,
                 parts, effects, crosshair, List.copyOf(magazines), guided, disposable, sprint, pose, anchors, semanticRig,
-                layers);
+                layers, massProperties);
     }
 
     /**

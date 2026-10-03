@@ -16,6 +16,7 @@ import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.MassProperties;
 import com.wf.mineassault.pack.def.Named;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -342,6 +343,7 @@ final class DefParser {
         }
         Map<String, Integer> roundNodes = nodeCounts(definitionObject, "roundNodes");
         float massKg = definitionObject.num("massKg", 0, Range.NONNEG);
+        MassProperties massProperties = massProperties(definitionObject, massKg, s);
         List<Vector2fc> hud = List.of();
         JsonElement h = definitionObject.get("hudShape");
         if (h != null) {
@@ -351,7 +353,8 @@ final class DefParser {
             }
         }
         definitionObject.end();
-        return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud, coupled, roundNodes);
+        return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud, coupled, roundNodes,
+                massProperties);
     }
 
     /** Reads optional model-node counts, requiring every count to be a non-negative integer. */
@@ -439,6 +442,7 @@ final class DefParser {
         boolean suppressor = definitionObject.bool("suppressor", false);
         boolean hideFlash = definitionObject.bool("hideFlash", false);
         float massKg = definitionObject.num("massKg", 0, Range.NONNEG);
+        MassProperties massProperties = massProperties(definitionObject, massKg, s);
         float mount = 0;
         JsonObjectReader mountObject = definitionObject.obj("mount");
         if (mountObject != null) {
@@ -454,7 +458,7 @@ final class DefParser {
         });
         definitionObject.end();
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
-                massKg, mount, Map.copyOf(slots), null, alternateSights);
+                massKg, mount, Map.copyOf(slots), null, alternateSights, null, massProperties);
     }
 
     private static AttachmentDef.Sight sightChannel(JsonElement e, String path, Sink s,
@@ -582,6 +586,7 @@ final class DefParser {
         }
         Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::soundKey, DefParser::sound);
         float massKg = definitionObject.reqNum("massKg", Range.NONNEG);
+        MassProperties massProperties = massProperties(definitionObject, massKg, s);
         Boolean coop = definitionObject.optBool("coopReload");
         boolean bipod = definitionObject.bool("bipod", false);
         GunDef.Flash flash = definitionObject.choice("flash", GunDef.Flash.class, GunDef.Flash.RIFLE);
@@ -676,8 +681,33 @@ final class DefParser {
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
-                sprintState[0], pose, null, null, layers);
+                sprintState[0], pose, null, null, layers, massProperties);
         return new ParsedGun(def, coop);
+    }
+
+    /** Reads physical center (m) and diagonal principal inertia (kg m^2); mass remains the existing massKg field. */
+    @Nullable
+    private static MassProperties massProperties(JsonObjectReader definitionObject, float massKg, Sink sink) {
+        JsonElement centerElement = definitionObject.get("centerOfMass");
+        JsonElement inertiaElement = definitionObject.get("inertia");
+        if (centerElement == null && inertiaElement == null) {
+            return null;
+        }
+        if (centerElement == null || inertiaElement == null) {
+            sink.add(definitionObject.path, "centerOfMass and inertia must be authored together");
+            return null;
+        }
+        Vector3f center = JsonIn.vec3(centerElement, definitionObject.at("centerOfMass"), sink);
+        Vector3f inertia = JsonIn.vec3(inertiaElement, definitionObject.at("inertia"), sink);
+        if (center == null || inertia == null) {
+            return null;
+        }
+        try {
+            return new MassProperties(massKg, center, inertia);
+        } catch (IllegalArgumentException error) {
+            sink.add(definitionObject.at("inertia"), error.getMessage());
+            return null;
+        }
     }
 
     private static GunDef.AnimationLayer animationLayer(JsonElement e, String path, Sink s) {

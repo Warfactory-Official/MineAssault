@@ -15,7 +15,16 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                             @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
                             boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots,
                             @Nullable ModelAnchors anchors, List<Sight> alternateSights,
-                            @Nullable SemanticRig semanticRig) {
+                            @Nullable SemanticRig semanticRig, @Nullable MassProperties massProperties) {
+
+    public AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
+                         @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
+                         boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots,
+                         @Nullable ModelAnchors anchors, List<Sight> alternateSights,
+                         @Nullable SemanticRig semanticRig) {
+        this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, mountLength, slots,
+                anchors, alternateSights, semanticRig, null);
+    }
 
     /** @deprecated Canonical rail footprint comes from {@link #mountingFootprintMm()}. */
     @Deprecated(forRemoval = false)
@@ -46,7 +55,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
 
     public AttachmentDef withAnchors(ModelAnchors anchors) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg,
-                mountLength, slots, anchors, alternateSights, semanticRig);
+                mountLength, slots, anchors, alternateSights, semanticRig, massProperties);
     }
 
     /**
@@ -57,12 +66,17 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     @Deprecated(forRemoval = false)
     public AttachmentDef withSightHints(Sight primary, List<Sight> alternates, ModelAnchors frames) {
         return new AttachmentDef(id, display, slot, modifiers, primary, magnifier, suppressor, hideFlash, massKg,
-                mountLength, slots, frames, List.copyOf(alternates), semanticRig);
+                mountLength, slots, frames, List.copyOf(alternates), semanticRig, massProperties);
     }
 
     public AttachmentDef withSemanticRig(SemanticRig rig) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg,
-                mountLength, slots, anchors, alternateSights, rig);
+                mountLength, slots, anchors, alternateSights, rig, massProperties);
+    }
+
+    public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
+        return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg,
+                mountLength, slots, anchors, alternateSights, semanticRig, properties);
     }
 
     public Sight sight(int channel) {
