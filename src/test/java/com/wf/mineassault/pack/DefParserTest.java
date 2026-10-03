@@ -37,6 +37,37 @@ class DefParserTest {
     }
 
     @Test
+    void attachmentMassPropertiesReadSiCenterAndPrincipalMoments() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        AttachmentDef optic = DefParser.attachment(ResourceLocation.parse("test:scope"), JsonParser.parseString("""
+                {"slot":"sight","massKg":0.65,"centerOfMass":[0,0.03,-0.04],
+                 "inertia":[0.018,0.021,0.006]}
+                """), sink);
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(0.65F, optic.massProperties().massKg());
+        assertEquals(0.03F, optic.massProperties().centerOfMass().y());
+        assertEquals(0.021F, optic.massProperties().principalInertia().y());
+    }
+
+    @Test
+    void massPropertiesMustIncludeCenterAndInertiaAndBePhysicallyPossible() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        DefParser.attachment(ResourceLocation.parse("test:bad_scope"), JsonParser.parseString("""
+                {"slot":"sight","massKg":0.65,"inertia":[0.001,0.001,0.01]}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(error -> error.contains("centerOfMass and inertia")), errors.toString());
+
+        errors.clear();
+        DefParser.attachment(ResourceLocation.parse("test:bad_tensor"), JsonParser.parseString("""
+                {"slot":"sight","massKg":0.65,"centerOfMass":[0,0,0],"inertia":[0.001,0.001,0.01]}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(error -> error.contains("triangle inequalities")), errors.toString());
+    }
+
+    @Test
     void persistentAnimationLayerParsesEnterLoopExitAndActivation() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);

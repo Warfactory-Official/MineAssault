@@ -29,6 +29,8 @@ public final class GunNet {
     };
     private static Consumer<ServerRules> onRules = e -> {
     };
+    private static Consumer<BreathHoldState> onBreathHold = e -> {
+    };
     private static Consumer<GuidedLock> onLock = e -> {
     };
 
@@ -50,12 +52,16 @@ public final class GunNet {
         onRules = rules;
     }
 
+    public static void clientBreathHoldHandler(Consumer<BreathHoldState> state) {
+        onBreathHold = state;
+    }
+
     public static void lockHandler(Consumer<GuidedLock> lock) {
         onLock = lock;
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("7");
+        PayloadRegistrar r = event.registrar("10");
         r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
             ServerPlayer p = (ServerPlayer) ctx.player();
             PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
@@ -72,6 +78,8 @@ public final class GunNet {
                     : Component.translatable("mineassault.load.done", n), true);
         });
         r.playToServer(FireShot.TYPE, FireShot.CODEC, (f, ctx) -> ServerFire.handle((ServerPlayer) ctx.player(), f));
+        r.playToServer(BreathHoldCommand.TYPE, BreathHoldCommand.CODEC,
+                (command, ctx) -> ServerFire.breathHold((ServerPlayer) ctx.player(), command.pressed()));
         r.playToClient(ShotAck.Batch.TYPE, ShotAck.Batch.CODEC, (a, ctx) -> onAck.accept(a));
         r.playToClient(GunActionResult.TYPE, GunActionResult.CODEC, (a, ctx) -> onActionResult.accept(a));
         r.playToClient(GunEvent.TYPE, GunEvent.CODEC, (a, ctx) -> onEvent.accept(a));
@@ -79,6 +87,7 @@ public final class GunNet {
         r.playToClient(TuneResult.TYPE, TuneResult.CODEC, (a, ctx) -> onTune.accept(a));
         r.playToClient(HitConfirm.TYPE, HitConfirm.CODEC, (a, ctx) -> onHit.accept(a));
         r.playToClient(ServerRules.TYPE, ServerRules.CODEC, (a, ctx) -> onRules.accept(a));
+        r.playToClient(BreathHoldState.TYPE, BreathHoldState.CODEC, (a, ctx) -> onBreathHold.accept(a));
         r.playToClient(GuidedLock.TYPE, GuidedLock.CODEC, (a, ctx) -> onLock.accept(a));
     }
 }

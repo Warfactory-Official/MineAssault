@@ -97,7 +97,12 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(Suppression::onRenderLevel);
         GunNet.clientHandlers(LocalGun::onAck, LocalGun::onActionResult, GunFx::onEvent, GunFx::onSound,
                 LocalGun::onTune, GunFx::onHit);
-        GunNet.clientRules(com.wf.mineassault.client.hud.Crosshair::onRules);
+        GunNet.clientRules(rules -> {
+            com.wf.mineassault.client.hud.Crosshair.onRules(rules);
+            ViewmodelRenderer.onServerRules(rules);
+            LocalGun.onServerRules(rules);
+        });
+        GunNet.clientBreathHoldHandler(LocalGun::onBreathHoldState);
         GunNet.lockHandler(GuidedClient::onLock);
         NeoForge.EVENT_BUS.addListener(GuidedClient::onTick);
         NeoForge.EVENT_BUS.addListener(GuidedClient::onRenderLevel);

@@ -11,6 +11,10 @@ public final class AimState {
     public Rest rest = Rest.NONE;
     /** Vanilla crouch (sneak key). */
     public boolean crouching;
+    /** Breathing-sway multiplier in [0, 1], smoothly blended during a breath hold; pain sway is separate. */
+    public float breathSwayScale = 1;
+    /** Current stamina fraction, 1 without WFWeight. */
+    public float staminaFraction = 1;
     /** Carried / capacity, >= 0; 0 without WFWeight. */
     public float load;
     /** 1 - stamina fraction, [0, 1]; 0 without WFWeight. */
@@ -25,6 +29,8 @@ public final class AimState {
         posture = o.posture;
         rest = o.rest;
         crouching = o.crouching;
+        breathSwayScale = o.breathSwayScale;
+        staminaFraction = o.staminaFraction;
         load = o.load;
         fatigue = o.fatigue;
         pain = o.pain;

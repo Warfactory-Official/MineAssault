@@ -2,6 +2,7 @@ package com.wf.mineassault.net;
 
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.ServerConfig;
+import com.wf.mineassault.aim.BreathHoldTime;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,13 +15,32 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /** S2C server config the client obeys: on login and on every server config (re)load. */
-public record ServerRules(boolean hipCrosshair) implements CustomPacketPayload {
+public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
+                          long breathHoldOverrunCooldownTicks, float breathHoldMinStamina)
+        implements CustomPacketPayload {
     public static final Type<ServerRules> TYPE = new Type<>(MineAssault.id("server_rules"));
     public static final StreamCodec<ByteBuf, ServerRules> CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, ServerRules::hipCrosshair, ServerRules::new);
+            ByteBufCodecs.BOOL, ServerRules::hipCrosshair,
+            ByteBufCodecs.FLOAT, ServerRules::turnInertiaMultiplier,
+            ByteBufCodecs.VAR_LONG, ServerRules::breathHoldLimitTicks,
+            ByteBufCodecs.VAR_LONG, ServerRules::breathHoldOverrunCooldownTicks,
+            ByteBufCodecs.FLOAT, ServerRules::breathHoldMinStamina, ServerRules::new);
+
+    public ServerRules(boolean hipCrosshair, float turnInertiaMultiplier) {
+        this(hipCrosshair, turnInertiaMultiplier, BreathHoldTime.DEFAULT_LIMIT_TICKS,
+                BreathHoldTime.DEFAULT_OVERRUN_COOLDOWN_TICKS, 0.30F);
+    }
+
+    public ServerRules(boolean hipCrosshair) {
+        this(hipCrosshair, (float) ServerConfig.DEFAULT_TURN_INERTIA_MULTIPLIER);
+    }
 
     public static ServerRules current() {
-        return new ServerRules(ServerConfig.HIP_CROSSHAIR.get());
+        return new ServerRules(ServerConfig.HIP_CROSSHAIR.get(),
+                ServerConfig.TURN_INERTIA_MULTIPLIER.get().floatValue(),
+                BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_TIME.get(), false),
+                BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_OVERRUN_COOLDOWN.get(), true),
+                ServerConfig.BREATH_HOLD_MIN_STAMINA.get().floatValue());
     }
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {

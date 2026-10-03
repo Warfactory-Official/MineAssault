@@ -12,6 +12,8 @@ import com.wf.mineassault.ServerConfig;
 import com.wf.mineassault.aim.AdsRamp;
 import com.wf.mineassault.aim.AimMath;
 import com.wf.mineassault.aim.AimState;
+import com.wf.mineassault.aim.BreathHoldTime;
+import com.wf.mineassault.aim.BreathHoldSway;
 import com.wf.mineassault.aim.Deadzone;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.aim.RecoilCamera;
@@ -42,10 +44,13 @@ import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.net.FireShot;
+import com.wf.mineassault.net.BreathHoldCommand;
+import com.wf.mineassault.net.BreathHoldState;
 import com.wf.mineassault.net.GunActionResult;
 import com.wf.mineassault.net.GunCommand;
 import com.wf.mineassault.net.ShotAck;
 import com.wf.mineassault.net.TuneResult;
+import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -99,6 +104,16 @@ public final class LocalGun {
     private static double nextShot;
     private static boolean triggerWas;
     private static boolean triggerHeld;
+    private static boolean breathKeyDown;
+    private static boolean breathRequestSent;
+    private static boolean breathHeld;
+    private static final BreathHoldSway BREATH_SWAY = new BreathHoldSway();
+    private static boolean breathReleaseRequired;
+    private static long breathHoldLimitTicks = BreathHoldTime.DEFAULT_LIMIT_TICKS;
+    private static long breathHoldOverrunCooldownTicks = BreathHoldTime.DEFAULT_OVERRUN_COOLDOWN_TICKS;
+    private static float breathHoldMinStamina = 0.30F;
+    private static long breathHoldEndsAt;
+    private static long breathCooldownUntil;
     private static int burstLeft;
     private static final List<FireShot.Shot> SHOTS = new ArrayList<>();
     private static int slot = -1;
@@ -277,6 +292,7 @@ public final class LocalGun {
 
     private static void offsetAt(double time, float adsNow, float[] out) {
         aim.ads = adsNow;
+        aim.breathSwayScale = BREATH_SWAY.scale(time);
         Sway.sway(aim, time, seed, out);
         recoil.lead(tmp);
         out[0] += deadzone[0] + tmp[0];
@@ -478,6 +494,65 @@ public final class LocalGun {
         AttachScreen.onResult(r);
     }
 
+    static void onServerRules(ServerRules rules) {
+        breathHoldLimitTicks = rules.breathHoldLimitTicks();
+        breathHoldOverrunCooldownTicks = rules.breathHoldOverrunCooldownTicks();
+        breathHoldMinStamina = rules.breathHoldMinStamina();
+    }
+
+    static void onBreathHoldState(BreathHoldState state) {
+        boolean wasHeld = breathHeld;
+        breathHeld = state.active();
+        if (wasHeld != breathHeld) BREATH_SWAY.held(breathHeld, clock);
+        breathReleaseRequired = state.releaseRequired();
+        breathRequestSent = state.active() || state.releaseRequired();
+        breathHoldEndsAt = clock + state.holdRemainingTicks();
+        breathCooldownUntil = clock + state.cooldownRemainingTicks();
+    }
+
+    private static void updateBreathHold(boolean eligible) {
+        boolean down = GunKeys.BREATH_HOLD.isDown();
+        boolean pressed = down && !breathKeyDown;
+        boolean released = !down && breathKeyDown;
+        breathKeyDown = down;
+        if (released) {
+            PacketDistributor.sendToServer(new BreathHoldCommand(false));
+            breathRequestSent = false;
+            if (breathHeld) BREATH_SWAY.held(false, clock);
+            breathHeld = false;
+            breathReleaseRequired = false;
+            return;
+        }
+        if (pressed && eligible && !breathHeld && !breathReleaseRequired
+                && clock >= breathCooldownUntil
+                && (!WEIGHT || aim.staminaFraction >= breathHoldMinStamina)) {
+            breathHeld = true;
+            BREATH_SWAY.held(true, clock);
+            breathHoldEndsAt = clock + breathHoldLimitTicks;
+            aim.breathSwayScale = BREATH_SWAY.scale(clock);
+            PacketDistributor.sendToServer(new BreathHoldCommand(true));
+            breathRequestSent = true;
+        }
+        if (breathHeld && (!eligible || WEIGHT && aim.staminaFraction < breathHoldMinStamina
+                || clock >= breathHoldEndsAt)) {
+            BREATH_SWAY.held(false, clock);
+            breathHeld = false;
+            breathReleaseRequired = true;
+            if (clock >= breathHoldEndsAt) breathCooldownUntil = clock + breathHoldOverrunCooldownTicks;
+        }
+    }
+
+    private static void releaseBreathHold() {
+        if (breathRequestSent || breathHeld || breathReleaseRequired) {
+            PacketDistributor.sendToServer(new BreathHoldCommand(false));
+        }
+        if (breathHeld) BREATH_SWAY.held(false, clock);
+        breathRequestSent = false;
+        breathHeld = false;
+        breathReleaseRequired = false;
+        breathKeyDown = GunKeys.BREATH_HOLD.isDown();
+    }
+
     static void reset() {
         SightControl.reset();
         held = null;
@@ -498,6 +573,13 @@ public final class LocalGun {
         nextShot = 0;
         triggerWas = false;
         triggerHeld = false;
+        breathKeyDown = false;
+        breathRequestSent = false;
+        breathHeld = false;
+        breathReleaseRequired = false;
+        breathHoldEndsAt = breathCooldownUntil = 0;
+        BREATH_SWAY.reset();
+        ViewmodelRenderer.resetTurnInertia();
         packets = 0;
     }
 
@@ -522,11 +604,13 @@ public final class LocalGun {
             holstered = null;
             anim.cancel(ticks / 20F);
         } else if (holstered == null && held != null && (g != held || sel != slot) && takedown(p)) {
+            releaseBreathHold();
             GunKeys.drain();
             return;
         }
         if (holstered != null) {
             if (ticks / 20F < holsterUntil) {
+                releaseBreathHold();
                 GunKeys.drain();
                 adsO = ads;
                 ads = approach(ads, 0, AdsRamp.step(held.def(), state(holstered), aim.load, aim.fatigue));
@@ -540,6 +624,7 @@ public final class LocalGun {
             equip(p, g, stack, sel);
         }
         if (held == null) {
+            releaseBreathHold();
             if (stack.getItem() instanceof MagazineItem && mc.screen == null && GunKeys.LOAD_PRESET.consumeClick()) {
                 mc.setScreen(new LoadPresetScreen());
             }
@@ -573,6 +658,7 @@ public final class LocalGun {
         hold = approach(hold, rmb.hold ? 1 : 0, AimInput.HOLD_STEP);
 
         readAim(p);
+        updateBreathHold(g != null && g == held && sel == slot && !blocked && mc.screen == null);
         adsO = ads;
         ads = approach(ads, target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
         sprintOO = sprintO;
@@ -648,6 +734,7 @@ public final class LocalGun {
 
     /** Equip resets the clock, timers and shot index (server recompute follows the same rule). */
     private static void equip(LocalPlayer p, @Nullable GunItem g, ItemStack stack, int sel) {
+        releaseBreathHold();
         if (adsTarget) {
             requestAds(p, false);
         }
@@ -846,7 +933,11 @@ public final class LocalGun {
                 PipScope.shown());
         float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
                 ServerConfig.DEADZONE_CAP.get().floatValue());
-        Deadzone.move(deadzone, (float) yRot * TURN_DEG / z, (float) xRot * TURN_DEG / z, r, cam);
+        float dYaw = (float) yRot * TURN_DEG / z;
+        float dPitch = (float) xRot * TURN_DEG / z;
+        // The inertial layer samples the full zoom-scaled input independently of Deadzone's camera split.
+        ViewmodelRenderer.turnInput(dYaw, dPitch, System.nanoTime());
+        Deadzone.move(deadzone, dYaw, dPitch, r, cam);
         op.call(p, (double) (cam[0] / TURN_DEG), (double) (cam[1] / TURN_DEG));
     }
 
