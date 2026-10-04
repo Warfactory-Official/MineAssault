@@ -451,6 +451,7 @@
     "T1 and T2 pack directories were seeded from the active client run to preserve existing model/definition/icon corrections.",
     "The TACZ client/testing symlink points at the newest unapproved incoming conversion candidate. Its protected T1 source and earlier candidates remain intact.",
     "The TACZ candidate records a user-approved 2.5x recoil boost, upright SPAS-12 ADS marker corrections, Taurus 500 grip-depth match, a Taurus-only explicit hip grip and hip depth test, and reverse-draw TACZ unequip clips; it also has deliberate Vudu semantic sight and bottom-center mount overlays and geometry-confirmed static bipods.",
+    "Temporary inspection fallback preview: the incoming TACZ AK47/AKM omits its inspect clips and uses the extracted Warzone AK family motion; the protected T1 TACZ source is unchanged.",
     "Conversion candidates are never promoted or installed automatically."
   ]
 }

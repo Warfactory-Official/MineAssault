@@ -2,9 +2,12 @@ package com.wf.mineassault.pack;
 
 import com.google.gson.JsonObject;
 import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.anim.MotionRig;
+import com.wf.mineassault.anim.MotionTargetRig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.ammo.Calibre;
 import net.minecraft.resources.ResourceLocation;
@@ -28,10 +31,13 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
                       Map<ResourceLocation, MagazineDef> magazines,
                       Map<ResourceLocation, GunDef> guns, Map<ResourceLocation, AttachmentDef> attachments,
                       Map<ResourceLocation, JsonObject> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,
+                      Map<ResourceLocation, MotionDef> motions, Map<ResourceLocation, MotionRig> motionRigs,
+                      Map<ResourceLocation, MotionTargetRig> motionTargets,
                       @Nullable Unlinked unlinked) {
 
-    public static final Content EMPTY = new Content(List.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            Map.of(), Map.of(), Map.of(), new Unlinked(List.of(), Set.of()));
+    public static final Content EMPTY = new Content(List.of(),
+            Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
+            new Unlinked(List.of(), Set.of()));
 
     /** Reference to WFLib ammo registered outside the packs; {@code problem}: load error text if absent. */
     public record WflibRef(String problem, ResourceLocation id, boolean calibre) {

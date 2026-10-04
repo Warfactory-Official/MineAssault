@@ -28,6 +28,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4fc;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.slf4j.Logger;
@@ -246,7 +247,8 @@ public final class ViewmodelTrace {
             json.addProperty("modelMetres", rig.metres);
             json.addProperty("hasButtNode", rig.buttNode >= 0);
             json.addProperty("pistolHold", pistolHold);
-            json.addProperty("armIkEnabled", rig.armIkEnabled());
+            json.addProperty("playerArmRenderMode", "full_size_backwards_from_wrist");
+            json.addProperty("armDepthCorrection", rig.playerArmDepthCorrection());
             json.addProperty("hipGripSource", gripSource);
             json.add("hipPocket", vector(pocket));
             json.add("hipGripAtAds", vector(hipGrip));
@@ -258,6 +260,7 @@ public final class ViewmodelTrace {
             json.add("renderMatrix", matrix(renderMatrix));
             json.add("renderBasis", basis(renderMatrix));
             json.add("armAndSupportNodes", supportNodes(rig, renderMatrix));
+            json.add("playerArms", playerArms(rig, cameraPose, renderMatrix));
             if (rig.muzzle >= 0) {
                 Vector3f muzzle = renderMatrix.transformPosition(rig.palette[rig.muzzle].getTranslation(new Vector3f()));
                 json.add("animatedMuzzleRenderPosition", vector(muzzle));
@@ -312,6 +315,34 @@ public final class ViewmodelTrace {
             node.add("renderPosition", vector(renderMatrix.transformPosition(
                     rig.palette[slot].getTranslation(new Vector3f()))));
             out.add(node);
+        }
+        return out;
+    }
+
+    private static JsonArray playerArms(GunRig rig, Matrix4fc cameraPose, Matrix4fc renderMatrix) {
+        JsonArray out = new JsonArray();
+        Matrix4f cameraInverse = new Matrix4f(cameraPose).invertAffine();
+        for (int side = 0; side < 2; side++) {
+            JsonObject arm = new JsonObject();
+            arm.addProperty("side", side == 0 ? "right" : "left");
+            arm.addProperty("targetSource", rig.playerArmTargetSource(side));
+            arm.addProperty("explicitOverride", rig.playerArmExplicitTarget(side));
+            int grip = rig.playerArmGripSlot(side);
+            int motionTarget = rig.playerArmMotionTargetSlot(side);
+            arm.addProperty("gripNode", grip < 0 ? "" : rig.table.nodeName(grip));
+            arm.addProperty("motionTargetNode", motionTarget < 0 ? "" : rig.table.nodeName(motionTarget));
+            arm.add("handTargetView", vector(rig.playerArmHandView(side)));
+            Vector3f wristView = rig.playerArmWristView(side, cameraInverse, renderMatrix, new Vector3f());
+            Vector3f shoulderView = new Vector3f(side == 0 ? ViewmodelRenderer.ARM_BODY_RIGHT
+                    : ViewmodelRenderer.ARM_BODY_LEFT);
+            Vector3f armEndView = new Vector3f(shoulderView).sub(wristView).normalize()
+                    .mul(ArmViewPose.ARM_LENGTH_METRES).add(wristView);
+            arm.add("wristView", vector(wristView));
+            arm.add("shoulderView", vector(shoulderView));
+            arm.add("armEndView", vector(armEndView));
+            arm.add("wristRender", vector(cameraPose.transformPosition(wristView, new Vector3f())));
+            arm.add("armEndRender", vector(cameraPose.transformPosition(armEndView, new Vector3f())));
+            out.add(arm);
         }
         return out;
     }

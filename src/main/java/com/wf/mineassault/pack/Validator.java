@@ -8,6 +8,9 @@ import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticMount;
+import com.wf.mineassault.anim.MotionRig;
+import com.wf.mineassault.anim.MotionTargetRig;
+import com.wf.mineassault.anim.MotionChannel;
 import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -15,6 +18,7 @@ import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.wflib.ammo.AmmoVariant;
@@ -49,10 +53,12 @@ final class Validator {
     }
 
     /** {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
-    private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations, @Nullable String texture,
+    private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations,
+                         Map<String, Float> animationDurations, @Nullable String texture,
                          @Nullable String glow, List<String> files, Set<String> textureSlots,
                          @Nullable ModelAnchors anchors, @Nullable SemanticRig semantic,
-                         @Nullable JsonObject legacySightMetadata) {
+                         @Nullable JsonObject legacySightMetadata, @Nullable MotionRig motionRig,
+                         @Nullable MotionTargetRig motionTargets) {
     }
 
     static final List<String> SOCKETS = List.of("socket_muzzle", "socket_eject");
@@ -66,6 +72,8 @@ final class Validator {
     private final Map<ResourceLocation, List<ResourceLocation>> calibres = new HashMap<>();
     private final Map<Path, Model> models = new HashMap<>();
     private final Map<ResourceLocation, SemanticRig> semanticRigs = new HashMap<>();
+    private final Map<ResourceLocation, MotionRig> motionRigs = new HashMap<>();
+    private final Map<ResourceLocation, MotionTargetRig> motionTargets = new HashMap<>();
     private final Map<Pack, Set<String>> closures = new HashMap<>();
     private final List<Content.WflibRef> wflibRefs = new ArrayList<>();
 
@@ -93,6 +101,10 @@ final class Validator {
         return Map.copyOf(semanticRigs);
     }
 
+    Map<ResourceLocation, MotionRig> motionRigs() { return Map.copyOf(motionRigs); }
+
+    Map<ResourceLocation, MotionTargetRig> motionTargets() { return Map.copyOf(motionTargets); }
+
     private void wflib(RawDef d, ResourceLocation id, boolean calibre, String msg) {
         wflibRefs.add(new Content.WflibRef(d.pack().id + ": " + d.file() + ": " + msg, id, calibre));
     }
@@ -107,11 +119,73 @@ final class Validator {
                 case MagazineDef x -> magazine(r, x, display(r, x.display()));
                 case AttachmentDef x -> attachment(r, x, display(r, x.display()));
                 case GunDef x -> gun(r, x, display(r, x.display()));
+                case MotionDef x -> motion(r, x);
                 default -> throw new IllegalStateException(d.toString());
             }
         });
+        validateMotionFamilies();
         semanticMagazineFits();
         semanticAttachmentFits();
+    }
+
+    private void motion(RawDef d, MotionDef motion) {
+        Pack owner = ownerOfAsset(d.pack(), motion.model(), "");
+        if (owner == null || !(motion.model().getPath().endsWith(".glb") || motion.model().getPath().endsWith(".gltf"))) {
+            err(d, "model: motion asset " + motion.model() + " missing");
+            return;
+        }
+        ref(d, "model", owner);
+        if (owner != d.pack()) {
+            err(d, "model: motion assets must be stored in the defining pack so their bytes are handshake-hashed");
+        }
+        Model info = model(owner, owner.asset(motion.model(), ""), d);
+        if (info == null) return;
+        if (!info.animations.contains(motion.clip())) {
+            err(d, "clip: '" + motion.clip() + "' not in motion asset " + motion.model());
+        } else {
+            Float duration = info.animationDurations.get(motion.clip());
+            if (duration != null && motion.end() > duration + 1e-4F) {
+                err(d, "end: " + motion.end() + " exceeds clip '" + motion.clip() + "' duration " + duration);
+            }
+        }
+        if (info.motionRig == null) {
+            err(d, "model: motion asset needs mineassaultMotionChannel metadata");
+            return;
+        }
+        if (!info.motionRig.channels().containsKey(MotionChannel.WEAPON)) {
+            err(d, "model: motion needs a weapon channel");
+        }
+        motionRigs.put(motion.id(), info.motionRig);
+    }
+
+    private void validateMotionFamilies() {
+        Map<String, MotionDef> unique = new HashMap<>();
+        for (Object value : defs.values()) {
+            if (!(value instanceof MotionDef motion)) continue;
+            String key = motion.family() + "/" + motion.action().key();
+            MotionDef previous = unique.putIfAbsent(key, motion);
+            if (previous != null) {
+                err(raw.get(motion.id()), "motion family/action " + key + " also defined by " + previous.id());
+            }
+        }
+        for (Object value : defs.values()) {
+            if (!(value instanceof GunDef gun) || gun.animationFamily() == null) continue;
+            MotionDef fallback = unique.get(gun.animationFamily() + "/inspect");
+            if (fallback == null && !gun.animations().containsKey(GunAction.INSPECT)) {
+                err(raw.get(gun.id()), "animationFamily: no family inspect motion for " + gun.animationFamily());
+                continue;
+            }
+            if (gun.animations().containsKey(GunAction.INSPECT)) continue;
+            ref(raw.get(gun.id()), "animationFamily", raw.get(fallback.id()).pack());
+            MotionTargetRig targets = motionTargets.get(gun.display().model());
+            MotionRig sourceRig = motionRigs.get(fallback.id());
+            if (sourceRig == null) continue;
+            for (MotionChannel channel : sourceRig.channels().keySet()) {
+                if (targets == null || targets.get(channel) == null) {
+                    err(raw.get(gun.id()), "model: family inspection motion needs target channel " + channel.key());
+                }
+            }
+        }
     }
 
     /** Manual half offsets have no meaning once both independent rigs define their seating frames. */
@@ -333,7 +407,24 @@ final class Validator {
                 }
             });
             List<String> anims = new ArrayList<>();
-            array(g, "animations").forEach(a -> anims.add(str(a, "name")));
+            Map<String, Float> animationDurations = new HashMap<>();
+            for (JsonElement animationElement : array(g, "animations")) {
+                JsonObject animation = animationElement.getAsJsonObject();
+                String animationName = str(animation, "name");
+                anims.add(animationName);
+                float duration = 0;
+                for (JsonElement samplerElement : array(animation, "samplers")) {
+                    JsonObject sampler = samplerElement.getAsJsonObject();
+                    int input = sampler.get("input").getAsInt();
+                    JsonArray accessors = array(g, "accessors");
+                    if (input >= 0 && input < accessors.size()) {
+                        JsonObject accessor = accessors.get(input).getAsJsonObject();
+                        JsonArray max = accessor.getAsJsonArray("max");
+                        if (max != null && !max.isEmpty()) duration = Math.max(duration, max.get(0).getAsFloat());
+                    }
+                }
+                if (animationName != null) animationDurations.put(animationName, duration);
+            }
             String base = null, glow = null;
             Set<String> slots = new HashSet<>();
             for (JsonElement mat : array(g, "materials")) {
@@ -373,6 +464,12 @@ final class Validator {
                 throw new IllegalArgumentException("mineassaultInterface must be paired with mineassaultRole");
             }
             SemanticRig semantic = SemanticRig.hasMetadata(g) ? SemanticRig.read(g, anchors) : null;
+            boolean hasMotionRig = MotionRig.hasMetadata(g);
+            boolean hasMotionTargets = MotionTargetRig.hasMetadata(g);
+            ModelAnchors motionFrames = anchors != null ? anchors
+                    : hasMotionRig || hasMotionTargets ? ModelAnchors.readForPack(g) : null;
+            MotionRig motionRig = hasMotionRig ? MotionRig.read(g, motionFrames) : null;
+            MotionTargetRig motionTargetRig = hasMotionTargets ? MotionTargetRig.read(g, motionFrames) : null;
             boolean sightHints = SightHints.has(g);
             if (sightHints && !owner.anchors) {
                 throw new IllegalArgumentException("mineassaultSight frames require mineassault.anchors opt-in");
@@ -381,8 +478,8 @@ final class Validator {
                 throw new IllegalArgumentException("model declares both canonical optic interfaces and "
                         + "legacy extras.mineassaultSight hints");
             }
-            m = new Model(nodes, meshNodes, anims, base, glow != null ? glow : base, files, slots, anchors, semantic,
-                    sightHints ? g : null);
+            m = new Model(nodes, meshNodes, anims, animationDurations, base, glow != null ? glow : base, files, slots, anchors, semantic,
+                    sightHints ? g : null, motionRig, motionTargetRig);
         } catch (Exception e) {
             loader.problem(owner, "assets/" + owner.root.relativize(path), "invalid glTF: " + e);
             err(d, "model: unreadable");
@@ -781,6 +878,12 @@ final class Validator {
     }
 
     private void gun(RawDef d, GunDef g, @Nullable Model info) {
+        if (!g.operations().isEmpty() && (info == null || info.semantic == null)) {
+            err(d, "operations: declared mechanical operations require a role-annotated model");
+        }
+        if (info != null && info.motionTargets != null) {
+            motionTargets.put(g.display().model(), info.motionTargets);
+        }
         if (info != null && info.semantic != null) {
             semanticRigs.put(d.id(), info.semantic);
             String modelPath = g.display().model().toString();

@@ -220,6 +220,9 @@ class PackLoaderTest {
         Path dir = copy();
         edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
                 .addProperty("anchors", true)).accept(dir);
+        // The shared test model is for this loader case only; the shotgun's per-round mechanism is covered separately.
+        edit(GUNS + "mineassault/matestg/guns/shotgun.json", o -> o.getAsJsonObject("feed")
+                .getAsJsonObject("internal").addProperty("perRound", false)).accept(dir);
         String model = GUNS + "assets/matestg/models/rifle.gltf";
         edit(model, o -> semanticRifle(o, false, false)).accept(dir);
         edit(GUNS + "mineassault/matestg/guns/rifle.json", o ->
@@ -244,6 +247,49 @@ class PackLoaderTest {
         edit(model, o -> role(o.getAsJsonArray("nodes").get(4).getAsJsonObject(), RigRole.EJECT)).accept(dir);
         Content linked = load(dir);
         assertTrue(linked.semanticRigs().get(rl("matestg:rifle")).has(RigRole.EJECT));
+    }
+
+    @Test
+    void declaredMechanicalOperationsRequireSemanticFrames() {
+        Path dir = copy();
+        edit(GUNS + "mineassault/matestg/guns/rifle.json", gun -> {
+            JsonArray operations = new JsonArray();
+            operations.add("pump");
+            gun.add("operations", operations);
+        }).accept(dir);
+        PackException error = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        assertTrue(error.getMessage().contains("operations: declared mechanical operations require a role-annotated model"),
+                error.getMessage());
+    }
+
+    @Test
+    void motionAssetBytesJoinPackHandshakeHashWithoutAnchorOptIn() throws IOException {
+        Path pack = tmp.resolve("packs/motion_pack");
+        String motionModel = "assets/testmotion/models/ak_inspect.gltf";
+        String motionDef = "mineassault/testmotion/motions/ak_inspect.json";
+        Files.createDirectories(pack.resolve(Path.of(motionModel).getParent()));
+        Files.createDirectories(pack.resolve(Path.of(motionDef).getParent()));
+        Files.writeString(pack.resolve("pack.mcmeta"), MCMETA.formatted("motion", ""));
+        Files.writeString(pack.resolve(motionModel), """
+                {"asset":{"version":"2.0"},
+                 "extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v1"}},"nodes":[
+                  {"name":"weapon","extras":{"mineassaultMotionChannel":"weapon"}},
+                  {"name":"left","extras":{"mineassaultMotionChannel":"hand_left"}},
+                  {"name":"right","extras":{"mineassaultMotionChannel":"hand_right"}}],
+                 "accessors":[{"max":[1]}],
+                 "animations":[{"name":"inspect","channels":[],"samplers":[{"input":0}]}]}
+                """);
+        Files.writeString(pack.resolve(motionDef), """
+                {"family":"testmotion:ak","action":"inspect","model":"testmotion:models/ak_inspect.gltf",
+                 "clip":"inspect","start":0,"end":1,"speed":1}
+                """);
+
+        String before = PackLoader.load(null, pack.getParent(), MODS).packs().getFirst().sha256();
+        Files.writeString(pack.resolve(motionModel), Files.readString(pack.resolve(motionModel))
+                .replace("\"canonicalFrame\":\"mineassault-v1\"",
+                        "\"canonicalFrame\":\"mineassault-v1\",\"provenance\":\"updated\""));
+        String after = PackLoader.load(null, pack.getParent(), MODS).packs().getFirst().sha256();
+        assertNotEquals(before, after, "motion frames are pack-handshake content even without anchors opt-in");
     }
 
     @Test

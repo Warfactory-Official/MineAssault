@@ -69,21 +69,11 @@ import java.util.Map;
 
 /**
  * First-person gun: {@link RenderHandEvent} main hand cancelled, gun submitted to GemRender's HAND pass (flushed at
- * the tail of {@code renderHandsWithItems}), vanilla arms at the gun's arm nodes. One metric weapon pose
+ * the tail of {@code renderHandsWithItems}), uniformly half-scale arms rendered backward from the grip. One metric weapon pose
  * ({@link WeaponPose}) per frame, hand projection = world FOV with its own planes ({@link WeaponPose#handProjection},
  * world bob kept); shots leave its muzzle ({@link #shotOrigin}).
  */
 public final class ViewmodelRenderer {
-    /**
-     * Vanilla arm cube (px, part at origin, vertices /16) -> MW arm-node mesh frame: mesh X = arm length (vanilla Y),
-     * mesh Y = -0.7 vanilla X, mesh Z = 0.7 vanilla Z. Fitted from the stripped MW meshes' UVs; 36/47 MW guns share
-     * these bounds.
-     */
-    static final Matrix4f ARM_MAP = new Matrix4f(
-            0, -0.7F * 16, 0, 0,
-            16, 0, 0, 0,
-            0, 0, 0.7F * 16, 0,
-            0, 0, 0, 1);
     /**
      * Wall: pull back along the gun axis up to {@link #PULL_MAX} m, then tilt down over {@link #TILT_SPAN} m more; drawn
      * tilt capped on screen ({@link WeaponPose#tiltCap}).
@@ -98,6 +88,23 @@ public final class ViewmodelRenderer {
     private static final Vector3f TIP = new Vector3f();
     private static final Vector4f P = new Vector4f();
     private static final PoseStack ARM = new PoseStack();
+    private static final Matrix4f ARM_POSE = new Matrix4f();
+    private static final Matrix4f BASE_INVERSE = new Matrix4f();
+    private static final Quaternionf ARM_ROTATION = new Quaternionf();
+    private static final Vector3f ARM_DIRECTION = new Vector3f();
+    private static final Vector3f ARM_WRIST = new Vector3f();
+    private static final Vector3f ARM_RIGHT_PALM = new Vector3f();
+    private static final Vector3f ARM_RIGHT_ELBOW = new Vector3f();
+    private static final Vector3f ARM_LEFT_ELBOW = new Vector3f();
+    private static final Vector3f ARM_POLE_SCRATCH = new Vector3f();
+    static final Vector3f ARM_BODY_RIGHT = new Vector3f();
+    static final Vector3f ARM_BODY_LEFT = new Vector3f();
+    private static final Vector3f ARM_DEBUG_BODY_RIGHT = new Vector3f();
+    private static final Vector3f ARM_DEBUG_BODY_LEFT = new Vector3f();
+    private static final Vector3f ARM_END = new Vector3f();
+    private static final Vector3f ARM_END_DIRECTION = new Vector3f();
+    private static final Vector4f ARM_CLIP = new Vector4f();
+    private static final Matrix4f ARM_CROP_VIEW = new Matrix4f();
     private static final float[] OFFSET = new float[2];
     private static final int[] HIDE = new int[32];
     private static final Matrix4f MAG_POSE = new Matrix4f();
@@ -108,6 +115,7 @@ public final class ViewmodelRenderer {
     private static final Matrix4f DRAW = new Matrix4f();
     private static final HandlingInertia HANDLING = new HandlingInertia();
     private static final TurnInertia TURN_INERTIA = new TurnInertia();
+    private static final ArmCropSmoother ARM_CROP_SMOOTHER = new ArmCropSmoother();
     private static volatile float serverTurnInertiaMultiplier = 1.0F;
     private static final Vector2f TURN_LAG = new Vector2f();
     private static final Quaternionf TURN_QUAT = new Quaternionf();
@@ -247,7 +255,6 @@ public final class ViewmodelRenderer {
     public static final float[] MUZZLE_DRAWN_PX = new float[2];
     public static final float BEHIND = -1e6F;
     /** Harness ({@link BarrelProbe#on}): right / left vanilla arm cube length, view m (unscaled pose). */
-    public static final float[] ARM_M = new float[2];
     /** Vanilla arm cube length, pose units (12 px). */
     private static final float ARM_CUBE = 0.75F;
 
@@ -381,19 +388,20 @@ public final class ViewmodelRenderer {
         swayAt = now;
         POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, POCKET, ads, sprint, pull, tiltDrawn,
                 SWAY, QAIM, QREC, rig.buttNode >= 0, X);
-        rig.armIk(X, SAMPLE);
+        var win = mc.getWindow();
+        handNear = WeaponPose.handNear(adsCut, pull, ads);
+        WeaponPose.handProjection(handFov, (float) win.getWidth() / win.getHeight(), handNear, HAND_PROJ);
         m.set(BASE).mul(X);
         applyTurnInertia(m, def, s, rig, md, magRig, semanticMag);
-        var win = mc.getWindow();
+        positionWeaponForArmCrop(rig, SAMPLE, m, BASE, handFov,
+                (float) win.getWidth() / win.getHeight(), HAND_PROJ);
         if (mc.level != null) {
             ViewmodelTrace.frame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, pull, tiltDrawn, worldFov,
                     cam.getYRot(), cam.getXRot(), cam.getRoll(), win.getWidth(), win.getHeight(), P_ADS, X, BASE, m,
                     POCKET, HIP_GRIP_ADS, hipGripSource,
                     pistolHold, push, CLEAR);
         }
-        handNear = WeaponPose.handNear(adsCut, pull, ads);
-        RenderSystem.setProjectionMatrix(WeaponPose.handProjection(handFov, (float) win.getWidth() / win.getHeight(),
-                handNear, HAND_PROJ), VertexSorting.DISTANCE_TO_ORIGIN);
+        RenderSystem.setProjectionMatrix(HAND_PROJ, VertexSorting.DISTANCE_TO_ORIGIN);
         NodePoints.pose(pistolHold, hipGripSource, POCKET, POSE.pivot, POSE.butt, BASE);
         NodePoints.capture("gun", rig.table, rig.palette, m);
         if (rig.semantic != null) NodePoints.captureSemantic("gun", rig.semantic, rig.palette, m);
@@ -401,9 +409,6 @@ public final class ViewmodelRenderer {
         long pose = System.nanoTime() - w0;
 
         int light = e.getPackedLight();
-        p0 = System.nanoTime();
-        ARM_SKIN.bind(p, rig);
-        parts += System.nanoTime() - p0;
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                 DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null, ARM_SKIN);
         p0 = System.nanoTime();
@@ -429,9 +434,7 @@ public final class ViewmodelRenderer {
                 project(P.set(DRAW.set(m).mul(MUZZLE_FRAME).getTranslation(TIP), 1), MUZZLE_DRAWN_PX);
             }
         }
-        if (!rig.skinnedArms) {
-            arms(p, rig, m, e.getMultiBufferSource(), light);
-        }
+        arms(p, rig, BASE, m, e.getMultiBufferSource(), light);
         Vec3 muzzle = null;
         Vec3 eject = null;
         BUTT_VIEW.set(POSE.butt);
@@ -738,6 +741,7 @@ public final class ViewmodelRenderer {
 
     public static void resetTurnInertia() {
         TURN_INERTIA.reset();
+        ARM_CROP_SMOOTHER.reset();
     }
 
     public static void onServerRules(ServerRules rules) {
@@ -1006,40 +1010,70 @@ public final class ViewmodelRenderer {
         return n;
     }
 
-    /** Both arms, then both sleeves: one RenderType switch (each switch ends a batch). */
-    private static void arms(LocalPlayer p, GunRig rig, Matrix4f m, MultiBufferSource buffers, int light) {
+    /** Move the actual viewmodel toward the camera until each arm's body end leaves the hand viewport. */
+    private static void positionWeaponForArmCrop(GunRig rig, GunAnimator.Sample sample, Matrix4f renderMatrix,
+                                                  Matrix4fc base, float fov, float aspect, Matrix4fc projection) {
+        ArmViewPose.bodyAnchor(false, ARM_BODY_RIGHT);
+        ArmViewPose.bodyAnchor(true, ARM_BODY_LEFT);
+        ArmViewPose.debugBodyAnchor(false, fov, aspect, ARM_DEBUG_BODY_RIGHT);
+        ArmViewPose.debugBodyAnchor(true, fov, aspect, ARM_DEBUG_BODY_LEFT);
+        base.invertAffine(BASE_INVERSE);
+        ARM_CROP_VIEW.set(BASE_INVERSE).mul(renderMatrix);
+        float originalZ = ARM_CROP_VIEW.m32();
+        float targetCorrection = ArmCropCorrection.required(ArmCropCorrection.MAX_METRES, correction -> {
+            ARM_CROP_VIEW.m32(originalZ + (float) correction);
+            rig.resolveArmTargets(ARM_CROP_VIEW, sample);
+            return ArmViewPose.armEndVisible(projection, rig.playerArmHandView(0), ARM_BODY_RIGHT,
+                    ARM_END, ARM_END_DIRECTION, ARM_CLIP)
+                    || ArmViewPose.armEndVisible(projection, rig.playerArmHandView(1), ARM_BODY_LEFT,
+                    ARM_END, ARM_END_DIRECTION, ARM_CLIP);
+        });
+        float appliedCorrection = ARM_CROP_SMOOTHER.update(targetCorrection, System.nanoTime());
+        ARM_CROP_VIEW.m32(originalZ + appliedCorrection);
+        rig.resolveArmTargets(ARM_CROP_VIEW, sample);
+        renderMatrix.set(base).mul(ARM_CROP_VIEW);
+        rig.playerArmDepthCorrection(appliedCorrection);
+    }
+
+    /** Draw uniformly half-scale player arms backward from gun contact points; the wrist remains gun-anchored. */
+    private static void arms(LocalPlayer p, GunRig rig, Matrix4f base, Matrix4f renderMatrix,
+                             MultiBufferSource buffers, int light) {
         if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer r)) {
             return;
         }
         PlayerModel<AbstractClientPlayer> model = r.getModel();
-        boolean slim = p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
         ResourceLocation skin = p.getSkin().texture();
-        int right = slim && rig.rightArmSlim >= 0 ? rig.rightArmSlim : rig.rightArm;
-        int left = slim && rig.leftArmSlim >= 0 ? rig.leftArmSlim : rig.leftArm;
+        base.invertAffine(BASE_INVERSE);
+        rig.playerArmWristView(0, BASE_INVERSE, renderMatrix, ARM_WRIST);
+        ArmViewPose.debugElbow(ARM_DEBUG_BODY_RIGHT, ARM_WRIST, ArmIk.RIGHT_POLE, ARM_RIGHT_ELBOW,
+                ARM_DIRECTION, ARM_POLE_SCRATCH);
+        ARM_RIGHT_PALM.set(ARM_WRIST);
+        rig.playerArmWristView(1, BASE_INVERSE, renderMatrix, ARM_WRIST);
+        ArmViewPose.debugElbow(ARM_DEBUG_BODY_LEFT, ARM_WRIST, ArmIk.LEFT_POLE, ARM_LEFT_ELBOW,
+                ARM_DIRECTION, ARM_POLE_SCRATCH);
+        NodePoints.captureArmBones(base, ARM_DEBUG_BODY_RIGHT, ARM_RIGHT_ELBOW, ARM_RIGHT_PALM,
+                ARM_DEBUG_BODY_LEFT, ARM_LEFT_ELBOW, ARM_WRIST);
         VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(skin));
-        ARM_M[0] = arm(model.rightArm, right, rig, m, solid, light);
-        ARM_M[1] = arm(model.leftArm, left, rig, m, solid, light);
+        drawPlayerArm(model.rightArm, 0, rig, base, renderMatrix, solid, light);
+        drawPlayerArm(model.leftArm, 1, rig, base, renderMatrix, solid, light);
         VertexConsumer sleeves = buffers.getBuffer(RenderType.entityTranslucent(skin));
         if (p.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) {
-            arm(model.rightSleeve, right, rig, m, sleeves, light);
+            drawPlayerArm(model.rightSleeve, 0, rig, base, renderMatrix, sleeves, light);
         }
         if (p.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) {
-            arm(model.leftSleeve, left, rig, m, sleeves, light);
+            drawPlayerArm(model.leftSleeve, 1, rig, base, renderMatrix, sleeves, light);
         }
     }
 
-    /** Harness ({@link BarrelProbe#on}): drawn arm cube length (12 px), view m. */
-    private static float arm(ModelPart part, int node, GunRig rig, Matrix4f m, VertexConsumer vc, int light) {
-        if (node < 0) {
-            return 0;
-        }
+    private static void drawPlayerArm(ModelPart part, int side, GunRig rig, Matrix4f base,
+                                      Matrix4f renderMatrix, VertexConsumer vc, int light) {
+        rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, ARM_WRIST);
+        ArmViewPose.fromWristBackToShoulder(ARM_WRIST, side == 0 ? ARM_BODY_RIGHT : ARM_BODY_LEFT,
+                ARM_POSE, ARM_DIRECTION, ARM_ROTATION);
         PoseStack.Pose pose = ARM.last();
-        float k = rig.armScale(node);
-        pose.pose().set(m).mul(rig.palette[node]).scale(k).mul(ARM_MAP);
+        pose.pose().set(base).mul(ARM_POSE);
         pose.pose().normalize3x3(pose.normal());
         draw(part, vc, light);
-        return BarrelProbe.on ? pose.pose().transformDirection(W.set(0, ARM_CUBE, 0)).length()
-                * (float) Math.cbrt(Math.abs(X.determinant3x3() / m.determinant3x3())) : 0;
     }
 
     /** Part posed at the origin, restored after. */

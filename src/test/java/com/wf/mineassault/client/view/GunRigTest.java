@@ -24,7 +24,6 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
-import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
@@ -50,16 +49,6 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** Render-side crossfade wiring. */
 class GunRigTest {
     private static final String BENCH = System.getProperty("mineassault.bench.blend", "");
-
-    @Test
-    void gripTargetReleasesForManipulationAndReturnsWithThePoseFade() {
-        assertEquals(1, GunRig.gripWeight(null, 1));
-        assertEquals(1, GunRig.gripWeight(GunAction.FIRE_ADS, 1));
-        assertEquals(0.75F, GunRig.gripWeight(GunAction.RELOAD_TACTICAL, 0.25F));
-        assertEquals(0, GunRig.gripWeight(GunAction.RELOAD_TACTICAL, 1));
-        assertEquals(0.25F, GunRig.gripWeight(null, 0.25F));
-        assertEquals(0, GunRig.gripWeight(GunAction.INSPECT, 1));
-    }
 
     /** Two nodes at rest origin; clip {@code name} holds node 0 at {@code t}. */
     static GltfAnimation hold(String name, float[] t) {
@@ -281,17 +270,6 @@ class GunRigTest {
             }
         }
         return NodeTable.ofNodes(names, parents, trs);
-    }
-
-    /** Arm cube: parent's inherited scale removed (MW enhanced x18 root); MW basic ({@code mwArmStatic}) / root => 1. */
-    @Test
-    void armCubeScale() {
-        Matrix4f[] ref = {new Matrix4f().rotateY(0.4F).scale(17.97F).translate(1, 2, 3), new Matrix4f(), new Matrix4f()};
-        NodeTable enhanced = nodes(new String[]{"root", "rightArmModel", "leftArmModel"}, new int[]{-1, 0, -1});
-        assertEquals(1, GunRig.armScale(enhanced, ref, 1) * 17.97F, 1e-4F);
-        assertEquals(1, GunRig.armScale(enhanced, ref, 2), 0, "root arm");
-        NodeTable basic = nodes(new String[]{"mwArmStatic", "rightArmModel", "gun"}, new int[]{-1, 0, -1});
-        assertEquals(1, GunRig.armScale(basic, ref, 1), 0, "MW basic: arm frame scale kept");
     }
 
     /**

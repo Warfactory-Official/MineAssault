@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.GunOperation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -71,6 +72,15 @@ class RigValidatorTest {
         }
         gltf.add("nodes", nodes);
         return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+    }
+
+    private static GunDef withOperations(GunDef gun, GunOperation... operations) {
+        return new GunDef(gun.id(), gun.display(), gun.feed(), gun.action(), gun.fireModes(), gun.burst(), gun.rpm(),
+                gun.velocityFactor(), gun.damageFactor(), gun.spread(), gun.recoil(), gun.ads(), gun.viewmodel(),
+                gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
+                gun.bipod(), gun.poseSet(), gun.flash(), gun.parts(), gun.effects(), gun.crosshair(), gun.magazines(),
+                gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.anchors(), gun.semanticRig(),
+                gun.layers(), gun.massProperties(), List.of(operations));
     }
 
     private static void addInterfaceNode(JsonArray nodes, String name, RigRole role, String id, float z) {
@@ -173,12 +183,41 @@ class RigValidatorTest {
                 base.recoil(), base.ads(), base.viewmodel(), base.hide(), base.rails(), base.slots(), base.animations(),
                 base.sounds(), base.massKg(), base.coopReload(), true, base.poseSet(), base.flash(), base.parts(),
                 base.effects(), base.crosshair(), base.magazines(), base.guided(), base.disposable(), base.sprint(),
-                base.pose());
+                base.pose(), base.anchors(), base.semanticRig(), base.layers(), base.massProperties(),
+                List.of(GunOperation.SINGLE_ROUND_LOAD));
         var incomplete = RigValidator.gun(bipod,
-                rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT, RigRole.BIPOD), false);
+                rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT, RigRole.BIPOD,
+                        RigRole.LOAD_SOCKET), false);
         assertTrue(mentions(incomplete, "bipod_left_contact required because bipod = true"));
         assertTrue(mentions(incomplete, "bipod_right_contact required because bipod = true"));
         assertTrue(RigValidator.gun(bipod, rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT,
-                RigRole.BIPOD, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT), false).isEmpty());
+                RigRole.BIPOD, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.LOAD_SOCKET),
+                false).isEmpty());
+    }
+
+    @Test
+    void explicitOperationsRequireTheirFramesAndFramesRequireOperationDeclarations() {
+        var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
+        var pumpOperation = withOperations(rifle, GunOperation.PUMP);
+        var missingContact = RigValidator.gun(pumpOperation, gunRig(rifle, RigRole.ROOT, RigRole.BREECH,
+                RigRole.MUZZLE, RigRole.GRIP_RIGHT, RigRole.MAG_SOCKET, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT,
+                RigRole.PUMP), false);
+        assertTrue(mentions(missingContact, "pump_grab required because operations includes 'pump'"));
+        assertTrue(mentions(missingContact, "complete role pair pump/pump_grab"));
+
+        var completePumpRig = gunRig(rifle, RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT,
+                RigRole.MAG_SOCKET, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, RigRole.PUMP, RigRole.PUMP_GRAB);
+        assertTrue(RigValidator.gun(pumpOperation, completePumpRig, false).isEmpty());
+        assertTrue(mentions(RigValidator.gun(rifle, completePumpRig, false),
+                "requires operations entry 'pump'"));
+
+        var launcher = CONTENT.guns().get(PackLoaderTest.rl("matestg:launcher"));
+        var singleLoad = withOperations(launcher, GunOperation.SINGLE_ROUND_LOAD);
+        var loadRig = gunRig(launcher, RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT,
+                RigRole.LOAD_SOCKET);
+        assertTrue(mentions(RigValidator.gun(launcher, loadRig, false),
+                "feed.type = internal with perRound = true requires operations entry 'single_round_load'"));
+        assertTrue(RigValidator.gun(singleLoad, loadRig, false).isEmpty(),
+                () -> String.join("; ", RigValidator.gun(singleLoad, loadRig, false)));
     }
 }

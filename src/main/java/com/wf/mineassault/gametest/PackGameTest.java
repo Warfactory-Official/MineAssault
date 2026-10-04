@@ -111,7 +111,8 @@ public final class PackGameTest {
         for (ContentPack p : c.packs()) {
             boolean has = BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(ModContent.tabId(p));
             long shown = p.defs().stream().filter(d -> !c.calibres().containsKey(d)
-                    && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds())).count();
+                    && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds())
+                    && !c.motions().containsKey(d)).count();
             h.assertTrue(has == shown > 0, p.id() + ": tab " + has + ", defs " + shown);
             if (!has) {
                 continue;

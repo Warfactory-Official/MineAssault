@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 
 from glb_format import read_doc
-from verify_baked_assets import inspect_semantic
+from verify_baked_assets import inspect_motion_metadata, inspect_semantic
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +21,8 @@ UPSTREAM = ROOT.parent / 'modular-archive-gltf/tools/validate_pack.py'
 spec = importlib.util.spec_from_file_location('mineassault_upstream_validator', UPSTREAM)
 up = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(up)
+up.TYPES = (*up.TYPES, 'motions')
+up.ITEMLESS = (*up.ITEMLESS, 'motions')
 
 # The read-only upstream schema predates the unified anchors switch.
 _old_meta = up.MCMETA
@@ -53,6 +55,9 @@ up.ANIM_SEGMENT = up.obj({'clip': up.string, 'start': up.NONNEG, 'end': up.NONNE
                           'phase': up.enum('time', 'move'), 'reverse': up.boolean}, ('clip', 'start', 'end'))
 up.GUN_FIELDS['animations'] = up.mapof(up.enum(*up.ACTIONS),
                                        up.either(up.ANIM_SEGMENT, up.lst(up.SEGMENT, nonempty=True)))
+up.GUN_FIELDS['operations'] = up.lst(up.enum('pump', 'charging_handle', 'bolt', 'bolt_manipulation',
+                                              'single_round_load', 'slide', 'trigger', 'selector'), unique=True)
+up.GUN_FIELDS['animationFamily'] = up.rl
 up.GUN_FIELDS['centerOfMass'] = up.VEC3
 up.GUN_FIELDS['inertia'] = up.VEC3
 up.MAGAZINE = up.obj(dict(up.COMMON, calibre=up.rl, capacity=up.num(1, integer=True),
@@ -75,6 +80,9 @@ def _attachment_with_mass_properties(value, path, errors):
 up.ATTACHMENT = _attachment_with_mass_properties
 up.SCHEMA['magazines'] = up.MAGAZINE
 up.SCHEMA['attachments'] = up.ATTACHMENT
+up.MOTION = up.obj({'family': up.rl, 'action': up.enum(*up.ACTIONS), 'model': up.rl, 'clip': up.string,
+                    'start': up.NONNEG, 'end': up.POS, 'speed': up.POS}, ('family', 'action', 'model', 'clip', 'end'))
+up.SCHEMA['motions'] = up.MOTION
 
 
 class Validator(up.Validator):
@@ -141,18 +149,40 @@ class Validator(up.Validator):
                 if sizes[key] and up.png_size(texture_owner.asset(skin[key])) != sizes[key]:
                     self.err(pack, rid, f'skin {skin["name"]} {key} size differs from GLB image {sizes[key]}')
 
+    def check_motions(self, pack, rid, definition, by_id, calibres):
+        self.check_display(pack, rid, definition)
+        owner = self.owner_of_asset(definition.get('model', ''))
+        if owner is None:
+            return
+        _, _, _, gltf = self.gltf(owner.asset(definition['model']))
+        if definition.get('clip') not in {animation.get('name') for animation in gltf.get('animations', [])}:
+            self.err(pack, rid, f"clip {definition.get('clip')!r} is not in the motion model")
+
 
 def validate(dirs):
     packs = up.find_packs(dirs)
     if not packs:
         raise ValueError('no MineAssault packs found')
     errors = Validator(packs).run()
+    motion_families = {}
     for pack in packs:
         for (kind, ident), definition in pack.defs.items():
             semantic = inspect_semantic(kind, ident, pack.root, definition)
             if semantic:
                 errors.extend(f'{pack.id}: {kind[:-1]} {ident}: semantic rig: {problem}'
                               for problem in semantic)
+            motion = inspect_motion_metadata(kind, ident, pack.root, definition)
+            if motion:
+                errors.extend(f'{pack.id}: {kind[:-1]} {ident}: motion rig: {problem}' for problem in motion)
+            if kind == 'motions':
+                key = (definition.get('family'), definition.get('action'))
+                motion_families[key] = pack.id
+    for pack in packs:
+        for (kind, ident), definition in pack.defs.items():
+            if kind == 'guns' and definition.get('animationFamily') \
+                    and 'inspect' not in definition.get('animations', {}) \
+                    and (definition['animationFamily'], 'inspect') not in motion_families:
+                errors.append(f'{pack.id}: gun {ident}: animationFamily has no inspect motion')
     return len(packs), sum(len(p.defs) for p in packs), errors
 
 
