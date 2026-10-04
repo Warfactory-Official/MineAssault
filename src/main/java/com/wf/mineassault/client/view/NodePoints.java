@@ -144,6 +144,33 @@ public final class NodePoints {
         }
     }
 
+    /** Debug arm skeleton over the rendered meshes: body/shoulder -> elbow -> gun or motion palm. */
+    static void captureArmBones(Matrix4fc modelToPose, Vector3fc rightShoulder, Vector3fc rightElbow,
+                                Vector3fc rightPalm, Vector3fc leftShoulder, Vector3fc leftElbow,
+                                Vector3fc leftPalm) {
+        if (!enabled() || pose.isEmpty()) return;
+        projection(modelToPose);
+        armBone("right", rightShoulder, rightElbow, rightPalm, 0xFFFFB72B);
+        armBone("left", leftShoulder, leftElbow, leftPalm, 0xFF52E8FF);
+    }
+
+    private static void armBone(String side, Vector3fc shoulder, Vector3fc elbow, Vector3fc palm, int color) {
+        point("arm:" + side + ":shoulder", shoulder, color, true);
+        point("arm:" + side + ":elbow", elbow, color, true);
+        point("arm:" + side + ":palm", palm, color, true);
+        addLine("arm:" + side + ":upper", shoulder, elbow, color);
+        addLine("arm:" + side + ":lower", elbow, palm, color);
+    }
+
+    private static void addLine(String name, Vector3fc start, Vector3fc end, int color) {
+        var window = Minecraft.getInstance().getWindow();
+        Vector3f screenStart = new Vector3f(), screenEnd = new Vector3f();
+        if (project(BASE, start, window.getWidth(), window.getHeight(), screenStart)
+                && project(BASE, end, window.getWidth(), window.getHeight(), screenEnd)) {
+            AXES.add(new Axis(screenStart.x, screenStart.y, screenEnd.x, screenEnd.y, name, color));
+        }
+    }
+
     private static void semanticPoint(String prefix, String label, RigNode node, Matrix4f[] palette) {
         int slot = node.nodeSlot();
         if (slot < 0 || slot >= palette.length) return;

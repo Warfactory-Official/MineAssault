@@ -3,7 +3,9 @@ package com.wf.mineassault.pack;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.GunOperation;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -92,5 +94,52 @@ class DefParserTest {
         assertEquals(GunDef.LayerBlend.ADDITIVE, firing.blend());
         assertEquals(0.15F, firing.fadeIn());
         assertEquals(0.4F, firing.fadeOut());
+    }
+
+    @Test
+    void mechanicalOperationsAreExplicitUniqueCapabilities() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var parsed = DefParser.gun(ResourceLocation.parse("test:pump"), JsonParser.parseString("""
+                {"feed":{"internal":{"capacity":4,"calibres":["test:round"],"perRound":false}},
+                 "fireModes":["semi"],"rpm":60,
+                 "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
+                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"time":0.2},"massKg":3,"operations":["pump","charging_handle"],
+                 "animationFamily":"mwwarzone:ak"}
+                """), sink);
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(java.util.List.of(GunOperation.PUMP, GunOperation.CHARGING_HANDLE), parsed.def().operations());
+        assertEquals(ResourceLocation.parse("mwwarzone:ak"), parsed.def().animationFamily());
+
+        errors.clear();
+        DefParser.gun(ResourceLocation.parse("test:duplicate"), JsonParser.parseString("""
+                {"feed":{"internal":{"capacity":4,"calibres":["test:round"],"perRound":false}},
+                 "fireModes":["semi"],"rpm":60,
+                 "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
+                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"time":0.2},"massKg":3,"operations":["pump","pump"]}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(error -> error.contains("operations: duplicates")), errors.toString());
+    }
+
+    @Test
+    void reusableMotionDescriptorReferencesExternalClipWindow() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var motion = DefParser.motion(ResourceLocation.parse("mwwarzone:motions/ak_inspect"),
+                JsonParser.parseString("""
+                        {"family":"mwwarzone:ak","action":"inspect",
+                         "model":"mwwarzone:models/warzone0.1/motions/ak_inspect.glb",
+                         "clip":"inspect","start":0,"end":6.416663,"speed":1.2}
+                        """), sink);
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(ResourceLocation.parse("mwwarzone:ak"), motion.family());
+        assertEquals(GunAction.INSPECT, motion.action());
+        assertEquals(6.416663F, motion.end(), 1e-6F);
+        assertEquals(5.347219F, motion.duration(), 1e-4F);
+        assertEquals("@motion/mwwarzone:motions/ak_inspect", motion.clipKey());
     }
 }

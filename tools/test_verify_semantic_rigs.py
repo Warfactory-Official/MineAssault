@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from verify_baked_assets import inspect_semantic
+from verify_baked_assets import inspect_motion_metadata, inspect_semantic
 
 
 class SemanticAuditTest(unittest.TestCase):
@@ -41,12 +41,13 @@ class SemanticAuditTest(unittest.TestCase):
         self.assertTrue(any('mag_socket: required because feed.type' in e
                             for e in self.inspect('guns', roles, gun)))
         self.assertEqual([], self.inspect('guns', roles + ['mag_socket'], gun))
-        self.assertEqual([], self.inspect('guns', roles, {'feed': {'internal': {}},
+        self.assertEqual([], self.inspect('guns', roles, {'feed': {'internal': {'perRound': False}},
                                                           'ads': {}}))
 
     def test_complete_semantic_sights_reject_manual_geometry(self):
         roles = ['root', 'breech', 'muzzle', 'grip_right', 'sight_rear', 'sight_front']
-        errors = self.inspect('guns', roles, {'feed': {'internal': {}}, 'ads': {'aimNode': 'legacy'}})
+        errors = self.inspect('guns', roles, {'feed': {'internal': {'perRound': False}},
+                                              'ads': {'aimNode': 'legacy'}})
         self.assertTrue(any('ads.aimNode' in error for error in errors))
 
     def test_independent_interfaces(self):
@@ -76,15 +77,61 @@ class SemanticAuditTest(unittest.TestCase):
     def test_fixed_slots_and_rails_resolve_by_interface_id(self):
         roles = ['root', 'breech', 'muzzle', 'grip_right', ('mount_socket', 'sight'),
                  ('rail_start', 'top'), ('rail_end', 'top')]
-        data = {'feed': {'internal': {}}, 'ads': {},
+        data = {'feed': {'internal': {'perRound': False}}, 'ads': {},
                 'slots': {'sight': {'accepts': []}, 'barrel': {'rail': 'top', 'accepts': []}},
                 'rails': {'top': {}}}
         self.assertEqual([], self.inspect('guns', roles, data))
         self.assertTrue(any("semantic interface 'top'" in e for e in self.inspect('guns', roles[:-1], data)))
 
+    def test_operations_drive_mechanism_roles_and_per_round_loading(self):
+        common = ['root', 'breech', 'muzzle', 'grip_right']
+        data = {'feed': {'internal': {'perRound': False}}, 'ads': {}, 'operations': ['pump']}
+        self.assertTrue(any("pump_grab: required because operations includes 'pump'" in e
+                            for e in self.inspect('guns', common + ['pump'], data)))
+        self.assertEqual([], self.inspect('guns', common + ['pump', 'pump_grab'], data))
+        self.assertTrue(any("operations entry 'pump'" in e for e in self.inspect(
+            'guns', common + ['pump', 'pump_grab'], {'feed': data['feed'], 'ads': {}})))
+
+        per_round = {'feed': {'internal': {'perRound': True}}, 'ads': {},
+                     'operations': ['single_round_load']}
+        self.assertTrue(any('load_socket: required because feed.internal.perRound = true' in e
+                            for e in self.inspect('guns', common, per_round)))
+        self.assertEqual([], self.inspect('guns', common + ['load_socket'], per_round))
+
     def test_legacy_sight_hints_conflict_with_canonical_roles(self):
         errors = self.inspect('magazines', ['root', 'mount'], {}, legacy_sight=True)
         self.assertTrue(any('retired beside semantic roles' in error for error in errors))
+
+    def test_motion_source_and_target_channels_are_unique_and_complete(self):
+        nodes = [{'name': f'motion_{channel}', 'extras': {'mineassaultMotionChannel': channel}}
+                 for channel in ('weapon', 'hand_left', 'hand_right')]
+        normalization = {
+            'canonicalFrame': 'mineassault-v1', 'sourceForwardAxis': '-Z', 'sourceUpAxis': '+Y',
+            'sourceToCanonicalMatrix': [1, 0, 0, 0, 1, 0, 0, 0, 1],
+        }
+        self.model.write_text(json.dumps({'nodes': nodes,
+                                          'extras': {'mineassaultMotionNormalization': normalization},
+                                          'animations': [{'name': 'inspect'}]}))
+        motion = {'model': 'test:models/demo.gltf', 'clip': 'inspect'}
+        self.assertEqual([], inspect_motion_metadata('motions', 'test:motion', self.pack, motion))
+
+        invalid_normalization = dict(normalization, sourceToCanonicalMatrix=[1, 0, 0, 0, 1, 0, 0, 0, -1])
+        self.model.write_text(json.dumps({'nodes': nodes,
+                                          'extras': {'mineassaultMotionNormalization': invalid_normalization},
+                                          'animations': [{'name': 'inspect'}]}))
+        self.assertTrue(any('does not match its declared source axes' in error
+                            for error in inspect_motion_metadata('motions', 'test:motion', self.pack, motion)))
+
+        target_nodes = [{'name': name, 'extras': {'mineassaultMotionTarget': channel}}
+                        for name, channel in (('root', 'weapon'), ('left', 'hand_left'), ('right', 'hand_right'))]
+        self.model.write_text(json.dumps({'nodes': target_nodes}))
+        gun = {'model': 'test:models/demo.gltf', 'animationFamily': 'test:ak', 'animations': {}}
+        self.assertEqual([], inspect_motion_metadata('guns', 'test:gun', self.pack, gun))
+
+        target_nodes[-1]['extras']['mineassaultMotionTarget'] = 'hand_left'
+        self.model.write_text(json.dumps({'nodes': target_nodes}))
+        self.assertTrue(any('duplicate channel' in error for error in inspect_motion_metadata(
+            'guns', 'test:gun', self.pack, gun)))
 
 
 if __name__ == '__main__':

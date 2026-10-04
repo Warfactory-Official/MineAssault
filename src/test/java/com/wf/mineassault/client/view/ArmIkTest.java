@@ -17,32 +17,53 @@ class ArmIkTest {
         return new Matrix4f[]{upper, lower, new Matrix4f().translation(hand)};
     }
 
-    static void check(Vector3f shoulder, float wantUpper) {
+    static Vector3f check(Vector3f shoulder, Vector3f requestedHand) {
         Matrix4f[] c = chain();
         Vector3f elbowLocal = new Matrix4f(c[0]).invert().transformPosition(c[1].getTranslation(new Vector3f()));
-        Vector3f hand = c[2].getTranslation(new Vector3f());
-        Vector3f handLocal = new Matrix4f(c[1]).invert().transformPosition(new Vector3f(hand));
-        new ArmIk().solve(c[0], c[1], hand, shoulder, new Vector3f(0, -1, 0));
+        Vector3f restHand = c[2].getTranslation(new Vector3f());
+        Vector3f handLocal = new Matrix4f(c[1]).invert().transformPosition(new Vector3f(restHand));
+        Vector3f hand = new ArmIk().solve(c[0], c[1], restHand, requestedHand, shoulder,
+                new Vector3f(0, -1, 0));
         assertTrue(c[0].getTranslation(new Vector3f()).distance(shoulder) < 1e-5F, "upper at the shoulder");
         Vector3f elbow = c[1].getTranslation(new Vector3f());
         assertTrue(c[0].transformPosition(new Vector3f(elbowLocal)).distance(elbow) < 1e-4F, "upper bone ends at the elbow");
         assertTrue(c[1].transformPosition(new Vector3f(handLocal)).distance(hand) < 1e-4F, "lower bone ends at the hand");
-        assertEquals(wantUpper, elbow.distance(shoulder), 1e-4F, "upper length");
+        assertEquals(3, elbow.distance(shoulder), 1e-4F, "upper length is preserved");
         assertEquals(4, hand.distance(elbow), 1e-4F, "lower kept");
         Vector3f mid = new Vector3f(shoulder).add(hand).mul(0.5F);
         assertTrue(elbow.y < mid.y, "elbow toward the pole");
+        return hand;
     }
 
     @Test
     void reachableKeepsLengths() {
         Vector3f hand = chain()[2].getTranslation(new Vector3f());
-        check(new Vector3f(hand).add(-5, 1, 0.5F), 3);
+        Vector3f shoulder = new Vector3f(hand).add(-5, 1, 0.5F);
+        assertEquals(hand.x, check(shoulder, hand).x, 1e-4F);
     }
 
     @Test
-    void outOfReachStretchesTheUpperArm() {
+    void outOfReachClampsTheWristAndPreservesTheArmRatio() {
         Vector3f hand = chain()[2].getTranslation(new Vector3f());
-        Vector3f s = new Vector3f(hand).add(-9, 2, 1);
-        check(s, ArmIk.BEND * s.distance(hand) - 4);
+        Vector3f shoulder = new Vector3f(hand).add(-9, 2, 1);
+        Vector3f resolved = check(shoulder, hand);
+        assertTrue(resolved.distance(hand) > 1, "unreachable animation target is projected to the arm's reach");
+        assertEquals(7 * 0.97F, resolved.distance(shoulder), 1e-3F, "wrist stays inside maximum reach");
+    }
+
+    @Test
+    void movingAnExplicitHandTargetKeepsAuthoredSegmentLengths() {
+        Matrix4f upper = new Matrix4f();
+        Matrix4f lower = new Matrix4f().translation(3, 0, 0);
+        Vector3f restHand = new Vector3f(7, 0, 0);
+        Vector3f targetHand = new Vector3f(5, 2, 0);
+
+        new ArmIk().solve(upper, lower, restHand, targetHand, new Vector3f(), new Vector3f(0, -1, 0));
+
+        Vector3f elbow = lower.getTranslation(new Vector3f());
+        assertEquals(3, elbow.distance(upper.getTranslation(new Vector3f())), 1e-5F);
+        assertEquals(4, targetHand.distance(elbow), 1e-5F);
+        assertEquals(5, targetHand.x, 1e-5F);
+        assertEquals(2, targetHand.y, 1e-5F);
     }
 }

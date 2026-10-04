@@ -41,7 +41,8 @@ public final class GunModels {
         }
         GunRig r = RIGS.get(def);
         if (r == null || r.model != m) {
-            r = new GunRig(m, def, MineAssault.content().semanticRigs().get(def.id()));
+            r = new GunRig(m, def, MineAssault.content().semanticRigs().get(def.id()),
+                    MineAssault.content().motionTargets().get(def.display().model()));
             RIGS.put(def, r);
         }
         return r;

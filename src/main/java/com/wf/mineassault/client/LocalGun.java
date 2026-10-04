@@ -1,5 +1,6 @@
 package com.wf.mineassault.client;
 
+import com.wf.mineassault.MineAssault;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.norwood.ahf.client.StanceClient;
 import com.norwood.ahf.config.AhfConfig;
@@ -54,6 +55,7 @@ import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.MotionResolver;
 import com.wf.mineassault.round.Round;
 import com.wf.wflib.ammo.AmmoItems;
 import com.wf.wflib.ammo.AmmoVariant;
@@ -752,6 +754,7 @@ public final class LocalGun {
         modeFrom = modeTo = null;
         rmb.off();
         deadzone[0] = deadzone[1] = 0;
+        ViewmodelRenderer.resetTurnInertia();
         recoil.reset();
         pred = null;
         triggerWas = true;
@@ -763,7 +766,7 @@ public final class LocalGun {
             return;
         }
         selector = selectorO = Math.max(0, g.def().fireModes().indexOf(Guns.state(stack).mode()));
-        anim = new GunAnimator(g.def());
+        anim = new GunAnimator(g.def(), MotionResolver.familyFallbacks(MineAssault.content(), g.def()));
         anim.equip(!GunLogic.tactical(g.def(), Guns.state(stack)), now(0));
         cues(p);
     }

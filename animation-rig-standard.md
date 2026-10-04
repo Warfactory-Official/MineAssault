@@ -1124,6 +1124,16 @@ two-handed constraint enabled
 
 Explicit capability metadata should only exist for properties that cannot already be inferred.
 
+For a mechanic that the current gun schema cannot distinguish, declare its semantic operation capability in the
+gun's `operations` list rather than inferring it from a generic legacy animation action such as `cycle`. The initial
+keys are `pump`, `charging_handle`, `bolt`, `bolt_manipulation`, `single_round_load`, `slide`, `trigger`, and
+`selector`. Validation maps each key to the semantic roles it needs; for example, `pump` requires `PUMP` and
+`PUMP_GRAB`, while `charging_handle` requires `CHARGING_HANDLE` and `CHARGING_GRAB`. A per-round internal feed is
+already explicit in `feed.internal.perRound`, so it requires `LOAD_SOCKET` and the `single_round_load` entry without
+duplicating that fact elsewhere. This declaration establishes mechanism capability and rig completeness only. It does
+not define operation timing, animation segments, or gameplay sequencing; those remain part of the later operation
+system.
+
 ---
 
 # 31. Strict validation
@@ -3170,6 +3180,32 @@ GunRig.CHARGING_HANDLE
 ```
 
 The reusable motion therefore does not depend on arbitrary target GLB node names.
+
+The initial GLB contract annotates reference channels with `extras.mineassaultMotionChannel` and the target model's
+corresponding viewmodel frames with `extras.mineassaultMotionTarget`. The first supported channels are `weapon`,
+`hand_left`, and `hand_right`. Motion translations are metres; binding converts them to the target model's units and
+converts each canonical model-space delta through the target frame's parent reference transform.
+
+Every reusable motion asset is normalized to the canonical frame in section 3, independently of its source model's
+axes. The extractor requires the source model's forward and up axes. For source delta `D_s`, let `C` rotate vectors from
+the declared source basis into canonical axes; the stored delta is `D_c = C D_s C⁻¹`, including translations. Convert
+source translation units to metres as part of extraction. Apply the same basis conversion to weapon and hand channels.
+Record `canonicalFrame: "mineassault-v1"`, source forward/up axes, and `C` under
+`extras.mineassaultMotionNormalization`. Runtime consumes these already-normalized deltas and does not infer or apply
+another source-axis correction. Target `weapon`, `hand_left`, and `hand_right` frames must be authored in the
+canonical model/viewmodel basis. An exact gun clip wins over an `animationFamily` fallback.
+The first vertical slice uses this for inspection. Magazine transfer remains owned by operation events and is not
+implied by an inspection hand path.
+
+## Animation authority and player arms
+
+The gun animation owns weapon transforms. Player arms are separate from the weapon asset: each player arm is uniformly
+scaled to one half, placed at its wrist, and rendered backward toward the shoulder. By default, the wrist
+follows that side's gun grip frame. An optional `hand_left` or `hand_right` motion channel overrides the wrist target
+in viewmodel space for actions such as inspection or operating a control; the target does not inherit weapon-root
+motion and never writes back to the weapon pose. When no grip exists, the hand uses the corresponding viewmodel rest
+target. If an arm's shoulder end remains in front of the near plane, the whole viewmodel moves closer until that end is
+clipped. The gun remains authoritative throughout.
 
 ---
 

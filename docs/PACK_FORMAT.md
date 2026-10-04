@@ -18,6 +18,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 <pack>/mineassault/<ns>/magazines/<path>.json
 <pack>/mineassault/<ns>/guns/<path>.json
 <pack>/mineassault/<ns>/attachments/<path>.json
+<pack>/mineassault/<ns>/motions/<path>.json                 reusable action clip descriptor
 <pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
 ```
 - Pack = dir or zip under `<gamedir>/mineassault/packs/`, or built-in dir `mineassault_packs/<dir>/` in the mod jar (id clash between them => load error). The loader supports built-ins, but the current jar ships no content packs; built-in test fixtures are in the GameTest-only source set.
@@ -31,13 +32,13 @@ The local source of truth is `content/T1/<pack-id>/` or `content/T2/<pack-id>/`.
 | `pack.pack_format` | int | y | 34 |
 | `pack.description` | string | y | visible creative-tab, tooltip and resource-pack title: `[MA] <Name> <Version if applicable>` |
 | `mineassault.id` | string | y | `[a-z0-9_.-]+`; handshake key; unique across installed packs |
-| `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models, pose sets); missing => load error |
-| `mineassault.anchors` | bool | n | enable model-authored frames and semantic `extras.mineassaultRole` / `extras.mineassaultInterface`; defaults to `false`. Model bytes join the handshake hash. Models may adopt frames incrementally; a role-annotated model receives strict capability validation. |
+| `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models, pose sets, motions); missing => load error |
+| `mineassault.anchors` | bool | n | enable model-authored frames and semantic `extras.mineassaultRole` / `extras.mineassaultInterface`; defaults to `false`. Anchor-enabled, motion-defining, and motion-family-target packs include model bytes in the handshake hash. Models may adopt frames incrementally; a role-annotated model receives strict capability validation. |
 
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
 - `ns` `[a-z0-9_.-]+`, `path` `[a-z0-9_.-/]+`. Uppercase => load error, never lowercased. `ns` = loaded mod id => load error.
-- Magazine, gun, attachment def => one item under its id; calibre, round => WFLib ammo (no item, no lang key). Ids unique across all five types (WFLib ammo: one id space for calibres + variants).
+- Magazine, gun, attachment def => one item under its id; calibre, round => WFLib ammo; motion => no item and no lang key. Ids are unique across all types (WFLib ammo: one id space for calibres + variants).
 - RL fields (`calibre`, `variant`, `model`, textures, sound `event`, warheads) same charset.
 - Unknown field, duplicate key => load error. Absent optional field => default.
 
@@ -185,6 +186,8 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `rails` | map name -> rail | | {} | n |
 | `slots` | map slot -> slotDef | | {} | n |
 | `animations` | map action -> segment / segment[] | | {} | n |
+| `operations` | unique mechanical operation key[] | role requirements for canonical models; not animation timing | [] | n |
+| `animationFamily` | RL | family key for external action fallback when no exact gun clip exists | none | n |
 | `sounds` | map key -> sound | | {} | n |
 | `massKg` | float >= 0 | unloaded, no attachments | | y |
 | `centerOfMass` | vec3 | metres in gun-local axes | geometry-bounds center | n |
@@ -226,7 +229,7 @@ Set `mineassault.anchors: true` in the owning pack and put `"mineassaultRole": "
 
 For a fixed gun slot, the `mount_socket` interface ID is the slot key, such as `sight` or `barrel`. For a rail slot, the interface ID is the value of the slot's `rail` field, and its `rail_start` / `rail_end` frames define the physical interval and direction. The attachment supplies a singleton `mount` frame; the runtime places it with `parent socket × inverse(attachment MOUNT)`. The optional `mount_end` frame defines a rail footprint from `mount` to `mount_end`; without it, the definition's mount length supplies the footprint measurement. A canonical suppressor authors a `muzzle` exit frame, which becomes the effective shot origin and muzzle-effect frame while fitted. A canonical parent cannot also specify a slot node, slot/placement transform, or named rail endpoints/length/height. `Mount.notch` remains the adjustable rail position in 10 mm increments.
 
-Requirements follow the declared mechanics: a gun needs `root`, `muzzle`, `breech`, and `grip_right`; a detachable-magazine feed adds `mag_socket`; a belt feed adds `belt_feed` and `belt_box_socket`; declared iron sights need `sight_rear` and `sight_front`; explicit `pose.hold: shoulder` adds `butt`; `bipod: true` adds `bipod`, `bipod_left_contact`, and `bipod_right_contact`. Every declared fixed slot needs a matching `mount_socket` interface, and every rail slot needs a matching rail pair. After WFLib ammunition registration, any accepted calibre with a spent casing adds `eject`. A separate magazine needs `root` and `mount`. An attachment needs `root` and `mount`; each declared optic channel needs a matching `sight_eye` / `sight_lens` interface. The eye is a meshless frame; `sight_lens` identifies the lens surface mesh. Required frames are finite and invertible, and use uniform scale where the interface relies on a rigid coordinate frame; breech, rear-sight, optic-eye, and rail-start `-Z` must follow their authored forward frames.
+Requirements follow declared mechanics: a gun needs `root`, `muzzle`, `breech`, and `grip_right`; a detachable-magazine feed adds `mag_socket`; a belt feed adds `belt_feed` and `belt_box_socket`; declared iron sights need `sight_rear` and `sight_front`; explicit `pose.hold: shoulder` adds `butt`; `bipod: true` adds `bipod`, `bipod_left_contact`, and `bipod_right_contact`. A per-round internal feed adds `load_socket` and the `single_round_load` operation. `operations` is a unique list of mechanical capabilities: `pump` requires `pump` / `pump_grab`; `charging_handle` requires `charging_handle` / `charging_grab`; `bolt` requires `bolt`; `bolt_manipulation` requires `bolt` / `bolt_grab`; `single_round_load` requires `load_socket`; `slide` requires `slide`; `trigger` requires `trigger`; and `selector` requires `selector`. If any such role is authored, its operation must also be declared. This list declares capability and role requirements only; it does not define clip timing or procedure sequencing. Every declared fixed slot needs a matching `mount_socket` interface, and every rail slot needs a matching rail pair. After WFLib ammunition registration, any accepted calibre with a spent casing adds `eject`. A separate magazine needs `root` and `mount`. An attachment needs `root` and `mount`; each declared optic channel needs a matching `sight_eye` / `sight_lens` interface. The eye is a meshless frame; `sight_lens` identifies the lens surface mesh. Required frames are finite and invertible, and use uniform scale where the interface relies on a rigid coordinate frame; breech, rear-sight, optic-eye, and rail-start `-Z` must follow their authored forward frames.
 
 Use `python3 tools/verify_baked_assets.py content/T1 content/T2 --semantic --out /tmp/semantic-rigs.json --gate` for the structural audit of annotated assets. The Java loader also checks ammunition-dependent ejection after content linking. The tool's default mode remains the historical universal full-anchor inventory during migration.
 
@@ -330,6 +333,10 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `fadeIn`, `fadeOut` | Optional seconds for layer weight transitions; default 0 |
 
 The activation transition plays `enter`, then `loop`; release plays `exit`, then removes the layer. With no `exit`, a configured `fadeOut` fades the loop layer out before removal. Layers run independently from one-shot `animations` such as `fire`, `mag_remove`, and `charge`. At most eight layers may be declared per gun.
+
+### reusable motion assets
+
+Definitions in `motions/` describe an external GLB clip: `{family: RL, action: action, model: RL, clip: string, start: float >= 0, end: float > start, speed: float > 0}`. Gun `animationFamily` selects the family fallback. An exact clip in the gun's own `animations` map takes precedence. The motion GLB marks channel nodes with `extras.mineassaultMotionChannel` (`weapon`, `hand_left`, `hand_right`). The motion GLB records `extras.mineassaultMotionNormalization` with `canonicalFrame: "mineassault-v1"`, source forward/up axes, and a row-major 3×3 `sourceToCanonicalMatrix`. Extraction converts every source delta `D` as `C D C⁻¹` and stores translations in metres. Target guns mark matching meshless frames with `extras.mineassaultMotionTarget`; those frames must use the canonical model/viewmodel basis. Runtime converts canonical deltas through target parent frames into target model units and does not apply another source-axis correction. The weapon channel drives the gun. Hand target frames are scene-root viewmodel goals, so their paths do not inherit weapon-root motion. Half-scale player arms render backward from the wrist; by default, wrists follow gun grip frames, and an active hand channel overrides its target without moving the gun. Missing grip anchors fall back to the viewmodel rest target. Magazine ownership and detach/seat events remain part of the operation system.
 
 ### sounds
 sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks = 16, delay: float s >= 0 = 0}`; `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).

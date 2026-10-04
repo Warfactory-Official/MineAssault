@@ -4,12 +4,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.wf.mineassault.anim.PoseSets;
+import com.wf.mineassault.anim.MotionRig;
+import com.wf.mineassault.anim.MotionTargetRig;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.ammo.AmmoVariant;
@@ -48,11 +51,11 @@ import java.util.stream.Stream;
  */
 public final class PackLoader {
     public static final int PACK_FORMAT = 34;
-    static final List<String> TYPES = List.of("calibres", "rounds", "magazines", "guns", "attachments");
+    static final List<String> TYPES = List.of("calibres", "rounds", "magazines", "guns", "attachments", "motions");
     static final String POSES = "player_animator";
     private static final Pattern PACK_ID = Pattern.compile("[a-z0-9_.-]+");
     /** Def types registered into WFLib ammo, not as items. */
-    static final Set<String> ITEMLESS = Set.of("calibres", "rounds");
+    static final Set<String> ITEMLESS = Set.of("calibres", "rounds", "motions");
 
     private final List<String> problems = new ArrayList<>();
     private final List<Pack> packs = new ArrayList<>();
@@ -298,6 +301,7 @@ public final class PackLoader {
                             coop.put(d.id, g.coopReload());
                         }
                     }
+                    case "motions" -> parsed.put(d.id, DefParser.motion(d.id, d.json, s));
                     default -> throw new IllegalStateException(d.type);
                 }
                 String key = "item." + d.id.getNamespace() + "." + d.id.getPath().replace('/', '.');
@@ -350,12 +354,14 @@ public final class PackLoader {
         Map<ResourceLocation, MagazineDef> mags = new LinkedHashMap<>();
         Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
         Map<ResourceLocation, AttachmentDef> atts = new LinkedHashMap<>();
+        Map<ResourceLocation, MotionDef> motions = new LinkedHashMap<>();
         parsed.forEach((id, d) -> {
             switch (d) {
                 case Calibre c -> calibres.put(id, c);
                 case RoundDef r -> rounds.put(id, r);
                 case MagazineDef m -> mags.put(id, m);
                 case AttachmentDef a -> atts.put(id, a);
+                case MotionDef m -> motions.put(id, m);
                 case GunDef g -> {
                 }
                 default -> throw new IllegalStateException(d.toString());
@@ -382,6 +388,7 @@ public final class PackLoader {
                 roundSounds(rounds), Collections.unmodifiableMap(mags),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
                 Collections.unmodifiableMap(poseSets(poseSets)), v.semanticRigs(),
+                Collections.unmodifiableMap(motions), v.motionRigs(), v.motionTargets(),
                 new Content.Unlinked(v.wflibRefs(), Collections.unmodifiableSet(defaultCoop)));
     }
 
@@ -417,7 +424,8 @@ public final class PackLoader {
         c.guns().forEach((id, g) -> guns.put(id, c.unlinked().defaultCoop().contains(id)
                 ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
-                Collections.unmodifiableMap(guns), c.attachments(), c.poseSets(), c.semanticRigs(), null);
+                Collections.unmodifiableMap(guns), c.attachments(), c.poseSets(), c.semanticRigs(), c.motions(),
+                c.motionRigs(), c.motionTargets(), null);
     }
 
     /** WFLib and pack calibres are both available after registration, before content is linked. */
@@ -604,8 +612,11 @@ public final class PackLoader {
                 pose(p, rel, file, bytes);
             }
         }
-        // Anchor frames affect sight geometry on both sides; hash their models in the handshake.
-        if (p.anchors && Files.isDirectory(assets)) {
+        // Anchor frames and reusable motions affect rendered transforms; hash their models in the handshake.
+        boolean hasMotionDefinitions = p.defs.stream().anyMatch(def -> def.type().equals("motions"));
+        boolean hasMotionTargets = p.defs.stream().anyMatch(def -> def.type().equals("guns")
+                && def.json() instanceof JsonObject gun && gun.has("animationFamily"));
+        if ((p.anchors || hasMotionDefinitions || hasMotionTargets) && Files.isDirectory(assets)) {
             TreeMap<String, Path> models = new TreeMap<>();
             try (Stream<Path> s = Files.walk(assets)) {
                 s.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".gltf")

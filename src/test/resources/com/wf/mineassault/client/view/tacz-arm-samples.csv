@@ -1,0 +1,9 @@
+# Rest world positions of the legacy righthand/lefthand contact nodes, model units.
+# Sampled from the current TACZ conversion candidate GLBs using the full node parent chain.
+model,right_x,right_y,right_z,left_x,left_y,left_z
+ak47,-0.375,1.1875,0,0.375,1.1875,0
+aug,-0.375,1.1875,0.5,0.375,1.1875,0.5
+m4a1,-0.375,1.1875,0,0.375,1.1875,0
+mk14,-0.375,1.1875,0.25,0.375,1.1875,0.25
+ai_awp,-0.375,1.1875,0.5,0.375,1.1875,0.5
+m1911,0.061,0.133,0.062,-0.5,-0.531,0.387

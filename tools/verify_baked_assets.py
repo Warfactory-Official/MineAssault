@@ -19,6 +19,7 @@ import pathlib
 
 import numpy as np
 from glb_format import read_doc
+from motion_axes import AXIS_VECTORS, source_to_canonical_basis
 
 
 GUN = ('socket_muzzle', 'socket_breech', 'sight_rear', 'sight_front', 'socket_butt',
@@ -33,6 +34,17 @@ FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sig
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
                         'bipod_right_contact'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket'))
+GUN_OPERATIONS = {
+    'pump': {'pump', 'pump_grab'},
+    'charging_handle': {'charging_handle', 'charging_grab'},
+    'bolt': {'bolt'},
+    'bolt_manipulation': {'bolt', 'bolt_grab'},
+    'single_round_load': {'load_socket'},
+    'slide': {'slide'},
+    'trigger': {'trigger'},
+    'selector': {'selector'},
+}
+MOTION_CHANNELS = frozenset(('weapon', 'hand_left', 'hand_right'))
 
 
 def frames(nodes):
@@ -89,7 +101,8 @@ def assets(root, semantic=False):
     for meta in [*root.glob('*/*/pack.mcmeta'), *root.glob('*/pack.mcmeta')]:
         pack = meta.parent
         defs = pack / 'mineassault'
-        for kind in (('guns', 'magazines', 'attachments') if semantic else ('guns', 'attachments')):
+        for kind in (('guns', 'magazines', 'attachments', 'motions') if semantic
+                      else ('guns', 'attachments')):
             for path in defs.glob(f'*/{kind}/**/*.json'):
                 ns = path.relative_to(defs).parts[0]
                 ident = f'{ns}:{path.relative_to(defs / ns / kind).with_suffix("").as_posix()}'
@@ -171,9 +184,12 @@ def inspect_semantic(kind, ident, pack, data):
         return [f'model unreadable: {exc}']
     has_roles = any(isinstance(n.get('extras'), dict) and 'mineassaultRole' in n['extras'] for n in nodes)
     if not has_roles:
-        return (['mineassaultInterface must be paired with mineassaultRole']
-                if any(isinstance(n.get('extras'), dict) and 'mineassaultInterface' in n['extras'] for n in nodes)
-                else None)
+        errors = []
+        if any(isinstance(n.get('extras'), dict) and 'mineassaultInterface' in n['extras'] for n in nodes):
+            errors.append('mineassaultInterface must be paired with mineassaultRole')
+        if kind == 'guns' and data.get('operations'):
+            errors.append('operations require a role-annotated model')
+        return errors or None
     errors = []
     if any(isinstance(n.get('extras'), dict) and 'mineassaultSight' in n['extras'] for n in nodes):
         errors.append('extras.mineassaultSight is retired beside semantic roles; use sight.channels')
@@ -231,6 +247,35 @@ def inspect_semantic(kind, ident, pack, data):
 
     require('root', f'canonical {kind[:-1]} needs a root')
     if kind == 'guns':
+        operations = data.get('operations', [])
+        if not isinstance(operations, list):
+            errors.append('operations: expected an array of unique operation names')
+            operations = []
+        seen_operations = set()
+        for operation in operations:
+            if not isinstance(operation, str) or operation not in GUN_OPERATIONS:
+                errors.append(f'operations: unknown mechanical operation {operation!r}')
+                continue
+            if operation in seen_operations:
+                errors.append('operations: duplicate operation')
+            seen_operations.add(operation)
+            for role in GUN_OPERATIONS[operation] - roles.keys():
+                errors.append(f'{role}: required because operations includes {operation!r}')
+        for operation, required in GUN_OPERATIONS.items():
+            if (required & roles.keys() and operation not in seen_operations
+                    and not (operation == 'bolt' and 'bolt_manipulation' in seen_operations)):
+                errors.append(f'{sorted(required)[0]}: semantic roles require operations entry {operation!r}')
+            if len(required) > 1 and required & roles.keys() and not required <= roles.keys():
+                errors.append(f"operation '{operation}' requires the complete role set {sorted(required)}")
+        if 'bolt' in roles and not ({'bolt', 'bolt_manipulation'} & seen_operations):
+            errors.append("bolt: semantic role requires operations entry 'bolt' or 'bolt_manipulation'")
+        feed = data.get('feed', {})
+        internal = feed.get('internal') if isinstance(feed, dict) else None
+        if isinstance(internal, dict) and internal.get('perRound', True):
+            if 'load_socket' not in roles:
+                errors.append('load_socket: required because feed.internal.perRound = true')
+            if 'single_round_load' not in seen_operations:
+                errors.append("operations: feed.internal.perRound = true requires 'single_round_load'")
         for slot, spec in data.get('slots', {}).items():
             if spec.get('node') is not None:
                 errors.append(f'slots.{slot}.node: canonical placement uses semantic mount interfaces')
@@ -348,6 +393,92 @@ def inspect_semantic(kind, ident, pack, data):
     return errors
 
 
+def inspect_motion_metadata(kind, ident, pack, data):
+    """Audit semantic source/target channels for reusable authored motion assets."""
+    model = data.get('model')
+    if not model:
+        return []
+    try:
+        ns, rel = model.split(':', 1)
+        gltf = read_doc(pack / 'assets' / ns / rel)
+        nodes = gltf['nodes']
+    except (ValueError, OSError, KeyError, json.JSONDecodeError) as exc:
+        return [f'motion model unreadable: {exc}'] if kind == 'motions' else []
+    key = 'mineassaultMotionChannel' if kind == 'motions' else 'mineassaultMotionTarget'
+    errors = []
+    assignments = {}
+    names = set()
+    for slot, node in enumerate(nodes):
+        extras = node.get('extras')
+        if not isinstance(extras, dict) or key not in extras:
+            continue
+        channel = extras[key]
+        if channel not in MOTION_CHANNELS:
+            errors.append(f'{key}: unknown channel {channel!r}')
+            continue
+        if channel in assignments:
+            errors.append(f'{key}: duplicate channel {channel!r}')
+        assignments[channel] = slot
+        name = node.get('name')
+        if not isinstance(name, str) or not name.strip() or name in names:
+            errors.append(f'{key} {channel}: needs one uniquely named node')
+        names.add(name)
+        if 'mesh' in node:
+            errors.append(f'{key} {channel}: channel frame must be meshless')
+    if kind == 'motions':
+        extras = gltf.get('extras')
+        normalization = extras.get('mineassaultMotionNormalization') if isinstance(extras, dict) else None
+        if not isinstance(normalization, dict):
+            errors.append('motion model must record mineassaultMotionNormalization')
+        else:
+            if normalization.get('canonicalFrame') != 'mineassault-v1':
+                errors.append('motion normalization canonicalFrame must be mineassault-v1')
+            forward = normalization.get('sourceForwardAxis')
+            up = normalization.get('sourceUpAxis')
+            try:
+                if forward not in AXIS_VECTORS or up not in AXIS_VECTORS:
+                    raise ValueError('source forward/up must be declared cardinal axes')
+                expected = source_to_canonical_basis(forward, up)
+                actual = np.asarray(normalization.get('sourceToCanonicalMatrix'), dtype=float).reshape(3, 3)
+                if not np.isfinite(actual).all() or not np.allclose(actual, expected, atol=1e-5):
+                    errors.append('motion normalization matrix does not match its declared source axes')
+            except (TypeError, ValueError):
+                errors.append('motion normalization needs valid source axes and a 3x3 sourceToCanonicalMatrix')
+        if not MOTION_CHANNELS <= assignments.keys():
+            errors.append('motion model needs weapon, hand_left, and hand_right channels')
+        clips = {animation.get('name'): animation for animation in gltf.get('animations', [])}
+        if data.get('clip') not in clips:
+            errors.append(f"clip {data.get('clip')!r} is not in the motion model")
+        else:
+            duration = 0.0
+            for sampler in clips[data['clip']].get('samplers', []):
+                input_slot = sampler.get('input')
+                accessors = gltf.get('accessors', [])
+                if isinstance(input_slot, int) and 0 <= input_slot < len(accessors):
+                    maximum = accessors[input_slot].get('max', [0])
+                    if maximum:
+                        duration = max(duration, float(maximum[0]))
+            if isinstance(data.get('end'), (int, float)) and data['end'] > duration + 1e-4:
+                errors.append(f"motion end {data['end']} exceeds clip duration {duration}")
+    elif kind == 'guns' and data.get('animationFamily') and 'inspect' not in data.get('animations', {}):
+        if not MOTION_CHANNELS <= assignments.keys():
+            errors.append('animationFamily inspection needs weapon, hand_left, and hand_right targets')
+    if assignments:
+        try:
+            world = frames(nodes)
+            for channel, slot in assignments.items():
+                linear = world[slot][:3, :3]
+                determinant = np.linalg.det(linear)
+                if not np.isfinite(determinant) or abs(determinant) < 1e-8:
+                    errors.append(f'{key} {channel}: degenerate frame')
+                lengths = np.linalg.norm(linear, axis=0)
+                if np.min(lengths) <= 1e-6 or np.max(lengths) - np.min(lengths) > 1e-4 * np.max(lengths):
+                    errors.append(f'{key} {channel}: frame needs nonzero uniform scale')
+        except (ValueError, IndexError, KeyError) as exc:
+            errors.append(f'{key}: invalid node transforms: {exc}')
+    return errors
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('packs', type=pathlib.Path)
@@ -363,6 +494,9 @@ def main():
                 and not pack.name.startswith(args.pack_prefix)):
             continue
         problems = inspect_semantic(kind, ident, pack, data) if args.semantic else inspect(kind, ident, pack, data)
+        motion_problems = inspect_motion_metadata(kind, ident, pack, data)
+        if motion_problems:
+            problems = list(problems or ()) + motion_problems
         if problems is not None:
             metadata = json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {})
             rows[f'{metadata.get("id", pack.name)}:{ident}'] = problems

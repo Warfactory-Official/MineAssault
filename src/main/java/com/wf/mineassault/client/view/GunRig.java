@@ -10,8 +10,13 @@ import com.wf.gemrender.gltf.blend.AnimationBlend;
 import com.wf.gemrender.gltf.blend.BlendMask;
 import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.client.anim.MotionBinding;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.anim.MotionChannel;
+import com.wf.mineassault.anim.MotionTargetRig;
+import com.wf.mineassault.pack.MotionResolver;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
@@ -73,16 +78,6 @@ public final class GunRig {
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     private final Map<String, GltfAnimation> clips = new HashMap<>();
     private final Function<String, GltfAnimation> clipOf = this::clip;
-    final int rightArm;
-    final int leftArm;
-    final int rightArmSlim;
-    final int leftArmSlim;
-    /**
-     * Vanilla arm cube scale by arm slot: scale inherited from ancestors removed, node's own kept (TACZ / converter
-     * cube scale); na.mp61: x18 root => 12 m arm at the camera. MW basic ({@link #MW_BASIC} node): unchanged (arm
-     * frame scale in ancestors).
-     */
-    private final Map<Integer, Float> armScale = new HashMap<>();
     final int aim;
     final int front;
     /** Eye depth is projected onto the iron line from this authored cheek contact. */
@@ -93,19 +88,22 @@ public final class GunRig {
     final int buttNode;
     /** Metres per model unit: {@code display.thirdPerson} scale in the arm frame (converters: real length). */
     final float metres;
-    /** Skinned arm chains {@code Arm:<Right|Left>:<Upper|Lower|Hand>} (MW Shining rig): node slots, -1 none. */
-    private final int[][] arm = new int[2][];
     /** Authored hand contacts (right, left), usable before a whole pack opts into baked sight geometry. */
     private final int[] grip = new int[2];
-    /** Skin palette entries of arm upper / lower joints: {palette index, joint node slot}; their inverse binds. */
-    private final int[][] armSkin;
-    private final Matrix4f[] armBind;
-    private final ArmIk ik = new ArmIk();
+    /** Resolved player hand anchors and optional animation-owned target frames. */
+    private final int[] armGrip = new int[2];
+    private final int[] animatedHandTarget = new int[2];
+    /** Viewmodel-space wrist goals; vanilla player geometry renders backward from each wrist. */
+    private final Vector3f[] playerArmHandView = {new Vector3f(), new Vector3f()};
+    private final String[] playerArmTargetSource = {"unresolved", "unresolved"};
+    private final boolean[] playerArmExplicitTarget = new boolean[2];
+    private final Matrix4f handBaseView = new Matrix4f();
+    private final Matrix4f handTargetView = new Matrix4f();
+    private float playerArmDepthCorrection;
+    private final int[] hiddenArmNodes;
     private final Matrix4f inv = new Matrix4f();
-    private final Vector3f shoulder = new Vector3f();
-    private final Vector3f pole = new Vector3f();
     private final Vector3f hand = new Vector3f();
-    private final Vector3f gripTarget = new Vector3f();
+    private final Vector3f renderWrist = new Vector3f();
     /** Butt, model space; body length along the line of sight, m; valid once {@link #buttSet}. */
     final Vector3f butt = new Vector3f();
     float length;
@@ -116,9 +114,6 @@ public final class GunRig {
     final Quaternionf cameraRestInv = new Quaternionf();
     /** {@code parts.magazineRender} hide / show slots by magazine. */
     final Map<ResourceLocation, MagNodes> magNodes;
-    /** Model has player-skin texture slots => its arm meshes replace vanilla arm cubes. */
-    final boolean skinnedArms;
-    final boolean slimArms;
     /** {@code parts.roundNodes} / {@code shellNodes}: slots + counts, pack order. */
     final int[] roundSlots;
     final int[] roundCounts;
@@ -133,6 +128,11 @@ public final class GunRig {
     }
 
     GunRig(GemRenderGltfModel model, GunDef def, @Nullable SemanticRig semantic) {
+        this(model, def, semantic, null);
+    }
+
+    GunRig(GemRenderGltfModel model, GunDef def, @Nullable SemanticRig semantic,
+           @Nullable MotionTargetRig motionTargets) {
         this.model = model;
         this.def = def;
         this.semantic = semantic;
@@ -163,16 +163,21 @@ public final class GunRig {
         stateLayerRefs = Map.copyOf(layerReferences);
         sprintMask = def.sprint().masked() ? BlendMask.nodes(table, def.sprint().nodes().toArray(String[]::new)) : null;
         sprintRest = sprintMask == null ? null : sprintMask.complement(table);
-        rightArm = table.slotOfName("rightArmModel");
-        leftArm = table.slotOfName("leftArmModel");
-        rightArmSlim = table.slotOfName("rightArmSlimModel");
-        leftArmSlim = table.slotOfName("leftArmSlimModel");
         aim = def.anchors() != null ? require("sight_rear")
                 : def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
         front = def.anchors() == null ? -1 : require("sight_front");
         cheek = def.anchors() == null ? -1 : require("socket_cheek");
         grip[0] = semanticOrLegacy(RigRole.GRIP_RIGHT, "grip_r");
         grip[1] = semanticOrLegacy(RigRole.GRIP_LEFT, "grip_l");
+        armGrip[0] = grip[0] >= 0 ? grip[0] : firstNode("grip_r", "righthand", "socket_righthand_pos", "gun_hand2");
+        armGrip[1] = grip[1] >= 0 ? grip[1] : firstNode("grip_l", "lefthand", "socket_lefthand_pos", "gun_hand");
+        animatedHandTarget[0] = motionTargets == null || motionTargets.get(MotionChannel.HAND_RIGHT) == null ? -1
+                : motionTargets.get(MotionChannel.HAND_RIGHT).nodeSlot();
+        animatedHandTarget[1] = motionTargets == null || motionTargets.get(MotionChannel.HAND_LEFT) == null ? -1
+                : motionTargets.get(MotionChannel.HAND_LEFT).nodeSlot();
+        hiddenArmNodes = java.util.Arrays.stream(new String[]{"rightArmModel", "leftArmModel", "rightArmSlimModel",
+                        "leftArmSlimModel"})
+                .mapToInt(table::slotOfName).filter(slot -> slot >= 0).distinct().sorted().toArray();
         muzzle = semanticOrLegacy(RigRole.MUZZLE, MUZZLE);
         eject = semanticOrLegacy(RigRole.EJECT, EJECT);
         buttNode = semanticOrLegacy(RigRole.BUTT, BUTT);
@@ -188,88 +193,64 @@ public final class GunRig {
         def.parts().magazineRender().forEach((id, r) -> mn.put(id, new MagNodes(
                 r.hide().stream().mapToInt(this::require).toArray(), r.show().stream().mapToInt(this::require).toArray())));
         magNodes = Map.copyOf(mn);
-        skinnedArms = !model.slotMeshes().isEmpty();
-        slimArms = model.slots().contains("player_arm_slim");
         roundSlots = def.parts().roundNodes().keySet().stream().mapToInt(this::require).toArray();
         roundCounts = def.parts().roundNodes().values().stream().mapToInt(Integer::intValue).toArray();
         shellSlots = def.parts().shellNodes().keySet().stream().mapToInt(this::require).toArray();
         shellCounts = def.parts().shellNodes().values().stream().mapToInt(Integer::intValue).toArray();
         reference = reference(false);
         referenceEmpty = reference(true);
-        for (int slot : new int[]{rightArm, leftArm, rightArmSlim, leftArmSlim}) {
-            if (slot >= 0) {
-                armScale.put(slot, armScale(table, reference, slot));
-            }
-        }
-        List<int[]> skin = new ArrayList<>();
-        List<Matrix4f> bind = new ArrayList<>();
-        for (int side = 0; side < 2; side++) {
-            String p = side == 0 ? "Arm:Right:" : "Arm:Left:";
-            int[] c = {table.slotOfName(p + "Upper"), table.slotOfName(p + "Lower"), table.slotOfName(p + "Hand")};
-            if (c[0] < 0 || c[1] < 0 || c[2] < 0) {
-                continue;
-            }
-            arm[side] = c;
-            for (var block : model.layout().skins()) {
-                for (int j = 0; j < block.jointSlots().length; j++) {
-                    if (block.jointSlots()[j] == c[0] || block.jointSlots()[j] == c[1]
-                            || grip[side] >= 0 && block.jointSlots()[j] == c[2]) {
-                        skin.add(new int[]{block.base() + j, block.jointSlots()[j]});
-                        bind.add(block.inverseBind()[j]);
-                    }
-                }
-            }
-        }
-        armSkin = skin.toArray(int[][]::new);
-        armBind = bind.toArray(Matrix4f[]::new);
     }
 
-    /**
-     * First person, after {@link #pose}: skinned arm chains re-solved ({@link ArmIk}) from the body shoulders to the
-     * posed hands; {@code x} = weapon pose (model -> view, m). Held actions follow grip nodes; manipulation actions
-     * retain their clip hands, with the target blended over the same pose fade.
-     */
-    void armIk(Matrix4fc x, GunAnimator.Sample sample) {
-        if (armSkin.length == 0) {
-            return;
-        }
+    /** The weapon pose is authoritative; resolve wrists from grips or explicit hand targets. */
+    void resolveArmTargets(Matrix4fc x, GunAnimator.Sample sample) {
         x.invertAffine(inv);
-        float gripWeight = gripWeight(sample.action, sample.weight);
         for (int side = 0; side < 2; side++) {
-            int[] c = arm[side];
-            if (c == null) {
-                continue;
-            }
-            if (grip[side] >= 0 && gripWeight > 0) {
-                if (gripWeight >= 1) {
-                    palette[c[2]].set(palette[grip[side]]);
-                } else {
-                    palette[c[2]].getTranslation(hand).lerp(
-                            palette[grip[side]].getTranslation(gripTarget), gripWeight);
-                    palette[c[2]].setTranslation(hand);
-                }
-            }
-            inv.transformPosition(shoulder.set(side == 0 ? ArmIk.RIGHT : ArmIk.LEFT));
-            inv.transformDirection(pole.set(side == 0 ? ArmIk.RIGHT_POLE : ArmIk.LEFT_POLE));
-            ik.solve(palette[c[0]], palette[c[1]], palette[c[2]].getTranslation(hand), shoulder, pole);
-        }
-        for (int i = 0; i < armSkin.length; i++) {
-            palette[armSkin[i][0]].set(palette[armSkin[i][1]]).mul(armBind[i]);
+            MotionChannel channel = side == 0 ? MotionChannel.HAND_RIGHT : MotionChannel.HAND_LEFT;
+            boolean explicitOverride = activeHandOverride(sample, channel);
+            playerArmExplicitTarget[side] = explicitOverride;
+            playerArmTargetSource[side] = explicitOverride ? "motion_channel"
+                    : armGrip[side] >= 0 ? table.nodeName(armGrip[side]) : "viewmodel_rest";
+            ArmTargets.resolve(explicitOverride, animatedHandTarget[side], armGrip[side], palette, reference,
+                    x, inv, side == 1, hand, handBaseView, handTargetView);
+            x.transformPosition(hand, playerArmHandView[side]);
         }
     }
 
-    boolean armIkEnabled() {
-        return armSkin.length > 0;
+    Vector3f playerArmWristView(int side, Matrix4fc viewToWorld, Matrix4fc renderMatrix, Vector3f out) {
+        if (playerArmExplicitTarget[side] || armGrip[side] < 0) {
+            return out.set(playerArmHandView[side]);
+        }
+        renderMatrix.transformPosition(palette[armGrip[side]].getTranslation(renderWrist), renderWrist);
+        return viewToWorld.transformPosition(renderWrist, out);
     }
 
-    /** Fraction of the gun grip target during an action crossfade. */
-    static float gripWeight(@Nullable GunAction action, float poseWeight) {
-        boolean held = action == null || switch (action) {
-            case IDLE, IDLE_EMPTY, AIM, SPRINT, FIRE, FIRE_LAST, FIRE_ADS, FIRE_LAST_ADS -> true;
-            default -> false;
-        };
-        return held ? poseWeight : 1 - poseWeight;
+    float playerArmDepthCorrection() { return playerArmDepthCorrection; }
+    void playerArmDepthCorrection(float correction) { playerArmDepthCorrection = correction; }
+    String playerArmTargetSource(int side) { return playerArmTargetSource[side]; }
+    boolean playerArmExplicitTarget(int side) { return playerArmExplicitTarget[side]; }
+    int playerArmGripSlot(int side) { return armGrip[side]; }
+    int playerArmMotionTargetSlot(int side) { return animatedHandTarget[side]; }
+    Vector3f playerArmHandView(int side) { return playerArmHandView[side]; }
+
+    private boolean activeHandOverride(GunAnimator.Sample sample, MotionChannel channel) {
+        if (animatedHandTarget[channel == MotionChannel.HAND_RIGHT ? 0 : 1] < 0) return false;
+        if (hasMotionChannel(sample.clip, channel)) return true;
+        for (int i = 0; i < sample.fromCount; i++) {
+            if (sample.fromWeight[i] > 0 && hasMotionChannel(sample.fromClip[i], channel)) return true;
+        }
+        return false;
     }
+
+    private static boolean hasMotionChannel(@Nullable String clip, MotionChannel channel) {
+        var content = MineAssault.content();
+        var motion = MotionResolver.byClipKey(content, clip);
+        if (motion == null) return false;
+        var rig = content.motionRigs().get(motion.id());
+        return rig != null && rig.channels().containsKey(channel);
+    }
+
+    /** Arm model parts belong to the player renderer, not the weapon hierarchy. */
+    boolean hiddenArmNode(int slot) { return java.util.Arrays.binarySearch(hiddenArmNodes, slot) >= 0; }
 
     @Nullable
     private AdditiveReference layerRef(GunDef def, GunAction a) {
@@ -374,10 +355,32 @@ public final class GunRig {
             return null;
         }
         GltfAnimation c = clips.get(name);
+        if (c == null && MotionResolver.byClipKey(MineAssault.content(), name) != null) {
+            c = bindMotion(name);
+            if (c != null) clips.put(name, c);
+            return c;
+        }
         if (c == null) {
             throw new IllegalStateException(def.id() + ": clip " + name + " not in its model");
         }
         return c;
+    }
+
+    @Nullable
+    private GltfAnimation bindMotion(String clipKey) {
+        var content = MineAssault.content();
+        var motion = MotionResolver.byClipKey(content, clipKey);
+        if (motion == null) return null;
+        var motionModel = GunModels.model(motion.model());
+        var sourceRig = content.motionRigs().get(motion.id());
+        var targetRig = content.motionTargets().get(def.display().model());
+        if (motionModel == null || sourceRig == null || targetRig == null) return null;
+        try {
+            return MotionBinding.bind(motion, sourceRig, motionModel, targetRig, model, def.metresPerUnit());
+        } catch (IllegalArgumentException error) {
+            throw new IllegalStateException(def.id() + ": cannot bind motion " + motion.id() + ": "
+                    + error.getMessage(), error);
+        }
     }
 
     int slot(String node) {
@@ -477,17 +480,6 @@ public final class GunRig {
         }
     }
 
-    float armScale(int slot) {
-        return armScale.get(slot);
-    }
-
-    /** {@link #armScale} entry of vanilla arm cube node {@code slot}, {@code reference} = posed palette. */
-    static float armScale(NodeTable table, Matrix4fc[] reference, int slot) {
-        int parent = table.parentSlots()[slot];
-        return table.slotOfName(MW_BASIC) >= 0 || parent < 0 ? 1
-                : 1 / (float) Math.cbrt(Math.abs(reference[parent].determinant3x3()));
-    }
-
     boolean hasMagNode() {
         return mag >= 0;
     }
@@ -567,6 +559,7 @@ public final class GunRig {
         for (int i = 0; i < extraCount; i++) {
             table.setScale(a, extraHide[i], 0, 0, 0);
         }
+        for (int armNode : hiddenArmNodes) table.setScale(a, armNode, 0, 0, 0);
         if (magPose != null && mag >= 0) {
             table.localTransform(a, mag, MAG_LOCAL);
         }

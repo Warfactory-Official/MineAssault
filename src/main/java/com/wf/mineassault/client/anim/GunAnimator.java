@@ -8,7 +8,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * First-person animation state of one held gun; pure over the def and a clock in seconds.
@@ -88,6 +90,7 @@ public final class GunAnimator {
     }
 
     private final GunDef def;
+    private final Map<GunAction, List<GunDef.Segment>> animations;
     private final List<Step> steps = new ArrayList<>();
     private float actionStart;
     private float actionEnd;
@@ -121,14 +124,14 @@ public final class GunAnimator {
      * (first frame = base: no delta). {@code sprint}: masked sprint layer weight before the action gate.
      */
     public void layers(float bipod, float mode, float sprint, boolean triggerHeld, float now, Sample out) {
-        List<GunDef.Segment> segs = def.animations().get(GunAction.BIPOD);
+        List<GunDef.Segment> segs = animations.get(GunAction.BIPOD);
         out.bipodClip = null;
         if (segs != null && bipod > 0) {
             at(segs, bipod * ActionTimes.seconds(segs), false, layer);
             out.bipodClip = layer.clip;
             out.bipodTime = layer.time;
         }
-        segs = def.animations().get(GunAction.SELECTOR);
+        segs = animations.get(GunAction.SELECTOR);
         out.selectorClip = null;
         if (segs != null && mode > 0) {
             at(segs, mode / (def.fireModes().size() - 1) * ActionTimes.seconds(segs), false, layer);
@@ -139,7 +142,7 @@ public final class GunAnimator {
         for (LayerState stateLayer : stateLayers) {
             stateLayer.sample(triggerHeld, now, out);
         }
-        segs = def.animations().get(GunAction.SPRINT);
+        segs = animations.get(GunAction.SPRINT);
         out.sprintClip = null;
         float w = sprint * gate(now);
         if (segs != null && def.sprint().masked() && w > 0) {
@@ -293,7 +296,15 @@ public final class GunAnimator {
     }
 
     public GunAnimator(GunDef def) {
+        this(def, Map.of());
+    }
+
+    public GunAnimator(GunDef def, Map<GunAction, List<GunDef.Segment>> familyFallbacks) {
         this.def = def;
+        EnumMap<GunAction, List<GunDef.Segment>> merged = new EnumMap<>(GunAction.class);
+        merged.putAll(def.animations());
+        familyFallbacks.forEach(merged::putIfAbsent);
+        animations = Map.copyOf(merged);
         def.layers().entrySet().stream().sorted(Comparator.comparing(java.util.Map.Entry::getKey))
                 .forEach(e -> stateLayers.add(new LayerState(e.getKey(), e.getValue())));
         for (int i = 0; i < MAX_FADES; i++) {
@@ -347,7 +358,7 @@ public final class GunAnimator {
      */
     public void load(int loops, float now) {
         start(now, FADE_S);
-        boolean authored = def.animations().containsKey(GunAction.LOAD_START);
+        boolean authored = animations.containsKey(GunAction.LOAD_START);
         addLoad(GunAction.LOAD_START, authored);
         for (int i = 0; i < loops; i++) {
             addLoad(GunAction.LOAD_LOOP, authored);
@@ -361,7 +372,7 @@ public final class GunAnimator {
     }
 
     private void addLoad(GunAction a, boolean authored) {
-        if (def.animations().containsKey(a) || !authored) {
+        if (animations.containsKey(a) || !authored) {
             steps.add(step(a));
         }
     }
@@ -567,7 +578,7 @@ public final class GunAnimator {
         List<GunDef.Segment> segs;
         switch (base) {
             case AIM -> {
-                segs = def.animations().get(GunAction.AIM);
+                segs = animations.get(GunAction.AIM);
                 if (segs != null) {
                     at(segs, ads * ActionTimes.seconds(segs), false, out);
                     out.speed = 0;
@@ -575,7 +586,7 @@ public final class GunAnimator {
                 }
             }
             case SPRINT -> {
-                segs = def.animations().get(GunAction.SPRINT);
+                segs = animations.get(GunAction.SPRINT);
                 if (segs != null) {
                     at(segs, sprintClock(now), true, out);
                     return;
@@ -584,8 +595,8 @@ public final class GunAnimator {
             default -> {
             }
         }
-        segs = base == Base.IDLE_EMPTY ? def.animations().getOrDefault(GunAction.IDLE_EMPTY,
-                def.animations().get(GunAction.IDLE)) : def.animations().get(GunAction.IDLE);
+        segs = base == Base.IDLE_EMPTY ? animations.getOrDefault(GunAction.IDLE_EMPTY,
+                animations.get(GunAction.IDLE)) : animations.get(GunAction.IDLE);
         if (segs == null) {
             out.clip = null;
             out.speed = 0;
@@ -642,7 +653,7 @@ public final class GunAnimator {
     @Nullable
     private GunAction pick(GunAction... chain) {
         for (GunAction a : chain) {
-            if (def.animations().containsKey(a)) {
+            if (animations.containsKey(a)) {
                 return a;
             }
         }
@@ -662,11 +673,11 @@ public final class GunAnimator {
     /** Takedown clip length (empty variant by {@code empty}); 0 => none authored. */
     public float takedown(boolean empty) {
         GunAction a = empty ? pick(GunAction.TAKEDOWN_EMPTY, GunAction.TAKEDOWN) : pick(GunAction.TAKEDOWN);
-        return a == null ? 0 : ActionTimes.seconds(def.animations().get(a));
+        return a == null ? 0 : ActionTimes.seconds(animations.get(a));
     }
 
     private Step step(GunAction a) {
-        List<GunDef.Segment> segs = def.animations().get(a);
+        List<GunDef.Segment> segs = animations.get(a);
         return new Step(a, segs, segs != null ? ActionTimes.seconds(segs) : ActionTimes.fallbackSeconds(a));
     }
 }

@@ -5,6 +5,7 @@ import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.GunOperation;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.Slot;
 import org.joml.Vector3f;
@@ -41,7 +42,13 @@ public final class RigValidator {
                 require(rig, errors, RigRole.BELT_FEED, "feed.type = belt");
                 require(rig, errors, RigRole.BELT_BOX_SOCKET, "feed.type = belt with a detachable container");
             }
-            case GunDef.Feed.Internal ignored -> {
+            case GunDef.Feed.Internal internal -> {
+                if (internal.perRound()) {
+                    require(rig, errors, RigRole.LOAD_SOCKET, "feed.type = internal with perRound = true");
+                    if (!gun.operations().contains(GunOperation.SINGLE_ROUND_LOAD)) {
+                        errors.add("feed.type = internal with perRound = true requires operations entry 'single_round_load'");
+                    }
+                }
             }
         }
         if (gun.ads().aimNode() != null || rig.has(RigRole.SIGHT_REAR) || rig.has(RigRole.SIGHT_FRONT)) {
@@ -72,6 +79,25 @@ public final class RigValidator {
         if (ejectsCases) {
             require(rig, errors, RigRole.EJECT, "accepted ammunition produces a spent case");
         }
+        for (GunOperation operation : gun.operations()) {
+            for (RigRole role : operation.requiredRoles()) {
+                require(rig, errors, role, "operations includes '" + operation.key() + "'");
+            }
+        }
+        requireDeclaredOperation(gun, rig, errors, GunOperation.PUMP, RigRole.PUMP, RigRole.PUMP_GRAB);
+        requireDeclaredOperation(gun, rig, errors, GunOperation.CHARGING_HANDLE,
+                RigRole.CHARGING_HANDLE, RigRole.CHARGING_GRAB);
+        if (rig.has(RigRole.BOLT) && !gun.operations().contains(GunOperation.BOLT)
+                && !gun.operations().contains(GunOperation.BOLT_MANIPULATION)) {
+            errors.add("semantic role bolt requires operations entry 'bolt' or 'bolt_manipulation'");
+        }
+        if (rig.has(RigRole.BOLT_GRAB) && !gun.operations().contains(GunOperation.BOLT_MANIPULATION)) {
+            errors.add("semantic role bolt_grab requires operations entry 'bolt_manipulation'");
+        }
+        requireDeclaredOperation(gun, rig, errors, GunOperation.SINGLE_ROUND_LOAD, RigRole.LOAD_SOCKET);
+        requireDeclaredOperation(gun, rig, errors, GunOperation.SLIDE, RigRole.SLIDE);
+        requireDeclaredOperation(gun, rig, errors, GunOperation.TRIGGER, RigRole.TRIGGER);
+        requireDeclaredOperation(gun, rig, errors, GunOperation.SELECTOR, RigRole.SELECTOR);
         frames(rig, errors);
         axis(rig, errors, RigRole.BREECH, RigRole.MUZZLE, "bore");
         axis(rig, errors, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, "iron sight line");
@@ -139,6 +165,25 @@ public final class RigValidator {
     private static void require(SemanticRig rig, List<String> errors, RigRole role, String reason) {
         if (!rig.has(role)) {
             errors.add("missing semantic role " + role.key() + " required because " + reason);
+        }
+    }
+
+    private static void requireDeclaredOperation(GunDef gun, SemanticRig rig, List<String> errors,
+                                                 GunOperation operation, RigRole... roles) {
+        boolean present = false;
+        for (RigRole role : roles) present |= rig.has(role);
+        if (present && !gun.operations().contains(operation)) {
+            errors.add("semantic role " + roles[0].key() + " requires operations entry '"
+                    + operation.key() + "'");
+        }
+        if (roles.length > 1) {
+            for (RigRole role : roles) {
+                if (rig.has(role) != present) {
+                    errors.add("operation '" + operation.key() + "' requires the complete role pair "
+                            + roles[0].key() + "/" + roles[1].key());
+                    break;
+                }
+            }
         }
     }
 

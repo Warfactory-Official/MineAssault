@@ -15,8 +15,10 @@ import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.GunOperation;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.MassProperties;
+import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.Named;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -585,6 +587,9 @@ final class DefParser {
             s.add("layers", "at most " + GunDef.MAX_ANIMATION_LAYERS + " persistent layers");
         }
         Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::soundKey, DefParser::sound);
+        List<GunOperation> operations = definitionObject.list("operations",
+                (operation, path, sink) -> JsonIn.choice(operation, path, sink, GunOperation.class, null), false, true);
+        ResourceLocation animationFamily = definitionObject.rl("animationFamily");
         float massKg = definitionObject.reqNum("massKg", Range.NONNEG);
         MassProperties massProperties = massProperties(definitionObject, massKg, s);
         Boolean coop = definitionObject.optBool("coopReload");
@@ -681,8 +686,27 @@ final class DefParser {
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
                 recoil, ads, viewmodel, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
-                sprintState[0], pose, null, null, layers, massProperties);
+                sprintState[0], pose, null, null, layers, massProperties, operations, animationFamily);
         return new ParsedGun(def, coop);
+    }
+
+    static MotionDef motion(ResourceLocation id, JsonElement e, Sink s) {
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        ResourceLocation family = definitionObject.reqRl("family");
+        GunAction action = definitionObject.choice("action", GunAction.class, null);
+        ResourceLocation model = definitionObject.reqRl("model");
+        String clip = definitionObject.reqStr("clip");
+        float start = definitionObject.num("start", 0, Range.NONNEG);
+        float end = definitionObject.reqNum("end", Range.POS);
+        float speed = definitionObject.num("speed", 1, Range.POS);
+        definitionObject.end();
+        try {
+            return family == null || action == null || model == null || clip == null ? null
+                    : new MotionDef(id, family, action, model, clip, start, end, speed);
+        } catch (IllegalArgumentException error) {
+            s.add("motion", error.getMessage());
+            return null;
+        }
     }
 
     /** Reads physical center (m) and diagonal principal inertia (kg m^2); mass remains the existing massKg field. */
