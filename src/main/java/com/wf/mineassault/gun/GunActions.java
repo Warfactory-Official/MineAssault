@@ -14,8 +14,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -46,6 +48,10 @@ public final class GunActions {
         boolean perRound;
         @Nullable
         ResourceLocation round;
+        /** MAIN magazine reload: steps after the first, broadcast when {@link #left} reaches {@link #stepLeft}. */
+        List<GunAction> steps = List.of();
+        int[] stepLeft = {};
+        int nextStep;
 
         Running(Kind kind, int slot, Item gun, Phase phase, int left) {
             this.kind = kind;
@@ -77,7 +83,7 @@ public final class GunActions {
         if (!(held.getItem() instanceof GunItem g)) {
             return Result.NO_GUN;
         }
-        if (RUNNING.containsKey(p)) {
+        if (RUNNING.containsKey(p) || Switching.busy(p)) {
             return Result.BUSY;
         }
         if (Gates.blocked(p)) {
@@ -116,9 +122,7 @@ public final class GunActions {
             case UNLOAD -> GunAction.UNLOAD;
             case RELOAD -> r.phase != Phase.MAIN ? GunAction.LOAD_START
                     : r.quick ? GunAction.RELOAD_QUICK
-                    : s.mag().isEmpty() && ActionTimes.has(def, GunAction.LOAD_START) ? GunAction.LOAD_START
-                    : s.mag().isPresent() && GunLogic.tactical(def, s) ? GunAction.RELOAD_TACTICAL
-                    : GunAction.RELOAD_EMPTY;
+                    : magazineSteps(def, s).getFirst();
         };
     }
 
@@ -139,29 +143,60 @@ public final class GunActions {
         if (slot < 0) {
             return null;
         }
-        int ticks;
-        if (s.mag().isEmpty()) {
-            ticks = ActionTimes.has(def, GunAction.LOAD_START)
-                    ? ActionTimes.ticks(def, GunAction.LOAD_START) + loadTicks(def, GunAction.LOAD_END)
-                    : ActionTimes.ticks(def, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL);
-        } else {
-            ticks = GunLogic.tactical(def, s) ? ActionTimes.ticks(def, GunAction.RELOAD_TACTICAL)
-                    : ActionTimes.ticks(def, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL);
+        List<GunAction> steps = magazineSteps(def, s);
+        int[] ends = new int[steps.size()];
+        int ticks = 0;
+        for (int i = 0; i < ends.length; i++) {
+            ends[i] = ticks += stepTicks(def, steps.get(i));
         }
         Running r = main(Kind.RELOAD, p, g, ticks);
+        r.steps = steps;
+        r.stepLeft = new int[steps.size()];
+        for (int i = 1; i < ends.length; i++) {
+            r.stepLeft[i] = ticks - ends[i - 1];
+        }
+        r.nextStep = 1;
         r.magSlot = slot;
         r.magSnapshot = inv.items.get(slot).copy();
         return r;
+    }
+
+    /**
+     * Magazine-feed reload (not quick) from {@code s}: played in order, server timer = sum of {@link #stepTicks}.
+     * Chamber left empty + {@code charge} authored => {@code charge} after the load / swap, unless {@code reloadEmpty}
+     * is authored.
+     */
+    public static List<GunAction> magazineSteps(GunDef def, GunState s) {
+        boolean charge = ActionTimes.has(def, GunAction.CHARGE) && def.action() != GunDef.Action.OPEN
+                && s.chamber().isEmpty();
+        if (s.mag().isEmpty() && ActionTimes.has(def, GunAction.LOAD_START)) {
+            List<GunAction> steps = new ArrayList<>(3);
+            steps.add(GunAction.LOAD_START);
+            if (ActionTimes.has(def, GunAction.LOAD_END)) steps.add(GunAction.LOAD_END);
+            if (charge) steps.add(GunAction.CHARGE);
+            return steps;
+        }
+        if (s.mag().isPresent() && GunLogic.tactical(def, s)) return List.of(GunAction.RELOAD_TACTICAL);
+        if (charge && !ActionTimes.has(def, GunAction.RELOAD_EMPTY)) {
+            return List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE);
+        }
+        return List.of(GunAction.RELOAD_EMPTY);
+    }
+
+    /** One {@link #magazineSteps} step; {@code reloadEmpty} without a clip times as {@code reloadTactical}. */
+    public static int stepTicks(GunDef def, GunAction a) {
+        return a == GunAction.RELOAD_EMPTY ? ActionTimes.ticks(def, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL)
+                : ActionTimes.ticks(def, a);
     }
 
     private static boolean fits(GunDef def, GunState s, ItemStack st) {
         return Guns.isMagazine(st) && GunLogic.canSwapTo(def, s, Guns.magRef(st));
     }
 
-    /** Most rounds, lowest slot on ties; -1 none. */
+    /** Most rounds, lowest slot on ties; empty only into an empty magwell; -1 none. */
     public static int bestMagazine(Inventory inv, GunDef def, GunState s) {
         int best = -1;
-        int bestN = 0;
+        int bestN = s.mag().isEmpty() ? -1 : 0;
         for (int i = 0; i < inv.items.size(); i++) {
             ItemStack st = inv.items.get(i);
             if (fits(def, s, st) && Guns.contents(st).total() > bestN) {
@@ -212,6 +247,8 @@ public final class GunActions {
             if (p.isRemoved() || !p.isAlive() || p.getInventory().selected != r.slot
                     || p.getMainHandItem().getItem() != r.gun || --r.left <= 0 && advance(p, r)) {
                 it.remove();
+            } else if (r.nextStep < r.steps.size() && r.left <= r.stepLeft[r.nextStep]) {
+                ServerGunFx.action(p, r.steps.get(r.nextStep++));
             }
         }
     }

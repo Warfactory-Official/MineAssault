@@ -50,7 +50,9 @@ public enum RigRole {
     STOCK,
     BIPOD,
     BIPOD_LEFT_CONTACT,
-    BIPOD_RIGHT_CONTACT;
+    BIPOD_RIGHT_CONTACT,
+    /** Laser emitter, beam along -Z; repeatable, one interface per beam. */
+    LASER;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {

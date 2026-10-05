@@ -2,7 +2,7 @@ package com.wf.mineassault.anim;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.wf.mineassault.pack.ModelAnchors;
+import com.wf.mineassault.pack.ModelFrames;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,7 +21,7 @@ class SemanticRigTest {
 
     private static SemanticRig read(String json) {
         JsonObject gltf = JsonParser.parseString(json).getAsJsonObject();
-        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+        return SemanticRig.read(gltf, ModelFrames.read(gltf));
     }
 
     @Test
@@ -65,7 +65,7 @@ class SemanticRigTest {
                   {"name":"lens_side","mesh":1,"translation":[0,0,-1],"extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"side"}}]}
                 """;
         JsonObject gltf = JsonParser.parseString(json).getAsJsonObject();
-        var frames = ModelAnchors.read(gltf);
+        var frames = ModelFrames.read(gltf);
         SemanticRig rig = SemanticRig.read(gltf, frames);
 
         assertFalse(rig.has(RigRole.SIGHT_EYE), "repeatable roles are addressed through interface IDs");

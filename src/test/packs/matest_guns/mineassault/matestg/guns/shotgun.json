@@ -43,7 +43,7 @@
   "time": 0.3
  },
  "massKg": 3.4,
- "model": "matestg:models/rifle.gltf",
+ "model": "matestg:models/shotgun.gltf",
  "animations": {
   "loadStart": {
    "clip": "reload",
@@ -77,5 +77,8 @@
   "fire3p": {
    "event": "matest:gun.fire3p"
   }
- }
+ },
+ "operations": [
+  "single_round_load"
+ ]
 }

@@ -347,7 +347,177 @@ def acog():
     save_premul(over(red, black(lines)), px, ASSETS / 'textures/reticle/acog.png')
 
 
+# Scope reticles (PiP, sight.reticleSize = image width => first focal plane): name -> (texture px, image width mrad).
+# Our own drawings of public military patterns.
+MOA_PER_MIL = 10800 / (1000 * math.pi)
+THOUSANDTH = 2 * math.pi / 6000 * 1000  # Soviet thousandth, mrad
+# 1024 px: no mipmaps => >2x minified marks sparkle (2048 at 6.5x / 1080 p).
+SCOPE_RETICLES = {'mildot': (1024, 120), 'mil_hash': (1024, 120), 'mil_tree': (1024, 120), 'german4': (1024, 120),
+                  'fine_cross': (1024, 120), 'pso1': (512, 50 * THOUSANDTH)}
+
+
+class Canvas:
+    """Coverage in mrad (+y up), supersampled 2x; strokes painted inside their bounding box only."""
+    SS = 2
+
+    def __init__(self, px, mils):
+        self.px, self.mils = px, mils
+        self.n = px * self.SS
+        self.k = mils / self.n
+        self.cov = np.zeros((self.n, self.n), np.float32)
+
+    def _box(self, x0, y0, x1, y1, pad):
+        h = self.mils / 2
+        c0 = max(int((min(x0, x1) - pad + h) / self.k), 0)
+        c1 = min(int((max(x0, x1) + pad + h) / self.k) + 2, self.n)
+        r0 = max(int((h - max(y0, y1) - pad) / self.k), 0)
+        r1 = min(int((h - min(y0, y1) + pad) / self.k) + 2, self.n)
+        if c0 >= c1 or r0 >= r1:
+            return None
+        y, x = np.mgrid[r0:r1, c0:c1].astype(np.float32)
+        return (slice(r0, r1), slice(c0, c1)), (x + 0.5) * self.k - h, h - (y + 0.5) * self.k
+
+    def line(self, x0, y0, x1, y1, half):
+        b = self._box(x0, y0, x1, y1, half + 2 * self.k)
+        if b:
+            sl, x, y = b
+            self.cov[sl] = np.maximum(self.cov[sl], ink(seg(x, y, x0, y0, x1, y1), half, self.k))
+
+    def dot(self, x0, y0, r):
+        b = self._box(x0, y0, x0, y0, r + 2 * self.k)
+        if b:
+            sl, x, y = b
+            self.cov[sl] = np.maximum(self.cov[sl], ink(np.hypot(x - x0, y - y0), r, self.k))
+
+    def save(self, name):
+        cov = self.cov.reshape(self.px, self.SS, self.px, self.SS).mean(axis=(1, 3))
+        out = np.zeros((self.px, self.px, 4), np.float32)
+        out[..., 3] = cov
+        out[[0, -1], :] = 0
+        out[:, [0, -1]] = 0
+        save(out, ASSETS / f'textures/reticle/{name}.png')
+
+
+FINE, POST = 0.1, 0.35  # mrad half-widths; >= ~1 px at 6.5x / 1080 p (real fine wire ~0.04)
+EDGE = 60
+
+
+def posts(c, start, top=True):
+    for ux, uy in ((1, 0), (-1, 0), (0, -1)) + (((0, 1),) if top else ()):
+        c.line(ux * start, uy * start, ux * EDGE, uy * EDGE, POST)
+
+
+def mildot():
+    """US mil-dot: dots every mrad to 4 each way (0.36 mrad, real 0.22), fine cross to 5, heavy posts beyond."""
+    c = Canvas(*SCOPE_RETICLES['mildot'])
+    c.line(-5, 0, 5, 0, FINE)
+    c.line(0, -5, 0, 5, FINE)
+    for i in range(1, 5):
+        for ux, uy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c.dot(ux * i, uy * i, 0.18)
+    posts(c, 5)
+    c.save('mildot')
+
+
+def hash_arm(c, ux, uy, n, every=0.5):
+    for j in range(1, int(n / every) + 1):
+        d = j * every
+        t = 0.45 if d % 5 == 0 else 0.3 if d % 1 == 0 else 0.15
+        c.line(ux * d - uy * t, uy * d - ux * t, ux * d + uy * t, uy * d + ux * t, FINE * 0.9)
+
+
+def mil_hash():
+    """MRAD hash: ticks 0.5 / 1 / 5 mrad to 10 each way, heavy posts beyond."""
+    c = Canvas(*SCOPE_RETICLES['mil_hash'])
+    c.line(-10, 0, 10, 0, FINE)
+    c.line(0, -10, 0, 10, FINE)
+    for ux, uy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        hash_arm(c, ux, uy, 10)
+    posts(c, 10)
+    c.save('mil_hash')
+
+
+def mil_tree():
+    """MRAD holdover tree: hash cross to 10 (1 mrad ticks), rows every mrad below, dots every mrad across, rows
+    widening 1 + i/2 mrad each side."""
+    c = Canvas(*SCOPE_RETICLES['mil_tree'])
+    c.line(-10, 0, 10, 0, FINE)
+    c.line(0, -12, 0, 6, FINE)
+    for ux, uy in ((1, 0), (-1, 0), (0, 1)):
+        hash_arm(c, ux, uy, 10 if uy == 0 else 6, every=1)
+    for i in range(1, 13):
+        w = 1 + i // 2
+        c.line(-w, -i, w, -i, FINE * 0.6)
+        for j in range(-w, w + 1):
+            if j:
+                c.dot(j, -i, 0.12)
+        c.line(-0.25, -i, 0.25, -i, FINE)
+    for ux, uy in ((1, 0), (-1, 0), (0, 1)):
+        c.line(ux * 12, uy * 12 if uy else 0, ux * EDGE, uy * EDGE, POST)
+    c.line(0, -14, 0, -EDGE, POST)
+    c.save('mil_tree')
+
+
+def german4():
+    """German #4: heavy left / right / bottom posts to 2 mrad of the centre, fine cross over the gap and above."""
+    c = Canvas(*SCOPE_RETICLES['german4'])
+    c.line(-2, 0, 2, 0, FINE)
+    c.line(0, -2, 0, EDGE, FINE)
+    posts(c, 2, top=False)
+    c.save('german4')
+
+
+def fine_cross():
+    c = Canvas(*SCOPE_RETICLES['fine_cross'])
+    c.line(-EDGE, 0, EDGE, 0, FINE)
+    c.line(0, -EDGE, 0, EDGE, FINE)
+    c.save('fine_cross')
+
+
+def pso1():
+    """PSO-1 style, Soviet thousandths (T = 1/6000 turn): aim chevron apex at the centre, holdover chevrons 2 / 4 / 6 T
+    below, vertical stadia under them; windage scale left / right, ticks every T to 10 (long at 5, 10); lower-left
+    rangefinding scale: 1.7 m target between baseline and curve, 200..1000 m across."""
+    c = Canvas(*SCOPE_RETICLES['pso1'])
+    t = THOUSANDTH
+    w = 0.09 * t
+
+    def chevron(y, half, height):
+        c.line(-half, y - height, 0, y, w)
+        c.line(half, y - height, 0, y, w)
+
+    chevron(0, 0.5 * t, 1.0 * t)
+    for d in (2, 4, 6):
+        chevron(-d * t, 0.35 * t, 0.7 * t)
+    c.line(0, -6.9 * t, 0, -9 * t, w)
+    c.line(-10 * t, 0, -1 * t, 0, w)
+    c.line(1 * t, 0, 10 * t, 0, w)
+    for i in range(1, 11):
+        h = 0.5 * t if i % 5 == 0 else 0.3 * t
+        for ux in (1, -1):
+            c.line(ux * i * t, 0, ux * i * t, h, w)
+    base = -12 * t
+    x0, x1 = -15 * t, -5 * t
+    c.line(x0, base, x1, base, w)
+    prev = None
+    for r in range(200, 1001, 50):
+        x = x0 + (r - 200) / 800 * (x1 - x0)
+        y = base + 1700 / r * t
+        if prev:
+            c.line(prev[0], prev[1], x, y, w * 0.8)
+        prev = (x, y)
+        if r % 100 == 0:
+            c.line(x, base, x, base - (0.6 if r % 200 == 0 else 0.35) * t, w * 0.8)
+    c.save('pso1')
+
+
 def reticles():
+    mildot()
+    mil_hash()
+    mil_tree()
+    german4()
+    fine_cross()
+    pso1()
     dot(RED, 'red_dot')
     dot(GREEN, 'green_dot')
     dot((1.0, 1.0, 1.0), 'dot')

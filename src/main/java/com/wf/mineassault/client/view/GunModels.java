@@ -32,27 +32,24 @@ public final class GunModels {
 
     @Nullable
     static GunRig rig(GunDef def) {
-        if (def.display().model() == null) {
-            return null;
-        }
         GemRenderGltfModel m = model(def.display().model());
         if (m == null) {
             return null;
         }
         GunRig r = RIGS.get(def);
         if (r == null || r.model != m) {
-            r = new GunRig(m, def, MineAssault.content().semanticRigs().get(def.id()),
+            r = new GunRig(m, def, def.semanticRig(),
                     MineAssault.content().motionTargets().get(def.display().model()));
             RIGS.put(def, r);
         }
         return r;
     }
 
-    /** Own magazine model at a semantic socket or the legacy {@code ammoModel}; null until loaded. */
+    /** Own magazine model seated at the gun's MAG_SOCKET; null until loaded or no socket. */
     @Nullable
     static MagRig magRig(GunRig gun, MagazineDef def) {
         MagRig rig = magRig(def);
-        return rig != null && (gun.hasMagNode() || SemanticMount.canSeat(gun.semantic, rig.semantic)) ? rig : null;
+        return rig != null && SemanticMount.canSeat(gun.semantic, rig.semantic) ? rig : null;
     }
 
     /** Magazine model rig (rest pose + round nodes); null: no model or not loaded. */

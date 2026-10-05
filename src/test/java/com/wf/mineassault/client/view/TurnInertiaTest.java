@@ -13,7 +13,7 @@ class TurnInertiaTest {
         TurnInertia inertia = new TurnInertia();
         Vector2f lag = new Vector2f();
         inertia.recordTurn(90, 90, 1_000_000_000L);
-        inertia.sample(1, 1, false, 1_016_666_667L, lag);
+        inertia.sample(1, 1, 1_016_666_667L, lag);
 
         assertTrue(lag.x < 0);
         assertTrue(lag.y > 0);
@@ -31,7 +31,7 @@ class TurnInertiaTest {
         assertEquals(0, cameraDelta[0]);
         // The raw input is sampled independently of Deadzone's zero camera delta.
         inertia.recordTurn(0.5F, 0, start);
-        inertia.sample(0.16F, 0.16F, false, start + 16_666_667L, lag);
+        inertia.sample(0.16F, 0.16F, start + 16_666_667L, lag);
         assertTrue(lag.x < 0);
     }
 
@@ -44,20 +44,20 @@ class TurnInertiaTest {
         long start = 2_000_000_000L;
         light.recordTurn(0, 3, start);
         heavy.recordTurn(0, 3, start);
-        light.sample(0.04F, 0.04F, false, start + 16_666_667L, lightLag);
-        heavy.sample(0.64F, 0.04F, false, start + 16_666_667L, heavyLag);
+        light.sample(0.04F, 0.04F, start + 16_666_667L, lightLag);
+        heavy.sample(0.64F, 0.04F, start + 16_666_667L, heavyLag);
 
         assertTrue(heavyLag.y > lightLag.y);
     }
 
     @Test
-    void firingClearsCurrentLagAndVelocity() {
+    void lagIsContinuousAcrossSamples() {
         TurnInertia inertia = new TurnInertia();
-        Vector2f lag = new Vector2f();
+        Vector2f a = new Vector2f(), b = new Vector2f();
         inertia.recordTurn(12, -8, 3_000_000_000L);
-        inertia.sample(0.4F, 0.4F, false, 3_016_666_667L, lag);
-        inertia.sample(0.4F, 0.4F, true, 3_033_333_334L, lag);
+        inertia.sample(0.4F, 0.4F, 3_016_666_667L, a);
+        inertia.sample(0.4F, 0.4F, 3_033_333_334L, b);
 
-        assertEquals(0, lag.length(), 1e-6F);
+        assertTrue(a.length() > 0.1F && b.length() > 0.5F * a.length(), a + " -> " + b);
     }
 }

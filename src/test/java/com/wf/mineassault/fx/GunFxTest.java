@@ -30,8 +30,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Sound keys + cue times (both sides), suppression near-miss math. */
 class GunFxTest {
-    static final Content C = PackLoader.link(PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
+
+    private static GunDef rifle(java.util.Map<String, GunDef.Sound> sounds, GunDef.Flash flash) {
+        GunDef r = RIFLE;
+        return new GunDef(r.id(), r.display(), r.feed(), r.action(), r.fireModes(), r.burst(), r.rpm(),
+                r.velocityFactor(), r.damageFactor(), r.spread(), r.recoil(), r.ads(), r.hide(), r.rails(), r.slots(),
+                r.animations(), sounds, r.massKg(), r.coopReload(), r.bipod(), r.poseSet(), flash, r.parts(),
+                r.effects(), r.crosshair(), r.magazines(), r.guided(), r.disposable(), r.sprint(), r.pose(),
+                r.semanticRig(), r.layers(), r.massProperties(), r.operations(), r.animationFamily());
+    }
 
     @Test
     void fireKeysFallBackToFire() {
@@ -49,12 +58,7 @@ class GunFxTest {
         assertSame(RIFLE.sounds().get("hitHead"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.HEAD));
         assertSame(RIFLE.sounds().get("kill"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.KILL));
         java.util.Map<String, GunDef.Sound> onlyHit = java.util.Map.of("hit", hit);
-        GunDef plain = new GunDef(RIFLE.id(), RIFLE.display(), RIFLE.feed(), RIFLE.action(), RIFLE.fireModes(),
-                RIFLE.burst(), RIFLE.rpm(), RIFLE.velocityFactor(), RIFLE.damageFactor(), RIFLE.spread(),
-                RIFLE.recoil(), RIFLE.ads(), RIFLE.viewmodel(), RIFLE.hide(), RIFLE.rails(), RIFLE.slots(), RIFLE.animations(),
-                onlyHit, RIFLE.massKg(), RIFLE.coopReload(), RIFLE.bipod(), RIFLE.poseSet(), RIFLE.flash(),
-                RIFLE.parts(), RIFLE.effects(), RIFLE.crosshair(), RIFLE.magazines(), RIFLE.guided(),
-                RIFLE.disposable(), RIFLE.sprint(), RIFLE.pose());
+        GunDef plain = rifle(onlyHit, RIFLE.flash());
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.KILL), "no kill, no hitHead => hit");
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.HEAD), "no hitHead => hit");
         assertNull(GunSoundKeys.hit(C.guns().get(ResourceLocation.parse("matestg:shotgun")), HitConfirm.Kind.KILL));
@@ -66,12 +70,7 @@ class GunFxTest {
         GunState bare = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                 RIFLE.fireModes().getFirst(), Map.of());
         assertFalse(GunSoundKeys.suppressed(RIFLE, bare));
-        GunDef integral = new GunDef(RIFLE.id(), RIFLE.display(), RIFLE.feed(), RIFLE.action(), RIFLE.fireModes(),
-                RIFLE.burst(), RIFLE.rpm(), RIFLE.velocityFactor(), RIFLE.damageFactor(), RIFLE.spread(),
-                RIFLE.recoil(), RIFLE.ads(), RIFLE.viewmodel(), RIFLE.hide(), RIFLE.rails(), RIFLE.slots(), RIFLE.animations(),
-                RIFLE.sounds(), RIFLE.massKg(), RIFLE.coopReload(), RIFLE.bipod(), RIFLE.poseSet(),
-                GunDef.Flash.SUPPRESSED, RIFLE.parts(), RIFLE.effects(), RIFLE.crosshair(), RIFLE.magazines(),
-                RIFLE.guided(), RIFLE.disposable(), RIFLE.sprint(), RIFLE.pose());
+        GunDef integral = rifle(RIFLE.sounds(), GunDef.Flash.SUPPRESSED);
         assertTrue(GunSoundKeys.suppressed(integral, bare));
     }
 

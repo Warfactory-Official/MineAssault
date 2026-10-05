@@ -6,14 +6,27 @@
    10
   ],
   "pip": true,
-  "lensNode": "lens",
-  "height": 45,
   "zeros": [
    100
+  ],
+  "sensors": [
+   "nvg",
+   "thermal"
+  ],
+  "rangefinder": {
+   "mode": "active",
+   "maxRange": 800
+  },
+  "channels": [
+   {
+    "id": "main",
+    "zoom": [
+     4.5,
+     10
+    ]
+   }
   ]
  },
- "mount": {
-  "length": 80
- },
- "massKg": 0.7
+ "massKg": 0.7,
+ "model": "matest:models/pip_scope.gltf"
 }

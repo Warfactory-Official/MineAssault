@@ -18,36 +18,34 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GunAnimatorTest {
-    static final Content C = PackLoader.link(PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
     static final float E = 1e-5F;
 
     static GunDef with(Map<GunAction, List<Segment>> a) {
-        GunDef d = RIFLE;
-        return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
-                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
-                d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
-                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose());
+        return RIFLE.withAnimations(a);
     }
 
     static GunDef sprinting(Map<GunAction, List<Segment>> a, GunDef.Sprint sprint) {
         GunDef d = with(a);
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
-                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
-                d.slots(), a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
-                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose());
+                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
+                a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(), d.effects(),
+                d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose(), d.semanticRig(), d.layers(),
+                d.massProperties(), d.operations(), d.animationFamily());
     }
 
     static GunDef withLayers(GunDef d, Map<String, GunDef.AnimationLayer> layers) {
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
-                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.viewmodel(), d.hide(), d.rails(),
-                d.slots(), d.animations(), d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(),
-                d.parts(), d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose(),
-                d.anchors(), d.semanticRig(), layers);
+                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
+                d.animations(), d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
+                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose(),
+                d.semanticRig(), layers, d.massProperties(), d.operations(), d.animationFamily());
     }
 
     static Segment seg(float start, float end) {
@@ -167,9 +165,13 @@ class GunAnimatorTest {
         assertEquals(10 + 1.01F, at(a, 3.01F).fromTime[0], E, "outgoing inspect runs on under the fade");
         GunAnimator.Sample s = at(a, 3.1F);
         assertEquals(GunAction.FIRE, s.action, "fire interrupts inspect; fireLast -> fire");
-        assertEquals(3.2F, s.time, E, "speed 2");
-        assertEquals(1, at(a, 3 + GunAnimator.FIRE_FADE_S + 0.001F).weight, "short fire fade");
-        assertFalse(a.busy(3.26F), "0.5 s clip / speed 2");
+        assertEquals(0, s.time, E, "base (idle) live under the shot");
+        assertNotNull(s.fireClip);
+        assertEquals(3.2F, s.fireTime, E, "speed 2");
+        assertEquals(1, at(a, 3).fireWeight, E, "full cover from the shot: no fade-in eating the cycle");
+        assertFalse(a.busy(3.1F), "a shot never blocks as an action");
+        assertNull(a.action(3.26F), "0.5 s clip / speed 2");
+        assertNull(at(a, 3.26F).fireClip);
     }
 
     @Test
@@ -185,6 +187,20 @@ class GunAnimatorTest {
         assertEquals(42.1F, at(a, 6.6F).time, E, "second loop restarts the clip");
         assertEquals(GunAction.LOAD_LOOP, at(a, 7.4F).action);
         assertFalse(a.busy(7.51F), "authored loadStart: absent loadEnd takes 0 s");
+    }
+
+    @Test
+    void sequencePlaysStepsInOrder() {
+        Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.CHARGE, List.of(seg(20, 20.5F)));
+        GunAnimator a = new GunAnimator(with(m));
+        a.equip(false, 0);
+        a.sequence(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), 5);
+        assertEquals(GunAction.RELOAD_TACTICAL, at(a, 6.5F).action);
+        GunAnimator.Sample s = at(a, 7.25F);
+        assertEquals(GunAction.CHARGE, s.action);
+        assertEquals(20.25F, s.time, E);
+        assertFalse(a.busy(7.51F));
     }
 
     @Test
@@ -208,11 +224,8 @@ class GunAnimatorTest {
         a.base(Base.AIM, 5);
         GunAnimator.Sample s = a.sample(5.5F, 0.25F, new GunAnimator.Sample());
         assertEquals(20.25F, s.time, E, "aim scrubbed by ADS progress");
-        a.base(Base.SPRINT, 6);
-        s = at(a, 6.05F);
-        assertEquals(30.05F, s.time, E);
-        assertTrue(s.weight < 1, "base change fades");
-        assertEquals(30.5F, at(a, 8.5F).time, E, "sprint loops over its 2 s");
+        a.base(Base.IDLE, 6);
+        assertTrue(at(a, 6.05F).weight < 1, "base change fades");
     }
 
     /** Bipod / selector: additive layers over any base or action, never replacing them. */
@@ -227,8 +240,8 @@ class GunAnimatorTest {
         assertEquals(0.1F, GunAnimator.bipodStep(d), E, "clip 0.5 s => 10 ticks");
         assertEquals(1, GunAnimator.bipodStep(RIFLE), E, "no clip => instant");
         assertEquals(0.1F, GunAnimator.selectorStep(d), E, "one mode per modeSwitch (0.5 s)");
-        assertEquals(Base.AIM, GunAnimator.base(d, 1, 0, true), "bipod deployed, ADS: aim");
-        assertEquals(Base.IDLE_EMPTY, GunAnimator.base(d, 0, 0, true), "bipod deployed, empty: idleEmpty");
+        assertEquals(Base.AIM, GunAnimator.base(d, 1, true), "bipod deployed, ADS: aim");
+        assertEquals(Base.IDLE_EMPTY, GunAnimator.base(d, 0, true), "bipod deployed, empty: idleEmpty");
         GunAnimator a = new GunAnimator(d);
         a.equip(true, 0);
         GunAnimator.Sample s = new GunAnimator.Sample();
@@ -280,8 +293,6 @@ class GunAnimatorTest {
     @Test
     void maskedSprintIsALayerPhasedByDistance() {
         GunDef d = sprinting(anims(), new GunDef.Sprint(List.of("root"), true));
-        assertEquals(Base.IDLE, GunAnimator.base(d, 0, 1, false), "masked: base stays idle");
-        assertEquals(Base.SPRINT, GunAnimator.base(with(anims()), 0, 1, false), "unmasked: sprint base");
         GunAnimator a = new GunAnimator(d);
         a.equip(false, 0);
         GunAnimator.Sample s = new GunAnimator.Sample();
@@ -353,7 +364,20 @@ class GunAnimatorTest {
         before = pose(at(a, 5.1F));
         a.play(GunAction.FIRE, 5.1F);
         assertEquals(before, pose(at(a, 5.1F)), E);
-        assertEquals(0, at(a, 5.1F + GunAnimator.FIRE_FADE_S + 1e-3F).fromCount, "full cover drops the stack");
+        assertEquals(1, at(a, 5.1F).fireWeight, E, "overlay at once (frame 0 = closed bolt)");
+        assertEquals(0, at(a, 5.1F + GunAnimator.FADE_S + 1e-3F).fromCount, "reload fades out to the base");
+    }
+
+    @Test
+    void nextShotRestartsTheCycle() {
+        GunAnimator a = new GunAnimator(with(anims()));
+        a.equip(false, 0);
+        at(a, 5);
+        a.play(GunAction.FIRE, 5);
+        a.play(GunAction.FIRE, 5.1F);
+        GunAnimator.Sample s = at(a, 5.11F);
+        assertEquals(3 + 0.01F * 2, s.fireTime, E, "new shot from its frame 0");
+        assertEquals(1, s.fireWeight, E);
     }
 
     @Test
@@ -379,7 +403,9 @@ class GunAnimatorTest {
         a.sample(5.5F, 0.5F, new GunAnimator.Sample());
         a.play(GunAction.FIRE, 6);
         GunAnimator.Sample s = a.sample(6.02F, 0.5F, new GunAnimator.Sample());
-        assertEquals(20.5F, s.fromTime[0], E);
+        assertEquals(20.5F, s.time, E, "aim scrub stays the base under a shot");
+        assertEquals(0, s.fromCount);
+        assertNotNull(s.fireClip);
     }
 
     /** MW Shining states: takedown(Empty), reloadQuick, ADS fire; fallbacks per PACK_FORMAT. */

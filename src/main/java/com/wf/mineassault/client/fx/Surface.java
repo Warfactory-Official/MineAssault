@@ -1,7 +1,6 @@
 package com.wf.mineassault.client.fx;
 
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -47,9 +46,5 @@ public enum Surface {
 
     public static Surface of(SoundType t) {
         return BY_SOUND.getOrDefault(t, DIRT);
-    }
-
-    public static Surface of(BlockState s) {
-        return of(s.getSoundType());
     }
 }

@@ -127,7 +127,7 @@ public final class ImpactFx implements RoundObserver {
             return;
         }
         BlockState state = level.getBlockState(p.blockPos());
-        Surface surface = Surface.of(state);
+        Surface surface = Surface.of(state.getSoundType(level, p.blockPos(), null));
         Vec3 in = p.entry();
         Vec3 n = Vec3.atLowerCornerOf(p.face().getNormal());
         Vec3 d = p.point().subtract(in);
@@ -192,7 +192,7 @@ public final class ImpactFx implements RoundObserver {
         if (state.isAir()) {
             return;
         }
-        Surface surface = Surface.of(state);
+        Surface surface = Surface.of(state.getSoundType(level, pos, null));
         sound(round.preset().id(), surface, p);
         particles(surface, pos, state, p, n, dir, true);
     }

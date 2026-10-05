@@ -1,13 +1,14 @@
 package com.wf.mineassault.gun;
 
 import com.wf.mineassault.attach.Fit;
-import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunDef.Action;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
@@ -39,9 +40,10 @@ public final class GunLogic {
      * chambered.
      */
     public static GunState initial(GunDef def, Function<ResourceLocation, Item> items,
+                                   Function<ResourceLocation, AttachmentDef> attachments,
                                    Function<ResourceLocation, ResourceLocation> defaultVariant) {
         Map<Slot, Mount> att = new EnumMap<>(Slot.class);
-        defaults(def, def.slots(), List.of(), att, items);
+        defaults(def, def.slots(), List.of(), att, items, attachments);
         GunState s = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                 def.fireModes().getFirst(), att);
         if (def.disposable() == null) {
@@ -53,23 +55,24 @@ public final class GunLogic {
 
     /** Slot defaults at {@code prefix}, each at its first free notch, then its own slots' defaults. */
     private static Map<Slot, Mount> defaults(GunDef gun, Map<Slot, GunDef.SlotDef> slots, List<Slot> prefix,
-                                             Map<Slot, Mount> tree, Function<ResourceLocation, Item> items) {
+                                             Map<Slot, Mount> tree, Function<ResourceLocation, Item> items,
+                                             Function<ResourceLocation, AttachmentDef> attachments) {
         for (Slot slot : Slot.values()) {
             GunDef.SlotDef sd = slots.get(slot);
             if (sd == null || sd.defaultAttachment() == null) {
                 continue;
             }
-            Holder<Item> h = items.apply(sd.defaultAttachment()).builtInRegistryHolder();
+            Holder<Item> h = BuiltInRegistries.ITEM.wrapAsHolder(items.apply(sd.defaultAttachment()));
             List<Slot> path = new ArrayList<>(prefix);
             path.add(slot);
             // Rails are gun-level only => tree = the gun tree here.
-            int notch = sd.rail() == null ? 0
-                    : Fit.firstNotch(gun, tree, path, ((AttachmentItem) h.value()).def());
+            AttachmentDef a = attachments.apply(sd.defaultAttachment());
+            int notch = sd.rail() == null ? 0 : Fit.firstNotch(gun, tree, path, a);
             if (notch < 0) {
                 throw new IllegalStateException(gun.id() + ": default " + sd.defaultAttachment() + " fits no notch");
             }
             Map<Slot, Mount> kids = new EnumMap<>(Slot.class);
-            defaults(gun, ((AttachmentItem) h.value()).def().slots(), path, kids, items);
+            defaults(gun, a.slots(), path, kids, items, attachments);
             tree.put(slot, new Mount(h, notch, 0, kids));
         }
         return tree;
@@ -157,7 +160,7 @@ public final class GunLogic {
 
     /** Candidate differs from the seated mag (AP swap on a full mag allowed); empty candidates refused. */
     public static boolean canSwapTo(GunDef def, GunState s, MagRef in) {
-        return acceptsMagazine(def, in.def()) && !in.contents().isEmpty() && !s.mag().equals(Optional.of(in));
+        return acceptsMagazine(def, in.def()) && !s.mag().equals(Optional.of(in));
     }
 
     public static Swapped swap(GunDef def, GunState s, MagRef in) {

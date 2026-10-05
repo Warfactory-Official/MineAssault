@@ -1,16 +1,9 @@
 #!/usr/bin/env python3
-"""Check full step-24 anchor coverage in a converted pack tree.
+"""Semantic rig audit of a pack tree; same rules as the Java loader except link-time EJECT and rail footprints.
 
-This is a strict inventory gate. It never substitutes the old aim node or
-numeric ADS offsets for a missing model frame. A visual capture is still needed
-to prove that a structurally valid frame lands on the rendered feature.
+A visual capture is still needed to prove that a structurally valid frame lands on the rendered feature.
 
-The default report remains the historical full-anchor inventory. --semantic
-checks only models with explicit mineassaultRole metadata, using conditional
-requirements. Java content linking additionally checks EJECT against registered
-ammunition casing metadata.
-
-usage: verify_baked_assets.py <converted-packs> --out <report.json> [--gate] [--semantic]
+usage: verify_baked_assets.py <packs> --out <report.json> [--gate]
 """
 import argparse
 import collections
@@ -19,21 +12,18 @@ import pathlib
 
 import numpy as np
 from glb_format import read_doc
-from motion_axes import AXIS_VECTORS, source_to_canonical_basis
+from malib.axes import AXIS_VECTORS, source_to_canonical_basis
 
 
-GUN = ('socket_muzzle', 'socket_breech', 'sight_rear', 'sight_front', 'socket_butt',
-       'socket_cheek', 'grip_r', 'grip_l', 'socket_eject')
-SIGHT = ('mount_base', 'sight_eye', 'sight_lens')
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
                       'mag_socket load_socket pump pump_grab charging_handle charging_grab bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket rail_start rail_end '
-                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact'.split())
+                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
                         'bipod_right_contact'.split())
-REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket'))
+REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser'))
 GUN_OPERATIONS = {
     'pump': {'pump', 'pump_grab'},
     'charging_handle': {'charging_handle', 'charging_grab'},
@@ -44,6 +34,8 @@ GUN_OPERATIONS = {
     'trigger': {'trigger'},
     'selector': {'selector'},
 }
+# Read from the posed palette; under a node scaled to 0 they collapse onto its origin (Java Validator.POSED_ROLES).
+POSED_ROLES = ('grip_right', 'grip_left', 'mag_socket', 'muzzle', 'eject')
 MOTION_CHANNELS = frozenset(('weapon', 'hand_left', 'hand_right'))
 
 
@@ -68,7 +60,10 @@ def frames(nodes):
             local = np.asarray(n['matrix'], float).reshape(4, 4).T
         else:
             t = np.asarray(n.get('translation', [0, 0, 0]), float)
-            x, y, z, w = n.get('rotation', [0, 0, 0, 1])
+            q = np.asarray(n.get('rotation', [0, 0, 0, 1]), float)
+            if not np.linalg.norm(q) > 0:
+                raise ValueError('zero rotation quaternion')
+            x, y, z, w = q / np.linalg.norm(q)
             s = np.asarray(n.get('scale', [1, 1, 1]), float)
             local = np.eye(4)
             local[:3, :3] = np.array([
@@ -97,104 +92,64 @@ def axis(world, index, anchor, first, second):
     return float(delta @ fwd / (np.linalg.norm(delta) * np.linalg.norm(fwd))) >= 0.98
 
 
-def assets(root, semantic=False):
+def pack_id(pack):
+    return json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {}).get('id', pack.name)
+
+
+def requires(pack):
+    return json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {}).get('requires', [])
+
+
+def model_path(pack, ns, rel):
+    """Java Validator.owner order: defining pack, a direct requirement, the requires closure, then any pack."""
+    if (pack / 'assets' / ns / rel).exists():
+        return pack / 'assets' / ns / rel
+    packs = sorted(p.parent for p in pack.parent.glob('*/pack.mcmeta'))
+    by_id = {pack_id(p): p for p in packs}
+    closure, todo = set(), list(requires(pack))
+    while todo:
+        ident = todo.pop()
+        if ident not in closure and ident in by_id:
+            closure.add(ident)
+            todo += requires(by_id[ident])
+    having = [p for p in packs if (p / 'assets' / ns / rel).exists()]
+    for rank in (lambda p: pack_id(p) in requires(pack), lambda p: pack_id(p) in closure, lambda p: True):
+        for p in having:
+            if rank(p):
+                return p / 'assets' / ns / rel
+    return pack / 'assets' / ns / rel
+
+
+def assets(root):
     for meta in [*root.glob('*/*/pack.mcmeta'), *root.glob('*/pack.mcmeta')]:
         pack = meta.parent
         defs = pack / 'mineassault'
-        for kind in (('guns', 'magazines', 'attachments', 'motions') if semantic
-                      else ('guns', 'attachments')):
+        for kind in ('guns', 'magazines', 'attachments', 'motions'):
             for path in defs.glob(f'*/{kind}/**/*.json'):
                 ns = path.relative_to(defs).parts[0]
                 ident = f'{ns}:{path.relative_to(defs / ns / kind).with_suffix("").as_posix()}'
-                data = json.loads(path.read_text())
-                if not semantic and kind == 'attachments' and 'sight' not in data:
-                    continue
-                yield kind, ident, pack, data
+                yield kind, ident, pack, json.loads(path.read_text())
 
 
 def inspect(kind, ident, pack, data):
-    errors = []
+    """Semantic-role audit; guns and attachments need a role-annotated model, magazines only when modelled."""
     model = data.get('model')
     if not model:
-        return ['model missing']
+        return ['model: required (semantic rig)'] if kind in ('guns', 'attachments') else []
     try:
         ns, rel = model.split(':', 1)
-        path = pack / 'assets' / ns / rel
-        gltf = read_doc(path)
+        gltf = read_doc(model_path(pack, ns, rel))
         nodes = gltf['nodes']
     except (ValueError, OSError, KeyError, json.JSONDecodeError) as exc:
         return [f'model unreadable: {exc}']
-    names = collections.Counter(n.get('name') for n in nodes)
-    index = {n.get('name'): i for i, n in enumerate(nodes)}
-    required = GUN if kind == 'guns' else SIGHT
-    if kind == 'guns' and 'internal' not in data.get('feed', {}):
-        required += ('socket_mag',)
-    if kind == 'guns' and 'wflib:rpg7' in data.get('feed', {}).get('internal', {}).get('calibres', []):
-        required = tuple(name for name in required if name != 'socket_eject')
-    for name in required:
-        if names[name] != 1:
-            errors.append(f'{name}: expected one node, found {names[name]}')
-        elif 'mesh' in next(n for n in nodes if n.get('name') == name):
-            errors.append(f'{name}: anchor carries a mesh')
-    slots = len(nodes) + sum(len(s['joints']) for s in gltf.get('skins', []))
-    if slots > 256:
-        errors.append(f'palette: {slots} > 256')
-    try:
-        world = frames(nodes)
-        for name in required:
-            if names[name] == 1 and abs(np.linalg.det(world[index[name]][:3, :3])) < 1e-8:
-                errors.append(f'{name}: degenerate frame')
-        pairs = (('socket_muzzle', 'socket_breech', 'socket_muzzle', 'bore'),
-                 ('sight_rear', 'sight_rear', 'sight_front', 'iron')) if kind == 'guns' else \
-                (('sight_eye', 'sight_eye', 'sight_lens', 'optic'),)
-        for anchor, first, second, label in pairs:
-            if names[anchor] == names[first] == names[second] == 1 and not axis(world, index, anchor, first, second):
-                errors.append(f'{label}: axis disagrees with points')
-    except (ValueError, KeyError, IndexError, TypeError, np.linalg.LinAlgError) as exc:
-        errors.append(f'node hierarchy: {exc}')
-    if kind == 'guns':
-        ads = data.get('ads', {})
-        for key in ('aimNode', 'heightOverBore'):
-            if key in ads:
-                errors.append(f'ads.{key}: manual value')
-        if 'aim' in data.get('viewmodel', {}):
-            errors.append('viewmodel.aim: manual value')
-        if 'eyeRelief' in data.get('pose', {}).get('ads', {}):
-            errors.append('pose.ads.eyeRelief: manual value')
-        for rail, info in data.get('rails', {}).items():
-            if 'height' in info:
-                errors.append(f'rails.{rail}.height: manual value')
-    else:
-        for key in ('aimNode', 'height', 'eyeRelief'):
-            if key in data['sight']:
-                errors.append(f'sight.{key}: manual value')
-    return errors
-
-
-def inspect_semantic(kind, ident, pack, data):
-    """None = still-legacy model; otherwise independent semantic-role audit."""
-    model = data.get('model')
-    if not model:
-        return None
-    try:
-        ns, rel = model.split(':', 1)
-        gltf = read_doc(pack / 'assets' / ns / rel)
-        nodes = gltf['nodes']
-    except (ValueError, OSError, KeyError, json.JSONDecodeError) as exc:
-        return [f'model unreadable: {exc}']
-    has_roles = any(isinstance(n.get('extras'), dict) and 'mineassaultRole' in n['extras'] for n in nodes)
-    if not has_roles:
-        errors = []
-        if any(isinstance(n.get('extras'), dict) and 'mineassaultInterface' in n['extras'] for n in nodes):
-            errors.append('mineassaultInterface must be paired with mineassaultRole')
-        if kind == 'guns' and data.get('operations'):
-            errors.append('operations require a role-annotated model')
-        return errors or None
     errors = []
-    if any(isinstance(n.get('extras'), dict) and 'mineassaultSight' in n['extras'] for n in nodes):
-        errors.append('extras.mineassaultSight is retired beside semantic roles; use sight.channels')
-    if not json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {}).get('anchors', False):
-        errors.append('mineassault.anchors: required to hash semantic model frames')
+    if not any(isinstance(n.get('extras'), dict) and 'mineassaultRole' in n['extras'] for n in nodes):
+        errors.append('model: no mineassaultRole frames')
+    if any(isinstance(n.get('extras'), dict) and 'mineassaultInterface' in n['extras']
+           and 'mineassaultRole' not in n['extras'] for n in nodes):
+        errors.append('mineassaultInterface must be paired with mineassaultRole')
+    if any(isinstance(m.get('extras'), dict) and 'textureSlot' in m['extras'] for m in gltf.get('materials', [])):
+        errors.append('material extras.textureSlot: arms are not weapon assets')
     roles = {}
     interfaces = {}
     names = collections.Counter(n.get('name') for n in nodes if n.get('name'))
@@ -237,9 +192,15 @@ def inspect_semantic(kind, ident, pack, data):
         optic = {'sight_eye', 'sight_lens'} <= members.keys()
         rail = {'rail_start', 'rail_end'} <= members.keys()
         socket = set(members) == {'mount_socket'}
-        if sum((optic, rail, socket)) != 1 or optic and set(members) != {'sight_eye', 'sight_lens'} \
+        laser = set(members) == {'laser'}
+        if sum((optic, rail, socket, laser)) != 1 or optic and set(members) != {'sight_eye', 'sight_lens'} \
                 or rail and set(members) != {'rail_start', 'rail_end'}:
-            errors.append(f'{ident}: interface must be one optic pair, one rail pair, or one mount_socket')
+            errors.append(f'{ident}: interface must be one optic pair, one rail pair, one mount_socket, or one laser')
+    lasers = any('laser' in members for members in interfaces.values())
+    if 'laser' in data and not lasers:
+        errors.append('laser: needs at least one laser interface frame')
+    elif lasers and 'laser' not in data:
+        errors.append('laser: interface frames require a laser definition')
 
     def require(role, why):
         if role not in roles:
@@ -277,47 +238,42 @@ def inspect_semantic(kind, ident, pack, data):
             if 'single_round_load' not in seen_operations:
                 errors.append("operations: feed.internal.perRound = true requires 'single_round_load'")
         for slot, spec in data.get('slots', {}).items():
-            if spec.get('node') is not None:
-                errors.append(f'slots.{slot}.node: canonical placement uses semantic mount interfaces')
-            if spec.get('height') is not None:
-                errors.append(f'slots.{slot}.height: canonical height is derived from semantic frames')
-            if spec.get('transform') not in (None, {}, {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [1, 1, 1]}):
-                errors.append(f'slots.{slot}.transform: canonical placement uses semantic mount frames')
             rail_id = spec.get('rail')
             ident = rail_id if rail_id is not None else slot
             members = interfaces.get(ident, {})
             expected = {'rail_start', 'rail_end'} if rail_id is not None else {'mount_socket'}
             if not expected <= members.keys():
                 errors.append(f'slots.{slot}: needs semantic interface {ident!r} with {sorted(expected)}')
-            for attachment_id, placement in spec.get('placement', {}).items():
-                if any(placement.get(key) is not None for key in ('node', 'aimNode', 'aimOffset', 'aimRotate')) \
-                        or placement.get('transform') not in (
-                            None, {}, {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [1, 1, 1]}):
-                    errors.append(f'slots.{slot}.placement.{attachment_id}: canonical placement uses semantic frames')
-        for rail_id, rail in data.get('rails', {}).items():
-            if any(key in rail for key in ('start', 'end', 'length', 'height')):
-                errors.append(f'rails.{rail_id}: start/end/length/height are legacy fields; use semantic rail frames')
-        if {'breech', 'muzzle', 'sight_rear', 'sight_front'} <= roles.keys():
-            ads = data.get('ads', {})
-            for field in ('aimNode', 'heightOverBore'):
-                if field in ads:
-                    errors.append(f'ads.{field}: derive sight geometry from semantic frames')
-            if 'aim' in data.get('viewmodel', {}):
-                errors.append('viewmodel.aim: derive sight alignment from semantic frames')
-            if {'butt', 'cheek'} <= roles.keys() and 'eyeRelief' in data.get('pose', {}).get('ads', {}):
-                errors.append('pose.ads.eyeRelief: derive eye relief from semantic contact frames')
+        for rail_id in data.get('rails', {}):
+            if not {'rail_start', 'rail_end'} <= interfaces.get(rail_id, {}).keys():
+                errors.append(f'rails.{rail_id}: needs rail_start/rail_end interface {rail_id!r}')
         for role, why in (('muzzle', 'projectile origin'), ('breech', 'physical bore'),
-                          ('grip_right', 'primary hand contact')):
+                          ('grip_right', 'primary hand contact'), ('sight_rear', 'the iron line of sight'),
+                          ('sight_front', 'the iron line of sight')):
             require(role, why)
+        hidden = set(data.get('hide', [])) | set(data.get('roundNodes', {})) \
+            | set(data.get('shellNodes', {}))
+        for render in data.get('magazineRender', {}).values():
+            hidden |= set(render.get('hide', []))
+        for spec in data.get('slots', {}).values():
+            for placement in spec.get('placement', {}).values():
+                hidden |= set(placement.get('hide', []))
+        parent = {child: i for i, n in enumerate(nodes) for child in n.get('children', [])}
+        posed = [(role, roles[role]) for role in POSED_ROLES if role in roles]
+        posed += [(role, i) for members in interfaces.values() for role, i in members.items()
+                  if role in ('mount_socket', 'rail_start', 'rail_end')]
+        for role, i in posed:
+            at = i
+            while at is not None and nodes[at].get('name') not in hidden:
+                at = parent.get(at)
+            if at is not None:
+                errors.append(f"{role}: on {nodes[i].get('name')} sits under hideable node {nodes[at].get('name')}")
         feed = data.get('feed', {})
         if 'magazine' in feed:
             require('mag_socket', 'feed.type = detachable magazine')
         elif 'belt' in feed:
             require('belt_feed', 'feed.type = belt')
             require('belt_box_socket', 'feed.type = belt with a detachable container')
-        if data.get('ads', {}).get('aimNode') is not None or {'sight_rear', 'sight_front'} & roles.keys():
-            require('sight_rear', 'integral iron sights')
-            require('sight_front', 'integral iron sights')
         if data.get('pose', {}).get('hold') == 'shoulder':
             require('butt', 'pose.hold = shoulder')
         if data.get('bipod', False):
@@ -333,10 +289,6 @@ def inspect_semantic(kind, ident, pack, data):
         for slot in data.get('slots', {}):
             if 'mount_socket' not in interfaces.get(slot, {}):
                 errors.append(f'slots.{slot}: needs semantic mount_socket interface {slot!r}')
-            slot_spec = data['slots'][slot]
-            if slot_spec.get('node') is not None or slot_spec.get('transform') not in (
-                    None, {}, {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [1, 1, 1]}):
-                errors.append(f'slots.{slot}: canonical placement uses semantic mount frames')
         if 'sight' in data:
             channels = data['sight'].get('channels', [])
             if not channels:
@@ -350,9 +302,6 @@ def inspect_semantic(kind, ident, pack, data):
             for ident, members in interfaces.items():
                 if 'sight_eye' in members and ident not in {c.get('id') for c in channels if isinstance(c, dict)}:
                     errors.append(f'{ident}: optic interface has no sight.channels entry')
-            for field in ('aimNode', 'lensNode', 'height'):
-                if field in data['sight']:
-                    errors.append(f'sight.{field}: physical geometry comes from semantic optic interfaces')
 
     slots = len(nodes) + sum(len(s['joints']) for s in gltf.get('skins', []))
     if slots > 256:
@@ -365,6 +314,8 @@ def inspect_semantic(kind, ident, pack, data):
             det = np.linalg.det(linear)
             if not np.isfinite(det) or abs(det) < 1e-8:
                 errors.append(f'{role}: degenerate frame')
+            elif det < 0:
+                errors.append(f'{role}: mirrored frame (negative determinant)')
             lengths = np.linalg.norm(linear, axis=0)
             if np.min(lengths) <= 1e-6:
                 errors.append(f'{role}: frame needs nonzero scale')
@@ -384,7 +335,7 @@ def inspect_semantic(kind, ident, pack, data):
         for rear, front, label in (('breech', 'muzzle', 'bore'),
                                    ('sight_rear', 'sight_front', 'iron sight'),
                                    ('mount', 'mount_end', 'attachment footprint'),
-                                   ('mount', 'muzzle', 'suppressor exit')):
+                                   ('mount', 'muzzle', 'muzzle exit')):
             if rear in roles and front in roles:
                 if not axis(world, {rear: roles[rear], front: roles[front]}, rear, rear, front):
                     errors.append(f'{label}: {rear} -Z disagrees with {front}')
@@ -394,7 +345,7 @@ def inspect_semantic(kind, ident, pack, data):
 
 
 def inspect_motion_metadata(kind, ident, pack, data):
-    """Audit semantic source/target channels for reusable authored motion assets."""
+    """Audit reusable-motion channels, targets and contacts (canonicalFrame mineassault-v2), as the Java loader."""
     model = data.get('model')
     if not model:
         return []
@@ -407,10 +358,23 @@ def inspect_motion_metadata(kind, ident, pack, data):
     key = 'mineassaultMotionChannel' if kind == 'motions' else 'mineassaultMotionTarget'
     errors = []
     assignments = {}
+    contacts = {}
     names = set()
+    parents = {child: slot for slot, node in enumerate(nodes) for child in node.get('children', [])}
     for slot, node in enumerate(nodes):
         extras = node.get('extras')
-        if not isinstance(extras, dict) or key not in extras:
+        if not isinstance(extras, dict):
+            continue
+        if 'mineassaultMotionContact' in extras:
+            role = extras['mineassaultMotionContact']
+            if role not in ROLE_KEYS:
+                errors.append(f'mineassaultMotionContact: unknown role {role!r}')
+            elif role in contacts:
+                errors.append(f'mineassaultMotionContact: duplicate role {role!r}')
+            contacts[role] = slot
+            if 'mesh' in node:
+                errors.append(f'motion contact {role}: frame must be meshless')
+        if key not in extras:
             continue
         channel = extras[key]
         if channel not in MOTION_CHANNELS:
@@ -425,14 +389,28 @@ def inspect_motion_metadata(kind, ident, pack, data):
         names.add(name)
         if 'mesh' in node:
             errors.append(f'{key} {channel}: channel frame must be meshless')
+    weapon = assignments.get('weapon')
+    if assignments and weapon is None:
+        errors.append(f'{key}: needs a weapon frame')
+    for channel, slot in assignments.items():
+        if channel != 'weapon' and weapon is not None and parents.get(slot) != weapon:
+            errors.append(f'{key} {channel}: must be a child of the weapon frame')
     if kind == 'motions':
+        for role, slot in contacts.items():
+            if weapon is not None and parents.get(slot) != weapon:
+                errors.append(f'motion contact {role}: must be a weapon channel child')
+        if 'grip_right' not in contacts or any(abs(v) > 1e-5 for v in nodes[contacts['grip_right']].get(
+                'translation', [0, 0, 0])):
+            errors.append('motion needs contact grip_right at the weapon pivot')
+        if weapon is not None and parents.get(weapon) is not None:
+            errors.append('motion channel weapon must be top-level')
         extras = gltf.get('extras')
         normalization = extras.get('mineassaultMotionNormalization') if isinstance(extras, dict) else None
         if not isinstance(normalization, dict):
             errors.append('motion model must record mineassaultMotionNormalization')
         else:
-            if normalization.get('canonicalFrame') != 'mineassault-v1':
-                errors.append('motion normalization canonicalFrame must be mineassault-v1')
+            if normalization.get('canonicalFrame') != 'mineassault-v2':
+                errors.append('motion normalization canonicalFrame must be mineassault-v2')
             forward = normalization.get('sourceForwardAxis')
             up = normalization.get('sourceUpAxis')
             try:
@@ -460,9 +438,13 @@ def inspect_motion_metadata(kind, ident, pack, data):
                         duration = max(duration, float(maximum[0]))
             if isinstance(data.get('end'), (int, float)) and data['end'] > duration + 1e-4:
                 errors.append(f"motion end {data['end']} exceeds clip duration {duration}")
-    elif kind == 'guns' and data.get('animationFamily') and 'inspect' not in data.get('animations', {}):
-        if not MOTION_CHANNELS <= assignments.keys():
-            errors.append('animationFamily inspection needs weapon, hand_left, and hand_right targets')
+    else:
+        if contacts:
+            errors.append('mineassaultMotionContact frames belong to motion assets')
+        if data.get('animationFamily') and 'inspect' not in data.get('animations', {}):
+            if not MOTION_CHANNELS <= assignments.keys():
+                errors.append('animationFamily inspection needs weapon, hand_left, and hand_right targets')
+    assignments.update({f'contact {role}': slot for role, slot in contacts.items()})
     if assignments:
         try:
             world = frames(nodes)
@@ -484,24 +466,20 @@ def main():
     ap.add_argument('packs', type=pathlib.Path)
     ap.add_argument('--out', required=True, type=pathlib.Path)
     ap.add_argument('--gate', action='store_true')
-    ap.add_argument('--semantic', action='store_true', help='audit only explicitly role-annotated models')
     ap.add_argument('--only', help='check one gun or sight definition id')
     ap.add_argument('--pack-prefix', help='check packs whose directory name starts with this prefix')
     args = ap.parse_args()
     rows = {}
-    for kind, ident, pack, data in assets(args.packs, args.semantic):
+    for kind, ident, pack, data in assets(args.packs):
         if (args.only is not None and ident != args.only) or (args.pack_prefix is not None
                 and not pack.name.startswith(args.pack_prefix)):
             continue
-        problems = inspect_semantic(kind, ident, pack, data) if args.semantic else inspect(kind, ident, pack, data)
-        motion_problems = inspect_motion_metadata(kind, ident, pack, data)
-        if motion_problems:
-            problems = list(problems or ()) + motion_problems
-        if problems is not None:
-            metadata = json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {})
-            rows[f'{metadata.get("id", pack.name)}:{ident}'] = problems
+        problems = (inspect(kind, ident, pack, data) if kind != 'motions' else []) \
+            + inspect_motion_metadata(kind, ident, pack, data)
+        metadata = json.loads((pack / 'pack.mcmeta').read_text()).get('mineassault', {})
+        rows[f'{metadata.get("id", pack.name)}:{ident}'] = problems
     if args.only is not None and not rows:
-        raise SystemExit(f'no {"semantic" if args.semantic else "gun or sight"} definition {args.only}')
+        raise SystemExit(f'no definition {args.only}')
     summary = collections.Counter()
     for problems in rows.values():
         summary['pass' if not problems else 'fail'] += 1

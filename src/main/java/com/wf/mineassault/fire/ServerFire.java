@@ -1,5 +1,7 @@
 package com.wf.mineassault.fire;
 
+import com.wf.mineassault.attach.SightGeometry;
+
 import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.lagcomp.RttProbe;
 import com.norwood.ahf.stance.AhfStance;
@@ -21,6 +23,7 @@ import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.guided.GuidedServer;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.Switching;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
@@ -259,7 +262,7 @@ public final class ServerFire {
         if (Gates.blocked(p)) {
             return Launch.refused(Verdict.BLOCKED);
         }
-        if (GunActions.busy(p)) {
+        if (GunActions.busy(p) || Switching.busy(p)) {
             return Launch.refused(Verdict.BUSY);
         }
         st.equip(p);
@@ -281,9 +284,9 @@ public final class ServerFire {
         float lo = st.ads.lo(ADS_JITTER_TICKS, fast);
         float hi = st.ads.hi(ADS_JITTER_TICKS, fast);
         long seed = AimMath.playerSeed(p.getUUID());
+        SightGeometry geometry = SightGeometry.active(def, gs);
         if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
-                || !SightDynamics.matches(com.wf.mineassault.attach.SightGeometry.active(def, gs).selection(), LEAD_LO, LEAD_HI,
-                        s.sightYaw(), s.sightPitch())) {
+                || !SightDynamics.matches(geometry.selection(), LEAD_LO, LEAD_HI, s.sightYaw(), s.sightPitch())) {
             return Launch.refused(Verdict.DIRECTION);
         }
         Vec3 origin = origin(p, s);
@@ -307,8 +310,8 @@ public final class ServerFire {
         st.lastShot = t;
         st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
                 pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
-        long[] keys = launch(p, st, f, i, def, gs, round, (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2, origin,
-                lock);
+        long[] keys = launch(p, st, f, i, def, gs, geometry, round, (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2,
+                origin, lock);
         if (def.disposable() != null && GunLogic.roundsLeft(def, shot.after()) == 0) {
             ResourceLocation spent = def.disposable().spent();
             p.getInventory().setItem(p.getInventory().selected,
@@ -378,7 +381,7 @@ public final class ServerFire {
     private static boolean aimOk(ServerPlayer p, Shooter st, GunDef def, double t, FireShot.Shot s, Posture posture,
                                  Rest rest, float adsLo, float adsHi, long seed) {
         float fat = WEIGHT ? WeightServer.fatigue(p) : 0;
-        Rest now = RestLogic.target(p, rest == Rest.BIPOD, posture.lying());
+        Rest now = RestLogic.target(p, rest == Rest.BIPOD);
         boolean plantedBipod = rest == Rest.BIPOD || now == Rest.BIPOD;
         PAIN[0] = PAIN[1] = 0;
         if (!plantedBipod) Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
@@ -422,11 +425,11 @@ public final class ServerFire {
         return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads);
     }
 
-    /** Harness (single player reads it): last kinetic launch {@code {aim, zeroed, spread, origin}}, world. */
+    /** Harness (single player reads it): last launch {@code {aim, zeroed, spread, origin}}, world. */
     public static final Vec3[] LAST = new Vec3[4];
 
-    private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs, Round rd,
-                                 float ads, Vec3 origin, @Nullable Entity lock) {
+    private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs,
+                                 SightGeometry geometry, Round rd, float ads, Vec3 origin, @Nullable Entity lock) {
         ServerLevel level = p.serverLevel();
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         FireShot.Shot s = f.shots().get(i);
@@ -441,8 +444,14 @@ public final class ServerFire {
         }
         long[] keys = new long[rd.pellets()];
         if (rd.motor() != null) {
+            Vec3 dir = Zeroing.sighted(geometry, preset, aim, preset.muzzleSpeed(),
+                    origin.subtract(p.getEyePosition()), s.sightYaw(), s.sightPitch()).dir();
+            LAST[0] = aim.normalize();
+            LAST[1] = dir;
+            LAST[2] = FireMath.spread(dir, cone, seed, 0);
+            LAST[3] = origin;
             for (int k = 0; k < keys.length; k++) {
-                keys[k] = RocketEntity.fire(level, preset, origin, FireMath.spread(aim, cone, seed, k), 0, carrier, p,
+                keys[k] = RocketEntity.fire(level, preset, origin, FireMath.spread(dir, cone, seed, k), 0, carrier, p,
                         null, null).getId();
             }
             return keys;
@@ -452,7 +461,7 @@ public final class ServerFire {
         double speed = preset.muzzleSpeed() * Stats.eval(gs, Stat.VELOCITY, def.velocityFactor());
         // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
         float damage = rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0;
-        Vec3 dir = Zeroing.sighted(def, gs, preset, aim, speed, origin.subtract(p.getEyePosition()),
+        Vec3 dir = Zeroing.sighted(geometry, preset, aim, speed, origin.subtract(p.getEyePosition()),
                 s.sightYaw(), s.sightPitch()).dir();
         LAST[0] = aim.normalize();
         LAST[1] = dir;
@@ -501,8 +510,7 @@ public final class ServerFire {
             rest(p, st, stance);
         }
         if (stance != null && stance.ads() && blocked) {
-            AhfStance.request(p, new StanceRequest(stance.requested(), stance.leanTarget(), stance.rest(), false,
-                    stance.aimYaw(), stance.aimPitch()));
+            AhfStance.request(p, StanceRequest.of(stance).withAds(false, stance.aimYaw(), stance.aimPitch()));
         }
         boolean target = stance != null && stance.ads() && !blocked;
         float fatigue = WEIGHT ? WeightServer.fatigue(p) : 0;
@@ -532,15 +540,14 @@ public final class ServerFire {
             st.restStale = 0;
             return;
         }
-        Rest now = RestLogic.target(p, stored == Rest.BIPOD, AhfStance.posture(p).lying());
+        Rest now = RestLogic.target(p, stored == Rest.BIPOD);
         if (Sway.restFactor(now) <= Sway.restFactor(stored)) {
             st.restStale = 0;
             return;
         }
         if (++st.restStale > ADS_JITTER_TICKS) {
             st.restStale = 0;
-            AhfStance.request(p, new StanceRequest(stance.requested(), stance.leanTarget(), now, stance.ads(),
-                    stance.aimYaw(), stance.aimPitch()));
+            AhfStance.request(p, StanceRequest.of(stance).withRest(now));
         }
     }
 

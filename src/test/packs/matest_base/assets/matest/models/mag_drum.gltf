@@ -6,7 +6,19 @@
  "nodes": [
   {
    "name": "mag",
-   "mesh": 0
+   "mesh": 0,
+   "extras": {
+    "mineassaultRole": "root"
+   },
+   "children": [
+    1
+   ]
+  },
+  {
+   "name": "mount",
+   "extras": {
+    "mineassaultRole": "mount"
+   }
   }
  ],
  "meshes": [

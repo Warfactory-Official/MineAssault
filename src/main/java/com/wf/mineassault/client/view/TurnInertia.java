@@ -40,9 +40,9 @@ public final class TurnInertia {
         lastTurnNanos = nowNanos;
     }
 
-    /** Writes {@code {yaw, pitch}} lag angles in degrees. Firing clears lag and velocity immediately. */
-    public Vector2f sample(float pitchInertia, float yawInertia, boolean firing, long nowNanos, Vector2f out) {
-        if (firing || !(pitchInertia > 0) || !(yawInertia > 0)) {
+    /** Writes {@code {yaw, pitch}} lag angles in degrees. Firing keeps them (a reset snapped the gun per shot). */
+    public Vector2f sample(float pitchInertia, float yawInertia, long nowNanos, Vector2f out) {
+        if (!(pitchInertia > 0) || !(yawInertia > 0)) {
             reset(nowNanos);
             return out.zero();
         }

@@ -1,6 +1,6 @@
 # Editing and exporting a complete MineAssault gun in Blender
 
-This guide covers mesh, UV, material, rig, animation, anchor, and gun-definition edits. For **anchor positions only**, use [ANCHOR_AUTHORING.md](ANCHOR_AUTHORING.md): its Empty-only export preserves the entire original model and is faster.
+This guide covers mesh, UV, material, rig, animation, anchor, and gun-definition edits.
 
 ## What happened to the Tokarev
 
@@ -32,7 +32,7 @@ Save your edited `.blend` under a new name before major rig or animation changes
 ## 2. Edit while preserving the pack contract
 
 - **Mesh and UVs:** edit geometry in Edit Mode where possible. Keep the original object names and pivots used by animation and attachments. Preserve UV maps and the default skin's image dimensions. A new material or image slot needs a deliberate pack-resource mapping; the automatic preflight will stop if the counts change.
-- **Rig and nodes:** keep every original named node, including `gunModel`, `ammoModel`, `sight_aim`, `socket_muzzle`, `socket_eject`, sight and rail nodes, and any nodes named in the gun JSON. Keep skin weights and joints if the gun has an armature. The preflight rejects missing/duplicate names and more than 256 palette slots. Blender is Z-up; exported glTF/GLB is Y-up. Check exported anchor axes with the [anchor guide](ANCHOR_AUTHORING.md).
+- **Rig and nodes:** keep every original named node, including `gunModel`, `ammoModel`, `sight_aim`, `socket_muzzle`, `socket_eject`, sight and rail nodes, and any nodes named in the gun JSON. Keep skin weights and joints if the gun has an armature. The preflight rejects missing/duplicate names and more than 256 palette slots. Blender is Z-up; exported glTF/GLB is Y-up.
 - **Animation:** inspect `idle`, draw, fire, reload, inspect, and aim in the Action Editor/NLA Editor. Keep each required clip available to the glTF exporter as an active or stashed Action/NLA track. Rename duplicate `.001` Actions or tracks deliberately; the preflight can repair only a unique, unambiguous suffix. Check the last keyframe against the `end` value of each segment in the gun JSON. One Tokarev fire clip lost one 60 Hz frame on export.
 - **Gun specification:** the JSON under `content/client/<pack-id>/mineassault/<ns>/guns/<path>.json` defines clip assignments, feed, compatible magazines, slots, sounds, recoil, and ADS behavior. Edit a **copy** in `anchor-work/`, and pass it with `--definition` below. Keep its `model` reference pointing at the linked MAPack GLB. The installer validates the complete pack schema before accepting it.
 

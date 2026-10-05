@@ -29,7 +29,8 @@ public enum GunAction implements Named {
     RELOAD_QUICK("reloadQuick"),
     FIRE_ADS("fireAds"),
     FIRE_LAST_ADS("fireLastAds"),
-    SELECTOR("selector");
+    SELECTOR("selector"),
+    CHARGE("charge");
 
     private final String key;
 

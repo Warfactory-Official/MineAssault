@@ -4,23 +4,27 @@
   "zoom": [
    4
   ],
-  "height": 40,
   "zeros": [
    100,
    300,
    800
+  ],
+  "channels": [
+   {
+    "id": "main",
+    "zoom": [
+     4
+    ]
+   }
   ]
- },
- "mount": {
-  "length": 60
  },
  "slots": {
   "sight": {
    "accepts": [
     "matest:rmr"
-   ],
-   "height": 55
+   ]
   }
  },
- "massKg": 0.5
+ "massKg": 0.5,
+ "model": "matest:models/optic.gltf"
 }

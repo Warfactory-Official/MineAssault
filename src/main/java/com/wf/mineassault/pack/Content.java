@@ -18,10 +18,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Every installed pack's defs; read once per launch, never reloaded. Maps iterate in registration order.
+ * Every installed pack's defs; read at mod construction, replaced whole by a content reload. Maps iterate in
+ * registration order.
  * {@code calibres} / {@code rounds}: pack-added WFLib ammo ({@link PackLoader#registerAmmo}) + references;
- * {@code roundSounds}: variant id -> merged round sounds. {@code semanticRigs}: explicitly role-annotated model
- * frames by definition id (empty for legacy models). {@code poseSets}:
+ * {@code roundSounds}: variant id -> merged round sounds. {@code semanticRigs}: model role frames by definition id
+ * (guns, attachments, modelled magazines). {@code poseSets}:
  * {@code assets/<ns>/player_animator/<path>.json} player-animator files, validated. {@code unlinked}: non-null
  * until {@link PackLoader#link} (WFLib ammo final); unlinked guns' default {@code coopReload} is false.
  */

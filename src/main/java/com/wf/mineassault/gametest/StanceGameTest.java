@@ -7,16 +7,23 @@ import com.norwood.ahf.stance.Rest;
 import com.norwood.ahf.stance.StanceLogic;
 import com.norwood.ahf.stance.StanceRequest;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.stance.RestLogic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -35,9 +42,13 @@ public final class StanceGameTest {
 
     /** On the template's stone floor (layer 0) at (1, 2, 1) facing +z, in the level (AHF ticks it), gun in slot 0. */
     static FakePlayer stander(GameTestHelper h, ResourceLocation gun) {
+        return stander(h, gun, 1.5, 1.5);
+    }
+
+    static FakePlayer stander(GameTestHelper h, ResourceLocation gun, double x, double z) {
         PackGameTest.testContent(h);
         FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "ma_stance"));
-        Vec3 at = h.absoluteVec(new Vec3(1.5, 2, 1.5));
+        Vec3 at = h.absoluteVec(new Vec3(x, 2, z));
         p.moveTo(at.x, at.y, at.z, 0, 0);
         p.setYHeadRot(0);
         p.setPose(Pose.STANDING);
@@ -49,7 +60,7 @@ public final class StanceGameTest {
     }
 
     static StanceRequest req(Posture posture, float lean, Rest rest) {
-        return new StanceRequest(posture, lean, rest, false, 0, 0);
+        return new StanceRequest(posture, 0, 0, lean, rest, false, 0, 0);
     }
 
     /** Eye 1.62: stone + bottom slab (top 1.5) under the forend => rested; stone alone, a 2-high wall, none => not. */
@@ -64,8 +75,8 @@ public final class StanceGameTest {
             h.assertFalse(RestLogic.rested(p), "1-high wall: 0.47 below the forend");
             h.setBlock(top, Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
             h.assertTrue(RestLogic.rested(p), "1.5-high wall edge under the forend");
-            h.assertTrue(RestLogic.target(p, false, false) == Rest.RESTED, "rested");
-            h.assertTrue(RestLogic.target(p, true, false) == Rest.BIPOD, "bipod on the edge (LMG has one)");
+            h.assertTrue(RestLogic.target(p, false, Posture.STAND, 0) == Rest.RESTED, "rested");
+            h.assertTrue(RestLogic.target(p, true, Posture.STAND, 0) == Rest.BIPOD, "standing: bipod on the 1.5 wall");
             p.setXRot(-60);
             h.assertFalse(RestLogic.rested(p), "looking 60 up");
             p.setXRot(0);
@@ -73,10 +84,10 @@ public final class StanceGameTest {
             h.assertFalse(RestLogic.rested(p), "2-high wall: forend inside it");
             h.setBlock(wall, Blocks.AIR);
             h.setBlock(top, Blocks.AIR);
-            h.assertTrue(RestLogic.target(p, true, true) == Rest.BIPOD, "prone bipod, no wall");
-            h.assertTrue(RestLogic.target(p, false, true) == Rest.NONE, "prone, bipod stowed");
+            h.assertTrue(RestLogic.target(p, true, Posture.PRONE, 0) == Rest.BIPOD, "prone bipod, floor ahead");
+            h.assertTrue(RestLogic.target(p, false, Posture.PRONE, 0) == Rest.NONE, "prone, bipod stowed");
             p.getInventory().items.set(0, new ItemStack(item(GunGameTest.RIFLE.toString())));
-            h.assertTrue(RestLogic.target(p, true, true) == Rest.NONE, "no bipod on the rifle");
+            h.assertTrue(RestLogic.target(p, true, Posture.PRONE, 0) == Rest.NONE, "no bipod on the rifle");
         } finally {
             p.discard();
         }
@@ -89,7 +100,7 @@ public final class StanceGameTest {
         FakePlayer p = stander(h, GunGameTest.RIFLE);
         h.startSequence()
                 .thenExecute(() -> {
-                    h.assertTrue(AhfStance.request(p, new StanceRequest(Posture.STAND, 0, Rest.NONE, true, 0, 0)),
+                    h.assertTrue(AhfStance.request(p, new StanceRequest(Posture.STAND, 0, 0, 0, Rest.NONE, true, 0, 0)),
                             "ADS accepted");
                     p.setSprinting(true);
                 })
@@ -117,8 +128,8 @@ public final class StanceGameTest {
         FakePlayer p = stander(h, GunGameTest.RIFLE);
         h.startSequence()
                 .thenExecute(() -> {
-                    h.assertTrue(StanceLogic.fits(p, Posture.KNEEL) && !StanceLogic.suspended(p),
-                            "setup: fits " + StanceLogic.fits(p, Posture.KNEEL) + ", suspended "
+                    h.assertTrue(StanceLogic.fits(p, Posture.KNEEL, 0) && !StanceLogic.suspended(p),
+                            "setup: fits " + StanceLogic.fits(p, Posture.KNEEL, 0) + ", suspended "
                                     + StanceLogic.suspended(p));
                     h.assertTrue(AhfStance.request(p, req(Posture.STAND, 0, Rest.NONE)), "no change");
                     h.assertTrue(AhfStance.request(p, req(Posture.KNEEL, 0, Rest.NONE)), "kneel");
@@ -158,6 +169,203 @@ public final class StanceGameTest {
                     h.assertTrue(AhfStance.request(p, req(Posture.PRONE, 0, Rest.BIPOD)), "LMG bipod prone");
                 })
                 .thenExecute(p::discard)
+                .thenSucceed();
+    }
+
+    /** Seat ahead of {@code (3, 2, 3)} facing +z: block at {@code (3, 2, 4)} = one up. */
+    private static final BlockPos AHEAD = new BlockPos(3, 2, 4);
+
+    /**
+     * Seat = collider top in the forend window of the posture + level eye: floor prone; slab kneeling; block kneel high
+     * / stand low; wall and fence (1.5) standing; 2-high wall none.
+     */
+    @GameTest(template = "floor7")
+    public static void bipodSeatHeights(GameTestHelper h) {
+        FakePlayer p = stander(h, GunGameTest.LMG, 3.5, 3.5);
+        try {
+            seat(h, p, Posture.PRONE, 0, 2.0, "prone, floor");
+            seat(h, p, Posture.STAND, 0, Double.NaN, "standing, nothing");
+            seat(h, p, Posture.KNEEL, 0, Double.NaN, "kneeling, nothing");
+            h.setBlock(AHEAD, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 2));
+            seat(h, p, Posture.PRONE, 0, 2.125, "prone, 2 snow layers");
+            h.setBlock(AHEAD, Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            seat(h, p, Posture.PRONE, 0, Double.NaN, "prone, slab");
+            seat(h, p, Posture.KNEEL, 0, 2.5, "kneeling, slab");
+            h.setBlock(AHEAD, Blocks.STONE);
+            seat(h, p, Posture.PRONE, 0, Double.NaN, "prone, block");
+            seat(h, p, Posture.KNEEL, 0, Double.NaN, "kneeling, block");
+            seat(h, p, Posture.KNEEL, 1, 3.0, "kneel high, block");
+            seat(h, p, Posture.STAND, -2, 3.0, "stand low, block");
+            seat(h, p, Posture.STAND, 0, Double.NaN, "standing, block");
+            h.assertTrue(RestLogic.bipodLevel(p, Posture.KNEEL, 0) == 1, "deploy kneeling at a block => kneel high");
+            h.setBlock(AHEAD, Blocks.COBBLESTONE_WALL);
+            seat(h, p, Posture.STAND, 0, 3.5, "standing, wall");
+            h.setBlock(AHEAD, Blocks.OAK_FENCE);
+            seat(h, p, Posture.STAND, 0, 3.5, "standing, fence");
+            h.setBlock(AHEAD, Blocks.STONE);
+            h.setBlock(AHEAD.above(), Blocks.STONE);
+            for (Posture q : new Posture[]{Posture.STAND, Posture.KNEEL, Posture.PRONE}) {
+                for (int l = q.minLevel(); l <= q.maxLevel(); l++) {
+                    seat(h, p, q, l, Double.NaN, q + " " + l + ", 2-high wall");
+                }
+            }
+        } finally {
+            p.discard();
+        }
+        h.succeed();
+    }
+
+    /** Seat top at relative {@code y}; NaN => none. */
+    private static void seat(GameTestHelper h, FakePlayer p, Posture posture, int level, double y, String what) {
+        BipodAnchor.Anchor a = BipodAnchor.seat(p, posture, level);
+        h.assertTrue(Double.isNaN(y) ? a == null
+                : a != null && Math.abs(a.pivot().y - h.absoluteVec(new Vec3(0, y, 0)).y) < 1e-6, what + ": " + a);
+    }
+
+    /** Real connection at (3, 2, 3) facing +z on the floor: {@code ServerFire} re-checks rest (fake players skipped). */
+    private static ServerPlayer gunner(GameTestHelper h) {
+        ServerPlayer p = FireGameTest.player(h, GunGameTest.LMG, h.absoluteVec(new Vec3(3.5, 2, 3.5))).p();
+        p.setOnGround(true);
+        return p;
+    }
+
+    private static void forget(ServerPlayer p) {
+        ServerFire.forget(p);
+        p.discard();
+    }
+
+    /** Request path: kneel high + BIPOD on the block one up; stand => dropped (server re-check). */
+    @GameTest(template = "floor7", timeoutTicks = 60)
+    public static void bipodCrouchedOnBlock(GameTestHelper h) {
+        ServerPlayer p = gunner(h);
+        h.startSequence()
+                .thenExecute(() -> {
+                    h.assertFalse(AhfStance.request(p, req(Posture.KNEEL, 0, Rest.BIPOD).withLevel(1)),
+                            "kneel high, nothing ahead");
+                    h.setBlock(AHEAD, Blocks.STONE);
+                    h.assertFalse(AhfStance.request(p, req(Posture.KNEEL, 0, Rest.BIPOD)), "kneel, block too high");
+                    h.assertTrue(AhfStance.request(p, req(Posture.KNEEL, 0, Rest.BIPOD).withLevel(1)),
+                            "kneel high, block one up");
+                })
+                .thenIdle(8)
+                .thenExecute(() -> {
+                    h.assertTrue(AhfStance.get(p).rest() == Rest.BIPOD, "seated");
+                    h.assertTrue(BipodAnchor.get(p) != null, "anchored");
+                    h.assertTrue(AhfStance.request(p, req(Posture.STAND, 0, Rest.BIPOD)), "stand, bipod kept");
+                })
+                .thenIdle(8)
+                .thenExecute(() -> h.assertTrue(AhfStance.get(p).rest() == Rest.NONE,
+                        "standing: rest " + AhfStance.get(p).rest()))
+                .thenExecute(() -> forget(p))
+                .thenSucceed();
+    }
+
+    /** Prone + BIPOD on the floor. */
+    private static ServerPlayer seatedProne(GameTestHelper h) {
+        ServerPlayer p = gunner(h);
+        h.assertTrue(AhfStance.request(p, req(Posture.PRONE, 0, Rest.BIPOD)), "prone bipod");
+        return p;
+    }
+
+    /**
+     * Swing 1 deg at a time through +360 then -720 (owner's path): pivot fixed, body on its arc, yaw stops at
+     * +-{@link BipodAnchor#YAW_LIMIT}; the server keeps BIPOD.
+     */
+    @GameTest(template = "floor7", timeoutTicks = 60)
+    public static void bipodPivotsThroughFullTurn(GameTestHelper h) {
+        ServerPlayer p = seatedProne(h);
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(p.getPose() == Pose.SWIMMING, "prone box: " + p.getPose());
+                    BipodAnchor.Anchor a = BipodAnchor.get(p);
+                    h.assertTrue(a != null, "anchored");
+                    h.assertTrue(sweep(h, p, a, 360) == a.yaw() + BipodAnchor.YAW_LIMIT, "+360 stops at the limit");
+                    h.assertTrue(sweep(h, p, a, -720) == a.yaw() - BipodAnchor.YAW_LIMIT, "-720 stops at the limit");
+                    h.assertTrue(BipodAnchor.get(p) == a, "same anchor");
+                })
+                .thenIdle(8)
+                .thenExecute(() -> h.assertTrue(AhfStance.get(p).rest() == Rest.BIPOD,
+                        "server re-check on the arc: " + AhfStance.get(p).rest()))
+                .thenExecute(() -> forget(p))
+                .thenSucceed();
+    }
+
+    /** Steps of 1 deg toward {@code total}, each applied like the owner; asserts pivot distance and limit; final yaw. */
+    private static float sweep(GameTestHelper h, ServerPlayer p, BipodAnchor.Anchor a, int total) {
+        for (int i = 0; i < Math.abs(total); i++) {
+            BipodAnchor.Turn t = BipodAnchor.turn(p, a, p.getYRot(), p.getYRot() + Math.signum(total));
+            p.setYRot(t.yaw());
+            p.setPos(t.pos());
+            double r = Math.hypot(p.getX() - a.pivot().x, p.getZ() - a.pivot().z);
+            h.assertTrue(Math.abs(r - a.radius()) < 1e-6, "off the arc at " + t.yaw() + ": " + r);
+            h.assertTrue(Math.abs(t.yaw() - a.yaw()) <= BipodAnchor.YAW_LIMIT + 1e-4, "past the limit: " + t.yaw());
+            h.assertTrue(Math.abs(p.getY() - a.floor()) <= BipodAnchor.STEP + 1e-6, "step " + (p.getY() - a.floor()));
+        }
+        return p.getYRot();
+    }
+
+    /**
+     * Obstacle at the body's side (box reaches it at +-19.5 deg): full block, slab, wall run (east-west; a lone post is
+     * out of reach), 3 snow layers stop the swing
+     * before it; 2 snow layers / carpet (<= 1/8) are stepped onto and the swing reaches the limit.
+     */
+    @GameTest(template = "floor7", timeoutTicks = 100)
+    public static void bipodSwingCollides(GameTestHelper h) {
+        ServerPlayer p = seatedProne(h);
+        BlockState[] stop = {Blocks.STONE.defaultBlockState(),
+                Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM),
+                Blocks.COBBLESTONE_WALL.defaultBlockState().setValue(WallBlock.UP, false)
+                        .setValue(WallBlock.EAST_WALL, WallSide.LOW).setValue(WallBlock.WEST_WALL, WallSide.LOW),
+                Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 3)};
+        BlockState[] pass = {Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 2),
+                Blocks.WHITE_CARPET.defaultBlockState()};
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    BipodAnchor.Anchor a = BipodAnchor.get(p);
+                    h.assertTrue(a != null, "anchored");
+                    Vec3 home = p.position();
+                    float yaw = p.getYRot();
+                    for (int side : new int[]{1, -1}) {
+                        BlockPos at = new BlockPos(3 + side, 2, 3);
+                        for (BlockState b : stop) {
+                            h.setBlock(at, b);
+                            float end = sweep(h, p, a, side * 90);
+                            float swung = (end - a.yaw()) * side;
+                            h.assertTrue(swung > 15 && swung < 19.5F, b + " side " + side + ": swung " + swung);
+                            h.assertTrue(p.level().noCollision(p, p.getBoundingBox().deflate(1e-7)), b + " overlap");
+                            p.setPos(home);
+                            p.setYRot(yaw);
+                        }
+                        for (BlockState b : pass) {
+                            h.setBlock(at, b);
+                            float end = sweep(h, p, a, side * 90);
+                            h.assertTrue(end == a.yaw() + side * BipodAnchor.YAW_LIMIT, b + " side " + side + ": " + end);
+                            p.setPos(home);
+                            p.setYRot(yaw);
+                        }
+                        h.setBlock(at, Blocks.AIR);
+                    }
+                })
+                .thenExecute(() -> forget(p))
+                .thenSucceed();
+    }
+
+    /** Body knocked off its arc (1 block back): server drops BIPOD. */
+    @GameTest(template = "floor7", timeoutTicks = 60)
+    public static void bipodDroppedOffItsArc(GameTestHelper h) {
+        ServerPlayer p = seatedProne(h);
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(BipodAnchor.get(p) != null, "anchored");
+                    p.setPos(p.position().add(0, 0, -1));
+                })
+                .thenIdle(8)
+                .thenExecute(() -> h.assertTrue(AhfStance.get(p).rest() == Rest.NONE,
+                        "off the arc: " + AhfStance.get(p).rest()))
+                .thenExecute(() -> forget(p))
                 .thenSucceed();
     }
 }

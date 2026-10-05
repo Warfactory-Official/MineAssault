@@ -5,12 +5,15 @@ import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,8 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GunLogicTest {
-    static final Content C = PackLoader.link(PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final Holder<Item> MAG = Items.BOOK.builtInRegistryHolder();
+    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Holder<Item> MAG = BuiltInRegistries.ITEM.wrapAsHolder(Items.BOOK);
 
     static GunDef gun(String id) {
         return C.guns().get(ResourceLocation.parse(id));
@@ -38,6 +41,30 @@ class GunLogicTest {
 
     static GunState internal(GunDef def, MagContents c) {
         return new GunState(Optional.empty(), c, Optional.empty(), Bolt.READY, def.fireModes().getFirst(), Map.of());
+    }
+
+    @Test
+    void magazineReloadComposesLoadSwapAndCharge() {
+        GunDef rifle = gun("matestg:rifle");
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.RELOAD_TACTICAL, List.of(new GunDef.Segment("swap", 0, 2, 1)));
+        a.put(GunAction.LOAD_START, List.of(new GunDef.Segment("in", 0, 1, 1)));
+        a.put(GunAction.CHARGE, List.of(new GunDef.Segment("charge", 0, 0.5F, 1)));
+        GunDef d = rifle.withAnimations(a);
+        GunState dry = withMag(d, mag(1, BALL, 5));
+        GunState chambered = GunLogic.chamberIfEmpty(d, dry);
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), GunActions.magazineSteps(d, dry));
+        assertEquals(50, GunActions.magazineSteps(d, dry).stream().mapToInt(x -> GunActions.stepTicks(d, x)).sum());
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered));
+        GunState unloaded = GunLogic.unloadMag(dry).after();
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.CHARGE), GunActions.magazineSteps(d, unloaded));
+        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, GunLogic.unloadMag(chambered).after()),
+                "round kept in the chamber");
+        a.put(GunAction.RELOAD_EMPTY, List.of(new GunDef.Segment("empty", 0, 3, 1)));
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle.withAnimations(a), dry),
+                "authored reloadEmpty wins");
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle, withMag(rifle, mag(1, BALL, 5))),
+                "no charge clip");
     }
 
     @Test

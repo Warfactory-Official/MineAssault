@@ -54,7 +54,8 @@ public final class StanceRules {
     static boolean allow(Player p, StanceState cur, StanceRequest r) {
         Posture from = cur.requested();
         Posture to = r.posture();
-        boolean body = to != from || r.lean() != cur.leanTarget() || r.rest() != cur.rest();
+        boolean body = to != from || r.level() != cur.level() || r.side() != cur.side() || r.lean() != cur.leanTarget()
+                || r.rest() != cur.rest();
         if ((body || r.ads() && !cur.ads()) && Gates.blocked(p)) {
             return false;
         }
@@ -93,7 +94,8 @@ public final class StanceRules {
         return switch (r.rest()) {
             case NONE -> true;
             case RESTED -> !lying && RestLogic.rested(p);
-            case BIPOD -> RestLogic.hasBipod(p) && (lying || RestLogic.rested(p));
+            case BIPOD -> RestLogic.hasBipod(p) && (cur.crawl() || cur.downed()
+                    ? RestLogic.seated(p, Posture.PRONE, 0) : RestLogic.seated(p, r.posture(), r.level()));
         };
     }
 
@@ -130,9 +132,9 @@ public final class StanceRules {
         }
     }
 
-    /** Owner rest target in a request keeps AHF's rule: lean 0 while lying. */
+    /** Owner rest target in a request keeps AHF's rule: lean 0 while lying. Another posture resets level + side. */
     public static StanceRequest request(StanceState cur, Posture posture, float lean, Rest rest) {
-        return new StanceRequest(posture, posture.lying() || cur.crawl() ? 0 : lean, rest, cur.ads(), cur.aimYaw(),
-                cur.aimPitch());
+        return StanceRequest.of(cur).withPosture(posture).withLean(posture.lying() || cur.crawl() ? 0 : lean)
+                .withRest(rest);
     }
 }

@@ -44,7 +44,7 @@ public final class ClientPacks {
     }
 
     public static Pack.ResourcesSupplier supplier(ContentPack p) {
-        return p.zip() ? new FilePackResources.FileResourcesSupplier(p.source())
+        return p.origin() == ContentPack.Origin.ARCHIVE ? new FilePackResources.FileResourcesSupplier(p.source())
                 : new PathPackResources.PathResourcesSupplier(p.source());
     }
 }

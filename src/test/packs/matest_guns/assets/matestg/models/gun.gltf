@@ -1,0 +1,182 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "root",
+   "extras": {
+    "mineassaultRole": "root"
+   },
+   "children": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "name": "breech",
+   "translation": [
+    0.0,
+    0.0,
+    2.026667
+   ],
+   "extras": {
+    "mineassaultRole": "breech"
+   }
+  },
+  {
+   "name": "muzzle",
+   "translation": [
+    0.0,
+    0.0,
+    -5.973333
+   ],
+   "extras": {
+    "mineassaultRole": "muzzle"
+   }
+  },
+  {
+   "name": "eject",
+   "translation": [
+    0.32,
+    0.213333,
+    0.533333
+   ],
+   "extras": {
+    "mineassaultRole": "eject"
+   }
+  },
+  {
+   "name": "sight_rear",
+   "translation": [
+    0.0,
+    0.64,
+    1.066667
+   ],
+   "extras": {
+    "mineassaultRole": "sight_rear"
+   }
+  },
+  {
+   "name": "sight_front",
+   "translation": [
+    0.0,
+    0.64,
+    -4.053333
+   ],
+   "extras": {
+    "mineassaultRole": "sight_front"
+   }
+  },
+  {
+   "name": "cheek",
+   "translation": [
+    0.0,
+    0.64,
+    2.773333
+   ],
+   "extras": {
+    "mineassaultRole": "cheek"
+   }
+  },
+  {
+   "name": "grip_right",
+   "translation": [
+    0.0,
+    -0.533333,
+    1.493333
+   ],
+   "extras": {
+    "mineassaultRole": "grip_right"
+   }
+  },
+  {
+   "name": "grip_left",
+   "translation": [
+    0.0,
+    -0.426667,
+    -2.026667
+   ],
+   "extras": {
+    "mineassaultRole": "grip_left"
+   }
+  },
+  {
+   "name": "butt",
+   "translation": [
+    0.0,
+    -0.213333,
+    3.2
+   ],
+   "extras": {
+    "mineassaultRole": "butt"
+   }
+  },
+  {
+   "name": "mag_socket",
+   "translation": [
+    0.0,
+    -0.64,
+    0.0
+   ],
+   "extras": {
+    "mineassaultRole": "mag_socket"
+   }
+  },
+  {
+   "name": "socket_barrel",
+   "translation": [
+    0.0,
+    0.0,
+    -5.973333
+   ],
+   "extras": {
+    "mineassaultRole": "mount_socket",
+    "mineassaultInterface": "barrel"
+   }
+  },
+  {
+   "name": "rail_top_start",
+   "translation": [
+    0.0,
+    0.533333,
+    1.493333
+   ],
+   "extras": {
+    "mineassaultRole": "rail_start",
+    "mineassaultInterface": "top"
+   }
+  },
+  {
+   "name": "rail_top_end",
+   "translation": [
+    0.0,
+    0.533333,
+    -0.64
+   ],
+   "extras": {
+    "mineassaultRole": "rail_end",
+    "mineassaultInterface": "top"
+   }
+  }
+ ]
+}

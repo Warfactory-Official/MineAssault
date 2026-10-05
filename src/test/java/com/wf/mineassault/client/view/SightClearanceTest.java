@@ -32,14 +32,13 @@ class SightClearanceTest {
         assertEquals(0.4F, c.clearance(0.035F), 1e-6F, "ring cut away");
     }
 
-    /** Receiver on the axis from 0.17 m behind the eye to 2 cm ahead: at the eye both ways => no push. */
+    /** Receiver on the axis from 0.17 m behind the eye to 2 cm ahead: at the eye both ways. */
     @Test
-    void receiverThroughTheEyeCapsThePush() {
+    void receiverThroughTheEyeHasNoClearance() {
         float[] housing = {-0.005F, 0.008F, 0.17F, 0.005F, 0.008F, 0.17F, 0, 0.008F, -0.02F};
         SightClearance c = of(housing);
         assertEquals(0, c.clearance(0), 1e-6F);
         assertEquals(0, c.behind(), 1e-6F);
-        assertEquals(0, WeaponPose.push(c.clearance(0), c.behind(), null, 0.8F, false), 1e-6F);
         float[] stock = {-0.005F, 0.008F, 0.3F, 0.005F, 0.008F, 0.3F, 0, 0.008F, 0.1F};
         assertEquals(0.1F, of(stock).behind(), 1e-6F, "stock 10 cm behind");
         assertEquals(Float.POSITIVE_INFINITY, of(RING).behind(), "nothing behind");

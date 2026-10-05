@@ -42,5 +42,9 @@
  "ads": {
   "time": 0.4
  },
- "massKg": 6
+ "massKg": 6,
+ "model": "matestg:models/launcher.gltf",
+ "operations": [
+  "single_round_load"
+ ]
 }

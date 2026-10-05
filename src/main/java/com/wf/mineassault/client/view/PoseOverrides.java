@@ -22,16 +22,15 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Client pose overrides by gun id, {@code config/mineassault/pose_overrides.json}, pack {@code pose} schema
- * ({@code hip.offset}, {@code ads.eyeRelief}); each present field wins over the pack's. Out of bounds => clamped +
- * warned. Read at startup + resource reload; written by the tuner.
+ * Client hip offset overrides by gun id, {@code config/mineassault/pose_overrides.json}, pack {@code pose} schema
+ * ({@code hip.offset}); wins over the pack's. Out of bounds => clamped + warned. Read at startup + resource reload;
+ * written by the tuner.
  */
 public final class PoseOverrides {
     private static final Logger LOG = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    /** Present fields only; null => pack value. */
-    public record Entry(@Nullable Vector3fc offset, @Nullable Float eyeRelief) {
+    public record Entry(Vector3fc offset) {
     }
 
     private static final Map<ResourceLocation, Entry> ENTRIES = new TreeMap<>();
@@ -50,15 +49,14 @@ public final class PoseOverrides {
         return file;
     }
 
-    /** Pack pose with the override's present fields. */
+    /** Pack pose with the override's hip offset. */
     public static GunDef.Pose effective(GunDef def) {
         Entry e = ENTRIES.get(def.id());
         if (e == null) {
             return def.pose();
         }
         GunDef.Pose p = def.pose();
-        return new GunDef.Pose(e.offset() != null ? e.offset() : p.hipOffset(),
-                e.eyeRelief() != null ? e.eyeRelief() : p.eyeRelief(), p.hold(), p.hipGripNode());
+        return new GunDef.Pose(e.offset(), p.hold());
     }
 
     @Nullable
@@ -66,13 +64,12 @@ public final class PoseOverrides {
         return ENTRIES.get(id);
     }
 
-    /** Clamped; null fields removed; both null => entry removed. Saved. */
-    public static void set(ResourceLocation id, @Nullable Vector3fc offset, @Nullable Float relief) {
-        Entry e = clamp(id, offset, relief);
-        if (e.offset() == null && e.eyeRelief() == null) {
+    /** Clamped; null => entry removed. Saved. */
+    public static void set(ResourceLocation id, @Nullable Vector3fc offset) {
+        if (offset == null) {
             ENTRIES.remove(id);
         } else {
-            ENTRIES.put(id, e);
+            ENTRIES.put(id, clamp(id, offset));
         }
         save();
     }
@@ -102,47 +99,31 @@ public final class PoseOverrides {
                 if (id == null) {
                     throw new IllegalArgumentException("bad gun id");
                 }
-                JsonObject o = en.getValue().getAsJsonObject();
-                Vector3f offset = null;
-                Float relief = null;
-                if (o.has("hip")) {
-                    JsonArray a = o.getAsJsonObject("hip").getAsJsonArray("offset");
-                    offset = new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
-                }
-                if (o.has("ads")) {
-                    relief = o.getAsJsonObject("ads").get("eyeRelief").getAsFloat();
-                }
-                out.put(id, clamp(id, offset, relief));
+                JsonArray a = en.getValue().getAsJsonObject().getAsJsonObject("hip").getAsJsonArray("offset");
+                out.put(id, clamp(id, new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(),
+                        a.get(2).getAsFloat())));
             } catch (RuntimeException ex) {
                 LOG.warn("{}: entry {} skipped: {}", file, en.getKey(), ex.toString());
             }
         }
     }
 
-    private static Entry clamp(ResourceLocation id, @Nullable Vector3fc offset, @Nullable Float relief) {
-        Vector3f o = null;
-        if (offset != null) {
-            o = new Vector3f();
-            if (WeaponPose.clampOffset(offset, o)) {
-                LOG.warn("pose override {}: hip offset {} clamped to +-{} m", id, offset, GunDef.Pose.HIP_OFFSET_MAX);
-            }
+    private static Entry clamp(ResourceLocation id, Vector3fc offset) {
+        Vector3f o = new Vector3f();
+        if (WeaponPose.clampOffset(offset, o)) {
+            LOG.warn("pose override {}: hip offset {} clamped to +-{} m", id, offset, GunDef.Pose.HIP_OFFSET_MAX);
         }
-        Float r = relief;
-        if (r != null && (r < GunDef.Pose.RELIEF_MIN || r > GunDef.Pose.RELIEF_MAX)) {
-            r = Math.clamp(r, GunDef.Pose.RELIEF_MIN, GunDef.Pose.RELIEF_MAX);
-            LOG.warn("pose override {}: eyeRelief {} clamped to {}", id, relief, r);
-        }
-        return new Entry(o, r);
+        return new Entry(o);
     }
 
     static JsonObject json(Map<ResourceLocation, Entry> entries) {
         JsonObject root = new JsonObject();
-        entries.forEach((id, e) -> root.add(id.toString(), pose(e.offset(), e.eyeRelief())));
+        entries.forEach((id, e) -> root.add(id.toString(), pose(e.offset())));
         return root;
     }
 
     /** Pack {@code pose} object of the given fields (null => left out). */
-    static JsonObject pose(@Nullable Vector3fc offset, @Nullable Float relief) {
+    static JsonObject pose(@Nullable Vector3fc offset) {
         JsonObject o = new JsonObject();
         if (offset != null) {
             JsonArray a = new JsonArray();
@@ -152,11 +133,6 @@ public final class PoseOverrides {
             JsonObject hip = new JsonObject();
             hip.add("offset", a);
             o.add("hip", hip);
-        }
-        if (relief != null) {
-            JsonObject ads = new JsonObject();
-            ads.addProperty("eyeRelief", round(relief));
-            o.add("ads", ads);
         }
         return o;
     }
@@ -169,7 +145,7 @@ public final class PoseOverrides {
     /** {@code "pose": {...}} of {@code def}'s effective pose, for the gun json. */
     public static String snippet(GunDef def) {
         GunDef.Pose p = effective(def);
-        JsonObject o = pose(p.hipOffset().lengthSquared() == 0 ? null : p.hipOffset(), p.eyeRelief());
+        JsonObject o = pose(p.hipOffset().lengthSquared() == 0 ? null : p.hipOffset());
         if (p.hold() != null) {
             o.addProperty("hold", p.hold().key());
         }

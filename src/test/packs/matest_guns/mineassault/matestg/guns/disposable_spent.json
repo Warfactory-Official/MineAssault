@@ -44,5 +44,9 @@
  },
  "massKg": 6,
  "disposable": true,
- "spent": "minecraft:stick"
+ "spent": "minecraft:stick",
+ "model": "matestg:models/launcher.gltf",
+ "operations": [
+  "single_round_load"
+ ]
 }

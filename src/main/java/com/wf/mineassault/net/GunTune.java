@@ -14,15 +14,18 @@ import java.util.List;
  * C2S: change the held gun's attachments or sight settings.
  * <pre>
  * FIT       path, a = inventory slot (-1 offhand), b = notch
+ * SPAWN     path, a = item registry id, b = notch; infinite materials (creative) only, no item taken
  * REMOVE    path
  * SLIDE     path, a = notch
  * SIGHT     a = index in Sights.list
- * ZERO      path (empty = iron), a = zero index
+ * ZERO      path (empty = iron), a = zero index; clears a ranged zero
+ * RANGE     path, a = active rangefinder reading, m
  * MAGNIFIER a = 1 up / 0 down
+ * SENSOR    path, a = Mount.sensor
  * </pre>
  */
 public record GunTune(Op op, List<Slot> path, int a, int b) implements CustomPacketPayload {
-    public enum Op {FIT, REMOVE, SLIDE, SIGHT, ZERO, MAGNIFIER}
+    public enum Op {FIT, SPAWN, REMOVE, SLIDE, SIGHT, ZERO, MAGNIFIER, SENSOR, RANGE}
 
     public static final Type<GunTune> TYPE = new Type<>(MineAssault.id("gun_tune"));
     static final StreamCodec<ByteBuf, GunTune> CODEC = StreamCodec.composite(

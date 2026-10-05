@@ -1,6 +1,7 @@
 package com.wf.mineassault.item;
 
 import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.Content;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -10,7 +11,7 @@ import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 
 public final class AttachmentItem extends Item implements PackItem {
-    private final AttachmentDef def;
+    private volatile AttachmentDef def;
 
     public AttachmentItem(AttachmentDef def) {
         super(new Item.Properties().stacksTo(1));
@@ -24,6 +25,11 @@ public final class AttachmentItem extends Item implements PackItem {
     @Override
     public ResourceLocation defId() {
         return def.id();
+    }
+
+    @Override
+    public void rebind(Content content) {
+        def = content.attachments().get(def.id());
     }
 
     @Override

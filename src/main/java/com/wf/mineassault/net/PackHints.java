@@ -28,9 +28,10 @@ public final class PackHints {
             String ns = k.location().getNamespace();
             ContentPack p = localNs.get(ns);
             if (p != null) {
-                stale.add(ns + " (" + (p.builtin() ? "built-in pack " : "pack ") + p.id() + ")");
-                jar |= p.builtin();
-                dir |= !p.builtin();
+                boolean inJar = p.origin() == ContentPack.Origin.JAR;
+                stale.add(ns + " (pack " + p.id() + (inJar ? " from mod " + p.mod() : "") + ")");
+                jar |= inJar;
+                dir |= !inJar;
             } else if (!isModId.test(ns)) {
                 absent.add(ns);
             }
@@ -45,9 +46,9 @@ public final class PackHints {
         if (!stale.isEmpty()) {
             b.append("\nInstalled pack differs from the server's: ").append(String.join(", ", stale)).append('.');
         }
-        // Absent: built into the server's jar or in its packs dir; unknown which.
+        // Absent: in a server mod jar or its packs dir; unknown which.
         if (jar || !absent.isEmpty()) {
-            b.append("\nUse the server's MineAssault version (built-in packs).");
+            b.append("\nUse the server's versions of content mods (jar packs).");
         }
         if (dir || !absent.isEmpty()) {
             b.append("\nCopy the server's <game dir>/mineassault/packs.");

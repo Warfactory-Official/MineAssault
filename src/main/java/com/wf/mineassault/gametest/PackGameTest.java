@@ -89,8 +89,8 @@ public final class PackGameTest {
         c.attachments().forEach((id, d) -> check(h, id, i -> i instanceof AttachmentItem a && a.def() == d));
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
-        // 25 defs + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
-        h.assertTrue(test == 30, "matest items registered: " + test + " != 30");
+        // 28 defs + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
+        h.assertTrue(test == 33, "matest items registered: " + test + " != 33");
         h.assertTrue(BuiltInRegistries.ITEM.get(RIFLE).getDescriptionId().equals("item.matestg.rifle"),
                 "description id");
         h.assertFalse(BuiltInRegistries.ITEM.containsKey(R556), "round = variant, no item");
@@ -166,17 +166,18 @@ public final class PackGameTest {
         Content c = testContent(h);
         List<String> ids = c.packs().stream().map(ContentPack::id).toList();
         ContentPack b = c.packs().stream().filter(p -> p.id().equals(BUILTIN)).findFirst().orElse(null);
-        h.assertTrue(b != null && b.builtin() && !b.zip(), "built-in test pack: " + b);
-        Path root = ModList.get().getModFileById(MineAssault.MOD_ID).getFile().findResource(MineAssault.BUILTIN_PACKS);
+        h.assertTrue(b != null && b.origin() == ContentPack.Origin.JAR && b.mod().equals(MineAssault.MOD_ID),
+                "jar test pack: " + b);
+        Path root = ModList.get().getModFileById(MineAssault.MOD_ID).getFile().findResource(MineAssault.JAR_PACKS);
         h.assertTrue(b.source().getFileSystem() == root.getFileSystem() && b.source().startsWith(root),
                 "source " + b.source() + " not under the mod file's " + root);
         h.assertTrue(!Files.exists(MineAssault.packsDir().resolve("matest_builtin")), "staged into the packs dir");
         h.assertTrue(ids.indexOf(BUILTIN) < ids.indexOf("matest.base"), "built-ins first: " + ids);
-        h.assertTrue(c.packs().stream().filter(p -> !p.builtin()).allMatch(p -> p.source().startsWith(
+        h.assertTrue(c.packs().stream().filter(p -> p.origin() != ContentPack.Origin.JAR).allMatch(p -> p.source().startsWith(
                 MineAssault.packsDir())), "external packs from the packs dir");
         h.assertTrue(c.guns().containsKey(PISTOL9) && BuiltInRegistries.ITEM.get(PISTOL9) instanceof GunItem,
                 "built-in gun registered");
-        h.assertTrue(PackHandshake.Entry.of(b).equals(new PackHandshake.Entry(BUILTIN, b.sha256(), true))
+        h.assertTrue(PackHandshake.Entry.of(b).equals(new PackHandshake.Entry(BUILTIN, b.sha256(), MineAssault.MOD_ID))
                 && b.sha256().length() == 64, "handshake entry " + PackHandshake.Entry.of(b));
         h.succeed();
     }
@@ -216,7 +217,7 @@ public final class PackGameTest {
         Content c = testContent(h);
         GunDef ak = c.guns().get(SHINING_AK);
         h.assertTrue(ak != null, SHINING_AK + " not loaded");
-        h.assertTrue(c.packs().stream().anyMatch(p -> p.builtin() && p.defs().contains(SHINING_AK)), "not built-in");
+        h.assertTrue(c.packs().stream().anyMatch(p -> p.origin() == ContentPack.Origin.JAR && p.defs().contains(SHINING_AK)), "not built-in");
         GunDef.SlotDef sight = ak.slots().get(com.wf.mineassault.pack.def.Slot.SIGHT);
         GunDef.SlotDef mount = ak.slots().get(com.wf.mineassault.pack.def.Slot.MOUNT);
         h.assertTrue(ak.rails().containsKey("top") && "top".equals(sight.rail()) && sight.accepts().size() == 4
@@ -225,7 +226,7 @@ public final class PackGameTest {
         java.util.EnumSet<com.wf.mineassault.pack.def.GunAction> want =
                 java.util.EnumSet.allOf(com.wf.mineassault.pack.def.GunAction.class);
         want.removeAll(List.of(com.wf.mineassault.pack.def.GunAction.CYCLE,
-                com.wf.mineassault.pack.def.GunAction.BELT_LINK));
+                com.wf.mineassault.pack.def.GunAction.BELT_LINK, com.wf.mineassault.pack.def.GunAction.CHARGE));
         want.removeAll(ak.animations().keySet());
         h.assertTrue(want.isEmpty(), "AK actions missing " + want);
         GunDef pf = c.guns().get(SHINING_PF3);
@@ -260,7 +261,7 @@ public final class PackGameTest {
         List<String> bad = new ArrayList<>();
         int fired = 0;
         for (ContentPack pack : c.packs()) {
-            if (!pack.builtin()) {
+            if (pack.origin() != ContentPack.Origin.JAR) {
                 continue;
             }
             for (ResourceLocation id : pack.defs()) {

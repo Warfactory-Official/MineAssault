@@ -57,6 +57,17 @@ public final class WeightGameTest {
         near(h, WeightViews1211.weightOf(gun), 3.3 + 0.13 + 30 * CART, "loaded gun");
         Guns.consumeNextRound(gun);
         near(h, WeightViews1211.weightOf(gun), 3.3 + 0.13 + 29 * CART, "one round fired");
+
+        ItemStack belt = new MagRef(item(GunGameTest.BELT.toString()), new MagContents(
+                List.of(new Run(ap(), 100)), 1)).toStack();
+        near(h, WeightViews1211.weightOf(belt), 0.36 + 100 * CART, "belt: links + rounds");
+        ItemStack lmg = new ItemStack(item(GunGameTest.LMG.toString()));
+        double bare = WeightViews1211.weightOf(lmg);
+        Guns.set(lmg, Guns.state(lmg).withMag(Optional.of(new MagRef(item(GunGameTest.BELT.toString()),
+                new MagContents(List.of(new Run(ap(), 100), new Run(ball(), 50)), 2)))));
+        near(h, WeightViews1211.weightOf(lmg), bare + 150 * (0.0036 + CART), "linked belt on the gun");
+        Guns.consumeNextRound(lmg);
+        near(h, WeightViews1211.weightOf(lmg), bare + 149 * (0.0036 + CART), "spent link falls off with its round");
         h.succeed();
     }
 }

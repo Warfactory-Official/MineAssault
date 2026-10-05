@@ -3,7 +3,7 @@ package com.wf.mineassault.anim;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.wf.mineassault.pack.ModelAnchors;
+import com.wf.mineassault.pack.ModelFrames;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -73,7 +73,7 @@ public final class SemanticRig {
         return false;
     }
 
-    public static SemanticRig read(JsonObject gltf, ModelAnchors frames) {
+    public static SemanticRig read(JsonObject gltf, ModelFrames frames) {
         JsonArray nodes = gltf.getAsJsonArray("nodes");
         if (nodes == null) {
             throw new IllegalArgumentException("glTF has no nodes");
@@ -98,7 +98,7 @@ public final class SemanticRig {
                 throw new IllegalArgumentException("role " + role.key() + " needs a named glTF node");
             }
             String name = node.get("name").getAsString();
-            ModelAnchors.NodeFrame source = frames.node(slot);
+            ModelFrames.NodeFrame source = frames.node(slot);
             Matrix4f frame = source.reference();
             float det = frame.determinant3x3();
             if (!finite(frame) || !Float.isFinite(det) || Math.abs(det) < 1e-8F) {
@@ -148,18 +148,19 @@ public final class SemanticRig {
             if (eye && start) throw new IllegalArgumentException("interface '" + semanticInterface.id()
                     + "' cannot describe both an optic channel and a rail segment");
             boolean mountSocket = members.containsKey(RigRole.MOUNT_SOCKET);
-            int interfaceKinds = (eye ? 1 : 0) + (start ? 1 : 0) + (mountSocket ? 1 : 0);
-            if (interfaceKinds != 1 || mountSocket && members.size() != 1) {
+            boolean laser = members.containsKey(RigRole.LASER);
+            int interfaceKinds = (eye ? 1 : 0) + (start ? 1 : 0) + (mountSocket ? 1 : 0) + (laser ? 1 : 0);
+            if (interfaceKinds != 1 || (mountSocket || laser) && members.size() != 1) {
                 throw new IllegalArgumentException("interface '" + semanticInterface.id()
-                        + "' must describe exactly one optic pair, rail pair, or mount_socket");
+                        + "' must describe exactly one optic pair, rail pair, mount_socket, or laser");
             }
         }
         return new SemanticRig(roles, interfaces);
     }
 
     private static boolean repeatable(RigRole role) {
-        return role == RigRole.SIGHT_EYE || role == RigRole.SIGHT_LENS
-                || role == RigRole.RAIL_START || role == RigRole.RAIL_END || role == RigRole.MOUNT_SOCKET;
+        return role == RigRole.SIGHT_EYE || role == RigRole.SIGHT_LENS || role == RigRole.RAIL_START
+                || role == RigRole.RAIL_END || role == RigRole.MOUNT_SOCKET || role == RigRole.LASER;
     }
 
     private static boolean finite(Matrix4f m) {

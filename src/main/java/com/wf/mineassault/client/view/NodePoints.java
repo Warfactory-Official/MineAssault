@@ -66,8 +66,9 @@ public final class NodePoints {
         visibleNodes = 0;
     }
 
+    /** {@code pocket}: view target via {@code viewToPose}; gun points via {@code drawnViewToPose} (as drawn). */
     static void pose(boolean pistol, String contact, Vector3fc pocket, Vector3fc pivot, Vector3fc butt,
-                     Matrix4fc viewToPose) {
+                     Matrix4fc viewToPose, Matrix4fc drawnViewToPose) {
         if (!enabled()) {
             return;
         }
@@ -78,6 +79,7 @@ public final class NodePoints {
                 pivot.x(), pivot.y(), pivot.z(), butt.x(), butt.y(), butt.z());
         projection(viewToPose);
         point("pocket", pocket, 0xFFFF72D2, true);
+        projection(drawnViewToPose);
         point("hip pivot", pivot, 0xFFFF50CB, true);
         point("butt", butt, 0xFFFFAA33, true);
     }
@@ -90,12 +92,9 @@ public final class NodePoints {
         point(prefix + ":model_origin", new Vector3f(), 0xFFFFFFFF, true);
         totalNodes += table.nodeCount();
         for (int i = 0; i < table.nodeCount(); i++) {
-            String name = table.nodeName(i);
-            int color = color(name);
-            boolean label = color != 0xFF80A8FF;
             palette[i].getTranslation(POSITION);
             int before = POINTS.size();
-            point(prefix + ":" + name, POSITION, color, label);
+            point(prefix + ":" + table.nodeName(i), POSITION, 0xFF80A8FF, false);
             if (POINTS.size() != before) {
                 visibleNodes++;
             }
@@ -131,17 +130,12 @@ public final class NodePoints {
         }
     }
 
-    static void captureHandTargets(NodeTable table, Matrix4f[] palette, Matrix4fc modelToPose) {
+    /** Motion target hand channels; slot -1 none. */
+    static void captureHandTargets(Matrix4f[] palette, Matrix4fc modelToPose, int right, int left) {
         if (!enabled() || pose.isEmpty()) return;
         projection(modelToPose);
-        for (String name : new String[]{"Arm:Right:Hand", "Arm:Left:Hand"}) {
-            int slot = table.slotOfName(name);
-            if (slot >= 0) {
-                palette[slot].getTranslation(POSITION);
-                point(name.equals("Arm:Right:Hand") ? "hand_target:right" : "hand_target:left",
-                        POSITION, 0xFFFF50CB, true);
-            }
-        }
+        if (right >= 0) point("hand_target:right", palette[right].getTranslation(POSITION), 0xFFFF50CB, true);
+        if (left >= 0) point("hand_target:left", palette[left].getTranslation(POSITION), 0xFFFF50CB, true);
     }
 
     /** Debug arm skeleton over the rendered meshes: body/shoulder -> elbow -> gun or motion palm. */
@@ -175,7 +169,8 @@ public final class NodePoints {
         int slot = node.nodeSlot();
         if (slot < 0 || slot >= palette.length) return;
         palette[slot].getTranslation(POSITION);
-        point(prefix + ":" + label, POSITION, roleColor(node.role()), true);
+        point(prefix + ":" + label + " [node " + slot + ": " + node.gltfNodeName() + "]", POSITION,
+                roleColor(node.role()), true);
     }
 
     private static int roleColor(RigRole role) {
@@ -198,13 +193,6 @@ public final class NodePoints {
                 && project(BASE, end, window.getWidth(), window.getHeight(), screenEnd)) {
             AXES.add(new Axis(screenStart.x, screenStart.y, screenEnd.x, screenEnd.y, name, color));
         }
-    }
-
-    private static int color(String name) {
-        if (name.startsWith("sight_") || name.contains("scope_view")) return 0xFF4AFFFF;
-        if (name.startsWith("grip_") || name.contains("righthand_pos")) return 0xFFFF50CB;
-        if (name.startsWith("socket_") || name.equals("mount_base")) return 0xFFFFD44A;
-        return 0xFF80A8FF;
     }
 
     private static void projection(Matrix4fc modelToPose) {

@@ -1,0 +1,61 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "root",
+   "extras": {
+    "mineassaultRole": "root"
+   },
+   "children": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "mount",
+   "extras": {
+    "mineassaultRole": "mount"
+   }
+  },
+  {
+   "name": "mount_end",
+   "translation": [
+    0.0,
+    0.0,
+    -0.266667
+   ],
+   "extras": {
+    "mineassaultRole": "mount_end"
+   }
+  },
+  {
+   "name": "socket_sight",
+   "translation": [
+    0.226274,
+    0.226274,
+    0.0
+   ],
+   "rotation": [
+    0,
+    0,
+    -0.3826834323650898,
+    0.9238795325112867
+   ],
+   "extras": {
+    "mineassaultRole": "mount_socket",
+    "mineassaultInterface": "sight"
+   }
+  }
+ ]
+}

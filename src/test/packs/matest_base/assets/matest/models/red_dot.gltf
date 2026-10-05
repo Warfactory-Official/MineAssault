@@ -1,0 +1,100 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "root",
+   "extras": {
+    "mineassaultRole": "root"
+   },
+   "children": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "mount",
+   "extras": {
+    "mineassaultRole": "mount"
+   }
+  },
+  {
+   "name": "eye_main",
+   "translation": [
+    0.0,
+    0.4,
+    0.213333
+   ],
+   "extras": {
+    "mineassaultRole": "sight_eye",
+    "mineassaultInterface": "main"
+   }
+  },
+  {
+   "name": "lens_main",
+   "translation": [
+    0.0,
+    0.4,
+    -0.213333
+   ],
+   "extras": {
+    "mineassaultRole": "sight_lens",
+    "mineassaultInterface": "main"
+   },
+   "mesh": 0
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 36,
+   "uri": "data:application/octet-stream;base64,zczMvc3MzL0AAAAAzczMPc3MzL0AAAAAAAAAAM3MzD0AAAAA"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 36
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3,
+   "type": "VEC3",
+   "min": [
+    -0.1,
+    -0.1,
+    0
+   ],
+   "max": [
+    0.1,
+    0.1,
+    0
+   ]
+  }
+ ],
+ "meshes": [
+  {
+   "name": "lens",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0
+     }
+    }
+   ]
+  }
+ ]
+}

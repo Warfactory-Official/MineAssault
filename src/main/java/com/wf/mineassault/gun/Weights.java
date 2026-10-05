@@ -41,8 +41,10 @@ public final class Weights {
         return m;
     }
 
+    /** Belt: {@code massKg} per link of {@code perLink} rounds, carried per loaded round (spent links fall off). */
     public static double magazine(MagazineDef def, MagContents c) {
-        return def.massKg() + runs(c);
+        return def.feed() == MagazineDef.Feed.BELT ? c.total() * (double) def.massKg() / def.perLink() + runs(c)
+                : def.massKg() + runs(c);
     }
 
     private static double runs(MagContents c) {

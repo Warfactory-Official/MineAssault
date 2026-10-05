@@ -49,5 +49,6 @@
  },
  "massKg": 0.9,
  "coopReload": false,
- "flash": "pistol"
+ "flash": "pistol",
+ "model": "matestb:models/gun.gltf"
 }

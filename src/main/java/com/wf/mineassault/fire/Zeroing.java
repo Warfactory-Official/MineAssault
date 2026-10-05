@@ -7,16 +7,19 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.round.Round;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
 import org.joml.Matrix4d;
 
+import java.util.Objects;
 import java.util.function.DoubleUnaryOperator;
 
 /**
- * Launch from the bore so the WFLib round path (per tick: {@code x += v; v *= decay(|v|); vy -= g}, doubles as
- * {@code Rounds.step}) crosses the sight line at the zero range. Pure, both sides: client prediction == server launch.
+ * Launch from the bore so the WFLib path ({@link Flight}) crosses the sight line at the zero range. Pure, both sides:
+ * client prediction == server launch.
  */
 public final class Zeroing {
     /** Hit error at the zero plane, blocks. */
@@ -34,14 +37,18 @@ public final class Zeroing {
 
     public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed,
                                    float sightYaw, float sightPitch) {
-        SightGeometry geometry = SightGeometry.active(def, gs);
+        return sighted(SightGeometry.active(def, gs), preset, aim, speed, sightYaw, sightPitch);
+    }
+
+    /** {@code geometry}: the shot's resolved sight, shared with its flex check. */
+    public static Solution sighted(SightGeometry geometry, KineticPreset preset, Vec3 aim, double speed,
+                                   float sightYaw, float sightPitch) {
         Sights.Sight sight = geometry.selection();
         Vec3 unit = aim.normalize();
         Vec3 right = Math.abs(unit.y) > 0.999 ? new Vec3(1, 0, 0) : unit.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(unit);
         Vec3 origin = right.scale(sight.boreX() / 1000.0).add(up.scale(sight.boreY() / 1000.0));
-        return solveWithSightError(unit, origin, sight.zeroRange(), speed, preset::decay, preset.gravity(),
-                sightYaw, sightPitch);
+        return zeroed(geometry, unit, origin, Flight.of(preset, speed), sightYaw, sightPitch);
     }
 
     /**
@@ -54,30 +61,81 @@ public final class Zeroing {
 
     public static Solution sighted(GunDef def, GunState gs, KineticPreset preset, Vec3 aim, double speed, Vec3 o,
                                    float sightYaw, float sightPitch) {
-        return solveWithSightError(aim, o, SightGeometry.active(def, gs).zeroRange(), speed, preset::decay,
-                preset.gravity(), sightYaw, sightPitch);
+        return sighted(SightGeometry.active(def, gs), preset, aim, speed, o, sightYaw, sightPitch);
+    }
+
+    public static Solution sighted(SightGeometry geometry, KineticPreset preset, Vec3 aim, double speed, Vec3 o,
+                                   float sightYaw, float sightPitch) {
+        return zeroed(geometry, aim, o, Flight.of(preset, speed), sightYaw, sightPitch);
+    }
+
+    private static Solution zeroed(SightGeometry geometry, Vec3 aim, Vec3 o, Flight f, float sightYaw,
+                                   float sightPitch) {
+        return geometry.ladder() != null
+                ? ladder(aim, o, geometry.zeroRange(), ladderFlight(geometry.ladder()), sightYaw, sightPitch)
+                : solveWithSightError(aim, o, geometry.zeroRange(), f, sightYaw, sightPitch);
+    }
+
+    /** Calibration round {@code id} at its preset speed (stats ignored: the ladder is fixed geometry). */
+    public static Flight ladderFlight(ResourceLocation id) {
+        KineticPreset p = Objects.requireNonNull(KineticPresetRegistry.get(id), () -> "ladder round " + id);
+        return Flight.of(p, p.muzzleSpeed());
     }
 
     /** Full angular correction includes both the chosen zero and current sight flex. */
-    public static Solution solveWithSightError(Vec3 sight, Vec3 origin, double range, double speed,
-                                               DoubleUnaryOperator decay, double gravity,
+    public static Solution solveWithSightError(Vec3 sight, Vec3 origin, double range, Flight f,
                                                float sightYaw, float sightPitch) {
         Vec3 shifted = SightDynamics.ray(sight, sightYaw, sightPitch);
-        Solution solved = solve(shifted, origin, range, speed, decay, gravity);
+        Solution solved = solve(shifted, origin, range, f);
         return solution(origin, sight.normalize(), solved.dir());
     }
 
     /**
+     * Ladder: one angle per step ({@link #ladderLocal}) for the calibration round, turned rigidly with the flexed sight
+     * frame => no slope compensation, other rounds miss by their own drop; launch == drawn bore.
+     */
+    public static Solution ladder(Vec3 sight, Vec3 origin, double range, Flight f, float sightYaw, float sightPitch) {
+        Vec3 aim = SightDynamics.ray(sight, sightYaw, sightPitch).normalize();
+        Vec3 right = right(aim), up = right.cross(aim);
+        Vec3 l = ladderLocal(new Vec3(origin.dot(right), origin.dot(up), origin.dot(aim)), range, f);
+        return solution(origin, sight.normalize(), right.scale(l.x).add(up.scale(l.y)).add(aim.scale(l.z)));
+    }
+
+    /**
+     * Launch direction for a level sight line, sight frame {@code (right, up, forward)}; {@code o}: bore from the eye,
+     * same frame.
+     */
+    public static Vec3 ladderLocal(Vec3 o, double range, Flight f) {
+        Vec3 d = solve(LEVEL, new Vec3(-o.x, o.y, o.z), range, f).dir();
+        return new Vec3(-d.x, d.y, d.z);
+    }
+
+    private static final Vec3 LEVEL = new Vec3(0, 0, 1);
+
+    /**
+     * Per tick ({@code Rounds.step}, {@code RocketEntity.tick}): {@code x += v; v = v decay(|v|) - g}, then
+     * {@code + nose accel} while tick <= {@code burn}. {@code speed}: blocks/tick.
+     */
+    public record Flight(double speed, DoubleUnaryOperator decay, double gravity, double accel, int burn) {
+        public static Flight of(KineticPreset p, double speed) {
+            return new Flight(speed, p::decay, p.gravity(), p.motorAccel(), p.burnTicks());
+        }
+
+        public static Flight unpowered(double speed, DoubleUnaryOperator decay, double gravity) {
+            return new Flight(speed, decay, gravity, 0, 0);
+        }
+    }
+
+    /**
      * Eye -> muzzle of a shot along {@code aim}: the weapon pose's {@code muzzle} (world axes) when there is one, else
-     * the active sight's bore offset; rocket / no preset => the eye.
+     * the active sight's bore offset; no preset => the eye.
      */
     public static Vec3 shotOrigin(@Nullable Vector3fc muzzle, GunDef def, GunState gs, Round rd, Vec3 aim) {
         if (muzzle != null) {
             return new Vec3(muzzle.x(), muzzle.y(), muzzle.z());
         }
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
-        return rd.motor() != null || preset == null ? Vec3.ZERO
-                : sighted(def, gs, preset, aim, preset.muzzleSpeed()).origin();
+        return preset == null ? Vec3.ZERO : sighted(def, gs, preset, aim, preset.muzzleSpeed()).origin();
     }
 
     /** Axis-angle correction rotates the sight ray onto the launch ray. Matrices are fresh and caller-owned. */
@@ -96,28 +154,30 @@ public final class Zeroing {
 
     /**
      * {@code sight}: sight line direction. {@code boreX}, {@code boreY}: blocks, bore from the sight line in the sight frame
-     * (right = {@code aim x up}, up = {@code right x aim}). {@code speed}: blocks/tick. Zero plane unreachable =>
+     * (right = {@code aim x up}, up = {@code right x aim}). Zero plane unreachable =>
      * direction of the sight line.
      */
-    public static Solution solve(Vec3 sight, double boreX, double boreY, double range, double speed,
-                                 DoubleUnaryOperator decay, double gravity) {
+    public static Solution solve(Vec3 sight, double boreX, double boreY, double range, Flight f) {
         // Mth.sin table: |directionFromRotation| != 1 by ~1e-5 => off the plane by mm at 100 m.
         Vec3 aim = sight.normalize();
-        Vec3 right = Math.abs(aim.y) > 0.999 ? new Vec3(1, 0, 0) : aim.cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 right = right(aim);
         Vec3 up = right.cross(aim);
-        return solve(aim, right.scale(boreX).add(up.scale(boreY)), range, speed, decay, gravity);
+        return solve(aim, right.scale(boreX).add(up.scale(boreY)), range, f);
+    }
+
+    private static Vec3 right(Vec3 aim) {
+        return Math.abs(aim.y) > 0.999 ? new Vec3(1, 0, 0) : aim.cross(new Vec3(0, 1, 0)).normalize();
     }
 
     /** {@code o}: launch point from the eye, blocks (any component along the sight line). */
-    public static Solution solve(Vec3 sight, Vec3 o, double range, double speed, DoubleUnaryOperator decay,
-                                 double gravity) {
+    public static Solution solve(Vec3 sight, Vec3 o, double range, Flight f) {
         Vec3 aim = sight.normalize();
         Vec3 target = aim.scale(range);
         Vec3 to = target.subtract(o);
         double dist = to.length();
         Vec3 d = to.scale(1 / dist);
         for (int i = 0; i < ITERATIONS; i++) {
-            Vec3 hit = cross(o, d.scale(speed), aim, range, decay, gravity);
+            Vec3 hit = cross(o, d, aim, range, f);
             if (hit == null) {
                 return solution(o, aim, aim);
             }
@@ -140,17 +200,18 @@ public final class Zeroing {
         return new Solution(origin, launch, new AngularCorrection(axis, Math.atan2(sine, cosine)));
     }
 
-    /** Path point on the plane {@code x . aim = range}; null => never reached. */
-    public static Vec3 cross(Vec3 from, Vec3 v0, Vec3 aim, double range, DoubleUnaryOperator decay, double gravity) {
+    /** Path launched along unit {@code dir}: point on the plane {@code x . aim = range}; null => never reached. */
+    public static Vec3 cross(Vec3 from, Vec3 dir, Vec3 aim, double range, Flight f) {
         double px = from.x, py = from.y, pz = from.z;
-        double vx = v0.x, vy = v0.y, vz = v0.z;
+        double vx = dir.x * f.speed, vy = dir.y * f.speed, vz = dir.z * f.speed;
+        Vec3 nose = f.burn > 0 ? nose(dir) : Vec3.ZERO;
         double s0 = px * aim.x + py * aim.y + pz * aim.z - range;
         for (int n = 0; n < MAX_STEPS; n++) {
             double nx = px + vx, ny = py + vy, nz = pz + vz;
             double s1 = nx * aim.x + ny * aim.y + nz * aim.z - range;
             if (s1 >= 0) {
-                double f = s0 / (s0 - s1);
-                return new Vec3(px + vx * f, py + vy * f, pz + vz * f);
+                double t = s0 / (s0 - s1);
+                return new Vec3(px + vx * t, py + vy * t, pz + vz * t);
             }
             if (s1 <= s0) {
                 return null;
@@ -159,11 +220,26 @@ public final class Zeroing {
             py = ny;
             pz = nz;
             s0 = s1;
-            double k = decay.applyAsDouble(Math.sqrt(vx * vx + vy * vy + vz * vz));
+            double k = f.decay.applyAsDouble(Math.sqrt(vx * vx + vy * vy + vz * vz));
             vx *= k;
-            vy = vy * k - gravity;
+            vy = vy * k - f.gravity;
             vz *= k;
+            if (n < f.burn) {
+                vx += nose.x * f.accel;
+                vy += nose.y * f.accel;
+                vz += nose.z * f.accel;
+            }
         }
         return null;
+    }
+
+    /** {@code RocketEntity}'s thrust axis: {@code face(dir)} then {@code getLookAngle()}, float rotations. */
+    static Vec3 nose(Vec3 dir) {
+        float yRot = (float) (Mth.atan2(-dir.x, dir.z) * Mth.RAD_TO_DEG);
+        float xRot = (float) (Mth.atan2(-dir.y, Math.sqrt(dir.x * dir.x + dir.z * dir.z)) * Mth.RAD_TO_DEG);
+        float f = xRot * (float) (Math.PI / 180.0);
+        float f1 = -yRot * (float) (Math.PI / 180.0);
+        float f4 = Mth.cos(f);
+        return new Vec3(Mth.sin(f1) * f4, -Mth.sin(f), Mth.cos(f1) * f4);
     }
 }

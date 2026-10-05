@@ -6,7 +6,6 @@ import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.RigRole;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
@@ -14,9 +13,7 @@ import org.joml.Matrix4fc;
 public final class MagRig {
     public final GemRenderGltfModel model;
     final MagazineDef def;
-    @Nullable
     public final SemanticRig semantic;
-    @Nullable
     private final Matrix4f mountFrame;
     public final Matrix4f[] palette;
     private final NodeTable table;
@@ -26,16 +23,11 @@ public final class MagRig {
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     public final float[] morphs;
 
-    MagRig(GemRenderGltfModel model, MagazineDef def) {
-        this(model, def, null);
-    }
-
-    MagRig(GemRenderGltfModel model, MagazineDef def, @Nullable SemanticRig semantic) {
+    MagRig(GemRenderGltfModel model, MagazineDef def, SemanticRig semantic) {
         this.model = model;
         this.def = def;
         this.semantic = semantic;
-        this.mountFrame = semantic == null || !semantic.has(RigRole.MOUNT) ? null
-                : semantic.require(RigRole.MOUNT).referenceTransform();
+        this.mountFrame = semantic.require(RigRole.MOUNT).referenceTransform();
         table = model.layout().nodeTable();
         a = table.newScratch();
         palette = model.newPalette();
@@ -52,7 +44,6 @@ public final class MagRig {
         }
     }
 
-    @Nullable
     public Matrix4fc mountFrame() {
         return mountFrame;
     }

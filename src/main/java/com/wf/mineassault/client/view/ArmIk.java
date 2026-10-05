@@ -7,11 +7,10 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
- * Two-bone solver retained for the planned third-person adapter. First-person arms use uniformly half-scale player
- * meshes rendered backward from wrist targets, without per-axis stretching or splitting the mesh. Not thread-safe (scratch).
+ * Two-bone solver for the third-person skin-mapped arm adapter; first person: {@link ArmViewPose}. Not thread-safe
+ * (scratch).
  */
 final class ArmIk {
-    // TODO(stage 6): wire this solver into the third-person player-arm adapter.
     /** Shoulder joints from the eye, view space, m. */
     static final Vector3fc RIGHT = new Vector3f(0.17F, -0.24F, 0.1F);
     static final Vector3fc LEFT = new Vector3f(-0.17F, -0.24F, 0.1F);
@@ -53,8 +52,8 @@ final class ArmIk {
             return solvedHand.set(targetHand);
         }
         dir.div(d);
-        float maximumReach = Math.max(REACH_EPSILON, (l1 + l2) * MAX_REACH_FRACTION);
         float minimumReach = Math.abs(l1 - l2) + REACH_EPSILON;
+        float maximumReach = Math.max(minimumReach, (l1 + l2) * MAX_REACH_FRACTION);
         d = Math.clamp(d, minimumReach, maximumReach);
         solvedHand.set(shoulder).fma(d, dir);
         float a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
@@ -71,8 +70,11 @@ final class ArmIk {
         r.mulLocal(qm.set(q));
         upper.set3x3(r).setTranslation(shoulder);
 
+        // Forearm inherits the upper bone's swing (twist continuous across the elbow), then bends minimally.
         lower.get3x3(r);
-        q.rotationTo(d2.div(l2), t.set(solvedHand).sub(e).normalize());
+        r.mulLocal(qm);
+        q.transform(d2.div(l2));
+        q.rotationTo(d2, t.set(solvedHand).sub(e).normalize());
         r.mulLocal(qm.set(q));
         lower.set3x3(r).setTranslation(e);
         return solvedHand;

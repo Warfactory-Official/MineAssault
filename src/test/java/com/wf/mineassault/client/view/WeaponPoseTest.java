@@ -25,13 +25,6 @@ class WeaponPoseTest {
     static final Vector3f MUZZLE = new Vector3f(12, -0.5F, 0);
 
     @Test
-    void rejectsDistantHipGripMarkersUntilGunExplicitlySelectsOne() {
-        Vector3f grip = new Vector3f(0, 0, -1.07F);
-        Vector3f muzzle = new Vector3f(0, 0, -1.666F);
-        assertTrue(!WeaponPose.plausibleGrip(grip, muzzle, 0.2F), "long-barrel marker exceeds generic cap");
-    }
-
-    @Test
     void anchoredRecoilMovesAboutTheButtWithinTravelLimit() {
         Vector3f b = new Vector3f(0, -0.1F, 0.6F);
         Quaternionf kick = new Quaternionf().rotateY((float) Math.toRadians(20));
@@ -135,11 +128,11 @@ class WeaponPoseTest {
         Vector3f grip = new Vector3f(0.03F, -0.08F, -0.12F);
         Quaternionf freeAim = new Quaternionf().rotateY((float) Math.toRadians(12));
         WeaponPose pose = new WeaponPose();
-        Matrix4f straight = pose.pose(new Matrix4f(), butt, grip, WeaponPose.PISTOL, 0, 0, 0, 0,
+        Matrix4f straight = pose.pose(new Matrix4f(), butt, grip, WeaponPose.RUN_PIVOT, WeaponPose.PISTOL, 0, 0, 0, 0,
                 ZERO, new Quaternionf(), new Quaternionf(), false, new Matrix4f());
         assertTrue(straight.transformPosition(new Vector3f(grip)).distance(WeaponPose.PISTOL) < 1e-5F);
         Vector3f shoulder = new Vector3f(WeaponPose.PISTOL).add(WeaponPose.PISTOL_SHOULDER);
-        Matrix4f turned = pose.pose(new Matrix4f(), butt, grip, WeaponPose.PISTOL, 0, 0, 0, 0,
+        Matrix4f turned = pose.pose(new Matrix4f(), butt, grip, WeaponPose.RUN_PIVOT, WeaponPose.PISTOL, 0, 0, 0, 0,
                 ZERO, freeAim, new Quaternionf(), false, new Matrix4f());
         assertTrue(pose.pivot.distance(shoulder) < 1e-5F, "shoulder stays planted");
         assertTrue(turned.transformPosition(new Vector3f(grip)).distance(WeaponPose.PISTOL) > 0.09F,
@@ -149,56 +142,34 @@ class WeaponPoseTest {
     }
 
     @Test
-    void rejectsLegacyHandSocketFarOutsideThePistol() {
-        Vector3f muzzle = new Vector3f(0, 0, -0.18F);
-        assertTrue(WeaponPose.plausibleGrip(new Vector3f(0.02F, -0.05F, 0.04F), muzzle, 0.22F));
-        assertTrue(!WeaponPose.plausibleGrip(new Vector3f(-0.02F, -0.05F, 0.26F), muzzle, 0.22F));
+    void pistolGripAndStockedButtStayAtTheirPocketsWithOffsetModelOrigins() {
+        Vector3f pistolOrigin = new Vector3f(8.4F, -3.1F, 12.7F);
+        Vector3f pistolGrip = new Vector3f(pistolOrigin).add(0.025F, -0.04F, -0.31F);
+        Vector3f pistolButt = new Vector3f(pistolOrigin).add(0, -0.06F, 0.02F);
+        WeaponPose pistol = new WeaponPose();
+        Matrix4f pistolPose = pistol.pose(new Matrix4f(), pistolButt, pistolGrip, WeaponPose.RUN_PIVOT, WeaponPose.PISTOL, 0, 0, 0, 0,
+                ZERO, new Quaternionf(), new Quaternionf(), false, new Matrix4f());
+        assertTrue(pistolPose.transformPosition(new Vector3f(pistolGrip)).distance(WeaponPose.PISTOL) < 1e-5F,
+                "pistol's authored grip, not its displaced model origin, lands at the hand pocket");
+
+        Vector3f rifleOrigin = new Vector3f(-11.2F, 6.3F, -17.8F);
+        Vector3f rifleButt = new Vector3f(rifleOrigin).add(0, -0.08F, 0.27F);
+        WeaponPose rifle = new WeaponPose();
+        Matrix4f rifleAligned = new Matrix4f().translation(-rifleButt.x, -rifleButt.y, -rifleButt.z);
+        Matrix4f riflePose = rifle.pose(rifleAligned, new Vector3f(), null, WeaponPose.RUN_PIVOT, WeaponPose.STAND, 0, 0, 0, 0,
+                ZERO, new Quaternionf(), new Quaternionf(), true, new Matrix4f());
+        assertTrue(riflePose.transformPosition(new Vector3f(rifleButt)).distance(WeaponPose.STAND) < 1e-5F,
+                "stocked weapon's butt, not its displaced model origin, lands at the shoulder pocket");
     }
 
-    /**
-     * Default: at least MIN_RELIEF behind the line-of-sight geometry, never past geometry behind the eye, none for a
-     * refined (declared) aim; explicit relief both ways; bounds + reach.
-     */
+    /** Hip offset moves the hip gun by itself, nothing at full ADS. */
     @Test
-    void pushKeepsTheEyeRelief() {
-        float inf = Float.POSITIVE_INFINITY;
-        assertEquals(WeaponPose.MIN_RELIEF - 0.02F, WeaponPose.push(0.02F, inf, null, 0.8F, false), 1e-6F, "eye too close");
-        assertEquals(0.01F, WeaponPose.push(0.02F, 0.01F, null, 0.8F, false), 1e-6F, "receiver behind the eye stays behind");
-        assertEquals(0, WeaponPose.push(0.2F, inf, null, 0.8F, false), "far enough: untouched");
-        assertEquals(0, WeaponPose.push(inf, inf, null, 0.8F, false), "nothing on the line of sight");
-        assertEquals(0.05F, WeaponPose.push(0.05F, 0, 0.1F, 0.8F, false), 1e-6F, "explicit: exact, behind ignored");
-        assertEquals(-0.05F, WeaponPose.push(0.15F, inf, 0.1F, 0.8F, false), 1e-6F, "explicit: closer");
-        assertEquals(WeaponPose.PUSH_MAX, WeaponPose.push(-0.5F, inf, 0.4F, 0.8F, false), "capped");
-        assertEquals(WeaponPose.PUSH_MIN, WeaponPose.push(0.5F, inf, 0.02F, 0.8F, false), "capped closer");
-        float reach = (float) com.wf.mineassault.fire.ServerFire.ORIGIN_REACH - WeaponPose.REACH_MARGIN;
-        assertEquals(reach - 1.8F, WeaponPose.push(0, inf, null, 1.8F, false), 1e-6F, "muzzle kept inside the server reach");
-        assertEquals(0, WeaponPose.push(0.02F, inf, null, 0.8F, true), "refined aim: pack eye kept");
-        assertEquals(0.08F, WeaponPose.push(0.02F, inf, 0.1F, 0.8F, true), 1e-6F, "refined aim: explicit relief applies");
-    }
-
-    /**
-     * ADS push: along the view axis only (sight line stays on the axis, aim point centred), hip picture untouched
-     * (butt at the pocket); hip offset moves the hip gun by itself, nothing at full ADS.
-     */
-    @Test
-    void pushAndHipOffsetAreSmallCorrections() {
+    void hipOffsetIsASmallCorrection() {
         Vector3f b = new Vector3f();
         Matrix4f pAds = ads(b);
-        Vector3f b2 = new Vector3f(b);
-        Matrix4f pushed = new Matrix4f(pAds);
-        WeaponPose.pushAds(pushed, b2, 0.05F);
-        for (float x : new float[]{-10, 0, 7}) {
-            Vector3f v = pushed.transformPosition(new Vector3f(x, 2, 0));
-            Vector3f u = pAds.transformPosition(new Vector3f(x, 2, 0));
-            assertEquals(0, v.x, 1e-6F);
-            assertEquals(0, v.y, 1e-6F);
-            assertEquals(u.z - 0.05F, v.z, 1e-6F);
-        }
         WeaponPose w = new WeaponPose();
         Quaternionf q = new Quaternionf();
         Matrix4f hip0 = w.pose(pAds, b, POCKET, 0, 0, 0, 0, ZERO, q, q, new Matrix4f());
-        Matrix4f hip1 = w.pose(pushed, b2, POCKET, 0, 0, 0, 0, ZERO, q, q, new Matrix4f());
-        assertTrue(hip0.equals(hip1, 1e-5F), "hip pose independent of the ADS push");
         Vector3f off = new Vector3f(0.01F, -0.02F, 0.03F);
         Matrix4f hip2 = w.pose(pAds, b, new Vector3f(POCKET).add(off), 0, 0, 0, 0, ZERO, q, q, new Matrix4f());
         Vector3f m0 = hip0.transformPosition(new Vector3f(MUZZLE)), m2 = hip2.transformPosition(new Vector3f(MUZZLE));
@@ -341,7 +312,7 @@ class WeaponPoseTest {
 
     @Test
     void sprintIsOffTheAimUntilEasedOut() {
-        assertTrue(WeaponPose.sprintOffAim(1, 0) > 28);
+        assertTrue(WeaponPose.sprintOffAim(1, 0) >= 16);
         assertEquals(0, WeaponPose.sprintOffAim(1, 1), "full ADS: no sprint turn");
         assertTrue(WeaponPose.sprintOffAim(0.01F, 0) > WeaponPose.OFF_AIM_DEG, "one percent still blocks");
         assertEquals(0, WeaponPose.sprintOffAim(0, 0));

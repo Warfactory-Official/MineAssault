@@ -13,8 +13,7 @@ import java.util.Arrays;
 /**
  * Drawn triangles (gun body + mounted attachments, reference pose, CPU-skinned) in the full-ADS eye frame (eye space,
  * m), collected by {@link #add}, then measured: line-of-sight tube ({@link WeaponPose#LOS_RADIUS}) clearance, centre
- * ray blockers, visible near-plane cuts. Arm / hand / magazine / effect nodes ({@link GunRig#NOT_BODY}), hidden and
- * zero-scaled joints left out. Not thread-safe.
+ * ray blockers, visible near-plane cuts. Hidden and zero-scaled joints left out. Not thread-safe.
  */
 final class SightClearance {
     private static final int MAX = 16;
@@ -37,7 +36,7 @@ final class SightClearance {
 
     /**
      * Triangles of {@code model} posed by {@code palette} under {@code eye} (model -> eye space, m); {@code hidden}
-     * node slots and {@link GunRig#NOT_BODY} nodes skipped.
+     * node slots skipped.
      */
     void add(GemRenderGltfModel model, Matrix4fc[] palette, Matrix4fc eye, int[] hidden, int hiddenCount) {
         boolean[] skip = skipped(model, model.layout().nodeTable(), hidden, hiddenCount);
@@ -76,9 +75,6 @@ final class SightClearance {
     private static boolean[] skipped(GemRenderGltfModel model, NodeTable table, int[] hidden, int hiddenCount) {
         int nodes = table.nodeCount();
         boolean[] node = new boolean[nodes];
-        for (int i = 0; i < nodes; i++) {
-            node[i] = GunRig.NOT_BODY.matcher(table.nodeName(i)).matches();
-        }
         for (int i = 0; i < hiddenCount; i++) {
             if (hidden[i] >= 0 && hidden[i] < nodes) {
                 node[hidden[i]] = true;

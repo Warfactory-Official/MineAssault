@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.wf.mineassault.client.third.RigCheck;
+import com.wf.mineassault.client.view.ThirdPersonArmAdapter;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,6 +25,19 @@ abstract class LivingEntityRendererMixin {
         if (RigCheck.on() && model instanceof PlayerModel<?> pm) {
             RigCheck.drawn(e, pose, pm, pt);
         }
-        op.call(model, pose, vc, light, overlay, color);
+        ThirdPersonArmAdapter.State arms = e instanceof net.minecraft.world.entity.player.Player player
+                && model instanceof PlayerModel<?> playerModel
+                ? ThirdPersonArmAdapter.prepare(player, playerModel, pose.last().pose()) : null;
+        if (arms == null) {
+            op.call(model, pose, vc, light, overlay, color);
+            return;
+        }
+        arms.hideOriginalArms();
+        try {
+            op.call(model, pose, vc, light, overlay, color);
+            arms.render(pose, vc, light, overlay, color);
+        } finally {
+            arms.restoreOriginalArms();
+        }
     }
 }

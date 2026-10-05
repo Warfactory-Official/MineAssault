@@ -1,7 +1,7 @@
 package com.wf.mineassault.pack.def;
 
 import net.minecraft.resources.ResourceLocation;
-import com.wf.mineassault.pack.ModelAnchors;
+import com.wf.mineassault.anim.SemanticInterface;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.RigRole;
 import org.jetbrains.annotations.Nullable;
@@ -10,73 +10,25 @@ import java.util.List;
 import java.util.Map;
 import org.joml.Matrix4f;
 
-/** {@code mountLength}: mm a rail slot gives it, 0 = none. {@code slots}: nested, never rails. */
+/**
+ * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model
+ * units. {@code slots}: nested, never rails.
+ */
 public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
                             @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
-                            boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots,
-                            @Nullable ModelAnchors anchors, List<Sight> alternateSights,
-                            @Nullable SemanticRig semanticRig, @Nullable MassProperties massProperties) {
-
-    public AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
-                         @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
-                         boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots,
-                         @Nullable ModelAnchors anchors, List<Sight> alternateSights,
-                         @Nullable SemanticRig semanticRig) {
-        this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, mountLength, slots,
-                anchors, alternateSights, semanticRig, null);
-    }
-
-    /** @deprecated Canonical rail footprint comes from {@link #mountingFootprintMm()}. */
-    @Deprecated(forRemoval = false)
-    public float mountLength() { return mountLength; }
-
-    public AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
-                         @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
-                         boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots) {
-        this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, mountLength, slots, null,
-                List.of(), null);
-    }
-
-    public AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
-                         @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
-                         boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots,
-                         @Nullable ModelAnchors anchors) {
-        this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, mountLength, slots,
-                anchors, List.of(), null);
-    }
-
-    public AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
-                         @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
-                         boolean hideFlash, float massKg, float mountLength, Map<Slot, GunDef.SlotDef> slots,
-                         @Nullable ModelAnchors anchors, List<Sight> alternateSights) {
-        this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, mountLength, slots,
-                anchors, alternateSights, null);
-    }
-
-    public AttachmentDef withAnchors(ModelAnchors anchors) {
-        return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg,
-                mountLength, slots, anchors, alternateSights, semanticRig, massProperties);
-    }
-
-    /**
-     * Rebuild an optic from legacy GLB {@code extras.mineassaultSight} hints.
-     *
-     * @deprecated Canonical channels are declared in the attachment definition and paired to semantic interfaces.
-     */
-    @Deprecated(forRemoval = false)
-    public AttachmentDef withSightHints(Sight primary, List<Sight> alternates, ModelAnchors frames) {
-        return new AttachmentDef(id, display, slot, modifiers, primary, magnifier, suppressor, hideFlash, massKg,
-                mountLength, slots, frames, List.copyOf(alternates), semanticRig, massProperties);
-    }
+                            boolean hideFlash, float massKg, float rear, Map<Slot, GunDef.SlotDef> slots,
+                            List<Sight> alternateSights, @Nullable SemanticRig semanticRig,
+                            @Nullable MassProperties massProperties, boolean hostUnits, @Nullable Laser laser,
+                            List<Sensor> sensors, @Nullable Rangefinder rangefinder) {
 
     public AttachmentDef withSemanticRig(SemanticRig rig) {
-        return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg,
-                mountLength, slots, anchors, alternateSights, rig, massProperties);
+        return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
+                slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder);
     }
 
     public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
-        return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg,
-                mountLength, slots, anchors, alternateSights, semanticRig, properties);
+        return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
+                slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder);
     }
 
     public Sight sight(int channel) {
@@ -90,45 +42,42 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
         return sight == null ? 0 : 1 + alternateSights.size();
     }
 
-    /** Attachment model units converted to meters using the same authored display scale as its rendered model. */
-    public float metresPerUnit() {
-        return GunDef.MODEL_METRES_PER_UNIT * (display.thirdPerson() == null ? 1 : display.thirdPerson().scale().x());
+    /**
+     * Model unit, m: {@code hostUnits} (TACZ: authored in the gun's model space) => the parent's {@code host}, else
+     * the authored display scale.
+     */
+    public float metresPerUnit(float host) {
+        return hostUnits ? host
+                : GunDef.MODEL_METRES_PER_UNIT * (display.thirdPerson() == null ? 1 : display.thirdPerson().scale().x());
     }
 
-    /** Physical mounting footprint from MOUNT to MOUNT_END, or the legacy declared length when absent. */
-    public float mountingFootprintMm() {
-        if (semanticRig != null && semanticRig.has(RigRole.MOUNT) && semanticRig.has(RigRole.MOUNT_END)) {
-            var mount = semanticRig.require(RigRole.MOUNT).referenceTransform().getTranslation(new org.joml.Vector3f());
-            var end = semanticRig.require(RigRole.MOUNT_END).referenceTransform().getTranslation(new org.joml.Vector3f());
-            return mount.distance(end) * metresPerUnit() * 1000;
-        }
-        // TODO(stage 11): remove the numeric fallback after every rail attachment authors MOUNT_END.
-        return mountLength;
+    /** Rail footprint MOUNT -> MOUNT_END, mm ({@code host}: parent model unit, m). */
+    public float mountingFootprintMm(float host) {
+        var mount = semanticRig.require(RigRole.MOUNT).referenceTransform().getTranslation(new org.joml.Vector3f());
+        var end = semanticRig.require(RigRole.MOUNT_END).referenceTransform().getTranslation(new org.joml.Vector3f());
+        return mount.distance(end) * metresPerUnit(host) * 1000;
     }
 
-    /** The node slot name is used only to address the renderer's node palette after semantic resolution. */
+    public float mountRearMm(float host) {
+        return hostUnits ? rear * host * 1000 : rear;
+    }
+
+    /** Renderer palette node of the channel's SIGHT_EYE. */
     public String eyeNode(Sight channel) {
-        if (channel.channelId() != null && semanticRig != null) {
-            var frames = semanticRig.interfaceById(channel.channelId());
-            if (frames != null) return frames.require(RigRole.SIGHT_EYE).gltfNodeName();
-        }
-        return channel.aimNode();
+        return channel(channel).require(RigRole.SIGHT_EYE).gltfNodeName();
     }
 
-    /** The node slot name is used only to address the renderer's node palette after semantic resolution. */
+    /** Renderer palette node of the channel's SIGHT_LENS. */
     public String lensNode(Sight channel) {
-        if (channel.channelId() != null && semanticRig != null) {
-            var frames = semanticRig.interfaceById(channel.channelId());
-            if (frames != null) return frames.require(RigRole.SIGHT_LENS).gltfNodeName();
-        }
-        return channel.lensNode();
+        return channel(channel).require(RigRole.SIGHT_LENS).gltfNodeName();
     }
 
-    @Nullable public Matrix4f mountFrame() {
-        if (semanticRig != null && semanticRig.has(RigRole.MOUNT)) {
-            return semanticRig.require(RigRole.MOUNT).referenceTransform();
-        }
-        return anchors == null ? null : anchors.frame("mount_base");
+    public SemanticInterface channel(Sight channel) {
+        return semanticRig.interfaceById(channel.channelId());
+    }
+
+    public Matrix4f mountFrame() {
+        return semanticRig.require(RigRole.MOUNT).referenceTransform();
     }
 
     /** {@code (base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)}. */
@@ -136,49 +85,33 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     }
 
     /**
-     * zoom = FOV divisor; {@code zoom[0]} initial. {@code height}: mm, sight line above the mount base.
-     * {@code eyeRelief}: view units (blocks); null = full-ADS eye distance. {@code mask}: PiP picture overlay
-     * (alpha) over the reticle, under the eye-box shadow. {@code reticleSize}: MOA, image width (non-PiP);
-     * {@code reticleColor}: rgb, multiplies the image. {@code misalignment*}: persistent angular zero error,
-     * degrees in the upright sight frame (right, up); animated flex is added at fire time.
+     * One optic channel on the model interface {@code channelId}. zoom = FOV divisor; {@code zoom[0]} initial.
+     * {@code eyeRelief}: view units (blocks); null = full-ADS eye distance. {@code mask}: PiP picture overlay (alpha)
+     * over the reticle, under the eye-box shadow. {@code reticleSize}: MOA, image width; PiP 0 => fills the picture;
+     * {@code reticleZoom}: PiP, > 0 => second focal plane, {@code reticleSize} true at that magnification;
+     * {@code reticleColor}: rgb, multiplies the image. {@code misalignment*}: persistent angular zero error, degrees in
+     * the upright sight frame (right, up); animated flex is added at fire time.
      */
-    public record Sight(List<Float> zoom, boolean pip, @Nullable String aimNode, @Nullable String lensNode,
-                        @Nullable ResourceLocation reticle, @Nullable ResourceLocation mask, float height,
-                        List<Float> zeros, @Nullable Float eyeRelief, float reticleSize, int reticleColor,
-                        float misalignmentYaw, float misalignmentPitch, @Nullable String channelId) {
+    public record Sight(List<Float> zoom, boolean pip, @Nullable ResourceLocation reticle,
+                        @Nullable ResourceLocation mask, List<Float> zeros, @Nullable Float eyeRelief,
+                        float reticleSize, int reticleColor, float misalignmentYaw, float misalignmentPitch,
+                        String channelId, float reticleZoom) {
         public static final float RETICLE_SIZE_MOA = 60;
         public static final int WHITE = 0xFFFFFF;
 
-        /** @deprecated Node-name eye lookup is retained for unannotated legacy optics; use {@link #channelId()}. */
-        @Deprecated(forRemoval = false)
-        public String aimNode() { return aimNode; }
-
-        /** @deprecated Node-name lens lookup is retained for unannotated legacy optics; use {@link #channelId()}. */
-        @Deprecated(forRemoval = false)
-        public String lensNode() { return lensNode; }
-
-        /** @deprecated Canonical sight height is derived from semantic eye, lens, and mount frames. */
-        @Deprecated(forRemoval = false)
-        public float height() { return height; }
-
-        public Sight(List<Float> zoom, boolean pip, @Nullable String aimNode, @Nullable String lensNode,
-                     @Nullable ResourceLocation reticle, @Nullable ResourceLocation mask, float height,
-                     List<Float> zeros, @Nullable Float eyeRelief, float reticleSize, int reticleColor) {
-            this(zoom, pip, aimNode, lensNode, reticle, mask, height, zeros, eyeRelief, reticleSize, reticleColor,
-                    0, 0, null);
-        }
-
-        public Sight(List<Float> zoom, boolean pip, @Nullable String aimNode, @Nullable String lensNode,
-                     @Nullable ResourceLocation reticle, @Nullable ResourceLocation mask, float height,
-                     List<Float> zeros, @Nullable Float eyeRelief, float reticleSize, int reticleColor,
-                     float misalignmentYaw, float misalignmentPitch) {
-            this(zoom, pip, aimNode, lensNode, reticle, mask, height, zeros, eyeRelief, reticleSize, reticleColor,
-                    misalignmentYaw, misalignmentPitch, null);
+        /** World FOV divisor at full ADS: PiP => gun {@code ads.zoom} (magnification in the picture), else {@code zoom[0]}. */
+        public float worldZoom(float gunZoom) {
+            return pip ? gunZoom : zoom.getFirst();
         }
     }
 
     /** Flip magnifier: {@code zoom} x the sights it sits behind while up; {@code folded} drawn while down. */
     public record Magnifier(float zoom, Transform folded) {
+    }
+
+    /** Readout in the sight on {@code rangefind}; {@code active} => mount zero := reading. {@code maxRange}: m. */
+    public record Rangefinder(boolean active, float maxRange) {
+        public static final float MAX_RANGE = 1500;
     }
 
     public enum Stat implements Named {

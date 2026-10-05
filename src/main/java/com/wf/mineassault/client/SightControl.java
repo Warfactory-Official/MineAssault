@@ -1,6 +1,7 @@
 package com.wf.mineassault.client;
 
 import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
@@ -16,11 +17,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Local sight choice: sight cycle (ADS only), per-sight zero, flip magnifier. Sent as {@link GunTune}; applied
- * locally until the stack echoes it ({@link #tuned}) or {@link #PENDING_TICKS} pass. Switch = {@link #SWITCH_S} blend.
+ * Local sight choice: sight cycle (ADS only), per-sight zero, ranged zero, flip magnifier, PiP sensor. Sent as {@link GunTune};
+ * applied locally until the stack echoes it ({@link #tuned}) or {@link #PENDING_TICKS} pass. Switch = {@link #SWITCH_S}
+ * blend. Sensor = left hand on the sight ({@link #touchWeight}); picture flips at contact, echo masked until then.
  */
 public final class SightControl {
     public static final float SWITCH_S = 0.3F;
+    /** Sight touch: whole reach, contact (sensor flips), reach in / out, s. */
+    static final float TOUCH_S = 0.7F, TOUCH_CONTACT_S = 0.35F, TOUCH_EASE_S = 0.25F;
     static final int PENDING_TICKS = 40;
 
     private static int pendingSight = -1;
@@ -30,8 +34,16 @@ public final class SightControl {
     private static int pendingZero = -1;
     private static int zeroTicks;
     @Nullable
+    private static List<Slot> rangePath;
+    private static int pendingRange = -1;
+    private static int rangeTicks;
+    @Nullable
     private static Boolean pendingMag;
     private static int magTicks;
+    @Nullable
+    private static List<Slot> touchPath;
+    private static int touchFrom, touchTo, touchTicks;
+    private static float touchAt, clock;
 
     @Nullable
     private static GunState listFor;
@@ -47,9 +59,10 @@ public final class SightControl {
     }
 
     static void reset() {
-        pendingSight = pendingZero = -1;
-        zeroPath = null;
+        pendingSight = pendingZero = pendingRange = -1;
+        zeroPath = rangePath = null;
         pendingMag = null;
+        touchPath = null;
         listFor = null;
         paths = null;
         active = previous = -1;
@@ -64,6 +77,13 @@ public final class SightControl {
         if (pendingMag != null) {
             s = s.withMagnifier(pendingMag);
         }
+        if (touchPath != null) {
+            Mount m = Tree.mount(s.attachments(), touchPath);
+            if (m != null) {
+                s = s.withTree(Tree.with(s.attachments(), touchPath,
+                        m.withSensor(clock - touchAt < TOUCH_CONTACT_S ? touchFrom : touchTo)));
+            }
+        }
         if (pendingZero >= 0) {
             if (zeroPath.isEmpty()) {
                 s = s.withIronZero(pendingZero);
@@ -72,6 +92,12 @@ public final class SightControl {
                 if (m != null) {
                     s = s.withTree(Tree.with(s.attachments(), zeroPath, m.withZero(pendingZero)));
                 }
+            }
+        }
+        if (pendingRange >= 0) {
+            Mount m = Tree.mount(s.attachments(), rangePath);
+            if (m != null) {
+                s = s.withTree(Tree.with(s.attachments(), rangePath, m.withRange(pendingRange)));
             }
         }
         return s;
@@ -114,14 +140,25 @@ public final class SightControl {
 
     /** Per tick: pending expiry against the stack ({@code server}), switch tracking on the tuned state. */
     static void tick(GunDef def, GunState server, GunState tuned, float now) {
+        clock = now;
+        if (touchPath != null && now - touchAt > TOUCH_S) {
+            Mount m = Tree.mount(server.attachments(), touchPath);
+            if (m == null || m.sensor() == touchTo || ++touchTicks > PENDING_TICKS) {
+                touchPath = null;
+            }
+        }
         if (pendingSight >= 0 && (server.sight() == pendingSight || ++sightTicks > PENDING_TICKS)) {
             pendingSight = -1;
         }
         if (pendingMag != null && (server.magnifier() == pendingMag || ++magTicks > PENDING_TICKS)) {
             pendingMag = null;
         }
-        if (pendingZero >= 0 && (zeroOf(server, zeroPath) == pendingZero || ++zeroTicks > PENDING_TICKS)) {
+        if (pendingZero >= 0 && (zeroOf(server, zeroPath) == pendingZero && rangeOf(server, zeroPath) == 0
+                || ++zeroTicks > PENDING_TICKS)) {
             pendingZero = -1;
+        }
+        if (pendingRange >= 0 && (rangeOf(server, rangePath) == pendingRange || ++rangeTicks > PENDING_TICKS)) {
+            pendingRange = -1;
         }
         List<Sights.Sight> l = list(def, tuned);
         int a = Sights.index(l, tuned);
@@ -134,6 +171,9 @@ public final class SightControl {
             switchedAt = now;
         }
         active = a;
+        if (pendingSight < 0 && skipped(l.get(a)) && l.size() > 1) {
+            cycle(def, tuned);
+        }
     }
 
     private static int zeroOf(GunState s, List<Slot> path) {
@@ -144,32 +184,98 @@ public final class SightControl {
         return m == null ? -1 : m.zero();
     }
 
-    /** Next sight; only while aiming. */
+    private static float rangeOf(GunState s, List<Slot> path) {
+        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
+        return m == null ? 0 : m.range();
+    }
+
+    /** Next sight; only while aiming. Obstructed irons skipped. */
     static void cycle(GunDef def, GunState s) {
         List<Sights.Sight> l = list(def, s);
         if (l.size() < 2) {
             return;
         }
-        int next = (Sights.index(l, s) + 1) % l.size();
+        int at = Sights.index(l, s);
+        int next = (at + 1) % l.size();
+        if (skipped(l.get(next)) && (next + 1) % l.size() != at) {
+            next = (next + 1) % l.size();
+        }
+        if (next == at || skipped(l.get(next))) {
+            return;
+        }
         pendingSight = next;
         sightTicks = 0;
         PacketDistributor.sendToServer(new GunTune(GunTune.Op.SIGHT, List.of(), next, 0));
     }
 
-    /** Active sight's zero one step up / down. */
+    private static boolean skipped(Sights.Sight sight) {
+        return sight.path() == null && !sight.canted() && ViewmodelRenderer.ironsObstructed();
+    }
+
+    /** Active sight's zero one step up / down; ranged zero => step 0. */
     static void zero(GunDef def, GunState s, int step) {
         List<Sights.Sight> l = list(def, s);
         Sights.Sight sight = l.get(Sights.index(l, s));
-        int z = Math.min(Math.max(sight.zero() + step, 0), sight.zeros().size() - 1);
-        if (z == sight.zero()) {
+        int z = sight.ranged() > 0 ? 0 : Math.min(Math.max(sight.zero() + step, 0), sight.zeros().size() - 1);
+        if (z == sight.zero() && sight.ranged() == 0) {
             return;
         }
+        pendingRange = -1;
         zeroPath = sight.path() == null ? List.of() : sight.path();
         pendingZero = z;
         zeroTicks = 0;
         PacketDistributor.sendToServer(new GunTune(GunTune.Op.ZERO, zeroPath, z, 0));
         Minecraft.getInstance().player.displayClientMessage(Component.translatable("mineassault.zero",
                 Math.round(sight.zeros().get(z))), true);
+    }
+
+    /** Mount at {@code path} zeroed at {@code metres} (active rangefinder). */
+    static void range(List<Slot> path, int metres) {
+        rangePath = path;
+        pendingRange = metres;
+        rangeTicks = 0;
+        PacketDistributor.sendToServer(new GunTune(GunTune.Op.RANGE, path, metres, 0));
+    }
+
+    /** Active PiP sight with sensors: next of off -> sensors..., hand on the sight; ignored mid-touch. */
+    static void sensor(GunDef def, GunState s, float now) {
+        if (touchPath != null && now - touchAt < TOUCH_S) {
+            return;
+        }
+        List<Sights.Sight> l = list(def, s);
+        Sights.Sight sight = l.get(Sights.index(l, s));
+        Mount m = sight.path() == null || !sight.pip() ? null : Tree.mount(s.attachments(), sight.path());
+        if (m == null || m.def().sensors().isEmpty()) {
+            return;
+        }
+        clock = now;
+        touchPath = sight.path();
+        touchFrom = m.sensor();
+        touchTo = (m.sensor() + 1) % (m.def().sensors().size() + 1);
+        touchAt = now;
+        touchTicks = 0;
+        PacketDistributor.sendToServer(new GunTune(GunTune.Op.SENSOR, touchPath, touchTo, 0));
+        Minecraft.getInstance().player.displayClientMessage(Component.translatable("mineassault.sensor."
+                + (touchTo == 0 ? "off" : m.def().sensors().get(touchTo - 1).key())), true);
+    }
+
+    /** Sight being touched; null => none. */
+    @Nullable
+    public static List<Slot> touchPath() {
+        return touchPath;
+    }
+
+    /** Left hand weight on the touched sight at {@code now}: eased in, held, eased out over {@link #TOUCH_S}. */
+    public static float touchWeight(float now) {
+        if (touchPath == null) {
+            return 0;
+        }
+        float t = now - touchAt;
+        if (t < 0 || t > TOUCH_S) {
+            return 0;
+        }
+        float w = Math.min(Math.min(t, TOUCH_S - t) / TOUCH_EASE_S, 1);
+        return w * w * (3 - 2 * w);
     }
 
     static void magnifier(GunState s) {
@@ -190,7 +296,9 @@ public final class SightControl {
         switch (r.op()) {
             case SIGHT -> pendingSight = -1;
             case ZERO -> pendingZero = -1;
+            case RANGE -> pendingRange = -1;
             case MAGNIFIER -> pendingMag = null;
+            case SENSOR -> touchPath = null;
             default -> {
             }
         }

@@ -19,6 +19,7 @@ import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Magazines;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.gun.Run;
+import com.wf.mineassault.gun.Switching;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -37,9 +38,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +67,7 @@ public final class GunGameTest {
     }
 
     static Holder<Item> item(String id) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)).builtInRegistryHolder();
+        return BuiltInRegistries.ITEM.wrapAsHolder(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
     }
 
     static ResourceLocation rl(String id) {
@@ -128,7 +132,7 @@ public final class GunGameTest {
         DynamicOps<Tag> ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         Tag tag = GunState.CODEC.encodeStart(ops, s).getOrThrow();
         h.assertTrue(GunState.CODEC.parse(ops, tag).getOrThrow().equals(s), "codec round trip");
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.OTHER);
         GunState.STREAM_CODEC.encode(buf, s);
         h.assertTrue(GunState.STREAM_CODEC.decode(buf).equals(s), "stream codec round trip");
         CompoundTag stone = ((CompoundTag) tag).copy();
@@ -139,11 +143,11 @@ public final class GunGameTest {
         h.assertTrue(GunState.CODEC.parse(ops, links).isError(), "internal links 2 => error, not throw");
         // Stream encode is unchecked => a client can send these; decode must refuse.
         for (GunState wrong : List.of(s.withChamber(Optional.of(rl("minecraft:stone")), Bolt.READY),
-                s.withMag(Optional.of(new MagRef(Items.DIRT.builtInRegistryHolder(), MagContents.EMPTY))),
+                s.withMag(Optional.of(new MagRef(BuiltInRegistries.ITEM.wrapAsHolder(Items.DIRT), MagContents.EMPTY))),
                 s.withInternal(runs(1, rl("wflib:5.56x45"), 1)),
                 new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                         GunDef.FireMode.SEMI, Map.of(Slot.SIGHT, Mount.of(item(STANAG.toString()), 0))))) {
-            RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.OTHER);
             GunState.STREAM_CODEC.encode(b, wrong);
             try {
                 GunState.STREAM_CODEC.decode(b);
@@ -185,9 +189,26 @@ public final class GunGameTest {
                     p.getInventory().items.set(4, same);
                     h.assertTrue(GunActions.start(p, Kind.RELOAD, 4) == Result.REFUSED, "identical mag refused");
                     p.getInventory().items.set(1, magazine(STANAG, MagContents.EMPTY));
-                    h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.REFUSED, "empty mag refused");
+                    h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.STARTED, "empty mag loads");
                 })
                 .thenSucceed();
+    }
+
+    /** Default pick: fullest; empty magazines only into an empty magwell. */
+    @GameTest(template = "empty")
+    public static void defaultPickLoadsEmptyMagazine(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        GunDef def = ((GunItem) p.getMainHandItem().getItem()).def();
+        p.getInventory().items.set(1, magazine(STANAG, MagContents.EMPTY));
+        h.assertTrue(GunActions.bestMagazine(p.getInventory(), def, state(p)) == 1, "empty mag into empty gun");
+        p.getInventory().items.set(2, magazine(STANAG, runs(1, ball(), 3)));
+        h.assertTrue(GunActions.bestMagazine(p.getInventory(), def, state(p)) == 2, "rounds beat empty");
+        h.assertTrue(GunActions.bestMagazine(p.getInventory(), def, state(p).withMag(
+                Optional.of(Guns.magRef(magazine(STANAG, runs(1, ap(), 1))).seated()))) == 2, "seated: empty skipped");
+        p.getInventory().items.set(2, ItemStack.EMPTY);
+        h.assertTrue(GunActions.bestMagazine(p.getInventory(), def, state(p).withMag(
+                Optional.of(Guns.magRef(magazine(STANAG, runs(1, ap(), 1))).seated()))) == -1, "seated: no empty swap");
+        h.succeed();
     }
 
     /** Coupled magazine: seats feeding its top half; that half dry => reload flips (reloadQuick), no swap. */
@@ -245,6 +266,30 @@ public final class GunGameTest {
                 .thenExecute(() -> {
                     h.assertTrue(state(p).mag().isEmpty(), "nothing applied");
                     h.assertFalse(p.getInventory().items.get(1).isEmpty(), "mag still in inventory");
+                })
+                .thenSucceed();
+    }
+
+    /** Takedown 0.3 s = 6 t - slack 3 t: hotbar off the gun locks use / gun actions; back to the gun lifts it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void takedownLocksNewItem(GameTestHelper h) {
+        FakePlayer p = player(h, DUAL_GUN);
+        p.getInventory().items.set(1, new ItemStack(Items.SNOWBALL));
+        h.assertFalse(Switching.busy(p), "holding the gun");
+        p.getInventory().selected = 1;
+        h.assertTrue(Switching.busy(p), "takedown locks");
+        h.assertTrue(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(p, InteractionHand.MAIN_HAND))
+                .isCanceled(), "use cancelled");
+        p.getInventory().selected = 0;
+        h.assertFalse(Switching.busy(p), "back to the gun");
+        p.getInventory().selected = 1;
+        h.assertTrue(Switching.busy(p), "second takedown");
+        h.startSequence()
+                .thenIdle(Math.round(0.3F * 20) - 3)
+                .thenExecute(() -> {
+                    h.assertFalse(Switching.busy(p), "takedown over");
+                    h.assertFalse(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(p,
+                            InteractionHand.MAIN_HAND)).isCanceled(), "use allowed");
                 })
                 .thenSucceed();
     }

@@ -4,15 +4,20 @@
   "zoom": [
    1
   ],
-  "height": 20,
   "zeros": [
    100,
    300,
    800
+  ],
+  "channels": [
+   {
+    "id": "main",
+    "zoom": [
+     1
+    ]
+   }
   ]
  },
- "mount": {
-  "length": 20
- },
- "massKg": 0.05
+ "massKg": 0.05,
+ "model": "matest:models/rmr.gltf"
 }

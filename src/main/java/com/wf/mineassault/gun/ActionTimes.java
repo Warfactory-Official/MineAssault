@@ -46,4 +46,11 @@ public final class ActionTimes {
         }
         return Math.round(FALLBACK_S.get(chain[0]) * 20);
     }
+
+    /** Authored takedown (empty: {@code takedownEmpty}, else {@code takedown}) seconds; none => 0. */
+    public static float takedownSeconds(Map<GunAction, List<GunDef.Segment>> animations, boolean empty) {
+        List<GunDef.Segment> s = empty && animations.containsKey(GunAction.TAKEDOWN_EMPTY)
+                ? animations.get(GunAction.TAKEDOWN_EMPTY) : animations.get(GunAction.TAKEDOWN);
+        return s == null ? 0 : seconds(s);
+    }
 }

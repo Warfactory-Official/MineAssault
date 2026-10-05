@@ -9802,9 +9802,9 @@
       "bytes": 142616
     },
     "tz_tacz.tacz_default_gun/assets/tz_tacz/models/attachment/scope_vudu.glb": {
-      "sha256": "f46cbab4e0070378eff4937d68fcf3d6144acd9a9dc0106b200a33b90a6c6182",
+      "sha256": "a0ced08ef004a92c0d0a456db80ab6f7687d15f9c17978838b75bf0de4ea08db",
       "sourceSha256": "8b0825d81523fa7ace4ca78c94af2c1916da5baaccfe0a403400eb185318b845",
-      "bytes": 123096
+      "bytes": 123348
     },
     "tz_tacz.tacz_default_gun/assets/tz_tacz/models/attachment/sight_552.glb": {
       "sha256": "98c13cd31ce886a279ae4443a623d6f1311df0d5d06cb4a1d72b7009517e1462",
@@ -10182,9 +10182,9 @@
       "bytes": 1096004
     },
     "tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/spr15hb.glb": {
-      "sha256": "c0b029d902898750ed9e9c6c5ca5ed128b108606d7131d69f3e84e9f952d11b8",
+      "sha256": "86b8a363b8e3cca2c39f3b987a7807b5387638d5a2f6e2667c16bb8ed4a9dd37",
       "sourceSha256": "d88b8ea91256c33d5dcc1004aaa64c5565b3a0341da4ab888e0c53b22af339dc",
-      "bytes": 1024896
+      "bytes": 1015328
     },
     "tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/springfield1873.glb": {
       "sha256": "0b06e287d0ed63be95241e28150a50ffa05074353a5d36be0f4b7f3b3dfd41f2",
@@ -10228,6 +10228,6 @@
     }
   },
   "sourceGltfBytes": 41016366,
-  "glbBytes": 718357144,
+  "glbBytes": 718347828,
   "modelCount": 2045
 }

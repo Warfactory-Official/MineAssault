@@ -47,5 +47,9 @@
   "seeker": "infrared",
   "missile": "wflib:cruise",
   "requireLock": false
- }
+ },
+ "model": "matestg:models/launcher.gltf",
+ "operations": [
+  "single_round_load"
+ ]
 }

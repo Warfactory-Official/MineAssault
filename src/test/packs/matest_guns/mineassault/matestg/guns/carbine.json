@@ -39,7 +39,6 @@
  },
  "ads": {
   "time": 0.25,
-  "heightOverBore": 60,
   "zeros": [
    100,
    300,
@@ -48,12 +47,7 @@
  },
  "massKg": 3,
  "rails": {
-  "top": {
-   "start": "rail_rear",
-   "end": "rail_front",
-   "length": 200,
-   "height": 50
-  }
+  "top": {}
  },
  "slots": {
   "sight": {
@@ -83,5 +77,6 @@
  },
  "thirdPerson": {
   "animation": "matestg:spread"
- }
+ },
+ "model": "matestg:models/gun.gltf"
 }

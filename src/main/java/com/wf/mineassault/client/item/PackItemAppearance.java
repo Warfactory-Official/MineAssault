@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.ItemAppearance;
+import com.wf.mineassault.client.fx.LaserRender;
 import com.wf.mineassault.client.fx.MuzzleFx;
 import com.wf.mineassault.client.third.RigCheck;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
@@ -19,6 +20,10 @@ import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.client.view.GunModels;
 import com.wf.mineassault.client.view.MagRig;
+import com.wf.mineassault.client.view.PlacementNodes;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticMount;
@@ -38,17 +43,19 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Every non-first-person context of a pack item with a glTF: gun = idle pose with MW default-hidden nodes (flash;
- * magazine only while seated; a modeled magazine uses semantic MOUNT/MAG_SOCKET frames when present, otherwise
- * {@code ammoModel}). Display transforms in MW enhanced order ({@code RenderGunEnhanced.drawThirdGun}):
+ * Every non-first-person context of a pack item with a glTF: gun = idle pose, seated magazine model at MAG_SOCKET.
+ * Display transforms in MW enhanced order ({@code RenderGunEnhanced.drawThirdGun}):
  * {@code T(pos) S(0.1 size) Ry(-y) Rx(-x) Rz(-z)}; GUI fits the posed body ({@link #fit}) to the cell. Parts parked
- * off the body in the idle pose (reload spares, e.g. {@code wz.g17 ammoModel_1} at y -65) hidden here.
+ * off the body in the idle pose hidden here.
  */
 public final class PackItemAppearance implements ItemAppearance {
     static final float MW_UNIT = 0.1F;
@@ -61,9 +68,15 @@ public final class PackItemAppearance implements ItemAppearance {
     @Nullable
     private GemRenderGltfModel cached;
     @Nullable
-    private GltfAnimation withMag;
+    private GltfAnimation idle;
+    /** Hides of every variant: parked parts. */
+    private final List<PoseDriver> fixedHide = new ArrayList<>();
+    private int[] defHide = new int[0];
+    /** Idle clip per fitted placement. */
+    private final Map<PlacementNodes, GltfAnimation> variants = new HashMap<>();
     @Nullable
-    private GltfAnimation withoutMag;
+    private Map<Slot, Mount> lastFitted;
+    private GltfAnimation lastVariant;
     private float idleTime;
     /** Idle-pose body box, model space: min xyz, max xyz. */
     private final float[] body = new float[6];
@@ -82,21 +95,16 @@ public final class PackItemAppearance implements ItemAppearance {
     private Matrix4f muzzle;
     @Nullable
     private Matrix4f eject;
-    /** Magazine node ({@code ammoModel}) slot; -1 => none. */
-    private int magSlot = -1;
+    /** MAG_SOCKET slot; -1 => none. */
     private int semanticMagSlot = -1;
     private final Matrix4f magPose = new Matrix4f();
     private final Matrix4f magMountInverse = new Matrix4f();
-    /** Idle-pose {@code rightArmModel} node (rigging test grip); null => none. */
-    @Nullable
-    private Matrix4f rightArm;
     private final Matrix4f scratch = new Matrix4f();
     /** Pose of the last {@link #transform}: gun model space for {@link #mounts}. */
     private final Matrix4f placed = new Matrix4f();
     private static final Vector3f TIP = new Vector3f();
     /** Socket farther than this from the drawn entity => not a world draw (inventory preview): no FX. */
     static final double FX_REACH = 4;
-    private static final Vector3f GRIP = new Vector3f();
 
     public PackItemAppearance(Display display, @Nullable GunDef gun) {
         this.display = display;
@@ -116,16 +124,14 @@ public final class PackItemAppearance implements ItemAppearance {
     private void prepare(GemRenderGltfModel m) {
         cached = m;
         NodeTable t = m.layout().nodeTable();
-        semanticGun = gun == null ? null : MineAssault.content().semanticRigs().get(gun.id());
-        semanticMagSlot = semanticGun != null && semanticGun.has(RigRole.MAG_SOCKET)
-                ? t.slotOfName(semanticGun.require(RigRole.MAG_SOCKET).gltfNodeName()) : -1;
-        if (semanticGun != null && semanticGun.has(RigRole.MAG_SOCKET) && semanticMagSlot < 0) {
-            throw new IllegalStateException(gun.id() + ": semantic mag_socket absent from loaded model");
-        }
-        GltfAnimation idle = null;
+        semanticGun = gun == null ? null : gun.semanticRig();
+        semanticMagSlot = gun == null ? -1 : role(t, RigRole.MAG_SOCKET);
+        idle = null;
         idleTime = 0;
+        fixedHide.clear();
+        variants.clear();
+        lastFitted = null;
         List<PoseDriver> hide = new ArrayList<>();
-        List<PoseDriver> hideMag = new ArrayList<>();
         if (gun != null) {
             List<GunDef.Segment> segs = gun.animations().get(GunAction.IDLE);
             if (segs != null) {
@@ -133,54 +139,53 @@ public final class PackItemAppearance implements ItemAppearance {
                 idle = s.clip().equals("*") ? null : m.animation(s.clip());
                 idleTime = s.playbackStart();
             }
-            for (String n : gun.hide()) {
-                hide.add(NodeHide.of(t, t.slotOfName(n)));
-            }
-            int flash = t.slotOfName("flashModel");
-            if (flash >= 0) {
-                hide.add(NodeHide.of(t, flash));
-            }
-            hideMag.addAll(hide);
-            int mag = t.slotOfName("ammoModel");
-            magSlot = mag;
-            if (mag >= 0) {
-                hideMag.add(NodeHide.of(t, mag));
+            defHide = gun.hide().stream().mapToInt(t::slotOfName).toArray();
+            for (int n : defHide) {
+                hide.add(NodeHide.of(t, n));
             }
         }
+        hide.addAll(fixedHide);
         var palette = m.newPalette();
         GltfPose.evaluate(m.layout(), with(idle, hide), idleTime, palette);
         for (int slot : body(m.bounds(), palette, t, body)) {
             if (!t.isPosable(slot)) {
                 continue; // skin palette slot or fixed node: no scale channel
             }
-            hide.add(NodeHide.of(t, slot));
-            hideMag.add(NodeHide.of(t, slot));
+            fixedHide.add(NodeHide.of(t, slot));
         }
-        withMag = with(idle, hide);
-        withoutMag = with(idle, hideMag);
-        GltfPose.evaluate(m.layout(), withMag, idleTime, palette);
+        GltfPose.evaluate(m.layout(), variant(PlacementNodes.NONE), idleTime, palette);
         idlePalette = palette;
         muzzle = null;
         eject = null;
-        rightArm = null;
         if (gun != null) {
-            int socket = roleOrLegacy(t, RigRole.MUZZLE, "socket_muzzle");
-            if (socket >= 0) {
-                muzzle = new Matrix4f(palette[socket]);
-            }
-            int port = roleOrLegacy(t, RigRole.EJECT, "socket_eject");
+            muzzle = new Matrix4f(palette[role(t, RigRole.MUZZLE)]);
+            int port = role(t, RigRole.EJECT);
             if (port >= 0) {
                 eject = new Matrix4f(palette[port]);
             }
-            int arm = t.slotOfName("rightArmModel");
-            rightArm = arm >= 0 ? new Matrix4f(palette[arm]) : null;
         }
     }
 
-    private int roleOrLegacy(NodeTable table, RigRole role, String legacyName) {
-        if (semanticGun == null) {
-            return table.slotOfName(legacyName);
-        }
+    /** Last {@link #transform} pose: gun model -> pose space. */
+    public Matrix4fc placed() {
+        return placed;
+    }
+
+    /** Idle node globals, model space; null => model not loaded. */
+    @Nullable
+    public Matrix4f[] idlePalette() {
+        return idlePalette;
+    }
+
+    /** Semantic role frame on the idle palette the held gun is drawn with, model units; null => no such role. */
+    @Nullable
+    public Matrix4f idleFrame(ItemStack stack, ItemDisplayContext ctx, RigRole role, Matrix4f out) {
+        GemRenderGltfModel m = model(stack, ctx);
+        if (m == null || semanticGun == null || !semanticGun.has(role)) return null;
+        return out.set(idlePalette[role(m.layout().nodeTable(), role)]);
+    }
+
+    private int role(NodeTable table, RigRole role) {
         if (!semanticGun.has(role)) {
             return -1;
         }
@@ -193,8 +198,7 @@ public final class PackItemAppearance implements ItemAppearance {
 
     /**
      * Posed boxes connected to the largest one (gaps under a quarter of its diagonal bridged) = the body; {@code out}
-     * = its box (min xyz, max xyz). Returns the slots whose every box lies off the body (parked parts). {@code socket_*}
-     * boxes left out (TACZ hand markers: meshes TACZ never draws).
+     * = its box (min xyz, max xyz). Returns the slots whose every box lies off the body (parked parts).
      */
     static List<Integer> body(SkinnedBounds b, Matrix4f[] palette, NodeTable t, float[] out) {
         int n = b.size();
@@ -205,9 +209,6 @@ public final class PackItemAppearance implements ItemAppearance {
         int main = 0;
         float best = -1;
         for (int i = 0; i < n; i++) {
-            if (t.nodeName(b.slot(i)).startsWith("socket_")) {
-                continue; // lo = hi = 0: empty, neither body nor parked
-            }
             java.util.Arrays.fill(lo[i], Float.POSITIVE_INFINITY);
             java.util.Arrays.fill(hi[i], Float.NEGATIVE_INFINITY);
             b.box(i, box);
@@ -283,14 +284,32 @@ public final class PackItemAppearance implements ItemAppearance {
     @Nullable
     @Override
     public GltfAnimation clip(ItemStack stack, ItemDisplayContext ctx) {
-        MagRef m = gun == null ? null : Guns.state(stack).mag().orElse(null);
-        return gun != null && (m == null || modelled(m)) ? withoutMag : withMag;
+        if (gun == null) {
+            return variant(PlacementNodes.NONE);
+        }
+        GunState s = Guns.state(stack);
+        if (s.attachments() != lastFitted) {
+            lastFitted = s.attachments();
+            lastVariant = variants.computeIfAbsent(PlacementNodes.of(gun, s, cached.layout().nodeTable()),
+                    this::variant);
+        }
+        return lastVariant;
     }
 
-    /** Seated magazine drawn from its own model at a semantic socket or legacy magazine node. */
+    /** Idle clip: {@code def.hide} minus placement show, plus placement hide. */
+    private GltfAnimation variant(PlacementNodes placed) {
+        NodeTable t = cached.layout().nodeTable();
+        List<PoseDriver> hide = new ArrayList<>(fixedHide);
+        for (int n : placed.hidden(defHide)) {
+            hide.add(NodeHide.of(t, n));
+        }
+        return with(idle, hide);
+    }
+
+    /** Seated magazine drawn from its own model at MAG_SOCKET. */
     private boolean modelled(MagRef m) {
-        return m.def().display().model() != null && (magSlot >= 0 || SemanticMount.canSeat(semanticGun,
-                MineAssault.content().semanticRigs().get(m.def().id())));
+        return m.def().display().model() != null && SemanticMount.canSeat(semanticGun,
+                MineAssault.content().semanticRigs().get(m.def().id()));
     }
 
     @Override
@@ -308,26 +327,36 @@ public final class PackItemAppearance implements ItemAppearance {
             case FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND -> DirectPass.HAND;
             default -> DirectPass.LEVEL;
         };
-        MountRender.draw(gun, Guns.state(stack), cached.layout().nodeTable(), idlePalette, placed, light, overlay,
+        MountRender.draw(gun, Guns.state(stack), idlePalette, placed, light, overlay,
                 pass, null);
+        if (ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            lasers(stack);
+        }
         MagRef m = Guns.state(stack).mag().orElse(null);
         MagRig r = m != null && modelled(m) ? GunModels.magRig(m.def()) : null;
         if (r != null) {
             r.pose(m.contents().total());
-            if (SemanticMount.canSeat(semanticGun, r.semantic)) {
-                SemanticMount.seat(idlePalette[semanticMagSlot],
-                        r.mountFrame(), scratch, magMountInverse);
-                magPose.set(placed).mul(scratch);
-            } else {
-                magPose.set(placed).mul(idlePalette[magSlot]);
-                GunDef.MagRender mr = gun.parts().magazineRender().get(m.def().id());
-                if (mr != null && !mr.transforms().isEmpty()) {
-                    MountRender.mw(magPose, mr.transforms().get(m.half()));
-                }
-            }
+            SemanticMount.seat(idlePalette[semanticMagSlot], r.mountFrame(), gun.metresPerUnit(),
+                    m.def().metresPerUnit(), scratch, magMountInverse);
+            magPose.set(placed).mul(scratch);
             DirectRenderer.submit(r.model, r.palette, r.morphs, magPose, light, overlay, 0xFFFFFFFF, pass,
                     VariantUv.NONE, Paint.NONE, 0, null);
         }
+    }
+
+    /** Gun + fitted lasers at {@link #placed}, owner = the entity being drawn. */
+    private void lasers(ItemStack stack) {
+        Entity owner = ThirdPersonAnim.drawing();
+        if (gun.parts().laser() != null) {
+            LaserRender.emit(semanticGun, idlePalette, placed, gun.parts().laser(), false, owner);
+        }
+        MountRender.visit(gun, Guns.state(stack), idlePalette,
+                (a, path, model, rest, frame) -> {
+                    if (a.laser() != null) {
+                        LaserRender.emit(a.semanticRig(), rest, scratch.set(placed).mul(frame), a.laser(), false,
+                                owner);
+                    }
+                });
     }
 
     @Override
@@ -342,12 +371,7 @@ public final class PackItemAppearance implements ItemAppearance {
     private void transformInner(ItemStack stack, ItemDisplayContext ctx, PoseStack pose) {
         switch (ctx) {
             case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
-                // Back to the arm frame: undo ItemInHandLayer's Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625).
-                boolean left = ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-                pose.translate((left ? 1 : -1) / 16F, -0.125F, 0.625F);
-                pose.mulPose(Axis.YP.rotationDegrees(-180));
-                pose.mulPose(Axis.XP.rotationDegrees(90));
-                mw(pose, display.thirdPerson());
+                transformHeldPose(ctx, pose);
                 fx(stack, pose.last().pose());
                 grip(pose.last().pose());
             }
@@ -357,21 +381,28 @@ public final class PackItemAppearance implements ItemAppearance {
         }
     }
 
-    /**
-     * Rigging test: world point of the hand in the gun's {@code rightArmModel} frame, the vanilla right-arm cube's
-     * hand end (px (-1, 10, 0)) through {@code ViewmodelRenderer.ARM_MAP}. Entity pose stack = camera-relative.
-     */
+    /** Apply just the third-person weapon transform, without rendering side effects (FX and rig probes). */
+    public void transformHeldPose(ItemDisplayContext ctx, PoseStack pose) {
+        if (ctx != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                && ctx != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) return;
+        // Undo ItemInHandLayer's Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625).
+        boolean left = ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+        pose.translate((left ? 1 : -1) / 16F, -0.125F, 0.625F);
+        pose.mulPose(Axis.YP.rotationDegrees(-180));
+        pose.mulPose(Axis.XP.rotationDegrees(90));
+        mw(pose, display.thirdPerson());
+    }
+
+    /** Rigging test: held body box and the solved right hand. Entity pose stack = camera-relative. */
     private void grip(Matrix4f at) {
         if (!RigCheck.on() || !(ThirdPersonAnim.drawing() instanceof Player p)) {
             return;
         }
         RigCheck.held(p, at, body);
-        if (rightArm == null) {
-            return;
+        Vec3 solvedHand = com.wf.mineassault.client.view.ThirdPersonArmAdapter.solvedRightHandWorld(p);
+        if (solvedHand != null) {
+            RigCheck.grip(p, solvedHand);
         }
-        Vector3f g = scratch.set(at).mul(rightArm).transformPosition(GRIP.set(10, 0.7F, 0));
-        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        RigCheck.grip(p, cam.add(g.x, g.y, g.z));
     }
 
     /** Muzzle FX of the entity being drawn ({@link ThirdPersonAnim#drawing}); {@code at}: camera-relative. */

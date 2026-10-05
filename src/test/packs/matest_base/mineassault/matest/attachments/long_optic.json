@@ -1,0 +1,19 @@
+{
+ "slot": "sight",
+ "sight": {
+  "zoom": [
+   4
+  ],
+  "channels": [
+   {
+    "id": "main",
+    "zoom": [
+     4
+    ]
+   }
+  ]
+ },
+ "massKg": 0.5,
+ "model": "matest:models/long_optic.gltf",
+ "rear": 70
+}
