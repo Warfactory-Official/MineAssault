@@ -47,8 +47,7 @@
   ]
  },
  "ads": {
-  "time": 0.25,
-  "aimNode": "aim"
+  "time": 0.25
  },
  "massKg": 3.1,
  "model": "matestg:models/rifle.gltf",
@@ -71,11 +70,6 @@
     "matest:red_dot": {
      "show": [
       "mount"
-     ],
-     "aimOffset": [
-      0,
-      -1,
-      0
      ]
     }
    }

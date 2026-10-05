@@ -105,14 +105,14 @@ public final class BarrelProbe implements RoundObserver {
             return;
         }
         Vec3 a = aim.normalize(), eye = p.getEyePosition();
-        Vec3 hit = com.wf.mineassault.fire.Zeroing.cross(origin.subtract(eye), dir.scale(speed), a, expectRange,
-                preset::decay, preset.gravity());
+        Vec3 hit = com.wf.mineassault.fire.Zeroing.cross(origin.subtract(eye), dir, a, expectRange,
+                com.wf.mineassault.fire.Zeroing.Flight.of(preset, speed));
         Vec3 right = a.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(a);
         EXPECT[0] = hit == null ? 1e6F : (float) Math.toDegrees(Math.atan2(hit.dot(right), expectRange)) * 60;
         EXPECT[1] = hit == null ? 1e6F : (float) Math.toDegrees(Math.atan2(hit.dot(up), expectRange)) * 60;
         double deg = Math.toDegrees(Math.atan2(dir.cross(drawnDir).length(), dir.dot(drawnDir)));
-        String view = String.format(Locale.ROOT, "fov=%.1f ads=%.2f push=%.4f", ViewmodelRenderer.worldFovNow(),
-                com.wf.mineassault.client.LocalGun.ads(1), ViewmodelRenderer.push());
+        String view = String.format(Locale.ROOT, "fov=%.1f ads=%.2f", ViewmodelRenderer.worldFovNow(),
+                com.wf.mineassault.client.LocalGun.ads(1));
         Track t = new Track(seq, drawnMuzzle, drawnDir, origin, dir, speed, preset, deg,
                 (float) origin.distanceTo(drawnMuzzle), view);
         var win = Minecraft.getInstance().getWindow();

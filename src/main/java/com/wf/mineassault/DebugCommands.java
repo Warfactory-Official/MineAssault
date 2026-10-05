@@ -39,7 +39,7 @@ import java.util.Locale;
 /**
  * Op test commands (level 2): drive another player's gun + stance from the server (harness bots have no client).
  * {@code shoot <shooter> <round> <count> [shots]}: {@code shots} shots of {@code count} rounds along the look, one tick,
- * full fire FX (sounds, trackers' {@code GunEvent}).
+ * full fire FX (sounds, trackers' {@code GunEvent}). {@code coop <assistant> <gunner>}: co-op reload probe action.
  */
 public final class DebugCommands {
     private DebugCommands() {
@@ -92,6 +92,11 @@ public final class DebugCommands {
                                                                         StringArgumentType.getString(c, "path"),
                                                                         IntegerArgumentType.getInteger(c, "a"),
                                                                         IntegerArgumentType.getInteger(c, "b")))))))))
+                .then(Commands.literal("coop")
+                        .then(Commands.argument("assistant", EntityArgument.player())
+                                .then(Commands.argument("gunner", EntityArgument.player())
+                                        .executes(c -> coop(c.getSource(), EntityArgument.getPlayer(c, "assistant"),
+                                                EntityArgument.getPlayer(c, "gunner"))))))
                 .then(Commands.literal("action")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("kind", StringArgumentType.word())
@@ -126,7 +131,7 @@ public final class DebugCommands {
         Posture pos = Posture.valueOf(posture.toUpperCase(Locale.ROOT));
         int ok = 0;
         for (ServerPlayer p : ps) {
-            if (AhfStance.request(p, new StanceRequest(pos, lean, Rest.NONE, ads, 0, 0))) {
+            if (AhfStance.request(p, StanceRequest.STAND.withPosture(pos).withLean(lean).withAds(ads, 0, 0))) {
                 ok++;
             }
         }
@@ -149,6 +154,14 @@ public final class DebugCommands {
                 b));
         src.sendSuccess(() -> Component.literal("tune " + (r == null ? "ok" : r)), false);
         return r == null ? 1 : 0;
+    }
+
+    /** Assistant starts the co-op reload probe action on the gunner, as from the probe UI. */
+    private static int coop(CommandSourceStack src, ServerPlayer assistant, ServerPlayer gunner) {
+        com.wf.wflib.probe.ProbeActions.performEntity(assistant, gunner, com.wf.mineassault.coop.CoopReload.ACTION, 0);
+        boolean started = com.wf.wflib.probe.ProbeJobs.busy(assistant);
+        src.sendSuccess(() -> Component.literal("coop " + (started ? "started" : "refused")), false);
+        return started ? 1 : 0;
     }
 
     private static int action(CommandSourceStack src, Collection<ServerPlayer> ps, String kind) {

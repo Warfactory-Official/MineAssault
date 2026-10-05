@@ -12,6 +12,7 @@ import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.anim.MotionBinding;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.RigNode;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.MotionChannel;
@@ -25,9 +26,12 @@ import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,23 +39,11 @@ import java.util.function.Function;
 
 /** Per-model posing state for one gun def: blended NodeTable states -> palette, once per frame. */
 public final class GunRig {
-    /** MW node conventions (converter keeps names): muzzle flash mesh, seated magazine mesh. */
-    static final String FLASH = "flashModel";
-    static final String MAG = "ammoModel";
-    static final String MUZZLE = "socket_muzzle";
-    static final String EJECT = "socket_eject";
-    static final String BUTT = "socket_butt";
-    /** Converter node of MW basic models (arm cube frame). */
-    static final String MW_BASIC = "mwArmStatic";
-    /** Bounds left out of the derived butt: arms, hands, sockets, magazines, rounds, effects, rig controllers. */
-    static final java.util.regex.Pattern NOT_BODY = java.util.regex.Pattern.compile(
-            "(?i).*(arm|hand|finger|sleeve|socket_|flash|shell|bullet|ammo|camera|controller|sprint).*");
     /** Butt corners within this fraction of the gun length of the rearmost one. */
     static final float BUTT_BAND = 0.03F;
 
     final GemRenderGltfModel model;
     final GunDef def;
-    @Nullable
     final SemanticRig semantic;
     final NodeTable table;
     private final float[] a;
@@ -78,31 +70,39 @@ public final class GunRig {
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     private final Map<String, GltfAnimation> clips = new HashMap<>();
     private final Function<String, GltfAnimation> clipOf = this::clip;
+    private final Map<String, BlendMask[]> driven = new HashMap<>();
+    private final Function<String, BlendMask[]> drivenOf = this::driven;
     final int aim;
     final int front;
     /** Eye depth is projected onto the iron line from this authored cheek contact. */
     final int cheek;
     final int muzzle;
     final int eject;
-    /** {@code socket_butt}; -1 => {@link #butt} derived. */
+    /** BUTT; -1 => {@link #butt} derived. */
     final int buttNode;
     /** Metres per model unit: {@code display.thirdPerson} scale in the arm frame (converters: real length). */
     final float metres;
-    /** Authored hand contacts (right, left), usable before a whole pack opts into baked sight geometry. */
+    /** GRIP_RIGHT, GRIP_LEFT; -1 none. */
     private final int[] grip = new int[2];
-    /** Resolved player hand anchors and optional animation-owned target frames. */
-    private final int[] armGrip = new int[2];
     private final int[] animatedHandTarget = new int[2];
-    /** Viewmodel-space wrist goals; vanilla player geometry renders backward from each wrist. */
+    private final ArmTargets.ConstraintBinding[] handConstraints = new ArmTargets.ConstraintBinding[2];
+    /** Viewmodel-space wrist goals. */
     private final Vector3f[] playerArmHandView = {new Vector3f(), new Vector3f()};
     private final String[] playerArmTargetSource = {"unresolved", "unresolved"};
     private final boolean[] playerArmExplicitTarget = new boolean[2];
-    private final Matrix4f handBaseView = new Matrix4f();
-    private final Matrix4f handTargetView = new Matrix4f();
-    private float playerArmDepthCorrection;
-    private final int[] hiddenArmNodes;
+    private final Vector3f[] playerArmHandModel = {new Vector3f(), new Vector3f()};
+    /** Hand frame rotation in the space of the last {@link #resolveArmTargets} {@code x}; valid when oriented. */
+    private final Quaternionf[] playerArmRotationView = {new Quaternionf(), new Quaternionf()};
+    private final boolean[] playerArmOriented = new boolean[2];
+    private final Quaternionf resolvedX = new Quaternionf();
+    private final Quaternionf motionRotation = new Quaternionf();
+    private final Vector3f body = new Vector3f();
     private final Matrix4f inv = new Matrix4f();
     private final Vector3f hand = new Vector3f();
+    /** Left hand goal pulled to this gun-model point by {@link #touchWeight} (sight touch); set per frame. */
+    private final Vector3f touch = new Vector3f();
+    private float touchWeight;
+    private final Quaternionf touchRotation = new Quaternionf();
     private final Vector3f renderWrist = new Vector3f();
     /** Butt, model space; body length along the line of sight, m; valid once {@link #buttSet}. */
     final Vector3f butt = new Vector3f();
@@ -117,22 +117,13 @@ public final class GunRig {
     /** {@code parts.roundNodes} / {@code shellNodes}: slots + counts, pack order. */
     final int[] roundSlots;
     final int[] roundCounts;
+    /** Children of each round node: hidden while a held round model is drawn there ({@link #pose}). */
+    private final int[][] roundChildren;
     final int[] shellSlots;
     final int[] shellCounts;
-    private final int flash;
-    private final int mag;
     final int[] hidden;
 
-    GunRig(GemRenderGltfModel model, GunDef def) {
-        this(model, def, null);
-    }
-
-    GunRig(GemRenderGltfModel model, GunDef def, @Nullable SemanticRig semantic) {
-        this(model, def, semantic, null);
-    }
-
-    GunRig(GemRenderGltfModel model, GunDef def, @Nullable SemanticRig semantic,
-           @Nullable MotionTargetRig motionTargets) {
+    GunRig(GemRenderGltfModel model, GunDef def, SemanticRig semantic, @Nullable MotionTargetRig motionTargets) {
         this.model = model;
         this.def = def;
         this.semantic = semantic;
@@ -163,27 +154,22 @@ public final class GunRig {
         stateLayerRefs = Map.copyOf(layerReferences);
         sprintMask = def.sprint().masked() ? BlendMask.nodes(table, def.sprint().nodes().toArray(String[]::new)) : null;
         sprintRest = sprintMask == null ? null : sprintMask.complement(table);
-        aim = def.anchors() != null ? require("sight_rear")
-                : def.ads().aimNode() == null ? -1 : require(def.ads().aimNode());
-        front = def.anchors() == null ? -1 : require("sight_front");
-        cheek = def.anchors() == null ? -1 : require("socket_cheek");
-        grip[0] = semanticOrLegacy(RigRole.GRIP_RIGHT, "grip_r");
-        grip[1] = semanticOrLegacy(RigRole.GRIP_LEFT, "grip_l");
-        armGrip[0] = grip[0] >= 0 ? grip[0] : firstNode("grip_r", "righthand", "socket_righthand_pos", "gun_hand2");
-        armGrip[1] = grip[1] >= 0 ? grip[1] : firstNode("grip_l", "lefthand", "socket_lefthand_pos", "gun_hand");
+        aim = roleSlot(RigRole.SIGHT_REAR);
+        front = roleSlot(RigRole.SIGHT_FRONT);
+        cheek = roleSlot(RigRole.CHEEK);
+        grip[0] = roleSlot(RigRole.GRIP_RIGHT);
+        grip[1] = roleSlot(RigRole.GRIP_LEFT);
         animatedHandTarget[0] = motionTargets == null || motionTargets.get(MotionChannel.HAND_RIGHT) == null ? -1
                 : motionTargets.get(MotionChannel.HAND_RIGHT).nodeSlot();
         animatedHandTarget[1] = motionTargets == null || motionTargets.get(MotionChannel.HAND_LEFT) == null ? -1
                 : motionTargets.get(MotionChannel.HAND_LEFT).nodeSlot();
-        hiddenArmNodes = java.util.Arrays.stream(new String[]{"rightArmModel", "leftArmModel", "rightArmSlimModel",
-                        "leftArmSlimModel"})
-                .mapToInt(table::slotOfName).filter(slot -> slot >= 0).distinct().sorted().toArray();
-        muzzle = semanticOrLegacy(RigRole.MUZZLE, MUZZLE);
-        eject = semanticOrLegacy(RigRole.EJECT, EJECT);
-        buttNode = semanticOrLegacy(RigRole.BUTT, BUTT);
+        String component = def.id().toString();
+        handConstraints[0] = ArmTargets.constraints(component, semantic, motionTargets, false);
+        handConstraints[1] = ArmTargets.constraints(component, semantic, motionTargets, true);
+        muzzle = roleSlot(RigRole.MUZZLE);
+        eject = roleSlot(RigRole.EJECT);
+        buttNode = roleSlot(RigRole.BUTT);
         metres = def.metresPerUnit();
-        flash = table.slotOfName(FLASH);
-        mag = table.slotOfName(MAG);
         hidden = def.hide().stream().mapToInt(this::require).toArray();
         camera = def.parts().camera() == null ? -1 : require(def.parts().camera().node());
         if (camera >= 0) {
@@ -195,62 +181,201 @@ public final class GunRig {
         magNodes = Map.copyOf(mn);
         roundSlots = def.parts().roundNodes().keySet().stream().mapToInt(this::require).toArray();
         roundCounts = def.parts().roundNodes().values().stream().mapToInt(Integer::intValue).toArray();
+        int[] parents = table.parentSlots();
+        roundChildren = new int[roundSlots.length][];
+        for (int i = 0; i < roundSlots.length; i++) {
+            int node = roundSlots[i];
+            roundChildren[i] = java.util.stream.IntStream.range(0, parents.length).filter(c -> parents[c] == node)
+                    .toArray();
+        }
         shellSlots = def.parts().shellNodes().keySet().stream().mapToInt(this::require).toArray();
         shellCounts = def.parts().shellNodes().values().stream().mapToInt(Integer::intValue).toArray();
         reference = reference(false);
         referenceEmpty = reference(true);
     }
 
+    /** Left hand reach toward {@code at} (gun model space) by {@code weight} for the next {@link #resolveArmTargets}. */
+    void touch(Vector3fc at, float weight) {
+        touch.set(at);
+        touchWeight = weight;
+    }
+
     /** The weapon pose is authoritative; resolve wrists from grips or explicit hand targets. */
     void resolveArmTargets(Matrix4fc x, GunAnimator.Sample sample) {
         x.invertAffine(inv);
+        x.getUnnormalizedRotation(resolvedX).normalize();
         for (int side = 0; side < 2; side++) {
             MotionChannel channel = side == 0 ? MotionChannel.HAND_RIGHT : MotionChannel.HAND_LEFT;
-            boolean explicitOverride = activeHandOverride(sample, channel);
+            float explicitWeight = handOverrideWeight(sample, side, channel);
+            boolean explicitOverride = explicitWeight > 0;
             playerArmExplicitTarget[side] = explicitOverride;
+            Matrix4f grip = gripFrame(side);
             playerArmTargetSource[side] = explicitOverride ? "motion_channel"
-                    : armGrip[side] >= 0 ? table.nodeName(armGrip[side]) : "viewmodel_rest";
-            ArmTargets.resolve(explicitOverride, animatedHandTarget[side], armGrip[side], palette, reference,
-                    x, inv, side == 1, hand, handBaseView, handTargetView);
+                    : grip != null ? table.nodeName(this.grip[side]) : "viewmodel_rest";
+            handConstraints[side].resolve(explicitWeight, animatedHandTarget[side], grip, palette, inv, side == 1,
+                    hand);
+            boolean touching = side == 1 && touchWeight > 0;
+            if (touching) {
+                hand.lerp(touch, touchWeight);
+            }
+            playerArmHandModel[side].set(hand);
             x.transformPosition(hand, playerArmHandView[side]);
+            playerArmOriented[side] = grip != null || explicitOverride;
+            if (!playerArmOriented[side]) continue;
+            Quaternionf rotation = playerArmRotationView[side];
+            if (grip != null) {
+                grip.getUnnormalizedRotation(rotation).normalize().premul(resolvedX);
+            } else {
+                ArmViewPose.towardWrist(playerArmHandView[side], ArmViewPose.shoulder(side == 1, body), rotation);
+            }
+            if (explicitOverride) {
+                palette[animatedHandTarget[side]].getUnnormalizedRotation(motionRotation).normalize()
+                        .premul(resolvedX);
+                rotation.slerp(motionRotation, explicitWeight);
+            }
+            if (touching) {
+                ArmViewPose.towardWrist(playerArmHandView[side], ArmViewPose.shoulder(true, body), touchRotation);
+                rotation.slerp(touchRotation, touchWeight);
+            }
         }
     }
 
+    /** Wrist goal through the drawn gun ({@code renderMatrix}); viewmodel rest stays in view space. */
     Vector3f playerArmWristView(int side, Matrix4fc viewToWorld, Matrix4fc renderMatrix, Vector3f out) {
-        if (playerArmExplicitTarget[side] || armGrip[side] < 0) {
+        if (!playerArmExplicitTarget[side] && gripFrame(side) == null) {
             return out.set(playerArmHandView[side]);
         }
-        renderMatrix.transformPosition(palette[armGrip[side]].getTranslation(renderWrist), renderWrist);
+        renderMatrix.transformPosition(playerArmHandModel[side], renderWrist);
         return viewToWorld.transformPosition(renderWrist, out);
     }
 
-    float playerArmDepthCorrection() { return playerArmDepthCorrection; }
-    void playerArmDepthCorrection(float correction) { playerArmDepthCorrection = correction; }
+    boolean playerArmOriented(int side) { return playerArmOriented[side]; }
+
+    /** Hand frame rotation re-expressed through {@code drawnRotation} (the drawn gun's model -> base rotation). */
+    Quaternionf playerArmRotation(int side, Quaternionfc drawnRotation, Quaternionf out) {
+        return out.set(resolvedX).conjugate().premul(drawnRotation).mul(playerArmRotationView[side]);
+    }
+
     String playerArmTargetSource(int side) { return playerArmTargetSource[side]; }
     boolean playerArmExplicitTarget(int side) { return playerArmExplicitTarget[side]; }
-    int playerArmGripSlot(int side) { return armGrip[side]; }
+    int playerArmGripSlot(int side) { return grip[side]; }
+
+    /** Grip role frame of a hand this pose; null none. */
+    @Nullable
+    private Matrix4f gripFrame(int side) {
+        return grip[side] >= 0 ? palette[grip[side]] : null;
+    }
+
+    /** {@link #gripFrame} in the reference pose, model units; false none. */
+    boolean referenceGrip(int side, Matrix4f out) {
+        if (grip[side] < 0) return false;
+        out.set(reference[grip[side]]);
+        return true;
+    }
+
     int playerArmMotionTargetSlot(int side) { return animatedHandTarget[side]; }
     Vector3f playerArmHandView(int side) { return playerArmHandView[side]; }
 
-    private boolean activeHandOverride(GunAnimator.Sample sample, MotionChannel channel) {
-        if (animatedHandTarget[channel == MotionChannel.HAND_RIGHT ? 0 : 1] < 0) return false;
-        if (hasMotionChannel(sample.clip, channel)) return true;
+    /** Summed blend weight of sampled clips whose motion authors {@code channel}; 0 without a target channel. */
+    private float handOverrideWeight(GunAnimator.Sample sample, int side, MotionChannel channel) {
+        if (animatedHandTarget[side] < 0) return 0;
+        float weight = hasMotionChannel(sample.clip, channel) ? sample.weight : 0;
         for (int i = 0; i < sample.fromCount; i++) {
-            if (sample.fromWeight[i] > 0 && hasMotionChannel(sample.fromClip[i], channel)) return true;
+            if (hasMotionChannel(sample.fromClip[i], channel)) weight += sample.fromWeight[i];
         }
-        return false;
+        return Math.clamp(weight, 0, 1);
     }
 
-    private static boolean hasMotionChannel(@Nullable String clip, MotionChannel channel) {
-        var content = MineAssault.content();
-        var motion = MotionResolver.byClipKey(content, clip);
-        if (motion == null) return false;
-        var rig = content.motionRigs().get(motion.id());
-        return rig != null && rig.channels().containsKey(channel);
+    private final float[] savedWeights = new float[1 + GunAnimator.MAX_FADES];
+    private float[] splitState;
+    private int[] childCount;
+    private final Map<String, BitSet> animatedNodes = new HashMap<>();
+
+    /**
+     * Fade between base clips authoring a hand channel (goal) and the rest (grip): each side rest-fills the nodes it
+     * leaves unanimated => goal and grip swept toward arbitrary rests mid-fade (hand + elbow swing). Goal chain :=
+     * authoring clips only, grip chain := the others, each renormalized; nodes the other side animates keep the blend.
+     */
+    private void splitHandFades(GunAnimator.Sample s) {
+        for (int side = 0; side < 2; side++) {
+            MotionChannel channel = side == 0 ? MotionChannel.HAND_RIGHT : MotionChannel.HAND_LEFT;
+            float w = handOverrideWeight(s, side, channel);
+            if (w <= 0 || w >= 1) continue;
+            evaluateSplit(s, channel, true, w);
+            copyChain(animatedHandTarget[side], s, channel, false);
+            int grip = this.grip[side];
+            if (grip < 0) continue;
+            evaluateSplit(s, channel, false, 1 - w);
+            copyChain(grip, s, channel, true);
+        }
     }
 
-    /** Arm model parts belong to the player renderer, not the weapon hierarchy. */
-    boolean hiddenArmNode(int slot) { return java.util.Arrays.binarySearch(hiddenArmNodes, slot) >= 0; }
+    /** Full blend over the base clips whose {@code channel} authorship == {@code authoring}, weights / {@code total}. */
+    private void evaluateSplit(GunAnimator.Sample s, MotionChannel channel, boolean authoring, float total) {
+        if (splitState == null) splitState = table.newScratch();
+        savedWeights[0] = s.weight;
+        s.weight = hasMotionChannel(s.clip, channel) == authoring ? s.weight / total : 0;
+        for (int i = 0; i < s.fromCount; i++) {
+            savedWeights[i + 1] = s.fromWeight[i];
+            s.fromWeight[i] = hasMotionChannel(s.fromClip[i], channel) == authoring ? s.fromWeight[i] / total : 0;
+        }
+        blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest,
+                splitState, blendScratch);
+        s.weight = savedWeights[0];
+        for (int i = 0; i < s.fromCount; i++) s.fromWeight[i] = savedWeights[i + 1];
+    }
+
+    /**
+     * {@link #splitState} -> {@link #a} for {@code leaf} and its single-child ancestors (never a node the gun shares),
+     * up to the first one a base clip on the other side ({@code channel} authorship == {@code authoring}) animates.
+     */
+    private void copyChain(int leaf, GunAnimator.Sample s, MotionChannel channel, boolean authoring) {
+        int[] parents = table.parentSlots();
+        if (childCount == null) {
+            childCount = new int[parents.length];
+            for (int parent : parents) if (parent >= 0) childCount[parent]++;
+        }
+        for (int n = leaf; n >= 0 && (n == leaf || childCount[n] == 1); n = parents[n]) {
+            if (animates(s.clip, s.weight, n, channel, authoring)) return;
+            for (int i = 0; i < s.fromCount; i++) {
+                if (animates(s.fromClip[i], s.fromWeight[i], n, channel, authoring)) return;
+            }
+            System.arraycopy(splitState, n * NodeTable.TRS_STRIDE, a, n * NodeTable.TRS_STRIDE, NodeTable.TRS_STRIDE);
+        }
+    }
+
+    private boolean animates(@Nullable String clip, float weight, int node, MotionChannel channel, boolean authoring) {
+        if (clip == null || weight <= 0 || hasMotionChannel(clip, channel) != authoring) return false;
+        return animatedNodes.computeIfAbsent(clip, key -> {
+            BitSet nodes = new BitSet();
+            GltfAnimation c = clip(key);
+            int trs = table.nodeCount() * NodeTable.TRS_STRIDE;
+            if (c != null) {
+                for (PoseDriver d : c.drivers()) {
+                    if (d.offset() >= 0 && d.offset() < trs) nodes.set(d.offset() / NodeTable.TRS_STRIDE);
+                }
+            }
+            return nodes;
+        }).get(node);
+    }
+
+    /** Per clip key: bit {@code 1 << channel.ordinal()} set => its bound motion authors that channel. */
+    private final Map<String, Integer> motionChannels = new HashMap<>();
+
+    private boolean hasMotionChannel(@Nullable String clip, MotionChannel channel) {
+        if (clip == null) return false;
+        Integer bits = motionChannels.get(clip);
+        if (bits == null) {
+            var content = MineAssault.content();
+            var motion = MotionResolver.byClipKey(content, clip);
+            var rig = motion == null ? null : content.motionRigs().get(motion.id());
+            int b = 0;
+            if (rig != null) for (MotionChannel c : rig.channels().keySet()) b |= 1 << c.ordinal();
+            bits = b;
+            motionChannels.put(clip, bits);
+        }
+        return (bits & 1 << channel.ordinal()) != 0;
+    }
 
     @Nullable
     private AdditiveReference layerRef(GunDef def, GunAction a) {
@@ -264,10 +389,14 @@ public final class GunRig {
     }
 
     private Matrix4f[] reference(boolean empty) {
-        Matrix4f[] out = model.newPalette();
         GunAnimator.Sample ref = new GunAnimator.Sample();
         GunAnimator.reference(def, empty, ref);
-        blend(table, blend, ref, clipOf, null, null, Map.of(), null, null, a, blendScratch);
+        return pose(ref);
+    }
+
+    private Matrix4f[] pose(GunAnimator.Sample ref) {
+        Matrix4f[] out = model.newPalette();
+        blend(table, blend, ref, clipOf, drivenOf, null, null, Map.of(), null, null, a, blendScratch);
         GltfPose.evaluate(model.layout(), a, out, model.morphs(), morphs == null ? null : new float[morphs.length],
                 scratch);
         return out;
@@ -278,19 +407,19 @@ public final class GunRig {
      * float, Vector3f, String)}). Throws => rederived next frame.
      */
     void deriveButt(Matrix4fc aligned) {
-        length = deriveButt(model.bounds(), table, reference, hidden, buttNode, aligned, metres, butt,
+        length = deriveButt(model.bounds(), reference, hidden, buttNode, aligned, metres, butt,
                 def.id() + " in " + model.atlas());
         buttSet = true;
     }
 
     /**
-     * Butt -> {@code butt}: {@code buttNode} ({@code socket_butt}, -1 none) on {@code reference}, else rear of the gun
-     * body along +Z of {@code aligned} (model -> view, line of sight -Z): mean of the body box corners within
-     * {@link #BUTT_BAND} of the gun length of the rearmost ({@link #NOT_BODY} and {@code hidden} nodes left out).
-     * Returns body length along that axis, m. No body bounds => throws, {@code socket_butt} too (length needs them).
+     * Butt -> {@code butt}: {@code buttNode} (BUTT, -1 none) on {@code reference}, else rear of the gun body along +Z of
+     * {@code aligned} (model -> view, line of sight -Z): mean of the body box corners within {@link #BUTT_BAND} of the
+     * gun length of the rearmost ({@code hidden} nodes left out). Returns body length along that axis, m. No body
+     * bounds => throws, BUTT too (length needs them).
      */
-    static float deriveButt(SkinnedBounds b, NodeTable table, Matrix4fc[] reference, int[] hidden, int buttNode,
-                            Matrix4fc aligned, float metres, Vector3f butt, String what) {
+    static float deriveButt(SkinnedBounds b, Matrix4fc[] reference, int[] hidden, int buttNode, Matrix4fc aligned,
+                            float metres, Vector3f butt, String what) {
         float[] box = new float[6];
         int n = 0;
         float[] pts = new float[b.size() * 24];
@@ -299,9 +428,6 @@ public final class GunRig {
         boxes:
         for (int i = 0; i < b.size(); i++) {
             int slot = b.slot(i);
-            if (NOT_BODY.matcher(table.nodeName(slot)).matches()) {
-                continue;
-            }
             for (int h : hidden) {
                 if (h == slot) {
                     continue boxes;
@@ -376,11 +502,26 @@ public final class GunRig {
         var targetRig = content.motionTargets().get(def.display().model());
         if (motionModel == null || sourceRig == null || targetRig == null) return null;
         try {
-            return MotionBinding.bind(motion, sourceRig, motionModel, targetRig, model, def.metresPerUnit());
+            GltfAnimation source = motionModel.animations().get(motion.clip());
+            if (source == null) throw new IllegalArgumentException("motion clip " + motion.clip() + " missing");
+            GunAnimator.Sample idle = new GunAnimator.Sample();
+            GunAnimator.idle(def, idle);
+            return MotionBinding.bind(motion, sourceRig, motionModel.layout(), source, targetRig, semantic, table,
+                    pose(idle), def.metresPerUnit());
         } catch (IllegalArgumentException error) {
             throw new IllegalStateException(def.id() + ": cannot bind motion " + motion.id() + ": "
                     + error.getMessage(), error);
         }
+    }
+
+    /** {nodes {@code clip} drives, the rest}. */
+    private BlendMask[] driven(String clip) {
+        return driven.computeIfAbsent(clip, k -> driven(table, clip(k)));
+    }
+
+    static BlendMask[] driven(NodeTable table, GltfAnimation clip) {
+        BlendMask on = BlendMask.drivenBy(table, clip);
+        return new BlendMask[]{on, on.complement(table)};
     }
 
     int slot(String node) {
@@ -388,20 +529,14 @@ public final class GunRig {
     }
 
     int roleSlot(RigRole role) {
-        if (semantic == null || !semantic.has(role)) {
-            return -1;
-        }
-        return require(semantic.require(role).gltfNodeName());
+        return semantic.has(role) ? require(semantic.require(role).gltfNodeName()) : -1;
     }
 
     /** Average of available held contact points in model units; rifles add the authored/derived shoulder contact. */
     boolean handlingPivot(boolean oneHanded, Vector3f out) {
         out.zero();
         int contacts = 0;
-        // TODO(stage 11): retire TACZ hand-socket name fallbacks when all guns author GRIP_RIGHT/GRIP_LEFT roles.
-        int right = grip[0] >= 0 ? grip[0] : firstNode("grip_r", "socket_righthand_pos", "gun_hand2");
-        int left = grip[1] >= 0 ? grip[1] : firstNode("grip_l", "socket_lefthand_pos", "gun_hand");
-        if (right < 0) return false;
+        int right = grip[0], left = grip[1];
         reference[right].getTranslation(out);
         contacts++;
         if (!oneHanded && left >= 0) {
@@ -419,34 +554,32 @@ public final class GunRig {
         return true;
     }
 
-    private int firstNode(String... candidates) {
-        for (String candidate : candidates) {
-            int slot = table.slotOfName(candidate);
-            if (slot >= 0) return slot;
-        }
-        return -1;
-    }
-
-    private int semanticOrLegacy(RigRole role, String legacyName) {
-        return semantic == null ? table.slotOfName(legacyName) : roleSlot(role);
-    }
-
     /**
-     * {@code s} (clip + outgoing layers, sprint lerped in on {@code sprintMask}, then additive bipod / selector / fire
-     * loop over them) -> node state {@code out}. Sprint: base x (1 - w) everywhere + base x w on {@code sprintRest} +
-     * sprint x w on the mask.
+     * {@code s} (clip + outgoing layers, sprint lerped in on {@code sprintMask}, fire overlay on the nodes its clip
+     * drives, then additive bipod / selector / fire loop over them) -> node state {@code out}. Sprint: base x (1 - w)
+     * everywhere + base x w on {@code sprintRest} + sprint x w on the mask.
      */
     static void blend(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
-                      Function<String, GltfAnimation> clips, @Nullable AdditiveReference bipodRef,
+                      Function<String, GltfAnimation> clips, Function<String, BlendMask[]> driven,
+                      @Nullable AdditiveReference bipodRef,
                       @Nullable AdditiveReference selectorRef, Map<String, AdditiveReference> stateLayerRefs,
                       @Nullable BlendMask sprintMask,
                       @Nullable BlendMask sprintRest, float[] out, BlendEvaluator.Scratch scratch) {
         blend.clear();
         float w = s.sprintClip == null || sprintMask == null ? 0 : Math.min(1, s.sprintWeight);
-        base(blend, s, clips, 1 - w, BlendMask.ALL);
+        BlendMask[] fire = s.fireClip == null ? null : driven.apply(s.fireClip);
+        if (fire == null) {
+            base(blend, s, clips, 1 - w, BlendMask.ALL);
+        } else {
+            base(blend, s, clips, 1 - w, fire[1]);
+            base(blend, s, clips, (1 - w) * (1 - s.fireWeight), fire[0]);
+        }
         if (w > 0) {
             base(blend, s, clips, w, sprintRest);
             blend.override(clips.apply(s.sprintClip), s.sprintTime, w, sprintMask);
+        }
+        if (fire != null) {
+            blend.override(clips.apply(s.fireClip), s.fireTime, s.fireWeight, fire[0]);
         }
         if (s.bipodClip != null) {
             blend.additive(clips.apply(s.bipodClip), s.bipodTime, 1, BlendMask.ALL, bipodRef);
@@ -480,60 +613,25 @@ public final class GunRig {
         }
     }
 
-    boolean hasMagNode() {
-        return mag >= 0;
-    }
-
-    /**
-     * First time {@code clip} hides the magazine node (scale 0): a reload swaps the drawn magazine there; never =>
-     * {@code +inf}. Sampled at {@link #SWAP_HZ}, cached per clip.
-     */
-    float swapAt(@Nullable String clip) {
-        if (clip == null || mag < 0) {
-            return Float.POSITIVE_INFINITY;
-        }
-        Float t = swapAt.get(clip);
-        if (t == null) {
-            GltfAnimation c = clip(clip);
-            t = c == null ? Float.POSITIVE_INFINITY : firstHidden(table, c, mag);
-            swapAt.put(clip, t);
-        }
-        return t;
-    }
-
-    /** First {@link #SWAP_HZ} sample of {@code c} scaling {@code slot} to 0; never => {@code +inf}. */
-    static float firstHidden(NodeTable table, GltfAnimation c, int slot) {
-        float[] s = table.newScratch();
-        int off = slot * NodeTable.TRS_STRIDE + NodeTable.SCALE;
-        for (int i = 0; i <= c.duration() * SWAP_HZ; i++) {
-            table.resetToRest(s);
-            c.apply(i / SWAP_HZ, s);
-            if (Math.abs(s[off]) < 1e-4F) {
-                return i / SWAP_HZ;
-            }
-        }
-        return Float.POSITIVE_INFINITY;
-    }
-
-    private final Map<String, Float> swapAt = new HashMap<>();
-    static final float SWAP_HZ = 240;
-
     record MagNodes(int[] hide, int[] show) {
     }
 
     /**
-     * Pose -> {@link #palette}; the MW flash mesh never drawn (muzzle FX at {@link #muzzle}).
-     * {@code extraHide}: slots, first {@code extraCount} used; {@code mag}: seated magazine's {@code show} beats
-     * {@code def.hide}. {@code rounds} / {@code spent}: feed counts for round / shell nodes. {@code magPose} non-null
-     * (needs {@link #hasMagNode}, {@code showMag}): the magazine node's pose (a magazine model sits there, the gun's own
-     * mesh hidden). A semantic magazine may omit {@code ammoModel}; its pose is calculated from MAG_SOCKET later.
+     * Pose -> {@link #palette}. {@code magNodes}: seated magazine's {@code show} beats {@code def.hide}. {@code rounds} /
+     * {@code spent}: feed counts for round / shell nodes. {@code held}: per round node, a held round model drawn there
+     * => its children hidden; null => none.
      */
-    void pose(GunAnimator.Sample s, boolean showMag, int[] extraHide, int extraCount, @Nullable MagNodes magNodes,
-              int rounds, int spent, @Nullable Matrix4f magPose) {
-        blend(table, blend, s, clipOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a, blendScratch);
+    void pose(GunAnimator.Sample s, PlacementNodes placed, @Nullable MagNodes magNodes, int rounds, int spent,
+              @Nullable boolean[] held) {
+        blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a,
+                blendScratch);
+        splitHandFades(s);
         int[] show = magNodes == null ? NONE : magNodes.show;
         hidden:
         for (int h : hidden) {
+            if (placed.shows(h)) {
+                continue;
+            }
             for (int v : show) {
                 if (v == h) {
                     continue hidden;
@@ -549,6 +647,10 @@ public final class GunRig {
         for (int i = 0; i < roundSlots.length; i++) {
             if (rounds <= roundCounts[i]) {
                 table.setScale(a, roundSlots[i], 0, 0, 0);
+            } else if (held != null && held[i]) {
+                for (int c : roundChildren[i]) {
+                    table.setScale(a, c, 0, 0, 0);
+                }
             }
         }
         for (int i = 0; i < shellSlots.length; i++) {
@@ -556,26 +658,11 @@ public final class GunRig {
                 table.setScale(a, shellSlots[i], 0, 0, 0);
             }
         }
-        for (int i = 0; i < extraCount; i++) {
-            table.setScale(a, extraHide[i], 0, 0, 0);
-        }
-        for (int armNode : hiddenArmNodes) table.setScale(a, armNode, 0, 0, 0);
-        if (magPose != null && mag >= 0) {
-            table.localTransform(a, mag, MAG_LOCAL);
-        }
-        if (mag >= 0 && (!showMag || magPose != null)) {
-            table.setScale(a, mag, 0, 0, 0);
+        for (int h : placed.hide()) {
+            table.setScale(a, h, 0, 0, 0);
         }
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
-        if (flash >= 0) {
-            palette[flash].zero();
-        }
-        if (magPose != null && mag >= 0) {
-            int parent = table.parentSlots()[mag];
-            (parent < 0 ? magPose.identity() : magPose.set(palette[parent])).mul(MAG_LOCAL);
-        }
     }
 
-    private static final Matrix4f MAG_LOCAL = new Matrix4f();
     private static final int[] NONE = {};
 }

@@ -7,6 +7,7 @@ import com.norwood.ahf.pose.PoseClip;
 import com.norwood.ahf.pose.PoseLibrary;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.PoseSets;
+import com.wf.mineassault.client.view.ThirdPersonArmAdapter;
 import com.wf.mineassault.pack.def.GunAction;
 import dev.kosmx.playerAnim.api.TransformType;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
@@ -78,6 +79,7 @@ public final class ThirdPersonAnim {
     }
 
     public static void onRenderPlayerPost(RenderPlayerEvent.Post e) {
+        ThirdPersonArmAdapter.clearContact(e.getEntity());
         drawing = null;
     }
 

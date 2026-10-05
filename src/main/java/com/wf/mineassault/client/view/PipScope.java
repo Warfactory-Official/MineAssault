@@ -17,11 +17,15 @@ import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.SightControl;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.client.cam.OffscreenView;
+import com.wf.wflib.client.cam.SightSensor;
+import com.wf.wflib.drone.cam.CameraMode;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -43,17 +47,34 @@ import java.util.Locale;
 /**
  * Picture-in-picture sight: {@code sight.pip} + {@code lensNode} => the level from the eye along the gun's aim
  * ({@link OffscreenView} shared grid) at {@code RenderFrameEvent.Pre} into a square target, reticle + scope shadow
- * composed into it, drawn as a disc in the lens plane in the hand pass. Lens geometry = last hand frame's. Scope frame
+ * composed into it, drawn on the lens mesh's own triangles in the hand pass (each vertex projected along its eye ray
+ * onto the picture plane; world depth-tested => rings / hoods in front clip it). Rangefinder readout composed with
+ * the reticle drift. Lens geometry = last hand frame's. Scope frame
  * F = view space at full ADS without sway: eye = exit pupil, picture axes = F x/y. Render thread.
  */
 public final class PipScope {
     private static final int SEGMENTS = 48;
     /** Below this ADS progress no pass runs (lens far off the eye => black anyway). */
     private static final float MIN_ADS = 0.02F;
-    /** Disc pulled toward the eye: the ocular mesh at the same depth would z-fight. */
-    private static final float PULL = 0.98F;
-    /** Reticle + mask over the disc, pulled a little more (coplanar => z-fight). */
-    private static final float OVERLAY_PULL = 0.999F;
+    /** Polygon offset (factor, units) over the coplanar ocular mesh; layers share it (equal depth, LEQUAL). */
+    private static final float OFFSET_FACTOR = -1, OFFSET_UNITS = -8;
+    private static final ResourceLocation DUPLEX = ResourceLocation.fromNamespaceAndPath("mineassault", "pip_duplex");
+    private static final int DUPLEX_PX = 512;
+    private static boolean duplexReady;
+    /** Lens triangles in attachment model space (rest pose), per model + lens slot. */
+    private static final java.util.Map<GemRenderGltfModel, java.util.Map<Integer, float[]>> LENS_TRIS =
+            new java.util.IdentityHashMap<>();
+    /** This frame: lens model -> view, its triangles. */
+    private static final Matrix4f LENS_VIEW = new Matrix4f();
+    @Nullable
+    private static float[] lensTris;
+    private static final Vector3f LV = new Vector3f();
+    /** Rangefinder readout centre (right of the lower post), glyph line height; lens radii from the reticle centre. */
+    private static final float LABEL_X = 0.3F, LABEL_Y = 0.42F, LABEL_H = 0.12F;
+    static final int LABEL_ARGB = 0xFFFF3B30;
+    @Nullable
+    private static String label;
+    private static final Matrix4f IDENTITY = new Matrix4f();
     /** Shadow edge width, lens radii. */
     private static final float SOFT = 0.08F;
     /** Magnification approach rate between zoom levels, 1/s. */
@@ -66,7 +87,10 @@ public final class PipScope {
     private static final long IDLE_NANOS = 2_000_000_000L;
 
     @Nullable
-    private static OffscreenView view;
+    private static SightSensor view;
+    /** Mode of the shown sight's mount ({@code Mount.sensor}); null => plain. */
+    @Nullable
+    private static CameraMode sensor;
     @Nullable
     private static TextureTarget target;
     private static final float[] OFF = new float[2];
@@ -79,6 +103,8 @@ public final class PipScope {
     // Last hand frame.
     private static boolean lensValid;
     private static float lensTan;
+    /** tan of the last picture's half FOV. */
+    private static float pictureTan = 1;
     private static float handFov = 70;
     /** Shadow hole {@code {x, y, radius}}, lens radii (harness). */
     public static final float[] HOLE = new float[3];
@@ -92,6 +118,8 @@ public final class PipScope {
     @Nullable
     private static AttachmentDef.Sight selectedSight;
     private static int level;
+    /** Magnification approached; listed level ({@link #cycle}) or Ctrl + wheel within the listed range. */
+    private static float wanted = 1;
     private static float magnification = 1;
     private static long lastNanos;
     private static long lastPass;
@@ -138,14 +166,15 @@ public final class PipScope {
     public static void cycle(int dir) {
         if (rendered && selectedSight != null) {
             level = ScopeMath.step(level, selectedSight.zoom().size(), dir);
+            wanted = selectedSight.zoom().get(level);
         }
     }
 
-    /** Wheel while aiming through a multi-level PiP sight: zoom level instead of hotbar. */
+    /** Ctrl + wheel while aiming through a multi-level PiP sight: {@link ScopeMath#ZOOM_STEP} per notch, not hotbar. */
     public static void onScroll(InputEvent.MouseScrollingEvent e) {
-        if (rendered && selectedSight != null && selectedSight.zoom().size() > 1
+        if (rendered && selectedSight != null && selectedSight.zoom().size() > 1 && Screen.hasControlDown()
                 && LocalGun.ads(0) > 0.5F && e.getScrollDeltaY() != 0) {
-            cycle(e.getScrollDeltaY() > 0 ? 1 : -1);
+            wanted = ScopeMath.adjust(wanted, selectedSight.zoom(), e.getScrollDeltaY());
             e.setCanceled(true);
         }
     }
@@ -185,7 +214,7 @@ public final class PipScope {
             target.setClearColor(0, 0, 0, 1);
         }
         if (view == null) {
-            view = OffscreenView.sharedGrid();
+            view = new SightSensor(OffscreenView.sharedGrid());
         }
         int slot = -1;
         if (timing) {
@@ -213,6 +242,7 @@ public final class PipScope {
         if (!(fov < MAX_FOV)) {
             return;
         }
+        pictureTan = (float) Math.tan(Math.toRadians(fov) / 2);
         float pass = ScopeMath.passFovDeg(fov, mc.gameRenderer.getDepthFar());
         crop = ScopeMath.crop(fov, pass);
         // Same call GameRenderer makes this frame (idempotent); a fresh Camera never ticks => eye height 0.
@@ -225,7 +255,7 @@ public final class PipScope {
         }
         Vec3 pos = cam.getPosition();
         rendered = view.render(p, pos, cam.getYRot() + OFF[0] - SHAKE[0], cam.getXRot() + OFF[1] - SHAKE[1],
-                AhfStance.cameraRoll(p, camPt) - SHAKE[2], pass, target, e.getPartialTick());
+                AhfStance.cameraRoll(p, camPt) - SHAKE[2], pass, target, e.getPartialTick(), sensor);
         if (rendered) {
             compose(mc);
         }
@@ -264,6 +294,10 @@ public final class PipScope {
         RenderSystem.defaultBlendFunc();
         try {
             shadow(HOLE[0], HOLE[1], HOLE[2]);
+            if (label != null) {
+                com.wf.mineassault.client.RangeReadout.draw(label, IDENTITY, driftX + LABEL_X, driftY - LABEL_Y, LABEL_H,
+                        LABEL_ARGB, true);
+            }
         } finally {
             RenderSystem.disableBlend();
             RenderSystem.enableCull();
@@ -274,43 +308,6 @@ public final class PipScope {
             RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
             mc.getMainRenderTarget().bindWrite(true);
         }
-    }
-
-    /** Texture over the unit lens disc (lens coordinates), alpha blended; image top = +y. */
-    private static void lensTexture(ResourceLocation texture) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, texture);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX);
-        b.addVertex(0, 0, 0).setUv(0.5F, 0.5F);
-        for (int i = 0; i <= SEGMENTS; i++) {
-            double t = 2 * Math.PI * i / SEGMENTS;
-            float c = (float) Math.cos(t);
-            float s = (float) Math.sin(t);
-            b.addVertex(c, s, 0).setUv(0.5F + 0.5F * c, 0.5F - 0.5F * s);
-        }
-        BufferUploader.drawWithShader(b.buildOrThrow());
-    }
-
-    /** Default reticle: fine cross, heavy posts from 0.35 to the rim. */
-    private static void duplex() {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        float fine = 0.004F;
-        float post = 0.03F;
-        rect(b, -1, -fine, 1, fine);
-        rect(b, -fine, -1, fine, 1);
-        rect(b, 0.35F, -post, 1, post);
-        rect(b, -1, -post, -0.35F, post);
-        rect(b, -post, -1, post, -0.35F);
-        rect(b, -post, 0.35F, post, 1);
-        BufferUploader.drawWithShader(b.buildOrThrow());
-    }
-
-    private static void rect(BufferBuilder b, float x0, float y0, float x1, float y1) {
-        b.addVertex(x0, y0, 0).setColor(0, 0, 0, 255);
-        b.addVertex(x1, y0, 0).setColor(0, 0, 0, 255);
-        b.addVertex(x1, y1, 0).setColor(0, 0, 0, 255);
-        b.addVertex(x0, y1, 0).setColor(0, 0, 0, 255);
     }
 
     /** Black outside the hole: soft ring {@code R -> R + SOFT}, then solid to beyond the corners. */
@@ -354,22 +351,27 @@ public final class PipScope {
         AttachmentDef a = active.pip() && k >= 0 && k < aims.count
                 ? Tree.mount(s.attachments(), active.path()).def() : null;
         AttachmentDef.Sight mode = a == null ? null : a.sight(active.channel());
+        Mount mount = a == null ? null : Tree.mount(s.attachments(), active.path());
+        // Saved index past a pack's shortened list => plain.
+        sensor = mount == null || mount.sensor() == 0 || mount.sensor() > a.sensors().size() ? null
+                : a.sensors().get(mount.sensor() - 1).mode();
         if (a != sight || mode != selectedSight) {
             sight = a;
             selectedSight = mode;
             level = 0;
-            magnification = mode == null ? 1 : mode.zoom().getFirst();
+            magnification = wanted = mode == null ? 1 : mode.zoom().getFirst();
         }
         lensValid = false;
         handFov = hFov;
         if (a == null) {
+            label = null;
             return;
         }
+        label = com.wf.mineassault.client.RangeReadout.label(s, active);
         long now = System.nanoTime();
         float dt = lastNanos == 0 ? 0 : Math.min((now - lastNanos) / 1e9F, 0.1F);
         lastNanos = now;
-        float want = mode.zoom().get(Math.min(level, mode.zoom().size() - 1));
-        magnification += (want - magnification) * Math.min(1, dt * LEVEL_RATE);
+        magnification += (wanted - magnification) * Math.min(1, dt * LEVEL_RATE);
 
         GemRenderGltfModel model = aims.models[k];
         if (model == null) {
@@ -426,7 +428,56 @@ public final class PipScope {
         if (!rendered || target == null) {
             return;
         }
-        disc(r);
+        lensTris = LENS_TRIS.computeIfAbsent(model, x -> new java.util.HashMap<>())
+                .computeIfAbsent(lens, x -> lensTriangles(model, lens));
+        LENS_VIEW.set(RenderSystem.getModelViewMatrix()).mul(m).mul(aims.frames[k]);
+        lens(r);
+    }
+
+    /** Triangles whose dominant joint is {@code slot}, rest-posed, attachment model space ({@code x0 y0 z0 x1 ..}). */
+    private static float[] lensTriangles(GemRenderGltfModel model, int slot) {
+        Matrix4f rest = MountRender.rest(model)[slot];
+        java.util.List<Float> out = new java.util.ArrayList<>();
+        for (dev.engine_room.flywheel.api.model.Model.ConfiguredMesh c : model.model().meshes()) {
+            if (!(c.mesh() instanceof com.wf.gemrender.gltf.GltfMesh gm)) {
+                continue;
+            }
+            var g = gm.geometry();
+            for (int t = 0; t + 2 < g.indexCount(); t += 3) {
+                boolean on = true;
+                for (int v = 0; v < 3 && on; v++) {
+                    on = dominant(g, g.index(t + v)) == slot;
+                }
+                if (!on) {
+                    continue;
+                }
+                for (int v = 0; v < 3; v++) {
+                    int i = g.index(t + v);
+                    rest.transformPosition(g.position(i, 0), g.position(i, 1), g.position(i, 2), LV);
+                    out.add(LV.x);
+                    out.add(LV.y);
+                    out.add(LV.z);
+                }
+            }
+        }
+        float[] a = new float[out.size()];
+        for (int i = 0; i < a.length; i++) {
+            a[i] = out.get(i);
+        }
+        return a;
+    }
+
+    private static int dominant(com.wf.gemrender.gltf.MeshGeometry g, int i) {
+        int packed = g.packedJoints(i), best = -1;
+        float w = 0;
+        for (int k = 0; k < com.wf.gemrender.gltf.skin.BoneAttributeCodec.INFLUENCES; k++) {
+            float wk = g.weightChannel(i, k);
+            if (wk > w) {
+                w = wk;
+                best = com.wf.gemrender.gltf.skin.BoneAttributeCodec.unpackJoint(packed, k);
+            }
+        }
+        return best;
     }
 
     private static boolean box(SkinnedBounds bounds, int slot) {
@@ -440,52 +491,85 @@ public final class PipScope {
     }
 
     /**
-     * Scope picture on the lens-plane disc (centre {@link #C}, axes {@link #X} / {@link #Y}), view space; reticle +
-     * mask over it at screen resolution (the picture may be a {@link #crop} of fewer texels).
+     * Picture, then reticle (drifted) / duplex and mask, on the lens triangles; uv = the vertex projected along its eye
+     * ray onto the picture plane (centre {@link #C}, axes {@link #X} / {@link #Y}, radius {@code r}, view space).
      */
-    private static void disc(float r) {
+    private static void lens(float r) {
+        if (lensTris == null || lensTris.length == 0) {
+            return;
+        }
         var mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
         mv.identity();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(OFFSET_FACTOR, OFFSET_UNITS);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
+        RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, target.getColorTextureId());
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX);
-        b.addVertex(C.x * PULL, C.y * PULL, C.z * PULL).setUv(0.5F, 0.5F);
-        for (int i = 0; i <= SEGMENTS; i++) {
-            double t = 2 * Math.PI * i / SEGMENTS;
-            float c = (float) Math.cos(t) * r;
-            float s = (float) Math.sin(t) * r;
-            // Colour attachment origin bottom-left = picture +y up.
-            b.addVertex((C.x + c * X.x + s * Y.x) * PULL, (C.y + c * X.y + s * Y.y) * PULL,
-                    (C.z + c * X.z + s * Y.z) * PULL).setUv(0.5F + 0.5F * crop * c / r, 0.5F + 0.5F * crop * s / r);
-        }
-        BufferUploader.drawWithShader(b.buildOrThrow());
-        float k = PULL * OVERLAY_PULL, rk = r * k;
-        mv.set(X.x * rk, X.y * rk, X.z * rk, 0, Y.x * rk, Y.y * rk, Y.z * rk, 0, 0, 0, 1, 0, C.x * k, C.y * k, C.z * k, 1);
-        mv.translate(driftX, driftY, 0);
-        RenderSystem.applyModelViewMatrix();
+        // Colour attachment origin bottom-left = picture +y up.
+        lensPass(r, crop, crop, 0, 0);
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         AttachmentDef.Sight s = selectedSight;
-        if (s.reticle() != null) {
-            lensTexture(s.reticle());
-        } else {
-            duplex();
-        }
+        RenderSystem.setShaderTexture(0, s.reticle() != null ? s.reticle() : duplex());
+        // reticleSize > 0: image width in the world; reticleZoom > 0 => at that magnification (second focal plane).
+        float k = s.reticleSize() <= 0 ? 1 : pictureTan * (s.reticleZoom() > 0 ? magnification / s.reticleZoom() : 1)
+                / (float) Math.tan(s.reticleSize() * ReticleMath.MOA_RAD / 2);
+        lensPass(r, k, -k, driftX, driftY);
         if (s.mask() != null) {
-            mv.translate(-driftX, -driftY, 0);
-            RenderSystem.applyModelViewMatrix();
-            lensTexture(s.mask());
+            RenderSystem.setShaderTexture(0, s.mask());
+            lensPass(r, 1, -1, 0, 0);
         }
         RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.polygonOffset(0, 0);
+        RenderSystem.disablePolygonOffset();
         RenderSystem.depthMask(true);
         mv.popMatrix();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    /** Lens triangles, uv = {@code 0.5 + 0.5 (sx (lx - ox), sy (ly - oy))}; lens coords {@code lx, ly} in radii. */
+    private static void lensPass(float r, float sx, float sy, float ox, float oy) {
+        float[] tris = lensTris;
+        float plane = C.dot(A);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
+        for (int i = 0; i < tris.length; i += 3) {
+            LENS_VIEW.transformPosition(tris[i], tris[i + 1], tris[i + 2], LV);
+            float along = LV.dot(A);
+            float k = Math.abs(along) < 1e-6F ? 1 : plane / along;
+            float dx = LV.x * k - C.x, dy = LV.y * k - C.y, dz = LV.z * k - C.z;
+            float lx = (dx * X.x + dy * X.y + dz * X.z) / r, ly = (dx * Y.x + dy * Y.y + dz * Y.z) / r;
+            b.addVertex(LV.x, LV.y, LV.z).setUv(0.5F + 0.5F * sx * (lx - ox), 0.5F + 0.5F * sy * (ly - oy));
+        }
+        BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
+    /** Default reticle texture: fine cross, heavy posts from 0.35 to the rim (lens coords over [-1, 1]). */
+    private static ResourceLocation duplex() {
+        if (!duplexReady) {
+            com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(DUPLEX_PX,
+                    DUPLEX_PX, true);
+            for (int y = 0; y < DUPLEX_PX; y++) {
+                for (int x = 0; x < DUPLEX_PX; x++) {
+                    float u = 2F * (x + 0.5F) / DUPLEX_PX - 1, v = 2F * (y + 0.5F) / DUPLEX_PX - 1;
+                    float fine = 0.004F, post = 0.03F;
+                    boolean line = Math.abs(v) < fine || Math.abs(u) < fine
+                            || Math.abs(v) < post && Math.abs(u) > 0.35F || Math.abs(u) < post && Math.abs(v) > 0.35F;
+                    img.setPixelRGBA(x, y, line ? 0xFF000000 : 0);
+                }
+            }
+            Minecraft.getInstance().getTextureManager().register(DUPLEX,
+                    new net.minecraft.client.renderer.texture.DynamicTexture(img));
+            duplexReady = true;
+        }
+        return DUPLEX;
     }
 
     /** {@code cpu ms/frame, gpu ms/frame, samples} since the last call; resets; first call starts GPU timing. */

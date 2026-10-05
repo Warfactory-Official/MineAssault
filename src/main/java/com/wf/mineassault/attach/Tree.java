@@ -43,6 +43,18 @@ public final class Tree {
         return m;
     }
 
+    /** Model unit of the mount at {@code path} (empty: the gun), m. */
+    public static float metresPerUnit(GunDef gun, Map<Slot, Mount> tree, List<Slot> path) {
+        float mpu = gun.metresPerUnit();
+        Map<Slot, Mount> level = tree;
+        for (Slot s : path) {
+            Mount m = level.get(s);
+            mpu = m.def().metresPerUnit(mpu);
+            level = m.children();
+        }
+        return mpu;
+    }
+
     /** {@code tree} with {@code path} set to {@code m} (null => removed); parent must exist. */
     public static Map<Slot, Mount> with(Map<Slot, Mount> tree, List<Slot> path, @Nullable Mount m) {
         Map<Slot, Mount> out = new EnumMap<>(Slot.class);

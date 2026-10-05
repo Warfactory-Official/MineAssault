@@ -81,6 +81,15 @@ public final class Recoil {
         kick(r, shot, seed, Float.POSITIVE_INFINITY, fPitch, fYaw, out);
     }
 
+    /** Largest |pitch| of shot {@code shot}'s curve, deg (TACZ curves settle at 0). */
+    public static float peakPitch(GunDef.Recoil r, int shot, long seed, float fPitch) {
+        float u = draw(seed, shot, PITCH), peak = 0;
+        for (GunDef.CurveKey k : r.pitch()) {
+            peak = Math.max(peak, Math.abs(value(k, u)));
+        }
+        return fPitch * peak;
+    }
+
     /** Weapon ahead of the camera {@code t} s after shot {@code shot}; 0 once the curve settles. */
     public static void lead(GunDef.Recoil r, int shot, long seed, float t, float fPitch, float fYaw, float[] out) {
         float yaw = fYaw * curve(r.yaw(), draw(seed, shot, YAW), Float.POSITIVE_INFINITY);

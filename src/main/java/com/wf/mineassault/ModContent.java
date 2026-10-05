@@ -1,13 +1,16 @@
 package com.wf.mineassault;
 
 import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
+import com.wf.mineassault.item.PackItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
+import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.ammo.AmmoItems;
 import net.minecraft.core.registries.Registries;
@@ -45,32 +48,55 @@ public final class ModContent {
             });
         } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
             event.register(Registries.CREATIVE_MODE_TAB, helper -> {
-                for (ContentPack p : content.packs()) {
-                    List<Item> items = p.defs().stream().map(ITEMS::get).filter(java.util.Objects::nonNull).toList();
-                    List<ResourceLocation> rounds = p.defs().stream()
-                            .filter(d -> content.rounds().containsKey(d) && content.rounds().get(d).adds()).toList();
-                    if (items.isEmpty() && rounds.isEmpty()) {
-                        continue;
-                    }
+                tabs(content).forEach((p, tab) -> {
+                    List<Item> items = tab.items().stream().map(ITEMS::get).toList();
+                    List<ResourceLocation> rounds = tab.rounds();
                     helper.register(tabId(p), CreativeModeTab.builder()
-                            .title(Component.literal(p.description()))
+                            .title(Component.literal(tab.title()))
                             .icon(() -> icon(content, p, items, rounds))
                             .displayItems((params, out) -> {
                                 items.forEach(out::accept);
                                 rounds.forEach(r -> out.accept(AmmoItems.stack(r, 1)));
                             })
                             .build());
-                }
+                });
             });
         }
+    }
+
+    /** Pack with items or added rounds -> its creative tab's entries. */
+    public record Tab(String title, List<ResourceLocation> items, List<ResourceLocation> rounds) {
+    }
+
+    public static Map<ContentPack, Tab> tabs(Content content) {
+        Map<ContentPack, Tab> out = new LinkedHashMap<>();
+        for (ContentPack p : content.packs()) {
+            List<ResourceLocation> items = p.defs().stream().filter(d -> content.guns().containsKey(d)
+                    || content.magazines().containsKey(d) || content.attachments().containsKey(d)).toList();
+            List<ResourceLocation> rounds = p.defs().stream()
+                    .filter(d -> content.rounds().containsKey(d) && content.rounds().get(d).adds()).toList();
+            if (!items.isEmpty() || !rounds.isEmpty()) {
+                out.put(p, new Tab(p.description(), items, rounds));
+            }
+        }
+        return out;
+    }
+
+    /** {@code GUN_STATE} default component. */
+    public static GunState initial(Content content, GunDef gun) {
+        return GunLogic.initial(gun, ITEMS::get, content.attachments()::get, c -> Ammo.defaultVariant(c).id());
+    }
+
+    /** Content reload: every item to its def in {@code content}. */
+    static void rebind(Content content) {
+        ITEMS.values().forEach(i -> ((PackItem) i).rebind(content));
     }
 
     static void onModifyDefaultComponents(ModifyDefaultComponentsEvent event) {
         ITEMS.values().forEach(i -> {
             switch (i) {
                 case GunItem g -> event.modify(g,
-                        b -> b.set(ModComponents.GUN_STATE.get(), GunLogic.initial(g.def(), ITEMS::get,
-                                c -> Ammo.defaultVariant(c).id())));
+                        b -> b.set(ModComponents.GUN_STATE.get(), initial(MineAssault.content(), g.def())));
                 case MagazineItem m -> event.modify(m, b -> b.set(ModComponents.MAG_CONTENTS.get(), MagContents.EMPTY));
                 default -> {
                 }

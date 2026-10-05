@@ -1,48 +1,90 @@
 package com.wf.mineassault.client.view;
 
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.core.Direction;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArmViewPoseTest {
-    @Test
-    void armIsUniformlyHalfScaleAndItsWristEndMatchesTheGunGrip() {
-        Vector3f wrist = new Vector3f(0.2F, -0.3F, -0.2F);
-        Vector3f body = new Vector3f(0.17F, -0.40F, 0.1F);
-        Matrix4f pose = ArmViewPose.fromWristBackToShoulder(wrist, body, new Matrix4f(),
-                new Vector3f(), new Quaternionf());
-        Vector3f transformedWrist = pose.transformPosition(new Vector3f(0, 10F / 16F, 0));
-        Vector3f bodyEnd = pose.transformPosition(new Vector3f(0, -2F / 16F, 0));
+    private static final float PX = 0.9375F / 16F;
 
-        assertEquals(wrist.x, transformedWrist.x, 1e-6F);
-        assertEquals(wrist.y, transformedWrist.y, 1e-6F);
-        assertEquals(wrist.z, transformedWrist.z, 1e-6F);
-        assertTrue(new Vector3f(body).sub(wrist).dot(new Vector3f(bodyEnd).sub(wrist)) > 0,
-                "the arm's non-wrist end points back toward the body anchor");
-        assertEquals(ArmViewPose.ARM_SCALE, pose.transformDirection(new Vector3f(1, 0, 0)).length(), 1e-6F);
-        assertEquals(ArmViewPose.ARM_SCALE, pose.transformDirection(new Vector3f(0, 1, 0)).length(), 1e-6F);
-        assertEquals(ArmViewPose.ARM_SCALE, pose.transformDirection(new Vector3f(0, 0, 1)).length(), 1e-6F);
-        assertEquals(ArmViewPose.ARM_LENGTH_METRES,
-                new Vector3f(bodyEnd).distance(wrist), 1e-5F);
+    /** Classic right arm: {@code PlayerModel} box (-3, -2, -2) 4 x 12 x 4 at pivot (-5, 2, 0). */
+    private static ModelPart rightArm() {
+        ModelPart arm = new ModelPart(List.of(new ModelPart.Cube(40, 16, -3, -2, -2, 4, 12, 4, 0, 0, 0, false, 64, 64,
+                EnumSet.allOf(Direction.class))), Map.of());
+        arm.setInitialPose(PartPose.offset(-5, 2, 0));
+        return arm;
     }
 
     @Test
-    void bodyAnchorIsAtTheBottomOfTheViewAndArmRunsFromGripTowardIt() {
-        float fov = 70, aspect = 16F / 9F;
-        Vector3f body = ArmViewPose.debugBodyAnchor(false, fov, aspect, new Vector3f());
-        Vector3f offscreenBody = ArmViewPose.bodyAnchor(false, new Vector3f());
-        float verticalNdc = body.y / (-body.z * (float) Math.tan(Math.toRadians(fov) * 0.5));
-        Vector3f wrist = new Vector3f(0.2F, -0.2F, -0.3F);
-        Vector3f end = ArmViewPose.bodyEnd(wrist, body, new Vector3f(), new Vector3f());
+    void shoulderIsTheVanillaPivotBelowAndBesideAStandingEye() {
+        Vector3f shoulder = ArmViewPose.shoulder(rightArm(), new Vector3f());
+        assertEquals(5 * PX, shoulder.x, 1e-6F);
+        assertEquals(0.9375F * (1.501F - 2F / 16F) - 1.62F, shoulder.y, 1e-6F);
+        assertEquals(0, shoulder.z, 1e-6F);
+        assertEquals(0, shoulder.distance(ArmViewPose.shoulder(false, new Vector3f())), 1e-6F);
+    }
 
-        assertEquals(-0.96F, verticalNdc, 1e-5F);
-        assertTrue(offscreenBody.z > 0, "the shoulder/body endpoint starts behind the near plane");
-        assertEquals(ArmViewPose.ARM_LENGTH_METRES, end.distance(wrist), 1e-6F);
-        assertTrue(new Vector3f(body).sub(wrist)
-                .dot(new Vector3f(end).sub(wrist)) > 0, "the arm runs from wrist toward its body anchor");
+    private static final PlayerArms.Lengths LENGTHS = new PlayerArms.Lengths(0.26F, 0.33F);
+
+    /** Pistol: fist near the eye => shoulder slides back along the arm line, arm near straight, fist kept. */
+    @Test
+    void pistolMinimumReachMovesTheShoulderNotTheElbow() {
+        Vector3f shoulder = ArmViewPose.shoulder(false, new Vector3f());
+        Vector3f fist = new Vector3f(0.08F, -0.12F, -0.25F);
+        Vector3f line = new Vector3f(fist).sub(shoulder).normalize();
+        Vector3f elbow = new Vector3f();
+        Matrix4f lower = new Matrix4f();
+        ArmViewPose.solve(fist, null, shoulder, ArmViewPose.RIGHT_POLE, LENGTHS, ArmViewPose.PISTOL_REACH,
+                new Matrix4f(), lower, elbow);
+        float arm = LENGTHS.upper() + LENGTHS.forearm();
+        assertEquals(ArmViewPose.PISTOL_REACH * arm, shoulder.distance(fist), 1e-5F, "reach floor");
+        assertEquals(0, new Vector3f(fist).sub(shoulder).normalize().distance(line), 1e-5F, "along the arm line");
+        assertEquals(0, lower.transformPosition(new Vector3f(0, LENGTHS.forearm(), 0)).distance(fist), 1e-5F);
+    }
+
+    @Test
+    void reachableFistKeepsSegmentLengthsAndHandRoll() {
+        Vector3f shoulder = ArmViewPose.shoulder(false, new Vector3f());
+        Vector3f start = new Vector3f(shoulder);
+        Vector3f fist = new Vector3f(0.12F, -0.15F, -0.35F);
+        Quaternionf hand = new Quaternionf().rotateX(-1.3F).rotateZ(0.4F);
+        Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
+        Vector3f elbow = new Vector3f();
+        ArmViewPose.solve(fist, hand, shoulder, ArmViewPose.RIGHT_POLE, LENGTHS, upper, lower, elbow);
+
+        assertEquals(0, shoulder.distance(start), 1e-6F, "reachable => shoulder planted");
+        assertEquals(LENGTHS.upper(), elbow.distance(shoulder), 1e-5F);
+        assertEquals(LENGTHS.forearm(), fist.distance(elbow), 1e-5F);
+        assertEquals(0, lower.transformPosition(new Vector3f(0, LENGTHS.forearm(), 0)).distance(fist), 1e-5F,
+                "fist end on the goal");
+        assertEquals(0, upper.transformPosition(new Vector3f()).distance(shoulder), 1e-6F);
+        Vector3f forearm = new Vector3f(fist).sub(elbow).normalize();
+        Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
+        Vector3f handSide = hand.transform(new Vector3f(1, 0, 0));
+        Vector3f expectedSide = new Quaternionf().rotationTo(handAxis, forearm).transform(handSide);
+        assertEquals(0, lower.transformDirection(new Vector3f(1, 0, 0)).distance(expectedSide), 1e-5F,
+                "forearm = hand frame swung onto the forearm");
+        assertTrue(elbow.y < fist.y, "elbow below the hand");
+    }
+
+    @Test
+    void outOfReachSlidesTheShoulderAndKeepsTheArmLength() {
+        Vector3f shoulder = ArmViewPose.shoulder(false, new Vector3f());
+        Vector3f fist = new Vector3f(-0.1F, -0.1F, -0.9F);
+        Vector3f elbow = new Vector3f();
+        ArmViewPose.solve(fist, null, shoulder, ArmViewPose.RIGHT_POLE, LENGTHS, new Matrix4f(), new Matrix4f(), elbow);
+        assertEquals((LENGTHS.upper() + LENGTHS.forearm()) * ArmViewPose.MAX_REACH, fist.distance(shoulder), 1e-4F);
+        assertEquals(LENGTHS.upper(), elbow.distance(shoulder), 1e-5F);
     }
 }

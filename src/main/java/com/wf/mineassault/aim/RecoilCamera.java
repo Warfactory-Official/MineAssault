@@ -15,6 +15,7 @@ public final class RecoilCamera {
     private final float[] fYaw = new float[SHOTS];
     private final float[] applied = new float[SHOTS * 2];
     private final float[] total = new float[SHOTS * 2];
+    private final float[] peak = new float[SHOTS];
     private final float[] acc = new float[2];
     private final float[] tmp = new float[2];
     private int count;
@@ -40,6 +41,7 @@ public final class RecoilCamera {
         Recoil.total(r, count, seed, pitchFactor, yawFactor, tmp);
         total[2 * k] = tmp[0];
         total[2 * k + 1] = tmp[1];
+        peak[k] = Recoil.peakPitch(r, count, seed, pitchFactor);
         if (Float.isNaN(prev)) {
             prev = now;
         }
@@ -79,6 +81,22 @@ public final class RecoilCamera {
             out[0] += total[2 * k] - applied[2 * k];
             out[1] += total[2 * k + 1] - applied[2 * k + 1];
         }
+    }
+
+    /**
+     * Shot impulses at {@code now}: sum of {@link Recoil#peakPitch} (deg) x {@code (t / tau) e^(1 - t / tau)} (peak 1 at
+     * {@code tau}, < 1e-3 past 10 tau).
+     */
+    public float impulse(float now, float tau) {
+        float sum = 0;
+        for (int i = Math.max(0, count - SHOTS); i < count; i++) {
+            int k = i % SHOTS;
+            float u = Math.max(0, now - shotAt[k]) / tau;
+            if (u < 10) {
+                sum += peak[k] * u * (float) Math.exp(1 - u);
+            }
+        }
+        return sum;
     }
 
     /** Exact weapon lead at a shot or render time; independent of the last camera frame step. */

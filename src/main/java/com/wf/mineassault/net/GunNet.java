@@ -61,7 +61,7 @@ public final class GunNet {
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("10");
+        PayloadRegistrar r = event.registrar("12");
         r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
             ServerPlayer p = (ServerPlayer) ctx.player();
             PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));

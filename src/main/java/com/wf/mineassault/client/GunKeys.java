@@ -19,12 +19,14 @@ public final class GunKeys {
     public static final KeyMapping ZERO_UP = key("zero_up", GLFW.GLFW_KEY_PAGE_UP);
     public static final KeyMapping ZERO_DOWN = key("zero_down", GLFW.GLFW_KEY_PAGE_DOWN);
     public static final KeyMapping MAGNIFIER = key("magnifier", GLFW.GLFW_KEY_M);
+    public static final KeyMapping SENSOR = key("sight_sensor", GLFW.GLFW_KEY_PERIOD);
+    public static final KeyMapping RANGEFIND = key("rangefind", GLFW.GLFW_KEY_N);
     public static final KeyMapping ATTACHMENTS = key("attachments", GLFW.GLFW_KEY_U);
     public static final KeyMapping LOAD_PRESET = key("load_preset", GLFW.GLFW_KEY_I);
     public static final KeyMapping ZOOM = key("zoom", GLFW.GLFW_KEY_O);
     public static final KeyMapping BREATH_HOLD = key("breath_hold", GLFW.GLFW_KEY_LEFT_ALT);
     private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
-            ZERO_DOWN, MAGNIFIER, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD};
+            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD};
 
     private GunKeys() {
     }

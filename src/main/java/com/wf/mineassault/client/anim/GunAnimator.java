@@ -8,24 +8,29 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * First-person animation state of one held gun; pure over the def and a clock in seconds.
- * Base = idle / idleEmpty / sprint / aim (scrubbed by ADS); one-shot action sequences over it. Additive layers over
+ * Base = idle / idleEmpty / aim (scrubbed by ADS); one-shot action sequences over it. Unmasked sprint clip unused:
+ * whole-model loops framed for pack cameras leave the metric pose's view => {@code WeaponPose} sprint turn. Additive layers over
  * both, never faded: bipod (scrubbed by deploy progress), selector (scrubbed by fire mode). Masked sprint
  * ({@link GunDef.Sprint#masked}): override layer weighted by sprint, faded out over {@link #FADE_S} while an action runs.
+ * Fire (cycle) = overlay on the nodes its clip drives, base live under it: never a pose switch (kick = procedural).
  * Every switch crossfades: outgoing poses stacked, newest first {@code w = remaining * smooth(progress)}, oldest
  * takes the rest (GemRender {@code Crossfade} rule). Outgoing clip time runs on, held at its segment end; scrubbed
  * and static poses held.
  */
 public final class GunAnimator {
     public static final float FADE_S = 0.15F;
-    public static final float FIRE_FADE_S = 0.03F;
+    /**
+     * Fire overlay fade-out over the end of its clip. No fade-in: frame 0 = closed bolt = rest, a shot fires from it;
+     * a 0.03 s fade-in ate ~40% of bolt travel (cycles peak 0.017..0.033 s).
+     */
+    public static final float FIRE_OUT_S = 0.06F;
 
-    public enum Base {IDLE, IDLE_EMPTY, SPRINT, AIM}
+    public enum Base {IDLE, IDLE_EMPTY, AIM}
 
     /** Outgoing poses kept; an older one is dropped (oldest takes the rest => its weight moves up one). */
     public static final int MAX_FADES = 6;
@@ -59,6 +64,11 @@ public final class GunAnimator {
         public final float[] stateLayerTime = new float[MAX_STATE_LAYERS];
         public final float[] stateLayerWeight = new float[MAX_STATE_LAYERS];
         public final boolean[] stateLayerAdditive = new boolean[MAX_STATE_LAYERS];
+        /** Fire overlay on the nodes its clip drives; base stack x {@code 1 - fireWeight} there. Null => off. */
+        @Nullable
+        public String fireClip;
+        public float fireTime;
+        public float fireWeight;
         /** Masked sprint layer, lerped in by {@code sprintWeight} on {@code def.sprint().nodes()}; clip null => off. */
         @Nullable
         public String sprintClip;
@@ -92,6 +102,10 @@ public final class GunAnimator {
     private final GunDef def;
     private final Map<GunAction, List<GunDef.Segment>> animations;
     private final List<Step> steps = new ArrayList<>();
+    @Nullable
+    private Step fire;
+    private float fireStart;
+    private float fireEnd;
     private float actionStart;
     private float actionEnd;
     private Base base = Base.IDLE;
@@ -113,9 +127,9 @@ public final class GunAnimator {
     private float gateAt;
     private boolean gateDown;
 
-    public static Base base(GunDef def, float ads, float sprint, boolean empty) {
+    public static Base base(GunDef def, float ads, boolean empty) {
         return ads > 0 && def.animations().containsKey(GunAction.AIM) ? Base.AIM
-                : sprint > 0.5F && !def.sprint().masked() ? Base.SPRINT : empty ? Base.IDLE_EMPTY : Base.IDLE;
+                : empty ? Base.IDLE_EMPTY : Base.IDLE;
     }
 
     /**
@@ -285,7 +299,8 @@ public final class GunAnimator {
 
     public static boolean reloading(GunAction a) {
         return switch (a) {
-            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK -> true;
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, CHARGE ->
+                    true;
             default -> false;
         };
     }
@@ -296,15 +311,8 @@ public final class GunAnimator {
     }
 
     public GunAnimator(GunDef def) {
-        this(def, Map.of());
-    }
-
-    public GunAnimator(GunDef def, Map<GunAction, List<GunDef.Segment>> familyFallbacks) {
         this.def = def;
-        EnumMap<GunAction, List<GunDef.Segment>> merged = new EnumMap<>(GunAction.class);
-        merged.putAll(def.animations());
-        familyFallbacks.forEach(merged::putIfAbsent);
-        animations = Map.copyOf(merged);
+        animations = def.animations();
         def.layers().entrySet().stream().sorted(Comparator.comparing(java.util.Map.Entry::getKey))
                 .forEach(e -> stateLayers.add(new LayerState(e.getKey(), e.getValue())));
         for (int i = 0; i < MAX_FADES; i++) {
@@ -319,6 +327,7 @@ public final class GunAnimator {
     /** Equip: draw / drawEmpty, no fade in. */
     public void equip(boolean empty, float now) {
         steps.clear();
+        fire = null;
         fadeCount = 0;
         fadeLen = 0;
         base = empty ? Base.IDLE_EMPTY : Base.IDLE;
@@ -335,6 +344,29 @@ public final class GunAnimator {
 
     /** One-shot action with PACK_FORMAT fallbacks; no clip anywhere in the chain => base held for the fallback time. */
     public void play(GunAction a, float now) {
+        if (firing(a)) {
+            fire(step(chosen(a)), now);
+            return;
+        }
+        fire = null;
+        start(now, FADE_S);
+        steps.add(step(chosen(a)));
+        actionEnd = now + steps.getFirst().duration;
+    }
+
+    /** {@code GunActions.magazineSteps} in order, one action. */
+    public void sequence(List<GunAction> actions, float now) {
+        start(now, FADE_S);
+        float d = 0;
+        for (GunAction a : actions) {
+            Step st = step(chosen(a));
+            steps.add(st);
+            d += st.duration;
+        }
+        actionEnd = now + d;
+    }
+
+    private GunAction chosen(GunAction a) {
         GunAction chosen = switch (a) {
             case FIRE_LAST -> pick(GunAction.FIRE_LAST, GunAction.FIRE);
             case FIRE_ADS -> pick(GunAction.FIRE_ADS, GunAction.FIRE);
@@ -347,13 +379,11 @@ public final class GunAnimator {
             case IDLE_EMPTY -> pick(GunAction.IDLE_EMPTY, GunAction.IDLE);
             default -> a;
         };
-        start(now, firing(a) ? FIRE_FADE_S : FADE_S);
-        steps.add(step(chosen == null ? a : chosen));
-        actionEnd = now + steps.getFirst().duration;
+        return chosen == null ? a : chosen;
     }
 
     /**
-     * Internal feed / magazine into an empty gun: loadStart, loadLoop x {@code loops}, loadEnd. Timing = server
+     * Internal feed: loadStart, loadLoop x {@code loops}, loadEnd. Timing = server
      * {@code GunActions}: authored loadStart => absent phases take 0 s; nothing authored => fallbacks.
      */
     public void load(int loops, float now) {
@@ -393,6 +423,7 @@ public final class GunAnimator {
 
     /** Ends the running action, crossfading to the base. */
     public void cancel(float now) {
+        fire = null;
         if (!steps.isEmpty()) {
             freeze(now, FADE_S);
             steps.clear();
@@ -404,9 +435,25 @@ public final class GunAnimator {
         return !steps.isEmpty() && now < actionEnd;
     }
 
+    /** Running action (inspect included) ends under a fade; the shot overlays the base. */
+    private void fire(Step st, float now) {
+        if (!steps.isEmpty()) {
+            freeze(now, FADE_S);
+            steps.clear();
+        }
+        fire = st;
+        fireStart = now;
+        fireEnd = now + st.duration;
+        gate(true, now);
+    }
+
+    private static float cover(float end, float now) {
+        return 1 - smooth((now - (end - FIRE_OUT_S)) / FIRE_OUT_S);
+    }
+
     @Nullable
     public GunAction action(float now) {
-        return busy(now) ? stepAt(now - actionStart).action : null;
+        return busy(now) ? stepAt(now - actionStart).action : fire != null && now < fireEnd ? fire.action : null;
     }
 
     /** Called per tick; a change fades unless an action covers it. */
@@ -433,7 +480,14 @@ public final class GunAnimator {
             steps.clear();
             gate(false, actionEnd);
         }
+        if (fire != null && now >= fireEnd) {
+            fire = null;
+            if (steps.isEmpty()) {
+                gate(false, fireEnd);
+            }
+        }
         resolve(now, ads, out);
+        fires(now, out);
         prune(now);
         out.fromCount = 0;
         if (fadeCount == 0) {
@@ -454,6 +508,22 @@ public final class GunAnimator {
             out.fromWeight[k] = w;
         }
         return out;
+    }
+
+    private void fires(float now, Sample out) {
+        out.fireClip = null;
+        if (fire == null) {
+            return;
+        }
+        if (out.action == null) {
+            out.action = fire.action;
+        }
+        if (fire.segs != null) {
+            at(fire.segs, now - fireStart, false, layer);
+            out.fireClip = layer.clip;
+            out.fireTime = layer.time;
+            out.fireWeight = cover(fireEnd, now);
+        }
     }
 
     private float progress(float now) {
@@ -585,13 +655,6 @@ public final class GunAnimator {
                     return;
                 }
             }
-            case SPRINT -> {
-                segs = animations.get(GunAction.SPRINT);
-                if (segs != null) {
-                    at(segs, sprintClock(now), true, out);
-                    return;
-                }
-            }
             default -> {
             }
         }
@@ -603,6 +666,19 @@ public final class GunAnimator {
             return;
         }
         at(segs, now - baseStart, true, out);
+    }
+
+    /** {@code idle} at its start: the pose a family motion starts from. */
+    public static void idle(GunDef def, Sample out) {
+        out.weight = 1;
+        out.fromCount = 0;
+        out.action = null;
+        List<GunDef.Segment> idle = def.animations().get(GunAction.IDLE);
+        if (idle == null) {
+            out.clip = null;
+            return;
+        }
+        at(idle, 0, false, out);
     }
 
     /** Idle full-ADS pose: {@code aim} at its end, else {@code idle} ({@code empty}: {@code idleEmpty}) at its start. */
@@ -672,8 +748,7 @@ public final class GunAnimator {
 
     /** Takedown clip length (empty variant by {@code empty}); 0 => none authored. */
     public float takedown(boolean empty) {
-        GunAction a = empty ? pick(GunAction.TAKEDOWN_EMPTY, GunAction.TAKEDOWN) : pick(GunAction.TAKEDOWN);
-        return a == null ? 0 : ActionTimes.seconds(animations.get(a));
+        return ActionTimes.takedownSeconds(animations, empty);
     }
 
     private Step step(GunAction a) {

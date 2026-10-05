@@ -2,5 +2,6 @@
  "calibre": "wflib:5.56x45",
  "capacity": 100,
  "feed": "belt",
- "maxLinks": 3
+ "maxLinks": 3,
+ "massKg": 0.36
 }

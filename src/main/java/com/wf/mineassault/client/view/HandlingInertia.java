@@ -88,14 +88,11 @@ public final class HandlingInertia {
         return tensor.m11();
     }
 
-    /** Box default for legacy models, with an authored meshless {@code mass_center} frame taking precedence. */
+    /** Uniform box over model-unit bounds. */
     public static MassProperties fromBounds(float massKg, float minX, float minY, float minZ, float maxX,
-                                            float maxY, float maxZ, float metresPerUnit,
-                                            Vector3fc authoredCenterModelUnits) {
-        Vector3f center = authoredCenterModelUnits == null
-                ? new Vector3f((minX + maxX) * 0.5F, (minY + maxY) * 0.5F, (minZ + maxZ) * 0.5F)
-                : new Vector3f(authoredCenterModelUnits);
-        center.mul(metresPerUnit);
+                                            float maxY, float maxZ, float metresPerUnit) {
+        Vector3f center = new Vector3f((minX + maxX) * 0.5F, (minY + maxY) * 0.5F, (minZ + maxZ) * 0.5F)
+                .mul(metresPerUnit);
         return MassProperties.box(massKg, center, (maxX - minX) * metresPerUnit,
                 (maxY - minY) * metresPerUnit, (maxZ - minZ) * metresPerUnit);
     }

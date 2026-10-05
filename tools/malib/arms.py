@@ -1,0 +1,169 @@
+"""First-person player arms: one skinned GLB at a fixed metric size wearing the player skin (vanilla arm box UVs)."""
+from __future__ import annotations
+
+import numpy as np
+
+from malib.gltf import Writer
+from malib.rig import ROOT
+
+OUT = ROOT / 'src/main/resources/assets/mineassault/models/arms/player_arms.glb'
+
+# Arm frame = vanilla PlayerModel arm axes, +Y shoulder -> fist, m. Joints at 0 / UPPER; forearm + fist rigid.
+CAP, UPPER, FOREARM = 0.05, 0.26, 0.33
+END = UPPER + FOREARM
+PX = 0.9375 / 16
+# Bind = vanilla shoulder pivot against a standing eye (view space), hanging: Rz(pi).
+SHOULDER_Y = 0.9375 * (1.501 - 2 / 16) - 1.62
+# (arm-frame y, X width, Z depth), classic; slim X x 3/4 (3 px skin strip).
+PROFILE = [(-CAP, 0.120, 0.120), (0.0, 0.125, 0.125), (UPPER, 0.118, 0.118), (END, 0.110, 0.112)]
+SLEEVE_GROW = 0.006
+ELBOW_BLEND = 0.018
+# Skin box origins (u, v), px: arm, sleeve.
+SKIN_UV = {'right': ((40, 16), (40, 32)), 'left': ((32, 48), (48, 48))}
+SIDES = ('right', 'left')
+JOINTS = ('upper', 'lower')
+
+
+def rings():
+    ys = set(np.linspace(-CAP, END, 25).round(6))
+    ys |= {round(UPPER + s * o, 6) for o in (0.006, 0.012, 0.02) for s in (-1, 1)}
+    return sorted(ys)
+
+
+def profile(y):
+    ys, ws, ds = zip(*PROFILE)
+    return float(np.interp(y, ys, ws)), float(np.interp(y, ys, ds))
+
+
+def smooth(t):
+    t = min(max(t, 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def weights(y):
+    elbow = smooth((y - UPPER + ELBOW_BLEND) / (2 * ELBOW_BLEND))
+    return 1 - elbow, elbow
+
+
+def box(uv, width_px, grow, slim):
+    """Arm-frame vertices (position, normal, uv px, weights) + triangles; vanilla ModelPart.Cube face UVs."""
+    u, v = uv
+    w, d, h = width_px, 4, 12
+    f4, f5, f6, f8 = u, u + d, u + d + w, u + 2 * d + w
+    f10, f11 = v, v + d
+    # side face: outward normal, corner params (a along X, b along Z) start -> end, u of (a, b)
+    sides = [((-1, 0, 0), (0, 1), (0, 0), lambda a, b: f4 + d * (1 - b)),
+             ((0, 0, -1), (0, 0), (1, 0), lambda a, b: f5 + w * a),
+             ((1, 0, 0), (1, 0), (1, 1), lambda a, b: f6 + d * b),
+             ((0, 0, 1), (1, 1), (0, 1), lambda a, b: f8 + w * (1 - a))]
+    ys = rings()
+    positions, normals, uvs, skin, triangles = [], [], [], [], []
+
+    def vertex(y_geometry, y_skin, a, b, normal, uv_px):
+        width, depth = profile(y_skin)
+        if slim:
+            width *= 0.75
+        width, depth = width + 2 * grow, depth + 2 * grow
+        positions.append(((a - 0.5) * width, y_geometry, (b - 0.5) * depth))
+        normals.append(normal)
+        uvs.append(uv_px)
+        skin.append(weights(y_skin))
+        return len(positions) - 1
+
+    def quad(corners, outward):
+        p = [np.array(positions[i]) for i in corners]
+        a, b, c, e = corners
+        if np.dot(np.cross(p[1] - p[0], p[2] - p[0]), outward) < 0:
+            a, b, c, e = e, c, b, a
+        triangles.extend([(a, b, c), (a, c, e)])
+
+    def geometry_y(y):
+        return y - grow if y == ys[0] else y + grow if y == ys[-1] else y
+
+    for normal, start, end, u_of in sides:
+        strip = []
+        for y in ys:
+            row = (y + CAP) / (END + CAP) * h
+            strip.append([vertex(geometry_y(y), y, a, b, normal, (u_of(a, b), f11 + row)) for a, b in (start, end)])
+        for (p0, p1), (q0, q1) in zip(strip, strip[1:]):
+            quad((p0, p1, q1, q0), normal)
+    for y, normal, u0 in ((ys[0], (0, -1, 0), f5), (ys[-1], (0, 1, 0), f6)):
+        corners = [vertex(geometry_y(y), y, a, b, normal, (u0 + w * a, f10 + d * (1 - b)))
+                   for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        quad(corners, normal)
+    return positions, normals, uvs, skin, triangles
+
+
+def bind(side):
+    """Joint bind globals (view space, m): upper, lower, fist."""
+    rest = np.diag([-1.0, -1.0, 1.0, 1.0])
+    rest[:3, 3] = ((1 if side == 'right' else -1) * 5 * PX, SHOULDER_Y, 0)
+    result = [rest]
+    for length in (UPPER, FOREARM):
+        step = np.eye(4)
+        step[1, 3] = length
+        result.append(result[-1] @ step)
+    return result
+
+
+MATERIALS = ['player_arm', 'player_arm_slim', 'player_sleeve_right', 'player_sleeve_left',
+             'player_sleeve_right_slim', 'player_sleeve_left_slim']
+
+
+def build() -> bytes:
+    doc = {'asset': {'version': '2.0', 'generator': 'MineAssault tools/ma.py player-arms'}, 'scene': 0,
+           'nodes': [{'name': 'player_arms', 'children': []}], 'meshes': [], 'skins': [],
+           'materials': [{'name': m, 'extras': {'textureSlot': m},
+                          'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0},
+                          **({'alphaMode': 'MASK', 'alphaCutoff': 0.1, 'doubleSided': True}
+                             if 'sleeve' in m else {})} for m in MATERIALS]}
+    writer = Writer(doc)
+    nodes = doc['nodes']
+    for side in SIDES:
+        globals_ = bind(side)
+        parent = 0
+        joints = []
+        for index, name in enumerate((*JOINTS, 'fist')):
+            local = globals_[0] if index == 0 else np.linalg.inv(globals_[index - 1]) @ globals_[index]
+            node = {'name': f'arm_{side}_{name}', 'translation': [float(t) for t in local[:3, 3]]}
+            if index == 0:
+                node['rotation'] = [0.0, 0.0, 1.0, 0.0]
+            nodes.append(node)
+            slot = len(nodes) - 1
+            nodes[parent].setdefault('children', []).append(slot)
+            parent = slot
+            if name != 'fist':
+                joints.append(slot)
+        inverse = [np.linalg.inv(g).T.reshape(-1) for g in globals_[:2]]
+        doc['skins'].append({'name': f'arm_{side}', 'joints': joints, 'skeleton': joints[0],
+                             'inverseBindMatrices': writer.accessor(inverse, 'MAT4')})
+        arm_uv, sleeve_uv = SKIN_UV[side]
+        primitives = []
+        for uv, grow, slim, material in ((arm_uv, 0, False, 'player_arm'), (arm_uv, 0, True, 'player_arm_slim'),
+                                         (sleeve_uv, SLEEVE_GROW, False, f'player_sleeve_{side}'),
+                                         (sleeve_uv, SLEEVE_GROW, True, f'player_sleeve_{side}_slim')):
+            positions, normals, uvs, skin, triangles = box(uv, 3 if slim else 4, grow, slim)
+            to_bind = globals_[0]
+            points = np.c_[np.asarray(positions), np.ones(len(positions))] @ to_bind.T
+            normal_bind = np.asarray(normals, dtype=float) @ to_bind[:3, :3].T
+            points = points[:, :3]
+            primitives.append({
+                'attributes': {
+                    'POSITION': writer.accessor(points, 'VEC3', points.min(0), points.max(0)),
+                    'NORMAL': writer.accessor(normal_bind, 'VEC3'),
+                    'TEXCOORD_0': writer.accessor(np.asarray(uvs) / 64.0, 'VEC2'),
+                    'JOINTS_0': writer.accessor([(0, 1, 0, 0)] * len(skin), 'VEC4', component=5123),
+                    'WEIGHTS_0': writer.accessor([(*s, 0.0, 0.0) for s in skin], 'VEC4')},
+                'indices': writer.accessor(np.asarray(triangles).reshape(-1), 'SCALAR', component=5123),
+                'material': MATERIALS.index(material)})
+        doc['meshes'].append({'name': f'arm_{side}', 'primitives': primitives})
+        nodes.append({'name': f'arm_{side}_mesh', 'mesh': len(doc['meshes']) - 1, 'skin': len(doc['skins']) - 1})
+        nodes[0]['children'].append(len(nodes) - 1)
+    doc['scenes'] = [{'nodes': [0]}]
+    return writer.encode()
+
+
+def write():
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_bytes(build())
+    return OUT

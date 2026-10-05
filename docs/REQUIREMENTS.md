@@ -16,7 +16,7 @@ User, 2026-09-27. Status: none started. taczwf discontinued.
 ## Models
 - Gun models via GemRender. Content base: `../../modular-archive-gltf` (MW packs).
 - Content converters: python scripts, TACZ pack -> MineAssault, MW pack -> MineAssault.
-- Test assets: jonnyboy's (permission granted). Warzone + Levka packs = jonnyboy's => Warzone M4 is his M4; rocket launching platform location not yet supplied.
+- Warzone + Levka packs = jonnyboy's, full rights (user 2026-10-05) => Warzone M4 is his M4; rocket launching platform location not yet supplied.
 - PiP scopes; ADS.
 - Attachments. Rails: slide sight fore/aft (notches). Piggyback + canted sights; switch between sights while ADS. Per-sight zeroing (user 2026-09-28).
 

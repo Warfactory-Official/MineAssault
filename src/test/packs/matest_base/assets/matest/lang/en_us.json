@@ -10,5 +10,7 @@
  "item.matest.magnifier": "magnifier",
  "item.matest.dual": "dual",
  "item.matest.mag_box": "box magazine (20)",
- "item.matest.mag_drum": "drum magazine (100)"
+ "item.matest.mag_drum": "drum magazine (100)",
+ "item.matest.long_optic": "long_optic",
+ "item.matest.host_optic": "host_optic"
 }

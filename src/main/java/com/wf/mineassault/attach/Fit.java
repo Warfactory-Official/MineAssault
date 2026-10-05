@@ -16,9 +16,12 @@ import java.util.Map;
 /** Whether an attachment may sit at a path (and rail notch); both sides. */
 public final class Fit {
     public enum Refusal {
-        NO_GUN, BUSY, BLOCKED, NO_SLOT, OCCUPIED, EMPTY, NOT_ACCEPTED, NO_ITEM, NOT_RAIL, RAIL_RANGE, RAIL_OVERLAP,
-        NO_SIGHT, NO_ZERO, NO_MAGNIFIER, NO_INTERFACE
+        NO_GUN, BUSY, BLOCKED, NO_SLOT, OCCUPIED, EMPTY, NOT_ACCEPTED, NO_ITEM, NOT_RAIL, RAIL_RANGE, RAIL_FACE,
+        RAIL_OVERLAP, NO_SIGHT, NO_ZERO, NO_MAGNIFIER, NO_INTERFACE, NO_SENSOR, NO_RANGEFINDER
     }
+
+    /** Sight body rear ahead of the rail {@code eye}, mm. */
+    public static final float FACE_CLEARANCE_MM = 30;
 
     private Fit() {
     }
@@ -41,38 +44,63 @@ public final class Fit {
             return Refusal.NOT_ACCEPTED;
         }
         SemanticRig parentRig = parentRig(gun, tree, path);
-        if (parentRig != null) {
-            String interfaceId = sd.rail() == null ? path.getLast().key() : sd.rail();
-            SemanticInterface parentInterface = parentRig.interfaceById(interfaceId);
-            boolean resolved = sd.rail() == null
-                    ? parentInterface != null && parentInterface.get(RigRole.MOUNT_SOCKET) != null
-                    : parentInterface != null && parentInterface.get(RigRole.RAIL_START) != null
-                    && parentInterface.get(RigRole.RAIL_END) != null;
-            if (!resolved || a.semanticRig() == null || !a.semanticRig().has(RigRole.MOUNT)) {
-                return Refusal.NO_INTERFACE;
-            }
+        String interfaceId = sd.rail() == null ? path.getLast().key() : sd.rail();
+        SemanticInterface parentInterface = parentRig.interfaceById(interfaceId);
+        boolean resolved = sd.rail() == null
+                ? parentInterface != null && parentInterface.get(RigRole.MOUNT_SOCKET) != null
+                : parentInterface != null && parentInterface.get(RigRole.RAIL_START) != null
+                && parentInterface.get(RigRole.RAIL_END) != null;
+        if (!resolved || sd.rail() != null && !a.semanticRig().has(RigRole.MOUNT_END)) {
+            return Refusal.NO_INTERFACE;
         }
         if (sd.rail() == null) {
             return null;
         }
         float railLength = railLengthMm(gun, tree, path, sd.rail());
-        float footprint = a.mountingFootprintMm();
+        float host = Tree.metresPerUnit(gun, tree, path.subList(0, path.size() - 1));
+        float footprint = a.mountingFootprintMm(host);
         float from = notch * GunDef.Rail.PITCH_MM;
         if (notch < 0 || from + footprint > railLength + 1e-3F) {
             return Refusal.RAIL_RANGE;
         }
-        Slot self = path.getFirst();
-        for (Map.Entry<Slot, Mount> e : tree.entrySet()) {
-            GunDef.SlotDef other = gun.slots().get(e.getKey());
+        Float eye = path.size() == 1 && gun.rails().containsKey(sd.rail()) ? gun.rails().get(sd.rail()).eye() : null;
+        if (eye != null && a.sight() != null && from - a.mountRearMm(host) < eye + FACE_CLEARANCE_MM - 1e-3F) {
+            return Refusal.RAIL_FACE;
+        }
+        Slot self = path.getLast();
+        Mount parent = path.size() == 1 ? null : Tree.mount(tree, path.subList(0, path.size() - 1));
+        Map<Slot, Mount> siblings = parent == null ? tree : parent.children();
+        Map<Slot, GunDef.SlotDef> siblingSlots = parent == null ? gun.slots() : parent.def().slots();
+        for (Map.Entry<Slot, Mount> e : siblings.entrySet()) {
+            GunDef.SlotDef other = siblingSlots.get(e.getKey());
             if (e.getKey() == self || other == null || !sd.rail().equals(other.rail())) {
                 continue;
             }
             float oFrom = e.getValue().notch() * GunDef.Rail.PITCH_MM;
-            if (from < oFrom + e.getValue().def().mountingFootprintMm() && oFrom < from + footprint) {
+            if (from < oFrom + e.getValue().def().mountingFootprintMm(host) && oFrom < from + footprint) {
                 return Refusal.RAIL_OVERLAP;
             }
         }
         return null;
+    }
+
+    /** Fitting notch nearest the rail {@code seat} (gun-level rail), else {@link #firstNotch}; -1 none. */
+    public static int seatNotch(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, AttachmentDef a) {
+        GunDef.SlotDef sd = Tree.slot(gun, tree, path);
+        Float seat = sd == null || sd.rail() == null || path.size() != 1 || !gun.rails().containsKey(sd.rail()) ? null
+                : gun.rails().get(sd.rail()).seat();
+        if (seat == null) {
+            return firstNotch(gun, tree, path, a);
+        }
+        int n = gun.railNotches(sd.rail());
+        int best = -1;
+        for (int k = 0; k < n; k++) {
+            if (check(gun, tree, path, a, k, false) == null && (best < 0
+                    || Math.abs(k * GunDef.Rail.PITCH_MM - seat) < Math.abs(best * GunDef.Rail.PITCH_MM - seat))) {
+                best = k;
+            }
+        }
+        return best;
     }
 
     /** Lowest notch where {@code a} fits at {@code path}; -1 none. Off-rail => 0 when it fits. */
@@ -89,23 +117,12 @@ public final class Fit {
         return -1;
     }
 
-    @Nullable
     private static SemanticRig parentRig(GunDef gun, Map<Slot, Mount> tree, List<Slot> path) {
-        if (path.size() == 1) return gun.semanticRig();
-        Mount parent = Tree.mount(tree, path.subList(0, path.size() - 1));
-        return parent == null ? null : parent.def().semanticRig();
+        return path.size() == 1 ? gun.semanticRig() : Tree.mount(tree, path.subList(0, path.size() - 1)).def().semanticRig();
     }
 
     private static float railLengthMm(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, String railId) {
-        if (path.size() == 1) return gun.railLengthMm(railId);
-        Mount parent = Tree.mount(tree, path.subList(0, path.size() - 1));
-        if (parent != null && parent.def().semanticRig() != null) {
-            SemanticInterface rail = parent.def().semanticRig().interfaceById(railId);
-            if (rail != null) {
-                return SemanticMount.railLengthMm(rail, parent.def().metresPerUnit());
-            }
-        }
-        GunDef.Rail legacyRail = gun.rails().get(railId);
-        return legacyRail == null ? 0 : legacyRail.length();
+        return SemanticMount.railLengthMm(parentRig(gun, tree, path).interfaceById(railId),
+                Tree.metresPerUnit(gun, tree, path.subList(0, path.size() - 1)));
     }
 }

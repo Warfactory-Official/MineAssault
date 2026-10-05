@@ -1,0 +1,19 @@
+{
+ "slot": "sight",
+ "sight": {
+  "zoom": [
+   1
+  ],
+  "channels": [
+   {
+    "id": "main",
+    "zoom": [
+     1
+    ]
+   }
+  ]
+ },
+ "hostUnits": true,
+ "massKg": 0.2,
+ "model": "matest:models/host_optic.gltf"
+}

@@ -118,7 +118,7 @@ public final class GuidedGameTest {
     }
 
     static boolean ads(Shooter s, boolean on) {
-        return AhfStance.request(s.p(), new StanceRequest(Posture.STAND, 0, Rest.NONE, on, 0, 0));
+        return AhfStance.request(s.p(), new StanceRequest(Posture.STAND, 0, 0, 0, Rest.NONE, on, 0, 0));
     }
 
     static int target(Shooter s) {

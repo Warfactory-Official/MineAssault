@@ -1,0 +1,42 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "root",
+   "extras": {
+    "mineassaultRole": "root"
+   },
+   "children": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "mount",
+   "extras": {
+    "mineassaultRole": "mount"
+   }
+  },
+  {
+   "name": "muzzle",
+   "translation": [
+    0.0,
+    0.0,
+    -1.92
+   ],
+   "extras": {
+    "mineassaultRole": "muzzle"
+   }
+  }
+ ]
+}

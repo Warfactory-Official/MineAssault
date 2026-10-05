@@ -12,6 +12,7 @@ import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +35,7 @@ public final class AttachServer {
         }
         GunDef def = g.def();
         GunState s = Guns.state(gun);
-        boolean editsTree = t.op() == GunTune.Op.FIT || t.op() == GunTune.Op.REMOVE || t.op() == GunTune.Op.SLIDE;
+        boolean editsTree = t.op() == GunTune.Op.FIT || t.op() == GunTune.Op.SPAWN || t.op() == GunTune.Op.REMOVE || t.op() == GunTune.Op.SLIDE;
         if (editsTree && GunActions.busy(p)) {
             return Fit.Refusal.BUSY;
         }
@@ -43,12 +44,15 @@ public final class AttachServer {
         }
         Result r = switch (t.op()) {
             case FIT -> fit(p.getInventory(), def, s, t.path(), t.a(), t.b());
+            case SPAWN -> p.hasInfiniteMaterials() ? spawn(def, s, t.path(), t.a(), t.b()) : no(Fit.Refusal.NO_ITEM);
             case REMOVE -> remove(p, s, t.path());
             case SLIDE -> slide(def, s, t.path(), t.a());
             case SIGHT -> t.a() >= 0 && t.a() < Sights.list(def, s).size() ? ok(s.withSight(t.a()))
                     : no(Fit.Refusal.NO_SIGHT);
             case ZERO -> zero(def, s, t.path(), t.a());
             case MAGNIFIER -> magnifier(s, t.a() != 0);
+            case SENSOR -> sensor(s, t.path(), t.a());
+            case RANGE -> range(s, t.path(), t.a());
         };
         if (r.refusal == null) {
             Guns.set(gun, r.state);
@@ -82,6 +86,18 @@ public final class AttachServer {
         Mount m = Mount.of(st.getItemHolder(), Tree.slot(def, s.attachments(), path).rail() == null ? 0 : notch);
         st.shrink(1);
         inv.setChanged();
+        return ok(s.withAttachments(Tree.with(s.attachments(), path, m)));
+    }
+
+    static Result spawn(GunDef def, GunState s, List<Slot> path, int itemId, int notch) {
+        if (path.isEmpty() || !(BuiltInRegistries.ITEM.byId(itemId) instanceof AttachmentItem a)) {
+            return no(Fit.Refusal.NO_ITEM);
+        }
+        Fit.Refusal why = Fit.check(def, s.attachments(), path, a.def(), notch, false);
+        if (why != null) {
+            return no(why);
+        }
+        Mount m = Mount.of(BuiltInRegistries.ITEM.wrapAsHolder(a), Tree.slot(def, s.attachments(), path).rail() == null ? 0 : notch);
         return ok(s.withAttachments(Tree.with(s.attachments(), path, m)));
     }
 
@@ -131,6 +147,24 @@ public final class AttachServer {
         }
         Map<Slot, Mount> tree = Tree.with(s.attachments(), path, m.withZero(zero));
         return ok(s.withTree(tree));
+    }
+
+    /** Active rangefinder of the mount at {@code path}; {@code metres} in {@code [1, maxRange]}. */
+    static Result range(GunState s, List<Slot> path, int metres) {
+        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
+        AttachmentDef.Rangefinder r = m == null ? null : m.def().rangefinder();
+        if (r == null || !r.active() || metres < 1 || metres > r.maxRange()) {
+            return no(Fit.Refusal.NO_RANGEFINDER);
+        }
+        return ok(s.withTree(Tree.with(s.attachments(), path, m.withRange(metres))));
+    }
+
+    static Result sensor(GunState s, List<Slot> path, int sensor) {
+        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
+        if (m == null || sensor < 0 || sensor > m.def().sensors().size() || m.def().sensors().isEmpty()) {
+            return no(Fit.Refusal.NO_SENSOR);
+        }
+        return ok(s.withTree(Tree.with(s.attachments(), path, m.withSensor(sensor))));
     }
 
     static Result magnifier(GunState s, boolean up) {

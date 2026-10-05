@@ -45,6 +45,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -87,24 +88,18 @@ class PackLoaderTest {
     static final Predicate<String> MODS = Set.of("minecraft", "neoforge", "mineassault", "wflib")::contains;
 
     static Content load(Path dir) {
-        return PackLoader.link(PackLoader.load(null, dir, MODS));
+        return PackLoader.link(PackLoader.load(List.of(), dir, MODS));
+    }
+
+    /** Guns without their semantic rigs (no value equality): every other field compared. */
+    static Map<ResourceLocation, GunDef> rigless(Content c) {
+        Map<ResourceLocation, GunDef> out = new java.util.HashMap<>();
+        c.guns().forEach((id, g) -> out.put(id, g.withSemanticRig(null)));
+        return out;
     }
 
     static ResourceLocation rl(String s) {
         return ResourceLocation.parse(s);
-    }
-
-    @Test
-    void stagedAnchoredPackSmoke() {
-        Path staged = PACKS.getParent().getParent().getParent().resolve("run/client/mineassault/packs");
-        Assumptions.assumeTrue(Files.isDirectory(staged));
-        Content content = PackLoader.load(null, staged, MODS);
-        assertTrue(content.packs().stream().anyMatch(p -> p.id().equals("tz_tacz.tacz_default_gun")));
-        AttachmentDef vudu = content.attachments().get(rl("tz_tacz:attachment/scope_vudu"));
-        assertEquals(1, vudu.alternateSights().size());
-        assertTrue(vudu.alternateSights().getFirst().pip());
-        assertEquals(rl("tz_tacz:textures/reticle/sight_deltapoint_pistol.png"),
-                vudu.alternateSights().getFirst().reticle());
     }
 
     @Test
@@ -118,8 +113,8 @@ class PackLoaderTest {
                         rl("matest:stinger70")),
                 c.calibres().keySet());
         assertEquals(5, c.magazines().size());
-        assertEquals(13, c.guns().size());
-        assertEquals(7, c.attachments().size());
+        assertEquals(14, c.guns().size());
+        assertEquals(9, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
         assertEquals(rl("matestg:spread"), c.guns().get(rl("matestg:carbine")).poseSet());
@@ -163,9 +158,7 @@ class PackLoaderTest {
         assertEquals(GunDef.Action.CLOSED, rifle.action());
         assertEquals(1.1f, rifle.damageFactor());
         assertEquals(1f, rifle.velocityFactor());
-        assertEquals(Transform.IDENTITY, rifle.viewmodel().aim());
         assertEquals(rl("matest:red_dot"), rifle.slots().get(Slot.SIGHT).defaultAttachment());
-        assertEquals("gunModel", rifle.slots().get(Slot.SIGHT).node());
         assertEquals(2, rifle.animations().get(GunAction.RELOAD_TACTICAL).size());
         assertEquals(1.2f, rifle.animations().get(GunAction.RELOAD_TACTICAL).get(1).speed());
         assertEquals(64f, rifle.sounds().get("fire").range());
@@ -205,65 +198,45 @@ class PackLoaderTest {
         assertEquals(GunDef.Effects.NONE, rifle.effects());
     }
 
-    @Test
-    void partialAnchorsLeaveLegacyGunsUsable() {
-        Path dir = copy();
-        edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
-                .addProperty("anchors", true)).accept(dir);
-        Content content = PackLoader.load(null, dir, MODS);
-        assertNull(content.guns().get(rl("matestg:rifle")).anchors());
-    }
-
     /** Roles are explicit metadata; a model's original node names never serve as aliases. */
     @Test
     void semanticRigLoadsAndChecksFeedThenSpentCases() {
         Path dir = copy();
-        edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
-                .addProperty("anchors", true)).accept(dir);
-        // The shared test model is for this loader case only; the shotgun's per-round mechanism is covered separately.
-        edit(GUNS + "mineassault/matestg/guns/shotgun.json", o -> o.getAsJsonObject("feed")
-                .getAsJsonObject("internal").addProperty("perRound", false)).accept(dir);
         String model = GUNS + "assets/matestg/models/rifle.gltf";
-        edit(model, o -> semanticRifle(o, false, false)).accept(dir);
-        edit(GUNS + "mineassault/matestg/guns/rifle.json", o ->
-                o.getAsJsonObject("ads").remove("aimNode")).accept(dir);
-        // This test isolates bore/feed/eject capabilities; fixed-slot interfaces are covered separately.
-        edit(GUNS + "mineassault/matestg/guns/rifle.json", gunJson -> gunJson.remove("slots")).accept(dir);
-        PackException missingMount = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        edit(model, o -> unrole(o, "mag_socket")).accept(dir);
+        PackException missingMount = assertThrows(PackException.class, () -> PackLoader.load(List.of(), dir, MODS));
         assertTrue(missingMount.getMessage().contains("mag_socket required because feed.type = detachable magazine"),
                 missingMount.getMessage());
 
         edit(model, o -> {
-            JsonArray nodes = o.getAsJsonArray("nodes");
-            roleNode(nodes, "feedPort", RigRole.MAG_SOCKET, 0, -0.5F, 4);
+            role(o, "mag_socket", RigRole.MAG_SOCKET);
+            unrole(o, "eject");
         }).accept(dir);
-        Content unlinked = PackLoader.load(null, dir, MODS);
-        assertEquals("feedPort", unlinked.semanticRigs().get(rl("matestg:rifle"))
+        Content unlinked = PackLoader.load(List.of(), dir, MODS);
+        assertEquals("mag_socket", unlinked.semanticRigs().get(rl("matestg:rifle"))
                 .require(RigRole.MAG_SOCKET).gltfNodeName());
         PackException missingEject = assertThrows(PackException.class, () -> PackLoader.link(unlinked));
-        assertTrue(missingEject.getMessage().contains("eject required because accepted ammunition produces a spent case"),
+        assertTrue(missingEject.getMessage().contains("gun matestg:rifle model matestg:models/rifle.gltf: "
+                        + "semantic rig: missing semantic role eject required because accepted ammunition produces a "
+                        + "spent case"),
                 missingEject.getMessage());
-
-        edit(model, o -> role(o.getAsJsonArray("nodes").get(4).getAsJsonObject(), RigRole.EJECT)).accept(dir);
-        Content linked = load(dir);
-        assertTrue(linked.semanticRigs().get(rl("matestg:rifle")).has(RigRole.EJECT));
     }
 
     @Test
     void declaredMechanicalOperationsRequireSemanticFrames() {
         Path dir = copy();
-        edit(GUNS + "mineassault/matestg/guns/rifle.json", gun -> {
+        edit(RIFLE, gun -> {
             JsonArray operations = new JsonArray();
             operations.add("pump");
             gun.add("operations", operations);
         }).accept(dir);
-        PackException error = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
-        assertTrue(error.getMessage().contains("operations: declared mechanical operations require a role-annotated model"),
+        PackException error = assertThrows(PackException.class, () -> load(dir));
+        assertTrue(error.getMessage().contains("missing semantic role pump required because operations includes 'pump'"),
                 error.getMessage());
     }
 
     @Test
-    void motionAssetBytesJoinPackHandshakeHashWithoutAnchorOptIn() throws IOException {
+    void motionAssetBytesJoinPackHandshakeHash() throws IOException {
         Path pack = tmp.resolve("packs/motion_pack");
         String motionModel = "assets/testmotion/models/ak_inspect.gltf";
         String motionDef = "mineassault/testmotion/motions/ak_inspect.json";
@@ -272,10 +245,11 @@ class PackLoaderTest {
         Files.writeString(pack.resolve("pack.mcmeta"), MCMETA.formatted("motion", ""));
         Files.writeString(pack.resolve(motionModel), """
                 {"asset":{"version":"2.0"},
-                 "extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v1"}},"nodes":[
-                  {"name":"weapon","extras":{"mineassaultMotionChannel":"weapon"}},
+                 "extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[
+                  {"name":"weapon","children":[1,2,3],"extras":{"mineassaultMotionChannel":"weapon"}},
                   {"name":"left","extras":{"mineassaultMotionChannel":"hand_left"}},
-                  {"name":"right","extras":{"mineassaultMotionChannel":"hand_right"}}],
+                  {"name":"right","extras":{"mineassaultMotionChannel":"hand_right"}},
+                  {"name":"pivot","extras":{"mineassaultMotionContact":"grip_right"}}],
                  "accessors":[{"max":[1]}],
                  "animations":[{"name":"inspect","channels":[],"samplers":[{"input":0}]}]}
                 """);
@@ -284,158 +258,110 @@ class PackLoaderTest {
                  "clip":"inspect","start":0,"end":1,"speed":1}
                 """);
 
-        String before = PackLoader.load(null, pack.getParent(), MODS).packs().getFirst().sha256();
+        String before = PackLoader.load(List.of(), pack.getParent(), MODS).packs().getFirst().sha256();
         Files.writeString(pack.resolve(motionModel), Files.readString(pack.resolve(motionModel))
-                .replace("\"canonicalFrame\":\"mineassault-v1\"",
-                        "\"canonicalFrame\":\"mineassault-v1\",\"provenance\":\"updated\""));
-        String after = PackLoader.load(null, pack.getParent(), MODS).packs().getFirst().sha256();
-        assertNotEquals(before, after, "motion frames are pack-handshake content even without anchors opt-in");
+                .replace("\"canonicalFrame\":\"mineassault-v2\"",
+                        "\"canonicalFrame\":\"mineassault-v2\",\"provenance\":\"updated\""));
+        String after = PackLoader.load(List.of(), pack.getParent(), MODS).packs().getFirst().sha256();
+        assertNotEquals(before, after);
     }
 
     @Test
-    void completeSemanticSightRejectsLegacyAimNode() {
+    void gripUnderHideableNodeIsRejected() {
         Path dir = copy();
-        edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
-                .addProperty("anchors", true)).accept(dir);
-        edit(GUNS + "assets/matestg/models/rifle.gltf", o -> semanticRifle(o, true, false)).accept(dir);
-        PackException error = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
-        assertTrue(error.getMessage().contains("ads.aimNode: derive sight geometry from semantic frames"),
+        edit(GUNS + "assets/matestg/models/rifle.gltf", o -> {
+            JsonArray nodes = o.getAsJsonArray("nodes");
+            int grip = slotOf(nodes, "grip_right"), mount = slotOf(nodes, "mount");
+            for (var n : nodes) {
+                JsonArray children = n.getAsJsonObject().getAsJsonArray("children");
+                if (children != null) children.remove(new com.google.gson.JsonPrimitive(grip));
+            }
+            JsonArray children = new JsonArray();
+            children.add(grip);
+            nodes.get(mount).getAsJsonObject().add("children", children);
+        }).accept(dir);
+        edit(RIFLE, o -> {
+            JsonArray hide = new JsonArray();
+            hide.add("mount");
+            o.add("hide", hide);
+        }).accept(dir);
+        PackException error = assertThrows(PackException.class, () -> load(dir));
+        assertTrue(error.getMessage().contains("semantic role grip_right on grip_right sits under hideable node mount"),
                 error.getMessage());
     }
 
     @Test
-    void semanticRoleMetadataNeedsHashedAnchorOptIn() {
-        Path dir = copy();
-        edit(GUNS + "assets/matestg/models/rifle.gltf", o ->
-                role(o.getAsJsonArray("nodes").get(0).getAsJsonObject(), RigRole.ROOT)).accept(dir);
-        PackException e = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
-        assertTrue(e.getMessage().contains("mineassaultRole metadata but pack lacks anchors opt-in"), e.getMessage());
-    }
-
-    @Test
-    void canonicalMagazinePairUsesMountFramesWithoutManualOffsets() {
-        Path dir = copy();
-        for (String meta : List.of(BASE + "pack.mcmeta", GUNS + "pack.mcmeta")) {
-            edit(meta, o -> o.getAsJsonObject("mineassault").addProperty("anchors", true)).accept(dir);
-        }
-        edit(GUNS + "assets/matestg/models/magtest.gltf", o -> {
-            JsonArray nodes = o.getAsJsonArray("nodes");
-            role(nodes.get(0).getAsJsonObject(), RigRole.ROOT);
-            role(nodes.get(3).getAsJsonObject(), RigRole.MUZZLE);
-            role(nodes.get(4).getAsJsonObject(), RigRole.EJECT);
-            roleNode(nodes, "barrelOrigin", RigRole.BREECH, 0, 0, 0);
-            JsonObject breech = nodes.get(nodes.size() - 1).getAsJsonObject();
-            breech.add("rotation", JsonParser.parseString("[0,-0.70710678,0,0.70710678]"));
-            roleNode(nodes, "primaryHand", RigRole.GRIP_RIGHT, 0, -0.1F, 0);
-            roleNode(nodes, "magazineWell", RigRole.MAG_SOCKET, 0.1F, -0.12F, 0);
-        }).accept(dir);
-        for (String name : List.of("mag_box", "mag_drum")) {
-            edit(BASE + "assets/matest/models/" + name + ".gltf", o -> {
-                JsonArray nodes = o.getAsJsonArray("nodes");
-                role(nodes.get(0).getAsJsonObject(), RigRole.ROOT);
-                roleNode(nodes, "magazineLip", RigRole.MOUNT, 0, 0.1F, 0);
-            }).accept(dir);
-        }
-        PackException manual = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
-        assertTrue(manual.getMessage().contains("semantic MAG_SOCKET/MOUNT seating replaces manual offsets"),
-                manual.getMessage());
-        edit(GUNS + "mineassault/matestg/guns/magtest.json", o -> o.remove("magazineRender")).accept(dir);
-        Content content = load(dir);
+    void canonicalMagazinesSeatOnTheMagSocket() {
+        Content content = load(copy());
         var gun = content.semanticRigs().get(rl("matestg:magtest"));
         assertTrue(SemanticMount.canSeat(gun, content.semanticRigs().get(rl("matest:mag_box"))));
         assertTrue(SemanticMount.canSeat(gun, content.semanticRigs().get(rl("matest:mag_drum"))));
-        assertEquals("magazineWell", gun.require(RigRole.MAG_SOCKET).gltfNodeName());
+        assertEquals("mag_socket", gun.require(RigRole.MAG_SOCKET).gltfNodeName());
     }
 
-    private static void semanticRifle(JsonObject gltf, boolean mount, boolean eject) {
+    /** Fields of the retired migration path are unknown, not ignored. */
+    @ParameterizedTest
+    @ValueSource(strings = {"ads.aimNode", "ads.heightOverBore", "viewmodel", "pose.ads", "pose.hip.gripNode",
+            "slots.sight.node", "slots.sight.transform", "slots.sight.cant", "slots.sight.height",
+            "magazineRender.matest:mag_box.transforms"})
+    void legacyGunFieldsAreRejected(String path) {
+        Path dir = copy();
+        String[] keys = path.split("\\.(?=[a-zA-Z])");
+        edit(GUNS + "mineassault/matestg/guns/magtest.json", o -> {
+            JsonObject at = o;
+            for (int i = 0; i < keys.length - 1; i++) {
+                if (!at.has(keys[i])) at.add(keys[i], new JsonObject());
+                at = at.getAsJsonObject(keys[i]);
+            }
+            at.add(keys[keys.length - 1], new JsonObject());
+        }).accept(dir);
+        PackException error = assertThrows(PackException.class, () -> load(dir));
+        String field = keys[keys.length - 1];
+        assertTrue(error.getMessage().contains("unknown field '" + field + "'"), error.getMessage());
+    }
+
+    private static int slotOf(JsonArray nodes, String name) {
+        for (int i = 0; i < nodes.size(); i++) {
+            if (name.equals(nodes.get(i).getAsJsonObject().get("name").getAsString())) return i;
+        }
+        throw new IllegalArgumentException(name);
+    }
+
+    private static void role(JsonObject gltf, String name, RigRole role) {
         JsonArray nodes = gltf.getAsJsonArray("nodes");
-        role(nodes.get(0).getAsJsonObject(), RigRole.ROOT);
-        role(nodes.get(3).getAsJsonObject(), RigRole.MUZZLE);
-        if (eject) role(nodes.get(4).getAsJsonObject(), RigRole.EJECT);
-        roleNode(nodes, "chamberBack", RigRole.BREECH, 0, 0.2F, 6);
-        roleNode(nodes, "rightPalm", RigRole.GRIP_RIGHT, 0, -0.2F, 5);
-        roleNode(nodes, "rearBlade", RigRole.SIGHT_REAR, 0, 1, 3);
-        roleNode(nodes, "frontBlade", RigRole.SIGHT_FRONT, 0, 1, 2);
-        if (mount) roleNode(nodes, "feedPort", RigRole.MAG_SOCKET, 0, -0.5F, 4);
-    }
-
-    private static void roleNode(JsonArray nodes, String name, RigRole role, float x, float y, float z) {
-        JsonObject node = new JsonObject();
-        node.addProperty("name", name);
-        JsonArray t = new JsonArray();
-        t.add(x);
-        t.add(y);
-        t.add(z);
-        node.add("translation", t);
-        role(node, role);
-        nodes.add(node);
-    }
-
-    private static void role(JsonObject node, RigRole role) {
         JsonObject extras = new JsonObject();
         extras.addProperty("mineassaultRole", role.key());
-        node.add("extras", extras);
+        nodes.get(slotOf(nodes, name)).getAsJsonObject().add("extras", extras);
+    }
+
+    private static void unrole(JsonObject gltf, String name) {
+        JsonArray nodes = gltf.getAsJsonArray("nodes");
+        nodes.get(slotOf(nodes, name)).getAsJsonObject().remove("extras");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"bakedAnchors", "sightHints"})
+    @ValueSource(strings = {"anchors", "bakedAnchors", "sightHints"})
     void oldAnchorSwitchesAreRejected(String old) {
         Path dir = copy();
         edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
                 .addProperty(old, true)).accept(dir);
-        PackException error = assertThrows(PackException.class, () -> PackLoader.load(null, dir, MODS));
+        PackException error = assertThrows(PackException.class, () -> PackLoader.load(List.of(), dir, MODS));
         assertTrue(error.getMessage().contains(old), error.getMessage());
     }
 
     @Test
-    void bakedFramesLoadOnBothSidesAndJoinTheHandshakeHash() throws IOException {
-        Path pack = tmp.resolve("baked");
-        Path model = pack.resolve("assets/baked/models/demo.gltf");
-        Path lang = pack.resolve("assets/baked/lang/en_us.json");
-        Path gun = pack.resolve("mineassault/baked/guns/demo.json");
-        Files.createDirectories(model.getParent());
-        Files.createDirectories(lang.getParent());
-        Files.createDirectories(gun.getParent());
-        Files.writeString(pack.resolve("pack.mcmeta"), MCMETA.formatted("baked", ",\"anchors\":true"));
-        Files.writeString(lang, "{\"item.baked.demo\":\"Demo\"}");
-        Files.writeString(model, """
-                {"asset":{"version":"2.0"},"nodes":[
-                  {"name":"socket_breech"},
-                  {"name":"socket_muzzle","translation":[0,0,-10]},
-                  {"name":"sight_rear","translation":[0,1,2]},
-                  {"name":"sight_front","translation":[0,1,-8]},
-                  {"name":"socket_butt","translation":[0,0,3]},
-                  {"name":"socket_cheek","translation":[0,1,2.5]},
-                  {"name":"grip_r","translation":[1,0,0]},
-                  {"name":"grip_l","translation":[-1,0,-3]},
-                  {"name":"socket_eject","translation":[0,1,0]}
-                ]}
-                """);
-        Files.writeString(gun, """
-                {"model":"baked:models/demo.gltf",
-                 "feed":{"internal":{"capacity":1,"calibres":["wflib:5.56x45"]}},
-                 "fireModes":["semi"],"rpm":60,
-                 "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
-                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
-                 "ads":{"time":0.2},"massKg":1}
-                """);
-        Content before = PackLoader.load(null, tmp, MODS);
-        GunDef def = before.guns().get(rl("baked:demo"));
-        assertTrue(def.anchors().has("sight_rear"));
-        assertEquals(-10, def.anchors().point("socket_muzzle").z, 1e-6);
+    void modelEditChangesTheHandshakeHash() throws IOException {
+        Path dir = copy();
+        Content before = PackLoader.load(List.of(), dir, MODS);
+        Path model = dir.resolve("matest_guns/assets/matestg/models/rifle.gltf");
         Files.writeString(model, Files.readString(model) + " ");
-        Content after = PackLoader.load(null, tmp, MODS);
-        assertNotEquals(before.packs().getFirst().sha256(), after.packs().getFirst().sha256());
-        Files.writeString(model, Files.readString(model).replace(
-                "\"socket_muzzle\",\"translation\":[0,0,-10]",
-                "\"socket_muzzle\",\"translation\":[0,0,-10],\"rotation\":[0,1,0,0]"));
-        PackException wrongAxis = assertThrows(PackException.class, () -> PackLoader.load(null, tmp, MODS));
-        assertTrue(wrongAxis.getMessage().contains("socket_muzzle -Z does not point along bore"), wrongAxis.getMessage());
+        Content after = PackLoader.load(List.of(), dir, MODS);
+        assertNotEquals(before.packs().get(1).sha256(), after.packs().get(1).sha256());
     }
 
     @Test
     void missingDirIsEmpty() {
-        assertSame(Content.EMPTY, PackLoader.load(null, tmp.resolve("absent"), MODS));
+        assertSame(Content.EMPTY, PackLoader.load(List.of(), tmp.resolve("absent"), MODS));
     }
 
     @Test
@@ -448,14 +374,15 @@ class PackLoaderTest {
         Content z = load(dir), d = load(PACKS);
         assertEquals(d.packs().stream().map(ContentPack::sha256).toList(),
                 z.packs().stream().map(ContentPack::sha256).toList());
-        assertEquals(d.guns(), z.guns());
+        assertEquals(rigless(d), rigless(z));
         assertEquals(d.rounds().keySet(), z.rounds().keySet());
-        assertTrue(z.packs().getFirst().zip());
+        assertEquals(ContentPack.Origin.ARCHIVE, z.packs().getFirst().origin());
+        assertEquals(ContentPack.Origin.DIRECTORY, d.packs().getFirst().origin());
     }
 
     /** Jar = zip file system; packs under {@code mineassault_packs/<dir>}. */
-    FileSystem jar(String... packs) throws IOException {
-        Path jar = tmp.resolve("mod.jar");
+    FileSystem jar(String name, String... packs) throws IOException {
+        Path jar = tmp.resolve(name + ".jar");
         try (OutputStream os = Files.newOutputStream(jar); ZipOutputStream z = new ZipOutputStream(os)) {
             z.putNextEntry(new ZipEntry("META-INF/x"));
             z.closeEntry();
@@ -474,50 +401,77 @@ class PackLoaderTest {
         return FileSystems.newFileSystem(jar);
     }
 
+    static List<PackLoader.Provider> provider(String mod, FileSystem fs) {
+        return List.of(new PackLoader.Provider(mod, fs.getPath("/mineassault_packs")));
+    }
+
     @Test
-    void builtInLoadsLikeDir() throws IOException {
-        try (FileSystem fs = jar("matest_base", "matest_guns")) {
-            Content b = PackLoader.link(PackLoader.load(fs.getPath("/mineassault_packs"), tmp.resolve("absent"), MODS));
+    void jarLoadsLikeDir() throws IOException {
+        try (FileSystem fs = jar("addon", "matest_base", "matest_guns")) {
+            Content b = PackLoader.link(PackLoader.load(provider("addon", fs), tmp.resolve("absent"), MODS));
             Content d = load(PACKS);
             assertEquals(d.packs().stream().map(ContentPack::sha256).toList(),
                     b.packs().stream().map(ContentPack::sha256).toList());
-            assertEquals(d.guns(), b.guns());
+            assertEquals(rigless(d), rigless(b));
             assertEquals(d.poseSets(), b.poseSets());
-            assertTrue(b.packs().stream().allMatch(p -> p.builtin() && !p.zip()));
-            assertFalse(d.packs().stream().anyMatch(ContentPack::builtin));
+            assertTrue(b.packs().stream().allMatch(p -> p.origin() == ContentPack.Origin.JAR
+                    && p.mod().equals("addon")));
+            assertTrue(d.packs().stream().allMatch(p -> p.mod().isEmpty()));
         }
     }
 
-    /** Built-ins first; an external pack may require one. */
+    /** Jar packs first, provider order; a packs-dir pack may require one. */
     @Test
-    void externalPackRequiresBuiltIn() throws IOException {
+    void jarPacksFirstAndRequirable() throws IOException {
         Path dir = copy();
         Files.move(dir.resolve("matest_base"), tmp.resolve("moved_base"));
-        try (FileSystem fs = jar("matest_base")) {
-            Content c = PackLoader.load(fs.getPath("/mineassault_packs"), dir, MODS);
+        try (FileSystem fs = jar("addon", "matest_base")) {
+            Content c = PackLoader.load(provider("addon", fs), dir, MODS);
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
-            assertEquals(List.of(true, false), c.packs().stream().map(ContentPack::builtin).toList());
-            assertEquals(25, c.defCount());
+            assertEquals(List.of(ContentPack.Origin.JAR, ContentPack.Origin.DIRECTORY),
+                    c.packs().stream().map(ContentPack::origin).toList());
+            assertEquals(28, c.defCount());
+        }
+        try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
+            Content c = PackLoader.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
+                    tmp.resolve("absent"), MODS);
+            assertEquals(List.of("a", "b"), c.packs().stream().map(ContentPack::mod).toList());
         }
     }
 
+    /** Def namespace = providing mod's id: allowed in its jar only. */
     @Test
-    void builtInIdClashIsAnError() throws IOException {
-        try (FileSystem fs = jar("matest_base")) {
+    void jarPackOwnsItsModNamespace() throws IOException {
+        Predicate<String> mods = ns -> MODS.test(ns) || ns.equals("matest");
+        try (FileSystem fs = jar("matest", "matest_base")) {
+            assertEquals(List.of("matest.base"), PackLoader.load(provider("matest", fs), tmp.resolve("absent"), mods)
+                    .packs().stream().map(ContentPack::id).toList());
+        }
+        try (FileSystem fs = jar("other", "matest_base")) {
             PackException e = assertThrows(PackException.class,
-                    () -> PackLoader.load(fs.getPath("/mineassault_packs"), copy(), MODS));
-            assertEquals(List.of("matest.base: pack.mcmeta: id matest.base also used by built-in pack matest_base "
-                    + "(mod jar; remove matest_base)"), e.problems());
+                    () -> PackLoader.load(provider("other", fs), tmp.resolve("absent"), mods));
+            assertTrue(e.problems().stream().allMatch(m -> m.endsWith("namespace matest is a mod id")),
+                    e.problems().toString());
         }
     }
 
     @Test
-    void builtInEntryMustBeADir() throws IOException {
-        Path b = tmp.resolve("builtin");
+    void jarIdClashIsAnError() throws IOException {
+        try (FileSystem fs = jar("addon", "matest_base")) {
+            PackException e = assertThrows(PackException.class,
+                    () -> PackLoader.load(provider("addon", fs), copy(), MODS));
+            assertEquals(List.of("matest.base: pack.mcmeta: id matest.base also used by pack matest_base in mod "
+                    + "addon's jar (remove matest_base)"), e.problems());
+        }
+    }
+
+    @Test
+    void jarEntryMustBeADir() throws IOException {
+        Path b = tmp.resolve("jarpacks");
         write("stray.zip", "x").accept(b);
         PackException e = assertThrows(PackException.class,
-                () -> PackLoader.load(b, tmp.resolve("absent"), MODS));
-        assertEquals(List.of("built-in stray.zip: not a pack directory"), e.problems());
+                () -> PackLoader.load(List.of(new PackLoader.Provider("addon", b)), tmp.resolve("absent"), MODS));
+        assertEquals(List.of("mod addon jar: stray.zip: not a pack directory"), e.problems());
     }
 
     @Test
@@ -555,6 +509,13 @@ class PackLoaderTest {
         assertEquals(rl("mineassault:pistol_default"), load(dir).guns().get(rl("matestg:pistol")).poseSet());
     }
 
+    static JsonObject node(JsonObject gltf, String name) {
+        for (var n : gltf.getAsJsonArray("nodes")) {
+            if (name.equals(n.getAsJsonObject().get("name").getAsString())) return n.getAsJsonObject();
+        }
+        throw new IllegalArgumentException(name);
+    }
+
     static JsonObject slotOf(JsonObject gun, String slot) {
         return gun.getAsJsonObject("slots").getAsJsonObject(slot);
     }
@@ -588,12 +549,7 @@ class PackLoaderTest {
                 new Case("mod namespace", move(R556, BASE + "mineassault/wflib/rounds/r556.json"),
                         BASE + "mineassault/wflib/rounds/r556.json", "namespace wflib is a mod id"),
                 new Case("reticle", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticle", "matest:textures/nope.png")),
-                        RED_DOT, "sight.reticle: matest:textures/nope.png missing"),
-                new Case("sight node", copyFile(GUNS + "assets/matestg/models/rifle.gltf", BASE + "assets/matest/models/dot.gltf", false)
-                        .andThen(edit(RED_DOT, o -> {
-                            o.addProperty("model", "matest:models/dot.gltf");
-                            o.getAsJsonObject("sight").addProperty("lensNode", "noLens");
-                        })), RED_DOT, "sight.lensNode: node 'noLens' not in model"),
+                        RED_DOT, "sight.channels[0].reticle: matest:textures/nope.png missing"),
                 new Case("motor alone", edit(R556, o -> o.add("motor", obj("{\"accel\":1,\"burn\":1}"))), R556,
                         "motor without explosive"),
                 new Case("negative blockPen", edit(R556, o -> o.addProperty("blockPen", -1)), R556,
@@ -678,12 +634,8 @@ class PackLoaderTest {
                 new Case("sprint phase", edit(RIFLE, o -> o.getAsJsonObject("animations").add("sprint", obj(
                         "{\"clip\":\"shots\",\"start\":0,\"end\":0.1,\"phase\":\"walk\"}"))),
                         RIFLE, "animations.sprint.phase"),
-                new Case("bad node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
-                        "node 'noSuchNode' not in model"),
-                new Case("placement aimNode", copyFile(GUNS + "assets/matestg/models/rifle.gltf", BASE + "assets/matest/models/dot.gltf", false)
-                        .andThen(edit(RED_DOT, o -> o.addProperty("model", "matest:models/dot.gltf")))
-                        .andThen(edit(RIFLE, o -> placement(o).addProperty("aimNode", "noAim"))), RIFLE,
-                        "slots.sight.placement.matest:red_dot.aimNode: node 'noAim' not in model"),
+                new Case("placement node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
+                        "unknown field 'node'"),
                 new Case("sound event", edit(RIFLE, o -> sound(o, "fire").addProperty("event", "matest:missing")), RIFLE,
                         "sounds.fire: event matest:missing in no sounds.json"),
                 new Case("sound segment", edit(RIFLE, o -> o.getAsJsonObject("sounds").add("reloadTactical.5", sound(o, "fire"))),
@@ -739,9 +691,9 @@ class PackLoaderTest {
                         "lang key item.matest.stanag missing"),
                 new Case("model", edit(RIFLE, o -> o.addProperty("model", "matestg:models/nope.gltf")), RIFLE,
                         "model: matestg:models/nope.gltf missing"),
-                new Case("skins without model", edit(PISTOL, o -> o.add("skins",
+                new Case("skins without model", edit(STANAG, o -> o.add("skins",
                         JsonParser.parseString("[{\"name\":\"a\",\"texture\":\"matestg:textures/rifle.png\"}]"))),
-                        PISTOL, "skins without model"),
+                        STANAG, "skins without model"),
                 new Case("skin size", copyFile(GUNS + "assets/matestg/textures/rifle.png", GUNS + "assets/matestg/textures/rifle_tan.png", true),
                         RIFLE, "skin tan texture size != glTF texture image [4, 2]"),
                 new Case("model file", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("images").get(0)
@@ -775,15 +727,6 @@ class PackLoaderTest {
                         "unknown field 'casing'"),
                 new Case("magazineRender not accepted", edit(DUAL, o -> o.add("magazineRender",
                         obj("{\"matest:belt100\":{\"hide\":[\"mount\"]}}"))), DUAL, "not an accepted magazine"),
-                new Case("magazineRender transforms per half", edit(DUAL, o -> o.getAsJsonObject("magazineRender")
-                        .getAsJsonObject("matest:dual").add("transforms", JsonParser.parseString("[{}]"))), DUAL,
-                        "1 for coupled 2"),
-                new Case("magazineRender without model", edit(DUAL, o -> o.getAsJsonObject("magazineRender")
-                        .getAsJsonObject("matest:dual").add("transforms", JsonParser.parseString("[{},{}]"))), DUAL,
-                        "magazine has no model"),
-                new Case("magazine model without ammoModel", edit(BASE + "mineassault/matest/magazines/dual.json",
-                        o -> o.addProperty("model", "matestg:models/rifle.gltf")), DUAL,
-                        "magazineRender.matest:dual: magazine model drawn at ammoModel, not in gun model"),
                 new Case("reloadQuick uncoupled", edit(DUAL, o -> {
                     o.add("feed", obj("{\"magazine\":{\"accepts\":[\"matest:stanag\"]}}"));
                     o.remove("magazineRender");
@@ -806,24 +749,19 @@ class PackLoaderTest {
                         "red")), RED_DOT, "sight.reticleColor: expected #rrggbb"),
                 new Case("reticle size", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticleSize", 0)),
                         RED_DOT, "reticleSize: 0.0 below"),
-                new Case("reticle size pip", copyFile(GUNS + "assets/matestg/models/rifle.gltf",
-                        BASE + "assets/matest/models/scope.gltf", false).andThen(edit(OPTIC, o -> {
-                            o.addProperty("model", "matest:models/scope.gltf");
+                new Case("reticle colour pip", edit(OPTIC, o -> {
                             o.getAsJsonObject("sight").addProperty("pip", true);
-                            o.getAsJsonObject("sight").addProperty("lensNode", "gunModel");
-                            o.getAsJsonObject("sight").addProperty("reticleSize", 4);
-                        })), OPTIC, "reticleSize / reticleColor with pip"),
+                            o.getAsJsonObject("sight").addProperty("reticleColor", "#ff0000");
+                        }), OPTIC, "reticleColor with pip"),
+                new Case("reticle zoom without pip", edit(RED_DOT,
+                        o -> o.getAsJsonObject("sight").addProperty("reticleZoom", 4)),
+                        RED_DOT, "reticleZoom needs pip + reticleSize"),
                 new Case("built-in reticle", edit(RED_DOT, o -> o.getAsJsonObject("sight").addProperty("reticle",
                         "mineassault:textures/reticle/nope.png")), RED_DOT,
-                        "sight.reticle: mineassault:textures/reticle/nope.png not built in"),
-                new Case("lens without mesh", copyFile(GUNS + "assets/matestg/models/rifle.gltf",
-                        BASE + "assets/matest/models/dot.gltf", false).andThen(edit(RED_DOT, o -> {
-                            o.addProperty("model", "matest:models/dot.gltf");
-                            o.getAsJsonObject("sight").addProperty("lensNode", "socket_muzzle");
-                        })), RED_DOT, "sight.lensNode: node 'socket_muzzle' has no mesh"),
+                        "sight.channels[0].reticle: mineassault:textures/reticle/nope.png not built in"),
                 new Case("texture slot", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("materials")
-                        .get(0).getAsJsonObject().add("extras", obj("{\"textureSlot\":\"player_tail\"}"))), RIFLE,
-                        "texture slot 'player_tail' unknown"),
+                        .get(0).getAsJsonObject().add("extras", obj("{\"textureSlot\":\"player_tail\"}"))),
+                        GUNS + "assets/matestg/models/rifle.gltf", "textureSlot: arms are not weapon assets"),
                 new Case("potion trigger", edit(FX_DAMAGE, o -> o.add("effects", JsonParser.parseString(
                         "[{\"id\":\"mineassault:potion\",\"on\":\"block\",\"effect\":\"minecraft:slowness\"}]"))),
                         FX_DAMAGE, "on hit only"),
@@ -831,26 +769,22 @@ class PackLoaderTest {
                         "crosshair: \"dot\" not in [plus, circle, none]"),
                 new Case("flash preset", edit(RIFLE, o -> o.addProperty("flash", "laser")), RIFLE,
                         "flash: \"laser\" not in [none, pistol, rifle, shotgun, mg, sniper, launcher, suppressed]"),
-                new Case("flash without muzzle socket", edit(GUNS + "assets/matestg/models/rifle.gltf",
-                        o -> o.getAsJsonArray("nodes").asList().removeIf(n -> n.getAsJsonObject().get("name")
-                                .getAsString().equals("socket_muzzle"))), RIFLE,
-                        "flash rifle: model has no node socket_muzzle"),
-                new Case("socket mesh", edit(GUNS + "assets/matestg/models/rifle.gltf", o -> o.getAsJsonArray("nodes")
-                        .add(obj("{\"name\":\"socket_eject\",\"mesh\":0}"))), RIFLE,
-                        "model: socket node 'socket_eject' carries a mesh (drawn)"),
                 new Case("unknown rail", edit(CARBINE, o -> slotOf(o, "magnifier").addProperty("rail", "side")),
                         CARBINE, "slots.magnifier.rail: no rail 'side'"),
                 new Case("rail slot height", edit(CARBINE, o -> slotOf(o, "magnifier").addProperty("height", 5)),
-                        CARBINE, "slots.magnifier.height: rail slot takes the rail's height"),
-                    new Case("rail without mount", edit(MAGNIFIER, o -> o.remove("mount")), CARBINE,
-                        "slots.magnifier.accepts matest:magnifier: mount footprint 0.0 mm off rail top (200.0 mm)"),
-                new Case("mount past rail", edit(MAGNIFIER, o -> o.add("mount", obj("{\"length\":201}"))), CARBINE,
-                        "slots.magnifier.accepts matest:magnifier: mount footprint 201.0 mm off rail top (200.0 mm)"),
+                        CARBINE, "slots.magnifier: unknown field 'height'"),
+                new Case("rail without mount end", edit(BASE + "assets/matest/models/magnifier.gltf",
+                        o -> node(o, "mount_end").remove("extras")), CARBINE,
+                        "slots.magnifier.accepts matest:magnifier: rail attachment needs a mount_end frame"),
+                new Case("mount past rail", edit(BASE + "assets/matest/models/magnifier.gltf",
+                        o -> node(o, "mount_end").add("translation", JsonParser.parseString("[0,0,-2.144]"))), CARBINE,
+                        "slots.magnifier.accepts matest:magnifier: mount footprint 2"),
                 new Case("defaults overflow rail", edit(CARBINE, o -> {
                     slotOf(o, "sight").addProperty("default", "matest:optic");
                     slotOf(o, "magnifier").addProperty("default", "matest:magnifier");
-                    o.getAsJsonObject("rails").getAsJsonObject("top").addProperty("length", 100);
-                }), CARBINE, "slots: defaults on rail top need 110.0 mm, rail 100.0"),
+                }).andThen(edit(GUNS + "assets/matestg/models/gun.gltf", o -> node(o, "rail_top_end")
+                        .add("translation", JsonParser.parseString("[0,0.533333,0.426667]")))),
+                        CARBINE, "slots: defaults on rail top need 1"),
                 new Case("attachment rail", edit(OPTIC, o -> o.getAsJsonObject("slots").getAsJsonObject("sight")
                         .addProperty("rail", "top")), OPTIC, "slots.sight.rail: rails on attachment slots unsupported"),
                 new Case("nested slot kind", edit(OPTIC, o -> o.getAsJsonObject("slots").getAsJsonObject("sight")
@@ -902,28 +836,23 @@ class PackLoaderTest {
                 new Case("pose hip offset", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0,0.2,0]}}"))),
                         RIFLE, "pose.hip.offset: each axis within +-0.1 m"),
                 new Case("pose eye relief", edit(RIFLE, o -> o.add("pose", obj("{\"ads\":{\"eyeRelief\":0.5}}"))),
-                        RIFLE, "pose.ads.eyeRelief: 0.5 above"),
+                        RIFLE, "pose: unknown field 'ads'"),
                 new Case("pose hold", edit(RIFLE, o -> o.add("pose", obj("{\"hold\":\"hip\"}"))), RIFLE,
                         "pose.hold: \"hip\" not in"),
-                new Case("pose grip node", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"gripNode\":\"missingGrip\"}}"))),
-                        RIFLE, "pose.hip.gripNode: node 'missingGrip' not in model"),
                 new Case("pose unknown field", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0,0,0],"
                         + "\"rotate\":[0,0,0]}}"))), RIFLE, "pose.hip: unknown field 'rotate'"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
     }
 
-    /** {@code pose}: absent => none; hip offset, eye relief, hold parsed. */
+    /** {@code pose}: absent => none; hip offset, hold parsed. */
     @Test
     void poseParses() {
         Path dir = copy();
         assertEquals(com.wf.mineassault.pack.def.GunDef.Pose.NONE, load(dir).guns().get(rl("matestg:rifle")).pose());
-        edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0.01,-0.02,0.03],\"gripNode\":\"aim\"},\"ads\":{\"eyeRelief\":0.09},"
-                + "\"hold\":\"pistol\"}"))).accept(dir);
+        edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0.01,-0.02,0.03]},\"hold\":\"pistol\"}"))).accept(dir);
         var p = load(dir).guns().get(rl("matestg:rifle")).pose();
         assertEquals(new org.joml.Vector3f(0.01F, -0.02F, 0.03F), p.hipOffset());
-        assertEquals(0.09F, p.eyeRelief(), 1e-6F);
         assertEquals(com.wf.mineassault.pack.def.GunDef.Hold.PISTOL, p.hold());
-        assertEquals("aim", p.hipGripNode());
     }
 
     @Test
@@ -992,7 +921,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(25, load(copy()).defCount());
+        assertEquals(28, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -1014,7 +943,7 @@ class PackLoaderTest {
         Path dir = copy();
         String ref = BASE + "mineassault/matest/rounds/ref_ball.json";
         edit(ref, o -> o.addProperty("variant", "wflib:5.56x45/late")).accept(dir);
-        Content c = PackLoader.load(null, dir, MODS);
+        Content c = PackLoader.load(List.of(), dir, MODS);
         String problem = "matest.base: mineassault/matest/rounds/ref_ball.json: variant: wflib:5.56x45/late unknown (no"
                 + " pack round, not in WFLib)";
         assertTrue(c.unlinked().refs().contains(new Content.WflibRef(problem, rl("wflib:5.56x45/late"), false)),
@@ -1022,7 +951,7 @@ class PackLoaderTest {
         assertFalse(c.guns().get(rl("matestg:launcher")).coopReload(), "coop default waits for link");
         PackException e = assertThrows(PackException.class, () -> PackLoader.link(c));
         assertEquals(List.of(problem), e.problems());
-        Content linked = PackLoader.link(PackLoader.load(null, PACKS, MODS));
+        Content linked = PackLoader.link(PackLoader.load(List.of(), PACKS, MODS));
         assertNull(linked.unlinked());
         assertThrows(IllegalStateException.class, () -> PackLoader.link(linked));
     }
@@ -1032,7 +961,7 @@ class PackLoaderTest {
     void duplicateAmmoIdNamesTheDefFileAndBothSources() {
         Path dir = copy();
         copyFile(R556, BASE + "mineassault/wflib/rounds/5.56x45/ball.json", false).accept(dir);
-        Content c = PackLoader.link(PackLoader.load(null, dir, ns -> false));
+        Content c = PackLoader.link(PackLoader.load(List.of(), dir, ns -> false));
         PackException e = assertThrows(PackException.class, () -> PackLoader.registerAmmo(c));
         assertTrue(e.problems().contains("matest.base: mineassault/wflib/rounds/5.56x45/ball.json: variant"
                 + " wflib:5.56x45/ball: registered by matest.base and by wflib"), e.problems().toString());
@@ -1080,7 +1009,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(25, load(dir).defCount());
+        assertEquals(28, load(dir).defCount());
     }
 
     @Test

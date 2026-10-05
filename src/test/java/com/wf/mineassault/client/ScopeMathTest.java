@@ -23,9 +23,9 @@ class ScopeMathTest {
         return Math.tan(Math.toRadians(fovDeg) / 2);
     }
 
-    private static AttachmentDef.Sight sight(boolean pip, String lensNode) {
-        return new AttachmentDef.Sight(List.of(4.5F, 10F), pip, null, lensNode, null, null, 0, List.of(100F),
-                null, AttachmentDef.Sight.RETICLE_SIZE_MOA, AttachmentDef.Sight.WHITE);
+    private static AttachmentDef.Sight sight(boolean pip) {
+        return new AttachmentDef.Sight(List.of(4.5F, 10F), pip, null, null, List.of(100F), null,
+                AttachmentDef.Sight.RETICLE_SIZE_MOA, AttachmentDef.Sight.WHITE, 0, 0, "main", 0);
     }
 
     @Test
@@ -40,9 +40,8 @@ class ScopeMathTest {
 
     @Test
     void pipSightKeepsTheGunZoomForTheWorld() {
-        assertEquals(1.5F, ScopeMath.worldZoom(1.5F, sight(true, "ocular")), "PiP: magnification in the picture");
-        assertEquals(4.5F, ScopeMath.worldZoom(1.5F, sight(true, null)), "pip without lens = zoomed sight");
-        assertEquals(4.5F, ScopeMath.worldZoom(1.5F, sight(false, "ocular")));
+        assertEquals(1.5F, sight(true).worldZoom(1.5F), "PiP: magnification in the picture");
+        assertEquals(4.5F, sight(false).worldZoom(1.5F));
     }
 
     @Test
@@ -163,5 +162,14 @@ class ScopeMathTest {
         float a = ScopeMath.fovDeg(lensTan, ref / 1.1F, 90 / ScopeMath.refZoom(90, ref), mag);
         float b = ScopeMath.fovDeg(lensTan, ref / 1.1F, 110 / ScopeMath.refZoom(110, ref), mag);
         assertEquals(a, b, 1e-4F, "PiP picture");
+    }
+
+    /** Ctrl + wheel: geometric per notch, clamped to the listed range in either list order. */
+    @Test
+    void wheelAdjustClampsToListedRange() {
+        java.util.List<Float> vudu = java.util.List.of(6.5F, 1.35F);
+        assertEquals(6.5F / (1.15F * 1.15F * 1.15F), ScopeMath.adjust(6.5F, vudu, -3), 1e-4F);
+        assertEquals(1.35F, ScopeMath.adjust(2F, vudu, -20), 0);
+        assertEquals(6.5F, ScopeMath.adjust(2F, vudu, 30), 0);
     }
 }

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 import mapack_conversion
-import tacz_to_mapack
+from malib import tacz as tacz_to_mapack
 
 
 class MapackConversionSafetyTest(unittest.TestCase):

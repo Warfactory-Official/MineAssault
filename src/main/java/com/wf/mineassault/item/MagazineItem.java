@@ -4,6 +4,7 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.Magazines;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.Content;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -22,7 +23,7 @@ import java.util.List;
 
 /** Use: load loose rounds; sneak-use: unload. */
 public final class MagazineItem extends Item implements PackItem {
-    private final MagazineDef def;
+    private volatile MagazineDef def;
 
     public MagazineItem(MagazineDef def) {
         super(new Item.Properties().stacksTo(1));
@@ -36,6 +37,11 @@ public final class MagazineItem extends Item implements PackItem {
     @Override
     public ResourceLocation defId() {
         return def.id();
+    }
+
+    @Override
+    public void rebind(Content content) {
+        def = content.magazines().get(def.id());
     }
 
     @Override

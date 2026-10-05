@@ -34,7 +34,7 @@ import java.util.Locale;
 
 /**
  * First-person pose tuner (view only, client): {@code /ma pose ...} + unbound keys nudge the held gun's hip offset
- * (view m: +x right, +y up, +z back) and ADS eye relief, written to {@link PoseOverrides}; overlay shows the values.
+ * (view m: +x right, +y up, +z back), written to {@link PoseOverrides}; overlay shows the values and drawn eye relief.
  * Dev environment or permission 2.
  */
 public final class PoseTuner {
@@ -42,7 +42,7 @@ public final class PoseTuner {
     static final KeyMapping AXIS = key("pose_axis");
     static final KeyMapping PLUS = key("pose_plus");
     static final KeyMapping MINUS = key("pose_minus");
-    static final String[] AXES = {"x", "y", "z", "relief"};
+    static final String[] AXES = {"x", "y", "z"};
 
     static boolean on;
     static int axis;
@@ -94,19 +94,12 @@ public final class PoseTuner {
         }
     }
 
-    /** Axis 0..2 hip offset, 3 eye relief (from the drawn relief when the pack sets none). */
+    /** Hip offset axis 0..2. */
     static void nudge(GunDef def, int axis, float delta) {
         on = true;
-        PoseOverrides.Entry e = PoseOverrides.get(def.id());
-        GunDef.Pose p = PoseOverrides.effective(def);
-        if (axis < 3) {
-            Vector3f o = new Vector3f(p.hipOffset());
-            o.setComponent(axis, o.get(axis) + delta);
-            PoseOverrides.set(def.id(), o, e == null ? null : e.eyeRelief());
-        } else {
-            float r = p.eyeRelief() != null ? p.eyeRelief() : ViewmodelRenderer.relief();
-            PoseOverrides.set(def.id(), e == null ? null : e.offset(), Float.isFinite(r) ? r + delta : null);
-        }
+        Vector3f o = new Vector3f(PoseOverrides.effective(def).hipOffset());
+        o.setComponent(axis, o.get(axis) + delta);
+        PoseOverrides.set(def.id(), o);
     }
 
     public static void onCommands(RegisterClientCommandsEvent e) {
@@ -117,10 +110,6 @@ public final class PoseTuner {
                 .then(Commands.literal("hip").then(Commands.argument("x", FloatArgumentType.floatArg())
                         .then(Commands.argument("y", FloatArgumentType.floatArg())
                                 .then(Commands.argument("z", FloatArgumentType.floatArg()).executes(PoseTuner::hip)))))
-                .then(Commands.literal("relief")
-                        .then(Commands.literal("clear").executes(c -> relief(c, null)))
-                        .then(Commands.argument("m", FloatArgumentType.floatArg())
-                                .executes(c -> relief(c, FloatArgumentType.getFloat(c, "m")))))
                 .then(Commands.literal("step").then(Commands.argument("m", FloatArgumentType.floatArg(1e-4F, 0.05F))
                         .executes(c -> {
                             step = FloatArgumentType.getFloat(c, "m");
@@ -140,7 +129,7 @@ public final class PoseTuner {
         pose.then(Commands.literal("reset").executes(c -> {
             GunDef def = requireHeld(c);
             if (def != null) {
-                PoseOverrides.set(def.id(), null, null);
+                PoseOverrides.set(def.id(), null);
             }
             return 1;
         })).then(Commands.literal("print").executes(PoseTuner::print))
@@ -175,20 +164,8 @@ public final class PoseTuner {
         GunDef def = requireHeld(c);
         if (def != null) {
             on = true;
-            PoseOverrides.Entry e = PoseOverrides.get(def.id());
             PoseOverrides.set(def.id(), new Vector3f(FloatArgumentType.getFloat(c, "x"),
-                    FloatArgumentType.getFloat(c, "y"), FloatArgumentType.getFloat(c, "z")),
-                    e == null ? null : e.eyeRelief());
-        }
-        return 1;
-    }
-
-    private static int relief(CommandContext<CommandSourceStack> c, @Nullable Float m) {
-        GunDef def = requireHeld(c);
-        if (def != null) {
-            on = true;
-            PoseOverrides.Entry e = PoseOverrides.get(def.id());
-            PoseOverrides.set(def.id(), e == null ? null : e.offset(), m);
+                    FloatArgumentType.getFloat(c, "y"), FloatArgumentType.getFloat(c, "z")));
         }
         return 1;
     }
@@ -220,9 +197,7 @@ public final class PoseTuner {
                 mark(0) + String.format(Locale.ROOT, "hip x %+.1f mm", p.hipOffset().x() * 1000),
                 mark(1) + String.format(Locale.ROOT, "hip y %+.1f mm", p.hipOffset().y() * 1000),
                 mark(2) + String.format(Locale.ROOT, "hip z %+.1f mm", p.hipOffset().z() * 1000),
-                mark(3) + String.format(Locale.ROOT, "eye relief %s (drawn %.1f mm, push %+.1f mm)",
-                        p.eyeRelief() == null ? "default" : String.format(Locale.ROOT, "%.1f mm", p.eyeRelief() * 1000),
-                        ViewmodelRenderer.relief() * 1000, ViewmodelRenderer.push() * 1000),
+                String.format(Locale.ROOT, "eye relief %.1f mm", ViewmodelRenderer.relief() * 1000),
                 String.format(Locale.ROOT, "step %.1f mm", step * 1000)};
         int y = 4;
         for (String l : lines) {

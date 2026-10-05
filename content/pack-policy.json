@@ -3,6 +3,7 @@
   "defaultTier": "T2",
   "tiers": {
     "T1": [
+      "ma_motions",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",
@@ -399,41 +400,27 @@
       "seededFrom": "active client run; client-only baked icons preserved",
       "protected": true,
       "sourceOrigin": "T1/tacz/tacz_default_gun"
+    },
+    "ma_motions": {
+      "tier": "T1",
+      "source": "T1/ma_motions",
+      "seededFrom": "tools/ma.py motion extract from T1/mwwarzone.warzone0.1 wz.akm",
+      "protected": false
     }
   },
   "views": {
     "client": [
-      "ma_rails",
+      "ma_motions",
       "ma_synth",
-      "mwarchive.entry_team_0.4",
-      "mwarchive.militarypack-1.0.2__militarypack-1.0.2",
-      "mwarchive.modularwarfare_shining",
-      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks",
-      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux",
-      "mwarchive.pro_2_type",
-      "mwarchive.prototype-1.0.16f-contentpack",
-      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7",
-      "mwarchive.stalker_xelen_guns",
       "mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.na0.9hotfix",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",
       "tz_tacz.tacz_default_gun"
     ],
     "testing": [
-      "ma_rails",
+      "ma_motions",
       "ma_synth",
-      "mwarchive.entry_team_0.4",
-      "mwarchive.militarypack-1.0.2__militarypack-1.0.2",
-      "mwarchive.modularwarfare_shining",
-      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__boomsticks_and_sharpsticks",
-      "mwarchive.mw_gun1g_4-20260221t150452z-3-001__stcop_wp_redux",
-      "mwarchive.pro_2_type",
-      "mwarchive.prototype-1.0.16f-contentpack",
-      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7",
-      "mwarchive.stalker_xelen_guns",
       "mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.na0.9hotfix",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",
       "tz_tacz.tacz_default_gun"
@@ -441,17 +428,22 @@
   },
   "viewOverrides": {
     "client": {
-      "tz_tacz.tacz_default_gun": "incoming/20261002T152607.068781Z-tacz-default-reverse-draw-unequip-11da99e3/MAPack/tacz/tacz_default_gun"
+      "mwwarzone.warzone0.1": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwwarzone.warzone0.1",
+      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
+      "mwnakara.nakara_1.7": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwnakara.nakara_1.7",
+      "tz_tacz.tacz_default_gun": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/tacz/tacz_default_gun"
     },
     "testing": {
-      "tz_tacz.tacz_default_gun": "incoming/20261002T152607.068781Z-tacz-default-reverse-draw-unequip-11da99e3/MAPack/tacz/tacz_default_gun"
+      "mwwarzone.warzone0.1": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwwarzone.warzone0.1",
+      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
+      "mwnakara.nakara_1.7": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwnakara.nakara_1.7",
+      "tz_tacz.tacz_default_gun": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/tacz/tacz_default_gun"
     }
   },
   "notes": [
     "T1 and T2 pack directories were seeded from the active client run to preserve existing model/definition/icon corrections.",
-    "The TACZ client/testing symlink points at the newest unapproved incoming conversion candidate. Its protected T1 source and earlier candidates remain intact.",
     "The TACZ candidate records a user-approved 2.5x recoil boost, upright SPAS-12 ADS marker corrections, Taurus 500 grip-depth match, a Taurus-only explicit hip grip and hip depth test, and reverse-draw TACZ unequip clips; it also has deliberate Vudu semantic sight and bottom-center mount overlays and geometry-confirmed static bipods.",
-    "Temporary inspection fallback preview: the incoming TACZ AK47/AKM omits its inspect clips and uses the extracted Warzone AK family motion; the protected T1 TACZ source is unchanged.",
-    "Conversion candidates are never promoted or installed automatically."
+    "Conversion candidates are never promoted or installed automatically.",
+    "Canonical-only runtime (2026-10-05): client/testing = T1 canonical candidate (tools/ma.py canonicalize; T2 dependencies vendored into each T1 pack) + ma_synth + ma_motions. T2 unconverted, unlinked."
   ]
 }

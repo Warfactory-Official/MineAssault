@@ -1,5 +1,7 @@
 package com.wf.mineassault.gametest;
 
+import net.minecraft.world.level.ChunkPos;
+import com.wf.wflib.util.ForcedChunks;
 import com.mojang.authlib.GameProfile;
 import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.stance.AhfStance;
@@ -34,6 +36,7 @@ import com.wf.mineassault.net.GunSound;
 import com.wf.mineassault.net.ShotAck;
 import com.wf.wflib.api.StrikeContext;
 import com.wf.wflib.kinetic.KineticPreset;
+import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.RocketEntity;
 import com.wf.wflib.round.RoundEnd;
 import com.wf.wflib.round.RoundNetwork;
@@ -220,6 +223,44 @@ public final class FireGameTest {
     }
 
     /** Catalogue variant fired from a pack gun: preset = variant id, its tracer on the wire. */
+    /**
+     * Gunner fires through an assistant's co-op belt link: every shot accepted while the job runs; the link lands at
+     * the bottom of what is left.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void firesWhileAssistantLinks(GameTestHelper h) {
+        Shooter s = shooter(h, LMG);
+        s.set(s.state().withMag(Optional.of(new MagRef(item(GunGameTest.BELT.toString()),
+                runs(1, ball(), 60)))));
+        net.neoforged.neoforge.common.util.FakePlayer mate = CoopGameTest.player(h, "ma_mate", 0.5, 0.5);
+        Vec3 at = lane(h, 0.5, 0.5);
+        mate.moveTo(at.x, at.y, at.z, 0, 0);
+        mate.getInventory().items.set(3, CoopGameTest.belt(runs(1, ap(), 100)));
+        com.wf.wflib.probe.ProbeActions.performEntity(mate, s.p, com.wf.mineassault.coop.CoopReload.ACTION, 0);
+        h.assertTrue(com.wf.wflib.probe.ProbeJobs.busy(mate), "link started");
+        long t0 = System.nanoTime();
+        GameTestSequence seq = h.startSequence();
+        for (int i = 0; i < 6; i++) {
+            int k = i;
+            seq.thenWaitUntil(() -> h.assertTrue(System.nanoTime() - t0 >= 2L * k * 50_000_000L, "wall"));
+            seq.thenExecute(() -> {
+                List<Verdict> v = s.fire(k, 100 + 2L * k, aim(0));
+                h.assertTrue(v.equals(List.of(Verdict.FIRED)), "shot " + k + ": " + v);
+                h.assertTrue(com.wf.wflib.probe.ProbeJobs.busy(mate), "link running at shot " + k);
+            });
+        }
+        seq.thenWaitUntil(() -> h.assertFalse(com.wf.wflib.probe.ProbeJobs.busy(mate), "link running"))
+                .thenExecute(() -> {
+                    MagContents c = s.state().mag().orElseThrow().contents();
+                    h.assertTrue(c.equals(new MagContents(List.of(new Run(ap(), 100),
+                            new Run(ball(), 54)), 2)), "linked under the fired belt: " + c);
+                    h.assertTrue(mate.getInventory().items.get(3).isEmpty(), "belt left the assistant");
+                    mate.discard();
+                    cleanUp(h, s);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void catalogueVariantFires(GameTestHelper h) {
         Shooter s = shooter(h, RIFLE);
@@ -615,12 +656,12 @@ public final class FireGameTest {
         Shooter s = player(h, LMG, h.absoluteVec(new Vec3(1.5, 2, 1.5)));
         s.p.setOnGround(true);
         h.startSequence()
-                .thenExecute(() -> h.assertTrue(AhfStance.request(s.p, new StanceRequest(Posture.PRONE, 0, Rest.BIPOD,
+                .thenExecute(() -> h.assertTrue(AhfStance.request(s.p, new StanceRequest(Posture.PRONE, 0, 0, 0, Rest.BIPOD,
                         false, 0, 0)), "prone bipod"))
                 .thenIdle(12)
                 .thenExecute(() -> {
                     h.assertTrue(AhfStance.get(s.p).rest() == Rest.BIPOD, "bipod while prone");
-                    h.assertTrue(AhfStance.request(s.p, new StanceRequest(Posture.STAND, 0, Rest.BIPOD, false, 0, 0)),
+                    h.assertTrue(AhfStance.request(s.p, new StanceRequest(Posture.STAND, 0, 0, 0, Rest.BIPOD, false, 0, 0)),
                             "stand, bipod kept");
                 })
                 .thenIdle(1)
@@ -642,7 +683,7 @@ public final class FireGameTest {
     public static void disabledHandsReleaseAds(GameTestHelper h) {
         Shooter s = player(h, RIFLE, h.absoluteVec(new Vec3(1.5, 2, 1.5)));
         s.p.setOnGround(true);
-        StanceRequest ads = new StanceRequest(Posture.STAND, 0, Rest.NONE, true, 0, 0);
+        StanceRequest ads = new StanceRequest(Posture.STAND, 0, 0, 0, Rest.NONE, true, 0, 0);
         h.startSequence()
                 .thenExecute(() -> {
                     h.assertTrue(AhfStance.request(s.p, ads), "ads");
@@ -827,7 +868,7 @@ public final class FireGameTest {
         ServerLevel level = h.getLevel();
         s.set(s.state().withMag(Optional.of(stanag(new MagContents(List.of(new Run(ball(), 20)), 1))))
                 .withChamber(Optional.of(ball()), Bolt.READY));
-        h.assertTrue(AhfStance.request(s.p, new StanceRequest(Posture.STAND, 0, Rest.NONE, true, 0, 0)), "ads");
+        h.assertTrue(AhfStance.request(s.p, new StanceRequest(Posture.STAND, 0, 0, 0, Rest.NONE, true, 0, 0)), "ads");
         double[] worst = {0};
         GameTestSequence seq = h.startSequence();
         for (int i = 0; i < 12; i++) {
@@ -855,6 +896,43 @@ public final class FireGameTest {
                 cleanUp(h, s);
             }
         }).thenSucceed();
+    }
+
+    /**
+     * {@link Zeroing#cross} == {@code RocketEntity} flight, tick for tick: steep launch above the template lid, in burn
+     * (6) and after (14). Lane chunks forced: unforced neighbour => frozen rocket.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void rocketFlightMatchesTheZeroSolver(GameTestHelper h) {
+        KineticPreset preset = KineticPresetRegistry.get(ResourceLocation.parse("matest:rocket"));
+        Vec3 from = h.absoluteVec(new Vec3(1.5, 24, 1.5));
+        Vec3 dir = Vec3.directionFromRotation(-75, 30).normalize();
+        double reach = 15 * (preset.muzzleSpeed() + preset.motorAccel() * preset.burnTicks());
+        List<ChunkPos> lane = new ArrayList<>();
+        for (double d = 0; d <= reach + 16; d += 8) {
+            ChunkPos c = new ChunkPos(BlockPos.containing(from.add(dir.scale(d))));
+            if (!lane.contains(c)) {
+                lane.add(c);
+                ForcedChunks.set(h.getLevel(), c.x, c.z, true);
+            }
+        }
+        RocketEntity e = RocketEntity.fire(h.getLevel(), preset, from, dir, 0, Vec3.ZERO, null, null, null);
+        Zeroing.Flight f = Zeroing.Flight.of(preset, preset.muzzleSpeed());
+        double[] worst = new double[1];
+        for (int n : new int[]{6, 14}) {
+            h.runAfterDelay(n, () -> {
+                Vec3 at = e.position().subtract(from);
+                Vec3 solved = Zeroing.cross(Vec3.ZERO, dir, dir, at.dot(dir) - 1e-9, f);
+                worst[0] = Math.max(worst[0], solved == null ? 1e9 : solved.distanceTo(at));
+            });
+        }
+        h.runAfterDelay(15, () -> {
+            e.discard();
+            lane.forEach(c -> ForcedChunks.set(h.getLevel(), c.x, c.z, false));
+            h.assertTrue(e.getDeltaMovement().length() > preset.muzzleSpeed() * 1.5, "motor fired");
+            h.assertTrue(worst[0] < 1e-4, "solver vs entity: " + worst[0]);
+            h.succeed();
+        });
     }
 
     /** Shotshell: 8 pellets, one seq, 8 keys. Motor round: a RocketEntity per shot. */

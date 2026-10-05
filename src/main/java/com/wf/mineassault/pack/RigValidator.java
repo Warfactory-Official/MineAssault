@@ -16,7 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Capability-derived requirements for explicitly role-annotated models. Legacy assets are validated elsewhere. */
+/** Capability-derived requirements for role-annotated models. */
 public final class RigValidator {
     private static final EnumSet<RigRole> FRAME_ROLES = EnumSet.of(RigRole.MUZZLE, RigRole.BREECH, RigRole.EJECT,
             RigRole.BUTT, RigRole.CHEEK, RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT, RigRole.SIGHT_REAR,
@@ -51,10 +51,8 @@ public final class RigValidator {
                 }
             }
         }
-        if (gun.ads().aimNode() != null || rig.has(RigRole.SIGHT_REAR) || rig.has(RigRole.SIGHT_FRONT)) {
-            require(rig, errors, RigRole.SIGHT_REAR, "integral iron sights need a rear frame");
-            require(rig, errors, RigRole.SIGHT_FRONT, "integral iron sights need a front frame");
-        }
+        require(rig, errors, RigRole.SIGHT_REAR, "the iron line of sight needs a rear frame");
+        require(rig, errors, RigRole.SIGHT_FRONT, "the iron line of sight needs a front frame");
         for (var entry : gun.slots().entrySet()) {
             String interfaceId = entry.getValue().rail() == null ? entry.getKey().key() : entry.getValue().rail();
             var mountInterface = rig.interfaceById(interfaceId);
@@ -98,6 +96,7 @@ public final class RigValidator {
         requireDeclaredOperation(gun, rig, errors, GunOperation.SLIDE, RigRole.SLIDE);
         requireDeclaredOperation(gun, rig, errors, GunOperation.TRIGGER, RigRole.TRIGGER);
         requireDeclaredOperation(gun, rig, errors, GunOperation.SELECTOR, RigRole.SELECTOR);
+        laser(gun.parts().laser() != null, rig, errors);
         frames(rig, errors);
         axis(rig, errors, RigRole.BREECH, RigRole.MUZZLE, "bore");
         axis(rig, errors, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, "iron sight line");
@@ -154,12 +153,21 @@ public final class RigValidator {
             axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MOUNT_END)), errors,
                     "attachment mount footprint");
         }
-        if (attachment.suppressor() && rig.has(RigRole.MOUNT) && rig.has(RigRole.MUZZLE)) {
-            axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MUZZLE)), errors,
-                    "suppressor exit");
+        if (rig.has(RigRole.MOUNT) && rig.has(RigRole.MUZZLE)) {
+            axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MUZZLE)), errors, "muzzle exit");
         }
+        laser(attachment.laser() != null, rig, errors);
         frames(rig, errors);
         return List.copyOf(errors);
+    }
+
+    private static void laser(boolean declared, SemanticRig rig, List<String> errors) {
+        boolean frames = !rig.interfaces(RigRole.LASER).isEmpty();
+        if (declared && !frames) {
+            errors.add("laser needs at least one laser interface frame");
+        } else if (!declared && frames) {
+            errors.add("laser interface frames require a laser definition");
+        }
     }
 
     private static void require(SemanticRig rig, List<String> errors, RigRole role, String reason) {
@@ -188,14 +196,12 @@ public final class RigValidator {
     }
 
     private static void frames(SemanticRig rig, List<String> errors) {
-        for (RigRole role : FRAME_ROLES) {
-            RigNode node = rig.get(role);
-            if (node != null) {
-                if (node.mesh()) errors.add("semantic role " + role.key() + " on " + node.gltfNodeName()
-                        + " must be a meshless frame");
-                validateFrame(node, errors, true);
+        rig.roles().forEach((role, node) -> {
+            if (FRAME_ROLES.contains(role) && node.mesh()) {
+                errors.add("semantic role " + role.key() + " on " + node.gltfNodeName() + " must be a meshless frame");
             }
-        }
+            validateFrame(node, errors, true);
+        });
         for (var semanticInterface : rig.interfaces().values()) {
             for (RigNode node : semanticInterface.nodes().values()) {
                 if (node.mesh() && node.role() != RigRole.SIGHT_LENS) {
@@ -238,6 +244,9 @@ public final class RigValidator {
                 || Math.abs(det) < 1e-8F || x < 1e-6F || y < 1e-6F || z < 1e-6F) {
             errors.add("semantic role " + node.role().key() + " on " + node.gltfNodeName()
                     + " needs a finite, invertible frame with nonzero scale");
+        } else if (det < 0) {
+            errors.add("semantic role " + node.role().key() + " on " + node.gltfNodeName()
+                    + " is mirrored (negative determinant)");
         } else if (uniformScale && (Math.abs(x - y) > 1e-4F * Math.max(x, y)
                 || Math.abs(x - z) > 1e-4F * Math.max(x, z))) {
             errors.add("semantic role " + node.role().key() + " on " + node.gltfNodeName()

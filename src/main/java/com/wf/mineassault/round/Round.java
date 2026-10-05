@@ -25,6 +25,11 @@ public record Round(AmmoVariant variant, Calibre calibre, Map<String, GunDef.Sou
         return r;
     }
 
+    /** Content reload: round sounds may change. */
+    public static void clear() {
+        CACHE.clear();
+    }
+
     @Nullable
     public static Round orNull(ResourceLocation id) {
         Round r = CACHE.get(id);

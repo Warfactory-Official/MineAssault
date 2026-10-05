@@ -1,47 +1,87 @@
 package com.wf.mineassault.client;
 
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.wf.gemrender.direct.DirectPass;
+import com.wf.gemrender.direct.DirectRenderer;
+import org.lwjgl.opengl.GL11;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.wf.gemrender.direct.GemRenderItemRenderer;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticInterface;
+import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.attach.Fit;
-import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.client.item.PackItemAppearance;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.net.TuneResult;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.gemrender.gltf.GemRenderGltfModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Held gun's mount tree: fit from the inventory, remove, slide along rails. No blur: the viewmodel behind shows the
- * result. Every change is a {@link GunTune}; the server's verdict shows in the status line.
+ * Held gun's mount tree: rotatable gun over an inventory-style attachment grid. Slot markers on the gun select a slot;
+ * a rail marker drags its attachment along the rail (fitting notches only). Grid click fits or removes. Every change
+ * is a {@link GunTune}; the server's verdict shows in the status line.
  */
 public final class AttachScreen extends Screen {
-    static final int ROW = 22;
-    static final int X = 12;
-    static final int PANEL_W = 400;
+    private static final int CELL = 20, COLS = 9, TAB_H = 14, MARKER = 4;
+    private static final float DRAG_DEG_PER_PX = 0.6F;
     @Nullable
     private static AttachScreen open;
     @Nullable
     private GunState shown;
+    @Nullable
+    private GunDef def;
     private Component status = Component.empty();
-    private final List<Line> lines = new ArrayList<>();
+    private final List<List<Slot>> paths = new ArrayList<>();
+    private int selected;
+    private float yaw = 0, pitch = 10, zoom = 1;
+    private final List<Entry> entries = new ArrayList<>();
+    /** Slot markers parallel to {@link #paths}: x, y GUI px; {@link #NO_MARKER} = none. */
+    private float[] markers = new float[0];
+    private static final float NO_MARKER = -1e6F;
+    /** Rail of the dragged slot, GUI px: start xy, end xy. */
+    private final float[] rail = new float[4];
+    @Nullable
+    private List<Slot> dragging;
+    private int dragNotch;
+    private boolean rotating;
+    private final Map<PackItemAppearance, GemRenderItemRenderer> renderers = new HashMap<>();
+    private final Vector3f p = new Vector3f(), q = new Vector3f();
+    private final Matrix4f socket = new Matrix4f();
 
-    private record Line(int y, Component text) {
+    /** Accepted attachment of the selected slot: {@code inv} slot (-1 offhand, -2 none), fitted there. */
+    private record Entry(ItemStack stack, AttachmentDef def, int inv, boolean fitted) {
     }
 
     public AttachScreen() {
@@ -73,94 +113,92 @@ public final class AttachScreen extends Screen {
 
     @Override
     public void tick() {
-        LocalPlayer p = Minecraft.getInstance().player;
-        if (p == null || !(p.getMainHandItem().getItem() instanceof GunItem)) {
+        LocalPlayer pl = Minecraft.getInstance().player;
+        if (pl == null || !(pl.getMainHandItem().getItem() instanceof GunItem g)) {
             onClose();
             return;
         }
-        GunState s = LocalGun.state(p.getMainHandItem());
-        if (!s.equals(shown)) {
+        GunState s = LocalGun.state(pl.getMainHandItem());
+        if (!s.equals(shown) || g.def() != def) {
             shown = s;
-            rebuild(p, ((GunItem) p.getMainHandItem().getItem()).def(), s);
+            def = g.def();
+            rebuild(pl.getInventory(), s);
         }
     }
 
-    private void rebuild(LocalPlayer p, GunDef def, GunState s) {
-        clearWidgets();
-        lines.clear();
-        int[] y = {28};
-        rows(p, def, s, def.slots(), s.attachments(), new ArrayList<>(), y);
-        List<Sights.Sight> sights = Sights.list(def, s);
-        Sights.Sight a = Sights.active(def, s);
-        lines.add(new Line(y[0] + 4, Component.translatable("mineassault.sights", sights.size(),
-                a.path() == null ? "iron" : a.path().getLast().key(), Math.round(a.zeroRange()),
-                String.format("%.1f", a.zoom()), Math.round(a.cant()))));
+    private void rebuild(Inventory inv, GunState s) {
+        List<Slot> was = selected < paths.size() ? paths.get(selected) : null;
+        paths.clear();
+        walk(def.slots(), s.attachments(), new ArrayList<>());
+        selected = Math.max(0, paths.indexOf(was));
+        entries.clear();
+        if (paths.isEmpty()) {
+            return;
+        }
+        List<Slot> path = paths.get(selected);
+        GunDef.SlotDef sd = Tree.slot(def, s.attachments(), path);
+        Mount fitted = Tree.mount(s.attachments(), path);
+        boolean creative = Minecraft.getInstance().player.hasInfiniteMaterials();
+        for (ResourceLocation id : sd.accepts()) {
+            if (!(BuiltInRegistries.ITEM.get(id) instanceof AttachmentItem a)) {
+                continue;
+            }
+            boolean on = fitted != null && fitted.item().value() == a;
+            int slot = owned(inv, a);
+            if (on || slot > -2 || creative) {
+                entries.add(new Entry(new ItemStack(a), a.def(), slot, on));
+            }
+        }
     }
 
-    private void rows(LocalPlayer p, GunDef def, GunState s, Map<Slot, GunDef.SlotDef> defs,
-                      Map<Slot, Mount> level, List<Slot> path, int[] y) {
+    private void walk(Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level, List<Slot> path) {
         for (Slot slot : Slot.values()) {
-            GunDef.SlotDef sd = defs.get(slot);
-            if (sd == null) {
+            if (!defs.containsKey(slot)) {
                 continue;
             }
             path.add(slot);
-            List<Slot> here = List.copyOf(path);
+            paths.add(List.copyOf(path));
             Mount m = level.get(slot);
-            String indent = "  ".repeat(path.size() - 1);
-            int x = X + 210;
             if (m != null) {
-                String notch = sd.rail() == null ? "" : " @" + m.notch() + "/" + (def.railNotches(sd.rail()) - 1);
-                lines.add(new Line(y[0] + 6, Component.literal(indent + slot.key() + ": ")
-                        .append(new ItemStack(m.item()).getHoverName()).append(notch)));
-                addRenderableWidget(Button.builder(Component.translatable("mineassault.remove"),
-                        b -> send(GunTune.Op.REMOVE, here, 0, 0)).bounds(x, y[0], 54, 20).build());
-                if (sd.rail() != null) {
-                    addRenderableWidget(Button.builder(Component.literal("<"),
-                            b -> send(GunTune.Op.SLIDE, here, m.notch() - 1, 0)).bounds(x + 58, y[0], 20, 20).build());
-                    addRenderableWidget(Button.builder(Component.literal(">"),
-                            b -> send(GunTune.Op.SLIDE, here, m.notch() + 1, 0)).bounds(x + 80, y[0], 20, 20).build());
-                }
-                y[0] += ROW;
-                rows(p, def, s, m.def().slots(), m.children(), path, y);
-            } else {
-                lines.add(new Line(y[0] + 6, Component.literal(indent + slot.key() + ": -")));
-                for (int i : candidates(p.getInventory(), sd)) {
-                    ItemStack st = i < 0 ? p.getInventory().offhand.getFirst() : p.getInventory().items.get(i);
-                    AttachmentItem a = (AttachmentItem) st.getItem();
-                    int notch = Fit.firstNotch(def, s.attachments(), here, a.def());
-                    addRenderableWidget(Button.builder(st.getHoverName(), b -> {
-                        if (notch < 0) {
-                            status = Component.translatable("mineassault.refusal."
-                                    + (sd.rail() == null ? "occupied" : "rail_overlap"));
-                        } else {
-                            send(GunTune.Op.FIT, here, i, notch);
-                        }
-                    }).bounds(x, y[0], 170, 20).build());
-                    y[0] += ROW;
-                }
-                if (candidates(p.getInventory(), sd).isEmpty()) {
-                    y[0] += ROW;
-                }
+                walk(m.def().slots(), m.children(), path);
             }
             path.removeLast();
         }
     }
 
-    /** Inventory slots (-1 offhand) holding an attachment {@code sd} accepts, one per kind. */
-    private static List<Integer> candidates(Inventory inv, GunDef.SlotDef sd) {
-        List<Integer> out = new ArrayList<>();
-        List<Object> seen = new ArrayList<>();
-        for (int i = -1; i < inv.items.size(); i++) {
-            ItemStack st = i < 0 ? inv.offhand.getFirst() : inv.items.get(i);
-            if (st.getItem() instanceof AttachmentItem a && sd.accepts().contains(a.def().id())
-                    && !seen.contains(a)) {
-                seen.add(a);
-                out.add(i);
+    /** Inventory slot holding {@code a}: -1 offhand, -2 none. */
+    private static int owned(Inventory inv, AttachmentItem a) {
+        for (int i = 0; i < inv.items.size(); i++) {
+            if (inv.items.get(i).getItem() == a) {
+                return i;
             }
         }
-        return out;
+        return inv.offhand.getFirst().getItem() == a ? -1 : -2;
     }
+
+    // ------------------------------------------------------------------ layout
+
+    private int viewTop() {
+        return 22;
+    }
+
+    private int viewBottom() {
+        return (int) (height * 0.58F);
+    }
+
+    private int tabsY() {
+        return viewBottom() + 4;
+    }
+
+    private int gridX() {
+        return (width - COLS * CELL) / 2;
+    }
+
+    private int gridY() {
+        return tabsY() + TAB_H + 6;
+    }
+
+    // ------------------------------------------------------------------ input
 
     private void send(GunTune.Op op, List<Slot> path, int a, int b) {
         status = Component.translatable("mineassault.tune.sent");
@@ -168,17 +206,347 @@ public final class AttachScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float pt) {
-        g.fill(0, 0, PANEL_W, height, 0x90000000);
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (super.mouseClicked(mx, my, button) || shown == null || button != 0) {
+            return true;
+        }
+        int tab = tabAt(mx, my);
+        if (tab >= 0) {
+            selected = tab;
+            rebuild(Minecraft.getInstance().player.getInventory(), shown);
+            return true;
+        }
+        int e = entryAt(mx, my);
+        if (e >= 0) {
+            click(entries.get(e));
+            return true;
+        }
+        List<Slot> marker = markerAt(mx, my);
+        if (marker != null) {
+            selected = paths.indexOf(marker);
+            rebuild(Minecraft.getInstance().player.getInventory(), shown);
+            Mount m = Tree.mount(shown.attachments(), marker);
+            if (m != null && Tree.slot(def, shown.attachments(), marker).rail() != null) {
+                dragging = marker;
+                dragNotch = m.notch();
+            }
+            return true;
+        }
+        rotating = my >= viewTop() && my < viewBottom();
+        return true;
+    }
+
+    private void click(Entry e) {
+        List<Slot> path = paths.get(selected);
+        if (e.fitted) {
+            send(GunTune.Op.REMOVE, path, 0, 0);
+            return;
+        }
+        Mount current = Tree.mount(shown.attachments(), path);
+        Map<Slot, Mount> tree = current == null ? shown.attachments() : Tree.with(shown.attachments(), path, null);
+        int notch = Fit.seatNotch(def, tree, path, e.def);
+        if (notch < 0) {
+            status = Component.translatable("mineassault.refusal."
+                    + (Tree.slot(def, tree, path).rail() == null ? "occupied" : "rail_range"));
+            return;
+        }
+        if (e.inv == -2 && !Minecraft.getInstance().player.hasInfiniteMaterials()) {
+            status = Component.translatable("mineassault.attach.not_owned");
+            return;
+        }
+        if (current != null) {
+            send(GunTune.Op.REMOVE, path, 0, 0);
+        }
+        if (e.inv == -2) {
+            send(GunTune.Op.SPAWN, path, BuiltInRegistries.ITEM.getId(e.stack.getItem()), notch);
+        } else {
+            send(GunTune.Op.FIT, path, e.inv, notch);
+        }
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float pt) {
-        super.render(g, mouseX, mouseY, pt);
-        g.drawString(font, title, X, 10, 0xFFFFFF);
-        for (Line l : lines) {
-            g.drawString(font, l.text, X, l.y, 0xE0E0E0);
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (dragging != null) {
+            dragNotch = nearestNotch(dragging, mx, my);
+            return true;
         }
-        g.drawString(font, status, X, height - 20, 0xFFD060);
+        if (rotating) {
+            yaw += (float) dx * DRAG_DEG_PER_PX;
+            pitch = Math.clamp(pitch + (float) dy * DRAG_DEG_PER_PX, -85, 85);
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (dragging != null) {
+            Mount m = Tree.mount(shown.attachments(), dragging);
+            if (m != null && dragNotch != m.notch()) {
+                send(GunTune.Op.SLIDE, dragging, dragNotch, 0);
+            }
+            dragging = null;
+        }
+        rotating = false;
+        return super.mouseReleased(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (my < viewBottom()) {
+            zoom = Math.clamp(zoom * (float) Math.pow(1.1, sy), 0.5F, 4);
+            return true;
+        }
+        return super.mouseScrolled(mx, my, sx, sy);
+    }
+
+    /** Fitting notch of the mount at {@code path} nearest the cursor's projection on the drawn rail; kept if none. */
+    private int nearestNotch(List<Slot> path, double mx, double my) {
+        GunDef.SlotDef sd = Tree.slot(def, shown.attachments(), path);
+        float ax = rail[0], ay = rail[1], bx = rail[2] - ax, by = rail[3] - ay;
+        float len = bx * bx + by * by;
+        if (len < 1) {
+            return dragNotch;
+        }
+        float t = (float) (((mx - ax) * bx + (my - ay) * by) / len);
+        float want = t * def.railLengthMm(sd.rail()) / GunDef.Rail.PITCH_MM;
+        Mount m = Tree.mount(shown.attachments(), path);
+        int best = dragNotch;
+        for (int k = 0; k < def.railNotches(sd.rail()); k++) {
+            if (Fit.check(def, shown.attachments(), path, m.def(), k, true) == null
+                    && Math.abs(k - want) < Math.abs(best - want)) {
+                best = k;
+            }
+        }
+        return best;
+    }
+
+    private int tabAt(double mx, double my) {
+        if (my < tabsY() || my >= tabsY() + TAB_H) {
+            return -1;
+        }
+        int x = tabsX();
+        for (int i = 0; i < paths.size(); i++) {
+            int w = font.width(tabName(paths.get(i))) + 8;
+            if (mx >= x && mx < x + w) {
+                return i;
+            }
+            x += w + 2;
+        }
+        return -1;
+    }
+
+    private int tabsX() {
+        int w = -2;
+        for (List<Slot> path : paths) {
+            w += font.width(tabName(path)) + 10;
+        }
+        return (width - w) / 2;
+    }
+
+    private int entryAt(double mx, double my) {
+        int cx = (int) Math.floor((mx - gridX()) / CELL), cy = (int) Math.floor((my - gridY()) / CELL);
+        int i = cy * COLS + cx;
+        return cx < 0 || cx >= COLS || cy < 0 || i >= entries.size() ? -1 : i;
+    }
+
+    @Nullable
+    private List<Slot> markerAt(double mx, double my) {
+        for (int i = 0; i * 2 < markers.length && i < paths.size(); i++) {
+            if (Math.abs(mx - markers[i * 2]) <= MARKER + 2 && Math.abs(my - markers[i * 2 + 1]) <= MARKER + 2) {
+                return paths.get(i);
+            }
+        }
+        return null;
+    }
+
+    private static Component slotName(Slot slot) {
+        return Component.translatable("mineassault.slot." + slot.key());
+    }
+
+    private static Component tabName(List<Slot> path) {
+        Component c = slotName(path.getFirst());
+        for (int i = 1; i < path.size(); i++) {
+            c = Component.translatable("mineassault.attach.nested", c, slotName(path.get(i)));
+        }
+        return c;
+    }
+
+    // ------------------------------------------------------------------ draw
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g, mx, my, pt);
+        g.fill(0, 0, width, height, 0x90000000);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        super.render(g, mx, my, pt);
+        LocalPlayer pl = Minecraft.getInstance().player;
+        if (shown == null || pl == null || !(pl.getMainHandItem().getItem() instanceof GunItem)) {
+            return;
+        }
+        g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
+        ItemStack gun = pl.getMainHandItem().copy();
+        if (dragging != null) {
+            Mount m = Tree.mount(shown.attachments(), dragging);
+            Guns.set(gun, shown.withTree(Tree.with(shown.attachments(), dragging, m.withNotch(dragNotch))));
+        }
+        drawGun(g, gun);
+        drawMarkers(g, gun, mx, my);
+        drawTabs(g, mx, my);
+        drawGrid(g, mx, my);
+        g.drawCenteredString(font, status, width / 2, height - 14, 0xFFD060);
+    }
+
+    private void drawGun(GuiGraphics g, ItemStack gun) {
+        PackItemAppearance app = MineAssaultClient.appearance(gun.getItem());
+        if (app == null) {
+            return;
+        }
+        GemRenderItemRenderer r = renderers.computeIfAbsent(app, GemRenderItemRenderer::new);
+        float size = Math.min(width - 40, (viewBottom() - viewTop()) * 2.2F) * zoom;
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        ps.translate(width / 2F, (viewTop() + viewBottom()) / 2F, 400);
+        ps.scale(size, -size, size);
+        ps.mulPose(Axis.XP.rotationDegrees(pitch));
+        ps.mulPose(Axis.YP.rotationDegrees(yaw));
+        ps.translate(-0.5F, -0.5F, -0.5F);
+        Lighting.setupFor3DItems();
+        r.renderByItem(gun, ItemDisplayContext.GUI, ps, g.bufferSource(), LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY);
+        app.mounts(gun, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        g.flush();
+        DirectRenderer.flush(DirectPass.GUI);
+        // Gun depth spans z 400 +- size/2: overlays drawn later would fail the depth test.
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        ps.popPose();
+        Lighting.setupFor3DItems();
+    }
+
+    /** Gun-level slot markers at their sockets (rail: the mount's notch, else the rail's middle). */
+    private void drawMarkers(GuiGraphics g, ItemStack gun, int mx, int my) {
+        List<Slot> hover = markerAt(mx, my);
+        markers = new float[paths.size() * 2];
+        java.util.Arrays.fill(markers, NO_MARKER);
+        PackItemAppearance app = MineAssaultClient.appearance(gun.getItem());
+        Matrix4f[] palette = app == null ? null : app.idlePalette();
+        GemRenderGltfModel model = app == null ? null : app.model(gun, ItemDisplayContext.GUI);
+        if (palette == null || model == null) {
+            return;
+        }
+        GunState s = Guns.state(gun);
+        Matrix4fc placed = app.placed();
+        for (int i = 0; i < paths.size(); i++) {
+            List<Slot> path = paths.get(i);
+            if (path.size() != 1) {
+                continue;
+            }
+            GunDef.SlotDef sd = def.slots().get(path.getFirst());
+            Mount m = s.attachments().get(path.getFirst());
+            boolean onRail = sd.rail() != null && railEnds(model, palette, sd.rail(), placed);
+            if (onRail) {
+                float t = m != null ? m.notch() * GunDef.Rail.PITCH_MM / def.railLengthMm(sd.rail()) : 0.5F;
+                if (dragging != null && dragging.equals(path)) {
+                    drawRail(g, path, m);
+                }
+                p.set(rail[0] + (rail[2] - rail[0]) * t, rail[1] + (rail[3] - rail[1]) * t, 0);
+            } else if (!socket(model, palette, path.getFirst(), sd)) {
+                continue;
+            } else {
+                placed.transformPosition(socket.getTranslation(p));
+            }
+            markers[i * 2] = p.x;
+            markers[i * 2 + 1] = p.y;
+            int c = i == selected ? 0xFFFFD060 : m != null ? 0xFF60E060 : 0xFFB0B0B0;
+            int x = Math.round(p.x), y = Math.round(p.y);
+            g.fill(x - MARKER - 1, y - MARKER - 1, x + MARKER + 1, y + MARKER + 1, 0xFF000000);
+            g.fill(x - MARKER, y - MARKER, x + MARKER, y + MARKER, c);
+            if (path.equals(hover)) {
+                List<Component> lines = new ArrayList<>();
+                lines.add(slotName(path.getFirst()));
+                lines.add(m == null ? Component.translatable("mineassault.attach.empty")
+                        : new ItemStack(m.item()).getHoverName());
+                if (m != null && onRail) {
+                    lines.add(Component.translatable("mineassault.attach.drag"));
+                }
+                g.renderComponentTooltip(font, lines, mx, my);
+            }
+        }
+    }
+
+    /** Fitting notches of the dragged mount along the drawn rail: green fits, red refused. */
+    private void drawRail(GuiGraphics g, List<Slot> path, Mount m) {
+        GunDef.SlotDef sd = def.slots().get(path.getFirst());
+        int n = def.railNotches(sd.rail());
+        float len = def.railLengthMm(sd.rail());
+        for (int k = 0; k < n; k++) {
+            float t = k * GunDef.Rail.PITCH_MM / len;
+            int x = Math.round(rail[0] + (rail[2] - rail[0]) * t), y = Math.round(rail[1] + (rail[3] - rail[1]) * t);
+            boolean fits = Fit.check(def, shown.attachments(), path, m.def(), k, true) == null;
+            g.fill(x - 1, y - 1, x + 1, y + 1, fits ? 0xFF40E040 : 0xFFE04040);
+        }
+    }
+
+    /** Rail {@code id} start / end -> {@link #rail}, GUI px. */
+    private boolean railEnds(GemRenderGltfModel model, Matrix4f[] palette, String id, Matrix4fc placed) {
+        SemanticInterface semantic = def.semanticRig().interfaceById(id);
+        int a = semantic.require(RigRole.RAIL_START).nodeSlot();
+        int b = semantic.require(RigRole.RAIL_END).nodeSlot();
+        placed.transformPosition(palette[a].getTranslation(p));
+        placed.transformPosition(palette[b].getTranslation(q));
+        rail[0] = p.x;
+        rail[1] = p.y;
+        rail[2] = q.x;
+        rail[3] = q.y;
+        return true;
+    }
+
+    /** Fixed gun-level socket of {@code slot} -> {@link #socket}, model space; false none. */
+    private boolean socket(GemRenderGltfModel model, Matrix4f[] palette, Slot slot, GunDef.SlotDef sd) {
+        return SemanticMount.socket(def.semanticRig(), slot.key(), palette, socket) != null;
+    }
+
+    private void drawTabs(GuiGraphics g, int mx, int my) {
+        int x = tabsX(), y = tabsY();
+        int hover = tabAt(mx, my);
+        for (int i = 0; i < paths.size(); i++) {
+            Component name = tabName(paths.get(i));
+            int w = font.width(name) + 8;
+            int bg = i == selected ? 0xC0806020 : i == hover ? 0xC0404040 : 0xC0202020;
+            g.fill(x, y, x + w, y + TAB_H, bg);
+            boolean fitted = Tree.mount(shown.attachments(), paths.get(i)) != null;
+            g.drawString(font, name, x + 4, y + 3, fitted ? 0xFF80F080 : 0xFFE0E0E0);
+            x += w + 2;
+        }
+    }
+
+    private void drawGrid(GuiGraphics g, int mx, int my) {
+        int x0 = gridX(), y0 = gridY();
+        int rows = Math.max(1, (entries.size() + COLS - 1) / COLS);
+        g.fill(x0 - 4, y0 - 4, x0 + COLS * CELL + 4, y0 + rows * CELL + 4, 0xC0101010);
+        if (entries.isEmpty()) {
+            g.drawCenteredString(font, Component.translatable("mineassault.attach.none"), width / 2, y0 + 6, 0xFFA0A0A0);
+            return;
+        }
+        int hover = entryAt(mx, my);
+        for (int i = 0; i < entries.size(); i++) {
+            Entry e = entries.get(i);
+            int x = x0 + (i % COLS) * CELL, y = y0 + (i / COLS) * CELL;
+            int frame = e.fitted ? 0xFF40C040 : i == hover ? 0xFFFFFFFF : 0xFF505050;
+            g.fill(x, y, x + CELL - 1, y + CELL - 1, frame);
+            g.fill(x + 1, y + 1, x + CELL - 2, y + CELL - 2, e.inv == -2 && !e.fitted ? 0xFF201818 : 0xFF2A2A2A);
+            g.renderItem(e.stack, x + 1, y + 1);
+        }
+        if (hover >= 0) {
+            Entry e = entries.get(hover);
+            List<Component> lines = new ArrayList<>(getTooltipFromItem(Minecraft.getInstance(), e.stack));
+            lines.add(Component.translatable(e.fitted ? "mineassault.attach.remove"
+                    : e.inv == -2 && !Minecraft.getInstance().player.hasInfiniteMaterials()
+                    ? "mineassault.attach.not_owned" : "mineassault.attach.install"));
+            g.renderComponentTooltip(font, lines, mx, my);
+        }
     }
 }

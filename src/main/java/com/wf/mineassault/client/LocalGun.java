@@ -1,6 +1,5 @@
 package com.wf.mineassault.client;
 
-import com.wf.mineassault.MineAssault;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.norwood.ahf.client.StanceClient;
 import com.norwood.ahf.config.AhfConfig;
@@ -55,8 +54,8 @@ import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.MotionResolver;
 import com.wf.mineassault.round.Round;
+import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.wflib.ammo.AmmoItems;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.wflib.kinetic.KineticPreset;
@@ -164,6 +163,8 @@ public final class LocalGun {
     @Nullable
     private static Round zeroRound;
     private static final RecoilCamera recoil = new RecoilCamera();
+    /** Kick per degree of peak muzzle climb, m; peak time, s; vertical share; cap, m. */
+    static final float KICK_M_PER_DEG = 0.01F, KICK_TAU_S = 0.035F, KICK_RISE = 0.25F, KICK_MAX_M = 0.04F;
     private static long seed;
     /** Per sent packet (ring, one per tick): first seq, send tick -> {@link #rttTicks} on its ack. */
     private static final int[] SENT_SEQ = new int[64];
@@ -181,6 +182,8 @@ public final class LocalGun {
     @Nullable
     private static ItemStack holstered;
     private static float holsterUntil;
+    /** Takedown ended with use / attack still held: the new item stays inert until both are released. */
+    private static boolean releaseAfterSwitch;
 
     private LocalGun() {
     }
@@ -228,6 +231,11 @@ public final class LocalGun {
 
     public static float selector(float pt) {
         return Mth.lerp(pt, selectorO, selector);
+    }
+
+    /** Stack in the slot {@link #held} was equipped from (hotbar may have moved since the last tick). */
+    public static ItemStack equipped(LocalPlayer p) {
+        return slot < 0 ? ItemStack.EMPTY : p.getInventory().getItem(slot);
     }
 
     /** Gun stack still drawn while its takedown plays (main hand already changed); null otherwise. */
@@ -280,6 +288,15 @@ public final class LocalGun {
         offsetAt(clock + pt, ads(pt), out);
     }
 
+    /**
+     * Visual kick, view m (+y up, +z back): pitch kick peaks through {@link RecoilCamera#impulse}. Translation only:
+     * bore keeps the aim ({@code WeaponPose.OFF_AIM_DEG} gate), sight picture kept at ADS.
+     */
+    public static Vector3f kick(float pt, Vector3f out) {
+        float back = Math.min(KICK_MAX_M, KICK_M_PER_DEG * recoil.impulse(now(pt), KICK_TAU_S));
+        return out.set(0, back * KICK_RISE, back);
+    }
+
     /** Recoil lead part of {@link #offset}, deg {@code [yaw, pitch]}. */
     public static void lead(float[] out) {
         out[0] = out[1] = 0;
@@ -306,8 +323,8 @@ public final class LocalGun {
      * clipped as the server does); the server round of this seq adopts it, none within RTT + 2 ticks (refused) =>
      * gone. Rockets: entity, not predicted.
      */
-    private static void predict(LocalPlayer p, GunState s, GunDef def, Round rd, int shotSeq, float[] off, Vec3 origin,
-                                float sightYaw, float sightPitch) {
+    private static void predict(LocalPlayer p, GunState s, GunDef def, SightGeometry geometry, Round rd, int shotSeq,
+                                float[] off, Vec3 origin, float sightYaw, float sightPitch) {
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         if (rd.motor() != null || preset == null) {
             return;
@@ -315,7 +332,7 @@ public final class LocalGun {
         double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
         Entity root = p.getRootVehicle();
         Vec3 at = ServerFire.clip(p, p.getEyePosition(), origin);
-        Zeroing.Solution z = Zeroing.sighted(def, s, preset,
+        Zeroing.Solution z = Zeroing.sighted(geometry, preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed,
                 at.subtract(p.getEyePosition()), sightYaw, sightPitch);
         Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
@@ -336,23 +353,32 @@ public final class LocalGun {
 
     /**
      * Launch direction of the next round along {@code aim} from {@code o} (eye -> muzzle, world; null => the sight's
-     * bore offset) ({@link Zeroing#sighted}); none / rocket => {@code aim}.
+     * bore offset) ({@link Zeroing#sighted}); none => {@code aim}.
      */
     public static Vec3 zeroed(GunDef def, GunState s, Vec3 aim, @Nullable Vec3 o) {
+        nextRound(def, s);
+        KineticPreset preset = zeroRound == null ? null : KineticPresetRegistry.get(zeroRound.id());
+        if (preset == null) {
+            return aim;
+        }
+        double speed = launchSpeed(def, s, zeroRound, preset);
+        SightGeometry geometry = SightGeometry.active(def, s);
+        sightFlex(def, geometry.selection(), now(0), SIGHT_FLEX);
+        return (o == null ? Zeroing.sighted(geometry, preset, aim, speed, SIGHT_FLEX[0], SIGHT_FLEX[1])
+                : Zeroing.sighted(geometry, preset, aim, speed, o, SIGHT_FLEX[0], SIGHT_FLEX[1])).dir();
+    }
+
+    private static void nextRound(GunDef def, GunState s) {
         if (s != zeroState) {
             zeroState = s;
             GunLogic.Shot sh = GunLogic.consume(def, s);
             zeroRound = sh == null ? null : Round.of(sh.round());
         }
-        KineticPreset preset = zeroRound == null || zeroRound.motor() != null ? null
-                : KineticPresetRegistry.get(zeroRound.id());
-        if (preset == null) {
-            return aim;
-        }
-        double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
-        sightFlex(def, SightGeometry.active(def, s).selection(), now(0), SIGHT_FLEX);
-        return (o == null ? Zeroing.sighted(def, s, preset, aim, speed, SIGHT_FLEX[0], SIGHT_FLEX[1])
-                : Zeroing.sighted(def, s, preset, aim, speed, o, SIGHT_FLEX[0], SIGHT_FLEX[1])).dir();
+    }
+
+    /** Rockets: preset speed ({@code RocketEntity.fire}). */
+    private static double launchSpeed(GunDef def, GunState s, Round rd, KineticPreset preset) {
+        return preset.muzzleSpeed() * (rd.motor() != null ? 1 : Stats.eval(s, Stat.VELOCITY, def.velocityFactor()));
     }
 
     /** One predicted round ({@code round}) left the gun {@code sub} ticks after this tick. */
@@ -411,10 +437,11 @@ public final class LocalGun {
             }
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
-            sightFlex(def, SightGeometry.active(def, s).selection(), clock + sub, SIGHT_FLEX);
+            SightGeometry geometry = SightGeometry.active(def, s);
+            sightFlex(def, geometry.selection(), clock + sub, SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, s, round, tmp2);
-            predict(p, s, def, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1]);
+            predict(p, s, def, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1]);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
                     SIGHT_FLEX[0], SIGHT_FLEX[1]));
             LAST_SHOT[0] = tmp2[0];
@@ -563,6 +590,7 @@ public final class LocalGun {
         adsTarget = false;
         rmb.off();
         holstered = null;
+        releaseAfterSwitch = false;
         ads = adsO = hold = holdO = sprint = sprintO = sprintOO = bipod = bipodO = 0;
         modeFrom = modeTo = null;
         deadzone[0] = deadzone[1] = 0;
@@ -602,6 +630,9 @@ public final class LocalGun {
         ItemStack stack = p.getMainHandItem();
         GunItem g = stack.getItem() instanceof GunItem gi ? gi : null;
         int sel = p.getInventory().selected;
+        if (releaseAfterSwitch && !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown()) {
+            releaseAfterSwitch = false;
+        }
         if (holstered != null && g == held && sel == slot) {
             holstered = null;
             anim.cancel(ticks / 20F);
@@ -674,8 +705,8 @@ public final class LocalGun {
         act = anim.action(now);
         float sprinted = ViewmodelMath.ease(Math.max(sprint, Math.max(sprintO, sprintOO)));
         fire(mc, p, stack, def, !blocked && !ViewmodelRenderer.blocked(sprinted, ViewmodelMath.ease(Math.min(ads, adsO)))
-                && GuidedClient.mayFire(def) && (act == null
-                || GunAnimator.firing(act) || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY));
+                && GuidedClient.mayFire(def) && (act == null || GunAnimator.firing(act)
+                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.BELT_LINK));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
         bipodO = bipod;
@@ -686,7 +717,7 @@ public final class LocalGun {
         selectorO = selector;
         selector = approach(selector, def.fireModes().indexOf(modeTo != null ? modeTo : s.mode()),
                 GunAnimator.selectorStep(def));
-        anim.base(GunAnimator.base(def, ads, sprint, empty), now);
+        anim.base(GunAnimator.base(def, ads, empty), now);
         anim.hints(ads);
         anim.stride(stride);
     }
@@ -731,6 +762,7 @@ public final class LocalGun {
         cues(p);
         holstered = old.copy();
         holsterUntil = now + d;
+        releaseAfterSwitch = true;
         return true;
     }
 
@@ -766,7 +798,7 @@ public final class LocalGun {
             return;
         }
         selector = selectorO = Math.max(0, g.def().fireModes().indexOf(Guns.state(stack).mode()));
-        anim = new GunAnimator(g.def(), MotionResolver.familyFallbacks(MineAssault.content(), g.def()));
+        anim = new GunAnimator(g.def());
         anim.equip(!GunLogic.tactical(g.def(), Guns.state(stack)), now(0));
         cues(p);
     }
@@ -831,6 +863,12 @@ public final class LocalGun {
         while (GunKeys.MAGNIFIER.consumeClick()) {
             SightControl.magnifier(s);
         }
+        while (GunKeys.SENSOR.consumeClick()) {
+            SightControl.sensor(def, s, now);
+        }
+        while (GunKeys.RANGEFIND.consumeClick()) {
+            RangeReadout.measure(def, s);
+        }
         while (GunKeys.ATTACHMENTS.consumeClick()) {
             if (free && act == null) {
                 Minecraft.getInstance().setScreen(new AttachScreen());
@@ -871,12 +909,7 @@ public final class LocalGun {
             }
             ItemStack st = inv.items.get(slot);
             incoming = new MagDraw.Incoming(Guns.magRef(st).def(), Guns.contents(st).total());
-            if (s.mag().isEmpty() && def.animations().containsKey(GunAction.LOAD_START)) {
-                anim.load(0, now);
-            } else {
-                anim.play(s.mag().isPresent() && GunLogic.tactical(def, s) ? GunAction.RELOAD_TACTICAL
-                        : GunAction.RELOAD_EMPTY, now);
-            }
+            anim.sequence(GunActions.magazineSteps(def, s), now);
         }
         hudUntil = now + HUD_SHOW_S;
         return true;
@@ -904,9 +937,8 @@ public final class LocalGun {
         }
         adsTarget = target;
         StanceState cur = AhfStance.get(p);
-        StanceClient.request(cur == null ? new StanceRequest(Posture.STAND, 0, Rest.NONE, target, 0, 0)
-                : new StanceRequest(cur.requested(), cur.leanTarget(), cur.rest(), target, cur.aimYaw(),
-                cur.aimPitch()));
+        StanceClient.request(cur == null ? StanceRequest.STAND.withAds(target, 0, 0)
+                : StanceRequest.of(cur).withAds(target, cur.aimYaw(), cur.aimPitch()));
     }
 
     private static void readAim(LocalPlayer p) {
@@ -925,12 +957,13 @@ public final class LocalGun {
         return from < to ? Math.min(from + step, to) : Math.max(from - step, to);
     }
 
-    /** Mouse turn with a gun: zoom-scaled, through the deadzone. */
+    /** Mouse turn with a gun: zoom-scaled, through the deadzone; seated bipod => swing about it. */
     public static void turn(LocalPlayer p, double yRot, double xRot, Operation<Void> op) {
         if (held == null) {
             op.call(p, yRot, xRot);
             return;
         }
+        BipodAnchor.Anchor seated = BipodAnchor.get(p);
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float z = ScopeMath.turnZoom(zoom(pt), PipScope.magnification() * refZoom(), ViewmodelMath.ease(ads(pt)),
                 PipScope.shown());
@@ -940,15 +973,25 @@ public final class LocalGun {
         float dPitch = (float) xRot * TURN_DEG / z;
         // The inertial layer samples the full zoom-scaled input independently of Deadzone's camera split.
         ViewmodelRenderer.turnInput(dYaw, dPitch, System.nanoTime());
+        if (seated != null) {
+            // No deadzone on a seated bipod: a held offset folds into the camera.
+            StanceInput.swing(p, seated, p.getYRot() + deadzone[0] + dYaw, p.getXRot() + deadzone[1] + dPitch);
+            deadzone[0] = deadzone[1] = 0;
+            return;
+        }
         Deadzone.move(deadzone, dYaw, dPitch, r, cam);
         op.call(p, (double) (cam[0] / TURN_DEG), (double) (cam[1] / TURN_DEG));
     }
 
-    /** Use / attack with a gun, or while one's takedown plays, never reach vanilla (ADS / future fire). */
+    /**
+     * Use / attack never reach vanilla with a gun, while a takedown plays or is due (hotbar left the gun this tick,
+     * {@link #onTick} not yet run), or until both keys are released after one.
+     */
     static void onInteract(InputEvent.InteractionKeyMappingTriggered e) {
         LocalPlayer p = Minecraft.getInstance().player;
-        if (p != null && (p.getMainHandItem().getItem() instanceof GunItem || holstered != null)
-                && (e.isUseItem() || e.isAttack())) {
+        if (p != null && (e.isUseItem() || e.isAttack()) && (p.getMainHandItem().getItem() instanceof GunItem
+                || holstered != null || releaseAfterSwitch
+                || held != null && (p.getMainHandItem().getItem() != held || p.getInventory().selected != slot))) {
             e.setCanceled(true);
             e.setSwingHand(false);
         }

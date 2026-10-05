@@ -66,4 +66,36 @@ class ArmIkTest {
         assertEquals(5, targetHand.x, 1e-5F);
         assertEquals(2, targetHand.y, 1e-5F);
     }
+
+    @Test
+    void secondBoneMuchShorterThanTheFirstStillSolves() {
+        Matrix4f upper = new Matrix4f();
+        Matrix4f lower = new Matrix4f().translation(1, 0, 0);
+        Vector3f hand = new ArmIk().solve(upper, lower, new Vector3f(1.01F, 0, 0), new Vector3f(0.5F, 0.5F, 0),
+                new Vector3f(), new Vector3f(0, -1, 0));
+        assertTrue(Float.isFinite(hand.x) && Float.isFinite(hand.y) && Float.isFinite(hand.z));
+    }
+
+    /** Re-seeded from the rest chain every frame (as the adapter does): a smooth target path => smooth joints. */
+    @Test
+    void elbowAndForearmTwistAreContinuousAlongASmoothTargetPath() {
+        Vector3f prevElbow = null;
+        Vector3f prevSide = null;
+        for (int i = 0; i <= 200; i++) {
+            float t = i / 200F;
+            Matrix4f[] c = chain();
+            Vector3f rest = c[2].getTranslation(new Vector3f());
+            Vector3f shoulder = new Vector3f(rest).add(-5, 1, 0.5F);
+            Vector3f target = new Vector3f(rest).add(-1.5F * t, 1.2F * (float) Math.sin(3 * t), 0.8F * t);
+            new ArmIk().solve(c[0], c[1], rest, target, shoulder, new Vector3f(0, -1, 0));
+            Vector3f elbow = c[1].getTranslation(new Vector3f());
+            Vector3f side = c[1].transformDirection(new Vector3f(1, 0, 0)).normalize();
+            if (prevElbow != null) {
+                assertTrue(elbow.distance(prevElbow) < 0.1F, "elbow jump at step " + i);
+                assertTrue(side.angle(prevSide) < 0.1F, "forearm twist jump at step " + i);
+            }
+            prevElbow = elbow;
+            prevSide = side;
+        }
+    }
 }

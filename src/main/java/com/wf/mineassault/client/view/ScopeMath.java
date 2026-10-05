@@ -1,6 +1,5 @@
 package com.wf.mineassault.client.view;
 
-import com.wf.mineassault.pack.def.AttachmentDef;
 import org.joml.Vector3fc;
 
 /**
@@ -16,16 +15,6 @@ public final class ScopeMath {
     static final float EYE_BOX = 0.35F;
 
     private ScopeMath() {
-    }
-
-    /** PiP needs a physical lens, supplied by a legacy node name or a semantic channel ID. */
-    public static boolean pip(AttachmentDef.Sight s) {
-        return s.pip() && (s.lensNode() != null || s.channelId() != null);
-    }
-
-    /** World FOV divisor at full ADS: PiP => gun {@code ads.zoom} (magnification in the picture), else {@code zoom[0]}. */
-    public static float worldZoom(float gunZoom, AttachmentDef.Sight s) {
-        return pip(s) ? gunZoom : s.zoom().getFirst();
     }
 
     /** Absolute ADS FOV: user FOV above {@code refFovDeg} => extra divisor down to it (Arma). */
@@ -101,7 +90,16 @@ public final class ScopeMath {
         out[2] = OPEN * Math.max(0, 1 - RELIEF_LOSS * Math.abs(along) / relief);
     }
 
-    /** Level {@code i} of {@code n} stepped by {@code dir}, wrapping. */
+    /** Magnification ratio per wheel notch. */
+    public static final float ZOOM_STEP = 1.15F;
+
+    /** {@code zoom} x {@link #ZOOM_STEP}^{@code notches}, clamped to the listed range. */
+    public static float adjust(float zoom, java.util.List<Float> levels, double notches) {
+        float lo = java.util.Collections.min(levels), hi = java.util.Collections.max(levels);
+        return Math.min(Math.max(zoom * (float) Math.pow(ZOOM_STEP, notches), lo), hi);
+    }
+
+        /** Level {@code i} of {@code n} stepped by {@code dir}, wrapping. */
     public static int step(int i, int n, int dir) {
         return Math.floorMod(i + dir, n);
     }

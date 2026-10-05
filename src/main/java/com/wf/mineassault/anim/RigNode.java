@@ -21,4 +21,9 @@ public record RigNode(RigRole role, String gltfNodeName, int nodeSlot, int paren
     public Matrix4f referenceTransform() {
         return new Matrix4f(referenceTransform);
     }
+
+    /** Allocation-free copy for per-frame callers. */
+    public Matrix4f referenceTransform(Matrix4f out) {
+        return out.set(referenceTransform);
+    }
 }

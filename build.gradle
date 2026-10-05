@@ -358,6 +358,10 @@ tasks.named('test', Test).configure {
     systemProperty 'mineassault.bench.blend', project.findProperty('blendBench') ?: ''
     systemProperty 'mineassault.bench.out', file('build/blend-bench.md').absolutePath
     systemProperty 'mineassault.bench.jar', project.findProperty('benchJar') ?: ''
+    systemProperty 'mineassault.motionTrace', project.findProperty('motionTrace') ?: ''
+    systemProperty 'mineassault.checkPacks', project.findProperty('checkPacks') ?: ''
+    systemProperty 'mineassault.checkPacksOut', file('build/pack-check.txt').absolutePath
+    systemProperty 'mineassault.checkClips', project.findProperty('checkClips') ?: ''
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'

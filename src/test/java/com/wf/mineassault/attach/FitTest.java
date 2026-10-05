@@ -7,7 +7,7 @@ import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
-import com.wf.mineassault.pack.ModelAnchors;
+import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.SemanticMount;
 import com.google.gson.JsonParser;
@@ -20,7 +20,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.junit.jupiter.api.Test;
-import com.google.gson.JsonParser;
 
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -32,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FitTest {
-    static final Content C = PackLoader.link(PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef CARBINE = C.guns().get(ResourceLocation.parse("matestg:carbine"));
     static final Map<String, Holder<Item>> ITEMS = new HashMap<>();
 
@@ -74,12 +73,37 @@ class FitTest {
         assertEquals(Fit.Refusal.NO_SLOT, Fit.check(CARBINE, t, List.of(Slot.GRIP), def("rmr"), 0, false));
     }
 
+    /** Rail 200 mm, eye -50 mm; long optic base [at, at + 60), body 70 mm behind its origin. */
+    @Test
+    void baseSpanAndFaceLimit() {
+        GunDef gun = C.guns().get(ResourceLocation.parse("matestg:railgun"));
+        List<Slot> sight = List.of(Slot.SIGHT);
+        AttachmentDef optic = def("long_optic");
+        assertEquals(Fit.Refusal.RAIL_RANGE, Fit.check(gun, Map.of(), sight, optic, -1, false), "base before start");
+        assertEquals(Fit.Refusal.RAIL_FACE, Fit.check(gun, Map.of(), sight, optic, 4, false), "body 10 mm behind eye+30");
+        assertNull(Fit.check(gun, Map.of(), sight, optic, 5, false), "body rear = eye + 30");
+        assertNull(Fit.check(gun, Map.of(), sight, optic, 14, false), "base end = rail end");
+        assertEquals(Fit.Refusal.RAIL_RANGE, Fit.check(gun, Map.of(), sight, optic, 15, false), "past end");
+        assertEquals(5, Fit.firstNotch(gun, Map.of(), sight, optic));
+        assertEquals(10, Fit.seatNotch(gun, Map.of(), sight, optic), "nearest the 100 mm seat");
+    }
+
+    @Test
+    void hostUnitFootInParentModelUnits() {
+        GunDef gun = C.guns().get(ResourceLocation.parse("matestg:railgun"));
+        AttachmentDef optic = def("host_optic");
+        float host = gun.metresPerUnit();
+        assertEquals(0.2F * host * 1000, optic.mountingFootprintMm(host), 1e-3F);
+        assertEquals(0, optic.mountRearMm(host), 1e-6F, "rear defaults to the mount");
+        assertEquals(host, optic.metresPerUnit(host));
+    }
+
     @Test
     void canonicalRailFitUsesAuthoredFramesForLengthAndFootprints() {
         GunDef canonicalGun = CARBINE.withSemanticRig(railRig("top", 200, CARBINE.metresPerUnit()));
-        AttachmentDef optic = def("optic").withSemanticRig(mountRig(60, def("optic").metresPerUnit()));
+        AttachmentDef optic = def("optic").withSemanticRig(mountRig(60, def("optic").metresPerUnit(0)));
         AttachmentDef magnifier = def("magnifier").withSemanticRig(
-                mountRig(50, def("magnifier").metresPerUnit()));
+                mountRig(50, def("magnifier").metresPerUnit(0)));
         Map<Slot, Mount> tree = Map.of(Slot.SIGHT,
                 Mount.of(Holder.direct(new AttachmentItem(optic)), 0));
 
@@ -100,8 +124,10 @@ class FitTest {
         Map<Slot, Mount> tree = Map.of(Slot.BARREL, Mount.of(
                 Holder.direct(new AttachmentItem(suppressor)), 0));
         var muzzle = SemanticMount.effectiveMuzzle(canonicalGun, tree, new org.joml.Matrix4f());
+        float attachmentUnitRatio = suppressor.metresPerUnit(0) / canonicalGun.metresPerUnit();
         assertEquals(0.2F, muzzle.m30(), 1e-6F, "the suppressor exit is aligned through MOUNT");
-        assertEquals(-1, muzzle.m32(), 1e-6F);
+        assertEquals(-attachmentUnitRatio, muzzle.m32(), 1e-6F,
+                "muzzle travel retains its physical length when attachment and gun units differ");
     }
 
     private static SemanticRig railRig(String id, float lengthMm, float metresPerUnit) {
@@ -112,7 +138,7 @@ class FitTest {
                   {"name":"rail_end","translation":[0,0,-%s],
                    "extras":{"mineassaultRole":"rail_end","mineassaultInterface":"%s"}}]}
                 """.formatted(id, lengthModel, id)).getAsJsonObject();
-        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+        return SemanticRig.read(gltf, ModelFrames.read(gltf));
     }
 
     private static SemanticRig mountRig(float footprintMm, float metresPerUnit) {
@@ -122,7 +148,7 @@ class FitTest {
                   {"name":"mount","extras":{"mineassaultRole":"mount"}},
                   {"name":"mount_end","translation":[0,0,-%s],"extras":{"mineassaultRole":"mount_end"}}]}
                 """.formatted(footprintModel)).getAsJsonObject();
-        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+        return SemanticRig.read(gltf, ModelFrames.read(gltf));
     }
 
     private static SemanticRig barrelGunRig() {
@@ -133,7 +159,7 @@ class FitTest {
                   {"name":"barrel_socket","translation":[0.2,0,0],
                    "extras":{"mineassaultRole":"mount_socket","mineassaultInterface":"barrel"}}]}
                 """).getAsJsonObject();
-        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+        return SemanticRig.read(gltf, ModelFrames.read(gltf));
     }
 
     private static SemanticRig muzzleAttachmentRig() {
@@ -142,7 +168,7 @@ class FitTest {
                   {"name":"mount","translation":[0.1,0,0],"extras":{"mineassaultRole":"mount"}},
                   {"name":"exit","translation":[0.1,0,-1],"extras":{"mineassaultRole":"muzzle"}}]}
                 """).getAsJsonObject();
-        return SemanticRig.read(gltf, ModelAnchors.read(gltf));
+        return SemanticRig.read(gltf, ModelFrames.read(gltf));
     }
 
     /** Slide: the mount itself never blocks; its neighbours do. */

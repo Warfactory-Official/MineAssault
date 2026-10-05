@@ -3,6 +3,7 @@ package com.wf.mineassault.net;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.ContentPack;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,6 +13,7 @@ import net.minecraft.server.network.ConfigurationTask;
 import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,15 +21,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.TreeMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Configuration task: server sends its {@code (packId, sha256)} list, client answers with its own, server compares.
- * Runs after NeoForge registry sync => a missing pack whose items the server has disconnects there first.
+ * Configuration task: server sends its {@code (packId, sha256)} list, client reconciles ({@link #clientSync}) and
+ * answers with its own, server compares. Runs after NeoForge registry sync => a missing pack whose items the server
+ * has disconnects there first. Play phase: same list after a content reload; client mismatch => client disconnects.
  */
 public final class PackHandshake {
     public static final ConfigurationTask.Type TASK = new ConfigurationTask.Type(MineAssault.id("pack_check"));
@@ -35,13 +38,16 @@ public final class PackHandshake {
     private PackHandshake() {
     }
 
-    /** {@code builtin}: pack in the sender's mod jar. */
-    public record Entry(String id, String sha256, boolean builtin) {
+    /** Client: server list -> problem after reconciling local content; null => matches. */
+    private static Function<List<Entry>, String> clientSync = server -> mismatch(server, local());
+
+    /** {@code mod}: providing mod of a jar pack, "" => packs dir. */
+    public record Entry(String id, String sha256, String mod) {
         static final StreamCodec<ByteBuf, Entry> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Entry::id,
-                ByteBufCodecs.STRING_UTF8, Entry::sha256, ByteBufCodecs.BOOL, Entry::builtin, Entry::new);
+                ByteBufCodecs.STRING_UTF8, Entry::sha256, ByteBufCodecs.STRING_UTF8, Entry::mod, Entry::new);
 
         public static Entry of(ContentPack p) {
-            return new Entry(p.id(), p.sha256(), p.builtin());
+            return new Entry(p.id(), p.sha256(), p.mod());
         }
     }
 
@@ -80,10 +86,27 @@ public final class PackHandshake {
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("2")
-                .configurationToClient(ServerPacks.TYPE, ServerPacks.CODEC,
-                        (p, ctx) -> ctx.reply(new ClientPacks(local())))
+        event.registrar("4")
+                .commonToClient(ServerPacks.TYPE, ServerPacks.CODEC, PackHandshake::onServerPacks)
                 .configurationToServer(ClientPacks.TYPE, ClientPacks.CODEC, PackHandshake::onClientPacks);
+    }
+
+    public static void clientSync(Function<List<Entry>, String> sync) {
+        clientSync = sync;
+    }
+
+    /** After a server content reload. */
+    public static void broadcast() {
+        PacketDistributor.sendToAllPlayers(new ServerPacks(local()));
+    }
+
+    private static void onServerPacks(ServerPacks p, IPayloadContext ctx) {
+        String problem = clientSync.apply(p.packs());
+        if (ctx.protocol() == ConnectionProtocol.CONFIGURATION) {
+            ctx.reply(new ClientPacks(local()));
+        } else if (problem != null) {
+            ctx.disconnect(Component.literal(problem));
+        }
     }
 
     public static void onRegisterTasks(RegisterConfigurationTasksEvent event) {
@@ -99,7 +122,7 @@ public final class PackHandshake {
         }
     }
 
-    private static List<Entry> local() {
+    public static List<Entry> local() {
         return MineAssault.content().packs().stream().map(Entry::of).toList();
     }
 
@@ -122,8 +145,9 @@ public final class PackHandshake {
         if (missing.isEmpty() && differ.isEmpty() && extra.isEmpty()) {
             return null;
         }
-        Set<String> builtin = new TreeSet<>();
-        Stream.concat(server.stream(), client.stream()).filter(Entry::builtin).map(Entry::id).forEach(builtin::add);
+        Map<String, String> mods = new TreeMap<>();
+        Stream.concat(server.stream(), client.stream()).filter(e -> !e.mod().isEmpty())
+                .forEach(e -> mods.put(e.id(), e.mod()));
         List<String> all = Stream.of(missing, differ, extra).flatMap(List::stream).toList();
         StringBuilder b = new StringBuilder("MineAssault content packs differ from the server.");
         Map<String, List<String>> parts = new LinkedHashMap<>();
@@ -135,10 +159,11 @@ public final class PackHandshake {
                 b.append('\n').append(k).append(": ").append(String.join(", ", v));
             }
         });
-        List<String> jar = all.stream().filter(builtin::contains).toList();
+        List<String> jar = all.stream().filter(mods::containsKey).map(id -> id + " (mod " + mods.get(id) + ")")
+                .toList();
         if (!jar.isEmpty()) {
-            b.append("\nBuilt-in (MineAssault jar): ").append(String.join(", ", jar))
-                    .append(". Use the server's MineAssault version.");
+            b.append("\nFrom mod jars: ").append(String.join(", ", jar))
+                    .append(". Use the server's versions of those mods.");
         }
         if (jar.size() < all.size()) {
             b.append("\nInstall exactly the server's packs into <game dir>/mineassault/packs.");

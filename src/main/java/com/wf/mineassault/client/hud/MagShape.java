@@ -21,6 +21,10 @@ public final class MagShape {
     private MagShape() {
     }
 
+    public static void clear() {
+        SHAPES.clear();
+    }
+
     public static float[] of(MagazineDef def) {
         return SHAPES.computeIfAbsent(def, d -> {
             if (d.hudShape().isEmpty()) {

@@ -75,6 +75,17 @@ public record MagContents(List<Run> runs, int links) {
         return capacity(perLink) - total();
     }
 
+    /** Round {@code i} from the bottom (0 = fired last). */
+    public ResourceLocation at(int i) {
+        for (Run r : runs) {
+            if (i < r.count()) {
+                return r.round();
+            }
+            i -= r.count();
+        }
+        throw new IndexOutOfBoundsException(i + " of " + total());
+    }
+
     /** Next round to fire; null when empty. */
     @Nullable
     public ResourceLocation top() {

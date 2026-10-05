@@ -1,5 +1,7 @@
 package com.wf.mineassault.pack;
 
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticMount;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
@@ -46,7 +48,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Built-in packs (mod jar {@code mineassault_packs/<dir>}) then {@code <gamedir>/mineassault/packs}; problems of one
+ * Jar packs ({@link Provider}s, mod id order) then {@code <gamedir>/mineassault/packs} (dirs + zips); problems of one
  * stage across all packs => one {@link PackException}. Duplicate pack id => stop before defs.
  */
 public final class PackLoader {
@@ -65,19 +67,22 @@ public final class PackLoader {
         this.isModId = isModId;
     }
 
+    /** {@code root}: a mod file's {@code mineassault_packs} dir; each entry = one pack dir. */
+    public record Provider(String mod, Path root) {
+    }
+
     /**
-     * Missing dirs => {@link Content#EMPTY}. {@code builtin}: dirs only, null => none. {@code isModId}: def namespaces
-     * it accepts => load error.
+     * No provider + missing dir => {@link Content#EMPTY}. {@code isModId}: def namespaces it accepts, other than a jar
+     * pack's own mod id => load error.
      */
-    public static Content load(@Nullable Path builtin, Path packsDir, Predicate<String> isModId) {
-        boolean hasBuiltin = builtin != null && Files.isDirectory(builtin);
-        if (!hasBuiltin && !Files.isDirectory(packsDir)) {
+    public static Content load(List<Provider> jars, Path packsDir, Predicate<String> isModId) {
+        if (jars.isEmpty() && !Files.isDirectory(packsDir)) {
             return Content.EMPTY;
         }
         PackLoader l = new PackLoader(isModId);
         List<FileSystem> zips = new ArrayList<>();
         try {
-            return l.run(hasBuiltin ? builtin : null, packsDir, zips);
+            return l.run(jars, packsDir, zips);
         } finally {
             for (FileSystem fs : zips) {
                 try {
@@ -161,9 +166,8 @@ public final class PackLoader {
     /** Installed pack during load. */
     static final class Pack {
         final Path source;
-        final boolean zip;
-        final boolean builtin;
-        boolean anchors;
+        final ContentPack.Origin origin;
+        final String mod;
         final Path root;
         String id;
         String description = "";
@@ -175,12 +179,17 @@ public final class PackLoader {
         final Set<String> lang = new HashSet<>();
         final Map<ResourceLocation, RawDef> poses = new LinkedHashMap<>();
 
-        Pack(Path source, boolean zip, boolean builtin, Path root) {
+        Pack(Path source, ContentPack.Origin origin, String mod, Path root) {
             this.source = source;
-            this.zip = zip;
-            this.builtin = builtin;
+            this.origin = origin;
+            this.mod = mod;
             this.root = root;
             this.id = name(source);
+        }
+
+        String where() {
+            return origin == ContentPack.Origin.JAR ? "pack " + name(source) + " in mod " + mod + "'s jar"
+                    : name(source);
         }
 
         Path asset(ResourceLocation rl, String kind) {
@@ -223,23 +232,25 @@ public final class PackLoader {
         return p.getFileName().toString().replace("/", "");
     }
 
-    private Content run(@Nullable Path builtin, Path dir, List<FileSystem> zips) {
-        for (Path e : entries(builtin)) {
-            if (Files.isDirectory(e)) {
-                packs.add(new Pack(e, false, true, e));
-            } else {
-                problems.add("built-in " + name(e) + ": not a pack directory");
+    private Content run(List<Provider> jars, Path dir, List<FileSystem> zips) {
+        for (Provider j : jars) {
+            for (Path e : entries(j.root)) {
+                if (Files.isDirectory(e)) {
+                    packs.add(new Pack(e, ContentPack.Origin.JAR, j.mod, e));
+                } else {
+                    problems.add("mod " + j.mod + " jar: " + name(e) + ": not a pack directory");
+                }
             }
         }
         for (Path e : entries(dir)) {
             String name = name(e);
             if (Files.isDirectory(e)) {
-                packs.add(new Pack(e, false, false, e));
+                packs.add(new Pack(e, ContentPack.Origin.DIRECTORY, "", e));
             } else if (name.endsWith(".zip")) {
                 try {
                     FileSystem fs = FileSystems.newFileSystem(e);
                     zips.add(fs);
-                    packs.add(new Pack(e, true, false, fs.getPath("/")));
+                    packs.add(new Pack(e, ContentPack.Origin.ARCHIVE, "", fs.getPath("/")));
                 } catch (IOException ex) {
                     problems.add(name + ": unreadable zip: " + ex);
                 }
@@ -256,8 +267,8 @@ public final class PackLoader {
         for (Pack p : packs) {
             Pack other = byId.putIfAbsent(p.id, p);
             if (other != null) {
-                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + (other.builtin ? "built-in pack "
-                        + name(other.source) + " (mod jar; remove " + name(p.source) + ")" : name(other.source)));
+                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + other.where()
+                        + (other.origin == ContentPack.Origin.JAR ? " (remove " + p.where() + ")" : ""));
             }
         }
         check();
@@ -381,7 +392,7 @@ public final class PackLoader {
         });
         List<ContentPack> out = new ArrayList<>();
         for (Pack p : packs) {
-            out.add(new ContentPack(p.id, p.description, p.requires, p.source, p.zip, p.builtin, p.sha256,
+            out.add(new ContentPack(p.id, p.description, p.requires, p.source, p.origin, p.mod, p.sha256,
                     p.defs.stream().map(RawDef::id).toList()));
         }
         return new Content(List.copyOf(out), Collections.unmodifiableMap(calibres), Collections.unmodifiableMap(rounds),
@@ -413,16 +424,29 @@ public final class PackLoader {
         c.semanticRigs().forEach((id, rig) -> {
             GunDef gun = c.guns().get(id);
             if (gun != null) {
-                RigValidator.gun(gun, rig, ejectsCases(gun, c)).forEach(message ->
-                        problems.add("gun " + id + " model " + gun.display().model() + ": semantic rig: " + message));
+                String pack = c.packs().stream().filter(p -> p.defs().contains(id)).map(ContentPack::id)
+                        .findFirst().orElseThrow();
+                RigValidator.gun(gun, rig, ejectsCases(gun, c)).forEach(message -> problems.add(pack + ": gun " + id
+                        + " model " + gun.display().model() + ": semantic rig: " + message));
+                if (rig.has(RigRole.MAG_SOCKET)) {
+                    for (ResourceLocation magazineId : gun.magazines()) {
+                        MagazineDef magazine = c.magazines().get(magazineId);
+                        if (magazine != null && magazine.display().model() != null
+                                && !SemanticMount.canSeat(rig, c.semanticRigs().get(magazineId))) {
+                            problems.add(pack + ": gun " + id + " accepts magazine " + magazineId
+                                    + ": its model has no semantic mount frame for MAG_SOCKET seating");
+                        }
+                    }
+                }
             }
         });
         if (!problems.isEmpty()) {
             throw new PackException(problems);
         }
         Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
-        c.guns().forEach((id, g) -> guns.put(id, c.unlinked().defaultCoop().contains(id)
-                ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g));
+        c.guns().forEach((id, g) -> guns.put(id, MotionResolver.withFamilyMotions(c.motions(),
+                c.unlinked().defaultCoop().contains(id)
+                        ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g)));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
                 Collections.unmodifiableMap(guns), c.attachments(), c.poseSets(), c.semanticRigs(), c.motions(),
                 c.motionRigs(), c.motionTargets(), null);
@@ -562,7 +586,7 @@ public final class PackLoader {
                 problem(p, file, "id " + parts[0] + ":" + path + " not [a-z0-9_.-]:[a-z0-9_.-/]");
                 continue;
             }
-            if (isModId.test(parts[0])) {
+            if (isModId.test(parts[0]) && !parts[0].equals(p.mod)) {
                 problem(p, file, "namespace " + parts[0] + " is a mod id");
                 continue;
             }
@@ -612,11 +636,8 @@ public final class PackLoader {
                 pose(p, rel, file, bytes);
             }
         }
-        // Anchor frames and reusable motions affect rendered transforms; hash their models in the handshake.
-        boolean hasMotionDefinitions = p.defs.stream().anyMatch(def -> def.type().equals("motions"));
-        boolean hasMotionTargets = p.defs.stream().anyMatch(def -> def.type().equals("guns")
-                && def.json() instanceof JsonObject gun && gun.has("animationFamily"));
-        if ((p.anchors || hasMotionDefinitions || hasMotionTargets) && Files.isDirectory(assets)) {
+        // Model frames define sight, bore and mount geometry on both sides.
+        if (Files.isDirectory(assets)) {
             TreeMap<String, Path> models = new TreeMap<>();
             try (Stream<Path> s = Files.walk(assets)) {
                 s.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".gltf")
@@ -638,7 +659,7 @@ public final class PackLoader {
             problem(p, file, "id " + ns + ":" + path + " not [a-z0-9_.-]:[a-z0-9_.-/]");
             return;
         }
-        if (isModId.test(ns)) {
+        if (isModId.test(ns) && !ns.equals(p.mod)) {
             problem(p, file, "namespace " + ns + " is a mod id (built-in sets cannot be overridden)");
             return;
         }
@@ -690,7 +711,6 @@ public final class PackLoader {
             }
         }
         p.requires = mineAssaultObject.list("requires", JsonIn::string, false, true);
-        p.anchors = mineAssaultObject.bool("anchors", false);
         mineAssaultObject.end();
         JsonObjectReader packObject = manifestObject.reqObj("pack");
         JsonElement packFormatElement = packObject.required("pack_format");

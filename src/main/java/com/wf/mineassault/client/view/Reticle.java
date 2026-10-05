@@ -35,12 +35,18 @@ import java.util.Locale;
  * (animation included), angular size {@code reticleSize}, drawn on the sight's window disc (lens node bounds, else a
  * circle about the axis inscribed in the sight bounds at its front) => visible only through the window, off-axis eye
  * => clipped. Geometry from the hand event ({@link #hand}); drawn after GemRender's HAND flush ({@link #draw}), depth
- * tested against the gun, not written. Render thread.
+ * tested against the gun, not written. Rangefinder readout on the window plane below the axis. Render thread.
  */
 public final class Reticle {
     private static final int SEGMENTS = 48;
     /** Window plane pulled toward the eye: coplanar lens / rim faces pass the depth test. */
     private static final float PULL = 0.995F;
+    /** Rangefinder readout centre (right of the lower post), glyph line height; window angular radii. */
+    private static final float LABEL_X = 0.3F, LABEL_Y = 0.5F, LABEL_H = 0.24F;
+    @Nullable
+    private static String label;
+    private static final Matrix4f LABEL_POSE = new Matrix4f();
+    private static float labelH;
     /** GPU timestamp pairs in flight. */
     private static final int FRAMES = 4;
 
@@ -163,6 +169,10 @@ public final class Reticle {
             return;
         }
         halfTan = ReticleMath.halfTan(sight.reticleSize(), fovDeg);
+        label = com.wf.mineassault.client.RangeReadout.label(s, active);
+        if (label != null && !placeLabel()) {
+            label = null;
+        }
         rgb = sight.reticleColor();
         texture = sight.reticle();
         pending = true;
@@ -178,6 +188,30 @@ public final class Reticle {
         AXIS_WORLD[1] = Q.y;
         AXIS_WORLD[2] = Q.z;
         handNanos += System.nanoTime() - t0;
+    }
+
+    /**
+     * Readout plane on the window (view space), x = {@code X}; false => centre outside the window.
+     */
+    private static boolean placeLabel() {
+        float along = C.dot(A);
+        float rho = (float) Math.sqrt(Math.min(U.lengthSquared(), V.lengthSquared())) / along;
+        Q.set(A).fma(LABEL_X * rho, X).fma(-LABEL_Y * rho, Y);
+        U.cross(V, LO);
+        float t = C.dot(LO) / Q.dot(LO);
+        if (!(t > 0)) {
+            return false;
+        }
+        Q.mul(t);
+        HI.set(Q).sub(C);
+        float a = HI.dot(U) / U.lengthSquared(), b = HI.dot(V) / V.lengthSquared();
+        if (a * a + b * b > 1) {
+            return false;
+        }
+        X.cross(Y, HI);
+        LABEL_POSE.set(X.x, X.y, X.z, 0, Y.x, Y.y, Y.z, 0, HI.x, HI.y, HI.z, 0, Q.x, Q.y, Q.z, 1);
+        labelH = t * LABEL_H * rho;
+        return true;
     }
 
     /**
@@ -277,6 +311,10 @@ public final class Reticle {
             b.addVertex(Q.x, Q.y, Q.z).setUv(UV[0], UV[1]).setColor(r, g, bl, a);
         }
         BufferUploader.drawWithShader(b.buildOrThrow());
+        if (label != null) {
+            int c = rgb == AttachmentDef.Sight.WHITE ? PipScope.LABEL_ARGB & 0xFFFFFF : rgb;
+            com.wf.mineassault.client.RangeReadout.draw(label, LABEL_POSE, 0, 0, labelH, a << 24 | c, false);
+        }
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);

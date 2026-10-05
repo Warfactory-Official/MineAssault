@@ -53,5 +53,6 @@
  "thirdPerson": {
   "animation": "mineassault:minigun"
  },
- "flash": "none"
+ "flash": "none",
+ "model": "matestg:models/lmg.gltf"
 }

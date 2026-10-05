@@ -1,16 +1,12 @@
 {
  "slot": "mount",
- "mount": {
-  "length": 25
- },
  "slots": {
   "sight": {
    "accepts": [
     "matest:rmr"
-   ],
-   "cant": 45,
-   "height": 30
+   ]
   }
  },
- "massKg": 0.05
+ "massKg": 0.05,
+ "model": "matest:models/offset_mount.gltf"
 }

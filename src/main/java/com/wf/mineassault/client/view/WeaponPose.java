@@ -1,6 +1,5 @@
 package com.wf.mineassault.client.view;
 
-import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -12,10 +11,9 @@ import org.joml.Vector3fc;
 
 /**
  * Weapon pose in camera view space (eye origin, -Z forward, +Y up, metres):
- * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b R_sprint@b T(hip + (0,0,pull)) P_ads};
+ * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b {@link #carry} T(hip + (0,0,pull)) P_ads};
  * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about an authored butt, with travel capped); {@code P_ads} =
- * pack aim view in metres (eye placement = pack's: sight picture kept), pushed along the view axis to the eye relief
- * ({@link #push}); {@code pocket} = posture pocket + pack / override hip offset. Hip translation places a stocked
+ * aligned sight frame in metres; {@code pocket} = posture pocket + pack / override hip offset. Hip translation places a stocked
  * sight line at the shoulder pocket, or a handgun grip at the hand pocket. The rifle turns about its butt; a pistol
  * turns about the right shoulder so its grip and attached arms travel together. Both fade to the eye at ADS.
  * Not thread-safe (scratch).
@@ -31,7 +29,18 @@ public final class WeaponPose {
     static final Vector3fc PISTOL = new Vector3f(0.18F, -0.19F, -0.42F);
     /** Shoulder relative to the held pistol grip, view m. */
     static final Vector3fc PISTOL_SHOULDER = new Vector3f(-0.02F, -0.03F, 0.5F);
-    static final float SPRINT_PITCH_DEG = -28, SPRINT_YAW_DEG = 24;
+    /**
+     * Sprint carry: gun turned about the hip right elbow ({@code Ry Rx Rz}, deg; user: lowered from the elbow, upper
+     * arms stay), then shifted (view m). Turn about the hand FORBIDDEN: arms stretch straight forward from the
+     * shoulders, gun shown side-on (pistol reads canted).
+     */
+    record Carry(float pitchDeg, float yawDeg, float rollDeg, Vector3fc shift) { }
+
+    static final Carry RIFLE_RUN = new Carry(-16, 24, 10, new Vector3f(-0.02F, 0, 0.04F));
+    /** Compressed low ready: muzzle down, pulled to the chest; no yaw / roll. */
+    static final Carry PISTOL_RUN = new Carry(-45, 0, 0, new Vector3f(-0.06F, 0.3F, 0.1F));
+    /** Carry pivot without a right grip: right shoulder. */
+    static final Vector3fc RUN_PIVOT = ArmViewPose.shoulder(false, new Vector3f());
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
     public static final float OFF_AIM_DEG = 0.05F;
     /** Wall tilt keeps the muzzle at NDC y >= -{@code VISIBLE} (low ready, gun on screen). */
@@ -44,14 +53,8 @@ public final class WeaponPose {
     public static final float HAND_NEAR = 5e-4F, HAND_FAR = 4;
     /** Cut past a line-of-sight blocker's far face, m. */
     public static final float BLOCK_MARGIN = 1e-3F;
-    /** Minimum ADS eye relief behind the nearest geometry on the line of sight, m. */
-    public static final float MIN_RELIEF = 0.07F;
     /** Line of sight tube half-width, m: rear aperture rings / notch leaves inside, receiver tops (>= 15 mm) out. */
     public static final float LOS_RADIUS = 0.01F;
-    /** ADS push along the view axis bounds, m. */
-    public static final float PUSH_MIN = -0.15F, PUSH_MAX = 0.3F;
-    /** ADS muzzle depth kept this far inside {@code ServerFire.ORIGIN_REACH}, m. */
-    static final float REACH_MARGIN = 0.05F;
     private final Matrix4f t = new Matrix4f();
     private final Vector3f bh = new Vector3f();
     private final Vector3f recoilPivot = new Vector3f();
@@ -62,12 +65,13 @@ public final class WeaponPose {
     public final Vector3f butt = new Vector3f();
     /** Right shoulder for a pistol, butt/rear body for a shoulder weapon, after the last pose. */
     public final Vector3f pivot = new Vector3f();
+    private final Matrix4f carry = new Matrix4f();
 
     /** Shortest shouldered body, m: longest handguns ~0.35 (8 in revolver), shortest stocked guns >= 0.45. */
     static final float STOCKED_M = 0.4F;
 
     /**
-     * {@code lengthM} = body length along the line of sight; {@code stocked} = {@code socket_butt} authored; pack
+     * {@code lengthM} = body length along the line of sight; {@code stocked} = BUTT authored; pack
      * {@code hold} wins. Short + stockless (pistols, MP5K, MAC-10) => {@link #PISTOL}, two hands from the clip.
      */
     public static Vector3fc pocket(float lengthM, boolean stocked, @Nullable GunDef.Hold hold) {
@@ -78,37 +82,11 @@ public final class WeaponPose {
         return hold != null ? hold == GunDef.Hold.PISTOL : lengthM < STOCKED_M && !stocked;
     }
 
-    /** Reject a named hand point far outside the pistol body (several legacy sockets are third-person offsets). */
-    public static boolean plausibleGrip(Vector3fc grip, Vector3fc muzzle, float bodyLengthM) {
-        return grip.distance(muzzle) <= Math.max(0.3F, bodyLengthM * 1.2F);
-    }
-
-    /**
-     * ADS push along the view axis, m ({@code P_ads' = T(0, 0, -push) P_ads}): {@code relief} null => at least
-     * {@link #MIN_RELIEF} behind {@code clearance} (nearest line-of-sight depth in front of the eye, m), at most
-     * {@code behind} (line-of-sight geometry behind the eye stays behind it), none for a {@code refined} aim; else
-     * exactly {@code relief} behind it; {@code [PUSH_MIN, PUSH_MAX]}, muzzle ({@code muzzleDepth} m before the push)
-     * kept inside the server's origin reach.
-     */
-    public static float push(float clearance, float behind, @Nullable Float relief, float muzzleDepth,
-                             boolean refined) {
-        float p = relief != null ? relief - clearance
-                : refined ? 0 : Math.min(Math.max(0, MIN_RELIEF - clearance), behind);
-        p = Math.min(Math.max(p, PUSH_MIN), PUSH_MAX);
-        return Math.min(p, (float) ServerFire.ORIGIN_REACH - REACH_MARGIN - muzzleDepth);
-    }
-
     /** Hip offset clamped to {@link GunDef.Pose#HIP_OFFSET_MAX} per axis; true => clamped. */
     public static boolean clampOffset(Vector3fc in, Vector3f out) {
         float m = GunDef.Pose.HIP_OFFSET_MAX;
         out.set(Math.clamp(in.x(), -m, m), Math.clamp(in.y(), -m, m), Math.clamp(in.z(), -m, m));
         return !out.equals(in);
-    }
-
-    /** {@link #push} of the pose inputs: {@code pAds} pushed, {@code buttAds} with it. */
-    public static void pushAds(Matrix4f pAds, Vector3f buttAds, float push) {
-        pAds.translateLocal(0, 0, -push);
-        buttAds.z -= push;
     }
 
     /** Hand pass projection: world FOV + aspect, {@code near} / {@link #HAND_FAR} (image of the world's). */
@@ -158,11 +136,16 @@ public final class WeaponPose {
     public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, Vector3fc pocket, float ads, float sprint, float pull,
                          float tiltDeg, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil,
                          boolean anchoredButt, Matrix4f out) {
-        return pose(pAds, buttAds, null, pocket, ads, sprint, pull, tiltDeg, sway, q, qRecoil, anchoredButt, out);
+        return pose(pAds, buttAds, null, RUN_PIVOT, pocket, ads, sprint, pull, tiltDeg, sway, q, qRecoil, anchoredButt,
+                out);
     }
 
-    /** {@code gripAds} seats a pistol by its hand contact; null uses the stocked butt/rear-body placement. */
-    public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, @Nullable Vector3fc gripAds, Vector3fc pocket,
+    /**
+     * {@code gripAds} seats a pistol by its hand contact; null uses the stocked butt/rear-body placement.
+     * {@code carryPivot}: sprint carry pivot, view space ({@link #RUN_PIVOT} without a right grip).
+     */
+    public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, @Nullable Vector3fc gripAds, Vector3fc carryPivot,
+                         Vector3fc pocket,
                          float ads, float sprint, float pull, float tiltDeg, Vector3fc sway, Quaternionfc q,
                          Quaternionfc qRecoil, boolean anchoredButt, Matrix4f out) {
         float h = 1 - ads;
@@ -177,12 +160,12 @@ public final class WeaponPose {
         } else {
             hipPivot.set(pocket).add(PISTOL_SHOULDER);
         }
-        float w = sprint * h;
-        if (w > 0 || tiltDeg != 0) {
-            t.translation(bh).rotateX(-ViewmodelMath.rad(tiltDeg))
-                    .rotateY(ViewmodelMath.rad(SPRINT_YAW_DEG * w)).rotateX(ViewmodelMath.rad(SPRINT_PITCH_DEG * w))
-                    .translate(-bh.x, -bh.y, -bh.z);
+        carry(gripAds == null ? RIFLE_RUN : PISTOL_RUN, carryPivot, sprint * h, carry);
+        if (tiltDeg != 0) {
+            t.translation(bh).rotateX(-ViewmodelMath.rad(tiltDeg)).translate(-bh.x, -bh.y, -bh.z).mul(carry);
             out.mulLocal(t);
+        } else {
+            out.mulLocal(carry);
         }
         float travel = 2 * (float) Math.sin(qRecoil.angle() / 2) * bh.length();
         float fraction = anchoredButt && travel > 1e-6F ? Math.min(1, RECOIL_PIVOT_TRAVEL / travel) : 0;
@@ -203,9 +186,18 @@ public final class WeaponPose {
         return total.mul(aim.conjugate(out), out);
     }
 
-    /** Sprint pose rotation off the aim, degrees, upper bound; {@code sprint}, {@code ads} eased. */
+    /** {@code c} at weight {@code w}: {@code T(shift w) T(pv) Ry Rx Rz T(-pv)}. */
+    static Matrix4f carry(Carry c, Vector3fc pv, float w, Matrix4f out) {
+        if (w <= 0) return out.identity();
+        Vector3fc d = c.shift();
+        return out.translation(d.x() * w + pv.x(), d.y() * w + pv.y(), d.z() * w + pv.z())
+                .rotateY(ViewmodelMath.rad(c.yawDeg() * w)).rotateX(ViewmodelMath.rad(c.pitchDeg() * w))
+                .rotateZ(ViewmodelMath.rad(c.rollDeg() * w)).translate(-pv.x(), -pv.y(), -pv.z());
+    }
+
+    /** Sprint pose rotation off the aim, degrees, lower bound over both carries; {@code sprint}, {@code ads} eased. */
     public static float sprintOffAim(float sprint, float ads) {
-        return (float) Math.hypot(SPRINT_PITCH_DEG, SPRINT_YAW_DEG) * sprint * (1 - ads);
+        return Math.min(Math.abs(RIFLE_RUN.pitchDeg()), Math.abs(PISTOL_RUN.pitchDeg())) * sprint * (1 - ads);
     }
 
     /**

@@ -6,6 +6,7 @@ import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.mineassault.ModContent;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.net.GunNet;
+import com.wf.mineassault.net.PackHandshake;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.fx.FxWorld;
 import com.wf.mineassault.client.fx.GunAudio;
@@ -103,6 +104,8 @@ public final class MineAssaultClient {
             LocalGun.onServerRules(rules);
         });
         GunNet.clientBreathHoldHandler(LocalGun::onBreathHoldState);
+        PackHandshake.clientSync(ClientContent::sync);
+        NeoForge.EVENT_BUS.addListener(ClientContent::onReloaded);
         GunNet.lockHandler(GuidedClient::onLock);
         NeoForge.EVENT_BUS.addListener(GuidedClient::onTick);
         NeoForge.EVENT_BUS.addListener(GuidedClient::onRenderLevel);
@@ -126,6 +129,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onScroll);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onLogout);
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.LaserRender::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onTick);
@@ -159,6 +163,15 @@ public final class MineAssaultClient {
         });
     }
 
+    /** Content reload: appearances from the rebound defs (model presence unchanged). */
+    static void rebuildAppearances() {
+        EXTENSIONS.forEach((item, extension) -> {
+            PackItemAppearance a = new PackItemAppearance(display(item), item instanceof GunItem g ? g.def() : null);
+            APPEARANCES.put(item, a);
+            extension.rebind(a);
+        });
+    }
+
     /** glTF item's appearance; null => flat item. */
     @Nullable
     public static PackItemAppearance appearance(Item item) {
@@ -177,7 +190,7 @@ public final class MineAssaultClient {
 
     /** GemRender item renderer (created on first use: needs a live Minecraft) + rifle arm poses. */
     private static final class Extensions implements IClientItemExtensions {
-        private final PackItemAppearance appearance;
+        private PackItemAppearance appearance;
         @Nullable
         private final GunDef gun;
         @Nullable
@@ -195,6 +208,11 @@ public final class MineAssaultClient {
 
         void invalidateIcon() {
             hasIcon = null;
+        }
+
+        void rebind(PackItemAppearance a) {
+            appearance = a;
+            renderer = null;
         }
 
         private boolean iconPresent() {

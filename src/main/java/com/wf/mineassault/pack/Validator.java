@@ -7,6 +7,9 @@ import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.RigNode;
+import com.wf.mineassault.anim.SemanticInterface;
+import com.wf.mineassault.anim.constraint.HandConstraints;
 import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.anim.MotionRig;
 import com.wf.mineassault.anim.MotionTargetRig;
@@ -24,8 +27,10 @@ import com.wf.mineassault.pack.def.Slot;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.wflib.ammo.Calibre;
 import com.wf.wflib.round.effect.ImpactTrigger;
+import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,30 +43,36 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
-import org.joml.Vector3f;
 
 /** Cross-reference checks over schema-valid defs. A reference into another pack needs it in {@code requires}. */
 final class Validator {
+    private static final Logger LOG = LogUtils.getLogger();
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
 
     record Tag(Pack pack, String file, List<String> values) {
     }
 
     /** {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
-    private record Model(Set<String> nodes, Set<String> meshNodes, List<String> animations,
-                         Map<String, Float> animationDurations, @Nullable String texture,
-                         @Nullable String glow, List<String> files, Set<String> textureSlots,
-                         @Nullable ModelAnchors anchors, @Nullable SemanticRig semantic,
-                         @Nullable JsonObject legacySightMetadata, @Nullable MotionRig motionRig,
-                         @Nullable MotionTargetRig motionTargets) {
+    private record Model(Set<String> nodes, List<String> animations, Map<String, Float> animationDurations,
+                         @Nullable String texture, @Nullable String glow, List<String> files,
+                         @Nullable SemanticRig semantic, @Nullable MotionRig motionRig,
+                         @Nullable MotionTargetRig motionTargets, Map<String, String> parents) {
+        /** {@code node} or one of its ancestors is in {@code names}; returns that name, else null. */
+        @Nullable
+        String underAny(String node, Set<String> names) {
+            for (String n = node; n != null; n = parents.get(n)) {
+                if (names.contains(n)) return n;
+            }
+            return null;
+        }
     }
-
-    static final List<String> SOCKETS = List.of("socket_muzzle", "socket_eject");
 
     private final PackLoader loader;
     private final List<Pack> packs;
@@ -124,8 +135,6 @@ final class Validator {
             }
         });
         validateMotionFamilies();
-        semanticMagazineFits();
-        semanticAttachmentFits();
     }
 
     private void motion(RawDef d, MotionDef motion) {
@@ -151,9 +160,6 @@ final class Validator {
         if (info.motionRig == null) {
             err(d, "model: motion asset needs mineassaultMotionChannel metadata");
             return;
-        }
-        if (!info.motionRig.channels().containsKey(MotionChannel.WEAPON)) {
-            err(d, "model: motion needs a weapon channel");
         }
         motionRigs.put(motion.id(), info.motionRig);
     }
@@ -185,50 +191,39 @@ final class Validator {
                     err(raw.get(gun.id()), "model: family inspection motion needs target channel " + channel.key());
                 }
             }
+            for (RigRole contact : sourceRig.contacts().keySet()) {
+                SemanticRig rig = semanticRigs.get(gun.id());
+                if (targets == null || rig == null || !rig.has(contact)) {
+                    err(raw.get(gun.id()), "model: family inspection motion needs target contact " + contact.key());
+                }
+            }
         }
     }
 
-    /** Manual half offsets have no meaning once both independent rigs define their seating frames. */
-    private void semanticMagazineFits() {
-        semanticRigs.forEach((id, gunRig) -> {
-            if (!(defs.get(id) instanceof GunDef gun) || !gunRig.has(RigRole.MAG_SOCKET)) {
-                return;
-            }
-            for (var entry : gun.parts().magazineRender().entrySet()) {
-                if (SemanticMount.canSeat(gunRig, semanticRigs.get(entry.getKey()))
-                        && !entry.getValue().transforms().isEmpty()) {
-                    err(raw.get(id), "magazineRender." + entry.getKey()
-                            + ".transforms: semantic MAG_SOCKET/MOUNT seating replaces manual offsets");
-                }
-            }
-        });
-    }
+    /** Roles read from the posed palette; under a node scaled to 0 they collapse onto that node's origin. */
+    private static final List<RigRole> POSED_ROLES = List.of(RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT,
+            RigRole.MAG_SOCKET, RigRole.MUZZLE, RigRole.EJECT);
 
-    /** Canonical parents and children must both resolve the slot and the attachment's MOUNT frame. */
-    private void semanticAttachmentFits() {
-        for (Object parent : defs.values()) {
-            Map<Slot, GunDef.SlotDef> slots;
-            SemanticRig parentRig;
-            ResourceLocation parentId;
-            if (parent instanceof GunDef gun) {
-                slots = gun.slots();
-                parentRig = gun.semanticRig();
-                parentId = gun.id();
-            } else if (parent instanceof AttachmentDef attachment) {
-                slots = attachment.slots();
-                parentRig = attachment.semanticRig();
-                parentId = attachment.id();
-            } else continue;
-            if (parentRig == null) continue;
-            RawDef source = raw.get(parentId);
-            for (var slot : slots.entrySet()) {
-                for (ResourceLocation childId : slot.getValue().accepts()) {
-                    if (!(defs.get(childId) instanceof AttachmentDef child)) continue;
-                    if (child.semanticRig() == null || !child.semanticRig().has(RigRole.MOUNT)) {
-                        err(source, "slots." + slot.getKey().key() + ".accepts " + childId
-                                + ": canonical assembly requires a semantic MOUNT frame on the attachment");
-                    }
-                }
+    private void semanticFramesVisible(RawDef d, GunDef g, Model info) {
+        Set<String> hidden = new HashSet<>(g.hide());
+        g.parts().roundNodes().keySet().forEach(hidden::add);
+        g.parts().shellNodes().keySet().forEach(hidden::add);
+        g.parts().magazineRender().values().forEach(r -> hidden.addAll(r.hide()));
+        g.slots().values().forEach(sd -> sd.placement().values().forEach(pl -> hidden.addAll(pl.hide())));
+        List<RigNode> frames = new ArrayList<>();
+        for (RigRole role : POSED_ROLES) {
+            if (info.semantic.has(role)) frames.add(info.semantic.require(role));
+        }
+        for (SemanticInterface mount : info.semantic.interfaces().values()) {
+            for (RigRole role : List.of(RigRole.MOUNT_SOCKET, RigRole.RAIL_START, RigRole.RAIL_END)) {
+                if (mount.get(role) != null) frames.add(mount.get(role));
+            }
+        }
+        for (RigNode frame : frames) {
+            String under = info.underAny(frame.gltfNodeName(), hidden);
+            if (under != null) {
+                err(d, "model " + g.display().model() + ": semantic role " + frame.role().key() + " on "
+                        + frame.gltfNodeName() + " sits under hideable node " + under);
             }
         }
     }
@@ -329,9 +324,6 @@ final class Validator {
             return null;
         }
         ref(d, "model", owner);
-        if (d.pack().anchors && !owner.anchors) {
-            err(d, "model: owning pack " + owner.id + " must enable mineassault.anchors");
-        }
         Model m = model(owner, owner.asset(model, ""), d);
         if (m == null) {
             return null;
@@ -396,16 +388,22 @@ final class Validator {
         try {
             JsonObject g = GlbJson.read(path);
             Set<String> nodes = new HashSet<>();
-            Set<String> meshNodes = new HashSet<>();
             array(g, "nodes").forEach(n -> {
                 String name = str(n, "name");
                 if (name != null) {
                     nodes.add(name);
-                    if (n instanceof JsonObject o && o.has("mesh")) {
-                        meshNodes.add(name);
-                    }
                 }
             });
+            Map<String, String> parents = new HashMap<>();
+            JsonArray nodeArray = array(g, "nodes");
+            for (JsonElement n : nodeArray) {
+                String name = str(n, "name");
+                if (name == null || !(n instanceof JsonObject o) || !o.has("children")) continue;
+                for (JsonElement child : o.getAsJsonArray("children")) {
+                    String childName = str(nodeArray.get(child.getAsInt()), "name");
+                    if (childName != null) parents.put(childName, name);
+                }
+            }
             List<String> anims = new ArrayList<>();
             Map<String, Float> animationDurations = new HashMap<>();
             for (JsonElement animationElement : array(g, "animations")) {
@@ -426,12 +424,10 @@ final class Validator {
                 if (animationName != null) animationDurations.put(animationName, duration);
             }
             String base = null, glow = null;
-            Set<String> slots = new HashSet<>();
             for (JsonElement mat : array(g, "materials")) {
                 JsonObject ex = obj(mat, "extras");
-                String slot = ex == null ? null : str(ex, "textureSlot");
-                if (slot != null) {
-                    slots.add(slot);
+                if (ex != null && ex.has("textureSlot")) {
+                    throw new IllegalArgumentException("material extras.textureSlot: arms are not weapon assets");
                 }
             }
             for (JsonElement mat : array(g, "materials")) {
@@ -456,32 +452,22 @@ final class Validator {
                     }
                 });
             }
-            ModelAnchors anchors = owner.anchors ? ModelAnchors.readForPack(g) : null;
-            if (SemanticRig.hasMetadata(g) && !owner.anchors) {
-                throw new IllegalArgumentException("model has mineassaultRole metadata but pack lacks anchors opt-in");
-            }
+            ModelFrames anchors = ModelFrames.read(g);
             if (hasInterfaceMetadataWithoutRole(g)) {
                 throw new IllegalArgumentException("mineassaultInterface must be paired with mineassaultRole");
             }
             SemanticRig semantic = SemanticRig.hasMetadata(g) ? SemanticRig.read(g, anchors) : null;
             boolean hasMotionRig = MotionRig.hasMetadata(g);
             boolean hasMotionTargets = MotionTargetRig.hasMetadata(g);
-            ModelAnchors motionFrames = anchors != null ? anchors
-                    : hasMotionRig || hasMotionTargets ? ModelAnchors.readForPack(g) : null;
-            MotionRig motionRig = hasMotionRig ? MotionRig.read(g, motionFrames) : null;
-            MotionTargetRig motionTargetRig = hasMotionTargets ? MotionTargetRig.read(g, motionFrames) : null;
-            boolean sightHints = SightHints.has(g);
-            if (sightHints && !owner.anchors) {
-                throw new IllegalArgumentException("mineassaultSight frames require mineassault.anchors opt-in");
+            if (MotionRig.hasContacts(g) && !hasMotionRig) {
+                throw new IllegalArgumentException("mineassaultMotionContact frames belong to motion assets");
             }
-            if (semantic != null && sightHints) {
-                throw new IllegalArgumentException("model declares both canonical optic interfaces and "
-                        + "legacy extras.mineassaultSight hints");
-            }
-            m = new Model(nodes, meshNodes, anims, animationDurations, base, glow != null ? glow : base, files, slots, anchors, semantic,
-                    sightHints ? g : null, motionRig, motionTargetRig);
+            MotionRig motionRig = hasMotionRig ? MotionRig.read(g, anchors) : null;
+            MotionTargetRig motionTargetRig = hasMotionTargets ? MotionTargetRig.read(g, anchors) : null;
+            m = new Model(nodes, anims, animationDurations, base, glow != null ? glow : base, files, semantic,
+                    motionRig, motionTargetRig, Map.copyOf(parents));
         } catch (Exception e) {
-            loader.problem(owner, "assets/" + owner.root.relativize(path), "invalid glTF: " + e);
+            loader.problem(owner, owner.root.relativize(path).toString(), "invalid glTF: " + e);
             err(d, "model: unreadable");
         }
         models.put(path, m);
@@ -552,23 +538,28 @@ final class Validator {
                 err(d, "effects[" + k + "].on: " + on.key + " never fires without blockPen (rockets never pierce)");
             }
         }
-        ResourceLocation model = v.look().model();
-        if (model != null) {
-            if (!model.getPath().endsWith(".gltf") && !model.getPath().endsWith(".glb")) {
-                err(d, "look.model: " + model + " not a .gltf / .glb");
-            } else {
-                Pack owner = ownerOfAsset(d.pack(), model, "");
-                if (owner == null) {
-                    err(d, "look.model: " + model + " missing");
-                } else {
-                    ref(d, "look.model", owner);
-                }
-            }
+        roundModel(d, "look.model", v.look().model());
+        roundModel(d, "heldModel", r.heldModel());
+    }
+
+    private void roundModel(RawDef d, String key, @Nullable ResourceLocation model) {
+        if (model == null) {
+            return;
+        }
+        if (!model.getPath().endsWith(".gltf") && !model.getPath().endsWith(".glb")) {
+            err(d, key + ": " + model + " not a .gltf / .glb");
+            return;
+        }
+        Pack owner = ownerOfAsset(d.pack(), model, "");
+        if (owner == null) {
+            err(d, key + ": " + model + " missing");
+        } else {
+            ref(d, key, owner);
         }
     }
 
     private void magazine(RawDef d, MagazineDef m, @Nullable Model info) {
-        if (info != null && info.semantic != null) {
+        if (info != null && semantic(d, info)) {
             semanticRigs.put(d.id(), info.semantic);
             RigValidator.magazine(m, info.semantic).forEach(message ->
                     err(d, "model " + m.display().model() + ": semantic rig: " + message));
@@ -657,19 +648,7 @@ final class Validator {
     }
 
     private void attachment(RawDef d, AttachmentDef a, @Nullable Model m) {
-        if (m != null && m.legacySightMetadata != null) {
-            try {
-                if (a.sight() != null && a.sight().channelId() != null) {
-                    throw new IllegalArgumentException("definition sight.channels cannot be combined with legacy hints");
-                }
-                SightHints.Result hints = SightHints.read(m.legacySightMetadata, m.anchors, a.sight());
-                a = a.withSightHints(hints.primary(), hints.alternates(), m.anchors);
-                defs.put(a.id(), a);
-            } catch (RuntimeException e) {
-                err(d, "legacy model sight hints: " + e.getMessage());
-            }
-        }
-        if (m != null && m.semantic != null) {
+        if (requireModel(d, a.display(), m)) {
             semanticRigs.put(d.id(), m.semantic);
             for (String message : RigValidator.attachment(a, m.semantic)) {
                 err(d, "model " + a.display().model() + ": semantic rig: " + message);
@@ -677,80 +656,33 @@ final class Validator {
             a = a.withSemanticRig(m.semantic);
             defs.put(a.id(), a);
         }
-        boolean full = d.pack().anchors && m != null && m.anchors != null
-                && m.anchors.has("sight_eye") && a.sight() != null;
-        boolean canonicalSight = m != null && m.semantic != null && a.sight() != null;
-        if (a.sight() != null && a.sight().channelId() != null && (m == null || m.semantic == null)) {
-            err(d, "sight.channels: channel IDs require a model with matching semantic optic interfaces");
-        }
-        if (d.pack().anchors && m != null && m.anchors != null) {
-            defs.put(a.id(), a.withAnchors(m.anchors));
-        }
-        if (full && !canonicalSight) {
-            requireAnchors(d, m.anchors, "sight_eye", "sight_lens", "mount_base");
-            for (String name : List.of("sight_eye", "sight_lens", "mount_base")) {
-                if (m.meshNodes.contains(name)) {
-                    err(d, "model: anchor " + name + " carries a mesh");
-                }
-            }
-            Vector3f eye = m.anchors.point("sight_eye");
-            Vector3f lens = m.anchors.has("sight_lens") ? m.anchors.point("sight_lens") : null;
-            if (lens != null) {
-                axis(d, m.anchors, "sight_eye", lens.sub(eye), "sight lens");
-            }
-        }
-        if (canonicalSight) {
-            JsonObject rawSight = obj(d.json(), "sight");
-            for (String field : List.of("aimNode", "lensNode", "height")) {
-                if (rawSight != null && rawSight.has(field)) {
-                    err(d, "sight." + field + ": physical geometry comes from semantic optic interfaces");
-                }
-            }
-        }
-        Set<String> nodes = m == null ? null : m.nodes;
         if (a.magnifier() != null && a.slot() != Slot.MAGNIFIER) {
             err(d, "magnifier: slot " + a.slot().key() + " (magnifier slot only)");
         }
-        slots(d, a.slots(), nodes, Map.of());
-        AttachmentDef.Sight s = a.sight();
-        if (s == null) {
-            return;
-        }
-        if (full && !canonicalSight) {
-            JsonObject rawSight = obj(d.json(), "sight");
-            for (String field : List.of("aimNode", "lensNode", "height")) {
-                if (rawSight != null && rawSight.has(field)) {
-                    err(d, "sight." + field + ": derived from baked anchors");
-                }
-            }
-        }
-        if (s.aimNode() != null) {
-            node(d, nodes, s.aimNode(), "sight.aimNode");
-        }
-        if (s.lensNode() != null) {
-            node(d, nodes, s.lensNode(), "sight.lensNode");
-            if (m != null && m.nodes.contains(s.lensNode()) && !m.meshNodes.contains(s.lensNode())) {
-                err(d, "sight.lensNode: node '" + s.lensNode() + "' has no mesh (window = its bounds)");
-            }
-        }
-        png(d, s.reticle(), "sight.reticle");
-        png(d, s.mask(), "sight.mask");
-        for (int channel = 1; channel < a.sightCount(); channel++) {
-            AttachmentDef.Sight alternate = a.sight(channel);
+        slots(d, a.slots(), m == null ? null : m.nodes, Map.of());
+        for (int channel = 0; channel < a.sightCount(); channel++) {
+            AttachmentDef.Sight sight = a.sight(channel);
             String where = "sight.channels[" + channel + "]";
-            if (alternate.channelId() != null) {
-                png(d, alternate.reticle(), where + ".reticle");
-                png(d, alternate.mask(), where + ".mask");
-                continue;
-            }
-            node(d, nodes, alternate.aimNode(), where + ".aimNode");
-            node(d, nodes, alternate.lensNode(), where + ".lensNode");
-            if (m != null && !m.meshNodes.contains(alternate.lensNode())) {
-                err(d, where + ".lensNode: node has no mesh");
-            }
-            png(d, alternate.reticle(), where + ".reticle");
-            png(d, alternate.mask(), where + ".mask");
+            png(d, sight.reticle(), where + ".reticle");
+            png(d, sight.mask(), where + ".mask");
         }
+    }
+
+    /** Guns and attachments: model with a semantic rig; false => reported. */
+    private boolean requireModel(RawDef d, Display display, @Nullable Model m) {
+        if (display.model() == null) {
+            err(d, "model: required (semantic rig)");
+            return false;
+        }
+        return m != null && semantic(d, m);
+    }
+
+    private boolean semantic(RawDef d, Model m) {
+        if (m.semantic == null) {
+            err(d, "model: no mineassaultRole frames");
+            return false;
+        }
+        return true;
     }
 
     private void png(RawDef d, @Nullable ResourceLocation rl, String where) {
@@ -774,35 +706,19 @@ final class Validator {
 
     /**
      * Gun slots or an attachment's own ({@code rails} empty). Rail slots: rail declared, every accepted attachment has
-     * a {@code mount} no longer than the rail; defaults on one rail fit side by side.
+     * a MOUNT -> MOUNT_END footprint no longer than the rail; defaults on one rail fit side by side.
      */
     private void slots(RawDef d, Map<Slot, GunDef.SlotDef> slots, @Nullable Set<String> nodes,
                        Map<String, GunDef.Rail> rails) {
         Map<String, Float> defaultLength = new HashMap<>();
+        GunDef gun = defs.get(d.id()) instanceof GunDef g && g.semanticRig() != null ? g : null;
         slots.forEach((slot, sd) -> {
             String where = "slots." + slot.key();
-            boolean semanticParent = defs.get(d.id()) instanceof GunDef semanticGun
-                    && semanticGun.semanticRig() != null
-                    || defs.get(d.id()) instanceof AttachmentDef semanticAttachment
-                    && semanticAttachment.semanticRig() != null;
-            if ((anchored(d) || semanticParent) && sd.height() != null) {
-                err(d, where + ".height: derived from baked anchors");
-            }
-            if (semanticParent && sd.node() != null) {
-                err(d, where + ".node: canonical placement uses a semantic mount_socket or rail interface");
-            } else if (sd.node() != null) {
-                node(d, nodes, sd.node(), where + ".node");
-            }
-            if (semanticParent && !identity(sd.transform())) {
-                err(d, where + ".transform: canonical placement uses semantic mount frames");
-            }
-            GunDef.Rail rail = sd.rail() == null ? null : rails.get(sd.rail());
-            if (sd.rail() != null && rail == null) {
+            boolean rail = sd.rail() != null && rails.containsKey(sd.rail());
+            if (sd.rail() != null && !rail) {
                 err(d, where + ".rail: no rail '" + sd.rail() + "'");
             }
-            if (rail != null && sd.height() != null) {
-                err(d, where + ".height: rail slot takes the rail's height");
-            }
+            float host = gun != null ? gun.metresPerUnit() : GunDef.MODEL_METRES_PER_UNIT;
             for (ResourceLocation a : sd.accepts()) {
                 if (!(defs.get(a) instanceof AttachmentDef ad)) {
                     err(d, where + ".accepts " + a + ": no such attachment");
@@ -810,165 +726,62 @@ final class Validator {
                     err(d, where + ".accepts " + a + ": attachment slot " + ad.slot().key());
                 } else {
                     ref(d, where, raw.get(a).pack());
-                    if (anchored(d) && (ad.sight() != null || !ad.slots().isEmpty())
-                            && !raw.get(a).pack().anchors) {
-                        err(d, where + ".accepts " + a + ": sight-bearing pack must enable anchors");
-                    }
-                    float railLength = rail == null ? 0 : semanticParent && defs.get(d.id()) instanceof GunDef parentGun
-                            ? parentGun.railLengthMm(sd.rail()) : rail.length();
-                    float footprint = ad.mountingFootprintMm();
-                    if (rail != null && (footprint <= 0 || footprint > railLength)) {
-                        err(d, where + ".accepts " + a + ": mount footprint " + footprint + " mm off rail "
-                                + sd.rail() + " (" + railLength + " mm)");
+                    if (rail && gun != null && ad.semanticRig() != null) {
+                        if (!ad.semanticRig().has(RigRole.MOUNT_END)) {
+                            err(d, where + ".accepts " + a + ": rail attachment needs a mount_end frame");
+                            continue;
+                        }
+                        float railLength = gun.railLengthMm(sd.rail());
+                        float footprint = ad.mountingFootprintMm(host);
+                        if (footprint <= 0 || footprint > railLength) {
+                            err(d, where + ".accepts " + a + ": mount footprint " + footprint + " mm off rail "
+                                    + sd.rail() + " (" + railLength + " mm)");
+                        }
                     }
                 }
             }
             if (sd.defaultAttachment() != null && !sd.accepts().contains(sd.defaultAttachment())) {
                 err(d, where + ".default: not in accepts");
-            } else if (rail != null && sd.defaultAttachment() != null
-                    && defs.get(sd.defaultAttachment()) instanceof AttachmentDef ad) {
-                defaultLength.merge(sd.rail(), ad.mountingFootprintMm(), Float::sum);
+            } else if (rail && gun != null && sd.defaultAttachment() != null
+                    && defs.get(sd.defaultAttachment()) instanceof AttachmentDef ad && ad.semanticRig() != null
+                    && ad.semanticRig().has(RigRole.MOUNT_END)) {
+                defaultLength.merge(sd.rail(), ad.mountingFootprintMm(host), Float::sum);
             }
             sd.placement().forEach((a, pl) -> {
-                if (semanticParent && (pl.node() != null || !identity(pl.transform())
-                        || pl.aimNode() != null || pl.aimOffset() != null || pl.aimRotate() != null)) {
-                    err(d, where + ".placement " + a
-                            + ": node and manual transforms are replaced by semantic mount/sight frames");
-                }
                 if (!sd.accepts().contains(a)) {
                     err(d, where + ".placement " + a + ": not in accepts");
-                }
-                if (!semanticParent && pl.node() != null) {
-                    node(d, nodes, pl.node(), where + ".placement." + a + ".node");
-                }
-                if (pl.aimNode() != null && defs.get(a) instanceof AttachmentDef ad) {
-                    if (ad.sight() == null) {
-                        err(d, where + ".placement." + a + ".aimNode: " + a + " has no sight");
-                    } else {
-                        node(d, nodesOf(ad), pl.aimNode(), where + ".placement." + a + ".aimNode");
-                    }
                 }
                 pl.hide().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
                 pl.show().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
             });
         });
         defaultLength.forEach((r, len) -> {
-            float railLength = defs.get(d.id()) instanceof GunDef gun && gun.semanticRig() != null
-                    ? gun.railLengthMm(r) : rails.get(r).length();
+            float railLength = gun.railLengthMm(r);
             if (len > railLength) {
                 err(d, "slots: defaults on rail " + r + " need " + len + " mm, rail " + railLength);
             }
         });
     }
 
-    private static boolean identity(com.wf.mineassault.pack.def.Transform transform) {
-        return transform.translate().lengthSquared() <= 1e-10F && transform.rotate().lengthSquared() <= 1e-10F
-                && Math.abs(transform.scale().x() - 1) <= 1e-5F
-                && Math.abs(transform.scale().y() - 1) <= 1e-5F
-                && Math.abs(transform.scale().z() - 1) <= 1e-5F;
-    }
-
-    /** A complete authored sight or gun frame set replaces manual sight placement. */
-    private boolean anchored(RawDef d) {
-        return switch (defs.get(d.id())) {
-            case GunDef g -> g.semanticRig() != null || g.anchors() != null;
-            case AttachmentDef a -> a.semanticRig() != null || a.anchors() != null && a.anchors().has("sight_eye");
-            default -> false;
-        };
-    }
-
     private void gun(RawDef d, GunDef g, @Nullable Model info) {
-        if (!g.operations().isEmpty() && (info == null || info.semantic == null)) {
-            err(d, "operations: declared mechanical operations require a role-annotated model");
-        }
         if (info != null && info.motionTargets != null) {
             motionTargets.put(g.display().model(), info.motionTargets);
         }
-        if (info != null && info.semantic != null) {
+        if (requireModel(d, g.display(), info)) {
             semanticRigs.put(d.id(), info.semantic);
             String modelPath = g.display().model().toString();
             RigValidator.gun(g, info.semantic, false).forEach(message ->
                     err(d, "model " + modelPath + ": semantic rig: " + message));
             g = g.withSemanticRig(info.semantic);
             defs.put(g.id(), g);
-        }
-        if (info != null && info.semantic != null
-                && info.semantic.has(RigRole.BREECH) && info.semantic.has(RigRole.MUZZLE)
-                && info.semantic.has(RigRole.SIGHT_REAR) && info.semantic.has(RigRole.SIGHT_FRONT)) {
-            JsonObject rawGun = d.json().getAsJsonObject();
-            JsonObject rawAds = obj(rawGun, "ads");
-            for (String field : List.of("aimNode", "heightOverBore")) {
-                if (rawAds != null && rawAds.has(field)) {
-                    err(d, "ads." + field + ": derive sight geometry from semantic frames");
+            semanticFramesVisible(d, g, info);
+            for (boolean left : new boolean[]{false, true}) {
+                try {
+                    HandConstraints.build(g.id().toString(), info.semantic, info.motionTargets, left);
+                } catch (IllegalArgumentException e) {
+                    err(d, "model " + g.display().model() + ": " + (left ? "left" : "right")
+                            + " hand constraints: " + e.getMessage());
                 }
-            }
-            JsonObject rawViewmodel = obj(rawGun, "viewmodel");
-            if (rawViewmodel != null && rawViewmodel.has("aim")) {
-                err(d, "viewmodel.aim: derive sight alignment from semantic frames");
-            }
-            if (info.semantic.has(RigRole.BUTT) && info.semantic.has(RigRole.CHEEK)) {
-                JsonObject rawPose = obj(rawGun, "pose");
-                JsonObject poseAds = rawPose == null ? null : obj(rawPose, "ads");
-                if (poseAds != null && poseAds.has("eyeRelief")) {
-                    err(d, "pose.ads.eyeRelief: derive eye relief from semantic contact frames");
-                }
-            }
-        }
-        if (d.pack().anchors && info != null && info.anchors != null
-                && info.anchors.has("socket_butt") && info.anchors.has("socket_cheek")
-                && info.anchors.has("sight_rear") && info.anchors.has("sight_front")
-                && info.semantic == null) {
-            JsonObject rawGun = d.json().getAsJsonObject();
-            JsonObject rawAds = obj(rawGun, "ads");
-            for (String field : List.of("aimNode", "heightOverBore")) {
-                if (rawAds != null && rawAds.has(field)) {
-                    err(d, "ads." + field + ": derived from baked anchors");
-                }
-            }
-            JsonObject rawPose = obj(rawGun, "pose");
-            JsonObject poseAds = rawPose == null ? null : obj(rawPose, "ads");
-            if (poseAds != null && poseAds.has("eyeRelief")) {
-                err(d, "pose.ads.eyeRelief: derived from baked anchors");
-            }
-            JsonObject rawViewmodel = obj(rawGun, "viewmodel");
-            if (rawViewmodel != null && rawViewmodel.has("aim")) {
-                err(d, "viewmodel.aim: derived from baked anchors");
-            }
-            JsonObject rawRails = obj(rawGun, "rails");
-            if (rawRails != null) {
-                rawRails.entrySet().forEach(en -> {
-                    if (en.getValue() instanceof JsonObject rail && rail.has("height")) {
-                        err(d, "rails." + en.getKey() + ".height: derived from baked anchors");
-                    }
-                });
-            }
-            {
-                ModelAnchors anchors = info.anchors;
-                requireAnchors(d, anchors, "socket_muzzle", "socket_breech", "sight_rear", "sight_front",
-                        "socket_butt", "socket_cheek", "grip_r", "grip_l");
-                for (String name : List.of("socket_muzzle", "socket_breech", "sight_rear", "sight_front",
-                        "socket_butt", "socket_cheek", "grip_r", "grip_l", "socket_eject", "socket_mag")) {
-                    if (info.meshNodes.contains(name)) {
-                        err(d, "model: anchor " + name + " carries a mesh");
-                    }
-                }
-                // An RPG-7 round leaves with its motor; there is no spent case or ejection port to author.
-                if (!(g.feed() instanceof GunDef.Feed.Internal in
-                        && in.calibres().stream().anyMatch(c -> c.toString().equals("wflib:rpg7")))) {
-                    requireAnchors(d, anchors, "socket_eject");
-                }
-                if (!(g.feed() instanceof GunDef.Feed.Internal)) {
-                    requireAnchors(d, anchors, "socket_mag");
-                }
-                if (anchors.has("socket_muzzle") && anchors.has("socket_breech")) {
-                    axis(d, anchors, "socket_muzzle", anchors.point("socket_muzzle")
-                            .sub(anchors.point("socket_breech")), "bore");
-                }
-                if (anchors.has("sight_rear") && anchors.has("sight_front")) {
-                    axis(d, anchors, "sight_rear", anchors.point("sight_front")
-                            .sub(anchors.point("sight_rear")), "iron sight");
-                }
-                defs.put(g.id(), g.withAnchors(anchors));
             }
         }
         switch (g.feed()) {
@@ -987,49 +800,27 @@ final class Validator {
             ref(d, "thirdPerson.animation", owner);
         }
         Set<String> nodes = info == null ? null : info.nodes;
-        if (info != null) {
-            for (String n : SOCKETS) {
-                if (info.meshNodes.contains(n)) {
-                    err(d, "model: socket node '" + n + "' carries a mesh (drawn)");
-                }
-            }
-            if (g.flash() != GunDef.Flash.NONE && !info.nodes.contains(SOCKETS.getFirst())) {
-                err(d, "flash " + g.flash().key() + ": model has no node " + SOCKETS.getFirst());
-            }
-        }
         for (String n : g.hide()) {
             node(d, nodes, n, "hide");
         }
         parts(d, g, info);
-        if (g.ads().aimNode() != null) {
-            node(d, nodes, g.ads().aimNode(), "ads.aimNode");
-        }
-        if (g.pose().hipGripNode() != null) {
-            node(d, nodes, g.pose().hipGripNode(), "pose.hip.gripNode");
-        }
-        for (var railEntry : g.rails().entrySet()) {
-            String name = railEntry.getKey();
-            GunDef.Rail rail = railEntry.getValue();
-            if (g.semanticRig() == null) {
-                if (rail.start() == null) err(d, "rails." + name + ".start: required for legacy rail geometry");
-                else node(d, nodes, rail.start(), "rails." + name + ".start");
-                if (rail.end() == null) err(d, "rails." + name + ".end: required for legacy rail geometry");
-                else node(d, nodes, rail.end(), "rails." + name + ".end");
-                if (rail.length() <= 0) err(d, "rails." + name + ".length: legacy rail needs a positive length");
+        if (g.ads().ladder() != null) {
+            ResourceLocation lr = g.ads().ladder();
+            if (defs.get(lr) instanceof RoundDef) {
+                ref(d, "ads.ladder", raw.get(lr).pack());
             } else {
-                JsonObject rawGun = obj(d.json(), "rails");
-                JsonObject rawRail = rawGun != null && rawGun.get(name) instanceof JsonObject value ? value : null;
-                if (rawRail != null && (rawRail.has("start") || rawRail.has("end") || rawRail.has("length")
-                        || rawRail.has("height"))) {
-                    err(d, "rails." + name
-                            + ": start/end/length/height are legacy fields; semantic rail frames define geometry");
+                wflib(d, lr, false, "ads.ladder: " + lr + " unknown (no pack round, not in WFLib)");
+            }
+        }
+        if (g.semanticRig() != null) {
+            for (String rail : g.rails().keySet()) {
+                SemanticInterface frames = g.semanticRig().interfaceById(rail);
+                if (frames == null || frames.get(RigRole.RAIL_START) == null) {
+                    err(d, "rails." + rail + ": model needs rail_start/rail_end interface '" + rail + "'");
                 }
             }
         }
         slots(d, g.slots(), nodes, g.rails());
-        if (!g.animations().isEmpty() && info == null) {
-            err(d, "animations: animations without model");
-        }
         for (Map.Entry<GunAction, List<GunDef.Segment>> en : g.animations().entrySet()) {
             List<GunDef.Segment> segs = en.getValue();
             for (int i = 0; i < segs.size(); i++) {
@@ -1040,11 +831,49 @@ final class Validator {
                 }
             }
         }
+        unclipped(d, g);
         g.sprint().nodes().forEach(n -> node(d, nodes, n, "animations.sprint.nodes"));
         g.sounds().forEach((k, s) -> sound(d, k, s));
     }
 
-    /** Camera / round / shell nodes, magazine render per accepted magazine, texture slots, reloadQuick. */
+    private void unclipped(RawDef d, GunDef g) {
+        Map<String, List<GunDef.Segment>> refs = new LinkedHashMap<>();
+        g.animations().forEach((a, segs) -> refs.put(a.key(), segs));
+        g.layers().forEach((name, l) -> {
+            if (l.enter() != null) refs.put(name + ".enter", List.of(l.enter()));
+            if (l.loop() != null) refs.put(name + ".loop", List.of(l.loop()));
+            if (l.exit() != null) refs.put(name + ".exit", List.of(l.exit()));
+        });
+        Set<String> shared = sharedTimelines(refs);
+        if (!shared.isEmpty()) {
+            LOG.warn("{}: {}: model {} unclipped: {} share a timeline (one glTF animation per action expected; "
+                    + "ma.py canonicalize splits)", d.pack().id, d.file(), g.display().model(), shared);
+        }
+    }
+
+    /** Actions on {@code "*"}, or on a clip another action plays with different windows (speed / reverse free). */
+    static Set<String> sharedTimelines(Map<String, List<GunDef.Segment>> refs) {
+        Map<String, String> byClip = new HashMap<>();
+        Set<String> shared = new TreeSet<>();
+        refs.forEach((action, segs) -> {
+            for (GunDef.Segment s : segs) {
+                String first = byClip.putIfAbsent(s.clip(), action);
+                if (s.clip().equals("*")) {
+                    shared.add(action);
+                } else if (first != null && !windows(refs.get(first)).equals(windows(segs))) {
+                    shared.add(first);
+                    shared.add(action);
+                }
+            }
+        });
+        return shared;
+    }
+
+    private static List<List<Object>> windows(List<GunDef.Segment> segs) {
+        return segs.stream().map(s -> List.<Object>of(s.clip(), s.start(), s.end())).toList();
+    }
+
+    /** Camera / round / shell nodes, magazine render per accepted magazine, reloadQuick. */
     private void parts(RawDef d, GunDef g, @Nullable Model info) {
         Set<String> nodes = info == null ? null : info.nodes;
         GunDef.Parts p = g.parts();
@@ -1067,30 +896,9 @@ final class Validator {
             }
             r.hide().forEach(n -> node(d, nodes, n, where + ".hide"));
             r.show().forEach(n -> node(d, nodes, n, where + ".show"));
-            if (defs.get(m) instanceof MagazineDef md && md.display().model() != null && nodes != null
-                    && !nodes.contains("ammoModel")
-                    && !(semanticRigs.get(g.id()) != null
-                            && semanticRigs.get(g.id()).has(RigRole.MAG_SOCKET))) {
-                err(d, where + ": magazine model drawn at ammoModel, not in gun model");
-            }
-            if (defs.get(m) instanceof MagazineDef md && !r.transforms().isEmpty()) {
-                if (md.display().model() == null) {
-                    err(d, where + ".transforms: magazine has no model");
-                }
-                if (r.transforms().size() != md.coupled()) {
-                    err(d, where + ".transforms: " + r.transforms().size() + " for coupled " + md.coupled());
-                }
-            }
         });
         if (g.animations().containsKey(GunAction.RELOAD_QUICK) && !coupled) {
             err(d, "animations.reloadQuick: no coupled magazine accepted");
-        }
-        if (info != null) {
-            for (String slot : info.textureSlots) {
-                if (!GunDef.TEXTURE_SLOTS.contains(slot)) {
-                    err(d, "model: texture slot '" + slot + "' unknown, bound " + GunDef.TEXTURE_SLOTS);
-                }
-            }
         }
     }
 
@@ -1120,44 +928,9 @@ final class Validator {
         }
     }
 
-    /** Attachment model nodes; null: no model, or missing / unreadable (reported on the attachment). */
-    @Nullable
-    private Set<String> nodesOf(AttachmentDef a) {
-        ResourceLocation model = a.display().model();
-        RawDef r = raw.get(a.id());
-        Pack owner = model == null ? null : ownerOfAsset(r.pack(), model, "");
-        Model m = owner == null ? null : model(owner, owner.asset(model, ""), r);
-        return m == null ? null : m.nodes;
-    }
-
     private void node(RawDef d, @Nullable Set<String> nodes, String n, String where) {
         if (nodes != null && !nodes.contains(n)) {
             err(d, where + ": node '" + n + "' not in model");
-        }
-    }
-
-    private void requireAnchors(RawDef d, ModelAnchors anchors, String... names) {
-        for (String name : names) {
-            if (!anchors.has(name)) {
-                err(d, "model: missing baked anchor " + name);
-            } else {
-                float det = anchors.require(name).determinant3x3();
-                if (!Float.isFinite(det) || Math.abs(det) < 1e-8F) {
-                    err(d, "model: anchor " + name + " has a degenerate frame");
-                }
-            }
-        }
-    }
-
-    /** The authored -Z axis must agree with the independently positioned second anchor. */
-    private void axis(RawDef d, ModelAnchors anchors, String name, Vector3f toward, String where) {
-        if (toward.lengthSquared() < 1e-8F) {
-            err(d, "model: " + where + " anchors coincide");
-            return;
-        }
-        Vector3f forward = anchors.require(name).transformDirection(new Vector3f(0, 0, -1)).normalize();
-        if (forward.dot(toward.normalize()) < 0.98F) {
-            err(d, "model: " + name + " -Z does not point along " + where);
         }
     }
 

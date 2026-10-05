@@ -3,6 +3,17 @@
  "sight": {
   "zoom": [
    1.5
+  ],
+  "rangefinder": {
+   "mode": "passive"
+  },
+  "channels": [
+   {
+    "id": "main",
+    "zoom": [
+     1.5
+    ]
+   }
   ]
  },
  "modifiers": {
@@ -10,5 +21,6 @@
    "multiplier": 0.9
   }
  },
- "massKg": 0.2
+ "massKg": 0.2,
+ "model": "matest:models/red_dot.gltf"
 }

@@ -1,5 +1,6 @@
 {
  "slot": "barrel",
  "suppressor": true,
- "massKg": 0.5
+ "massKg": 0.5,
+ "model": "matest:models/suppressor.gltf"
 }

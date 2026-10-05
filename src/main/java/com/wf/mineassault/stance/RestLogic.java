@@ -1,15 +1,19 @@
 package com.wf.mineassault.stance;
 
 import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.Posture;
+import com.norwood.ahf.stance.StanceState;
 import com.norwood.ahf.stance.Rest;
 import com.wf.mineassault.item.GunItem;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** Weapon rest; one function both sides (owner predicts, server validates). */
 public final class RestLogic {
@@ -21,6 +25,8 @@ public final class RestLogic {
     static final double WINDOW_UP = 0.05;
     static final double WINDOW_DOWN = 0.4;
     static final float MAX_PITCH = 45;
+    /** Collision shape reach above its block (walls, fences). */
+    private static final double TALL = 0.5;
 
     private RestLogic() {
     }
@@ -41,22 +47,63 @@ public final class RestLogic {
             double x = eye.x + dx * d;
             double z = eye.z + dz * d;
             double y = eye.y - GUN_DROP;
-            BlockHitResult hit = level.clip(new ClipContext(new Vec3(x, y + WINDOW_UP, z), new Vec3(x, y - WINDOW_DOWN, z),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-            if (hit.getType() == HitResult.Type.BLOCK && !hit.isInside() && hit.getDirection() == Direction.UP) {
+            if (support(level, p, x, y + WINDOW_UP, y - WINDOW_DOWN, z) != null) {
                 return true;
             }
         }
         return false;
     }
 
+    /**
+     * Collider top between {@code hi} and {@code lo} at (x, z), not from inside a block. Ray runs {@link #TALL} past
+     * {@code lo}: clip tests only blocks the ray enters, wall / fence shapes reach 0.5 above their own.
+     */
+    static @Nullable Vec3 support(Level level, Entity e, double x, double hi, double lo, double z) {
+        BlockHitResult hit = level.clip(new ClipContext(new Vec3(x, hi, z), new Vec3(x, lo - TALL, z),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+        return hit.getType() == HitResult.Type.BLOCK && !hit.isInside() && hit.getDirection() == Direction.UP
+                && hit.getLocation().y >= lo ? hit.getLocation() : null;
+    }
+
     public static boolean hasBipod(Player p) {
         return p.getMainHandItem().getItem() instanceof GunItem g && g.def().bipod();
     }
 
-    /** Rest the owner requests: BIPOD if wanted, fitted and supported (rested or lying). */
-    public static Rest target(Player p, boolean bipodWanted, boolean lying) {
-        boolean rested = !lying && rested(p);
-        return bipodWanted && hasBipod(p) && (rested || lying) ? Rest.BIPOD : rested ? Rest.RESTED : Rest.NONE;
+    /** Rest the owner requests: BIPOD if wanted, fitted and seated ({@link BipodAnchor}); else RESTED / NONE. */
+    public static Rest target(Player p, boolean bipodWanted, Posture posture, int level) {
+        if (bipodWanted && hasBipod(p) && seated(p, posture, level)) {
+            return Rest.BIPOD;
+        }
+        return !posture.lying() && rested(p) ? Rest.RESTED : Rest.NONE;
+    }
+
+    /** {@link #target} at the synced effective posture + level. */
+    public static Rest target(Player p, boolean bipodWanted) {
+        StanceState s = AhfStance.get(p);
+        return s == null ? Rest.NONE : target(p, bipodWanted, s.effective(), s.effectiveLevel());
+    }
+
+    /** Anchored => it still holds; else a seat in reach. */
+    static boolean seated(Player p, Posture posture, int level) {
+        BipodAnchor.Anchor a = BipodAnchor.get(p);
+        return a != null ? BipodAnchor.holds(p, a, posture, level) : BipodAnchor.seat(p, posture, level) != null;
+    }
+
+    /**
+     * Deploying (fitted, not anchored): {@code level} if it seats, else the nearest level of {@code posture} that does
+     * (support too high or low for this eye); none => {@code level}.
+     */
+    public static int bipodLevel(Player p, Posture posture, int level) {
+        if (!hasBipod(p) || BipodAnchor.get(p) != null || BipodAnchor.seat(p, posture, level) != null) {
+            return level;
+        }
+        for (int d = 1; d <= posture.maxLevel() - posture.minLevel(); d++) {
+            for (int l : new int[]{level + d, level - d}) {
+                if (l >= posture.minLevel() && l <= posture.maxLevel() && BipodAnchor.seat(p, posture, l) != null) {
+                    return l;
+                }
+            }
+        }
+        return level;
     }
 }

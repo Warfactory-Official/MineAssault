@@ -43,7 +43,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -139,7 +138,7 @@ public final class ViewmodelTrace {
             lastSignature = "";
             JsonObject header = new JsonObject();
             header.addProperty("event", "session_start");
-            header.addProperty("traceSchema", "mineassault-viewmodel-trace-v1");
+            header.addProperty("traceSchema", "mineassault-viewmodel-trace-v2");
             header.addProperty("utc", Instant.now().toString());
             header.addProperty("gameVersion", SharedConstants.getCurrentVersion().getName());
             header.addProperty("modVersion", MineAssault.class.getPackage().getImplementationVersion());
@@ -159,7 +158,8 @@ public final class ViewmodelTrace {
         json.addProperty("id", pack.id());
         json.addProperty("source", pack.source().toAbsolutePath().normalize().toString());
         json.addProperty("sha256", pack.sha256());
-        json.addProperty("builtin", pack.builtin());
+        json.addProperty("origin", pack.origin().name());
+        json.addProperty("mod", pack.mod());
         json.addProperty("definitionCount", pack.defs().size());
         return json;
     }
@@ -186,7 +186,7 @@ public final class ViewmodelTrace {
                       float cameraYaw, float cameraPitch, float cameraRoll, int windowWidth, int windowHeight,
                       Matrix4fc adsPlacement, Matrix4fc weaponPose,
                       Matrix4fc cameraPose, Matrix4fc renderMatrix, Vector3fc pocket, Vector3fc hipGrip,
-                      String gripSource, boolean pistolHold, float push, float[] clearance) {
+                      String gripSource, boolean pistolHold, float[] clearance) {
         synchronized (LOCK) {
             if (writer == null) return;
             long now = System.nanoTime();
@@ -242,24 +242,19 @@ public final class ViewmodelTrace {
             }
             json.add("stateLayers", layers);
             json.add("attachments", attachments(state));
-            json.add("viewmodel", viewmodel(def.viewmodel()));
             json.addProperty("bodyLengthMetres", rig.length);
             json.addProperty("modelMetres", rig.metres);
             json.addProperty("hasButtNode", rig.buttNode >= 0);
             json.addProperty("pistolHold", pistolHold);
-            json.addProperty("playerArmRenderMode", "full_size_backwards_from_wrist");
-            json.addProperty("armDepthCorrection", rig.playerArmDepthCorrection());
             json.addProperty("hipGripSource", gripSource);
             json.add("hipPocket", vector(pocket));
             json.add("hipGripAtAds", vector(hipGrip));
-            json.addProperty("adsPush", push);
             json.add("sightClearance", floats(clearance));
             json.add("adsPlacementMatrix", matrix(adsPlacement));
             json.add("weaponPoseMatrix", matrix(weaponPose));
             json.add("cameraPoseMatrix", matrix(cameraPose));
             json.add("renderMatrix", matrix(renderMatrix));
             json.add("renderBasis", basis(renderMatrix));
-            json.add("armAndSupportNodes", supportNodes(rig, renderMatrix));
             json.add("playerArms", playerArms(rig, cameraPose, renderMatrix));
             if (rig.muzzle >= 0) {
                 Vector3f muzzle = renderMatrix.transformPosition(rig.palette[rig.muzzle].getTranslation(new Vector3f()));
@@ -300,25 +295,6 @@ public final class ViewmodelTrace {
         return out;
     }
 
-    private static JsonArray supportNodes(GunRig rig, Matrix4fc renderMatrix) {
-        JsonArray out = new JsonArray();
-        for (String name : List.of("lefthand", "socket_lefthand_pos", "leftArmModel", "handguard",
-                "handguard_default", "handguard_tactical", "fore_grip", "socket_grip_pos", "ammoModel",
-                "magwell", "mag_well", "righthand", "socket_righthand_pos", "rightArmModel")) {
-            int slot = rig.slot(name);
-            if (slot < 0) continue;
-            JsonObject node = new JsonObject();
-            node.addProperty("name", name);
-            int parent = rig.table.parentSlots()[slot];
-            node.addProperty("parent", parent < 0 ? "" : rig.table.nodeName(parent));
-            node.add("modelPosition", vector(rig.palette[slot].getTranslation(new Vector3f())));
-            node.add("renderPosition", vector(renderMatrix.transformPosition(
-                    rig.palette[slot].getTranslation(new Vector3f()))));
-            out.add(node);
-        }
-        return out;
-    }
-
     private static JsonArray playerArms(GunRig rig, Matrix4fc cameraPose, Matrix4fc renderMatrix) {
         JsonArray out = new JsonArray();
         Matrix4f cameraInverse = new Matrix4f(cameraPose).invertAffine();
@@ -333,35 +309,13 @@ public final class ViewmodelTrace {
             arm.addProperty("motionTargetNode", motionTarget < 0 ? "" : rig.table.nodeName(motionTarget));
             arm.add("handTargetView", vector(rig.playerArmHandView(side)));
             Vector3f wristView = rig.playerArmWristView(side, cameraInverse, renderMatrix, new Vector3f());
-            Vector3f shoulderView = new Vector3f(side == 0 ? ViewmodelRenderer.ARM_BODY_RIGHT
-                    : ViewmodelRenderer.ARM_BODY_LEFT);
-            Vector3f armEndView = new Vector3f(shoulderView).sub(wristView).normalize()
-                    .mul(ArmViewPose.ARM_LENGTH_METRES).add(wristView);
             arm.add("wristView", vector(wristView));
-            arm.add("shoulderView", vector(shoulderView));
-            arm.add("armEndView", vector(armEndView));
+            arm.add("shoulderView", vector(ViewmodelRenderer.ARM_SHOULDER[side]));
+            arm.add("elbowView", vector(ViewmodelRenderer.ARM_ELBOW[side]));
             arm.add("wristRender", vector(cameraPose.transformPosition(wristView, new Vector3f())));
-            arm.add("armEndRender", vector(cameraPose.transformPosition(armEndView, new Vector3f())));
             out.add(arm);
         }
         return out;
-    }
-
-    private static JsonObject viewmodel(GunDef.Viewmodel viewmodel) {
-        JsonObject json = new JsonObject();
-        json.add("base", transform(viewmodel.base()));
-        json.add("hip", transform(viewmodel.hip()));
-        json.add("aim", transform(viewmodel.aim()));
-        json.add("sprint", transform(viewmodel.sprint()));
-        return json;
-    }
-
-    private static JsonObject transform(com.wf.mineassault.pack.def.Transform transform) {
-        JsonObject json = new JsonObject();
-        json.add("translate", vector(transform.translate()));
-        json.add("rotateDegrees", vector(transform.rotate()));
-        json.add("scale", vector(transform.scale()));
-        return json;
     }
 
     private static JsonObject basis(Matrix4fc matrix) {

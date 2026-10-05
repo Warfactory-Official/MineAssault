@@ -43,5 +43,9 @@
   "time": 0.4
  },
  "massKg": 6,
- "disposable": true
+ "disposable": true,
+ "model": "matestg:models/launcher.gltf",
+ "operations": [
+  "single_round_load"
+ ]
 }

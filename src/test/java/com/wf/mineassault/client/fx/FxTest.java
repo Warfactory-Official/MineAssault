@@ -7,11 +7,11 @@ import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.round.Round;
 import com.wf.wflib.ammo.Ammo;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Muzzle presets, pass acoustics (closed forms vs brute force), pass sound choice, surfaces, mark inset. */
 class FxTest {
-    static final Content C = PackLoader.link(PackLoader.load(null, Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
 
     static GunDef gun(String id) {
         return C.guns().get(ResourceLocation.parse(id));
@@ -130,14 +130,14 @@ class FxTest {
 
     @Test
     void surfacesFromSoundType() {
-        assertSame(Surface.STONE, Surface.of(Blocks.STONE.defaultBlockState()));
-        assertSame(Surface.STONE, Surface.of(Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
-        assertSame(Surface.WOOD, Surface.of(Blocks.OAK_PLANKS.defaultBlockState()));
-        assertSame(Surface.METAL, Surface.of(Blocks.IRON_BLOCK.defaultBlockState()));
+        assertSame(Surface.STONE, Surface.of(SoundType.STONE));
+        assertSame(Surface.STONE, Surface.of(SoundType.DEEPSLATE_BRICKS));
+        assertSame(Surface.WOOD, Surface.of(SoundType.WOOD));
+        assertSame(Surface.METAL, Surface.of(SoundType.METAL));
         assertSame(Surface.METAL, Surface.of(SoundType.COPPER_GRATE));
-        assertSame(Surface.GLASS, Surface.of(Blocks.GLASS.defaultBlockState()));
-        assertSame(Surface.DIRT, Surface.of(Blocks.GRASS_BLOCK.defaultBlockState()));
-        assertSame(Surface.DIRT, Surface.of(Blocks.SAND.defaultBlockState()));
+        assertSame(Surface.GLASS, Surface.of(SoundType.GLASS));
+        assertSame(Surface.DIRT, Surface.of(SoundType.GRASS));
+        assertSame(Surface.DIRT, Surface.of(SoundType.SAND));
     }
 
     @Test

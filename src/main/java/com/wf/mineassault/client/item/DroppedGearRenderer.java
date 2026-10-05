@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -88,12 +88,12 @@ public final class DroppedGearRenderer extends EntityRenderer<DroppedGear> {
     static float[] spriteBox(ItemStack stack) {
         BakedModel m = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0);
         PoseStack p = new PoseStack();
-        m.getTransforms().getTransform(ItemDisplayContext.GROUND).apply(false, p);
+        m.applyTransform(ItemDisplayContext.GROUND, p, false);
         return PackItemAppearance.box(p.last().pose(), SPRITE);
     }
 
     @Override
     public ResourceLocation getTextureLocation(DroppedGear e) {
-        return TextureAtlas.LOCATION_BLOCKS;
+        return InventoryMenu.BLOCK_ATLAS;
     }
 }

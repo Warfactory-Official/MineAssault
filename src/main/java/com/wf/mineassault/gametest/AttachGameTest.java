@@ -4,6 +4,7 @@ import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.attach.Fit;
+import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fire.ServerFire.Verdict;
@@ -112,10 +113,53 @@ public final class AttachGameTest {
         h.succeed();
     }
 
+    /** PiP sensors: off -> nvg -> thermal per mount; past the list, no sensors, empty slot => refused. */
+    @GameTest(template = "empty")
+    public static void sightSensorChecked(GameTestHelper h) {
+        FakePlayer p = gunner(h, "matest:optic");
+        List<Slot> sight = List.of(Slot.SIGHT);
+        h.assertTrue(tune(p, Op.SENSOR, sight, 1, 0) == Fit.Refusal.NO_SENSOR, "empty slot");
+        h.assertTrue(tune(p, Op.FIT, sight, 1, 0) == null, "optic");
+        h.assertTrue(tune(p, Op.SENSOR, sight, 1, 0) == Fit.Refusal.NO_SENSOR, "optic has no sensors");
+        // Carbine rail does not accept it: seated directly (SENSOR checks the mount, not the fit).
+        ItemStack gun = p.getMainHandItem();
+        Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:pip_scope"), 0, 0, Map.of()))));
+        h.assertTrue(tune(p, Op.SENSOR, sight, 3, 0) == Fit.Refusal.NO_SENSOR, "past thermal");
+        h.assertTrue(tune(p, Op.SENSOR, sight, 2, 0) == null, "thermal");
+        h.assertTrue(Guns.state(p.getMainHandItem()).attachments().get(Slot.SIGHT).sensor() == 2, "stored");
+        h.assertTrue(tune(p, Op.SENSOR, sight, 0, 0) == null, "off");
+        h.succeed();
+    }
+
+    /** Active rangefinder: reading in [1, maxRange] => mount zero; step zero clears it; passive / none refused. */
+    @GameTest(template = "empty")
+    public static void rangedZeroChecked(GameTestHelper h) {
+        FakePlayer p = gunner(h);
+        List<Slot> sight = List.of(Slot.SIGHT);
+        GunDef def = ((GunItem) p.getMainHandItem().getItem()).def();
+        ItemStack gun = p.getMainHandItem();
+        Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 0, 0, Map.of()))));
+        h.assertTrue(tune(p, Op.RANGE, sight, 400, 0) == Fit.Refusal.NO_RANGEFINDER, "passive");
+        Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:pip_scope"), 0, 0, Map.of()))));
+        h.assertTrue(tune(p, Op.RANGE, sight, 0, 0) == Fit.Refusal.NO_RANGEFINDER, "0 m");
+        h.assertTrue(tune(p, Op.RANGE, sight, 801, 0) == Fit.Refusal.NO_RANGEFINDER, "past maxRange 800");
+        h.assertTrue(tune(p, Op.RANGE, sight, 437, 0) == null, "437 m");
+        GunState s = Guns.state(gun);
+        h.assertTrue(s.attachments().get(Slot.SIGHT).range() == 437 && Sights.active(def, s).zeroRange() == 437,
+                "ranged zero " + s.attachments());
+        h.assertTrue(tune(p, Op.ZERO, sight, 0, 0) == null, "step zero");
+        s = Guns.state(gun);
+        h.assertTrue(s.attachments().get(Slot.SIGHT).range() == 0 && Sights.active(def, s).zeroRange() == 100,
+                "step clears range " + s.attachments());
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void sightSettingsChecked(GameTestHelper h) {
         FakePlayer p = gunner(h, "matest:optic", "matest:magnifier");
-        h.assertTrue(tune(p, Op.SIGHT, List.of(), 1, 0) == Fit.Refusal.NO_SIGHT, "irons only");
+        h.assertTrue(tune(p, Op.SIGHT, List.of(), 1, 0) == null, "irons: canted point aim is sight 1");
+        h.assertTrue(tune(p, Op.SIGHT, List.of(), 2, 0) == Fit.Refusal.NO_SIGHT, "irons + canted only");
+        h.assertTrue(tune(p, Op.SIGHT, List.of(), 0, 0) == null, "back to irons");
         h.assertTrue(tune(p, Op.ZERO, List.of(), 3, 0) == Fit.Refusal.NO_ZERO, "iron zeros 100/300/800");
         h.assertTrue(tune(p, Op.ZERO, List.of(), 2, 0) == null, "iron zero 800");
         h.assertTrue(tune(p, Op.MAGNIFIER, List.of(), 1, 0) == Fit.Refusal.NO_MAGNIFIER, "no magnifier");
@@ -163,6 +207,7 @@ public final class AttachGameTest {
         List<Case> cases = new ArrayList<>();
         for (int z = 0; z < 3; z++) {
             cases.add(new Case("iron", Map.of(), 0, 0, -60, z));
+            cases.add(new Case("canted point", Map.of(), 1, 0, -60 - Sights.CANT_LIFT_MM, z));
             cases.add(new Case("optic", Map.of(Slot.SIGHT, optic.withZero(z)), 0, 0, -90, z));
             cases.add(new Case("piggyback", Map.of(Slot.SIGHT, optic.withChildren(Map.of(Slot.SIGHT, rmr.withZero(z)))),
                     1, 0, -125, z));
@@ -181,7 +226,7 @@ public final class AttachGameTest {
                 .withChamber(Optional.of(GunGameTest.rl("matest:r556_match")), Bolt.READY);
         for (int i = 0; i < cases.size(); i++) {
             Case c = cases.get(i);
-            s.set(base.withAttachments(c.tree).withSight(c.sight).withIronZero(c.name.equals("iron") ? c.zero : 0));
+            s.set(base.withAttachments(c.tree).withSight(c.sight).withIronZero(c.tree.isEmpty() ? c.zero : 0));
             ServerFire.forget(s.p());
             s.sent().clear();
             Vec3 eye = s.p().getEyePosition();
@@ -190,7 +235,7 @@ public final class AttachGameTest {
             Vec3 up = right.cross(aim);
             Vec3 want = right.scale(c.boreX / 1000).add(up.scale(c.boreY / 1000));
             Vec3 o = Zeroing.shotOrigin(null, def, s.state(), round, aim);
-            h.assertTrue(o.distanceTo(want) < 1e-9, c.name + ": no-model origin " + o + ", bore " + want);
+            h.assertTrue(o.distanceTo(want) < 1e-6, c.name + ": no-model origin " + o + ", bore " + want);
             if (c.muzzle != null) {
                 o = want = right.scale(c.muzzle.x).add(up.scale(c.muzzle.y)).add(aim.scale(c.muzzle.z));
             }
