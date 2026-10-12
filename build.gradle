@@ -4,6 +4,7 @@ plugins {
     id 'java-library'
     id 'eclipse'
     id 'idea'
+    id 'maven-publish'
     id 'net.neoforged.moddev' version '2.0.143'
 }
 
@@ -99,34 +100,62 @@ repositories {
         url = 'https://maven.kosmx.dev/'
         content { includeGroup 'dev.kosmx.player-anim' }
     }
+    maven {
+        // CurseMaven, for curse.maven:* transitive dependencies pulled in by WFLib's published POM
+        // (e.g. spark). Scoped to curse.maven so it can never shadow a real dependency.
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    maven {
+        name = 'Warfactory Snapshots'
+        url = 'https://repo.warfactory.co/snapshots'
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.norwood'; includeGroup 'com.wf.gemrender' }
+        // Anonymous reads work on this server; only `publish` needs credentials. A present-but-null
+        // credentials block makes Gradle refuse anonymous reads too, so omit it entirely when unset.
+        def warfactoryUser = project.findProperty('warfactoryUser') ?: System.getenv('WARFACTORY_MAVEN_USER')
+        def warfactoryToken = project.findProperty('warfactoryToken') ?: System.getenv('WARFACTORY_MAVEN_TOKEN')
+        if (warfactoryUser != null && warfactoryToken != null) {
+            credentials {
+                username = warfactoryUser
+                password = warfactoryToken
+            }
+        }
+    }
     mavenCentral()
+}
+
+configurations.all {
+    resolutionStrategy.cacheChangingModulesFor(0, 'seconds')
 }
 
 configurations {
     localRuntime
     runtimeClasspath.extendsFrom localRuntime
+    gemRenderRuntimeJar { transitive = false }
 }
 
 dependencies {
-    implementation files("libs/${wflib_jar}")
+    implementation "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT"
     // Optional at runtime (ModList-gated); on dev runs so the weight gametest runs.
     compileOnly files("libs/${wfweight_jar}")
     localRuntime files("libs/${wfweight_jar}")
-    implementation files("libs/${ahf_jar}")
+    implementation "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
     // Client-only mod (client mixins); harmless on server runs.
     implementation "dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}"
 
     // Client-only (Flywheel inside); a server run must not see it => installClientMods, not run classpath.
-    compileOnly files("libs/${gemrender_jar}")
+    compileOnly "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
+    gemRenderRuntimeJar "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
 
-    testImplementation files("libs/${gemrender_jar}")
+    testImplementation "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-def gemRenderJar = file("libs/${gemrender_jar}")
+def gemRenderJar = configurations.gemRenderRuntimeJar.singleFile
 def clientRunDirs = [file('run/client')]
 def installClientMods = tasks.register('installClientMods') {
     group = 'mineassault'
@@ -350,6 +379,29 @@ tasks.withType(ProcessResources).configureEach {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+            groupId = mod_group_id
+            artifactId = mod_id
+            version = "${mod_version}-SNAPSHOT"
+        }
+    }
+    repositories {
+        maven {
+            name = 'WarfactorySnapshots'
+            url = 'https://repo.warfactory.co/snapshots'
+            def warfactoryUser = project.findProperty('warfactoryUser') ?: System.getenv('WARFACTORY_MAVEN_USER')
+            def warfactoryToken = project.findProperty('warfactoryToken') ?: System.getenv('WARFACTORY_MAVEN_TOKEN')
+            credentials {
+                username = warfactoryUser
+                password = warfactoryToken
+            }
+        }
+    }
 }
 
 tasks.named('test', Test).configure {
