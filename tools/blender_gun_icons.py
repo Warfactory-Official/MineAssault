@@ -1,7 +1,7 @@
 """Run inside Blender: render staged gun glTFs to transparent GUI icons.
 
 The three-quarter orthographic, textured and softly lit composition follows
-the staged-model icon approach of ywzj_vehicle/tools/model_icon.py. Blender
+the staged-model icon approach of CombinedAssault/tools/model_icon.py. Blender
 imports the actual glTF and its textures, then Cycles bakes the pixels.
 
   blender -b --python tools/blender_gun_icons.py -- manifest.json

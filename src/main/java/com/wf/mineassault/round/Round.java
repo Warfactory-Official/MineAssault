@@ -1,7 +1,7 @@
 package com.wf.mineassault.round;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.wflib.ammo.Calibre;
@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** WFLib variant + its calibre + pack round sounds (none when no pack round def names it). */
-public record Round(AmmoVariant variant, Calibre calibre, Map<String, GunDef.Sound> sounds) {
+public record Round(AmmoVariant variant, Calibre calibre, Map<String, SoundSpec> sounds) {
     private static final Map<ResourceLocation, Round> CACHE = new ConcurrentHashMap<>();
 
     /** Unknown variant => {@link IllegalArgumentException}. */

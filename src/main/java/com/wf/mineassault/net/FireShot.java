@@ -21,26 +21,27 @@ public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots
 
     /**
      * {@code subTick} in [0, 1) after {@code clientTick}; {@code d*}: weapon offset from the camera, degrees;
-     * {@code o*}: muzzle from the eye, world axes, blocks; {@code sight*}: transient angular sight flex, degrees.
+     * {@code o*}: muzzle from the eye, world axes, blocks; {@code sight*}: transient angular sight flex, degrees;
+     * {@code cone}: spread half-angle the client predicted with, degrees (server clamps to its ADS band).
      */
     public record Shot(float subTick, float dYaw, float dPitch, float ox, float oy, float oz,
-                       float sightYaw, float sightPitch) {
+                       float sightYaw, float sightPitch, float cone) {
         static final StreamCodec<ByteBuf, Shot> CODEC = StreamCodec.of((b, s) -> {
             b.writeFloat(s.subTick).writeFloat(s.dYaw).writeFloat(s.dPitch)
                     .writeFloat(s.ox).writeFloat(s.oy).writeFloat(s.oz)
-                    .writeFloat(s.sightYaw).writeFloat(s.sightPitch);
+                    .writeFloat(s.sightYaw).writeFloat(s.sightPitch).writeFloat(s.cone);
         }, b -> new Shot(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(),
-                b.readFloat(), b.readFloat(), b.readFloat()));
+                b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
 
         public Shot(float subTick, float dYaw, float dPitch, float ox, float oy, float oz) {
-            this(subTick, dYaw, dPitch, ox, oy, oz, 0, 0);
+            this(subTick, dYaw, dPitch, ox, oy, oz, 0, 0, 0);
         }
 
         public boolean finite() {
             return subTick >= 0 && subTick < 1 && Float.isFinite(dYaw) && Float.isFinite(dPitch) && Float.isFinite(ox)
                     && Float.isFinite(oy) && Float.isFinite(oz) && Float.isFinite(sightYaw)
                     && Float.isFinite(sightPitch) && Math.abs(sightYaw) <= SightDynamics.MAX_DEG
-                    && Math.abs(sightPitch) <= SightDynamics.MAX_DEG;
+                    && Math.abs(sightPitch) <= SightDynamics.MAX_DEG && cone >= 0 && cone < 90;
         }
     }
 

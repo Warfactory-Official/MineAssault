@@ -13,6 +13,8 @@ import com.wf.wflib.client.cam.FeedPass;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.mineassault.client.fx.LaserRender;
+import com.wf.mineassault.client.fx.WeaponLights;
+import com.wf.mineassault.attach.WeaponLight;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.norwood.ahf.stance.AhfStance;
@@ -33,6 +35,7 @@ import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MassProperties;
 import com.wf.mineassault.pack.ModelFrames;
@@ -222,11 +225,17 @@ public final class ViewmodelRenderer {
     private static final Quaternionf QS = new Quaternionf();
     private static final Quaternionf QZ = new Quaternionf();
     private static final Vector3f SWAY = new Vector3f();
+    private static final Vector3f WALK_SHIFT = new Vector3f();
     private static final Vector3f KICK = new Vector3f();
     private static final Matrix4f LASER_BASE = new Matrix4f(), LASER_AT = new Matrix4f();
     private static final MountRender.Visitor LASERS = (a, path, model, rest, frame) -> {
         if (a.laser() != null) {
             LaserRender.emit(a.semanticRig(), rest, LASER_AT.set(LASER_BASE).mul(frame), a.laser(), true, null);
+        }
+    };
+    private static final MountRender.Visitor FLASHLIGHTS = (a, path, model, rest, frame) -> {
+        if (a.flashlight() != null) {
+            WeaponLights.view(a.semanticRig(), rest, LASER_AT.set(LASER_BASE).mul(frame), a.flashlight());
         }
     };
     private static final Vector3f V = new Vector3f();
@@ -396,7 +405,8 @@ public final class ViewmodelRenderer {
             SemanticMount.seat(rig.palette[rig.roleSlot(RigRole.MAG_SOCKET)],
                     magRig.mountFrame(), def.metresPerUnit(), md.def().metresPerUnit(), MAG_POSE, MAG_MOUNT_INV);
         }
-        MountRender.draw(def, s, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
+        float hinge = SightControl.hinge(s, now);
+        MountRender.draw(def, s, hinge, rig.palette, null, 0, 0, DirectPass.HAND, AIMS);
         prepare(def, s, rig, anim, now);
         ironsObstructed(def, s, rig);
 
@@ -409,7 +419,7 @@ public final class ViewmodelRenderer {
         swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action),
                 Mth.clamp(now - swayAt, 0, 0.25F));
         ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, LocalGun.stanceFactor()), sprint, SWAY);
-        SWAY.add(LocalGun.kick(pt, KICK));
+        SWAY.add(LocalGun.kick(pt, KICK)).add(LocalGun.walkShift(pt, WALK_SHIFT));
         LocalGun.offset(mc, pt, OFFSET);
         Camera cam = mc.gameRenderer.getMainCamera();
         LocalGun.lead(LEAD);
@@ -469,12 +479,18 @@ public final class ViewmodelRenderer {
         }
         camera(rig, m);
         partsNanos += parts + System.nanoTime() - p0;
-        MountRender.draw(def, s, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
+        MountRender.draw(def, s, hinge, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
         if (def.parts().laser() != null) {
             LaserRender.emit(rig.semantic, rig.palette, DRAWN_X, def.parts().laser(), true, p);
         }
         LASER_BASE.set(DRAWN_X);
-        MountRender.visit(def, s, rig.palette, LASERS);
+        MountRender.visit(def, s, hinge, rig.palette, LASERS);
+        if (WeaponLight.shining(def, s)) {
+            if (def.parts().flashlight() != null) {
+                WeaponLights.view(rig.semantic, rig.palette, DRAWN_X, def.parts().flashlight());
+            }
+            MountRender.visit(def, s, hinge, rig.palette, FLASHLIGHTS);
+        }
         PipScope.hand(def, s, rig, m, handFov, now, AIMS);
         Reticle.hand(def, s, rig, m, AIMS, REF_AIMS, ads, handFov, now);
         muzzleFrame(def, s, rig.palette, MUZZLE_FRAME);
@@ -664,17 +680,24 @@ public final class ViewmodelRenderer {
             reference[rig.roleSlot(RigRole.GRIP_RIGHT)].getTranslation(TIP);
             P_ADS.transformPosition(TIP, HIP_GRIP_ADS);
             hipGripSource = rig.semantic.require(RigRole.GRIP_RIGHT).gltfNodeName();
+            float push = WeaponPose.PISTOL_ADS_GRIP_DEPTH + HIP_GRIP_ADS.z;
+            if (push > 0) {
+                P_ADS.translateLocal(0, 0, -push);
+                HIP_GRIP_ADS.z -= push;
+                BUTT_ADS.z -= push;
+                adsCut = adsCut > 0 ? adsCut + push : 0;
+            }
         }
         runPivot(rig);
     }
 
     /**
-     * Sprint carry pivot: right elbow solved on the hip pose (no sprint / sway / recoil); no right grip or arm model =>
-     * {@link WeaponPose#RUN_PIVOT}.
+     * Sprint carry pivot: right elbow solved on the hip pose (no sprint / sway / recoil); pistol, no right grip or arm
+     * model => {@link WeaponPose#RUN_PIVOT}.
      */
     private static void runPivot(GunRig rig) {
         PlayerArms arms = PlayerArms.get();
-        if (arms == null || !rig.referenceGrip(0, RUN_GRIP)) {
+        if (pistolHold || arms == null || !rig.referenceGrip(0, RUN_GRIP)) {
             RUN_PIVOT_VIEW.set(WeaponPose.RUN_PIVOT);
             return;
         }
@@ -790,8 +813,10 @@ public final class ViewmodelRenderer {
         c.begin();
         int[] hidden = placed.hidden(rig.hidden);
         c.add(rig.model, reference, eye, hidden, hidden.length);
-        MountRender.visit(def, s, reference, (attachment, path, model, rest, frame) ->
-                c.add(model, rest, DRAW.set(eye).mul(frame), NO_HIDE, 0));
+        MountRender.visit(def, s, reference, (attachment, path, model, rest, frame) -> {
+            int[] lenses = pipLenses(attachment, model);
+            c.add(model, rest, DRAW.set(eye).mul(frame), lenses, lenses.length);
+        });
         float block = c.block(BLOCK_NEAR);
         float cut = block > 0 ? block + WeaponPose.BLOCK_MARGIN : 0;
         row[0] = c.clearance(cut);
@@ -806,6 +831,19 @@ public final class ViewmodelRenderer {
         }
         clearRuns++;
         return row;
+    }
+
+    /** PiP lens node slots: glass, never a line-of-sight blocker (non-PiP lenses already zeroed). */
+    private static int[] pipLenses(AttachmentDef a, GemRenderGltfModel model) {
+        int[] out = new int[a.sightCount()];
+        int n = 0;
+        for (int channel = 0; channel < a.sightCount(); channel++) {
+            AttachmentDef.Sight sight = a.sight(channel);
+            if (sight.pip()) {
+                out[n++] = model.layout().nodeTable().slotOfName(a.lensNode(sight));
+            }
+        }
+        return java.util.Arrays.copyOf(out, n);
     }
 
     /**
@@ -1048,8 +1086,16 @@ public final class ViewmodelRenderer {
         }
     }
 
-    /** Left hand to the mount of the sight being touched ({@link SightControl#touchPath}), {@link #AIMS} frame. */
+    /**
+     * Left hand to the magnifier being flipped ({@link MountRender.Aims#grab}), else the mount of the sight being
+     * touched ({@link SightControl#touchPath}), {@link #AIMS} frame.
+     */
     private static void touch(GunDef def, GunState s, GunRig rig, float now) {
+        float flip = SightControl.flipWeight(now);
+        if (flip > 0) {
+            rig.touch(AIMS.grab, AIMS.grabValid ? flip : 0);
+            return;
+        }
         float w = SightControl.touchWeight(now);
         List<Slot> path = SightControl.touchPath();
         int k = -1;

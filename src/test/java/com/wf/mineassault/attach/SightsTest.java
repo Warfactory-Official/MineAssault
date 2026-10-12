@@ -8,6 +8,8 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.ModelFrames;
+import com.wf.mineassault.pack.RigValidator;
+import com.wf.mineassault.pack.def.Transform;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -101,7 +103,7 @@ class SightsTest {
     void sightlessTopMountKeepsIrons() {
         AttachmentDef o = def("optic");
         AttachmentDef riser = new AttachmentDef(o.id(), o.display(), o.slot(), o.modifiers(), null, null, false, false,
-                o.massKg(), o.rear(), o.slots(), List.of(), o.semanticRig(), null, false, null, List.of(), null);
+                o.massKg(), o.rear(), o.slots(), List.of(), o.semanticRig(), null, false, null, List.of(), null, null);
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         Map<Slot, Mount> t = Map.of(Slot.SIGHT, new Mount(Holder.direct(new AttachmentItem(riser)), 0, 0, Map.of()));
         GunState s = state(t).withSight(3);
@@ -116,6 +118,52 @@ class SightsTest {
     void activeOutOfRangeFallsBack() {
         GunState s = state(Map.of()).withSight(5);
         assertNull(Sights.active(CARBINE, s).path());
+    }
+
+    /**
+     * Integrated magnifier: down => main only; up => magnifier channel only, its eye / lens hinged 90 deg about z
+     * through (1, 0, 0) onto the main line.
+     */
+    @Test
+    void integratedMagnifierSwapsChannelOnTheHingedLine() {
+        AttachmentDef base = def("optic");
+        AttachmentDef.Sight main = new AttachmentDef.Sight(List.of(1F), false, null, null, List.of(100F), null, 60,
+                0xFFFFFF, 0, 0, "main", 0);
+        AttachmentDef.Sight magnified = new AttachmentDef.Sight(List.of(3F), true, null, null, List.of(100F), null, 60,
+                0xFFFFFF, 0, 0, "magnifier", 0);
+        var json = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"root","children":[1,2,3,4,5],"extras":{"mineassaultRole":"root"}},
+                  {"name":"mount","extras":{"mineassaultRole":"mount"}},
+                  {"name":"main_eye","extras":{"mineassaultRole":"sight_eye","mineassaultInterface":"main"}},
+                  {"name":"main_lens","translation":[0,0,-1],
+                   "extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"main"}},
+                  {"name":"mag","translation":[1,0,0],"children":[6,7],"extras":{"mineassaultRole":"magnifier"}},
+                  {"name":"mag_up","translation":[1,0,0],"rotation":[0,0,0.70710678,0.70710678],
+                   "extras":{"mineassaultRole":"magnifier_up"}},
+                  {"name":"mag_eye","translation":[0,1,0],"rotation":[0,0,-0.70710678,0.70710678],
+                   "extras":{"mineassaultRole":"sight_eye","mineassaultInterface":"magnifier"}},
+                  {"name":"mag_lens","translation":[0,1,-1],"rotation":[0,0,-0.70710678,0.70710678],
+                   "extras":{"mineassaultRole":"sight_lens","mineassaultInterface":"magnifier"}}]}
+                """).getAsJsonObject();
+        SemanticRig rig = SemanticRig.read(json, ModelFrames.read(json));
+        AttachmentDef holo = new AttachmentDef(base.id(), base.display(), base.slot(), base.modifiers(), main,
+                new AttachmentDef.Magnifier(1, Transform.IDENTITY, "magnifier"), false, false, base.massKg(),
+                base.rear(), base.slots(), List.of(magnified), rig, null, false, null, List.of(), null, null);
+        assertTrue(RigValidator.attachment(holo, rig).stream().noneMatch(e -> e.contains("magnifier")));
+        assertTrue(RigValidator.attachment(holo, base.semanticRig()).stream()
+                .anyMatch(e -> e.contains("missing semantic role magnifier")), "no hinge in the model");
+        ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
+        GunState s = state(Map.of(Slot.SIGHT, new Mount(Holder.direct(new AttachmentItem(holo)), 0, 0, Map.of())));
+        assertTrue(Sights.magnifiable(s));
+        List<Sights.Sight> down = Sights.list(CARBINE, s), up = Sights.list(CARBINE, s.withMagnifier(true));
+        assertEquals(List.of(0, Sights.CANTED), down.stream().map(Sights.Sight::channel).toList());
+        assertEquals(List.of(1, Sights.CANTED), up.stream().map(Sights.Sight::channel).toList());
+        assertTrue(up.getFirst().pip());
+        assertEquals(CARBINE.ads().zoom(), up.getFirst().zoom());
+        assertTrue(up.getFirst().eyeFrame().equals(down.getFirst().eyeFrame(), E), "raised eye = main eye");
+        assertTrue(up.getFirst().lensFrame().equals(down.getFirst().lensFrame(), E), "raised lens on the main line");
+        assertEquals(down.getFirst().boreY(), up.getFirst().boreY(), E);
     }
 
     @Test
@@ -139,7 +187,7 @@ class SightsTest {
                 """).getAsJsonObject();
         AttachmentDef scope = new AttachmentDef(base.id(), base.display(), base.slot(), base.modifiers(), main,
                 base.magnifier(), base.suppressor(), base.hideFlash(), base.massKg(), base.rear(), base.slots(),
-                List.of(side), SemanticRig.read(json, ModelFrames.read(json)), null, false, null, List.of(), null);
+                List.of(side), SemanticRig.read(json, ModelFrames.read(json)), null, false, null, List.of(), null, null);
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         Mount mounted = new Mount(Holder.direct(new AttachmentItem(scope)), 0, 0, Map.of());
         List<Sights.Sight> sights = Sights.list(CARBINE, state(Map.of(Slot.SIGHT, mounted)));

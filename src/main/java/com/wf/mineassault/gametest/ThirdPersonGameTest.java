@@ -32,13 +32,18 @@ public final class ThirdPersonGameTest {
     private ThirdPersonGameTest() {
     }
 
-    /** hold_upper right arm: pitch -90.5, yaw 0 => straight ahead; procedural GunArmPose yaws it 0.3 rad in. */
+    /**
+     * hold_upper right arm: elbow bent ({@code tools/ma.py tp-pose}: upper arm down, forearm ahead tilted up 29 deg);
+     * procedural GunArmPose would yaw it 0.3 rad in.
+     */
     @GameTest(template = "empty")
     public static void gunHoldArmsFromTheClip(GameTestHelper h) {
         FakePlayer p = stander(h, GunGameTest.RIFLE);
         try {
-            Vec3 arm = HumanoidRig.compute(p).rightArm.axisY();
-            h.assertTrue(Math.abs(arm.x) < 0.1 && arm.z > 0.95, "right arm not hold_upper: " + arm);
+            HumanoidRig.LocalRig rig = HumanoidRig.compute(p);
+            Vec3 arm = rig.rightForearm.axisY();
+            h.assertTrue(Math.abs(arm.x) < 0.1 && arm.z > 0.8, "right forearm not hold_upper: " + arm);
+            h.assertTrue(rig.rightArm.axisY().dot(arm) < 0.5, "right elbow not bent: " + rig.rightArm.axisY());
         } finally {
             p.discard();
         }
@@ -50,10 +55,10 @@ public final class ThirdPersonGameTest {
     public static void packPoseSetDrivesTheRig(GameTestHelper h) {
         FakePlayer p = stander(h, GunGameTest.RIFLE);
         try {
-            Vec3 rifle = HumanoidRig.compute(p).rightArm.axisY();
+            Vec3 rifle = HumanoidRig.compute(p).rightForearm.axisY();
             p.getInventory().items.set(0, new ItemStack(item("matestg:carbine")));
-            Vec3 spread = HumanoidRig.compute(p).rightArm.axisY();
-            h.assertTrue(rifle.z > 0.95, "rifle right arm " + rifle);
+            Vec3 spread = HumanoidRig.compute(p).rightForearm.axisY();
+            h.assertTrue(rifle.z > 0.8, "rifle right forearm " + rifle);
             h.assertTrue(Math.abs(spread.x) > 0.95, "matestg:spread right arm not sideways: " + spread);
         } finally {
             p.discard();

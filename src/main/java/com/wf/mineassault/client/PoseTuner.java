@@ -1,5 +1,9 @@
 package com.wf.mineassault.client;
 
+import com.wf.wflib.ui.Binder;
+import com.wf.wflib.ui.UiEval;
+import com.wf.wflib.ui.Widget;
+import com.wf.wflib.ui.WidgetDef;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -11,10 +15,8 @@ import com.wf.mineassault.client.view.NodePoints;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
@@ -23,9 +25,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -60,10 +60,6 @@ public final class PoseTuner {
         e.register(AXIS);
         e.register(PLUS);
         e.register(MINUS);
-    }
-
-    public static void registerLayer(RegisterGuiLayersEvent e) {
-        e.registerAbove(VanillaGuiLayers.HOTBAR, MineAssault.id("pose_tuner"), PoseTuner::render);
     }
 
     static boolean allowed(CommandSourceStack s) {
@@ -185,24 +181,36 @@ public final class PoseTuner {
         return 1;
     }
 
-    private static void render(GuiGraphics g, DeltaTracker dt) {
-        GunDef def = held();
-        Minecraft mc = Minecraft.getInstance();
-        if (!on || def == null || mc.options.hideGui) {
-            return;
-        }
-        GunDef.Pose p = PoseOverrides.effective(def);
-        String[] lines = {
-                "pose " + def.id() + (PoseOverrides.get(def.id()) != null ? " (override)" : ""),
-                mark(0) + String.format(Locale.ROOT, "hip x %+.1f mm", p.hipOffset().x() * 1000),
-                mark(1) + String.format(Locale.ROOT, "hip y %+.1f mm", p.hipOffset().y() * 1000),
-                mark(2) + String.format(Locale.ROOT, "hip z %+.1f mm", p.hipOffset().z() * 1000),
-                String.format(Locale.ROOT, "eye relief %.1f mm", ViewmodelRenderer.relief() * 1000),
-                String.format(Locale.ROOT, "step %.1f mm", step * 1000)};
-        int y = 4;
-        for (String l : lines) {
-            g.drawString(mc.font, l, 4, y, 0xFFFFFF);
-            y += 10;
+    /** Pose tuner readout top-left while tuning; allocates (dev tool). */
+    public record Overlay() implements WidgetDef {
+        @Override
+        public Widget create(Binder binder) {
+            return new Widget() {
+                @Override
+                public void measure(UiEval ev) {
+                }
+
+                @Override
+                public void draw(UiEval ev, float x, float y, float w, float h) {
+                    GunDef def = held();
+                    if (!on || def == null) {
+                        return;
+                    }
+                    GunDef.Pose p = PoseOverrides.effective(def);
+                    String[] lines = {
+                            "pose " + def.id() + (PoseOverrides.get(def.id()) != null ? " (override)" : ""),
+                            mark(0) + String.format(Locale.ROOT, "hip x %+.1f mm", p.hipOffset().x() * 1000),
+                            mark(1) + String.format(Locale.ROOT, "hip y %+.1f mm", p.hipOffset().y() * 1000),
+                            mark(2) + String.format(Locale.ROOT, "hip z %+.1f mm", p.hipOffset().z() * 1000),
+                            String.format(Locale.ROOT, "eye relief %.1f mm", ViewmodelRenderer.relief() * 1000),
+                            String.format(Locale.ROOT, "step %.1f mm", step * 1000)};
+                    float ly = 4;
+                    for (String l : lines) {
+                        ev.canvas.text(l, 4, ly, 0xFFFFFFFF, true);
+                        ly += 10;
+                    }
+                }
+            };
         }
     }
 

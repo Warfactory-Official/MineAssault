@@ -13,6 +13,9 @@ public final class ServerConfig {
     public static final ModConfigSpec.ConfigValue<String> BREATH_HOLD_TIME;
     public static final ModConfigSpec.ConfigValue<String> BREATH_HOLD_OVERRUN_COOLDOWN;
     public static final ModConfigSpec.DoubleValue BREATH_HOLD_MIN_STAMINA;
+    public static final ModConfigSpec.EnumValue<Cycle> CYCLE_ACTION;
+
+    public enum Cycle {AUTOMATIC, MANUAL}
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -29,6 +32,8 @@ public final class ServerConfig {
                 .define("breathHoldOverrunCooldown", "4S", value -> BreathHoldTime.valid(value, true));
         BREATH_HOLD_MIN_STAMINA = b.comment("Minimum WFWeight stamina fraction required to start or continue a breath hold; ignored without WFWeight.")
                 .defineInRange("breathHoldMinStamina", 0.30, 0.0, 1.0);
+        CYCLE_ACTION = b.comment("Manual actions (pump, bolt): AUTOMATIC cycles after each shot, MANUAL waits for the cycle key; synced.")
+                .defineEnum("cycleAction", Cycle.AUTOMATIC);
         SPEC = b.build();
     }
 

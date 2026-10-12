@@ -43,7 +43,7 @@ class CrosshairTest {
     void rulesReachTheClient() {
         for (boolean on : new boolean[]{false, true, false}) {
             ByteBuf buf = Unpooled.buffer();
-            ServerRules.CODEC.encode(buf, new ServerRules(on, 1.2F, 40, 80, 0.30F));
+            ServerRules.CODEC.encode(buf, new ServerRules(on, 1.2F, 40, 80, 0.30F, !on));
             ServerRules rules = ServerRules.CODEC.decode(buf);
             Crosshair.onRules(rules);
             assertEquals(on, Crosshair.hipAllowed);
@@ -51,6 +51,7 @@ class CrosshairTest {
             assertEquals(40, rules.breathHoldLimitTicks());
             assertEquals(80, rules.breathHoldOverrunCooldownTicks());
             assertEquals(0.30F, rules.breathHoldMinStamina());
+            assertEquals(!on, rules.autoCycle());
         }
         Crosshair.onRules(new ServerRules(true));
         assertEquals(1.0F, new ServerRules(true).turnInertiaMultiplier());

@@ -1,8 +1,9 @@
 package com.wf.mineassault.client.fx;
 
+import com.wf.wflib.audio.Acoustics;
+import com.wf.wflib.audio.SoundSpec;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.round.Round;
 import com.wf.wflib.round.RoundEnd;
 import com.wf.wflib.round.Rounds;
@@ -32,9 +33,9 @@ public final class NearMiss implements RoundObserver {
     /** Built-in crack class bounds, calibre mm: < 6.5 small, < 10 medium, else large (SOUND_PROPOSAL). */
     static final float SMALL_BELOW = 6.5F;
     static final float MEDIUM_BELOW = 10;
-    static final GunDef.Sound CRACK_SMALL = builtIn("small");
-    static final GunDef.Sound CRACK_MEDIUM = builtIn("medium");
-    static final GunDef.Sound CRACK_LARGE = builtIn("large");
+    static final SoundSpec CRACK_SMALL = builtIn("small");
+    static final SoundSpec CRACK_MEDIUM = builtIn("medium");
+    static final SoundSpec CRACK_LARGE = builtIn("large");
 
     private static final Fold HEARD = new Fold();
     private static final double[] C = new double[2];
@@ -52,8 +53,8 @@ public final class NearMiss implements RoundObserver {
     private NearMiss() {
     }
 
-    private static GunDef.Sound builtIn(String cls) {
-        return new GunDef.Sound(MineAssault.id("crack." + cls), 1, 1, 0.1F, 24, 0);
+    private static SoundSpec builtIn(String cls) {
+        return new SoundSpec(MineAssault.id("crack." + cls), 1, 1, 0.1F, 24, 0);
     }
 
     public static void register() {
@@ -89,15 +90,15 @@ public final class NearMiss implements RoundObserver {
         }
     }
 
-    static GunDef.Sound defaultCrack(float caliberMm) {
+    static SoundSpec defaultCrack(float caliberMm) {
         return caliberMm < SMALL_BELOW ? CRACK_SMALL : caliberMm < MEDIUM_BELOW ? CRACK_MEDIUM : CRACK_LARGE;
     }
 
     /** Pass sound of {@code r} at {@code speed} m/s; null => none. */
     @Nullable
-    static GunDef.Sound passSound(Round r, double speed) {
+    static SoundSpec passSound(Round r, double speed) {
         if (speed > Acoustics.C) {
-            GunDef.Sound s = r.sounds().get("crack");
+            SoundSpec s = r.sounds().get("crack");
             return s != null ? s : defaultCrack(r.caliberMm());
         }
         return r.sounds().get("flyby");
@@ -129,7 +130,7 @@ public final class NearMiss implements RoundObserver {
             return;
         }
         double speed = r.velocity().length() * 20;
-        GunDef.Sound s = passSound(def, speed);
+        SoundSpec s = passSound(def, speed);
         if (s == null) {
             return;
         }

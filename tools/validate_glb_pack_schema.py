@@ -148,8 +148,12 @@ class Validator(up.Validator):
                     self.err(pack, rid, f'skin {skin["name"]} {key} size differs from GLB image {sizes[key]}')
 
     def check_attachments(self, p, rid, d, by_id, calibres):
-        if 'magnifier' in d and d['slot'] != 'magnifier':
+        integrated = (d.get('magnifier') or {}).get('channel')
+        if 'magnifier' in d and integrated is None and d['slot'] != 'magnifier':
             self.err(p, rid, f'magnifier: slot {d["slot"]} (magnifier slot only)')
+        if integrated is not None and (d['slot'] == 'magnifier' or integrated not in
+                                       [c.get('id') for c in d.get('sight', {}).get('channels', [])]):
+            self.err(p, rid, f'magnifier.channel: {integrated} not a sight channel')
         s = d.get('sight', {})
         for where, sight in (('sight', s), *((f'sight.channels[{i}]', c) for i, c in enumerate(s.get('channels', [])))):
             for k in ('reticle', 'mask'):

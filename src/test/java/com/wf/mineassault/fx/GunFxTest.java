@@ -1,6 +1,6 @@
 package com.wf.mineassault.fx;
 
-import com.wf.mineassault.client.fx.RangedSounds;
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.mineassault.client.fx.Suppression;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
@@ -12,7 +12,6 @@ import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -33,10 +32,10 @@ class GunFxTest {
     static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
 
-    private static GunDef rifle(java.util.Map<String, GunDef.Sound> sounds, GunDef.Flash flash) {
+    private static GunDef rifle(java.util.Map<String, SoundSpec> sounds, GunDef.Flash flash) {
         GunDef r = RIFLE;
         return new GunDef(r.id(), r.display(), r.feed(), r.action(), r.fireModes(), r.burst(), r.rpm(),
-                r.velocityFactor(), r.damageFactor(), r.spread(), r.recoil(), r.ads(), r.hide(), r.rails(), r.slots(),
+                r.velocityFactor(), r.damageFactor(), r.barrelMm(), r.spread(), r.recoil(), r.ads(), r.hide(), r.rails(), r.slots(),
                 r.animations(), sounds, r.massKg(), r.coopReload(), r.bipod(), r.poseSet(), flash, r.parts(),
                 r.effects(), r.crosshair(), r.magazines(), r.guided(), r.disposable(), r.sprint(), r.pose(),
                 r.semanticRig(), r.layers(), r.massProperties(), r.operations(), r.animationFamily());
@@ -44,7 +43,7 @@ class GunFxTest {
 
     @Test
     void fireKeysFallBackToFire() {
-        GunDef.Sound fire = RIFLE.sounds().get("fire");
+        SoundSpec fire = RIFLE.sounds().get("fire");
         assertSame(fire, GunSoundKeys.fire(RIFLE, true, false), "no fireSuppressed => fire");
         assertSame(fire, GunSoundKeys.fire(RIFLE, false, true), "no fireLast => fire");
         assertNull(GunSoundKeys.fire(C.guns().get(ResourceLocation.parse("matestg:lmg")), false, false));
@@ -53,11 +52,11 @@ class GunFxTest {
     /** kill > hitHead > hit; kill without its own key plays the hit chain. */
     @Test
     void hitKeysFallBack() {
-        GunDef.Sound hit = RIFLE.sounds().get("hit");
+        SoundSpec hit = RIFLE.sounds().get("hit");
         assertSame(hit, GunSoundKeys.hit(RIFLE, HitConfirm.Kind.HIT));
         assertSame(RIFLE.sounds().get("hitHead"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.HEAD));
         assertSame(RIFLE.sounds().get("kill"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.KILL));
-        java.util.Map<String, GunDef.Sound> onlyHit = java.util.Map.of("hit", hit);
+        java.util.Map<String, SoundSpec> onlyHit = java.util.Map.of("hit", hit);
         GunDef plain = rifle(onlyHit, RIFLE.flash());
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.KILL), "no kill, no hitHead => hit");
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.HEAD), "no hitHead => hit");
@@ -93,19 +92,6 @@ class GunFxTest {
         List<Float> at = new ArrayList<>();
         GunSoundKeys.step(RIFLE, GunAction.RELOAD_TACTICAL, 2.0F, (t, s) -> at.add(t));
         assertEquals(List.of(3.0F), at);
-    }
-
-    /** Engine reach = max(volume, 1) x attenuation: the resolved sound attenuates over the pack range, whatever the volume. */
-    @Test
-    void packRangeIsTheAttenuationDistance() {
-        Sound s = new Sound(ResourceLocation.parse("matest:gun/fire"), ConstantFloat.of(1), ConstantFloat.of(1), 1,
-                Sound.Type.FILE, false, false, 16);
-        Sound r = RangedSounds.withRange(s, 256);
-        assertEquals(256, r.getAttenuationDistance());
-        assertEquals(s.getLocation(), r.getLocation());
-        GunDef.Sound far = RIFLE.sounds().get("fireDistant");
-        assertEquals(0.8F, far.volume());
-        assertEquals(256, Math.max(far.volume(), 1) * RangedSounds.withRange(s, far.range()).getAttenuationDistance());
     }
 
     @Test

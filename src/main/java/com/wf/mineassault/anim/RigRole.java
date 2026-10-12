@@ -52,7 +52,12 @@ public enum RigRole {
     BIPOD_LEFT_CONTACT,
     BIPOD_RIGHT_CONTACT,
     /** Laser emitter, beam along -Z; repeatable, one interface per beam. */
-    LASER;
+    LASER,
+    /** Weapon light, beam along -Z, cookie up +Y; repeatable. Attachment without one => its {@code mount}. */
+    FLASHLIGHT,
+    /** Integrated flip magnifier: moving node (rest = folded) and its raised local pose (same parent). */
+    MAGNIFIER,
+    MAGNIFIER_UP;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {

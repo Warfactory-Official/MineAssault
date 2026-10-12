@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.norwood.ahf.client.body.AhfBody;
 import com.wf.mineassault.client.third.RigCheck;
 import com.wf.mineassault.client.view.ThirdPersonArmAdapter;
 import net.minecraft.client.model.EntityModel;
@@ -32,12 +33,11 @@ abstract class LivingEntityRendererMixin {
             op.call(model, pose, vc, light, overlay, color);
             return;
         }
-        arms.hideOriginalArms();
+        arms.apply();
         try {
             op.call(model, pose, vc, light, overlay, color);
-            arms.render(pose, vc, light, overlay, color);
         } finally {
-            arms.restoreOriginalArms();
+            AhfBody.clear();
         }
     }
 }

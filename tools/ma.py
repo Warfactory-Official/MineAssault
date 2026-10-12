@@ -18,6 +18,44 @@ def spec_arg(value):
     return motion.load_spec(path if path.suffix else SPECS / f'{value}.json')
 
 
+ADDON_LIB = ('glb_format.py', 'verify_baked_assets.py', 'malib/__init__.py', 'malib/axes.py', 'malib/assetcheck.py',
+             'malib/reference.py', 'malib/arms.py', 'malib/rig.py', 'malib/gltf.py')
+
+
+def blender_addon():
+    import zipfile
+    tools = Path(__file__).resolve().parent
+    out = ROOT / 'build/mineassault_tools.zip'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.write(tools / 'blender/mineassault_tools.py', 'mineassault_tools/__init__.py')
+        for name in ADDON_LIB:
+            archive.write(tools / name, 'mineassault_tools/lib/' + name)
+    return out
+
+
+def check_command(assetcheck, args):
+    clean = True
+    for path, report in assetcheck.check(args.paths).items():
+        clean &= not report.errors
+        lines = [('error', m) for m in report.errors] + [('warning', m) for m in report.warnings]
+        if not args.quiet:
+            lines += [('note', m) for m in report.notes]
+        if lines or not args.quiet:
+            print(f'{path}: {len(report.errors)} error(s), {len(report.warnings)} warning(s)')
+        for level, message in lines:
+            print(f'  {level}: {message}')
+    if args.game:
+        packs = {assetcheck.pack_of(p)[0] if not (p / 'pack.mcmeta').is_file() else p.resolve() for p in args.paths}
+        for pack in sorted(p for p in packs if p is not None):
+            problems = assetcheck.game_check(pack, ROOT)
+            clean &= not problems
+            print(f'{pack}: game loader {len(problems)} problem(s)')
+            for problem in problems:
+                print(f'  error: {problem}')
+    return clean
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -53,9 +91,15 @@ def main():
     check.add_argument('--out', type=Path, default=ROOT / 'build/motion-check')
 
     commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots)')
+    commands.add_parser('blender-addon', help='Blender add-on zip -> build/mineassault_tools.zip (Install from Disk)')
+    commands.add_parser('player-reference', help='player + fist size boxes -> tools/reference/ (glb, obj, json)')
+    commands.add_parser('tp-pose', help='built-in third-person pose sets with elbows + knees (from the TACZ sets)')
 
     canonical = commands.add_parser('canonicalize', help='T1 legacy packs -> canonical semantic-rig incoming candidate')
     canonical.add_argument('--name', default='t1-canonical')
+
+    barrel = commands.add_parser('barrels', help='write gun ballistics.barrelLength (spec table, else model) in pack dir(s)')
+    barrel.add_argument('packs', nargs='+', type=Path)
 
     package = commands.add_parser('package', help='pack dir(s) -> <id>.zip each, or one addon jar (--mod-id)')
     package.add_argument('packs', nargs='+', type=Path)
@@ -64,6 +108,12 @@ def main():
     package.add_argument('--version', default='1.0.0')
     package.add_argument('--name', help='jar display name (default: mod id)')
     package.add_argument('--license', help='jar: mods.toml license (required)')
+
+    checks = commands.add_parser('check', help='model file(s) / pack folder(s): GemRender, rig, definitions; exit 1 '
+                                 'on error')
+    checks.add_argument('paths', nargs='+', type=Path)
+    checks.add_argument('--game', action='store_true', help='also the real Java loader over each pack (+ requires)')
+    checks.add_argument('--quiet', action='store_true', help='errors and warnings only')
 
     args = parser.parse_args()
     if args.command == 'tacz-convert':
@@ -82,15 +132,30 @@ def main():
     elif args.command == 'motion-extract':
         for path in motion.write(args.spec):
             print(path)
+    elif args.command == 'tp-pose':
+        from malib import tp_pose
+        print(json.dumps(tp_pose.write()))
+    elif args.command == 'blender-addon':
+        print(blender_addon())
+    elif args.command == 'player-reference':
+        from malib import reference
+        print(reference.write(Path(__file__).resolve().parent / 'reference'))
     elif args.command == 'player-arms':
         print(arms.write())
     elif args.command == 'canonicalize':
         from malib import canonical
         canonical.run(args.name)
+    elif args.command == 'barrels':
+        from malib import barrels
+        for pack in args.packs:
+            print(pack, json.dumps({k: len(v) for k, v in barrels.apply(pack).items()}))
     elif args.command == 'package':
         from malib import package as packaging
         for path in packaging.command(args):
             print(path)
+    elif args.command == 'check':
+        from malib import assetcheck
+        sys.exit(0 if check_command(assetcheck, args) else 1)
     elif args.command == 'motion-check':
         from malib import check as checks
         sys.exit(0 if checks.run(args.spec, args.trace, args.out.resolve()) else 1)

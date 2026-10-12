@@ -1,13 +1,12 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticMount;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.wf.mineassault.anim.PoseSets;
-import com.wf.mineassault.anim.MotionRig;
-import com.wf.mineassault.anim.MotionTargetRig;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -341,10 +340,10 @@ public final class PackLoader {
     }
 
     /** Sounds per variant over every def naming it, load order; per key the first pack wins. */
-    static Map<ResourceLocation, Map<String, GunDef.Sound>> roundSounds(Map<ResourceLocation, RoundDef> rounds) {
-        Map<ResourceLocation, Map<String, GunDef.Sound>> out = new LinkedHashMap<>();
+    static Map<ResourceLocation, Map<String, SoundSpec>> roundSounds(Map<ResourceLocation, RoundDef> rounds) {
+        Map<ResourceLocation, Map<String, SoundSpec>> out = new LinkedHashMap<>();
         rounds.values().forEach(r -> {
-            Map<String, GunDef.Sound> m = out.computeIfAbsent(r.ref(), k -> new LinkedHashMap<>());
+            Map<String, SoundSpec> m = out.computeIfAbsent(r.ref(), k -> new LinkedHashMap<>());
             r.sounds().forEach(m::putIfAbsent);
         });
         out.replaceAll((k, v) -> Map.copyOf(v));

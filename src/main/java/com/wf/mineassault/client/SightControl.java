@@ -20,11 +20,14 @@ import java.util.List;
  * Local sight choice: sight cycle (ADS only), per-sight zero, ranged zero, flip magnifier, PiP sensor. Sent as {@link GunTune};
  * applied locally until the stack echoes it ({@link #tuned}) or {@link #PENDING_TICKS} pass. Switch = {@link #SWITCH_S}
  * blend. Sensor = left hand on the sight ({@link #touchWeight}); picture flips at contact, echo masked until then.
+ * Magnifier = same reach ({@link #flipWeight}); hinge over [{@link #FLIP_FROM}, {@link #FLIP_TO}] (frame clock), listed
+ * raised only from {@code FLIP_TO} / until {@code TOUCH_EASE_S} (tick clock, <= 1 tick late) => never mid-hinge.
  */
 public final class SightControl {
     public static final float SWITCH_S = 0.3F;
     /** Sight touch: whole reach, contact (sensor flips), reach in / out, s. */
     static final float TOUCH_S = 0.7F, TOUCH_CONTACT_S = 0.35F, TOUCH_EASE_S = 0.25F;
+    static final float FLIP_FROM = TOUCH_EASE_S + 0.05F, FLIP_TO = TOUCH_S - TOUCH_EASE_S;
     static final int PENDING_TICKS = 40;
 
     private static int pendingSight = -1;
@@ -40,6 +43,8 @@ public final class SightControl {
     @Nullable
     private static Boolean pendingMag;
     private static int magTicks;
+    private static float flipAt = -1;
+    private static boolean flipUp;
     @Nullable
     private static List<Slot> touchPath;
     private static int touchFrom, touchTo, touchTicks;
@@ -62,6 +67,7 @@ public final class SightControl {
         pendingSight = pendingZero = pendingRange = -1;
         zeroPath = rangePath = null;
         pendingMag = null;
+        flipAt = -1;
         touchPath = null;
         listFor = null;
         paths = null;
@@ -76,6 +82,9 @@ public final class SightControl {
         }
         if (pendingMag != null) {
             s = s.withMagnifier(pendingMag);
+        }
+        if (flipping(clock)) {
+            s = s.withMagnifier(flipUp ? clock - flipAt >= FLIP_TO : clock - flipAt < TOUCH_EASE_S);
         }
         if (touchPath != null) {
             Mount m = Tree.mount(s.attachments(), touchPath);
@@ -239,7 +248,7 @@ public final class SightControl {
 
     /** Active PiP sight with sensors: next of off -> sensors..., hand on the sight; ignored mid-touch. */
     static void sensor(GunDef def, GunState s, float now) {
-        if (touchPath != null && now - touchAt < TOUCH_S) {
+        if (touchPath != null && now - touchAt < TOUCH_S || flipping(now)) {
             return;
         }
         List<Sights.Sight> l = list(def, s);
@@ -270,7 +279,10 @@ public final class SightControl {
         if (touchPath == null) {
             return 0;
         }
-        float t = now - touchAt;
+        return reach(now - touchAt);
+    }
+
+    private static float reach(float t) {
         if (t < 0 || t > TOUCH_S) {
             return 0;
         }
@@ -278,12 +290,34 @@ public final class SightControl {
         return w * w * (3 - 2 * w);
     }
 
-    static void magnifier(GunState s) {
-        Mount m = s.attachments().get(Slot.MAGNIFIER);
-        if (m == null || m.def().magnifier() == null) {
+    private static boolean flipping(float now) {
+        return flipAt >= 0 && now - flipAt <= TOUCH_S;
+    }
+
+    /** Left hand weight on the magnifier at {@code now}; 0 => no flip. */
+    public static float flipWeight(float now) {
+        return flipAt < 0 ? 0 : reach(now - flipAt);
+    }
+
+    /** Magnifier raised [0, 1] at {@code now} (frame clock); no flip => {@code s}. */
+    public static float hinge(GunState s, float now) {
+        if (!flipping(now)) {
+            return s.magnifier() ? 1 : 0;
+        }
+        float t = Math.min(Math.max((now - flipAt - FLIP_FROM) / (FLIP_TO - FLIP_FROM), 0), 1);
+        float e = t * t * (3 - 2 * t);
+        return flipUp ? e : 1 - e;
+    }
+
+    /** Toggle by hand; ignored mid-touch / mid-flip. */
+    static void magnifier(GunState s, float now) {
+        if (!Sights.magnifiable(s) || touchPath != null && now - touchAt < TOUCH_S || flipping(now)) {
             return;
         }
-        pendingMag = !s.magnifier();
+        clock = now;
+        flipAt = now;
+        flipUp = !s.magnifier();
+        pendingMag = flipUp;
         magTicks = 0;
         PacketDistributor.sendToServer(new GunTune(GunTune.Op.MAGNIFIER, List.of(), pendingMag ? 1 : 0, 0));
     }
@@ -297,7 +331,10 @@ public final class SightControl {
             case SIGHT -> pendingSight = -1;
             case ZERO -> pendingZero = -1;
             case RANGE -> pendingRange = -1;
-            case MAGNIFIER -> pendingMag = null;
+            case MAGNIFIER -> {
+                pendingMag = null;
+                flipAt = -1;
+            }
             case SENSOR -> touchPath = null;
             default -> {
             }

@@ -360,7 +360,7 @@ tasks.named('test', Test).configure {
     systemProperty 'mineassault.bench.jar', project.findProperty('benchJar') ?: ''
     systemProperty 'mineassault.motionTrace', project.findProperty('motionTrace') ?: ''
     systemProperty 'mineassault.checkPacks', project.findProperty('checkPacks') ?: ''
-    systemProperty 'mineassault.checkPacksOut', file('build/pack-check.txt').absolutePath
+    systemProperty 'mineassault.checkPacksOut', project.findProperty('checkPacksOut') ?: file('build/pack-check.txt').absolutePath
     systemProperty 'mineassault.checkClips', project.findProperty('checkClips') ?: ''
     testLogging {
         events 'passed', 'skipped', 'failed'

@@ -1,6 +1,7 @@
 package com.wf.mineassault.pack;
 
 
+import com.wf.wflib.audio.SoundSpec;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,6 +17,7 @@ import com.wf.mineassault.pack.def.Sensor;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.Laser;
 import com.wf.mineassault.pack.def.GunOperation;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -115,7 +117,7 @@ final class DefParser {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
         if (definitionObject.has("variant")) {
             ResourceLocation ref = definitionObject.reqRl("variant");
-            Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::roundSoundKey, DefParser::sound);
+            Map<String, SoundSpec> sounds = definitionObject.map("sounds", DefParser::roundSoundKey, DefParser::sound);
             definitionObject.end();
             return ref == null ? null : new RoundDef(id, ref, null, Map.copyOf(sounds), null);
         }
@@ -163,7 +165,7 @@ final class DefParser {
         List<AmmoVariant.Effect> effects = definitionObject.list("effects", DefParser::effect, false, false);
         ProjectileLook.Override look = look(definitionObject.obj("look"), s);
         ResourceLocation heldModel = definitionObject.rl("heldModel");
-        Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::roundSoundKey, DefParser::sound);
+        Map<String, SoundSpec> sounds = definitionObject.map("sounds", DefParser::roundSoundKey, DefParser::sound);
         if (explosive != null && !sounds.isEmpty()) {
             s.add("sounds", "explosive round: impacts are the warhead's");
         }
@@ -454,8 +456,10 @@ final class DefParser {
         AttachmentDef.Magnifier magnifier = null;
         JsonObjectReader magnifierObject = definitionObject.obj("magnifier");
         if (magnifierObject != null) {
-            magnifier = new AttachmentDef.Magnifier(magnifierObject.reqNum("zoom", Range.GE1),
-                    magnifierObject.transform("folded"));
+            String channel = magnifierObject.str("channel");
+            magnifier = channel != null ? new AttachmentDef.Magnifier(1, Transform.IDENTITY, channel)
+                    : new AttachmentDef.Magnifier(magnifierObject.reqNum("zoom", Range.GE1),
+                    magnifierObject.transform("folded"), null);
             magnifierObject.end();
         }
         boolean suppressor = definitionObject.bool("suppressor", false);
@@ -472,10 +476,40 @@ final class DefParser {
         });
         boolean hostUnits = definitionObject.bool("hostUnits", false);
         Laser laser = laser(definitionObject, s);
+        Flashlight flashlight = flashlight(definitionObject, slot, s);
         definitionObject.end();
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
                 massKg, rear, Map.copyOf(slots), alternateSights, null, massProperties, hostUnits, laser, sensors,
-                rangefinder);
+                rangefinder, flashlight);
+    }
+
+    @Nullable
+    private static Flashlight flashlight(JsonObjectReader parent, @Nullable Slot slot, Sink s) {
+        JsonObjectReader o = parent.obj("flashlight");
+        if (o == null) {
+            return slot == Slot.FLASHLIGHT ? Flashlight.DEFAULT : null;
+        }
+        Flashlight d = Flashlight.DEFAULT;
+        int color = d.color();
+        JsonElement c = o.get("color");
+        if (c != null) {
+            if (c instanceof JsonPrimitive p && p.isString() && RGB.matcher(p.getAsString()).matches()) {
+                color = Integer.parseInt(p.getAsString().substring(1), 16);
+            } else {
+                s.add("flashlight.color", "expected #rrggbb, got " + JsonIn.show(c));
+            }
+        }
+        Range cone = new Range(0, true, 89, true);
+        float outer = o.num("outer", d.outer(), cone);
+        float inner = o.num("inner", Math.min(d.inner(), outer), cone);
+        if (inner > outer) {
+            s.add("flashlight.inner", "inner " + inner + " > outer " + outer);
+        }
+        ResourceLocation cookie = o.rl("cookie");
+        Flashlight f = new Flashlight(color, o.num("range", d.range(), Range.POS),
+                o.num("intensity", d.intensity(), Range.POS), inner, outer, cookie == null ? d.cookie() : cookie);
+        o.end();
+        return f;
     }
 
     @Nullable
@@ -585,11 +619,12 @@ final class DefParser {
             s.add("burst", "burst without burst fire mode");
         }
         float rpm = definitionObject.reqNum("rpm", Range.POS);
-        float velocityFactor = 1, damageFactor = 1;
+        float velocityFactor = 1, damageFactor = 1, barrelMm = 0;
         JsonObjectReader ballisticsObject = definitionObject.obj("ballistics");
         if (ballisticsObject != null) {
             velocityFactor = ballisticsObject.num("velocityFactor", 1, Range.POS);
             damageFactor = ballisticsObject.num("damageFactor", 1, Range.NONNEG);
+            barrelMm = ballisticsObject.num("barrelLength", 0, Range.POS);
             ballisticsObject.end();
         }
         JsonObjectReader spreadObject = definitionObject.reqObj("spread");
@@ -617,7 +652,7 @@ final class DefParser {
         if (layers.size() > GunDef.MAX_ANIMATION_LAYERS) {
             s.add("layers", "at most " + GunDef.MAX_ANIMATION_LAYERS + " persistent layers");
         }
-        Map<String, GunDef.Sound> sounds = definitionObject.map("sounds", DefParser::soundKey, DefParser::sound);
+        Map<String, SoundSpec> sounds = definitionObject.map("sounds", DefParser::soundKey, DefParser::sound);
         List<GunOperation> operations = definitionObject.list("operations",
                 (operation, path, sink) -> JsonIn.choice(operation, path, sink, GunOperation.class, null), false, true);
         ResourceLocation animationFamily = definitionObject.rl("animationFamily");
@@ -644,7 +679,7 @@ final class DefParser {
                     return magazineRender;
                 }));
         GunDef.Parts parts = new GunDef.Parts(camera, nodeCounts(definitionObject, "roundNodes"), nodeCounts(definitionObject, "shellNodes"),
-                magRender, laser(definitionObject, s));
+                magRender, laser(definitionObject, s), flashlight(definitionObject, null, s));
         GunDef.Effects effects = new GunDef.Effects(definitionObject.num("ejectDelay", 0, Range.NONNEG), definitionObject.bool("ejectSmoke", false),
                 definitionObject.num("smoke", 1, Range.NONNEG));
         ResourceLocation poseSet = PoseSets.RIFLE;
@@ -713,7 +748,7 @@ final class DefParser {
         if (animations.containsKey(GunAction.SELECTOR) && modes.size() < 2) {
             s.add("animations.selector", "needs 2+ fireModes");
         }
-        GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, spread,
+        GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
                 sprintState[0], pose, null, layers, massProperties, operations, animationFamily);
@@ -1048,11 +1083,11 @@ final class DefParser {
     }
 
     @Nullable
-    private static GunDef.Sound sound(JsonElement e, String path, Sink s) {
+    private static SoundSpec sound(JsonElement e, String path, Sink s) {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
         ResourceLocation event = definitionObject.reqRl("event");
-        GunDef.Sound snd = new GunDef.Sound(event, definitionObject.num("volume", 1, Range.NONNEG), definitionObject.num("pitch", 1, Range.POS),
-                definitionObject.num("pitchRandom", 0, Range.NONNEG), definitionObject.num("range", 16, Range.NONNEG), definitionObject.num("delay", 0, Range.NONNEG));
+        SoundSpec snd = new SoundSpec(event, definitionObject.num("volume", 1, Range.NONNEG), definitionObject.num("pitch", 1, Range.POS),
+                definitionObject.num("pitchRandom", 0, Range.NONNEG), definitionObject.num("range", 16, Range.POS), definitionObject.num("delay", 0, Range.NONNEG));
         definitionObject.end();
         return event == null ? null : snd;
     }

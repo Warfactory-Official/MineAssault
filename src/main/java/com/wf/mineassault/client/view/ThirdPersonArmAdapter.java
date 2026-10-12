@@ -2,9 +2,13 @@ package com.wf.mineassault.client.view;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
+import com.norwood.ahf.client.body.AhfBody;
+import dev.kosmx.playerAnim.api.TransformType;
+import dev.kosmx.playerAnim.core.util.Vec3f;
+import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
+import dev.kosmx.playerAnim.impl.animation.AnimationApplier;
 import net.minecraft.client.Minecraft;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.RigRole;
@@ -55,6 +59,7 @@ public final class ThirdPersonArmAdapter {
     private static final Vector3f POLE = new Vector3f();
     private static final Vector3f WRIST = new Vector3f();
     private static final State STATE = new State();
+    private static final Map<ModelPart, Segments> SEGMENTS = new WeakHashMap<>();
 
     private ThirdPersonArmAdapter() { }
 
@@ -95,6 +100,7 @@ public final class ThirdPersonArmAdapter {
         ITEM_POSE.mulPose(Axis.YP.rotationDegrees(180));
         boolean leftContext = context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         ITEM_POSE.translate((leftContext ? -1 : 1) / 16F, 0.125F, -0.625F);
+        paItem(player, heldArm, ITEM_POSE);
         // Keep weapon pose resolution in MineAssault's item-space transform, not Minecraft's baked-model path.
         appearance.transformHeldPose(context, ITEM_POSE);
         ENTITY_INVERSE.set(entityPose).invertAffine();
@@ -126,6 +132,21 @@ public final class ThirdPersonArmAdapter {
         return STATE;
     }
 
+    /** PlayerAnimator {@code rightItem} / {@code leftItem} on the held item, as its {@code HeldItemMixin}. */
+    private static void paItem(Player player, HumanoidArm arm, PoseStack pose) {
+        AnimationApplier anim = ((IAnimatedPlayer) player).playerAnimator_getAnimation();
+        if (!anim.isActive()) return;
+        String part = arm == HumanoidArm.LEFT ? "leftItem" : "rightItem";
+        Vec3f scale = anim.get3DTransform(part, TransformType.SCALE, new Vec3f(1, 1, 1));
+        Vec3f rot = anim.get3DTransform(part, TransformType.ROTATION, Vec3f.ZERO);
+        Vec3f pos = anim.get3DTransform(part, TransformType.POSITION, Vec3f.ZERO).scale(1 / 16F);
+        pose.scale(scale.getX(), scale.getY(), scale.getZ());
+        pose.translate(pos.getX(), pos.getY(), pos.getZ());
+        pose.mulPose(Axis.ZP.rotation(rot.getZ()));
+        pose.mulPose(Axis.YP.rotation(rot.getY()));
+        pose.mulPose(Axis.XP.rotation(rot.getX()));
+    }
+
     @Nullable
     public static Vec3 solvedRightHandWorld(Player player) {
         return lastContactPlayer == player ? lastRightHandWorld : null;
@@ -142,11 +163,9 @@ public final class ThirdPersonArmAdapter {
                                 boolean left) {
         ModelPart arm = side == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         if (!arm.visible || arm.skipDraw) return false;
-        ModelPart sleeve = side == HumanoidArm.RIGHT ? model.rightSleeve : model.leftSleeve;
+        state.side = side;
         state.arm = arm;
-        state.sleeve = sleeve;
-        state.skin = ArmSkin.segments(arm, left, false);
-        state.sleeveSkin = sleeve.visible && !sleeve.skipDraw ? ArmSkin.segments(sleeve, left, true) : null;
+        state.skin = SEGMENTS.computeIfAbsent(arm, Segments::of);
         solve(arm, state.skin, left, target, state.upper, state.lower);
         return true;
     }
@@ -166,7 +185,7 @@ public final class ThirdPersonArmAdapter {
         state.arm.zRot = (float) Math.atan2(-WRIST.x, WRIST.y);
     }
 
-    static void solve(ModelPart arm, ArmSkin.Segments segments, boolean left, Vector3fc target,
+    static void solve(ModelPart arm, Segments segments, boolean left, Vector3fc target,
                       Matrix4f upper, Matrix4f lower) {
         ARM_POSE.setIdentity();
         arm.translateAndRotate(ARM_POSE);
@@ -184,6 +203,15 @@ public final class ThirdPersonArmAdapter {
         IK[left ? 1 : 0].solve(upper, lower, REST_HAND, target, SHOULDER, POLE);
     }
 
+    /** Arm cube landmarks, part px: shoulder top, elbow = cube centre (AHF body joint), wrist = fist end. */
+    record Segments(float centerX, float centerZ, float shoulderY, float elbowY, float wristY) {
+        static Segments of(ModelPart arm) {
+            ModelPart.Cube c = arm.getRandomCube(net.minecraft.util.RandomSource.create(0));
+            return new Segments((c.minX + c.maxX) * 0.5F, (c.minZ + c.maxZ) * 0.5F, c.minY, (c.minY + c.maxY) * 0.5F,
+                    c.maxY);
+        }
+    }
+
     public static final class State {
         private final PartState main = new PartState();
         private final PartState support = new PartState();
@@ -191,72 +219,27 @@ public final class ThirdPersonArmAdapter {
 
         private State() { }
 
-        /** Hide only the original one-piece arm parts while the body model draws. */
-        public void hideOriginalArms() {
-            main.hide();
-            if (supportActive) support.hide();
-        }
-
-        /** Draw split, skin-mapped segments after the rest of the PlayerModel. */
-        public void render(PoseStack pose, VertexConsumer consumer, int light, int overlay, int color) {
-            main.draw(pose, consumer, light, overlay, color);
-            if (supportActive) support.draw(pose, consumer, light, overlay, color);
-        }
-
-        public void restoreOriginalArms() {
-            main.restore();
-            if (supportActive) support.restore();
+        /** Solved arms -> AHF body overrides for the next model draw; {@link AhfBody#clear} after it. */
+        public void apply() {
+            main.apply();
+            if (supportActive) support.apply();
         }
     }
 
     private static final class PartState {
+        HumanoidArm side;
         ModelPart arm;
-        ModelPart sleeve;
-        ArmSkin.Segments skin;
-        @Nullable ArmSkin.Segments sleeveSkin;
+        Segments skin;
         final Matrix4f upper = new Matrix4f();
         final Matrix4f lower = new Matrix4f();
-        boolean armVisible;
-        boolean sleeveVisible;
+        private final Matrix4f upperPart = new Matrix4f();
+        private final Matrix4f lowerPart = new Matrix4f();
 
-        void hide() {
-            armVisible = arm.visible;
-            sleeveVisible = sleeve.visible;
-            arm.visible = false;
-            sleeve.visible = false;
+        /** Joint frames (origin at shoulder top / elbow) -> arm part space (pivot origin). */
+        void apply() {
+            upperPart.set(upper).translate(-skin.centerX() / 16F, -skin.shoulderY() / 16F, -skin.centerZ() / 16F);
+            lowerPart.set(lower).translate(-skin.centerX() / 16F, -skin.elbowY() / 16F, -skin.centerZ() / 16F);
+            AhfBody.overrideArm(side, upperPart, lowerPart);
         }
-
-        void restore() {
-            arm.visible = armVisible;
-            sleeve.visible = sleeveVisible;
-        }
-
-        void draw(PoseStack pose, VertexConsumer consumer, int light, int overlay, int color) {
-            segment(skin.upper(), upper, pose, consumer, light, overlay, color);
-            segment(skin.lower(), lower, pose, consumer, light, overlay, color);
-            hand(skin, pose, consumer, light, overlay, color);
-            if (sleeveSkin != null) {
-                segment(sleeveSkin.upper(), upper, pose, consumer, light, overlay, color);
-                segment(sleeveSkin.lower(), lower, pose, consumer, light, overlay, color);
-                hand(sleeveSkin, pose, consumer, light, overlay, color);
-            }
-        }
-
-        private void hand(ArmSkin.Segments segments, PoseStack pose, VertexConsumer consumer, int light,
-                          int overlay, int color) {
-            pose.pushPose();
-            pose.mulPose(lower);
-            pose.translate(0, (segments.wristY() - segments.elbowY()) / 16F, 0);
-            segments.hand().render(pose, consumer, light, overlay, color);
-            pose.popPose();
-        }
-    }
-
-    private static void segment(ModelPart mesh, Matrix4f joint, PoseStack pose, VertexConsumer consumer,
-                                int light, int overlay, int color) {
-        pose.pushPose();
-        pose.mulPose(joint);
-        mesh.render(pose, consumer, light, overlay, color);
-        pose.popPose();
     }
 }

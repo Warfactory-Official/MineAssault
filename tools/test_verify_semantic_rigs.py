@@ -95,6 +95,18 @@ class SemanticAuditTest(unittest.TestCase):
         self.assertTrue(any('laser interface frame' in e for e in self.inspect(
             'attachments', roles[:-1], {'laser': {'color': '#ff0000'}})))
 
+    def test_flashlight_interfaces_pair_with_the_definition(self):
+        light = ('flashlight', 'light')
+        gun = {'feed': {'internal': {'perRound': False}}}
+        self.assertTrue(any('flashlight interface frame' in e for e in self.inspect(
+            'guns', ['root'], {**gun, 'flashlight': {}})))
+        self.assertFalse(any('flashlight' in e for e in self.inspect('guns', ['root', light], {**gun, 'flashlight': {}})))
+        self.assertFalse(any('flashlight' in e for e in self.inspect('attachments', ['root', 'mount'],
+                                                                     {'slot': 'flashlight'})))
+        self.assertEqual([], self.inspect('attachments', ['root', 'mount', light], {'flashlight': {}}))
+        self.assertTrue(any('require a flashlight definition' in e for e in self.inspect(
+            'attachments', ['root', 'mount', light], {})))
+
     def test_model_resolves_through_the_required_pack(self):
         base = Path(self.tmp.name) / 'packs'
         own, lib = base / 'own', base / 'lib'

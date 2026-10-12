@@ -17,6 +17,8 @@ import com.wf.mineassault.aim.BreathHoldSway;
 import com.wf.mineassault.aim.BreathHoldTime;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.aim.Sway;
+import com.wf.mineassault.aim.WalkSway;
+import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.compat.medical.Medical;
 import com.wf.mineassault.compat.wfweight.WeightServer;
 import com.wf.mineassault.fx.ServerGunFx;
@@ -33,6 +35,7 @@ import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.BreathHoldState;
 import com.wf.mineassault.net.BreathHoldState;
 import com.wf.mineassault.net.ShotAck;
+import com.wf.mineassault.net.SpreadKey;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.round.Round;
@@ -101,10 +104,8 @@ public final class ServerFire {
     public static final double ORIGIN_BEHIND = 0.4;
     /** Blocked eye -> muzzle: origin this far back from the hit toward the eye. */
     static final double ORIGIN_BACKOFF = 1e-3;
-    private static final long SECRET = new SecureRandom().nextLong();
+    private static final SecureRandom KEYS = new SecureRandom();
     private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
-    /** Server-owned shot serial (spread seed); per process, never repeats. */
-    private static long serial;
 
     public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, ORIGIN, EMPTY,
         NO_LOCK}
@@ -116,6 +117,7 @@ public final class ServerFire {
     }
 
     static final class Shooter {
+        final long spreadKey = KEYS.nextLong();
         int nextSeq;
         long lastClientTick = Long.MIN_VALUE;
         final FireMath.ClientClock clock = new FireMath.ClientClock();
@@ -134,6 +136,8 @@ public final class ServerFire {
         long breathSwayGraceUntil;
         Vec3 lastPos;
         boolean moving;
+        /** Ticks since {@link #moving}. */
+        int stillAge = WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS + 1;
         boolean crouch;
         /** Ticks since {@link #crouch} changed. */
         int crouchAge;
@@ -152,7 +156,13 @@ public final class ServerFire {
     }
 
     private static Shooter shooter(ServerPlayer p) {
-        return SHOOTERS.computeIfAbsent(p.getUUID(), u -> new Shooter());
+        Shooter st = SHOOTERS.get(p.getUUID());
+        if (st == null) {
+            st = new Shooter();
+            SHOOTERS.put(p.getUUID(), st);
+            PacketDistributor.sendToPlayer(p, new SpreadKey(st.spreadKey));
+        }
+        return st;
     }
 
     /** The server validates stamina, duration, cooldown, and forced release; the client never supplies a timer. */
@@ -310,8 +320,10 @@ public final class ServerFire {
         st.lastShot = t;
         st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
                 pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
-        long[] keys = launch(p, st, f, i, def, gs, geometry, round, (st.ads.lo(0, fast) + st.ads.hi(0, fast)) / 2,
-                origin, lock);
+        boolean moving = st.moving;
+        float c0 = spread(def, gs, posture, lo, moving), c1 = spread(def, gs, posture, hi, moving);
+        float cone = Math.clamp(f.shots().get(i).cone(), Math.min(c0, c1), Math.max(c0, c1));
+        long[] keys = launch(p, st, f, i, def, gs, geometry, round, cone, origin, lock);
         if (def.disposable() != null && GunLogic.roundsLeft(def, shot.after()) == 0) {
             ResourceLocation spent = def.disposable().spent();
             p.getInventory().setItem(p.getInventory().selected,
@@ -375,8 +387,8 @@ public final class ServerFire {
     private static final float[] LEAD_HI = new float[2];
 
     /**
-     * {@code |offset - pain - recoil lead - a * pattern| <= cap + slack} for some sway amplitude {@code a} in range;
-     * stored and current rest braced differently => either one's fatigue.
+     * {@code |offset - pain - recoil lead - a * pattern| <= cap + slack (+ WalkSway.BOUND walking)} for some sway
+     * amplitude {@code a} in range; stored and current rest braced differently => either one's fatigue.
      */
     private static boolean aimOk(ServerPlayer p, Shooter st, GunDef def, double t, FireShot.Shot s, Posture posture,
                                  Rest rest, float adsLo, float adsHi, long seed) {
@@ -398,7 +410,8 @@ public final class ServerFire {
             res = Math.min(res, residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f1,
                     breathHeld));
         }
-        return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack;
+        float walk = st.stillAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.BOUND : 0;
+        return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack + walk;
     }
 
     private static float residual(Shooter st, double t, float dx, float dy, Posture posture, Rest rest, Rest now,
@@ -429,14 +442,13 @@ public final class ServerFire {
     public static final Vec3[] LAST = new Vec3[4];
 
     private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs,
-                                 SightGeometry geometry, Round rd, float ads, Vec3 origin, @Nullable Entity lock) {
+                                 SightGeometry geometry, Round rd, float cone, Vec3 origin, @Nullable Entity lock) {
         ServerLevel level = p.serverLevel();
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         FireShot.Shot s = f.shots().get(i);
         int seq = f.seq() + i;
         Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw());
-        float cone = spread(def, gs, AhfStance.posture(p), ads, st.moving);
-        long seed = FireMath.shotSeed(SECRET, p.getUUID(), serial++);
+        long seed = FireMath.shotSeed(st.spreadKey, seq);
         Entity root = p.getRootVehicle();
         Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
         if (def.guided() != null) {
@@ -458,7 +470,7 @@ public final class ServerFire {
         }
         long now = EntityHistory.broadcastTick(level);
         int rewind = (int) (now - RttProbe.boundViewTick(p, f.viewTick(), now));
-        double speed = preset.muzzleSpeed() * Stats.eval(gs, Stat.VELOCITY, def.velocityFactor());
+        double speed = BarrelVelocity.muzzleSpeed(preset, rd, def, gs);
         // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
         float damage = rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0;
         Vec3 dir = Zeroing.sighted(geometry, preset, aim, speed, origin.subtract(p.getEyePosition()),
@@ -519,6 +531,7 @@ public final class ServerFire {
         Vec3 pos = p.position();
         st.moving = st.lastPos != null && horizontalSqr(pos, st.lastPos) > MOVING * MOVING;
         st.lastPos = pos;
+        st.stillAge = st.moving ? 0 : Math.min(st.stillAge + 1, WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS + 1);
         boolean crouch = p.isCrouching();
         st.crouchAge = crouch == st.crouch ? st.crouchAge + 1 : 0;
         st.crouch = crouch;

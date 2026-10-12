@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack.def;
 
+import com.wf.wflib.audio.SoundSpec;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.SemanticMount;
@@ -18,11 +19,13 @@ import java.util.Map;
  * {@code guided}: lock-on launcher, null = none. {@code disposable}: spent after its last round, null = reloadable.
  * {@code sprint}: {@code animations.sprint} mask + clock.
  * {@code pose}: first-person corrections ({@code WeaponPose}).
+ * {@code barrelMm}: breech face -> muzzle; 0 = the calibre's reference barrel ({@code BarrelVelocity}).
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
-                     int burst, float rpm, float velocityFactor, float damageFactor, Spread spread, Recoil recoil,
+                     int burst, float rpm, float velocityFactor, float damageFactor, float barrelMm, Spread spread,
+                     Recoil recoil,
                      Ads ads, List<String> hide, Map<String, Rail> rails, Map<Slot, SlotDef> slots,
-                     Map<GunAction, List<Segment>> animations, Map<String, Sound> sounds, float massKg,
+                     Map<GunAction, List<Segment>> animations, Map<String, SoundSpec> sounds, float massKg,
                      boolean coopReload, boolean bipod, ResourceLocation poseSet, Flash flash, Parts parts,
                      Effects effects, @Nullable Crosshair crosshair, List<ResourceLocation> magazines,
                      @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint, Pose pose,
@@ -36,28 +39,28 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public static final int MAX_ANIMATION_LAYERS = 8;
 
     public GunDef withSemanticRig(SemanticRig rig) {
-        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, rig, layers, massProperties, operations,
                 animationFamily);
     }
 
     public GunDef withMassProperties(@Nullable MassProperties properties) {
-        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, properties,
                 operations, animationFamily);
     }
 
     public GunDef withAnimationFamily(@Nullable ResourceLocation family) {
-        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
                 operations, family);
     }
 
     public GunDef withAnimations(Map<GunAction, List<Segment>> animations) {
-        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
                 operations, animationFamily);
@@ -79,7 +82,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     }
 
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
-        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, spread,
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, List.copyOf(magazines), guided, disposable, sprint, pose, semanticRig, layers,
                 massProperties, operations, animationFamily);
@@ -164,11 +167,13 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     /**
      * Model-driven drawing. {@code camera}: animated node whose rotation shakes the view. {@code roundNodes} /
      * {@code shellNodes}: node drawn while feed rounds / spent ({@code capacity - rounds}) exceed its count.
-     * {@code magazineRender}: per accepted magazine, gun nodes hidden / shown while seated.
+     * {@code magazineRender}: per accepted magazine, gun nodes hidden / shown while seated. {@code flashlight}:
+     * integrated weapon light on the gun's {@code flashlight} frames.
      */
     public record Parts(@Nullable Camera camera, Map<String, Integer> roundNodes, Map<String, Integer> shellNodes,
-                        Map<ResourceLocation, MagRender> magazineRender, @Nullable Laser laser) {
-        public static final Parts NONE = new Parts(null, Map.of(), Map.of(), Map.of(), null);
+                        Map<ResourceLocation, MagRender> magazineRender, @Nullable Laser laser,
+                        @Nullable Flashlight flashlight) {
+        public static final Parts NONE = new Parts(null, Map.of(), Map.of(), Map.of(), null, null);
     }
 
     /** {@code scale}: fraction of the node's rotation applied to the camera. */
@@ -251,10 +256,6 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         public float playbackEnd() {
             return reverse ? start : end;
         }
-    }
-
-    public record Sound(ResourceLocation event, float volume, float pitch, float pitchRandom, float range,
-                        float delay) {
     }
 
     public enum Crosshair implements Named {

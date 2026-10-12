@@ -149,10 +149,12 @@ public final class SemanticRig {
                     + "' cannot describe both an optic channel and a rail segment");
             boolean mountSocket = members.containsKey(RigRole.MOUNT_SOCKET);
             boolean laser = members.containsKey(RigRole.LASER);
-            int interfaceKinds = (eye ? 1 : 0) + (start ? 1 : 0) + (mountSocket ? 1 : 0) + (laser ? 1 : 0);
-            if (interfaceKinds != 1 || (mountSocket || laser) && members.size() != 1) {
+            boolean light = members.containsKey(RigRole.FLASHLIGHT);
+            int interfaceKinds = (eye ? 1 : 0) + (start ? 1 : 0) + (mountSocket ? 1 : 0) + (laser ? 1 : 0)
+                    + (light ? 1 : 0);
+            if (interfaceKinds != 1 || (mountSocket || laser || light) && members.size() != 1) {
                 throw new IllegalArgumentException("interface '" + semanticInterface.id()
-                        + "' must describe exactly one optic pair, rail pair, mount_socket, or laser");
+                        + "' must describe exactly one optic pair, rail pair, mount_socket, laser, or flashlight");
             }
         }
         return new SemanticRig(roles, interfaces);
@@ -160,7 +162,8 @@ public final class SemanticRig {
 
     private static boolean repeatable(RigRole role) {
         return role == RigRole.SIGHT_EYE || role == RigRole.SIGHT_LENS || role == RigRole.RAIL_START
-                || role == RigRole.RAIL_END || role == RigRole.MOUNT_SOCKET || role == RigRole.LASER;
+                || role == RigRole.RAIL_END || role == RigRole.MOUNT_SOCKET || role == RigRole.LASER
+                || role == RigRole.FLASHLIGHT;
     }
 
     private static boolean finite(Matrix4f m) {

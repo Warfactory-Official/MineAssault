@@ -45,7 +45,7 @@ public final class AttachServer {
         Result r = switch (t.op()) {
             case FIT -> fit(p.getInventory(), def, s, t.path(), t.a(), t.b());
             case SPAWN -> p.hasInfiniteMaterials() ? spawn(def, s, t.path(), t.a(), t.b()) : no(Fit.Refusal.NO_ITEM);
-            case REMOVE -> remove(p, s, t.path());
+            case REMOVE -> remove(p, def, s, t.path());
             case SLIDE -> slide(def, s, t.path(), t.a());
             case SIGHT -> t.a() >= 0 && t.a() < Sights.list(def, s).size() ? ok(s.withSight(t.a()))
                     : no(Fit.Refusal.NO_SIGHT);
@@ -53,6 +53,7 @@ public final class AttachServer {
             case MAGNIFIER -> magnifier(s, t.a() != 0);
             case SENSOR -> sensor(s, t.path(), t.a());
             case RANGE -> range(s, t.path(), t.a());
+            case LIGHT -> WeaponLight.fitted(def, s) ? ok(s.withLight(t.a() != 0)) : no(Fit.Refusal.NO_LIGHT);
         };
         if (r.refusal == null) {
             Guns.set(gun, r.state);
@@ -102,14 +103,15 @@ public final class AttachServer {
     }
 
     /** Mount + everything on it back to the inventory. */
-    static Result remove(ServerPlayer p, GunState s, List<Slot> path) {
+    static Result remove(ServerPlayer p, GunDef def, GunState s, List<Slot> path) {
         Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
         if (m == null) {
             return no(Fit.Refusal.EMPTY);
         }
         give(p, m);
         GunState out = s.withAttachments(Tree.with(s.attachments(), path, null));
-        return ok(path.getFirst() == Slot.MAGNIFIER ? out.withMagnifier(false) : out);
+        out = Sights.magnifiable(out) ? out : out.withMagnifier(false);
+        return ok(WeaponLight.fitted(def, out) ? out : out.withLight(false));
     }
 
     private static void give(ServerPlayer p, Mount m) {
@@ -168,7 +170,6 @@ public final class AttachServer {
     }
 
     static Result magnifier(GunState s, boolean up) {
-        Mount m = s.attachments().get(Slot.MAGNIFIER);
-        return m == null || m.def().magnifier() == null ? no(Fit.Refusal.NO_MAGNIFIER) : ok(s.withMagnifier(up));
+        return Sights.magnifiable(s) ? ok(s.withMagnifier(up)) : no(Fit.Refusal.NO_MAGNIFIER);
     }
 }

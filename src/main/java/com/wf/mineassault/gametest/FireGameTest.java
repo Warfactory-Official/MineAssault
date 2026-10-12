@@ -11,6 +11,7 @@ import com.norwood.ahf.stance.StanceRequest;
 import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.compat.medical.Medical;
+import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fire.ServerFire.Verdict;
@@ -34,6 +35,7 @@ import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.GunEvent;
 import com.wf.mineassault.net.GunSound;
 import com.wf.mineassault.net.ShotAck;
+import com.wf.mineassault.net.SpreadKey;
 import com.wf.wflib.api.StrikeContext;
 import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
@@ -481,11 +483,51 @@ public final class FireGameTest {
     }
 
     /**
-     * Replaying a seq never replays its spread: a fresh session reusing seq 0 with the same aim flies other pellet
-     * directions (seed = server serial, not the client's seq).
+     * Pellets fly {@code spread(zeroed, cone, shotSeed(sessionKey, seq), k)}: the client predicts them (hip, shotgun
+     * stand 3 sent and kept).
      */
     @GameTest(template = "empty", timeoutTicks = 40)
-    public static void spreadIsNotKeyedOnTheClientSeq(GameTestHelper h) {
+    public static void ownSpreadIsPredictableFromTheSessionKey(GameTestHelper h) {
+        Shooter s = shooter(h, GunGameTest.SHOTGUN);
+        ResourceLocation shell = GunGameTest.rl("matest:r12g");
+        long[][] keys = new long[1][];
+        Vec3[] zeroed = new Vec3[1];
+        h.startSequence()
+                .thenExecute(() -> {
+                    s.set(s.state().withChamber(Optional.of(shell), Bolt.READY));
+                    h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 0, 0, 0, 0, 0, 0, 0, 3))
+                            .equals(List.of(Verdict.FIRED)), "fired");
+                    zeroed[0] = ServerFire.LAST[1];
+                    keys[0] = s.acks().getFirst().roundKeys();
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    try {
+                        List<SpreadKey> sk = s.sent.stream().filter(SpreadKey.class::isInstance)
+                                .map(SpreadKey.class::cast).toList();
+                        h.assertTrue(sk.size() == 1, "spread keys sent " + sk.size());
+                        long seed = FireMath.shotSeed(sk.getFirst().key(), 0);
+                        h.assertTrue(keys[0].length > 1, "pellets " + keys[0].length);
+                        for (int k = 0; k < keys[0].length; k++) {
+                            RoundNetwork.Spawn a = spawn(s.sent, keys[0][k]);
+                            h.assertTrue(a != null, "spawn " + k);
+                            Vec3 v = new Vec3(a.vx(), a.vy(), a.vz()).normalize();
+                            Vec3 want = FireMath.spread(zeroed[0], 3, seed, k);
+                            h.assertTrue(v.distanceTo(want) < 1e-9, "pellet " + k + " " + v + " != " + want);
+                        }
+                    } finally {
+                        cleanUp(h, s);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Replaying a seq never replays its spread: a fresh session reusing seq 0 with the same aim flies other pellet
+     * directions (new session => new key).
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void aNewSessionNeverReplaysASeqsSpread(GameTestHelper h) {
         Shooter s = shooter(h, GunGameTest.SHOTGUN);
         ResourceLocation shell = GunGameTest.rl("matest:r12g");
         long[][] keys = new long[2][];
@@ -882,8 +924,8 @@ public final class FireGameTest {
                 KineticPreset preset = Rounds.preset(level, key);
                 GunDef def = ((GunItem) s.p.getMainHandItem().getItem()).def();
                 Vec3 zeroed = Zeroing.sighted(def, before, preset, Vec3.directionFromRotation(s.p.getXRot(),
-                        s.p.getYRot()), preset.muzzleSpeed() * Stats.eval(before, AttachmentDef.Stat.VELOCITY,
-                        def.velocityFactor()), Vec3.ZERO).dir();
+                        s.p.getYRot()), com.wf.mineassault.gun.BarrelVelocity.muzzleSpeed(preset,
+                        com.wf.mineassault.round.Round.of(preset.id()), def, before), Vec3.ZERO).dir();
                 double deg = Math.toDegrees(Math.acos(Math.min(1, Rounds.velocity(level, key).normalize()
                         .dot(zeroed))));
                 worst[0] = Math.max(worst[0], deg);

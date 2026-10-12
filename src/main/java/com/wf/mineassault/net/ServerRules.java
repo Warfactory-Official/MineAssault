@@ -16,7 +16,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /** S2C server config the client obeys: on login and on every server config (re)load. */
 public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
-                          long breathHoldOverrunCooldownTicks, float breathHoldMinStamina)
+                          long breathHoldOverrunCooldownTicks, float breathHoldMinStamina,
+                          boolean autoCycle)
         implements CustomPacketPayload {
     public static final Type<ServerRules> TYPE = new Type<>(MineAssault.id("server_rules"));
     public static final StreamCodec<ByteBuf, ServerRules> CODEC = StreamCodec.composite(
@@ -24,11 +25,12 @@ public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, lon
             ByteBufCodecs.FLOAT, ServerRules::turnInertiaMultiplier,
             ByteBufCodecs.VAR_LONG, ServerRules::breathHoldLimitTicks,
             ByteBufCodecs.VAR_LONG, ServerRules::breathHoldOverrunCooldownTicks,
-            ByteBufCodecs.FLOAT, ServerRules::breathHoldMinStamina, ServerRules::new);
+            ByteBufCodecs.FLOAT, ServerRules::breathHoldMinStamina,
+            ByteBufCodecs.BOOL, ServerRules::autoCycle, ServerRules::new);
 
     public ServerRules(boolean hipCrosshair, float turnInertiaMultiplier) {
         this(hipCrosshair, turnInertiaMultiplier, BreathHoldTime.DEFAULT_LIMIT_TICKS,
-                BreathHoldTime.DEFAULT_OVERRUN_COOLDOWN_TICKS, 0.30F);
+                BreathHoldTime.DEFAULT_OVERRUN_COOLDOWN_TICKS, 0.30F, true);
     }
 
     public ServerRules(boolean hipCrosshair) {
@@ -40,7 +42,8 @@ public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, lon
                 ServerConfig.TURN_INERTIA_MULTIPLIER.get().floatValue(),
                 BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_TIME.get(), false),
                 BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_OVERRUN_COOLDOWN.get(), true),
-                ServerConfig.BREATH_HOLD_MIN_STAMINA.get().floatValue());
+                ServerConfig.BREATH_HOLD_MIN_STAMINA.get().floatValue(),
+                ServerConfig.CYCLE_ACTION.get() == ServerConfig.Cycle.AUTOMATIC);
     }
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {

@@ -91,6 +91,10 @@ public final class ThirdPersonAnim {
             return;
         }
         GunPoses.Selection sel = GunPoses.select(p, limbSwing(p, e.getPartialTick()));
+        // Another mod's set (CombinedAssault seats) plays its own layers, rotation included.
+        if (sel != null && !SETS.containsKey(sel.set())) {
+            sel = null;
+        }
         if (PlayerAnimationAccess.getPlayerAssociatedData(p).get(ROTATION) instanceof RotationLayer r) {
             r.sel = sel;
         }

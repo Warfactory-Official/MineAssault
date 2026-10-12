@@ -90,7 +90,7 @@ public final class PackGameTest {
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
         // 28 defs + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
-        h.assertTrue(test == 33, "matest items registered: " + test + " != 33");
+        h.assertTrue(test == 34, "matest items registered: " + test + " != 34");
         h.assertTrue(BuiltInRegistries.ITEM.get(RIFLE).getDescriptionId().equals("item.matestg.rifle"),
                 "description id");
         h.assertFalse(BuiltInRegistries.ITEM.containsKey(R556), "round = variant, no item");

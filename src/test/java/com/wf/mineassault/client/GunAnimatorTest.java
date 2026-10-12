@@ -34,7 +34,7 @@ class GunAnimatorTest {
     static GunDef sprinting(Map<GunAction, List<Segment>> a, GunDef.Sprint sprint) {
         GunDef d = with(a);
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
-                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
+                d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(), d.effects(),
                 d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose(), d.semanticRig(), d.layers(),
                 d.massProperties(), d.operations(), d.animationFamily());
@@ -42,7 +42,7 @@ class GunAnimatorTest {
 
     static GunDef withLayers(GunDef d, Map<String, GunDef.AnimationLayer> layers) {
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
-                d.velocityFactor(), d.damageFactor(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
+                d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 d.animations(), d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
                 d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose(),
                 d.semanticRig(), layers, d.massProperties(), d.operations(), d.animationFamily());

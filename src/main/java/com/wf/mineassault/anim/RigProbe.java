@@ -13,10 +13,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Rigging test, server half: per tick, the rig AHF's history recorded for player {@link #target} (what a rewound hit
- * test uses): 6 limbs x 8 corners x xyz, entity-local, + body yaw. Harness sets {@link #target} ({@code setStatic}).
+ * test uses): every rig box x 8 corners x xyz, entity-local, + body yaw. Harness sets {@link #target} ({@code setStatic}).
  */
 public final class RigProbe {
-    public static final int LIMBS = 6;
+    public static final int LIMBS = HumanoidRig.LocalRig.SLOTS.length;
     public static final int FLOATS = LIMBS * 8 * 3 + 1;
     static final int KEEP = 400;
     public static volatile String target = "";
