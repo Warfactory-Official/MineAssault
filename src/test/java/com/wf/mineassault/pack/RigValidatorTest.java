@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunOperation;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,10 @@ class RigValidatorTest {
     }
 
     private static SemanticRig gunRig(GunDef gun, RigRole... roles) {
+        return gunRig(gun, false, roles);
+    }
+
+    private static SemanticRig gunRig(GunDef gun, boolean light, RigRole... roles) {
         JsonObject gltf = new JsonObject();
         JsonArray nodes = new JsonArray();
         int index = 0;
@@ -70,17 +75,31 @@ class RigValidatorTest {
                 addInterfaceNode(nodes, "rail_end_" + interfaceId, RigRole.RAIL_END, interfaceId, -1);
             }
         }
+        if (light) {
+            addInterfaceNode(nodes, "light", RigRole.FLASHLIGHT, "light", 0);
+        }
         gltf.add("nodes", nodes);
         return SemanticRig.read(gltf, ModelFrames.read(gltf));
     }
 
     private static GunDef withOperations(GunDef gun, GunOperation... operations) {
         return new GunDef(gun.id(), gun.display(), gun.feed(), gun.action(), gun.fireModes(), gun.burst(), gun.rpm(),
-                gun.velocityFactor(), gun.damageFactor(), gun.spread(), gun.recoil(), gun.ads(),
+                gun.velocityFactor(), gun.damageFactor(), gun.barrelMm(), gun.spread(), gun.recoil(), gun.ads(),
                 gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
                 gun.bipod(), gun.poseSet(), gun.flash(), gun.parts(), gun.effects(), gun.crosshair(), gun.magazines(),
                 gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
                 gun.layers(), gun.massProperties(), List.of(operations), gun.animationFamily());
+    }
+
+    private static GunDef withFlashlight(GunDef gun) {
+        GunDef.Parts p = gun.parts();
+        return new GunDef(gun.id(), gun.display(), gun.feed(), gun.action(), gun.fireModes(), gun.burst(), gun.rpm(),
+                gun.velocityFactor(), gun.damageFactor(), gun.barrelMm(), gun.spread(), gun.recoil(), gun.ads(),
+                gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
+                gun.bipod(), gun.poseSet(), gun.flash(), new GunDef.Parts(p.camera(), p.roundNodes(), p.shellNodes(),
+                p.magazineRender(), p.laser(), Flashlight.DEFAULT), gun.effects(), gun.crosshair(), gun.magazines(),
+                gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
+                gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily());
     }
 
     private static void addInterfaceNode(JsonArray nodes, String name, RigRole role, String id, float z) {
@@ -179,7 +198,7 @@ class RigValidatorTest {
     void bipodCapabilityRequiresBothSupportContacts() {
         var base = CONTENT.guns().get(PackLoaderTest.rl("matestg:launcher"));
         var bipod = new com.wf.mineassault.pack.def.GunDef(base.id(), base.display(), base.feed(), base.action(),
-                base.fireModes(), base.burst(), base.rpm(), base.velocityFactor(), base.damageFactor(), base.spread(),
+                base.fireModes(), base.burst(), base.rpm(), base.velocityFactor(), base.damageFactor(), base.barrelMm(), base.spread(),
                 base.recoil(), base.ads(), base.hide(), base.rails(), base.slots(), base.animations(),
                 base.sounds(), base.massKg(), base.coopReload(), true, base.poseSet(), base.flash(), base.parts(),
                 base.effects(), base.crosshair(), base.magazines(), base.guided(), base.disposable(), base.sprint(),
@@ -222,5 +241,20 @@ class RigValidatorTest {
                 () -> String.join("; ", RigValidator.gun(undeclared, loadRig, false)));
         assertTrue(RigValidator.gun(singleLoad, loadRig, false).isEmpty(),
                 () -> String.join("; ", RigValidator.gun(singleLoad, loadRig, false)));
+    }
+
+    @Test
+    void gunFlashlightAndItsFramesRequireEachOther() {
+        var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
+        var lit = withFlashlight(rifle);
+        RigRole[] roles = {RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT, RigRole.MAG_SOCKET,
+                RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT};
+        assertTrue(mentions(RigValidator.gun(lit, gunRig(lit, roles), false),
+                "flashlight needs at least one flashlight interface frame"));
+        var framed = gunRig(lit, true, roles);
+        assertTrue(RigValidator.gun(lit, framed, false).isEmpty(),
+                () -> String.join("; ", RigValidator.gun(lit, framed, false)));
+        assertTrue(mentions(RigValidator.gun(rifle, framed, false),
+                "flashlight interface frames require a flashlight definition"));
     }
 }

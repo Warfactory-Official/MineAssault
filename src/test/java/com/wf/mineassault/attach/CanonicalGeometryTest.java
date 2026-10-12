@@ -53,7 +53,7 @@ class CanonicalGeometryTest {
         Transform third = new Transform(new Vector3f(), new Vector3f(), new Vector3f(scale, scale, scale));
         return new AttachmentDef(base.id(), new Display(d.model(), d.skins(), d.gui(), d.ground(), d.frame(), third),
                 base.slot(), base.modifiers(), base.sight(), base.magnifier(), base.suppressor(), base.hideFlash(),
-                base.massKg(), base.rear(), slots, List.of(), rig, null, false, null, List.of(), null);
+                base.massKg(), base.rear(), slots, List.of(), rig, null, false, null, List.of(), null, null);
     }
 
     private static Mount mount(AttachmentDef def, Map<Slot, Mount> children) {

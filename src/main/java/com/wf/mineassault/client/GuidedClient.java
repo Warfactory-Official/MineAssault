@@ -1,21 +1,24 @@
 package com.wf.mineassault.client;
 
+import com.wf.gemrender.ui.Canvas;
+import com.wf.wflib.ui.Binder;
+import com.wf.wflib.ui.UiEval;
+import com.wf.wflib.ui.Widget;
+import com.wf.wflib.ui.WidgetDef;
+import com.wf.wflib.audio.client.Cue;
+import com.wf.wflib.audio.AudioCategory;
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GuidedLock;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.client.cam.FeedPass;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector4f;
 
@@ -24,8 +27,8 @@ import org.joml.Vector4f;
  * brackets on the target (seeking: closing in + pulsing; locked: solid), tones per beat.
  */
 public final class GuidedClient {
-    static final GunDef.Sound SEEKING = new GunDef.Sound(MineAssault.id("lock.seeking"), 0.5F, 1, 0, 4, 0);
-    static final GunDef.Sound LOCKED = new GunDef.Sound(MineAssault.id("lock.locked"), 0.5F, 1, 0, 4, 0);
+    static final SoundSpec SEEKING = new SoundSpec(MineAssault.id("lock.seeking"), 0.5F, 1, 0, 4, 0);
+    static final SoundSpec LOCKED = new SoundSpec(MineAssault.id("lock.locked"), 0.5F, 1, 0, 4, 0);
     /** Tone period, ticks. */
     static final int SEEK_BEAT = 6;
     static final int LOCK_BEAT = 3;
@@ -45,10 +48,6 @@ public final class GuidedClient {
     private static float half;
 
     private GuidedClient() {
-    }
-
-    public static void register(RegisterGuiLayersEvent e) {
-        e.registerAbove(VanillaGuiLayers.CROSSHAIR, MineAssault.id("lock"), GuidedClient::render);
     }
 
     public static void onLock(GuidedLock l) {
@@ -82,8 +81,8 @@ public final class GuidedClient {
             progress = Math.min(progress + 1, g.lockTicks() - 1);
         }
         if (beat++ % (locked ? LOCK_BEAT : SEEK_BEAT) == 0) {
-            GunDef.Sound s = LocalGun.held().def().sounds().get(locked ? "lockLocked" : "lockSeeking");
-            GunFx.play(mc.player, s != null ? s : locked ? LOCKED : SEEKING);
+            SoundSpec s = LocalGun.held().def().sounds().get(locked ? "lockLocked" : "lockSeeking");
+            mc.getSoundManager().play(new Cue(s != null ? s : locked ? LOCKED : SEEKING, AudioCategory.ALERTS, false));
         }
     }
 
@@ -116,27 +115,40 @@ public final class GuidedClient {
         shown = true;
     }
 
-    static void render(GuiGraphics gg, DeltaTracker dt) {
-        if (!shown || held() == null || Minecraft.getInstance().options.hideGui) {
-            return;
+    /** Corner brackets on the target: closing in while seeking (pulsing yellow), red and steady once locked. */
+    public record Brackets() implements WidgetDef {
+        @Override
+        public Widget create(Binder binder) {
+            return new Widget() {
+                @Override
+                public void measure(UiEval ev) {
+                }
+
+                @Override
+                public void draw(UiEval ev, float bx, float by, float bw, float bh) {
+                    if (!shown || held() == null) {
+                        return;
+                    }
+                    float a = locked ? 1 : 0.55F + 0.45F * (float) Math.abs(Math.sin((beat + ev.partialTick) * Math.PI / SEEK_BEAT));
+                    int color = Math.round(a * 255) << 24 | (locked ? LOCK_RGB : SEEK_RGB);
+                    int x0 = Math.round(sx - half);
+                    int x1 = Math.round(sx + half);
+                    int y0 = Math.round(sy - half);
+                    int y1 = Math.round(sy + half);
+                    int arm = Math.max(3, Math.round(half / 2));
+                    Canvas c = ev.canvas;
+                    corner(c, x0, y0, arm, 1, 1, color);
+                    corner(c, x1, y0, arm, -1, 1, color);
+                    corner(c, x0, y1, arm, 1, -1, color);
+                    corner(c, x1, y1, arm, -1, -1, color);
+                }
+            };
         }
-        float a = locked ? 1 : 0.55F + 0.45F * (float) Math.abs(Math.sin((beat + dt.getGameTimeDeltaPartialTick(false))
-                * Math.PI / SEEK_BEAT));
-        int color = Math.round(a * 255) << 24 | (locked ? LOCK_RGB : SEEK_RGB);
-        int x0 = Math.round(sx - half);
-        int x1 = Math.round(sx + half);
-        int y0 = Math.round(sy - half);
-        int y1 = Math.round(sy + half);
-        int arm = Math.max(3, Math.round(half / 2));
-        corner(gg, x0, y0, arm, 1, 1, color);
-        corner(gg, x1, y0, arm, -1, 1, color);
-        corner(gg, x0, y1, arm, 1, -1, color);
-        corner(gg, x1, y1, arm, -1, -1, color);
     }
 
-    private static void corner(GuiGraphics gg, int x, int y, int arm, int dx, int dy, int color) {
-        gg.fill(Math.min(x, x + dx * arm), Math.min(y, y + dy), Math.max(x, x + dx * arm), Math.max(y, y + dy), color);
-        gg.fill(Math.min(x, x + dx), Math.min(y, y + dy * arm), Math.max(x, x + dx), Math.max(y, y + dy * arm), color);
+    private static void corner(Canvas c, int x, int y, int arm, int dx, int dy, int color) {
+        c.fill(Math.min(x, x + dx * arm), Math.min(y, y + dy), Math.max(x, x + dx * arm), Math.max(y, y + dy), color);
+        c.fill(Math.min(x, x + dx), Math.min(y, y + dy * arm), Math.max(x, x + dx), Math.max(y, y + dy * arm), color);
     }
 
     public static void reset() {

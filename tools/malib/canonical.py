@@ -12,7 +12,7 @@ import shutil
 
 import numpy as np
 
-from malib import legacy
+from malib import holomag, legacy
 from malib.glbedit import Glb
 from malib.gltf import Gltf
 from malib.rig import ARM_BASIS, FIST_LOCAL, ROOT
@@ -1145,6 +1145,8 @@ class PackJob:
                 sight.pop(key, None)
             if 'channels' not in sight:
                 sight['channels'] = [{'id': 'main', 'zoom': sight['zoom']}]
+        if aid == holomag.ID:
+            holomag.adapt(r.glb, r.root, d)
         mount = d.pop('mount', None)
         if mount and mount.get('rear'):
             d['rear'] = mount['rear']
@@ -1371,15 +1373,20 @@ TACZ_ID = 'tz_tacz.tacz_default_gun'
 
 
 def sources():
+    """TACZ: testing view, past own candidates (view -> own output => re-bake of baked defs)."""
     policy = json.loads((CONTENT / 'pack-policy.json').read_text())
     tacz = policy['packs'][TACZ_ID]['source']
     override = (policy.get('viewOverrides') or {}).get('testing', {}).get(TACZ_ID)
-    return [('mw', CONTENT / 'T1' / name) for name in T1_MW] + [('tacz', CONTENT / (override or tacz))]
+    path = (CONTENT / (override or tacz)).resolve()
+    while (record := path.parents[2] / 'conversion.json').is_file() \
+            and json.loads(record.read_text()).get('family') == 't1-canonical':
+        path = Path(json.loads(record.read_text())['inputs'][-1])
+    return [('mw', CONTENT / 'T1' / name) for name in T1_MW] + [('tacz', path)]
 
 
 def run(name):
     from mapack_conversion import candidate_dir
-    from malib import clips
+    from malib import barrels, clips
     picked = sources()
     roots = [d for _, d in picked]
     others = sorted(p for tier in ('T1', 'T2') for p in (CONTENT / tier).iterdir()
@@ -1395,8 +1402,11 @@ def run(name):
         out.parent.mkdir(parents=True, exist_ok=True)
         reports[source.name] = PackJob(repo, source, out).run()
         reports[source.name]['clips'] = clips.split_pack(out)
+        reports[source.name]['barrels'] = barrels.apply(out)
     reports['notes'] = {k: v for k, v in legacy.NOTES.items()}
     write_json(candidate / 'reports' / 'canonical.json', reports, 1)
+    if legacy.NOTES.get('gun-failed'):
+        raise SystemExit(f'{candidate}: guns not baked (copied through): {legacy.NOTES["gun-failed"]}')
     record['status'] = 'converted'
     write_json(candidate / 'conversion.json', record, 2)
     print(candidate)

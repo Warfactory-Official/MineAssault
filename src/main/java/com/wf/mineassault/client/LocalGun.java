@@ -1,5 +1,6 @@
 package com.wf.mineassault.client;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.norwood.ahf.client.StanceClient;
 import com.norwood.ahf.config.AhfConfig;
@@ -18,6 +19,9 @@ import com.wf.mineassault.aim.Deadzone;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.aim.RecoilCamera;
 import com.wf.mineassault.aim.Sway;
+import com.wf.mineassault.aim.WalkSway;
+import com.wf.mineassault.gun.BarrelVelocity;
+import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
@@ -48,7 +52,9 @@ import com.wf.mineassault.net.BreathHoldCommand;
 import com.wf.mineassault.net.BreathHoldState;
 import com.wf.mineassault.net.GunActionResult;
 import com.wf.mineassault.net.GunCommand;
+import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.net.ShotAck;
+import com.wf.mineassault.net.SpreadKey;
 import com.wf.mineassault.net.TuneResult;
 import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
@@ -97,6 +103,9 @@ public final class LocalGun {
     private static int ticks;
     private static long clock;
     private static int seq;
+    /** Fire session's {@link SpreadKey}; unkeyed => one unspread prediction, re-aimed on adoption. */
+    private static long spreadKey;
+    private static boolean keyed;
     private static int unacked;
     /** Refused shots, session total. */
     private static int rejected;
@@ -109,10 +118,13 @@ public final class LocalGun {
     private static boolean breathRequestSent;
     private static boolean breathHeld;
     private static final BreathHoldSway BREATH_SWAY = new BreathHoldSway();
+    private static final WalkSway WALK_SWAY = new WalkSway();
     private static boolean breathReleaseRequired;
     private static long breathHoldLimitTicks = BreathHoldTime.DEFAULT_LIMIT_TICKS;
     private static long breathHoldOverrunCooldownTicks = BreathHoldTime.DEFAULT_OVERRUN_COOLDOWN_TICKS;
     private static float breathHoldMinStamina = 0.30F;
+    /** Server {@code cycleAction} AUTOMATIC: spent manual action cycles once the fire clip ends. */
+    private static boolean autoCycle = true;
     private static long breathHoldEndsAt;
     private static long breathCooldownUntil;
     private static int burstLeft;
@@ -145,6 +157,8 @@ public final class LocalGun {
     @Nullable
     private static GunDef.FireMode modeTo;
     private static float modeUntil;
+    /** Sent cycle not yet in the stack's bolt; 0 => none. Auto-cycle meanwhile => 2nd cycle ejects a live round. */
+    private static float cycleUntil;
     /** Sprint two ticks back: the frame before a shot's tick lerps it (barrel off the aim there too). */
     private static float sprintOO;
     private static final float[] deadzone = new float[2];
@@ -283,6 +297,11 @@ public final class LocalGun {
         return stack.getItem() == held ? SightControl.tuned(s) : s;
     }
 
+    /** {@link WalkSway#shift} at {@code pt}, view m. */
+    public static Vector3f walkShift(float pt, Vector3f out) {
+        return WALK_SWAY.shift(clock + pt, out);
+    }
+
     /** Weapon offset from the camera, degrees {@code [yaw, pitch]}: sway + deadzone + recoil lead. */
     public static void offset(Minecraft mc, float pt, float[] out) {
         offsetAt(clock + pt, ads(pt), out);
@@ -313,33 +332,39 @@ public final class LocalGun {
         aim.ads = adsNow;
         aim.breathSwayScale = BREATH_SWAY.scale(time);
         Sway.sway(aim, time, seed, out);
+        WALK_SWAY.add(time, out);
         recoil.lead(tmp);
         out[0] += deadzone[0] + tmp[0];
         out[1] += deadzone[1] + tmp[1];
     }
 
     /**
-     * Local tracer: the unspread round leaves now ({@code ClientRounds.predict}) from {@code origin} (eye -> muzzle,
-     * clipped as the server does); the server round of this seq adopts it, none within RTT + 2 ticks (refused) =>
-     * gone. Rockets: entity, not predicted.
+     * Local rounds: every pellet leaves now along the server's spread ({@code ClientRounds.predict}) from
+     * {@code origin} (eye -> muzzle, clipped as the server does); the server rounds of this seq adopt them in pellet
+     * order, none within RTT + 2 ticks (refused) => gone. Rockets: entity, not predicted.
      */
     private static void predict(LocalPlayer p, GunState s, GunDef def, SightGeometry geometry, Round rd, int shotSeq,
-                                float[] off, Vec3 origin, float sightYaw, float sightPitch) {
+                                float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone) {
         KineticPreset preset = KineticPresetRegistry.get(rd.id());
         if (rd.motor() != null || preset == null) {
             return;
         }
-        double speed = preset.muzzleSpeed() * Stats.eval(s, Stat.VELOCITY, def.velocityFactor());
+        double speed = BarrelVelocity.muzzleSpeed(preset, rd, def, s);
         Entity root = p.getRootVehicle();
         Vec3 at = ServerFire.clip(p, p.getEyePosition(), origin);
         Zeroing.Solution z = Zeroing.sighted(geometry, preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed,
                 at.subtract(p.getEyePosition()), sightYaw, sightPitch);
-        Vec3 v = z.dir().scale(speed).add(root == p ? Vec3.ZERO : root.getDeltaMovement());
+        Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
         // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
         //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
         //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
-        ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, v, rttTicks + ADOPT_SLACK_TICKS);
+        long seed = FireMath.shotSeed(spreadKey, shotSeq);
+        for (int k = 0; k < (keyed ? rd.pellets() : 1); k++) {
+            Vec3 dir = keyed ? FireMath.spread(z.dir(), cone, seed, k) : z.dir();
+            ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, dir.scale(speed).add(carrier),
+                    rttTicks + ADOPT_SLACK_TICKS);
+        }
         BarrelProbe.shot(p, shotSeq, at, z.dir(), speed, preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
@@ -378,7 +403,7 @@ public final class LocalGun {
 
     /** Rockets: preset speed ({@code RocketEntity.fire}). */
     private static double launchSpeed(GunDef def, GunState s, Round rd, KineticPreset preset) {
-        return preset.muzzleSpeed() * (rd.motor() != null ? 1 : Stats.eval(s, Stat.VELOCITY, def.velocityFactor()));
+        return rd.motor() != null ? preset.muzzleSpeed() : BarrelVelocity.muzzleSpeed(preset, rd, def, s);
     }
 
     /** One predicted round ({@code round}) left the gun {@code sub} ticks after this tick. */
@@ -424,11 +449,12 @@ public final class LocalGun {
             return;
         }
         double interval = FireMath.interval(Stats.eval(s, Stat.RPM, def.rpm()));
+        boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
         SHOTS.clear();
         while (nextShot < clock + 1 && (auto || burstLeft > 0) && SHOTS.size() < FireShot.MAX_SHOTS) {
             GunLogic.Shot sh = GunLogic.consume(def, s);
             if (sh == null) {
-                GunDef.Sound dry = def.sounds().get("dryFire");
+                SoundSpec dry = def.sounds().get("dryFire");
                 if (press && SHOTS.isEmpty() && dry != null) {
                     GunFx.play(p, dry);
                 }
@@ -441,9 +467,10 @@ public final class LocalGun {
             sightFlex(def, geometry.selection(), clock + sub, SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, s, round, tmp2);
-            predict(p, s, def, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1]);
+            float cone = ServerFire.spread(def, s, AhfStance.posture(p), ads, moving);
+            predict(p, s, def, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
-                    SIGHT_FLEX[0], SIGHT_FLEX[1]));
+                    SIGHT_FLEX[0], SIGHT_FLEX[1], cone));
             LAST_SHOT[0] = tmp2[0];
             LAST_SHOT[1] = tmp2[1];
             s = sh.after();
@@ -527,6 +554,12 @@ public final class LocalGun {
         breathHoldLimitTicks = rules.breathHoldLimitTicks();
         breathHoldOverrunCooldownTicks = rules.breathHoldOverrunCooldownTicks();
         breathHoldMinStamina = rules.breathHoldMinStamina();
+        autoCycle = rules.autoCycle();
+    }
+
+    static void onSpreadKey(SpreadKey k) {
+        spreadKey = k.key();
+        keyed = true;
     }
 
     static void onBreathHoldState(BreathHoldState state) {
@@ -598,6 +631,7 @@ public final class LocalGun {
         hudUntil = -1;
         clock = 0;
         seq = 0;
+        keyed = false;
         unacked = 0;
         pred = null;
         nextShot = 0;
@@ -609,6 +643,7 @@ public final class LocalGun {
         breathReleaseRequired = false;
         breathHoldEndsAt = breathCooldownUntil = 0;
         BREATH_SWAY.reset();
+        WALK_SWAY.reset();
         ViewmodelRenderer.resetTurnInertia();
         packets = 0;
     }
@@ -694,6 +729,8 @@ public final class LocalGun {
         updateBreathHold(g != null && g == held && sel == slot && !blocked && mc.screen == null);
         adsO = ads;
         ads = approach(ads, target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
+        WALK_SWAY.tick(p.walkDistO, p.walkDist, clock, (p.walkDist - p.walkDistO) / 0.6F, (float) ServerFire.MOVING,
+                p.onGround() ? ads * Sway.stanceFactor(aim) : 0, seed);
         sprintOO = sprintO;
         sprintO = sprint;
         sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
@@ -773,7 +810,7 @@ public final class LocalGun {
             requestAds(p, false);
         }
         GunFx.cancel(p);
-        GunDef.Sound holster = held == null ? null : held.def().sounds().get("holster");
+        SoundSpec holster = held == null ? null : held.def().sounds().get("holster");
         if (holster != null) {
             GunFx.play(p, holster);
         }
@@ -784,10 +821,12 @@ public final class LocalGun {
         slot = sel;
         ads = adsO = hold = holdO = bipod = bipodO = 0;
         modeFrom = modeTo = null;
+        cycleUntil = 0;
         rmb.off();
         deadzone[0] = deadzone[1] = 0;
         ViewmodelRenderer.resetTurnInertia();
         recoil.reset();
+        WALK_SWAY.reset();
         pred = null;
         triggerWas = true;
         burstLeft = 0;
@@ -841,13 +880,19 @@ public final class LocalGun {
                 free = false;
             }
         }
+        if (cycleUntil != 0 && (s.bolt() != Bolt.SPENT || now > cycleUntil)) {
+            cycleUntil = 0;
+        }
+        boolean cycle = autoCycle && act == null && s.bolt() == Bolt.SPENT && cycleUntil == 0;
         while (GunKeys.CYCLE.consumeClick()) {
-            if (free && def.action() == GunDef.Action.MANUAL) {
-                anim.play(GunAction.CYCLE, now);
-                cues(p);
-                send(GunActions.Kind.CYCLE);
-                free = false;
-            }
+            cycle = true;
+        }
+        if (cycle && free && def.action() == GunDef.Action.MANUAL) {
+            anim.play(GunAction.CYCLE, now);
+            cues(p);
+            send(GunActions.Kind.CYCLE);
+            cycleUntil = now + (ActionTimes.ticks(def, GunAction.CYCLE) + MAX_RTT_TICKS) / 20F;
+            free = false;
         }
         while (GunKeys.SIGHT.consumeClick()) {
             if (ads > 0.5F) {
@@ -861,13 +906,16 @@ public final class LocalGun {
             SightControl.zero(def, s, -1);
         }
         while (GunKeys.MAGNIFIER.consumeClick()) {
-            SightControl.magnifier(s);
+            SightControl.magnifier(s, now);
         }
         while (GunKeys.SENSOR.consumeClick()) {
             SightControl.sensor(def, s, now);
         }
         while (GunKeys.RANGEFIND.consumeClick()) {
             RangeReadout.measure(def, s);
+        }
+        while (GunKeys.LIGHT.consumeClick()) {
+            PacketDistributor.sendToServer(new GunTune(GunTune.Op.LIGHT, List.of(), s.light() ? 0 : 1, 0));
         }
         while (GunKeys.ATTACHMENTS.consumeClick()) {
             if (free && act == null) {

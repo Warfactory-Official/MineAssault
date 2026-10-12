@@ -1,5 +1,6 @@
 package com.wf.mineassault.fx;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.pose.GunPoses;
 import com.wf.mineassault.anim.PoseSets;
@@ -24,11 +25,11 @@ public final class ServerGunFx {
     /** One accepted shot: {@link GunSoundKeys#fire3p} within {@code fire.range}, else {@code fireDistant}. */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, Round round) {
         boolean suppressed = GunSoundKeys.suppressed(def, after);
-        GunDef.Sound near = GunSoundKeys.fire3p(def, suppressed, last);
-        GunDef.Sound far = GunSoundKeys.fireDistant(def, suppressed);
+        SoundSpec near = GunSoundKeys.fire3p(def, suppressed, last);
+        SoundSpec far = GunSoundKeys.fireDistant(def, suppressed);
         long stamp = EntityHistory.broadcastTick(p.serverLevel());
         if (near != null || far != null) {
-            GunDef.Sound fire = GunSoundKeys.fire(def, suppressed, last);
+            SoundSpec fire = GunSoundKeys.fire(def, suppressed, last);
             float split = fire != null ? fire.range() : near != null ? near.range() : 0;
             long seed = p.getRandom().nextLong();
             float u = p.getRandom().nextFloat();
@@ -37,7 +38,7 @@ public final class ServerGunFx {
                     continue;
                 }
                 double d = q.distanceTo(p);
-                GunDef.Sound s = d <= split ? near : far != null && d <= far.range() ? far : null;
+                SoundSpec s = d <= split ? near : far != null && d <= far.range() ? far : null;
                 if (s != null) {
                     PacketDistributor.sendToPlayer(q, new GunSound(s.event(), p.getX(), p.getEyeY(), p.getZ(),
                             s.volume(), s.pitch() + u * s.pitchRandom(), s.range(), seed, stamp));

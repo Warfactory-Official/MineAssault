@@ -1,0 +1,19 @@
+{
+ "model": "matest:models/bb/rig.glb",
+ "hide": [
+  "round",
+  "gone"
+ ],
+ "animations": {
+  "fire": {
+   "clip": "fire",
+   "start": 0,
+   "end": 0.5
+  },
+  "inspect": {
+   "clip": "missing_clip",
+   "start": 0,
+   "end": 1
+  }
+ }
+}

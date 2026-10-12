@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.fx;
 
+import com.wf.wflib.audio.Acoustics;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunDef;
@@ -90,27 +91,6 @@ class FxTest {
         assertSame(NearMiss.CRACK_MEDIUM, NearMiss.defaultCrack(7.62F));
         assertSame(NearMiss.CRACK_LARGE, NearMiss.defaultCrack(12.7F));
         assertSame(NearMiss.CRACK_MEDIUM, NearMiss.defaultCrack(6.5F), "6.5 is medium");
-    }
-
-    /** Full queue drops the latest due, never the next to play; cancel dequeues an unstarted sound. */
-    @Test
-    void soundQueueKeepsTheSoonest() {
-        GunAudio.reset();
-        GunDef.Sound s = new GunDef.Sound(ResourceLocation.parse("matest:gun/fire"), 1, 1, 0, 16, 0);
-        for (int i = 0; i < GunAudio.MAX_QUEUED; i++) {
-            GunAudio.schedule(GunAudio.Kind.FIRE, GunAudio.point(s, 0, 0, 0), 10 + i, 0, "");
-        }
-        var first = GunAudio.point(s, 0, 0, 0);
-        GunAudio.schedule(GunAudio.Kind.FIRE, first, 1, 0, "");
-        assertEquals(GunAudio.MAX_QUEUED, GunAudio.QUEUE.size());
-        assertSame(first, GunAudio.QUEUE.peek().sound(), "sooner sound queued");
-        assertTrue(GunAudio.QUEUE.stream().noneMatch(d -> d.at() == 10 + GunAudio.MAX_QUEUED - 1), "latest dropped");
-        GunAudio.schedule(GunAudio.Kind.FIRE, GunAudio.point(s, 0, 0, 0), 1e6, 0, "");
-        assertTrue(GunAudio.QUEUE.stream().noneMatch(d -> d.at() == 1e6), "later than all: not queued");
-        assertTrue(GunAudio.cancel(first));
-        assertFalse(GunAudio.cancel(first), "cancelled once");
-        assertEquals(10, GunAudio.QUEUE.peek().at());
-        GunAudio.reset();
     }
 
     /** Shot of 3 pellets live at the pass: heard until all 3 end, whichever ends first. */

@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.fx;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.norwood.ahf.config.AhfConfig;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
@@ -31,7 +32,7 @@ import java.util.List;
  * Client thread; time = client ticks. Others' sounds start after their travel time ({@link GunAudio}).
  */
 public final class GunFx {
-    private record Cue(int entity, float at, GunDef.Sound sound) {
+    private record Cue(int entity, float at, SoundSpec sound) {
     }
 
     private static final List<Cue> CUES = new ArrayList<>();
@@ -62,12 +63,12 @@ public final class GunFx {
                             boolean local) {
         boolean suppressed = GunSoundKeys.suppressed(def, state);
         if (local) {
-            GunDef.Sound s = GunSoundKeys.fire(def, suppressed, last);
+            SoundSpec s = GunSoundKeys.fire(def, suppressed, last);
             if (s != null) {
                 play(shooter, s, GunAudio.Kind.FIRE);
             }
         }
-        GunDef.Sound tail = suppressed ? null : def.sounds().get("fireTail");
+        SoundSpec tail = suppressed ? null : def.sounds().get("fireTail");
         if (tail != null) {
             SoundInstance prev = TAILS.put(shooter.getId(), tail(shooter, tail, local));
             if (prev != null && !GunAudio.cancel(prev)) {
@@ -78,8 +79,8 @@ public final class GunFx {
         ThirdPersonAnim.once(shooter, GunAction.FIRE);
     }
 
-    private static SoundInstance tail(Player shooter, GunDef.Sound s, boolean local) {
-        SoundInstance i = RangedSounds.following(shooter, s, s.pitch() + shooter.getRandom().nextFloat() * s.pitchRandom());
+    private static SoundInstance tail(Player shooter, SoundSpec s, boolean local) {
+        SoundInstance i = RangedSounds.following(shooter, s);
         if (local) {
             GunAudio.started(GunAudio.Kind.TAIL, i);
         } else {
@@ -175,13 +176,13 @@ public final class GunFx {
         GunAudio.reset();
     }
 
-    public static void play(Entity e, GunDef.Sound s) {
+    public static void play(Entity e, SoundSpec s) {
         play(e, s, GunAudio.Kind.ACTION);
     }
 
     /** Local player's sounds at once; others' after their travel time. */
-    static void play(Entity e, GunDef.Sound s, GunAudio.Kind kind) {
-        SoundInstance i = RangedSounds.following(e, s, s.pitch() + e.getRandom().nextFloat() * s.pitchRandom());
+    static void play(Entity e, SoundSpec s, GunAudio.Kind kind) {
+        SoundInstance i = RangedSounds.following(e, s);
         if (e == Minecraft.getInstance().player) {
             GunAudio.started(kind, i);
         } else {
@@ -200,10 +201,9 @@ public final class GunFx {
         if (p == null || !(p.getMainHandItem().getItem() instanceof GunItem g)) {
             return;
         }
-        GunDef.Sound s = GunSoundKeys.hit(g.def(), h.kind());
+        SoundSpec s = GunSoundKeys.hit(g.def(), h.kind());
         if (s != null) {
-            GunAudio.started(GunAudio.Kind.HIT, RangedSounds.following(p, s,
-                    s.pitch() + p.getRandom().nextFloat() * s.pitchRandom()));
+            GunAudio.started(GunAudio.Kind.HIT, RangedSounds.following(p, s));
         }
     }
 }

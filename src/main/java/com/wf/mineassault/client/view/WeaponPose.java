@@ -27,6 +27,12 @@ public final class WeaponPose {
     static final Vector3fc STAND = new Vector3f(0.12F, -0.07F, 0.19F);
     /** One-handed (body shorter than {@link #STOCKED_M}): grip at arm's length. */
     static final Vector3fc PISTOL = new Vector3f(0.18F, -0.19F, -0.42F);
+    /**
+     * Pistol ADS: grip at least this far ahead of the eye, view m (pack eyes sit at the rear sight: grip ~0.2 m, arms
+     * folded at the face). Slid along the view axis => sight picture kept. Right shoulder (0.29, -0.33, 0), reach
+     * 0.59: grip 0.08 under the line => 0.95 reach.
+     */
+    static final float PISTOL_ADS_GRIP_DEPTH = 0.4F;
     /** Shoulder relative to the held pistol grip, view m. */
     static final Vector3fc PISTOL_SHOULDER = new Vector3f(-0.02F, -0.03F, 0.5F);
     /**
@@ -37,8 +43,12 @@ public final class WeaponPose {
     record Carry(float pitchDeg, float yawDeg, float rollDeg, Vector3fc shift) { }
 
     static final Carry RIFLE_RUN = new Carry(-16, 24, 10, new Vector3f(-0.02F, 0, 0.04F));
-    /** Compressed low ready: muzzle down, pulled to the chest; no yaw / roll. */
-    static final Carry PISTOL_RUN = new Carry(-45, 0, 0, new Vector3f(-0.06F, 0.3F, 0.1F));
+    /**
+     * Pistol low ready: straight arms + gun swung down about the right shoulder ({@link #RUN_PIVOT}), pushed out
+     * (hip grip already at the screen's lower edge). Elbow pivot (-45, + 0.3 m up) FORBIDDEN: gun tipped, arms level
+     * (user 2026-10-06).
+     */
+    static final Carry PISTOL_RUN = new Carry(-20, 0, 0, new Vector3f(-0.03F, 0, -0.1F));
     /** Carry pivot without a right grip: right shoulder. */
     static final Vector3fc RUN_PIVOT = ArmViewPose.shoulder(false, new Vector3f());
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
@@ -117,8 +127,9 @@ public final class WeaponPose {
 
     /**
      * {@code out = S(k) aligned}, {@code k} = {@code metresPerUnit} / scale of {@code aligned}: scaled about the eye =>
-     * sight picture kept. Slide along the view axis FORBIDDEN: rear parts cross the eye, aim points refined at this
-     * eye distance leave the post. {@code buttAds} = butt through {@code out}.
+     * sight picture kept. Slide toward the eye FORBIDDEN: rear parts cross the eye, aim points refined at this eye
+     * distance leave the post; pistols slid away ({@link #PISTOL_ADS_GRIP_DEPTH}). {@code buttAds} = butt through
+     * {@code out}.
      */
     public static Matrix4f ads(Matrix4fc aligned, float metresPerUnit, Vector3fc buttModel, Matrix4f out,
                                Vector3f buttAds) {

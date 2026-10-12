@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -10,7 +11,6 @@ import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.RigNode;
 import com.wf.mineassault.anim.SemanticInterface;
 import com.wf.mineassault.anim.constraint.HandConstraints;
-import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.anim.MotionRig;
 import com.wf.mineassault.anim.MotionTargetRig;
 import com.wf.mineassault.anim.MotionChannel;
@@ -656,8 +656,23 @@ final class Validator {
             a = a.withSemanticRig(m.semantic);
             defs.put(a.id(), a);
         }
-        if (a.magnifier() != null && a.slot() != Slot.MAGNIFIER) {
+        AttachmentDef.Magnifier mag = a.magnifier();
+        if (mag != null && mag.channel() == null && a.slot() != Slot.MAGNIFIER) {
             err(d, "magnifier: slot " + a.slot().key() + " (magnifier slot only)");
+        }
+        if (mag != null && mag.channel() != null) {
+            if (a.slot() == Slot.MAGNIFIER) {
+                err(d, "magnifier.channel: magnifier slot takes zoom + folded");
+            }
+            boolean other = false, own = false;
+            for (int channel = 0; channel < a.sightCount(); channel++) {
+                boolean is = a.sight(channel).channelId().equals(mag.channel());
+                own |= is;
+                other |= !is;
+            }
+            if (!own || !other) {
+                err(d, "magnifier.channel: '" + mag.channel() + "' must be one of >= 2 sight channels");
+            }
         }
         slots(d, a.slots(), m == null ? null : m.nodes, Map.of());
         for (int channel = 0; channel < a.sightCount(); channel++) {
@@ -902,7 +917,7 @@ final class Validator {
         }
     }
 
-    private void sound(RawDef d, String key, GunDef.Sound s) {
+    private void sound(RawDef d, String key, SoundSpec s) {
         Pack owner = owner(d.pack(), q -> q.sounds.containsKey(s.event()));
         if (owner == null) {
             err(d, "sounds." + key + ": event " + s.event() + " in no sounds.json");

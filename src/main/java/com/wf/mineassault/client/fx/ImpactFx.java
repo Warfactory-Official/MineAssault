@@ -1,11 +1,10 @@
 package com.wf.mineassault.client.fx;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.gemrender.particle.LevelContactProbe;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
-import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.round.Round;
 import com.wf.wflib.round.RoundEnd;
 import com.wf.wflib.round.RoundNetwork;
@@ -35,8 +34,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Round impacts on GemRender particles + round {@code impact[.surface]} sounds: pierce entry and exit, {@code BLOCK}
- * end, {@code ENTITY} end (sound only), water entry (step clipped against water within {@link #RANGE_SQ}). Per {@link Surface}: dust tinted from the block texture, chips
+ * Round impacts on GemRender particles + round {@code impact[.surface]} sounds: pierce entry and exit, ricochet (block
+ * surface, water, armour = metal), {@code BLOCK} end, {@code ENTITY} end (sound only), water entry (step clipped against water within {@link #RANGE_SQ}). Per {@link Surface}: dust tinted from the block texture, chips
  * (stone, dirt, glass), splinters (wood), sparks (metal), droplets (water); bullet mark on block faces. Cosmetic;
  * client thread.
  */
@@ -148,6 +147,25 @@ public final class ImpactFx implements RoundObserver {
         particles(surface, p.blockPos(), state, out, en, dir, true);
     }
 
+    @Override
+    public void ricocheted(RoundNetwork.Ricochet r) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        Vec3 n = r.normal();
+        BlockPos pos = r.surface() == RoundNetwork.Surface.BLOCK ? BlockPos.of(r.block()) : null;
+        BlockState state = pos == null ? null : level.getBlockState(pos);
+        Surface surface = switch (r.surface()) {
+            case BLOCK -> Surface.of(state.getSoundType(level, pos, null));
+            case WATER -> Surface.WATER;
+            case ENTITY -> Surface.METAL;
+        };
+        PIERCE_SOUNDS.computeIfAbsent(r.key(), k -> new ArrayList<>(2)).add(new PierceSound(surface, r.position(),
+                ticks));
+        particles(surface, pos, state, r.position(), n, n.reverse(), pos != null);
+    }
+
     private static void flushPierceSounds(ClientRounds.Round r) {
         List<PierceSound> pending = PIERCE_SOUNDS.remove(r.key());
         if (pending != null) {
@@ -203,7 +221,7 @@ public final class ImpactFx implements RoundObserver {
         if (def == null) {
             return;
         }
-        GunDef.Sound s = def.sounds().get("impact." + surface.key());
+        SoundSpec s = def.sounds().get("impact." + surface.key());
         if (s == null) {
             s = def.sounds().get("impact");
         }

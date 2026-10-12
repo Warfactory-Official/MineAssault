@@ -2,6 +2,9 @@ package com.wf.mineassault.client.third;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.norwood.ahf.body.BodyMesh;
+import com.norwood.ahf.body.BodyMesh.Joint;
+import com.norwood.ahf.client.body.BodyRenderer;
 import com.norwood.ahf.config.AhfConfig;
 import com.norwood.ahf.geometry.Obb;
 import com.norwood.ahf.rig.HumanoidRig;
@@ -33,7 +36,21 @@ import java.util.Locale;
  * right-hand grip vs drawn right hand. {@link #begin()} then {@link #result()}.
  */
 public final class RigCheck {
-    private static final String[] LIMBS = {"head", "torso", "leftArm", "rightArm", "leftLeg", "rightLeg"};
+    private static final String[] LIMBS = {"head", "torso", "chest", "leftArm", "leftForearm", "rightArm",
+            "rightForearm", "leftLeg", "leftShin", "rightLeg", "rightShin"};
+    /** Per rig slot: drawn joint, rest pivot joint, cube half (0 whole, 1 top, 2 bottom). */
+    private static final Joint[] JOINT = {Joint.HEAD, Joint.BODY, Joint.CHEST, Joint.LEFT_ARM, Joint.LEFT_FOREARM,
+            Joint.RIGHT_ARM, Joint.RIGHT_FOREARM, Joint.LEFT_LEG, Joint.LEFT_SHIN, Joint.RIGHT_LEG, Joint.RIGHT_SHIN};
+    private static final Joint[] ROOT = {Joint.HEAD, Joint.BODY, Joint.BODY, Joint.LEFT_ARM, Joint.LEFT_ARM,
+            Joint.RIGHT_ARM, Joint.RIGHT_ARM, Joint.LEFT_LEG, Joint.LEFT_LEG, Joint.RIGHT_LEG, Joint.RIGHT_LEG};
+    private static final int[] HALF = {0, 2, 1, 1, 2, 1, 2, 1, 2, 1, 2};
+    private static final Matrix4f[] SKIN = new Matrix4f[Joint.VALUES.length];
+
+    static {
+        for (int i = 0; i < SKIN.length; i++) {
+            SKIN[i] = new Matrix4f();
+        }
+    }
     static final int LAGS = 6;
     static final int MAX_FRAMES = 4000;
     /** Player name; empty => local player. */
@@ -87,7 +104,12 @@ public final class RigCheck {
         if (!on || FRAMES.size() >= MAX_FRAMES || !watched(e)) {
             return;
         }
-        ModelPart[] parts = {model.head, model.body, model.leftArm, model.rightArm, model.leftLeg, model.rightLeg};
+        ModelPart[] parts = {model.head, model.body, model.body, model.leftArm, model.leftArm, model.rightArm,
+                model.rightArm, model.leftLeg, model.leftLeg, model.rightLeg, model.rightLeg};
+        BodyMesh mesh = BodyRenderer.mesh(model);
+        if (mesh == null || !BodyRenderer.skin(model, SKIN)) {
+            throw new IllegalStateException("AHF body off: RigCheck measures the jointed body");
+        }
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         double px = Mth.lerp(pt, e.xo, e.getX());
         double py = Mth.lerp(pt, e.yo, e.getY());
@@ -99,18 +121,20 @@ public final class RigCheck {
         double[] f = new double[RigProbe.FLOATS + 1];
         f[0] = e.level().getGameTime() + pt;
         for (int i = 0; i < parts.length; i++) {
-            PoseStack ps = new PoseStack();
-            ps.last().pose().set(pose.last().pose());
-            parts[i].translateAndRotate(ps);
-            M.set(ps.last().pose());
-            if (i == 3) {
-                M.transformPosition(-1 / 16F, 10 / 16F, 0, HAND);
+            M.set(pose.last().pose()).mul(SKIN[JOINT[i].ordinal()]);
+            float rx = mesh.pivot(ROOT[i], 0), ry = mesh.pivot(ROOT[i], 1), rz = mesh.pivot(ROOT[i], 2);
+            if (i == 6) {
+                M.transformPosition((rx - 1) / 16F, (ry + 10) / 16F, rz / 16F, HAND);
                 M.transformDirection(0, 1, 0, ARM).normalize();
             }
             ModelPart.Cube cube = parts[i].getRandomCube(RANDOM);
+            float mid = (cube.minY + cube.maxY) / 2;
+            float y0 = HALF[i] == 2 ? mid : cube.minY;
+            float y1 = HALF[i] == 1 ? mid : cube.maxY;
             for (int k = 0; k < 8; k++) {
-                M.transformPosition(((k & 1) != 0 ? cube.maxX : cube.minX) / 16F,
-                        ((k & 2) != 0 ? cube.maxY : cube.minY) / 16F, ((k & 4) != 0 ? cube.maxZ : cube.minZ) / 16F, V);
+                M.transformPosition(((k & 1) != 0 ? cube.maxX : cube.minX) / 16F + rx / 16F,
+                        ((k & 2) != 0 ? y1 : y0) / 16F + ry / 16F, ((k & 4) != 0 ? cube.maxZ : cube.minZ) / 16F
+                                + rz / 16F, V);
                 double dx = cam.x + V.x - px;
                 double dy = cam.y + V.y - py;
                 double dz = cam.z + V.z - pz;
@@ -283,7 +307,7 @@ public final class RigCheck {
         if (!watched(p)) {
             return;
         }
-        Obb arm = HumanoidRig.compute(p).rightArm;
+        Obb arm = HumanoidRig.compute(p).rightForearm;
         double pad = AhfConfig.limbBoxPadding();
         Vec3 hand = p.position().add(StancePose.localToWorld(arm.center().add(arm.axisY().scale(arm.half().y - pad)),
                 p.yBodyRot));

@@ -30,7 +30,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * {@code -PcheckClips=<old packs>|<new packs>}: every gun segment (animations + layers) of the old pack vs its split
  * counterpart, through GemRender's own importer + channels: node state at 9 points per window (vs the source's range
- * over +-4 ulp of its time: float32 clock on long timelines), driven-node mask, duration -> {@code build/clip-check.txt};
+ * over +-4 ulp of its time: float32 clock on long timelines; rotation up to sign), driven-node mask, duration ->
+ * {@code build/clip-check.txt};
  * any excess > {@link #TOLERANCE} or other mismatch fails.
  */
 class ClipSplitCheckTest {
@@ -94,6 +95,18 @@ class ClipSplitCheckTest {
         return out;
     }
 
+    /** q == -q: each node's rotation in b flipped onto a's hemisphere (re-exported clips may flip every key). */
+    static void hemisphere(float[] a, float[] b, int nodes) {
+        for (int j = 0; j < nodes; j++) {
+            int r = j * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
+            if (a[r] * b[r] + a[r + 1] * b[r + 1] + a[r + 2] * b[r + 2] + a[r + 3] * b[r + 3] < 0) {
+                for (int i = r; i < r + 4; i++) {
+                    b[i] = -b[i];
+                }
+            }
+        }
+    }
+
     static Path asset(Path pack, String rl) {
         String[] p = rl.split(":", 2);
         return pack.resolve("assets").resolve(p[0]).resolve(p[1]);
@@ -118,7 +131,8 @@ class ClipSplitCheckTest {
         StringBuilder report = new StringBuilder();
         List<String> problems = new ArrayList<>();
         try (Stream<Path> packs = Files.list(newRoot)) {
-            for (Path newPack : packs.filter(p -> Files.isRegularFile(p.resolve("pack.mcmeta"))).sorted().toList()) {
+            for (Path newPack : packs.filter(p -> Files.isRegularFile(p.resolve("pack.mcmeta"))
+                    && Files.isDirectory(p.resolve("mineassault"))).sorted().toList()) {
                 Path oldPack = oldRoot.resolve(newPack.getFileName().toString());
                 float worst = 0;
                 int samples = 0, segmentsChecked = 0;
@@ -176,6 +190,7 @@ class ClipSplitCheckTest {
                                 oc.apply(to - eps, lo);
                                 oc.apply(to + eps, hi);
                                 nc.apply(t(n, k / 8F), b);
+                                hemisphere(a, b, om.table().nodeCount());
                                 float d = 0;
                                 for (int j = 0; j < a.length; j++) {
                                     float min = Math.min(a[j], Math.min(lo[j], hi[j]));

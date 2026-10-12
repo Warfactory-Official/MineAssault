@@ -3,7 +3,6 @@ package com.wf.mineassault.fire;
 import com.wf.mineassault.aim.AimMath;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.UUID;
 
 /** Shot validation + spread math; pure. Times in client clock ticks. */
 public final class FireMath {
@@ -32,11 +31,12 @@ public final class FireMath {
     }
 
     /**
-     * Server-secret shot seed keyed on a server-owned shot {@code serial} (never the client's seq, which a client
-     * could repeat): the client can neither predict nor replay spread.
+     * Spread seed: per-session random {@code key} (sent to its client: own shots predicted exactly) + server-checked
+     * contiguous {@code seq} (replay refused; new session => new key). Skip-ahead seq (one refused packet) => client
+     * picks among upcoming spreads: accepted (shared seed).
      */
-    public static long shotSeed(long secret, UUID player, long serial) {
-        return AimMath.mix(secret ^ AimMath.mix(AimMath.playerSeed(player) + serial));
+    public static long shotSeed(long key, int seq) {
+        return AimMath.mix(key ^ AimMath.mix(seq));
     }
 
     /** {@code dir} (unit) turned by up to {@code halfAngleDeg}, uniform over the cone's disc; pellet {@code i}. */

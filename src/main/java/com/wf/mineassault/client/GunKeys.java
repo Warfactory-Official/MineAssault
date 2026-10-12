@@ -25,8 +25,9 @@ public final class GunKeys {
     public static final KeyMapping LOAD_PRESET = key("load_preset", GLFW.GLFW_KEY_I);
     public static final KeyMapping ZOOM = key("zoom", GLFW.GLFW_KEY_O);
     public static final KeyMapping BREATH_HOLD = key("breath_hold", GLFW.GLFW_KEY_LEFT_ALT);
+    public static final KeyMapping LIGHT = key("light", GLFW.GLFW_KEY_BACKSLASH);
     private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
-            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD};
+            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD, LIGHT};
 
     private GunKeys() {
     }

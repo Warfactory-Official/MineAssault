@@ -120,6 +120,21 @@ public final class Sights {
                 gun.semanticRig().require(RigRole.SIGHT_FRONT).referenceTransform(), new Matrix4f());
     }
 
+    /** Magnifier toggle has an effect: magnifier slot or an integrated magnifier anywhere in the tree. */
+    public static boolean magnifiable(GunState s) {
+        Mount m = s.attachments().get(Slot.MAGNIFIER);
+        return m != null && m.def().magnifier() != null || integrated(s.attachments());
+    }
+
+    private static boolean integrated(Map<Slot, Mount> level) {
+        for (Mount m : level.values()) {
+            if (m.def().magnifier() != null && m.def().magnifier().channel() != null || integrated(m.children())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Index of {@code s.sight()} in {@code l}; out of range => 0. */
     public static int index(List<Sight> l, GunState s) {
         return s.sight() < l.size() ? s.sight() : 0;
@@ -151,9 +166,13 @@ public final class Sights {
                     magnifierUp);
             for (int channel = 0; channel < a.sightCount(); channel++) {
                 AttachmentDef.Sight mode = a.sight(channel);
+                if (!a.listed(mode, magnifierUp)) {
+                    continue;
+                }
                 SemanticInterface frames = a.channel(mode);
-                Matrix4f eye = new Matrix4f(mount).mul(frames.require(RigRole.SIGHT_EYE).referenceTransform());
-                Matrix4f lens = new Matrix4f(mount).mul(frames.require(RigRole.SIGHT_LENS).referenceTransform());
+                Matrix4f base = a.magnified(mode) ? new Matrix4f(mount).mul(a.magnifierUp(new Matrix4f())) : mount;
+                Matrix4f eye = new Matrix4f(base).mul(frames.require(RigRole.SIGHT_EYE).referenceTransform());
+                Matrix4f lens = new Matrix4f(base).mul(frames.require(RigRole.SIGHT_LENS).referenceTransform());
                 float cant = SightFrames.cant(eye);
                 float[] bore = SightFrames.offset(gun, eye, state);
                 float zoom = mode.worldZoom(gun.ads().zoom())

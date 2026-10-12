@@ -96,7 +96,8 @@ public final class RigValidator {
         requireDeclaredOperation(gun, rig, errors, GunOperation.SLIDE, RigRole.SLIDE);
         requireDeclaredOperation(gun, rig, errors, GunOperation.TRIGGER, RigRole.TRIGGER);
         requireDeclaredOperation(gun, rig, errors, GunOperation.SELECTOR, RigRole.SELECTOR);
-        laser(gun.parts().laser() != null, rig, errors);
+        emitter(gun.parts().laser() != null, rig, errors, RigRole.LASER);
+        emitter(gun.parts().flashlight() != null, rig, errors, RigRole.FLASHLIGHT);
         frames(rig, errors);
         axis(rig, errors, RigRole.BREECH, RigRole.MUZZLE, "bore");
         axis(rig, errors, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, "iron sight line");
@@ -156,17 +157,50 @@ public final class RigValidator {
         if (rig.has(RigRole.MOUNT) && rig.has(RigRole.MUZZLE)) {
             axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MUZZLE)), errors, "muzzle exit");
         }
-        laser(attachment.laser() != null, rig, errors);
+        emitter(attachment.laser() != null, rig, errors, RigRole.LASER);
+        if (attachment.flashlight() == null && !rig.interfaces(RigRole.FLASHLIGHT).isEmpty()) {
+            errors.add("flashlight interface frames require a flashlight definition");
+        }
+        magnifier(attachment, rig, errors);
         frames(rig, errors);
         return List.copyOf(errors);
     }
 
-    private static void laser(boolean declared, SemanticRig rig, List<String> errors) {
-        boolean frames = !rig.interfaces(RigRole.LASER).isEmpty();
+    /** Integrated magnifier: up frame beside the moving node; its channel's eye + lens move with it. */
+    private static void magnifier(AttachmentDef attachment, SemanticRig rig, List<String> errors) {
+        boolean declared = attachment.magnifier() != null && attachment.magnifier().channel() != null;
+        boolean roles = rig.has(RigRole.MAGNIFIER) || rig.has(RigRole.MAGNIFIER_UP);
+        if (!declared) {
+            if (roles) {
+                errors.add("magnifier / magnifier_up roles require magnifier.channel");
+            }
+            return;
+        }
+        require(rig, errors, RigRole.MAGNIFIER, "magnifier.channel flips a model part");
+        require(rig, errors, RigRole.MAGNIFIER_UP, "magnifier.channel flips a model part");
+        if (!rig.has(RigRole.MAGNIFIER) || !rig.has(RigRole.MAGNIFIER_UP)) {
+            return;
+        }
+        RigNode moving = rig.require(RigRole.MAGNIFIER);
+        if (rig.require(RigRole.MAGNIFIER_UP).parentSlot() != moving.parentSlot()) {
+            errors.add("magnifier_up must share the parent of magnifier");
+        }
+        var frames = rig.interfaceById(attachment.magnifier().channel());
+        if (frames != null) {
+            for (RigNode node : frames.nodes().values()) {
+                if (node.parentSlot() != moving.nodeSlot()) {
+                    errors.add("magnifier channel " + node.role().key() + " must be a child of magnifier");
+                }
+            }
+        }
+    }
+
+    private static void emitter(boolean declared, SemanticRig rig, List<String> errors, RigRole role) {
+        boolean frames = !rig.interfaces(role).isEmpty();
         if (declared && !frames) {
-            errors.add("laser needs at least one laser interface frame");
+            errors.add(role.key() + " needs at least one " + role.key() + " interface frame");
         } else if (!declared && frames) {
-            errors.add("laser interface frames require a laser definition");
+            errors.add(role.key() + " interface frames require a " + role.key() + " definition");
         }
     }
 

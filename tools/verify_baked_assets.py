@@ -18,12 +18,14 @@ from malib.axes import AXIS_VECTORS, source_to_canonical_basis
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
                       'mag_socket load_socket pump pump_grab charging_handle charging_grab bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket rail_start rail_end '
-                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser'.split())
+                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser flashlight '
+                      'magnifier magnifier_up'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
-                        'bipod_right_contact'.split())
-REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser'))
+                        'bipod_right_contact magnifier magnifier_up'.split())
+REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
+                              'flashlight'))
 GUN_OPERATIONS = {
     'pump': {'pump', 'pump_grab'},
     'charging_handle': {'charging_handle', 'charging_grab'},
@@ -193,14 +195,21 @@ def inspect(kind, ident, pack, data):
         rail = {'rail_start', 'rail_end'} <= members.keys()
         socket = set(members) == {'mount_socket'}
         laser = set(members) == {'laser'}
-        if sum((optic, rail, socket, laser)) != 1 or optic and set(members) != {'sight_eye', 'sight_lens'} \
+        light = set(members) == {'flashlight'}
+        if sum((optic, rail, socket, laser, light)) != 1 or optic and set(members) != {'sight_eye', 'sight_lens'} \
                 or rail and set(members) != {'rail_start', 'rail_end'}:
-            errors.append(f'{ident}: interface must be one optic pair, one rail pair, one mount_socket, or one laser')
+            errors.append(f'{ident}: interface must be one optic pair, one rail pair, one mount_socket, one laser, '
+                          'or one flashlight')
     lasers = any('laser' in members for members in interfaces.values())
     if 'laser' in data and not lasers:
         errors.append('laser: needs at least one laser interface frame')
     elif lasers and 'laser' not in data:
         errors.append('laser: interface frames require a laser definition')
+    lights = any('flashlight' in members for members in interfaces.values())
+    if kind == 'guns' and 'flashlight' in data and not lights:
+        errors.append('flashlight: needs at least one flashlight interface frame')
+    elif lights and 'flashlight' not in data:
+        errors.append('flashlight: interface frames require a flashlight definition')
 
     def require(role, why):
         if role not in roles:
@@ -302,6 +311,19 @@ def inspect(kind, ident, pack, data):
             for ident, members in interfaces.items():
                 if 'sight_eye' in members and ident not in {c.get('id') for c in channels if isinstance(c, dict)}:
                     errors.append(f'{ident}: optic interface has no sight.channels entry')
+        integrated = (data.get('magnifier') or {}).get('channel')
+        if integrated is None and {'magnifier', 'magnifier_up'} & roles.keys():
+            errors.append('magnifier: roles require magnifier.channel')
+        elif integrated is not None:
+            require('magnifier', 'magnifier.channel flips a model part')
+            require('magnifier_up', 'magnifier.channel flips a model part')
+            parent = {child: i for i, n in enumerate(nodes) for child in n.get('children', [])}
+            if {'magnifier', 'magnifier_up'} <= roles.keys():
+                if parent.get(roles['magnifier_up']) != parent.get(roles['magnifier']):
+                    errors.append('magnifier_up: must share the parent of magnifier')
+                for role, i in interfaces.get(integrated, {}).items():
+                    if parent.get(i) != roles['magnifier']:
+                        errors.append(f'{integrated}.{role}: must be a child of magnifier')
 
     slots = len(nodes) + sum(len(s['joints']) for s in gltf.get('skins', []))
     if slots > 256:
@@ -402,8 +424,10 @@ def inspect_motion_metadata(kind, ident, pack, data):
         if 'grip_right' not in contacts or any(abs(v) > 1e-5 for v in nodes[contacts['grip_right']].get(
                 'translation', [0, 0, 0])):
             errors.append('motion needs contact grip_right at the weapon pivot')
-        if weapon is not None and parents.get(weapon) is not None:
-            errors.append('motion channel weapon must be top-level')
+        if weapon is not None and (parents.get(weapon) is not None or not np.allclose(
+                frames([{k: v for k, v in nodes[weapon].items() if k != 'children'}])[0], np.eye(4), rtol=0,
+                atol=1e-5)):
+            errors.append('motion channel weapon must be a top-level identity frame')
         extras = gltf.get('extras')
         normalization = extras.get('mineassaultMotionNormalization') if isinstance(extras, dict) else None
         if not isinstance(normalization, dict):

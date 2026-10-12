@@ -9,7 +9,6 @@ import com.wf.mineassault.net.GunNet;
 import com.wf.mineassault.net.PackHandshake;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.fx.FxWorld;
-import com.wf.mineassault.client.fx.GunAudio;
 import com.wf.mineassault.client.fx.ImpactFx;
 import com.wf.mineassault.client.fx.MuzzleFx;
 import com.wf.mineassault.client.fx.NearMiss;
@@ -47,7 +46,6 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
@@ -68,11 +66,7 @@ public final class MineAssaultClient {
         modBus.addListener(RegisterKeyMappingsEvent.class, GunKeys::register);
         modBus.addListener(RegisterKeyMappingsEvent.class, StanceInput::register);
         modBus.addListener(RegisterKeyMappingsEvent.class, PoseTuner::registerKeys);
-        modBus.addListener(RegisterGuiLayersEvent.class, PoseTuner::registerLayer);
-        modBus.addListener(RegisterGuiLayersEvent.class, com.wf.mineassault.client.view.NodePoints::register);
         com.wf.mineassault.client.view.PoseOverrides.init(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
-        modBus.addListener(RegisterGuiLayersEvent.class, GunHud::register);
-        modBus.addListener(RegisterGuiLayersEvent.class, GuidedClient::register);
         modBus.addListener(RegisterClientExtensionsEvent.class, MineAssaultClient::onClientExtensions);
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> {
             Medical.suppressSway(p -> p.getMainHandItem().getItem() instanceof GunItem);
@@ -82,6 +76,7 @@ public final class MineAssaultClient {
             ImpactFx.register();
             NearMiss.register();
             com.wf.mineassault.client.view.BarrelProbe.register();
+            com.wf.mineassault.client.hud.MaHud.register();
         }));
         modBus.addListener(Suppression::onRegisterShaders);
         modBus.addListener(FxWorld::onReload);
@@ -104,6 +99,7 @@ public final class MineAssaultClient {
             LocalGun.onServerRules(rules);
         });
         GunNet.clientBreathHoldHandler(LocalGun::onBreathHoldState);
+        GunNet.spreadKeyHandler(LocalGun::onSpreadKey);
         PackHandshake.clientSync(ClientContent::sync);
         NeoForge.EVENT_BUS.addListener(ClientContent::onReloaded);
         GunNet.lockHandler(GuidedClient::onLock);
@@ -111,8 +107,6 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(GuidedClient::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(GunFx::onTick);
         NeoForge.EVENT_BUS.addListener(FxWorld::onTick);
-        NeoForge.EVENT_BUS.addListener(GunAudio::onTickPre);
-        NeoForge.EVENT_BUS.addListener(GunAudio::onFrame);
         NeoForge.EVENT_BUS.addListener(MuzzleFx::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.RigCheck::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.BarrelProbe::onRenderLevel);
@@ -130,6 +124,8 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onLogout);
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.LaserRender::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.WeaponLights::onFrame);
+        com.wf.mineassault.client.fx.WeaponLights.register();
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onTick);

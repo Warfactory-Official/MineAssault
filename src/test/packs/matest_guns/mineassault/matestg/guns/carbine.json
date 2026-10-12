@@ -69,6 +69,12 @@
     "matest:offset_mount"
    ]
   },
+  "flashlight": {
+   "rail": "top",
+   "accepts": [
+    "matest:flashlight"
+   ]
+  },
   "barrel": {
    "accepts": [
     "matest:suppressor"

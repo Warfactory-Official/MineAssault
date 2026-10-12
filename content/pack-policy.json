@@ -428,16 +428,16 @@
   },
   "viewOverrides": {
     "client": {
-      "mwwarzone.warzone0.1": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwwarzone.warzone0.1",
-      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.nakara_1.7": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwnakara.nakara_1.7",
-      "tz_tacz.tacz_default_gun": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/tacz/tacz_default_gun"
+      "mwwarzone.warzone0.1": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwwarzone.warzone0.1",
+      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
+      "mwnakara.nakara_1.7": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwnakara.nakara_1.7",
+      "tz_tacz.tacz_default_gun": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/tacz/tacz_default_gun"
     },
     "testing": {
-      "mwwarzone.warzone0.1": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwwarzone.warzone0.1",
-      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.nakara_1.7": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/mw/mwnakara.nakara_1.7",
-      "tz_tacz.tacz_default_gun": "incoming/20261005T203335.108670Z-t1-clips-5b0aa8ee/MAPack/tacz/tacz_default_gun"
+      "mwwarzone.warzone0.1": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwwarzone.warzone0.1",
+      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
+      "mwnakara.nakara_1.7": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwnakara.nakara_1.7",
+      "tz_tacz.tacz_default_gun": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/tacz/tacz_default_gun"
     }
   },
   "notes": [

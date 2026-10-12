@@ -1,0 +1,5 @@
+{
+ "slot": "flashlight",
+ "massKg": 0.1,
+ "model": "matest:models/magnifier.gltf"
+}

@@ -1,9 +1,11 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunAction;
@@ -11,7 +13,6 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.pack.def.Transform;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticMount;
 import com.wf.wflib.ammo.AmmoVariant;
@@ -22,7 +23,6 @@ import com.wf.wflib.round.effect.ImpactTrigger;
 import com.wf.wflib.warhead.WarheadRegistry;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -66,6 +66,7 @@ class PackLoaderTest {
     static final String RED_DOT = BASE + "mineassault/matest/attachments/red_dot.json";
     static final String OPTIC = BASE + "mineassault/matest/attachments/optic.json";
     static final String MAGNIFIER = BASE + "mineassault/matest/attachments/magnifier.json";
+    static final String FLASHLIGHT = BASE + "mineassault/matest/attachments/flashlight.json";
     static final String CARBINE = GUNS + "mineassault/matestg/guns/carbine.json";
     static final String SPREAD = GUNS + "assets/matestg/player_animator/spread.json";
     static final String FX_IGNITE = BASE + "mineassault/matest/rounds/fx_ignite.json";
@@ -114,7 +115,7 @@ class PackLoaderTest {
                 c.calibres().keySet());
         assertEquals(5, c.magazines().size());
         assertEquals(14, c.guns().size());
-        assertEquals(9, c.attachments().size());
+        assertEquals(10, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
         assertEquals(rl("matestg:spread"), c.guns().get(rl("matestg:carbine")).poseSet());
@@ -220,6 +221,30 @@ class PackLoaderTest {
                         + "semantic rig: missing semantic role eject required because accepted ammunition produces a "
                         + "spent case"),
                 missingEject.getMessage());
+    }
+
+    /** Slot flashlight => default light; object => its fields over the defaults; others none. */
+    @Test
+    void flashlightDefaultsAndOverrides() {
+        Content c = load(PACKS);
+        assertEquals(Flashlight.DEFAULT, c.attachments().get(rl("matest:flashlight")).flashlight());
+        assertNull(c.attachments().get(rl("matest:magnifier")).flashlight());
+
+        Path dir = copy();
+        edit(FLASHLIGHT, o -> {
+            JsonObject f = new JsonObject();
+            f.addProperty("color", "#ff8000");
+            f.addProperty("intensity", 120);
+            f.addProperty("outer", 12);
+            o.add("flashlight", f);
+        }).accept(dir);
+        Flashlight d = Flashlight.DEFAULT;
+        assertEquals(new Flashlight(0xFF8000, d.range(), 120, d.inner(), 12, d.cookie()),
+                load(dir).attachments().get(rl("matest:flashlight")).flashlight());
+
+        edit(FLASHLIGHT, o -> o.getAsJsonObject("flashlight").addProperty("inner", 20)).accept(dir);
+        PackException error = assertThrows(PackException.class, () -> load(dir));
+        assertTrue(error.getMessage().contains("flashlight.inner"), error.getMessage());
     }
 
     @Test
@@ -430,7 +455,7 @@ class PackLoaderTest {
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(ContentPack.Origin.JAR, ContentPack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
-            assertEquals(28, c.defCount());
+            assertEquals(29, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
             Content c = PackLoader.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
@@ -702,7 +727,7 @@ class PackLoaderTest {
                 new Case("effect param", edit(FX_IGNITE, o -> effect0(o).addProperty("secs", 3)), FX_IGNITE,
                         "effects[0]: wflib:ignite: unknown param 'secs'"),
                 new Case("effect trigger", edit(FX_IGNITE, o -> effect0(o).addProperty("on", "impact")), FX_IGNITE,
-                        "effects[0].on: expected one of hit|block|pierceIn|pierceOut|end"),
+                        "effects[0].on: expected one of hit|block|pierceIn|pierceOut|ricochet|end"),
                 new Case("effect chance", edit(FX_IGNITE, o -> effect0(o).addProperty("chance", 0)), FX_IGNITE,
                         "effects[0].chance: 0.0 below"),
                 new Case("effect id", edit(FX_IGNITE, o -> effect0(o).remove("id")), FX_IGNITE,
@@ -921,7 +946,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(28, load(copy()).defCount());
+        assertEquals(29, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -986,7 +1011,7 @@ class PackLoaderTest {
         write("aaa/mineassault/aaa/rounds/b.json", "{\"variant\":\"wflib:5.56x45/ball\",\"sounds\":{\"impact\":"
                 + "{\"event\":\"matest:round.impact\",\"range\":3},\"flyby\":{\"event\":\"matest:round.impact\"}}}")
                 .accept(dir);
-        Map<String, GunDef.Sound> s = load(dir).roundSounds().get(rl("wflib:5.56x45/ball"));
+        Map<String, SoundSpec> s = load(dir).roundSounds().get(rl("wflib:5.56x45/ball"));
         assertEquals(3f, s.get("impact").range(), "aaa sorts first");
         assertEquals(Set.of("impact", "flyby"), s.keySet());
     }
@@ -1009,7 +1034,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(28, load(dir).defCount());
+        assertEquals(29, load(dir).defCount());
     }
 
     @Test

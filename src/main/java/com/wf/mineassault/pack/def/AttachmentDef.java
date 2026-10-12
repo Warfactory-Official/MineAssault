@@ -19,16 +19,17 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                             boolean hideFlash, float massKg, float rear, Map<Slot, GunDef.SlotDef> slots,
                             List<Sight> alternateSights, @Nullable SemanticRig semanticRig,
                             @Nullable MassProperties massProperties, boolean hostUnits, @Nullable Laser laser,
-                            List<Sensor> sensors, @Nullable Rangefinder rangefinder) {
+                            List<Sensor> sensors, @Nullable Rangefinder rangefinder,
+                            @Nullable Flashlight flashlight) {
 
     public AttachmentDef withSemanticRig(SemanticRig rig) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
-                slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder);
+                slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight);
     }
 
     public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
-                slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder);
+                slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder, flashlight);
     }
 
     public Sight sight(int channel) {
@@ -105,8 +106,28 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
         }
     }
 
-    /** Flip magnifier: {@code zoom} x the sights it sits behind while up; {@code folded} drawn while down. */
-    public record Magnifier(float zoom, Transform folded) {
+    /**
+     * Flip magnifier. Magnifier slot: {@code zoom} x the sights it sits behind while up; {@code folded} drawn while
+     * down. {@code channel} (sight attachment, integrated): sight channel listed only while up, others only while down;
+     * roles {@code magnifier} (rest = folded) + {@code magnifier_up}.
+     */
+    public record Magnifier(float zoom, Transform folded, @Nullable String channel) {
+    }
+
+    /** Channel listed in {@code Sights.list} with the magnifier {@code up}. */
+    public boolean listed(Sight channel, boolean up) {
+        return magnifier == null || magnifier.channel() == null || channel.channelId().equals(magnifier.channel()) == up;
+    }
+
+    /** Integrated magnifier channel? */
+    public boolean magnified(Sight channel) {
+        return magnifier != null && channel.channelId().equals(magnifier.channel());
+    }
+
+    /** Integrated magnifier folded -> up, model space: {@code ref(magnifier_up) ref(magnifier)^-1}. */
+    public Matrix4f magnifierUp(Matrix4f out) {
+        return semanticRig.require(RigRole.MAGNIFIER_UP).referenceTransform(out)
+                .mul(semanticRig.require(RigRole.MAGNIFIER).referenceTransform().invert());
     }
 
     /** Readout in the sight on {@code rangefind}; {@code active} => mount zero := reading. {@code maxRange}: m. */

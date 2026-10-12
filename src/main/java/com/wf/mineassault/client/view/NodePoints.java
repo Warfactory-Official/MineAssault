@@ -2,6 +2,11 @@ package com.wf.mineassault.client.view;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.ui.Canvas;
+import com.wf.wflib.ui.Binder;
+import com.wf.wflib.ui.UiEval;
+import com.wf.wflib.ui.Widget;
+import com.wf.wflib.ui.WidgetDef;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.RigNode;
 import com.wf.mineassault.anim.RigRole;
@@ -9,9 +14,6 @@ import com.wf.mineassault.anim.SemanticInterface;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.client.ClientConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -42,10 +44,6 @@ public final class NodePoints {
     private static Boolean override;
 
     private NodePoints() {
-    }
-
-    public static void register(RegisterGuiLayersEvent e) {
-        e.registerAbove(VanillaGuiLayers.HOTBAR, MineAssault.id("node_points"), NodePoints::render);
     }
 
     public static boolean enabled() {
@@ -217,9 +215,26 @@ public final class NodePoints {
         return true;
     }
 
-    private static void render(GuiGraphics g, net.minecraft.client.DeltaTracker dt) {
+    /** Debug node overlay ({@code ClientConfig.DEBUG_NODES} / {@code /ma nodes}); allocates while on. */
+    public record Overlay() implements WidgetDef {
+        @Override
+        public Widget create(Binder binder) {
+            return new Widget() {
+                @Override
+                public void measure(UiEval ev) {
+                }
+
+                @Override
+                public void draw(UiEval ev, float x, float y, float w, float h) {
+                    render(ev.canvas);
+                }
+            };
+        }
+    }
+
+    private static void render(Canvas g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!enabled() || mc.options.hideGui || pose.isEmpty()) {
+        if (!enabled() || pose.isEmpty()) {
             return;
         }
         var win = mc.getWindow();
@@ -245,21 +260,21 @@ public final class NodePoints {
         int width = Math.max(Math.max(mc.font.width(header), mc.font.width(nearestLine)),
                 Math.max(mc.font.width(pocketLine), mc.font.width(pivotLine)));
         g.fill(2, 2, Math.min(win.getGuiScaledWidth() - 2, width + 8), 45, 0xB0000000);
-        g.drawString(mc.font, header, 4, 4, 0xFFFFFFFF);
-        g.drawString(mc.font, pocketLine, 4, 14, 0xFFFFFFFF);
-        g.drawString(mc.font, pivotLine, 4, 24, 0xFFFFFFFF);
-        g.drawString(mc.font, nearestLine, 4, 34, 0xFF80A8FF);
+        g.text(header, 4, 4, 0xFFFFFFFF, true);
+        g.text(pocketLine, 4, 14, 0xFFFFFFFF, true);
+        g.text(pivotLine, 4, 24, 0xFFFFFFFF, true);
+        g.text(nearestLine, 4, 34, 0xFF80A8FF, true);
         for (Point p : POINTS) {
             int x = Math.round(p.x * sx), y = Math.round(p.y * sy);
             g.fill(x - 2, y, x + 3, y + 1, p.color);
             g.fill(x, y - 2, x + 1, y + 3, p.color);
             if (p.label) {
-                g.drawString(mc.font, p.name, x + 4, y - 4, p.color);
+                g.text(p.name, x + 4, y - 4, p.color, true);
             }
         }
     }
 
-    private static void drawLine(GuiGraphics graphics, Axis axis, float sx, float sy) {
+    private static void drawLine(Canvas graphics, Axis axis, float sx, float sy) {
         int x0 = Math.round(axis.x0 * sx), y0 = Math.round(axis.y0 * sy);
         int x1 = Math.round(axis.x1 * sx), y1 = Math.round(axis.y1 * sy);
         int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));

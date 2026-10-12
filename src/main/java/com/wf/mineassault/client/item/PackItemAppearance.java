@@ -5,6 +5,8 @@ import com.mojang.math.Axis;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.mineassault.client.fx.LaserRender;
+import com.wf.mineassault.client.fx.WeaponLights;
+import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.client.fx.MuzzleFx;
 import com.wf.mineassault.client.third.RigCheck;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
@@ -200,7 +202,7 @@ public final class PackItemAppearance implements ItemAppearance {
      * Posed boxes connected to the largest one (gaps under a quarter of its diagonal bridged) = the body; {@code out}
      * = its box (min xyz, max xyz). Returns the slots whose every box lies off the body (parked parts).
      */
-    static List<Integer> body(SkinnedBounds b, Matrix4f[] palette, NodeTable t, float[] out) {
+    public static List<Integer> body(SkinnedBounds b, Matrix4f[] palette, NodeTable t, float[] out) {
         int n = b.size();
         float[][] lo = new float[n][3];
         float[][] hi = new float[n][3];
@@ -344,17 +346,26 @@ public final class PackItemAppearance implements ItemAppearance {
         }
     }
 
-    /** Gun + fitted lasers at {@link #placed}, owner = the entity being drawn. */
+    /** Gun + fitted lasers and weapon lights at {@link #placed}, owner = the entity being drawn. */
     private void lasers(ItemStack stack) {
         Entity owner = ThirdPersonAnim.drawing();
         if (gun.parts().laser() != null) {
             LaserRender.emit(semanticGun, idlePalette, placed, gun.parts().laser(), false, owner);
         }
-        MountRender.visit(gun, Guns.state(stack), idlePalette,
+        GunState s = Guns.state(stack);
+        boolean shining = owner != null && WeaponLight.shining(gun, s);
+        if (shining && gun.parts().flashlight() != null) {
+            WeaponLights.world(owner.getId(), semanticGun, idlePalette, placed, gun.parts().flashlight());
+        }
+        MountRender.visit(gun, s, idlePalette,
                 (a, path, model, rest, frame) -> {
                     if (a.laser() != null) {
                         LaserRender.emit(a.semanticRig(), rest, scratch.set(placed).mul(frame), a.laser(), false,
                                 owner);
+                    }
+                    if (shining && a.flashlight() != null) {
+                        WeaponLights.world(owner.getId(), a.semanticRig(), rest, scratch.set(placed).mul(frame),
+                                a.flashlight());
                     }
                 });
     }

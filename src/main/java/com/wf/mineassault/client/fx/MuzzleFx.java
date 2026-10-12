@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.fx;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.gemrender.particle.LevelContactProbe;
 import com.wf.gemrender.particle.ParticleBuffer;
 import com.wf.gemrender.particle.ParticleCollision;
@@ -9,6 +10,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.Casing;
+import com.wf.wflib.client.fx.WFLights;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -45,6 +47,8 @@ public final class MuzzleFx {
     static final Preset SHOTGUN = new Preset(0.40F, 0.06F, 2, 4, 3, 1);
     static final Preset LAUNCHER = new Preset(0.60F, 0.08F, 3, 8, 0, 1);
     static final Preset SUPPRESSED = new Preset(0.07F, 0.04F, 0, 1, 0, 0.35F);
+    /** Muzzle light peak = this * size^2 * tint (rifle ~40: E ~1 at 6 blocks); life, ticks. */
+    static final float LIGHT = 700, LIGHT_LIFE = 1.5F;
     static final int PENDING_TICKS = 3;
     /** Queued cases per shooter; beyond => oldest played by fallback. */
     static final int MAX_CASES = 16;
@@ -190,6 +194,10 @@ public final class MuzzleFx {
         }
         if (p.flashes > 0 && muzzle != null) {
             flash(level, p.flash, muzzle, dir, u, p.def.effects().smoke());
+            if (p.flash.size > 0) {
+                WFLights.muzzle(muzzle.x + dir.x * 0.1, muzzle.y + dir.y * 0.1, muzzle.z + dir.z * 0.1,
+                        LIGHT * p.flash.size * p.flash.size * p.flash.tint, LIGHT_LIFE);
+            }
             p.flashes--;
         }
         if (eject != null) {
@@ -270,7 +278,7 @@ public final class MuzzleFx {
                     u.x + right.x * 0.4, u.y + right.y * 0.4 + 0.2, u.z + right.z * 0.4, 0.6F + 0.3F * RANDOM.nextFloat(),
                     0.25F, RANDOM.nextFloat() * 6.2832F, 1, look);
         }
-        GunDef.Sound s = def.sounds().get("casing");
+        SoundSpec s = def.sounds().get("casing");
         if (s == null || !c.hits()) {
             return;
         }
@@ -307,7 +315,7 @@ public final class MuzzleFx {
 
     /** Undrawn case: sound at the feet, pack {@code delay} after its shot. */
     private static void fallback(@Nullable Entity e, GunDef def, Case c) {
-        GunDef.Sound s = def.sounds().get("casing");
+        SoundSpec s = def.sounds().get("casing");
         if (e == null || s == null) {
             return;
         }

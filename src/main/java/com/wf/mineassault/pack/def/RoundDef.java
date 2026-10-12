@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack.def;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.wflib.ammo.AmmoVariant;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -12,7 +13,7 @@ import java.util.Map;
  * only; drawn at a gun round node in place of its children while this round fills it.
  */
 public record RoundDef(ResourceLocation id, ResourceLocation ref, @Nullable AmmoVariant variant,
-                       Map<String, GunDef.Sound> sounds, @Nullable ResourceLocation heldModel) {
+                       Map<String, SoundSpec> sounds, @Nullable ResourceLocation heldModel) {
     public boolean adds() {
         return variant != null;
     }

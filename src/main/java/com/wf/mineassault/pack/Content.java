@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.google.gson.JsonObject;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.MotionRig;
@@ -28,7 +29,7 @@ import java.util.Set;
  */
 public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> calibres,
                       Map<ResourceLocation, RoundDef> rounds,
-                      Map<ResourceLocation, Map<String, GunDef.Sound>> roundSounds,
+                      Map<ResourceLocation, Map<String, SoundSpec>> roundSounds,
                       Map<ResourceLocation, MagazineDef> magazines,
                       Map<ResourceLocation, GunDef> guns, Map<ResourceLocation, AttachmentDef> attachments,
                       Map<ResourceLocation, JsonObject> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,

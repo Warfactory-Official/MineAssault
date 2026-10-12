@@ -2,6 +2,7 @@ package com.wf.mineassault.gametest;
 
 import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.attach.Sights;
@@ -172,6 +173,18 @@ public final class AttachGameTest {
         h.assertTrue(s.ironZero() == 2 && s.attachments().get(Slot.SIGHT).zero() == 1 && s.magnifier(), "state " + s);
         h.assertTrue(tune(p, Op.REMOVE, List.of(Slot.MAGNIFIER), 0, 0) == null && !Guns.state(p.getMainHandItem())
                 .magnifier(), "removing the magnifier folds it");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void weaponLightNeedsAFlashlight(GameTestHelper h) {
+        FakePlayer p = gunner(h, "matest:flashlight");
+        h.assertTrue(tune(p, Op.LIGHT, List.of(), 1, 0) == Fit.Refusal.NO_LIGHT, "no flashlight");
+        h.assertTrue(tune(p, Op.FIT, List.of(Slot.FLASHLIGHT), 1, 8) == null, "flashlight");
+        h.assertTrue(tune(p, Op.LIGHT, List.of(), 1, 0) == null && WeaponLight.shining(((GunItem) p.getMainHandItem().getItem()).def(), Guns.state(p.getMainHandItem())),
+                "on");
+        h.assertTrue(tune(p, Op.REMOVE, List.of(Slot.FLASHLIGHT), 0, 0) == null
+                && !Guns.state(p.getMainHandItem()).light(), "removing the last flashlight turns it off");
         h.succeed();
     }
 

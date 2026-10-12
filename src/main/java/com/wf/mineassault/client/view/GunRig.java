@@ -1,5 +1,7 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.mineassault.client.item.PackItemAppearance;
+
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
@@ -404,10 +406,14 @@ public final class GunRig {
 
     /**
      * {@link #butt}, {@link #length} ({@link #deriveButt(SkinnedBounds, NodeTable, Matrix4fc[], int[], int, Matrix4fc,
-     * float, Vector3f, String)}). Throws => rederived next frame.
+     * float, Vector3f, String)}); {@code hide} + parked parts ({@link PackItemAppearance#body}: spare MW magazines
+     * stowed metres away read as a stocked body) left out. Throws => rederived next frame.
      */
     void deriveButt(Matrix4fc aligned) {
-        length = deriveButt(model.bounds(), reference, hidden, buttNode, aligned, metres, butt,
+        int[] skip = java.util.stream.IntStream.concat(java.util.Arrays.stream(hidden),
+                PackItemAppearance.body(model.bounds(), reference, table, new float[6]).stream()
+                        .mapToInt(Integer::intValue)).toArray();
+        length = deriveButt(model.bounds(), reference, skip, buttNode, aligned, metres, butt,
                 def.id() + " in " + model.atlas());
         buttSet = true;
     }

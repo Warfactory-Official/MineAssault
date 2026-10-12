@@ -70,7 +70,7 @@ def main():
                    'mineassaultNeedsPlacement to false. Use mineassaultParent to name an original\n'
                    'rig node if its Blender parent is ambiguous. Save this .blend.\n\n'
                    'Do not export the whole glTF over the run model. That renames animation clips.\n'
-                   'Use the MineAssault anchor export command from docs/ANCHOR_AUTHORING.md.\n')
+                   'Use the MineAssault anchor export command from docs/public/AUTHORING.md.\n')
     scene.unit_settings.system = 'METRIC'
     for screen in bpy.data.screens:
         for area in screen.areas:

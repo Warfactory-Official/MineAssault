@@ -371,7 +371,7 @@ def main():
         ('Grip prototype', 'Shining AK-74 has grip_r/l. Its skinned arms target them in held poses and use clip hands during reload/inspect.'),
         ('P0/P1/P2', 'P0 blocks play or is the requested RPG gate; P1 is needed for the anchor contract; P2 is follow-up.'),
         ('Capture source', str(args.capture)),
-        ('Rebuild', 'python3 tools/export_gun_todo.py'),
+        ('Rebuild', 'python3 tools/internal/export_gun_todo.py'),
     ], {'Topic': 28, 'Interpretation': 100})
     for row in readme.iter_rows(min_row=2):
         row[1].alignment = Alignment(wrap_text=True, vertical='top')

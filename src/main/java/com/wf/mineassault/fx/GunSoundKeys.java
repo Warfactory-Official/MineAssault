@@ -1,5 +1,6 @@
 package com.wf.mineassault.fx;
 
+import com.wf.wflib.audio.SoundSpec;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.net.HitConfirm;
@@ -32,8 +33,8 @@ public final class GunSoundKeys {
 
     /** {@code fireSuppressed} / {@code fireLast} with {@code fire} fallback; null => none. */
     @Nullable
-    public static GunDef.Sound fire(GunDef def, boolean suppressed, boolean last) {
-        GunDef.Sound s = null;
+    public static SoundSpec fire(GunDef def, boolean suppressed, boolean last) {
+        SoundSpec s = null;
         if (suppressed) {
             s = def.sounds().get("fireSuppressed");
         } else if (last) {
@@ -44,8 +45,8 @@ public final class GunSoundKeys {
 
     /** Listener != shooter. */
     @Nullable
-    public static GunDef.Sound fire3p(GunDef def, boolean suppressed, boolean last) {
-        GunDef.Sound s = suppressed ? def.sounds().get("fireSuppressed3p") : null;
+    public static SoundSpec fire3p(GunDef def, boolean suppressed, boolean last) {
+        SoundSpec s = suppressed ? def.sounds().get("fireSuppressed3p") : null;
         if (s == null && suppressed) {
             s = def.sounds().get("fireSuppressed");
         }
@@ -57,8 +58,8 @@ public final class GunSoundKeys {
 
     /** {@code kill} (none => the hit key), {@code hitHead} > {@code hit}; null => none. */
     @Nullable
-    public static GunDef.Sound hit(GunDef def, HitConfirm.Kind k) {
-        GunDef.Sound s = k == HitConfirm.Kind.KILL ? def.sounds().get("kill") : null;
+    public static SoundSpec hit(GunDef def, HitConfirm.Kind k) {
+        SoundSpec s = k == HitConfirm.Kind.KILL ? def.sounds().get("kill") : null;
         if (s == null && k != HitConfirm.Kind.HIT) {
             s = def.sounds().get("hitHead");
         }
@@ -67,7 +68,7 @@ public final class GunSoundKeys {
 
     /** Suppressor fitted => none. */
     @Nullable
-    public static GunDef.Sound fireDistant(GunDef def, boolean suppressed) {
+    public static SoundSpec fireDistant(GunDef def, boolean suppressed) {
         return suppressed ? null : def.sounds().get("fireDistant");
     }
 
@@ -75,8 +76,8 @@ public final class GunSoundKeys {
      * Sounds of one action step starting at {@code start} s: {@code <action>} at its start, {@code <action>.<i>} at
      * segment {@code i}'s start; clipless step => {@code <action>} only.
      */
-    public static void step(GunDef def, GunAction action, float start, BiConsumer<Float, GunDef.Sound> out) {
-        GunDef.Sound whole = def.sounds().get(action.key());
+    public static void step(GunDef def, GunAction action, float start, BiConsumer<Float, SoundSpec> out) {
+        SoundSpec whole = def.sounds().get(action.key());
         if (whole != null) {
             out.accept(start + whole.delay(), whole);
         }
@@ -86,7 +87,7 @@ public final class GunSoundKeys {
         }
         float t = start;
         for (int i = 0; i < segs.size(); i++) {
-            GunDef.Sound s = def.sounds().get(action.key() + "." + i);
+            SoundSpec s = def.sounds().get(action.key() + "." + i);
             if (s != null) {
                 out.accept(t + s.delay(), s);
             }

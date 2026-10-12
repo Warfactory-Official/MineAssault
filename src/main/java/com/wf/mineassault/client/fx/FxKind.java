@@ -25,7 +25,8 @@ enum FxKind {
             .size(1, -0.3F)
             .tint(0xFFC870)
             .alpha(1, 1.5F)
-            .build(), "flash", Material.ADDITIVE),
+            .glow(1)
+            .build(), "flash", Material.GLOW),
     SMOKE(256, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .drag(ParticleStyle.dragFromPerTickFactor(0.88F))
             .gravity(-0.25F)
@@ -34,7 +35,7 @@ enum FxKind {
             .alpha(0.45F, 1.2F)
             .fadeIn(0.06F)
             .spin(0.6F)
-            .build(), "smoke", Material.TRANSLUCENT),
+            .build(), "smoke", Material.ABSORBANCE),
     SPARK(512, GemRenderParticleTypes.STREAK, () -> ParticleStyle.builder()
             .drag(ParticleStyle.dragFromPerTickFactor(0.96F))
             .gravity(14)
@@ -42,8 +43,9 @@ enum FxKind {
             .tint(0xFFB040)
             .cool(0.35F, 0.6F)
             .streak(0.03F)
+            .glow(1)
             .bouncesOnContact(0.4F, 0.6F)
-            .build(), "spark", Material.ADDITIVE),
+            .build(), "spark", Material.GLOW),
     DUST(768, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .drag(ParticleStyle.dragFromPerTickFactor(0.8F))
             .gravity(0.5F)
@@ -51,7 +53,7 @@ enum FxKind {
             .alpha(0.8F, 1.3F)
             .fadeIn(0.04F)
             .spin(0.8F)
-            .build(), "dust", Material.TRANSLUCENT),
+            .build(), "dust", Material.ABSORBANCE),
     CHIP(384, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .gravity(18)
             .size(0.05F, 0)
@@ -74,7 +76,7 @@ enum FxKind {
             .tint(0xDCEBFF)
             .alpha(0.8F, 1)
             .fadeOut(0.5F)
-            .build(), "droplet", Material.TRANSLUCENT),
+            .build(), "droplet", Material.ABSORBANCE),
     MARK(256, GemRenderParticleTypes.DECAL, () -> ParticleStyle.builder()
             .size(0.11F, 0)
             .alpha(0.95F, 1)
@@ -86,7 +88,7 @@ enum FxKind {
     CASING_SHOTSHELL(64, Casing.SHOTSHELL, 0.0111F);
 
     enum Material {
-        ADDITIVE, TRANSLUCENT, CUTOUT, DECAL, RIGID
+        ABSORBANCE, GLOW, CUTOUT, DECAL, RIGID
     }
 
     /** Casing tumble rad/s; life s; drawn scale over the real case (1 cm brass vanishes past 2 m). */
@@ -147,8 +149,8 @@ enum FxKind {
     @Nullable
     Model model() {
         return switch (material) {
-            case ADDITIVE -> ParticleModels.additive(texture);
-            case TRANSLUCENT -> ParticleModels.translucent(texture);
+            case ABSORBANCE -> ParticleModels.absorbance(texture);
+            case GLOW -> ParticleModels.glowing(texture);
             case CUTOUT -> ParticleModels.cutout(texture);
             case DECAL -> ParticleModels.decal(texture);
             case RIGID -> {
