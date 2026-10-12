@@ -101,7 +101,7 @@ Exactly one form:
 |---|---|---|---|---|
 | `calibre` | RL | WFLib calibre or pack calibre (`requires`) | | y |
 | `name` | string | after the calibre name on the cartridge | | y |
-| `speed` | float > 0 | m/s at muzzle, `velocityFactor` 1 | | y |
+| `speed` | float > 0 | m/s at muzzle, `velocityFactor` 1, reference barrel (rifle 508 mm, pistol 114, shotshell 711) | | y |
 | `projectileMassKg` | float > 0 | kg per projectile | | y |
 | `drag` | float [0,1) | fraction of v lost per tick | 0 | n |
 | `quadraticDrag` | float >= 0 | 1/m; per tick `v -= k v^2`, v blocks/tick | 0 | n |
@@ -122,7 +122,7 @@ Exactly one form:
 
 look = `{visible: bool, shape: bullet|shell|grenade|dart|finned|rocket, model: RL .gltf|.glb (nose +Z, 1 unit = 1 block), length: mm, diameter: mm, body: #rrggbb, band: #rrggbb, spin: rev/s >= 0, trail: bool, flame: bool}`, each optional; default visible: calibre kind grenade/autocannon/tank/rocket, `bulletMm >= 20`, or `motor`.
 
-`effect` = `{id: RL, on: hit|block|pierceIn|pierceOut|end, chance: float (0,1] = 1, ...params}`; params = the effect's own keys, every one read by it or load error. WFLib built-ins:
+`effect` = `{id: RL, on: hit|block|pierceIn|pierceOut|ricochet|end, chance: float (0,1] = 1, ...params}`; params = the effect's own keys, every one read by it or load error. WFLib built-ins:
 
 | `id` | params | `on` |
 |---|---|---|
@@ -190,7 +190,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `fireModes` | (`semi` / `auto` / `burst`)[] | unique, non-empty; `[0]` = initial | | y |
 | `burst` | int >= 2 | rounds per burst | 3 | n |
 | `rpm` | float > 0 | rounds/min | | y |
-| `ballistics` | `{velocityFactor: float > 0 = 1, damageFactor: float >= 0 = 1}` | | 1 / 1 | n |
+| `ballistics` | `{velocityFactor: float > 0 = 1, damageFactor: float >= 0 = 1, barrelLength: float > 0}` | barrelLength mm, breech face -> muzzle; absent => calibre reference barrel | 1 / 1 / absent | n |
 | `spread` | `{stand, kneel, prone, move, ads}` float >= 0 each | deg, cone half-angle | | y |
 | `recoil` | recoil | | | y |
 | `ads` | `{time: float > 0 s, zoom: float >= 1 = 1, zeros: zeros, ladder: RL round?}` | iron sight (`sight_rear` -> `sight_front`); zoom = FOV divisor; `ladder`: see zeros | | y |
@@ -210,6 +210,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `crosshair` | `plus` / `circle` / `none` | hip crosshair shape, sized by spread | next round: `pellets > 1` or `explosive` without `motor` => `circle`, else `plus` | n |
 | `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)); 1P pocket from the model (body < 0.4 m without `butt` => pistol pocket, two hands from the clip) or `pose.hold`, not the set | `rifle_default` | n |
 | `laser` | as attachment `laser` | built-in laser (TACZ minigun) | none | n |
+| `flashlight` | as attachment `flashlight` | built-in weapon light from every `flashlight` interface frame | none | n |
 | `camera` | `{node: string, scale: float [0,1] = 0.25}` | node's animated rotation (model space) x `scale` turns the first-person camera; translation ignored | none | n |
 | `roundNodes` | map node -> int >= 0 | node drawn while the fed rounds (magazine: fed half; internal, + 1 while `loadStart` / `loadLoop` plays) exceed its count | {} | n |
 | `shellNodes` | map node -> int >= 0 | node drawn while spent (`capacity - rounds`) exceeds its count | {} | n |
@@ -222,7 +223,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `spent` | RL item | replaces the gun in the hand when spent; unknown after common setup => load error; needs `disposable` | none: consumed | n |
 | `pose` | [pose](#pose) | first-person corrections | none | n |
 
-- First-person arms = MineAssault's `mineassault:models/arms/player_arms.glb` (ANIMATION_RIG_STANDARD 'Animation authority and player arms'), never the gun's; material `extras.textureSlot` in a weapon model => load error.
+- First-person arms = MineAssault's `mineassault:models/arms/player_arms.glb` ([internal/RIG_ROADMAP](../internal/RIG_ROADMAP.md) 'Animation authority and player arms'), never the gun's; material `extras.textureSlot` in a weapon model => load error.
 - Magazine: seated one at `mag_socket` (reload with none seated: the incoming one). Modelled => its model seated there; else the gun's own nodes, shown / hidden by `hide` + `magazineRender`.
 
 ### Semantic rig
@@ -246,17 +247,19 @@ Per variant: every round def naming it (the variant def + references), load orde
   | each fixed / rail slot | matching `mount_socket` / rail pair |
   | magazine, attachment | `root`, `mount` |
   | optic channel | `sight_eye` (meshless) + `sight_lens` (lens mesh) interface |
+  | `magnifier.channel` | `magnifier` + `magnifier_up` |
 - `operations` (capability only, no timing): `pump` -> `pump`, `pump_grab`; `charging_handle` -> `charging_handle`, `charging_grab`; `bolt` -> `bolt`; `bolt_manipulation` -> `bolt`, `bolt_grab`; `single_round_load` -> `load_socket`; `slide` -> `slide`; `trigger` -> `trigger`; `selector` -> `selector`. Authored role => operation must be declared.
 - Frames: every role finite, invertible, uniform scale, orthogonal, non-mirrored (`sight_lens` exempt from uniform / orthogonal). `-Z` follows: `breech -> muzzle`, `sight_rear -> sight_front`, `sight_eye -> sight_lens`, `rail_start -> rail_end`, `mount -> mount_end`, `mount -> muzzle`.
 - Posed roles (`grip_right`, `grip_left`, `mag_socket`, `muzzle`, `eject`, `mount_socket`, `rail_start`, `rail_end`) under a hideable node (`hide`, round / shell nodes, `magazineRender` / placement `hide`) => error: scale 0 collapses them onto that node.
 - Validated in the rest pose, used in the reference pose (`aim` end, else `idle` start): keep frames that relate to each other (bore, irons, cheek, sockets) on one rigid parent.
 - ADS: eye frame (iron: line at `cheek`; optic: `sight_eye`) at the camera, upright.
 - `laser` (gun or attachment) => >= 1 `laser` interface frame (beam -Z); frames without `laser` => error.
+- `flashlight`: gun => >= 1 `flashlight` interface frame (beam -Z, cookie up +Y); attachment => those frames, none => `mount`. Frames without `flashlight` => error.
 - Retired fields are unknown fields (load error): `viewmodel`, `ads.aimNode` / `heightOverBore`, `pose.ads`, `pose.hip.gripNode`, slot `node` / `transform` / `height` / `cant`, placement `node` / `transform` / `aimNode` / `aimOffset` / `aimRotate`, rail `start` / `end` / `length` / `height`, `magazineRender.transforms`, sight `aimNode` / `lensNode` / `height`, attachment `mount`; pack `mineassault.anchors`.
 - Magazine: gun `mag_socket` + modelled magazine without `mount` => link error. Seated magazine drawn until the server swaps it.
 - Hands: `grip_right` / `grip_left` = hand frames (reusable motion assets), first + third person; absent `grip_left` => viewmodel rest (first person), authored body pose (third person).
 - Audit: `python3 tools/verify_baked_assets.py content/client --out build/semantic-rigs.json --gate`; same rules as the Java loader except link-time `eject`.
-- Legacy MW / TACZ packs: `tools/ma.py canonicalize` bakes these frames ([GLB_CONVERSION](GLB_CONVERSION.md)).
+- Legacy MW / TACZ packs: `tools/ma.py canonicalize` bakes these frames ([internal/CONTENT](../internal/CONTENT.md)).
 
 ### Optic channels
 
@@ -370,7 +373,7 @@ The activation transition plays `enter`, then `loop`; release plays `exit`, then
 - Hand frame (hand channels, `grip_right` / `grip_left` roles and contacts): origin = player-arm wrist goal = fist end (`arm_{side}_fist`); `+Y` forearm -> fist; `X` / `Z` = vanilla arm cube axes. From MW / TACZ arm models: `ArmModel x rot(ARM_MAP)` at arm-model local `(10, 0, 0)` px, orthonormalized `+Y` exact (TACZ arm nodes sheared 4.7 deg). MW / CoD `j_wrist` sits ~10 cm behind: never a hand channel. First-person forearm takes the frame's roll (axis swung onto the solved forearm). Grip node, else arm models' hand frames (pack clips move them; motion contacts only bind motions), else motion contacts, else viewmodel rest. Active channel overrides the grip goal by clip weight (slerped); gun pose untouched. Magazine ownership: operation events.
 
 ### sounds
-sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks = 16, delay: float s >= 0 = 0}`; `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).
+sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks > 0 = 16, delay: float s >= 0 = 0}`; WFLib gain curve over `range` (WFLib guide §31a4); `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).
 
 | key | when |
 |---|---|
@@ -400,7 +403,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `lockRange` | float > 0 | blocks; also unguided aim distance, active radar range | 512 | n |
 | `lockGrace` | float >= 0 | s out of the gate tolerated: progress frozen, then reset | 0.5 | n |
 | `requireLock` | bool | false => unlocked shot flies unguided (to `lockRange` along the sight line) | true | n |
-| `minSignature` | float >= 0 | WFLib `SignatureRegistry` value in the lock band; player 0.05, drone 0.3, running ywzj engine ~1 | 0.1 | n |
+| `minSignature` | float >= 0 | WFLib `SignatureRegistry` value in the lock band; player 0.05, drone 0.3, running CombinedAssault engine ~1 | 0.1 | n |
 | `targets` | `any` / `vehicles` / `air` | vehicles = non-living; air = airborne, >= 3 blocks over the motion-blocking heightmap | `any` | n |
 | `decoyChance` | float [0, 1] | seduction per flare salvo | 0.9 | n |
 | `seekerFov` | float (0, 180] | deg missile seeker half-angle after launch | 30 | n |
@@ -436,10 +439,11 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
 | `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, reticle: RL .png?, reticleSize: float MOA > 0 = 60 (PiP: fill), reticleZoom: float >= 1?, reticleColor: #rrggbb = #ffffff, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?, sensors: (nvg \| thermal) [] unique = [], rangefinder: {mode: passive \| active, maxRange: m > 0 = 1500}?, channels: [{id, zoom, pip?, reticle?, reticleSize?, reticleZoom?, reticleColor?, misalignment?}] non-empty}` | `channels`: one per model optic interface (`id`); per-channel settings override these defaults. PiP `zoom`: key `O` steps the list, Ctrl + wheel adjusts continuously within its min..max. PiP: `reticle` fills the picture square unless `reticleSize` (MOA, image width in the world: first focal plane; + `reticleZoom` => second focal plane, true at that magnification); `reticleColor` = load error; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow. `sensors` (`pip` only): PiP picture modes cycled off -> listed (key `sight_sensor`), per fitted mount (`Mount.sensor`), WFLib sight chains. `rangefinder`: key `rangefind` => camera ray along the aim (first block / pickable entity) shown 5 s in the sight (PiP picture; non-PiP: window plane, needs `reticle`); `active` => mount zero := reading (whole m) until a zero step key (=> step 0) | none | n |
-| `magnifier` | `{zoom: float >= 1, folded: transform}` | `magnifier` slot only; flipped up: x `zoom` on an upright gun-level non-PiP `sight`; down: `folded` after the placement | none | n |
+| `magnifier` | `{zoom: float >= 1, folded: transform}` \| `{channel: id}` | `magnifier` slot: flipped up => x `zoom` on an upright gun-level non-PiP `sight`; down => `folded` after the placement. `channel` (sight attachment, integrated): that channel listed only while up, the others only while down; roles `magnifier` (moving node, rest = folded) + `magnifier_up` (its raised pose, same parent); channel `sight_eye` / `sight_lens` children of `magnifier`. Flip = hinge `identity -> folded` / `rest -> magnifier_up` (screw about its own axis) under the left hand | none | n |
 | `rear` | float | body reach behind `mount` (rail face limit); mm, `hostUnits` => model units | 0 | n |
 | `hostUnits` | bool | model authored in the parent's model space (TACZ): model unit = parent's | false | n |
 | `laser` | `{color: #rrggbb, range: float m > 0 = 128}` | visible laser from every `laser` interface frame along its -Z: beam to the first block / entity hit, dot on it; 1P + held 3P | none | n |
+| `flashlight` | `{color: #rrggbb = #fff4e6, range: m > 0 = 48, intensity: > 0 = 500, inner: deg (0,89) = min(6, outer), outer: deg (0,89) = 22, cookie: RL .png = gemrender:textures/light/flashlight.png}` | weapon light: GemRender shadowed spot along each `flashlight` frame's -Z (none => `mount`) while the gun's light is on (key `light`, default `\`, server-checked, on the gun stack => others see it); `intensity` ~ E 1 at `sqrt(intensity)` m; `inner > outer` => load error | slot `flashlight` => all defaults, else none | n |
 | `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
 | `suppressor` | bool | | false | n |
 | `hideFlash` | bool | | false | n |
