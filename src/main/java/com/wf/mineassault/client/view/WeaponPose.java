@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;

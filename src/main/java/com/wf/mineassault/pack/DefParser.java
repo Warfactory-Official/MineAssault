@@ -20,6 +20,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.Laser;
 import com.wf.mineassault.pack.def.GunOperation;
+import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.MassProperties;
 import com.wf.mineassault.pack.def.MotionDef;
@@ -364,6 +365,29 @@ final class DefParser {
                 massProperties);
     }
 
+    static GrenadeDef grenade(ResourceLocation id, JsonElement e, Sink s) {
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        Display display = display(definitionObject);
+        float weight = definitionObject.reqNum("weight", Range.POS);
+        boolean sticky = definitionObject.bool("sticky", false);
+        float bounce = definitionObject.num("bounce", 0.3, Range.UNIT);
+        ResourceLocation warhead = definitionObject.reqRl("warhead");
+        int fuse = definitionObject.reqTicks("fuse");
+        boolean impact = definitionObject.bool("impactDetonation", false);
+        float size = definitionObject.num("size", 0, Range.NONNEG);
+        int fragments = definitionObject.integer("fragments", 0, 0);
+        int stack = definitionObject.integer("stack", 4, 1);
+        if (stack > 64) {
+            s.add("stack", stack + " above 64");
+        }
+        if (fuse <= 0 && !impact) {
+            s.add("fuse", "0 without impactDetonation goes off in the hand");
+        }
+        definitionObject.end();
+        return new GrenadeDef(id, display, weight, sticky, bounce, warhead, Math.max(1, fuse), impact, size, fragments,
+                Math.min(64, stack));
+    }
+
     /** Reads optional model-node counts, requiring every count to be a non-negative integer. */
     private static Map<String, Integer> nodeCounts(JsonObjectReader definitionObject, String key) {
         return Map.copyOf(definitionObject.map(key, JsonIn::string, (ve, vp, vs) -> JsonIn.integer(ve, vp, vs, 0, 0)));
@@ -421,9 +445,13 @@ final class DefParser {
                     s.add("sight.reticleColor", "expected #rrggbb, got " + JsonIn.show(rc));
                 }
             }
+            boolean nvgCompatible = sightObject.bool("nvgCompatible", false);
+            if (nvgCompatible && !pip) {
+                s.add("sight.nvgCompatible", "nvgCompatible without pip");
+            }
             AttachmentDef.Sight defaults = new AttachmentDef.Sight(zoom, pip, sightObject.rl("reticle"), mask,
                     zeros(sightObject), eyeRelief, reticleSize, reticleColor, 0, 0, null,
-                    reticleZoom(sightObject, pip, reticleSize, 0, s));
+                    reticleZoom(sightObject, pip, reticleSize, 0, s), nvgCompatible);
             sensors = sightObject.list("sensors", named(Sensor.class), false, true);
             if (!sensors.isEmpty() && !pip) {
                 s.add("sight.sensors", "sensors without pip");
@@ -507,7 +535,8 @@ final class DefParser {
         }
         ResourceLocation cookie = o.rl("cookie");
         Flashlight f = new Flashlight(color, o.num("range", d.range(), Range.POS),
-                o.num("intensity", d.intensity(), Range.POS), inner, outer, cookie == null ? d.cookie() : cookie);
+                o.num("intensity", d.intensity(), Range.POS), inner, outer, cookie == null ? d.cookie() : cookie,
+                o.bool("ir", false));
         o.end();
         return f;
     }
@@ -571,7 +600,7 @@ final class DefParser {
         float reticleZoom = reticleZoom(channelObject, pip, size, pip == defaults.pip() ? defaults.reticleZoom() : 0, s);
         channelObject.end();
         return new AttachmentDef.Sight(zoom, pip, reticle, mask, defaults.zeros(), defaults.eyeRelief(), size, color,
-                yaw, pitch, id, reticleZoom);
+                yaw, pitch, id, reticleZoom, defaults.nvgCompatible());
     }
 
     /** {@code reticleZoom}: PiP with a {@code reticleSize} only. */

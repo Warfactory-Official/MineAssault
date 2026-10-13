@@ -4,9 +4,15 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Weapon light: shadowed spot along the attachment {@code mount} -Z while the gun's light is on. {@code range} m;
- * {@code intensity}: GemRender units (irradiance ~1 at {@code sqrt(intensity)} m); half angles deg.
+ * {@code intensity}: GemRender units (irradiance ~1 at {@code sqrt(intensity)} m); half angles deg. {@code ir}: infrared
+ * illuminator, seen only through night vision / IR sensors.
  */
-public record Flashlight(int color, float range, float intensity, float inner, float outer, ResourceLocation cookie) {
+public record Flashlight(int color, float range, float intensity, float inner, float outer, ResourceLocation cookie,
+                         boolean ir) {
+    public Flashlight(int color, float range, float intensity, float inner, float outer, ResourceLocation cookie) {
+        this(color, range, intensity, inner, outer, cookie, false);
+    }
+
     public static final ResourceLocation COOKIE = ResourceLocation.fromNamespaceAndPath("gemrender",
             "textures/light/flashlight.png");
     /** Slot {@code flashlight} without a {@code flashlight} object. */

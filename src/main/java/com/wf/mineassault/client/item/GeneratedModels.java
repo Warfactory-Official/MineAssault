@@ -56,6 +56,7 @@ public final class GeneratedModels implements PackResources {
         c.calibres().values().forEach(cal -> out.put(cal.itemId().withPath(p -> "models/item/" + p + ".json"),
                 CARTRIDGE));
         c.attachments().forEach((id, d) -> add(out, id, d.display(), "attachment"));
+        c.grenades().forEach((id, d) -> add(out, id, d.display(), "grenade"));
         return out;
     }
 

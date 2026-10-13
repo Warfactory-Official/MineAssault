@@ -1,6 +1,7 @@
 package com.wf.mineassault.gun;
 
 import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.round.Round;
@@ -26,6 +27,7 @@ public final class Weights {
             case MagazineItem m -> OptionalDouble.of(magazine(m.def(), Guns.contents(s)));
             case CartridgeItem c -> OptionalDouble.of(c.calibre().massKg());
             case AttachmentItem a -> OptionalDouble.of(a.def().massKg());
+            case GrenadeItem g -> OptionalDouble.of(g.def().weightKg());
             default -> OptionalDouble.empty();
         };
     }

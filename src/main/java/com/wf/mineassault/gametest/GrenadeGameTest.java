@@ -1,0 +1,148 @@
+package com.wf.mineassault.gametest;
+
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.grenade.GrenadeHandling;
+import com.wf.mineassault.grenade.GrenadeHandling.Command;
+import com.wf.mineassault.grenade.GrenadeHandling.State;
+import com.wf.mineassault.gun.ModComponents;
+import com.wf.mineassault.item.GrenadeItem;
+import com.wf.wflib.grenade.ThrownCharge;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+import static com.wf.mineassault.gametest.GunGameTest.item;
+
+/** Hand state machine on the server. FakePlayers never tick: the player tick is driven by hand. */
+@GameTestHolder(MineAssault.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class GrenadeGameTest {
+    static final String SMOKE = "matest:grenade_smoke";
+
+    private GrenadeGameTest() {
+    }
+
+    private static FakePlayer thrower(GameTestHelper h, String grenade, int count) {
+        FakePlayer p = CoopGameTest.player(h, "ma_thrower", 1.5, 1.5);
+        p.getInventory().items.set(0, new ItemStack(item(grenade), count));
+        return p;
+    }
+
+    private static List<ThrownCharge> charges(GameTestHelper h, FakePlayer p) {
+        return h.getLevel().getEntitiesOfClass(ThrownCharge.class, new AABB(p.blockPosition()).inflate(6));
+    }
+
+    private static void tick(FakePlayer p) {
+        GrenadeHandling.onPlayerTick(new PlayerTickEvent.Post(p));
+    }
+
+    /** LMB path: pin out, throw => one live charge (pin + spoon gone), one fewer in hand. */
+    @GameTest(template = "empty")
+    public static void pullAndThrowLaunchesALiveCharge(GameTestHelper h) {
+        FakePlayer p = thrower(h, SMOKE, 2);
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        State primed = GrenadeHandling.state(p);
+        GrenadeHandling.command(p, Command.THROW);
+        List<ThrownCharge> thrown = charges(h, p);
+        h.assertTrue(primed == State.PRIMED, "after pull: " + primed);
+        h.assertTrue(GrenadeHandling.state(p) == State.IDLE, "after throw: " + GrenadeHandling.state(p));
+        h.assertTrue(thrown.size() == 1, "charges " + thrown.size());
+        h.assertTrue(thrown.getFirst().look().has(ModComponents.GRENADE_LIVE.get()), "look not live");
+        h.assertTrue(thrown.getFirst().phase() == ThrownCharge.Phase.LIVE, "phase " + thrown.getFirst().phase());
+        h.assertTrue(p.getMainHandItem().getCount() == 1, "left in hand " + p.getMainHandItem().getCount());
+        thrown.forEach(ThrownCharge::discard);
+        p.discard();
+        h.succeed();
+    }
+
+    /** Thrower's client-reported run adds to the throw; its vertical part only airborne. */
+    @GameTest(template = "empty")
+    public static void aThrowCarriesTheThrowersRun(GameTestHelper h) {
+        FakePlayer p = thrower(h, SMOKE, 2);
+        Vec3 run = new Vec3(0.3, 0.4, 0);
+        p.setKnownMovement(run);
+        p.setOnGround(true);
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.command(p, Command.THROW);
+        Vec3 ground = charges(h, p).getFirst().getDeltaMovement();
+        charges(h, p).forEach(ThrownCharge::discard);
+        p.getCooldowns().removeCooldown(p.getMainHandItem().getItem());
+        p.setOnGround(false);
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.command(p, Command.THROW);
+        Vec3 air = charges(h, p).getFirst().getDeltaMovement();
+        Vec3 aim = p.getLookAngle().scale(((GrenadeItem) item(SMOKE).value()).def().throwSpeed());
+        h.assertTrue(ground.distanceTo(aim.add(run.x, 0, run.z)) < 1e-6, "ground " + ground + ", aim " + aim);
+        h.assertTrue(air.distanceTo(aim.add(run)) < 1e-6, "air " + air + ", aim " + aim);
+        charges(h, p).forEach(ThrownCharge::discard);
+        p.discard();
+        h.succeed();
+    }
+
+    /** RMB path: pin out then back in => idle, nothing thrown, nothing spent. */
+    @GameTest(template = "empty")
+    public static void aPinPutBackSpendsNothing(GameTestHelper h) {
+        FakePlayer p = thrower(h, SMOKE, 2);
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.command(p, Command.REPIN);
+        h.assertTrue(GrenadeHandling.state(p) == State.IDLE, "state " + GrenadeHandling.state(p));
+        h.assertTrue(charges(h, p).isEmpty(), "thrown " + charges(h, p).size());
+        h.assertTrue(p.getMainHandItem().getCount() == 2, "in hand " + p.getMainHandItem().getCount());
+        p.discard();
+        h.succeed();
+    }
+
+    /**
+     * Spoon off in the hand and held past the fuse: goes off at the hand (smoke: the reacting shell stays to be
+     * found; self-damage is the server's PvP rule, frag on a body is WFLib's {@code aCookedChargeGoesOffInTheHand}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCookedGrenadeHeldTooLongGoesOffInTheHand(GameTestHelper h) {
+        FakePlayer p = thrower(h, SMOKE, 1);
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.command(p, Command.RELEASE_SPOON);
+        h.assertTrue(GrenadeHandling.state(p) == State.COOKING, "state " + GrenadeHandling.state(p));
+        h.runAfterDelay(25, () -> {
+            tick(p);
+            List<ThrownCharge> off = charges(h, p);
+            h.assertTrue(GrenadeHandling.state(p) == State.IDLE, "still " + GrenadeHandling.state(p));
+            h.assertTrue(off.size() == 1 && off.getFirst().phase() == ThrownCharge.Phase.REACTING
+                    && off.getFirst().position().distanceTo(p.getEyePosition()) < 1.5, "in-hand charge " + off);
+            h.assertTrue(p.getMainHandItem().isEmpty(), "grenade still in hand");
+            off.forEach(ThrownCharge::discard);
+            p.discard();
+            h.succeed();
+        });
+    }
+
+    /** Pin out + hotbar switch => re-pinned; spoon off + switch => dropped live. */
+    @GameTest(template = "empty")
+    public static void switchingAwayRepinsOrDropsLive(GameTestHelper h) {
+        FakePlayer p = thrower(h, SMOKE, 3);
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        p.getInventory().selected = 1;
+        tick(p);
+        h.assertTrue(GrenadeHandling.state(p) == State.IDLE && charges(h, p).isEmpty(), "primed switch: "
+                + GrenadeHandling.state(p) + ", " + charges(h, p).size() + " thrown");
+        p.getInventory().selected = 0;
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.command(p, Command.RELEASE_SPOON);
+        p.getInventory().selected = 1;
+        tick(p);
+        List<ThrownCharge> dropped = charges(h, p);
+        h.assertTrue(dropped.size() == 1 && dropped.getFirst().fuse() < 20 + 1, "cooking switch: "
+                + dropped.size() + " dropped");
+        h.assertTrue(p.getInventory().getItem(0).getCount() == 2, "left " + p.getInventory().getItem(0).getCount());
+        dropped.forEach(ThrownCharge::discard);
+        p.discard();
+        h.succeed();
+    }
+}

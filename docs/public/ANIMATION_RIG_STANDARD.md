@@ -2068,3 +2068,18 @@ in-game test
 
 The current Empty-based authoring workflow already demonstrates that model-space frames can be safely patched while preserving mesh and animation data.
 Full mesh/rig/animation editing continues through the audited full-gun workflow rather than blindly overwriting staged GLBs.
+
+---
+
+# 57. Grenade rig
+
+| role | node | required |
+|---|---|---|
+| `root` | grenade root | y |
+| `grip_right` | meshless frame; fist end, +Y forearm -> fist | y |
+| `pin` | moving node (ring + pin meshes as children); off fist grips its origin; hidden once pulled | y |
+| `spoon` | moving node at the lever hinge (lever mesh as child) | n |
+| `spoon_released` | meshless frame: released pose of `spoon`, same parent | with `spoon` |
+
+- Spoon release = `Hinge.partial(released x rest^-1, t) x rest`; fully released => hidden, the `spoon` subtree alone falls as client debris.
+- Thrown / dropped grenades: `pin` and `spoon` hidden.

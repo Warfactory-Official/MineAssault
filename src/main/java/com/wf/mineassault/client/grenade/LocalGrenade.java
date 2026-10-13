@@ -1,0 +1,225 @@
+package com.wf.mineassault.client.grenade;
+
+import com.wf.mineassault.grenade.GrenadeHandling;
+import com.wf.mineassault.gun.ModComponents;
+import com.wf.mineassault.item.GrenadeItem;
+import com.wf.mineassault.net.GrenadeNet;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.grenade.ThrownCharge;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Local grenade hand: input state machine (predicted; {@link GrenadeNet.Sync} corrects) + view pose channels.
+ * <pre>
+ * IDLE    --LMB down--> HOLD    (pin out, arm cocked) --LMB up--> throw; --RMB--> re-pin
+ * IDLE    --RMB down--> PRIMED  (pin out)             --RMB--> re-pin;  --LMB--> COOKING (spoon off)
+ * COOKING --LMB down--> throw
+ * </pre>
+ * Not IDLE => hotbar locked.
+ */
+public final class LocalGrenade {
+
+    public enum Mode {
+        IDLE, HOLD, PRIMED, COOKING
+    }
+
+    /** Channel ticks 0 -> 1. */
+    static final float RAISE_TICKS = 10;
+    static final float PIN_TICKS = 12;
+    static final float COCK_TICKS = 8;
+    static final float SPOON_TICKS = 5;
+    static final float THROW_TICKS = 10;
+    /** Released spoon: launch speed blocks/tick, ticks on screen. */
+    static final double SPOON_KICK = 0.12;
+    static final int SPOON_LIFE = 60;
+
+    static Mode mode = Mode.IDLE;
+    private static int slot = -1;
+    private static boolean lmbWas;
+    private static boolean rmbWas;
+    private static boolean holding;
+
+    static float raise;
+    static float raiseO;
+    static float pin;
+    static float pinO;
+    static float cock;
+    static float cockO;
+    static float spoon;
+    static float spoonO;
+    /** -1 = no throw playing. */
+    static float toss = -1;
+    static float tossO = -1;
+    /** Cocked share when the throw began (throw starts from there). */
+    static float tossFrom;
+
+    private LocalGrenade() {
+    }
+
+    public static Mode mode() {
+        return mode;
+    }
+
+    private static void send(GrenadeHandling.Command c) {
+        PacketDistributor.sendToServer(new GrenadeNet.Command(c));
+    }
+
+    public static void onTickPre(ClientTickEvent.Pre e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mode == Mode.IDLE || mc.player == null) {
+            return;
+        }
+        for (KeyMapping k : mc.options.keyHotbarSlots) {
+            while (k.consumeClick()) {
+                // swallowed: pin is out
+            }
+        }
+    }
+
+    public static void onTick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        raiseO = raise;
+        pinO = pin;
+        cockO = cock;
+        spoonO = spoon;
+        tossO = toss;
+        boolean held = p != null && p.getMainHandItem().getItem() instanceof GrenadeItem;
+        if (!held) {
+            holding = false;
+            mode = Mode.IDLE;
+            raise = raiseO = 0;
+            pin = cock = spoon = 0;
+            toss = tossO = -1;
+            return;
+        }
+        if (!holding) {
+            holding = true;
+            raise = 0;
+        }
+        boolean lmb = mc.screen == null && mc.options.keyAttack.isDown();
+        boolean rmb = mc.screen == null && mc.options.keyUse.isDown();
+        boolean lDown = lmb && !lmbWas;
+        boolean lUp = !lmb && lmbWas;
+        boolean rDown = rmb && !rmbWas;
+        lmbWas = lmb;
+        rmbWas = rmb;
+        if (mode != Mode.IDLE && p.getInventory().selected != slot) {
+            p.getInventory().selected = slot;
+        }
+        boolean ready = toss < 0 && raise >= 1 && !p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem());
+        switch (mode) {
+            case IDLE -> {
+                if (ready && (lDown || rDown)) {
+                    send(GrenadeHandling.Command.PULL_PIN);
+                    mode = lDown ? Mode.HOLD : Mode.PRIMED;
+                    slot = p.getInventory().selected;
+                }
+            }
+            case HOLD -> {
+                if (rDown) {
+                    send(GrenadeHandling.Command.REPIN);
+                    mode = Mode.IDLE;
+                } else if (lUp) {
+                    spoonOff(p);
+                    toss();
+                }
+            }
+            case PRIMED -> {
+                if (rDown) {
+                    send(GrenadeHandling.Command.REPIN);
+                    mode = Mode.IDLE;
+                } else if (lDown) {
+                    send(GrenadeHandling.Command.RELEASE_SPOON);
+                    spoonOff(p);
+                    mode = Mode.COOKING;
+                }
+            }
+            case COOKING -> {
+                if (lDown) {
+                    toss();
+                }
+            }
+        }
+        raise = step(raise, toss >= 0 ? raise : 1, RAISE_TICKS);
+        pin = step(pin, mode != Mode.IDLE ? 1 : toss >= 0 ? pin : 0, PIN_TICKS);
+        cock = step(cock, mode == Mode.HOLD ? 1 : toss >= 0 ? cock : 0, COCK_TICKS);
+        spoon = step(spoon, mode == Mode.COOKING ? 1 : 0, SPOON_TICKS);
+        if (toss >= 0) {
+            toss += 1 / THROW_TICKS;
+            if (toss >= 1) {
+                toss = tossO = -1;
+                raise = raiseO = 0;
+                pin = pinO = cock = cockO = spoon = spoonO = 0;
+            }
+        }
+    }
+
+    /** Spoon spring-off: the spoon alone as client debris, kicked right and up from the hand. */
+    private static void spoonOff(LocalPlayer p) {
+        ItemStack look = p.getMainHandItem().copyWithCount(1);
+        look.set(ModComponents.GRENADE_SPOON.get(), Unit.INSTANCE);
+        Vec3 fwd = p.getLookAngle();
+        Vec3 right = fwd.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 at = p.getEyePosition().add(fwd.scale(0.4)).add(right.scale(0.2)).add(0, -0.2, 0);
+        Vec3 kick = right.scale(SPOON_KICK).add(0, SPOON_KICK * 1.2, 0).add(p.getDeltaMovement());
+        ((ClientLevel) p.level()).addEntity(ThrownCharge.debris(p.level(), at, kick, look, SPOON_LIFE));
+    }
+
+    private static void toss() {
+        send(GrenadeHandling.Command.THROW);
+        mode = Mode.IDLE;
+        tossFrom = cock;
+        toss = 0;
+    }
+
+    private static float step(float v, float target, float ticks) {
+        return v < target ? Math.min(target, v + 1 / ticks) : Math.max(target, v - 1 / ticks);
+    }
+
+    /** Server correction: a refused pull, a re-pin on switch, a cook-off. */
+    public static void onSync(GrenadeNet.Sync s) {
+        switch (s.state()) {
+            case IDLE -> {
+                if (mode != Mode.IDLE) {
+                    mode = Mode.IDLE;
+                }
+            }
+            case PRIMED -> {
+                if (mode == Mode.IDLE && toss < 0) {
+                    mode = Mode.PRIMED;
+                }
+            }
+            case COOKING -> mode = Mode.COOKING;
+        }
+    }
+
+    /** Use / attack never reach vanilla with a grenade in hand. */
+    public static void onInteract(InputEvent.InteractionKeyMappingTriggered e) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null && (e.isUseItem() || e.isAttack()) && p.getMainHandItem().getItem() instanceof GrenadeItem) {
+            e.setCanceled(true);
+            e.setSwingHand(false);
+        }
+    }
+
+    public static void onScroll(InputEvent.MouseScrollingEvent e) {
+        if (mode != Mode.IDLE) {
+            e.setCanceled(true);
+        }
+    }
+
+    static float lerp(float pt, float o, float v) {
+        return Mth.lerp(pt, o, v);
+    }
+}

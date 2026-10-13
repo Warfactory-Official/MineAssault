@@ -57,7 +57,12 @@ public enum RigRole {
     FLASHLIGHT,
     /** Integrated flip magnifier: moving node (rest = folded) and its raised local pose (same parent). */
     MAGNIFIER,
-    MAGNIFIER_UP;
+    MAGNIFIER_UP,
+    /** Grenade safety pin (ring frame): off hand grips here; hidden once pulled. */
+    PIN,
+    /** Grenade spoon (lever) at rest and its fully released local pose (same parent). */
+    SPOON,
+    SPOON_RELEASED;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {

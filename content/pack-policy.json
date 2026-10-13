@@ -4,6 +4,7 @@
   "tiers": {
     "T1": [
       "ma_motions",
+      "ma_grenades",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",
@@ -406,11 +407,18 @@
       "source": "T1/ma_motions",
       "seededFrom": "tools/ma.py motion extract from T1/mwwarzone.warzone0.1 wz.akm",
       "protected": false
+    },
+    "ma_grenades": {
+      "tier": "T1",
+      "source": "T1/ma_grenades",
+      "seededFrom": "tools/grenades.py",
+      "protected": false
     }
   },
   "views": {
     "client": [
       "ma_motions",
+      "ma_grenades",
       "ma_synth",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
@@ -419,6 +427,7 @@
     ],
     "testing": [
       "ma_motions",
+      "ma_grenades",
       "ma_synth",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",

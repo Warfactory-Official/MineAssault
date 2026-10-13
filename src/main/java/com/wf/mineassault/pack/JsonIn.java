@@ -155,6 +155,24 @@ final class JsonIn {
         return (int) x;
     }
 
+    /** Duration {@code "<n>s"} (seconds) or {@code "<n>t"} (ticks), {@code n >= 0} => ticks, rounded. */
+    static int ticks(JsonElement e, String path, Sink s, int fallback) {
+        String v = e instanceof JsonPrimitive p && p.isString() ? p.getAsString().trim() : "";
+        char unit = v.isEmpty() ? 0 : v.charAt(v.length() - 1);
+        if (unit == 's' || unit == 't') {
+            try {
+                double n = Double.parseDouble(v.substring(0, v.length() - 1));
+                if (n >= 0 && Double.isFinite(n)) {
+                    return (int) Math.round(unit == 's' ? n * 20 : n);
+                }
+            } catch (NumberFormatException ignored) {
+                // reported below
+            }
+        }
+        s.add(path, "expected duration \"<n>s\" or \"<n>t\", got " + show(e));
+        return fallback;
+    }
+
     @Nullable
     static String string(JsonElement e, String path, Sink s) {
         if (!(e instanceof JsonPrimitive p) || !p.isString() || p.getAsString().isEmpty()) {
@@ -327,6 +345,11 @@ final class JsonIn {
         int integer(String key, int def, int min) {
             JsonElement e = get(key);
             return e == null ? def : JsonIn.integer(e, at(key), sink, min, def);
+        }
+
+        int reqTicks(String key) {
+            JsonElement e = required(key);
+            return e == null ? 0 : JsonIn.ticks(e, at(key), sink, 0);
         }
 
         int reqInt(String key, int min) {

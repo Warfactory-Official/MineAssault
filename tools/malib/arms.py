@@ -6,7 +6,7 @@ import numpy as np
 from malib.gltf import Writer
 from malib.rig import ROOT
 
-OUT = ROOT / 'src/main/resources/assets/mineassault/models/arms/player_arms.glb'
+OUT = ROOT.parent / 'WF-Ballistics/src/main/resources/assets/wflib/models/arms/player_arms.glb'
 
 # Arm frame = vanilla PlayerModel arm axes, +Y shoulder -> fist, m. Joints at 0 / UPPER; forearm + fist rigid.
 CAP, UPPER, FOREARM = 0.05, 0.26, 0.33

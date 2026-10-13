@@ -19,6 +19,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 <pack>/mineassault/<ns>/guns/<path>.json
 <pack>/mineassault/<ns>/attachments/<path>.json
 <pack>/mineassault/<ns>/motions/<path>.json                 reusable action clip descriptor
+<pack>/mineassault/<ns>/grenades/<path>.json                hand grenade
 <pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
 ```
 - Several namespaces per pack allowed; several packs per namespace allowed (lang, sounds.json merge as resource packs).
@@ -223,7 +224,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `spent` | RL item | replaces the gun in the hand when spent; unknown after common setup => load error; needs `disposable` | none: consumed | n |
 | `pose` | [pose](#pose) | first-person corrections | none | n |
 
-- First-person arms = MineAssault's `mineassault:models/arms/player_arms.glb` ([internal/RIG_ROADMAP](../internal/RIG_ROADMAP.md) 'Animation authority and player arms'), never the gun's; material `extras.textureSlot` in a weapon model => load error.
+- First-person arms = WFLib's `wflib:models/arms/player_arms.glb` (generated here) ([internal/RIG_ROADMAP](../internal/RIG_ROADMAP.md) 'Animation authority and player arms'), never the gun's; material `extras.textureSlot` in a weapon model => load error.
 - Magazine: seated one at `mag_socket` (reload with none seated: the incoming one). Modelled => its model seated there; else the gun's own nodes, shown / hidden by `hide` + `magazineRender`.
 
 ### Semantic rig
@@ -438,12 +439,12 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 |---|---|---|---|---|
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
-| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, reticle: RL .png?, reticleSize: float MOA > 0 = 60 (PiP: fill), reticleZoom: float >= 1?, reticleColor: #rrggbb = #ffffff, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?, sensors: (nvg \| thermal) [] unique = [], rangefinder: {mode: passive \| active, maxRange: m > 0 = 1500}?, channels: [{id, zoom, pip?, reticle?, reticleSize?, reticleZoom?, reticleColor?, misalignment?}] non-empty}` | `channels`: one per model optic interface (`id`); per-channel settings override these defaults. PiP `zoom`: key `O` steps the list, Ctrl + wheel adjusts continuously within its min..max. PiP: `reticle` fills the picture square unless `reticleSize` (MOA, image width in the world: first focal plane; + `reticleZoom` => second focal plane, true at that magnification); `reticleColor` = load error; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow. `sensors` (`pip` only): PiP picture modes cycled off -> listed (key `sight_sensor`), per fitted mount (`Mount.sensor`), WFLib sight chains. `rangefinder`: key `rangefind` => camera ray along the aim (first block / pickable entity) shown 5 s in the sight (PiP picture; non-PiP: window plane, needs `reticle`); `active` => mount zero := reading (whole m) until a zero step key (=> step 0) | none | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, reticle: RL .png?, reticleSize: float MOA > 0 = 60 (PiP: fill), reticleZoom: float >= 1?, reticleColor: #rrggbb = #ffffff, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?, sensors: (nvg \| thermal) [] unique = [], nvgCompatible: bool = false, rangefinder: {mode: passive \| active, maxRange: m > 0 = 1500}?, channels: [{id, zoom, pip?, reticle?, reticleSize?, reticleZoom?, reticleColor?, misalignment?}] non-empty}` | `channels`: one per model optic interface (`id`); per-channel settings override these defaults. PiP `zoom`: key `O` steps the list, Ctrl + wheel adjusts continuously within its min..max. PiP: `reticle` fills the picture square unless `reticleSize` (MOA, image width in the world: first focal plane; + `reticleZoom` => second focal plane, true at that magnification); `reticleColor` = load error; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow. `sensors` (`pip` only): PiP picture modes cycled off -> listed (key `sight_sensor`), per fitted mount (`Mount.sensor`), WFLib sight chains. `nvg` = WFLib intensifier. Worn night vision down (WFLib NVG) => PiP refuses ADS (client + server) unless `nvgCompatible`; non-PiP unaffected. `rangefinder`: key `rangefind` => camera ray along the aim (first block / pickable entity) shown 5 s in the sight (PiP picture; non-PiP: window plane, needs `reticle`); `active` => mount zero := reading (whole m) until a zero step key (=> step 0) | none | n |
 | `magnifier` | `{zoom: float >= 1, folded: transform}` \| `{channel: id}` | `magnifier` slot: flipped up => x `zoom` on an upright gun-level non-PiP `sight`; down => `folded` after the placement. `channel` (sight attachment, integrated): that channel listed only while up, the others only while down; roles `magnifier` (moving node, rest = folded) + `magnifier_up` (its raised pose, same parent); channel `sight_eye` / `sight_lens` children of `magnifier`. Flip = hinge `identity -> folded` / `rest -> magnifier_up` (screw about its own axis) under the left hand | none | n |
 | `rear` | float | body reach behind `mount` (rail face limit); mm, `hostUnits` => model units | 0 | n |
 | `hostUnits` | bool | model authored in the parent's model space (TACZ): model unit = parent's | false | n |
 | `laser` | `{color: #rrggbb, range: float m > 0 = 128}` | visible laser from every `laser` interface frame along its -Z: beam to the first block / entity hit, dot on it; 1P + held 3P | none | n |
-| `flashlight` | `{color: #rrggbb = #fff4e6, range: m > 0 = 48, intensity: > 0 = 500, inner: deg (0,89) = min(6, outer), outer: deg (0,89) = 22, cookie: RL .png = gemrender:textures/light/flashlight.png}` | weapon light: GemRender shadowed spot along each `flashlight` frame's -Z (none => `mount`) while the gun's light is on (key `light`, default `\`, server-checked, on the gun stack => others see it); `intensity` ~ E 1 at `sqrt(intensity)` m; `inner > outer` => load error | slot `flashlight` => all defaults, else none | n |
+| `flashlight` | `{color: #rrggbb = #fff4e6, range: m > 0 = 48, intensity: > 0 = 500, inner: deg (0,89) = min(6, outer), outer: deg (0,89) = 22, cookie: RL .png = gemrender:textures/light/flashlight.png, ir: bool = false}` | weapon light: GemRender shadowed spot along each `flashlight` frame's -Z (none => `mount`) while the gun's light is on (key `light`, default `\`, server-checked, on the gun stack => others see it); `intensity` ~ E 1 at `sqrt(intensity)` m; `inner > outer` => load error; `ir` => GemRender IR light: only night vision / IR sensors see it | slot `flashlight` => all defaults, else none | n |
 | `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
 | `suppressor` | bool | | false | n |
 | `hideFlash` | bool | | false | n |
@@ -456,6 +457,24 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Non-PiP reticle: collimated (image centre = sight axis at infinity), `reticleSize` = image width, object space (world zoom scales it on screen); drawn >= 16 px per 1080 px of window height; rgb x `reticleColor`, unlit; fades in over eased ADS 0.5..0.9. Window = `sight_lens` mesh bounds (mesh never drawn). No `reticle` => none.
 - Built-in reticles `mineassault:textures/reticle/<name>.png` (MOA): `red_dot` / `green_dot` / `dot` (white) 8 (2 MOA dot), `holo` 80 (65 MOA ring), `acog` 400 (chevron = aim point, BDC stadia). Scope (black; strokes thickened for screens, mil-dot dots 0.36 mrad vs real 0.22): `mildot` / `mil_hash` / `mil_tree` / `german4` / `fine_cross` 412.5 (120 mrad), `pso1` 180.0 (50 Soviet thousandths).
 - Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.
+
+## Grenade
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `model` | RL .glb | semantic rig: `root`, `grip_right` (fist end, +Y forearm -> fist), `pin` (ring; hidden once pulled), optional `spoon` (moving node at the hinge) + `spoon_released` (its released pose, same parent) | | y |
+| `weight` | float > 0 | kg; throw speed `clamp(0.569 / sqrt(weight), 0.45, 1.1)` blocks/tick (0.4 kg => 18 m/s) | | y |
+| `warhead` | RL | WFLib warhead (`wflib:frag_grenade`, `wflib:flashbang`, `wflib:thermite`, `wflib:smoke/<dye>`, any registered) | | y |
+| `fuse` | `"<n>s"` \| `"<n>t"` | from spoon release; seconds or ticks | | y |
+| `sticky` | bool | first contact attaches (block, body; vehicles carry it) | false | n |
+| `bounce` | float [0, 1] | normal restitution | 0.3 | n |
+| `impactDetonation` | bool | first hard contact detonates | false | n |
+| `size` | float >= 0 | warhead blast size; 0 = warhead default | 0 | n |
+| `fragments` | int >= 0 | frag rays; 0 = warhead default (1500) | 0 | n |
+| `stack` | int 1..64 | stack size | 4 | n |
+
+- Hand (LMB = attack, RMB = use): LMB down = pin out, held = cocked, up = throw (spoon flies, fuse starts). RMB = pin out with the spoon held; RMB again = pin back; LMB = spoon off (fuse running in hand); next LMB = throw. Fuse out in hand => goes off there. Pin out => hotbar locked; switching anyway: spoon held => pin back, spoon off => dropped live; death => dropped live.
+- Thrown / dropped grenades draw the item model with `pin` and `spoon` hidden; a released spoon falls as the model's `spoon` subtree alone.
+- Warhead behaviour: WFLib `docs/grenades.md`.
 
 ## Component mass properties
 

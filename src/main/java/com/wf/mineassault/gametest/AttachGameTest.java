@@ -4,6 +4,7 @@ import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.attach.AttachServer;
+import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.fire.ServerFire;
@@ -129,6 +130,25 @@ public final class AttachGameTest {
         h.assertTrue(tune(p, Op.SENSOR, sight, 2, 0) == null, "thermal");
         h.assertTrue(Guns.state(p.getMainHandItem()).attachments().get(Slot.SIGHT).sensor() == 2, "stored");
         h.assertTrue(tune(p, Op.SENSOR, sight, 0, 0) == null, "off");
+        h.succeed();
+    }
+
+    /** Night vision down + PiP sight => ADS refused; goggle up, or a non-PiP sight => allowed. */
+    @GameTest(template = "empty")
+    public static void nvgRefusesPipAds(GameTestHelper h) {
+        FakePlayer p = gunner(h);
+        ItemStack gun = p.getMainHandItem();
+        GunDef def = ((GunItem) gun.getItem()).def();
+        ItemStack nvg = new ItemStack(com.wf.wflib.nvg.NvgRegistry.ITEMS.get(2).get());
+        nvg.set(com.wf.wflib.nvg.NvgComponents.STATE.get(), new com.wf.wflib.nvg.NvgState(true, false, 0.7f));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, nvg);
+        Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:pip_scope"), 0, 0, Map.of()))));
+        h.assertTrue(Gates.adsRefused(p, def, Guns.state(gun)), "PiP + goggle down allowed");
+        Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 0, 0, Map.of()))));
+        h.assertFalse(Gates.adsRefused(p, def, Guns.state(gun)), "red dot refused");
+        Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:pip_scope"), 0, 0, Map.of()))));
+        nvg.set(com.wf.wflib.nvg.NvgComponents.STATE.get(), new com.wf.wflib.nvg.NvgState(false, false, 0.7f));
+        h.assertFalse(Gates.adsRefused(p, def, Guns.state(gun)), "goggle up refused");
         h.succeed();
     }
 

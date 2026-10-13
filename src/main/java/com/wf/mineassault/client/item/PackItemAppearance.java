@@ -108,9 +108,24 @@ public final class PackItemAppearance implements ItemAppearance {
     /** Socket farther than this from the drawn entity => not a world draw (inventory preview): no FX. */
     static final double FX_REACH = 4;
 
+    /** Grenade pin / spoon node names; null => not a grenade. */
+    @Nullable
+    private final String[] grenadeNodes;
+    /** {@code GRENADE_LIVE}: pin + spoon hidden; {@code GRENADE_SPOON}: spoon subtree alone. */
+    @Nullable
+    private GltfAnimation liveClip;
+    @Nullable
+    private GltfAnimation spoonClip;
+
     public PackItemAppearance(Display display, @Nullable GunDef gun) {
+        this(display, gun, null);
+    }
+
+    /** {@code grenadeNodes}: {@code [pin, spoon]} node names (spoon may be null). */
+    public PackItemAppearance(Display display, @Nullable GunDef gun, @Nullable String[] grenadeNodes) {
         this.display = display;
         this.gun = gun;
+        this.grenadeNodes = grenadeNodes;
     }
 
     @Nullable
@@ -157,6 +172,9 @@ public final class PackItemAppearance implements ItemAppearance {
         }
         GltfPose.evaluate(m.layout(), variant(PlacementNodes.NONE), idleTime, palette);
         idlePalette = palette;
+        if (grenadeNodes != null) {
+            grenadeClips(t);
+        }
         muzzle = null;
         eject = null;
         if (gun != null) {
@@ -287,6 +305,12 @@ public final class PackItemAppearance implements ItemAppearance {
     @Override
     public GltfAnimation clip(ItemStack stack, ItemDisplayContext ctx) {
         if (gun == null) {
+            if (liveClip != null && stack.has(com.wf.mineassault.gun.ModComponents.GRENADE_LIVE.get())) {
+                return liveClip;
+            }
+            if (spoonClip != null && stack.has(com.wf.mineassault.gun.ModComponents.GRENADE_SPOON.get())) {
+                return spoonClip;
+            }
             return variant(PlacementNodes.NONE);
         }
         GunState s = Guns.state(stack);
@@ -296,6 +320,44 @@ public final class PackItemAppearance implements ItemAppearance {
                     this::variant);
         }
         return lastVariant;
+    }
+
+    private void grenadeClips(NodeTable t) {
+        List<PoseDriver> live = new ArrayList<>(fixedHide);
+        int spoon = -1;
+        for (String name : grenadeNodes) {
+            int slot = name == null ? -1 : t.slotOfName(name);
+            if (slot >= 0) {
+                live.add(NodeHide.of(t, slot));
+            }
+            if (name != null && name.equals(grenadeNodes[1])) {
+                spoon = slot;
+            }
+        }
+        liveClip = with(idle, live);
+        if (spoon < 0) {
+            spoonClip = null;
+            return;
+        }
+        int[] parents = t.parentSlots();
+        java.util.Set<Integer> keep = new java.util.HashSet<>();
+        for (int s = spoon; s >= 0; s = parents[s]) {
+            keep.add(s);
+        }
+        List<PoseDriver> only = new ArrayList<>();
+        for (int s = 0; s < t.nodeCount(); s++) {
+            if (keep.contains(s) || !t.isPosable(s)) {
+                continue;
+            }
+            boolean underSpoon = false;
+            for (int a = parents[s]; a >= 0; a = parents[a]) {
+                underSpoon |= a == spoon;
+            }
+            if (!underSpoon) {
+                only.add(NodeHide.of(t, s));
+            }
+        }
+        spoonClip = with(idle, only);
     }
 
     /** Idle clip: {@code def.hide} minus placement show, plus placement hide. */

@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.mineassault.client.item.PackItemAppearance;
 
 import com.wf.gemrender.gltf.GemRenderGltfModel;

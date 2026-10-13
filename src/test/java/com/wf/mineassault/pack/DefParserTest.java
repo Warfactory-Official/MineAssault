@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunOperation;
@@ -141,5 +142,38 @@ class DefParserTest {
         assertEquals(6.416663F, motion.end(), 1e-6F);
         assertEquals(5.347219F, motion.duration(), 1e-4F);
         assertEquals("@motion/mwwarzone:motions/ak_inspect", motion.clipKey());
+    }
+
+    @Test
+    void grenadeFuseTakesSecondsOrTicksAndWeightSetsTheThrow() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        GrenadeDef seconds = DefParser.grenade(ResourceLocation.parse("test:frag"), JsonParser.parseString("""
+                {"weight":0.4,"warhead":"wflib:frag_grenade","fuse":"4.5s","sticky":true,"bounce":0.4}
+                """), sink);
+        GrenadeDef ticks = DefParser.grenade(ResourceLocation.parse("test:impact"), JsonParser.parseString("""
+                {"weight":0.9,"warhead":"wflib:thermite","fuse":"60t","impactDetonation":true}
+                """), sink);
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(90, seconds.fuseTicks());
+        assertTrue(seconds.sticky());
+        assertEquals(0.4F, seconds.bounce());
+        assertEquals(0.9F, seconds.throwSpeed(), 0.01F);
+        assertEquals(60, ticks.fuseTicks());
+        assertTrue(ticks.impactDetonation());
+        assertTrue(ticks.throwSpeed() < seconds.throwSpeed());
+        assertEquals(ticks.fuseTicks(), ticks.charge().fuseTicks());
+    }
+
+    @Test
+    void grenadeFuseNeedsAUnitAndUnknownFieldsFail() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        DefParser.grenade(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+                {"weight":0.4,"warhead":"wflib:frag_grenade","fuse":4,"pull":"hard"}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("fuse") && e.contains("duration")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'pull'")), errors.toString());
     }
 }

@@ -257,4 +257,14 @@ class RigValidatorTest {
         assertTrue(mentions(RigValidator.gun(rifle, framed, false),
                 "flashlight interface frames require a flashlight definition"));
     }
+
+    @Test
+    void grenadeNeedsGripAndPinAndAPairedSpoon() {
+        assertTrue(RigValidator.grenade(rig(RigRole.ROOT, RigRole.GRIP_RIGHT, RigRole.PIN)).isEmpty());
+        assertTrue(RigValidator.grenade(rig(RigRole.ROOT, RigRole.GRIP_RIGHT, RigRole.PIN, RigRole.SPOON,
+                RigRole.SPOON_RELEASED)).isEmpty());
+        assertFalse(RigValidator.grenade(rig(RigRole.ROOT, RigRole.GRIP_RIGHT)).isEmpty());
+        assertTrue(RigValidator.grenade(rig(RigRole.ROOT, RigRole.GRIP_RIGHT, RigRole.PIN, RigRole.SPOON)).stream()
+                .anyMatch(e -> e.contains("pair")));
+    }
 }

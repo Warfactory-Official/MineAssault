@@ -10,6 +10,7 @@ import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Run;
 import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import com.wf.wflib.ammo.AmmoItems;
@@ -87,10 +88,11 @@ public final class PackGameTest {
         c.magazines().forEach((id, d) -> check(h, id, i -> i instanceof MagazineItem m && m.def() == d));
         c.guns().forEach((id, d) -> check(h, id, i -> i instanceof GunItem g && g.def() == d));
         c.attachments().forEach((id, d) -> check(h, id, i -> i instanceof AttachmentItem a && a.def() == d));
+        c.grenades().forEach((id, d) -> check(h, id, i -> i instanceof GrenadeItem g && g.def() == d));
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
-        // 28 defs + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
-        h.assertTrue(test == 34, "matest items registered: " + test + " != 34");
+        // 30 defs + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
+        h.assertTrue(test == 36, "matest items registered: " + test + " != 36");
         h.assertTrue(BuiltInRegistries.ITEM.get(RIFLE).getDescriptionId().equals("item.matestg.rifle"),
                 "description id");
         h.assertFalse(BuiltInRegistries.ITEM.containsKey(R556), "round = variant, no item");

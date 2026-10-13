@@ -19,11 +19,11 @@ ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left 
                       'mag_socket load_socket pump pump_grab charging_handle charging_grab bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser flashlight '
-                      'magnifier magnifier_up'.split())
+                      'magnifier magnifier_up pin spoon spoon_released'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
-                        'bipod_right_contact magnifier magnifier_up'.split())
+                        'bipod_right_contact magnifier magnifier_up spoon_released'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
                               'flashlight'))
 GUN_OPERATIONS = {
@@ -126,7 +126,7 @@ def assets(root):
     for meta in [*root.glob('*/*/pack.mcmeta'), *root.glob('*/pack.mcmeta')]:
         pack = meta.parent
         defs = pack / 'mineassault'
-        for kind in ('guns', 'magazines', 'attachments', 'motions'):
+        for kind in ('guns', 'magazines', 'attachments', 'motions', 'grenades'):
             for path in defs.glob(f'*/{kind}/**/*.json'):
                 ns = path.relative_to(defs).parts[0]
                 ident = f'{ns}:{path.relative_to(defs / ns / kind).with_suffix("").as_posix()}'
@@ -137,7 +137,7 @@ def inspect(kind, ident, pack, data):
     """Semantic-role audit; guns and attachments need a role-annotated model, magazines only when modelled."""
     model = data.get('model')
     if not model:
-        return ['model: required (semantic rig)'] if kind in ('guns', 'attachments') else []
+        return ['model: required (semantic rig)'] if kind in ('guns', 'attachments', 'grenades') else []
     try:
         ns, rel = model.split(':', 1)
         gltf = read_doc(model_path(pack, ns, rel))
@@ -291,6 +291,16 @@ def inspect(kind, ident, pack, data):
             require('bipod_right_contact', 'bipod = true needs the right support contact')
     elif kind == 'magazines':
         require('mount', 'a detachable magazine needs a seating frame')
+    elif kind == 'grenades':
+        require('root', 'a grenade needs a root')
+        require('grip_right', 'the throwing hand holds the grenade here')
+        require('pin', 'the off hand pulls the pin here')
+        if ('spoon' in roles) != ('spoon_released' in roles):
+            errors.append('spoon and spoon_released come as a pair (rest, released pose)')
+        elif 'spoon' in roles:
+            parent = {child: i for i, n in enumerate(nodes) for child in n.get('children', [])}
+            if parent.get(roles['spoon']) != parent.get(roles['spoon_released']):
+                errors.append('spoon_released must share spoon\'s parent')
     elif kind == 'attachments':
         require('mount', 'an attachment needs a mounting frame')
         if data.get('suppressor', False):

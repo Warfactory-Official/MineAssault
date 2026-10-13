@@ -43,7 +43,7 @@ public final class Sights {
     public record Sight(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
                         float boreX, float boreY, List<Float> zeros, int zero,
                         float misalignmentYaw, float misalignmentPitch, Matrix4f eyeFrame, Matrix4f lensFrame,
-                        float ranged) {
+                        float ranged, boolean nvgCompatible) {
         public Sight {
             eyeFrame = eyeFrame == null ? null : new Matrix4f(eyeFrame);
             lensFrame = lensFrame == null ? null : new Matrix4f(lensFrame);
@@ -54,7 +54,7 @@ public final class Sights {
                      float boreX, float boreY, List<Float> zeros, int zero,
                      float misalignmentYaw, float misalignmentPitch, Matrix4f eyeFrame, Matrix4f lensFrame) {
             this(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, misalignmentYaw, misalignmentPitch,
-                    eyeFrame, lensFrame, 0);
+                    eyeFrame, lensFrame, 0, false);
         }
         public Sight(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
                      float boreX, float boreY, List<Float> zeros, int zero) {
@@ -69,6 +69,11 @@ public final class Sights {
         /** Zero range, m (= blocks). */
         public float zeroRange() {
             return ranged > 0 ? ranged : zeros.get(Math.min(zero, zeros.size() - 1));
+        }
+
+        /** Night vision down => no ADS through this sight. */
+        public boolean nvgBlocked() {
+            return pip && !nvgCompatible;
         }
 
         public float heightOverBore() {
@@ -178,7 +183,8 @@ public final class Sights {
                 float zoom = mode.worldZoom(gun.ads().zoom())
                         * (!mode.pip() && path.size() == 1 && slot == Slot.SIGHT && cant == 0 ? magnify : 1);
                 out.add(new Sight(List.copyOf(path), channel, zoom, cant, mode.pip(), bore[0], bore[1], mode.zeros(),
-                        m.zero(), mode.misalignmentYaw(), mode.misalignmentPitch(), eye, lens, m.range()));
+                        m.zero(), mode.misalignmentYaw(), mode.misalignmentPitch(), eye, lens, m.range(),
+                        mode.nvgCompatible()));
             }
             walk(gun, state, a.slots(), m.children(), path, magnify, out, a.semanticRig(),
                     a.metresPerUnit(parentMetresPerUnit), mount, magnifierUp);

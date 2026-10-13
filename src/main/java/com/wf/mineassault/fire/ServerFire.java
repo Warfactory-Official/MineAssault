@@ -521,10 +521,11 @@ public final class ServerFire {
         if (stance != null && !blocked) {
             rest(p, st, stance);
         }
-        if (stance != null && stance.ads() && blocked) {
+        boolean refused = Gates.adsRefused(p, g.def(), gs);
+        if (stance != null && stance.ads() && (blocked || refused)) {
             AhfStance.request(p, StanceRequest.of(stance).withAds(false, stance.aimYaw(), stance.aimPitch()));
         }
-        boolean target = stance != null && stance.ads() && !blocked;
+        boolean target = stance != null && stance.ads() && !blocked && !refused;
         float fatigue = WEIGHT ? WeightServer.fatigue(p) : 0;
         st.ads.tick(target, AdsRamp.step(g.def(), gs, 0, fatigue),
                 AdsRamp.step(g.def(), gs, WEIGHT ? Sway.LOAD_CAP : 0, fatigue));
