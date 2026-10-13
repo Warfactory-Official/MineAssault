@@ -24,7 +24,7 @@ public final class RigValidator {
             RigRole.CHARGING_GRAB, RigRole.MOUNT, RigRole.GRAB, RigRole.SIGHT_EYE, RigRole.BELT_FEED,
             RigRole.BELT_BOX_SOCKET, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
-            RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT);
+            RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED);
 
     private RigValidator() {
     }
@@ -101,6 +101,22 @@ public final class RigValidator {
         frames(rig, errors);
         axis(rig, errors, RigRole.BREECH, RigRole.MUZZLE, "bore");
         axis(rig, errors, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, "iron sight line");
+        return List.copyOf(errors);
+    }
+
+    public static List<String> grenade(SemanticRig rig) {
+        List<String> errors = new ArrayList<>();
+        require(rig, errors, RigRole.ROOT, "a grenade needs a root");
+        require(rig, errors, RigRole.GRIP_RIGHT, "the throwing hand holds the grenade here");
+        require(rig, errors, RigRole.PIN, "the off hand pulls the pin here");
+        if (rig.has(RigRole.SPOON) != rig.has(RigRole.SPOON_RELEASED)) {
+            errors.add("spoon and spoon_released come as a pair (rest, released pose)");
+        }
+        if (rig.has(RigRole.SPOON) && rig.has(RigRole.SPOON_RELEASED)
+                && rig.require(RigRole.SPOON).parentSlot() != rig.require(RigRole.SPOON_RELEASED).parentSlot()) {
+            errors.add("spoon_released must share spoon's parent");
+        }
+        frames(rig, errors);
         return List.copyOf(errors);
     }
 

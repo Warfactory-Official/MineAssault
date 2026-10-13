@@ -1,0 +1,220 @@
+package com.wf.mineassault.grenade;
+
+import com.wf.mineassault.gun.ModComponents;
+import com.wf.mineassault.item.GrenadeItem;
+import com.wf.mineassault.net.GrenadeNet;
+import com.wf.mineassault.pack.def.GrenadeDef;
+import com.wf.wflib.grenade.Grenades;
+import com.wf.wflib.grenade.ThrownCharge;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Unit;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Server-authoritative grenade in hand: IDLE -> PRIMED (pin out, spoon held) -> COOKING (spoon off, fuse running) ->
+ * thrown. PRIMED + item switch => re-pinned; COOKING + switch, death or logout => dropped live; fuse out while held
+ * => goes off in the hand.
+ */
+public final class GrenadeHandling {
+
+    public enum State {
+        IDLE, PRIMED, COOKING;
+
+        public static final State[] VALUES = values();
+    }
+
+    public enum Command {
+        PULL_PIN, REPIN, RELEASE_SPOON, THROW;
+
+        public static final Command[] VALUES = values();
+    }
+
+    static final int THROW_COOLDOWN = 10;
+    /** Hand: below and right of the eye, metres. */
+    static final double HAND_DOWN = 0.35;
+    static final double HAND_RIGHT = 0.3;
+    static final double HAND_FORWARD = 0.35;
+    /** A dropped live grenade's toss, blocks/tick. */
+    static final double DROP_SPEED = 0.12;
+
+    private static final Map<UUID, Hold> HOLDS = new HashMap<>();
+
+    private static final class Hold {
+        final int slot;
+        final GrenadeItem item;
+        State state = State.PRIMED;
+        long spoonAt = -1;
+
+        Hold(int slot, GrenadeItem item) {
+            this.slot = slot;
+            this.item = item;
+        }
+
+        int fuseLeft(long now) {
+            GrenadeDef def = item.def();
+            return state == State.COOKING ? (int) (def.fuseTicks() - (now - spoonAt)) : def.fuseTicks();
+        }
+    }
+
+    private GrenadeHandling() {
+    }
+
+    public static State state(Player p) {
+        Hold h = HOLDS.get(p.getUUID());
+        return h == null ? State.IDLE : h.state;
+    }
+
+    public static void command(ServerPlayer p, Command c) {
+        Hold h = HOLDS.get(p.getUUID());
+        long now = p.level().getGameTime();
+        switch (c) {
+            case PULL_PIN -> {
+                if (h == null && p.isAlive() && p.getMainHandItem().getItem() instanceof GrenadeItem g
+                        && !p.getCooldowns().isOnCooldown(g)) {
+                    HOLDS.put(p.getUUID(), new Hold(p.getInventory().selected, g));
+                    sound(p, Grenades.PIN.get(), 1.0f);
+                }
+            }
+            case REPIN -> {
+                if (h != null && h.state == State.PRIMED) {
+                    HOLDS.remove(p.getUUID());
+                    sound(p, Grenades.PIN.get(), 0.8f);
+                }
+            }
+            case RELEASE_SPOON -> {
+                if (h != null && h.state == State.PRIMED) {
+                    h.state = State.COOKING;
+                    h.spoonAt = now;
+                    sound(p, Grenades.SPOON.get(), 1.0f);
+                }
+            }
+            case THROW -> {
+                if (h != null) {
+                    throwIt(p, h, now);
+                }
+            }
+        }
+        sync(p);
+    }
+
+    private static void throwIt(ServerPlayer p, Hold h, long now) {
+        HOLDS.remove(p.getUUID());
+        if (h.state == State.PRIMED) {
+            sound(p, Grenades.SPOON.get(), 1.0f);
+        }
+        GrenadeDef def = h.item.def();
+        Vec3 velocity = p.getLookAngle().scale(def.throwSpeed()).add(ThrownCharge.inherited(p));
+        ThrownCharge.launch(p, live(p.getInventory().getItem(h.slot)), def.charge(), Math.max(1, h.fuseLeft(now)),
+                velocity);
+        consume(p, h);
+        p.getCooldowns().addCooldown(h.item, THROW_COOLDOWN);
+        p.swing(InteractionHand.MAIN_HAND, true);
+    }
+
+    /** Live look: one of {@code held}, pin and spoon gone. */
+    private static ItemStack live(ItemStack held) {
+        ItemStack look = held.copyWithCount(1);
+        look.set(ModComponents.GRENADE_LIVE.get(), Unit.INSTANCE);
+        return look;
+    }
+
+    private static void consume(ServerPlayer p, Hold h) {
+        if (!p.getAbilities().instabuild) {
+            ItemStack stack = p.getInventory().getItem(h.slot);
+            if (stack.getItem() == h.item) {
+                stack.shrink(1);
+            }
+        }
+    }
+
+    static Vec3 hand(Player p) {
+        Vec3 look = p.getLookAngle();
+        Vec3 right = look.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : right.normalize();
+        return p.getEyePosition().add(look.scale(HAND_FORWARD)).add(right.scale(HAND_RIGHT)).add(0, -HAND_DOWN, 0);
+    }
+
+    /** Live at the feet / hand: PRIMED => full fuse (spoon flies now), COOKING => what is left. */
+    private static void dropLive(ServerPlayer p, Hold h) {
+        HOLDS.remove(p.getUUID());
+        long now = p.level().getGameTime();
+        GrenadeDef def = h.item.def();
+        ItemStack look = live(p.getInventory().getItem(h.slot));
+        Vec3 toss = new Vec3(p.getRandom().nextGaussian() * DROP_SPEED, DROP_SPEED, p.getRandom().nextGaussian()
+                * DROP_SPEED).add(ThrownCharge.inherited(p));
+        p.level().addFreshEntity(ThrownCharge.create(p.level(), hand(p), toss, look, def.charge(),
+                Math.max(1, h.fuseLeft(now)), p));
+        if (h.state == State.PRIMED) {
+            sound(p, Grenades.SPOON.get(), 1.0f);
+        }
+        consume(p, h);
+    }
+
+    private static void sound(ServerPlayer p, SoundEvent sound, float pitch) {
+        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), sound, SoundSource.PLAYERS, 0.8f, pitch);
+    }
+
+    private static void sync(ServerPlayer p) {
+        Hold h = HOLDS.get(p.getUUID());
+        long now = p.level().getGameTime();
+        PacketDistributor.sendToPlayer(p, new GrenadeNet.Sync(h == null ? State.IDLE : h.state,
+                h == null ? 0 : h.fuseLeft(now)));
+    }
+
+    public static void onPlayerTick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) {
+            return;
+        }
+        Hold h = HOLDS.get(p.getUUID());
+        if (h == null) {
+            return;
+        }
+        long now = p.level().getGameTime();
+        boolean switched = p.getInventory().selected != h.slot || p.getMainHandItem().getItem() != h.item;
+        if (switched && h.state == State.PRIMED) {
+            HOLDS.remove(p.getUUID());
+            sync(p);
+        } else if (switched) {
+            dropLive(p, h);
+            sync(p);
+        } else if (h.state == State.COOKING && h.fuseLeft(now) <= 0) {
+            HOLDS.remove(p.getUUID());
+            ItemStack look = live(p.getMainHandItem());
+            consume(p, h);
+            ThrownCharge.cookOff(p, look, h.item.def().charge(), hand(p));
+            sync(p);
+        }
+    }
+
+    public static void onDeath(LivingDeathEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            Hold h = HOLDS.get(p.getUUID());
+            if (h != null) {
+                dropLive(p, h);
+            }
+        }
+    }
+
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            Hold h = HOLDS.get(p.getUUID());
+            if (h != null && h.state == State.COOKING) {
+                dropLive(p, h);
+            }
+            HOLDS.remove(p.getUUID());
+        }
+    }
+}

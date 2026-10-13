@@ -716,7 +716,7 @@ public final class LocalGun {
         } else {
             rmb.tick(mc.options.keyUse.isDown(), ticks);
         }
-        boolean target = rmb.ads && !blocked && (act == null || GunAnimator.firing(act)
+        boolean target = rmb.ads && !blocked && !Gates.adsRefused(p, def, s) && (act == null || GunAnimator.firing(act)
                 || act == GunAction.CYCLE || act == GunAction.MODE_SWITCH);
         if (rmb.ads && p.isSprinting()) {
             p.setSprinting(false);

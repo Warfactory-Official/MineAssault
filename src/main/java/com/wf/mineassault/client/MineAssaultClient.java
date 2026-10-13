@@ -1,5 +1,12 @@
 package com.wf.mineassault.client;
 
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.client.grenade.LocalGrenade;
+import com.wf.mineassault.client.view.GrenadeViewmodel;
+import com.wf.mineassault.item.GrenadeItem;
+import com.wf.mineassault.net.GrenadeNet;
 import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
@@ -85,6 +92,7 @@ public final class MineAssaultClient {
         modBus.addListener(dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent.class, e -> {
             com.wf.mineassault.client.view.PoseOverrides.load();
             ViewmodelRenderer.onReload();
+            GrenadeViewmodel.onReload();
             EXTENSIONS.values().forEach(Extensions::invalidateIcon);
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
@@ -123,10 +131,17 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onScroll);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onLogout);
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
+        NeoForge.EVENT_BUS.addListener(LocalGrenade::onInteract);
+        NeoForge.EVENT_BUS.addListener(LocalGrenade::onScroll);
+        NeoForge.EVENT_BUS.addListener(LocalGrenade::onTickPre);
+        NeoForge.EVENT_BUS.addListener(LocalGrenade::onTick);
+        NeoForge.EVENT_BUS.addListener(GrenadeViewmodel::onRenderHand);
+        GrenadeNet.clientHandler(LocalGrenade::onSync);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.LaserRender::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.WeaponLights::onFrame);
         com.wf.mineassault.client.fx.WeaponLights.register();
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
+        com.wf.wflib.nvg.client.NvgHand.claim(() -> LocalGun.held() != null);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onTick);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onCommands);
@@ -150,7 +165,8 @@ public final class MineAssaultClient {
         ModContent.items().values().forEach(item -> {
             Display d = display(item);
             if (d != null && d.model() != null) {
-                PackItemAppearance a = new PackItemAppearance(d, item instanceof GunItem g ? g.def() : null);
+                PackItemAppearance a = new PackItemAppearance(d, item instanceof GunItem g ? g.def() : null,
+                        grenadeNodes(item));
                 APPEARANCES.put(item, a);
                 Extensions extension = new Extensions(a, item instanceof GunItem g ? g.def() : null);
                 EXTENSIONS.put(item, extension);
@@ -162,7 +178,8 @@ public final class MineAssaultClient {
     /** Content reload: appearances from the rebound defs (model presence unchanged). */
     static void rebuildAppearances() {
         EXTENSIONS.forEach((item, extension) -> {
-            PackItemAppearance a = new PackItemAppearance(display(item), item instanceof GunItem g ? g.def() : null);
+            PackItemAppearance a = new PackItemAppearance(display(item), item instanceof GunItem g ? g.def() : null,
+                    grenadeNodes(item));
             APPEARANCES.put(item, a);
             extension.rebind(a);
         });
@@ -174,12 +191,24 @@ public final class MineAssaultClient {
         return APPEARANCES.get(item);
     }
 
+    /** {@code [pin, spoon]} node names of a grenade's model; null otherwise. */
+    @Nullable
+    private static String[] grenadeNodes(Item item) {
+        if (!(item instanceof GrenadeItem g)) {
+            return null;
+        }
+        SemanticRig rig = MineAssault.content().semanticRigs().get(g.defId());
+        return rig == null ? null : new String[]{rig.require(RigRole.PIN).gltfNodeName(),
+                rig.has(RigRole.SPOON) ? rig.require(RigRole.SPOON).gltfNodeName() : null};
+    }
+
     @Nullable
     private static Display display(Item item) {
         return switch (item) {
             case GunItem g -> g.def().display();
             case MagazineItem m -> m.def().display();
             case AttachmentItem a -> a.def().display();
+            case GrenadeItem g -> g.def().display();
             default -> null;
         };
     }

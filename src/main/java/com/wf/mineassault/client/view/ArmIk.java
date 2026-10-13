@@ -7,7 +7,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
- * Two-bone solver for the third-person skin-mapped arm adapter; first person: {@link ArmViewPose}. Not thread-safe
+ * Two-bone solver for the third-person skin-mapped arm adapter; first person: {@link com.wf.wflib.client.view.ArmViewPose}. Not thread-safe
  * (scratch).
  */
 final class ArmIk {

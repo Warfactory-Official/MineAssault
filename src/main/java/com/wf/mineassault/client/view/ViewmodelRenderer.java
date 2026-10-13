@@ -1,5 +1,7 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.wflib.client.view.PlayerArms;
+import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
@@ -92,6 +94,11 @@ public final class ViewmodelRenderer {
      */
     static final float PULL_MAX = 0.3F, TILT_SPAN = 0.3F, TILT_MAX_DEG = 60, WALL_MARGIN = 0.04F, WALL_TAU_S = 0.05F;
 
+    /**
+     * Pistol hold: no palm to wrap the grip => folded elbows read broken; arm kept this near straight (fraction of its
+     * length), shoulder moved back instead. Not anatomical; reads right in view.
+     */
+    private static final float PISTOL_REACH = 0.92F;
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
     /** Harness toggle: false => bipod layer off (legs drawn = on/off pixel diff). */
     static boolean bipodLayer = true;
@@ -147,6 +154,7 @@ public final class ViewmodelRenderer {
     /** {@link #AIMS} on {@link GunRig#reference}: alignment (animations move the gun off it). */
     private static final MountRender.Aims REF_AIMS = new MountRender.Aims();
     private static final Vector3f TOUCH = new Vector3f();
+    private static final Matrix4f NVG_VIEW = new Matrix4f();
     private static final boolean[] HELD = new boolean[64];
     private static final HeldRound[] HELD_AT = new HeldRound[64];
     /** Rest pose per held round model; keys freed with the model (reload). */
@@ -436,7 +444,7 @@ public final class ViewmodelRenderer {
         m.set(BASE).mul(X);
         applyTurnInertia(m, def, s, rig, md, magRig);
         BASE.invertAffine(BASE_INVERSE);
-        touch(def, s, rig, now);
+        touch(def, s, rig, now, pt, m);
         rig.resolveArmTargets(ARM_VIEW.set(BASE_INVERSE).mul(m), SAMPLE);
         solveArms(p, rig, m);
         if (mc.level != null) {
@@ -884,7 +892,7 @@ public final class ViewmodelRenderer {
     }
 
     /** Undoes {@code renderHandsWithItems}' xBob/yBob lag. */
-    private static void counterVanilla(LocalPlayer p, float pt, Matrix4f m) {
+    static void counterVanilla(LocalPlayer p, float pt, Matrix4f m) {
         float xBob = Mth.lerp(pt, p.xBobO, p.xBob);
         float yBob = Mth.lerp(pt, p.yBobO, p.yBob);
         m.rotateY(ViewmodelMath.rad(-(p.getViewYRot(pt) - yBob) * 0.1F))
@@ -1052,7 +1060,7 @@ public final class ViewmodelRenderer {
                     ? rig.playerArmRotation(side, ARM_DRAWN_ROTATION, ARM_HAND) : null;
             ArmViewPose.solve(ARM_WRIST[side], hand, ARM_SHOULDER[side],
                     side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE, arms.lengths,
-                    pistolHold ? ArmViewPose.PISTOL_REACH : 0, ARM_UPPER, ARM_LOWER, ARM_ELBOW[side]);
+                    pistolHold ? PISTOL_REACH : 0, ARM_UPPER, ARM_LOWER, ARM_ELBOW[side]);
             arms.pose(side, ARM_UPPER, ARM_LOWER);
         }
         NodePoints.captureArmBones(BASE, ARM_SHOULDER[0], ARM_ELBOW[0], ARM_WRIST[0], ARM_SHOULDER[1], ARM_ELBOW[1],
@@ -1090,7 +1098,13 @@ public final class ViewmodelRenderer {
      * Left hand to the magnifier being flipped ({@link MountRender.Aims#grab}), else the mount of the sight being
      * touched ({@link SightControl#touchPath}), {@link #AIMS} frame.
      */
-    private static void touch(GunDef def, GunState s, GunRig rig, float now) {
+    private static void touch(GunDef def, GunState s, GunRig rig, float now, float pt, Matrix4f m) {
+        float nvg = com.wf.wflib.nvg.client.NvgClient.reach(pt);
+        if (nvg > 0) {
+            rig.touch(NVG_VIEW.set(BASE_INVERSE).mul(m).invertAffine()
+                    .transformPosition(com.wf.wflib.nvg.client.NvgHand.BROW, TOUCH), nvg);
+            return;
+        }
         float flip = SightControl.flipWeight(now);
         if (flip > 0) {
             rig.touch(AIMS.grab, AIMS.grabValid ? flip : 0);

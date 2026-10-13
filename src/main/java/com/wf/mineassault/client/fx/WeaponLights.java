@@ -165,6 +165,6 @@ public final class WeaponLights {
 
     private static void submit(LightSink sink, double x, double y, double z, Vector3f dir, Vector3f up, Flashlight f) {
         sink.spot(x, y, z, dir, up, f.range(), f.inner(), f.outer(), f.color(), f.intensity(),
-                COOKIES.computeIfAbsent(f.cookie(), Lights::cookie), true);
+                COOKIES.computeIfAbsent(f.cookie(), Lights::cookie), true, f.ir());
     }
 }

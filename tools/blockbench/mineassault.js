@@ -11,9 +11,10 @@ const ROLE_KEYS = ['root', 'muzzle', 'breech', 'eject', 'butt', 'cheek', 'grip_r
 	'sight_front', 'mag_socket', 'load_socket', 'pump', 'pump_grab', 'charging_handle', 'charging_grab', 'bolt', 'slide',
 	'trigger', 'selector', 'mount', 'mount_socket', 'grab', 'sight_eye', 'sight_lens', 'belt_feed', 'belt_box_socket',
 	'rail_start', 'rail_end', 'mount_end', 'bolt_grab', 'stock', 'bipod', 'bipod_left_contact', 'bipod_right_contact',
-	'laser', 'flashlight', 'magnifier', 'magnifier_up'];
+	'laser', 'flashlight', 'magnifier', 'magnifier_up', 'pin', 'spoon', 'spoon_released'];
 // verify_baked_assets.py: meshless frames; one per interface id.
-const MESH_ROLES = ['root', 'pump', 'charging_handle', 'bolt', 'slide', 'trigger', 'selector', 'sight_lens', 'stock', 'bipod'];
+const MESH_ROLES = ['root', 'pump', 'charging_handle', 'bolt', 'slide', 'trigger', 'selector', 'sight_lens', 'stock', 'bipod',
+	'pin', 'spoon'];
 const REPEATABLE = ['sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser', 'flashlight'];
 const ROLE_HINTS = {
 	root: 'gun / attachment / magazine root frame',
@@ -55,6 +56,9 @@ const ROLE_HINTS = {
 	flashlight: 'weapon light, beam -Z, cookie up +Y; interface per light',
 	magnifier: 'flip magnifier moving node (rest = folded)',
 	magnifier_up: 'raised pose of magnifier, same parent',
+	pin: 'grenade safety pin (ring); off hand grips here, hidden once pulled',
+	spoon: 'grenade spoon (lever) moving node at its hinge',
+	spoon_released: 'released pose of spoon, same parent',
 };
 // GltfMaterial.CUTOUTS
 const CUTOUTS = [0.0, 0.1, 0.5];

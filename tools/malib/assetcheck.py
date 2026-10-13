@@ -27,7 +27,7 @@ CUTOUTS = (0.0, 0.1, 0.5)
 MAPS = ('normalTexture', 'occlusionTexture', 'emissiveTexture')
 PNG = b'\x89PNG\r\n\x1a\n'
 SUFFIX = re.compile(r'^(.*)\.\d{3}$')
-DEF_KINDS = ('guns', 'attachments', 'magazines', 'motions', 'rounds')
+DEF_KINDS = ('guns', 'attachments', 'magazines', 'motions', 'rounds', 'grenades')
 # PoseSets.REQUIRED.
 POSE_REQUIRED = ('hold_upper', 'hold_lower')
 # Role -> (where it goes, hint). Frame roles: meshless empty, -Z forward, +Y up.
@@ -71,6 +71,9 @@ ROLE_HINTS = {
     'flashlight': 'weapon light, beam -Z, cookie up +Y; interface per light',
     'magnifier': 'flip magnifier moving node (rest = folded)',
     'magnifier_up': 'raised pose of magnifier, same parent',
+    'pin': 'grenade safety pin (ring); off hand grips here, hidden once pulled',
+    'spoon': 'grenade spoon (lever) moving node at its hinge',
+    'spoon_released': 'released pose of spoon, same parent',
 }
 assert set(ROLE_HINTS) == ROLE_KEYS
 

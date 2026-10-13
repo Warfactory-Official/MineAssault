@@ -79,6 +79,7 @@ public final class MineAssault {
         modBus.addListener(PackHandshake::onRegisterPayloads);
         modBus.addListener(PackHandshake::onRegisterTasks);
         modBus.addListener(GunNet::onRegisterPayloads);
+        modBus.addListener(com.wf.mineassault.net.GrenadeNet::onRegisterPayloads);
         modBus.addListener(ModContent::onModifyDefaultComponents);
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> {
             if (ModList.get().isLoaded("wfweight")) {
@@ -97,6 +98,9 @@ public final class MineAssault {
         ModComponents.REGISTER.register(modBus);
         ModEntities.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onDeath);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onLogout);
         NeoForge.EVENT_BUS.addListener(Switching::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Switching::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(Switching::onRightClickBlock);

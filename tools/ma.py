@@ -91,6 +91,8 @@ def main():
     check.add_argument('--out', type=Path, default=ROOT / 'build/motion-check')
 
     commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots)')
+    commands.add_parser('pda-placeholder', help='placeholder WFLib PDA GLB (screen texture slot, grip nodes)')
+    commands.add_parser('nvg-placeholder', help='placeholder WFLib helmet/harness (socket_nvg) + goggle GLBs (pivot)')
     commands.add_parser('blender-addon', help='Blender add-on zip -> build/mineassault_tools.zip (Install from Disk)')
     commands.add_parser('player-reference', help='player + fist size boxes -> tools/reference/ (glb, obj, json)')
     commands.add_parser('tp-pose', help='built-in third-person pose sets with elbows + knees (from the TACZ sets)')
@@ -142,6 +144,12 @@ def main():
         print(reference.write(Path(__file__).resolve().parent / 'reference'))
     elif args.command == 'player-arms':
         print(arms.write())
+    elif args.command == 'pda-placeholder':
+        from malib import pda
+        print(pda.write())
+    elif args.command == 'nvg-placeholder':
+        from malib import nvg
+        print(nvg.write())
     elif args.command == 'canonicalize':
         from malib import canonical
         canonical.run(args.name)

@@ -9,7 +9,8 @@
   | `motion-extract <spec>` | every `actions` entry (segments: one clip, contiguous) -> `mineassault-v2` motion GLB + def (`load_start.glb` stems), at source keys; contacts + weapon delta at `source.reference` |
   | `canonicalize` | T1 legacy packs -> canonical semantic-rig candidate, per-action clips (`docs/internal/CONTENT.md`) |
   | `package <pack>...` | `<id>.zip` per pack; `--mod-id --license` => one addon jar (`docs/public/PACK_FORMAT.md` §Sources) |
-  | `player-arms` | first-person arm GLB `assets/mineassault/models/arms/player_arms.glb` (vanilla skin box UVs; rerun after editing `malib/arms.py`) |
+  | `pda-placeholder` | placeholder WFLib PDA GLB into sibling WF-Ballistics `assets/wflib/models/pda/pda.glb` (until the authored model) |
+  | `player-arms` | first-person arm GLB, written into sibling WF-Ballistics `assets/wflib/models/arms/player_arms.glb` (vanilla skin box UVs; rerun after editing `malib/arms.py`) |
   | `check <model / pack>... [--game]` | model vs GemRender, semantic rig, every definition naming it; `--game` + Java loader (`docs/public/AUTHORING.md` §Check) |
   | `blender-addon` | `build/mineassault_tools.zip` (Blender add-on, `tools/blender/`) |
   | `player-reference` | `tools/reference/player_reference.{glb,obj,json}` (metres) |

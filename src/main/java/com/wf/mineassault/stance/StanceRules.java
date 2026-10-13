@@ -59,6 +59,10 @@ public final class StanceRules {
         if ((body || r.ads() && !cur.ads()) && Gates.blocked(p)) {
             return false;
         }
+        if (r.ads() && !cur.ads() && p.getMainHandItem().getItem() instanceof com.wf.mineassault.item.GunItem gun
+                && Gates.adsRefused(p, gun.def(), com.wf.mineassault.gun.Guns.state(p.getMainHandItem()))) {
+            return false;
+        }
         if (r.lean() != 0 && p.isSprinting()) {
             return false;
         }

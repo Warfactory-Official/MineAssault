@@ -19,6 +19,7 @@ import com.wf.mineassault.pack.PackLoader.RawDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.MotionDef;
@@ -131,6 +132,7 @@ final class Validator {
                 case AttachmentDef x -> attachment(r, x, display(r, x.display()));
                 case GunDef x -> gun(r, x, display(r, x.display()));
                 case MotionDef x -> motion(r, x);
+                case GrenadeDef x -> grenade(r, x, display(r, x.display()));
                 default -> throw new IllegalStateException(d.toString());
             }
         });
@@ -555,6 +557,14 @@ final class Validator {
             err(d, key + ": " + model + " missing");
         } else {
             ref(d, key, owner);
+        }
+    }
+
+    private void grenade(RawDef d, GrenadeDef g, @Nullable Model info) {
+        if (requireModel(d, g.display(), info)) {
+            semanticRigs.put(d.id(), info.semantic);
+            RigValidator.grenade(info.semantic).forEach(message ->
+                    err(d, "model " + g.display().model() + ": semantic rig: " + message));
         }
     }
 
