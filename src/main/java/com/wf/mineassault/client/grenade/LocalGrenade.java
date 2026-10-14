@@ -1,6 +1,7 @@
 package com.wf.mineassault.client.grenade;
 
 import com.wf.mineassault.grenade.GrenadeHandling;
+import com.wf.mineassault.grenade.GrenadePoses;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.net.GrenadeNet;
@@ -95,6 +96,9 @@ public final class LocalGrenade {
         tossO = toss;
         boolean held = p != null && p.getMainHandItem().getItem() instanceof GrenadeItem;
         if (!held) {
+            if (holding && p != null) {
+                GrenadePoses.apply(p, GrenadePoses.Move.NONE, false);
+            }
             holding = false;
             mode = Mode.IDLE;
             raise = raiseO = 0;
@@ -120,24 +124,23 @@ public final class LocalGrenade {
         switch (mode) {
             case IDLE -> {
                 if (ready && (lDown || rDown)) {
-                    send(GrenadeHandling.Command.PULL_PIN);
+                    send(lDown ? GrenadeHandling.Command.PULL_PIN_COCKED : GrenadeHandling.Command.PULL_PIN);
+                    GrenadePoses.apply(p, GrenadePoses.Move.PIN, lDown);
                     mode = lDown ? Mode.HOLD : Mode.PRIMED;
                     slot = p.getInventory().selected;
                 }
             }
             case HOLD -> {
                 if (rDown) {
-                    send(GrenadeHandling.Command.REPIN);
-                    mode = Mode.IDLE;
+                    repin(p);
                 } else if (lUp) {
                     spoonOff(p);
-                    toss();
+                    toss(p);
                 }
             }
             case PRIMED -> {
                 if (rDown) {
-                    send(GrenadeHandling.Command.REPIN);
-                    mode = Mode.IDLE;
+                    repin(p);
                 } else if (lDown) {
                     send(GrenadeHandling.Command.RELEASE_SPOON);
                     spoonOff(p);
@@ -146,7 +149,7 @@ public final class LocalGrenade {
             }
             case COOKING -> {
                 if (lDown) {
-                    toss();
+                    toss(p);
                 }
             }
         }
@@ -176,8 +179,15 @@ public final class LocalGrenade {
         ((ClientLevel) p.level()).addEntity(ThrownCharge.debris(p.level(), at, kick, look, SPOON_LIFE));
     }
 
-    private static void toss() {
+    private static void repin(LocalPlayer p) {
+        send(GrenadeHandling.Command.REPIN);
+        GrenadePoses.apply(p, GrenadePoses.Move.NONE, false);
+        mode = Mode.IDLE;
+    }
+
+    private static void toss(LocalPlayer p) {
         send(GrenadeHandling.Command.THROW);
+        GrenadePoses.apply(p, GrenadePoses.Move.THROW, false);
         mode = Mode.IDLE;
         tossFrom = cock;
         toss = 0;
@@ -193,6 +203,10 @@ public final class LocalGrenade {
             case IDLE -> {
                 if (mode != Mode.IDLE) {
                     mode = Mode.IDLE;
+                    LocalPlayer p = Minecraft.getInstance().player;
+                    if (p != null) {
+                        GrenadePoses.apply(p, GrenadePoses.Move.NONE, false);
+                    }
                 }
             }
             case PRIMED -> {

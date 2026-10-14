@@ -12,6 +12,7 @@ import com.norwood.ahf.stance.StanceRequest;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.mineassault.grenade.GrenadeHandling;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.item.GunItem;
@@ -109,7 +110,21 @@ public final class DebugCommands {
                                 .then(Commands.argument("kind", StringArgumentType.word())
                                         .executes(c -> action(c.getSource(),
                                                 EntityArgument.getPlayers(c, "targets"),
-                                                StringArgumentType.getString(c, "kind")))))));
+                                                StringArgumentType.getString(c, "kind"))))))
+                .then(Commands.literal("grenade")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("command", StringArgumentType.word())
+                                        .executes(c -> grenade(c.getSource(),
+                                                EntityArgument.getPlayers(c, "targets"),
+                                                StringArgumentType.getString(c, "command")))))));
+    }
+
+    /** {@code GrenadeNet.Command} payload as the targets sent it. */
+    private static int grenade(CommandSourceStack src, Collection<ServerPlayer> ps, String command) {
+        GrenadeHandling.Command c = GrenadeHandling.Command.valueOf(command.toUpperCase(Locale.ROOT));
+        ps.forEach(p -> GrenadeHandling.command(p, c));
+        src.sendSuccess(() -> Component.literal("grenade " + c + " x" + ps.size()), false);
+        return ps.size();
     }
 
     private static int shoot(CommandSourceStack src, ServerPlayer p, ResourceLocation round, int count, int shots) {

@@ -5,6 +5,7 @@ import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.client.grenade.LocalGrenade;
 import com.wf.mineassault.client.view.GrenadeViewmodel;
+import com.wf.mineassault.grenade.GrenadePoses;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.net.GrenadeNet;
 import com.norwood.ahf.stance.AhfStance;
@@ -136,7 +137,8 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(LocalGrenade::onTickPre);
         NeoForge.EVENT_BUS.addListener(LocalGrenade::onTick);
         NeoForge.EVENT_BUS.addListener(GrenadeViewmodel::onRenderHand);
-        GrenadeNet.clientHandler(LocalGrenade::onSync);
+        GrenadeNet.clientHandler(LocalGrenade::onSync, ThirdPersonAnim::onGrenadeBody);
+        GrenadePoses.clientOnce(ThirdPersonAnim::once);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.LaserRender::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.WeaponLights::onFrame);
         com.wf.mineassault.client.fx.WeaponLights.register();

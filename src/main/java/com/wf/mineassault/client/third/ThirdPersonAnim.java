@@ -7,6 +7,9 @@ import com.norwood.ahf.pose.PoseClip;
 import com.norwood.ahf.pose.PoseLibrary;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.PoseSets;
+import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.grenade.GrenadePoses;
+import com.wf.mineassault.net.GrenadeNet;
 import com.wf.mineassault.client.view.ThirdPersonArmAdapter;
 import com.wf.mineassault.pack.def.GunAction;
 import dev.kosmx.playerAnim.api.TransformType;
@@ -21,6 +24,7 @@ import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -35,14 +39,14 @@ import java.util.Map;
  * Third-person body: TACZ's player-animator layering ({@code compat.playeranimator.AnimationManager}) on PlayerAnimator.
  * Lower 93, loop upper 94, once upper 95 (fire / reload), rotation 96; AHF's stance layer (10000) above all. Clip
  * choice = {@link GunPoses#select}, strides by walk position ({@link PhasedClip}), one-shots by
- * {@link GunPoses#onceClip}: the server rig plays the same. 8-tick INOUTSINE fades as TACZ.
+ * {@link GunPoses#onceClip}: the server rig plays the same. INOUTSINE fades: {@link PoseClip#FADE_TICKS} as TACZ,
+ * one-shots {@link PoseClip#fadeTicks}.
  */
 public final class ThirdPersonAnim {
     static final ResourceLocation LOWER = MineAssault.id("tp_lower");
     static final ResourceLocation LOOP = MineAssault.id("tp_loop_upper");
     static final ResourceLocation ONCE = MineAssault.id("tp_once_upper");
     static final ResourceLocation ROTATION = MineAssault.id("tp_rotation");
-    static final int FADE_TICKS = 8;
 
     private static final Map<ResourceLocation, Map<String, KeyframeAnimation>> SETS = new HashMap<>();
     /** Player being drawn (between {@link RenderPlayerEvent.Pre} and Post), render thread. */
@@ -109,7 +113,7 @@ public final class ThirdPersonAnim {
     }
 
     /**
-     * Grip IK weight: 1, faded to 0 over {@link #FADE_TICKS} into a playing reload one-shot and back out of it (its
+     * Grip IK weight: 1, faded to 0 over {@link PoseClip#FADE_TICKS} into a playing reload one-shot and back out of it (its
      * authored hands leave the gun).
      */
     public static float armIkWeight(Player player) {
@@ -120,7 +124,7 @@ public final class ThirdPersonAnim {
             return 1;
         }
         float t = a.getTick() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float in = Math.clamp(Math.min(t, a.getStopTick() - t) / FADE_TICKS, 0, 1);
+        float in = Math.clamp(Math.min(t, a.getStopTick() - t) / PoseClip.FADE_TICKS, 0, 1);
         return 1 - PoseClip.fadeIn(in, 1);
     }
 
@@ -129,24 +133,42 @@ public final class ThirdPersonAnim {
         return Math.min(p.walkAnimation.speed(pt), 1.0F);
     }
 
-    /** Fire / reload one-shot clip; the same clip still playing => ignored (TACZ), another => replaced. */
     public static void once(Player player, GunAction action) {
         GunPoses.Once kind = PoseSets.once(action);
-        if (!(player instanceof AbstractClientPlayer p) || kind == null) {
+        if (kind != null) {
+            once(player, kind);
+        }
+    }
+
+    /** One-shot clip; the same clip still playing => ignored (TACZ), another => replaced. */
+    public static void once(Player player, GunPoses.Once kind) {
+        if (!(player instanceof AbstractClientPlayer p)) {
             return;
         }
         GunPoses.Selection sel = GunPoses.select(p, limbSwing(p, 1));
         if (sel == null) {
             return;
         }
-        KeyframeAnimation a = clip(sel.set(), GunPoses.onceClip(sel, AhfHooks.gunAimProgress(p) > 0, kind));
+        String name = GunPoses.onceClip(sel, AhfHooks.gunAimProgress(p) > 0, kind);
+        KeyframeAnimation a = clip(sel.set(), name);
         ModifierLayer<IAnimation> layer = layer(p, ONCE);
         if (a == null || layer == null) {
             return;
         }
         if (!(layer.getAnimation() instanceof KeyframeAnimationPlayer cur && cur.isActive() && cur.getData() == a)) {
-            layer.replaceAnimationWithFade(fade(), new KeyframeAnimationPlayer(a));
+            layer.replaceAnimationWithFade(fade(PoseLibrary.clip(sel.set(), name).fadeTicks),
+                    new KeyframeAnimationPlayer(a));
         }
+    }
+
+    /** Another player's {@link GrenadeNet.Body}, at its stamp. */
+    public static void onGrenadeBody(GrenadeNet.Body b) {
+        GunFx.at(b.stamp(), () -> {
+            ClientLevel level = Minecraft.getInstance().level;
+            if (level != null && level.getEntity(b.entity()) instanceof Player p) {
+                GrenadePoses.apply(p, b.move(), b.cocked());
+            }
+        });
     }
 
     private static void loop(AbstractClientPlayer p, ResourceLocation id, ResourceLocation set, @Nullable String name) {
@@ -183,7 +205,11 @@ public final class ThirdPersonAnim {
     }
 
     private static AbstractFadeModifier fade() {
-        return AbstractFadeModifier.standardFadeIn(FADE_TICKS, Ease.INOUTSINE);
+        return fade(PoseClip.FADE_TICKS);
+    }
+
+    private static AbstractFadeModifier fade(int ticks) {
+        return AbstractFadeModifier.standardFadeIn(ticks, Ease.INOUTSINE);
     }
 
     @SuppressWarnings("unchecked")
