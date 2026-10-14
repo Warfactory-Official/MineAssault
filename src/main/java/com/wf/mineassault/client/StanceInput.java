@@ -9,6 +9,7 @@ import com.norwood.ahf.stance.StanceRequest;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.stance.RestLogic;
+import com.wf.mineassault.stance.StanceLadder;
 import com.wf.mineassault.stance.StanceRules;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
@@ -47,6 +48,10 @@ public final class StanceInput {
     private static final boolean[] MOVE_DOWN = new boolean[4];
     /** Last lean press tick per side {left, right}, prone. */
     private static final long[] LEAN_TAP = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
+    /** Queued adjust W / S rung ({@link StanceLadder}), -1 none; ticks since the rung last changed. */
+    private static int ladderTarget = -1;
+    private static int ladderRung = -1;
+    private static int ladderAge;
     private static int slideLeft;
     private static Vec3 slideDir = Vec3.ZERO;
 
@@ -69,6 +74,7 @@ public final class StanceInput {
         bipodWanted = false;
         slideLeft = 0;
         slideDir = Vec3.ZERO;
+        ladderTarget = -1;
     }
 
     static void onTick(ClientTickEvent.Post e) {
@@ -81,6 +87,7 @@ public final class StanceInput {
         slide(p, cur);
         Posture posture = cur.requested();
         while (KNEEL.consumeClick()) {
+            ladderTarget = -1;
             if (posture == Posture.KNEEL) {
                 posture = Posture.STAND;
             } else {
@@ -94,6 +101,7 @@ public final class StanceInput {
             }
         }
         while (PRONE.consumeClick()) {
+            ladderTarget = -1;
             posture = posture == Posture.PRONE ? Posture.STAND : Posture.PRONE;
         }
         boolean deploying = false;
@@ -130,8 +138,12 @@ public final class StanceInput {
                 boolean down = keys[i].isDown();
                 if (down && !MOVE_DOWN[i]) {
                     switch (i) {
-                        case 0 -> level = Math.min(level + 1, posture.maxLevel());
-                        case 1 -> level = Math.max(level - 1, posture.minLevel());
+                        case 0, 1 -> {
+                            int from = ladderTarget >= 0 ? ladderTarget : StanceLadder.rung(posture, level);
+                            if (from >= 0) {
+                                ladderTarget = StanceLadder.target(from, i == 0 ? -1 : 1);
+                            }
+                        }
                         case 2 -> side = Math.max(side - 1, -1);
                         default -> side = Math.min(side + 1, 1);
                     }
@@ -143,6 +155,24 @@ public final class StanceInput {
         }
         if (p.isSprinting()) {
             level = side = 0;
+            ladderTarget = -1;
+        }
+        int rung = StanceLadder.rung(posture, level);
+        if (ladderTarget >= 0) {
+            if (rung != ladderRung) {
+                ladderRung = rung;
+                ladderAge = 0;
+            }
+            if (rung < 0 || rung == ladderTarget || ++ladderAge > StanceLadder.GIVE_UP_TICKS) {
+                ladderTarget = -1;
+            } else {
+                int next = StanceLadder.next(rung, ladderTarget);
+                if (StanceLadder.posture(next) != posture) {
+                    side = 0;
+                }
+                posture = StanceLadder.posture(next);
+                level = StanceLadder.level(next);
+            }
         }
         if (deploying) {
             level = RestLogic.bipodLevel(p, posture, level);

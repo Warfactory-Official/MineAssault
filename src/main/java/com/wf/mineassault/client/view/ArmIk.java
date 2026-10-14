@@ -19,6 +19,8 @@ final class ArmIk {
     static final Vector3fc LEFT_POLE = new Vector3f(-0.4F, -1, 0);
     private static final float REACH_EPSILON = 1e-4F;
     private static final float MAX_REACH_FRACTION = 0.97F;
+    /** Forearm twist toward a grip frame, at most (rad). */
+    static final float MAX_TWIST = (float) Math.toRadians(100.0);
 
     private final Vector3f pu = new Vector3f();
     private final Vector3f pl = new Vector3f();
@@ -29,6 +31,9 @@ final class ArmIk {
     private final Vector3f e = new Vector3f();
     private final Vector3f solvedHand = new Vector3f();
     private final Vector3f t = new Vector3f();
+    private final Vector3f axis = new Vector3f();
+    private final Vector3f side = new Vector3f();
+    private final Vector3f want = new Vector3f();
     private final Quaternionf q = new Quaternionf();
     private final Matrix3f r = new Matrix3f();
     private final Matrix3f qm = new Matrix3f();
@@ -78,5 +83,27 @@ final class ArmIk {
         r.mulLocal(qm.set(q));
         lower.set3x3(r).setTranslation(e);
         return solvedHand;
+    }
+
+    /**
+     * Twists {@code lower} about its own +Y (forearm -> fist) {@code weight} of the way to its +Z meeting {@code gripZ}
+     * (hand frame +Z, same space) projected off the forearm; at most {@link #MAX_TWIST}. Returns the applied angle.
+     */
+    float twist(Matrix4f lower, Vector3fc gripZ, float weight) {
+        lower.getColumn(1, axis).normalize();
+        lower.getColumn(2, side);
+        side.fma(-side.dot(axis), axis);
+        want.set(gripZ).fma(-gripZ.dot(axis), axis);
+        if (side.lengthSquared() < 1e-12F || want.lengthSquared() < 1e-12F) {
+            return 0;
+        }
+        side.normalize();
+        want.normalize();
+        float angle = (float) Math.atan2(axis.dot(side.cross(want, t)), side.dot(want));
+        angle = Math.clamp(angle, -MAX_TWIST, MAX_TWIST) * weight;
+        lower.get3x3(r);
+        r.rotateLocal(angle, axis.x, axis.y, axis.z);
+        lower.set3x3(r);
+        return angle;
     }
 }

@@ -74,7 +74,14 @@ public final class DebugCommands {
                                                                 EntityArgument.getPlayers(c, "targets"),
                                                                 StringArgumentType.getString(c, "posture"),
                                                                 FloatArgumentType.getFloat(c, "lean"),
-                                                                BoolArgumentType.getBool(c, "ads"))))))))
+                                                                BoolArgumentType.getBool(c, "ads"), 0))
+                                                        .then(Commands.argument("level", IntegerArgumentType.integer(-2, 1))
+                                                                .executes(c -> stance(c.getSource(),
+                                                                        EntityArgument.getPlayers(c, "targets"),
+                                                                        StringArgumentType.getString(c, "posture"),
+                                                                        FloatArgumentType.getFloat(c, "lean"),
+                                                                        BoolArgumentType.getBool(c, "ads"),
+                                                                        IntegerArgumentType.getInteger(c, "level")))))))))
                 .then(Commands.literal("downed")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("downed", BoolArgumentType.bool())
@@ -127,11 +134,11 @@ public final class DebugCommands {
     }
 
     private static int stance(CommandSourceStack src, Collection<ServerPlayer> ps, String posture, float lean,
-                              boolean ads) {
+                              boolean ads, int level) {
         Posture pos = Posture.valueOf(posture.toUpperCase(Locale.ROOT));
         int ok = 0;
         for (ServerPlayer p : ps) {
-            if (AhfStance.request(p, StanceRequest.STAND.withPosture(pos).withLean(lean).withAds(ads, 0, 0))) {
+            if (AhfStance.request(p, StanceRequest.STAND.withPosture(pos).withLevel(level).withLean(lean).withAds(ads, 0, 0))) {
                 ok++;
             }
         }

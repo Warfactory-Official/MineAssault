@@ -58,6 +58,8 @@ public final class ThirdPersonArmAdapter {
     private static final Vector3f TARGET = new Vector3f();
     private static final Vector3f POLE = new Vector3f();
     private static final Vector3f WRIST = new Vector3f();
+    private static final Vector3f BLENDED = new Vector3f();
+    private static final Vector3f GRIP_Z = new Vector3f();
     private static final State STATE = new State();
     private static final Map<ModelPart, Segments> SEGMENTS = new WeakHashMap<>();
 
@@ -110,8 +112,10 @@ public final class ThirdPersonArmAdapter {
                 HandConstraints.build(d.id().toString(), rig, null, false),
                 HandConstraints.build(d.id().toString(), rig, null, true)});
         boolean leftMain = heldArm == HumanoidArm.LEFT;
+        float ik = ThirdPersonAnim.armIkWeight(player);
         ITEM_TO_ENTITY.transformPosition(GRIP.getTranslation(TARGET));
-        if (!part(STATE.main, model, heldArm, TARGET, leftMain)) return null;
+        ITEM_TO_ENTITY.transformDirection(GRIP.getColumn(2, GRIP_Z));
+        if (!part(STATE.main, model, heldArm, TARGET, GRIP_Z, ik, leftMain)) return null;
         if (heldArm == HumanoidArm.RIGHT && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z) {
             STATE.main.lower.transformPosition(0, (STATE.main.skin.wristY() - STATE.main.skin.elbowY()) / 16F,
                     0, WRIST);
@@ -125,7 +129,9 @@ public final class ThirdPersonArmAdapter {
         if (STATE.supportActive) {
             HumanoidArm supportSide = heldArm.getOpposite();
             ITEM_TO_ENTITY.transformPosition(GRIP.getTranslation(TARGET));
-            STATE.supportActive = part(STATE.support, model, supportSide, TARGET, supportSide == HumanoidArm.LEFT);
+            ITEM_TO_ENTITY.transformDirection(GRIP.getColumn(2, GRIP_Z));
+            STATE.supportActive = part(STATE.support, model, supportSide, TARGET, GRIP_Z, ik,
+                    supportSide == HumanoidArm.LEFT);
             if (STATE.supportActive) followSolvedArm(STATE.support);
         }
         // TODO(stage 7): weight operation-specific MAGAZINE.GRAB / control-contact targets onto these hand chains.
@@ -159,14 +165,16 @@ public final class ThirdPersonArmAdapter {
         }
     }
 
+    /** {@code weight} 0 => authored arm (target = its own hand), 1 => grip. */
     private static boolean part(PartState state, PlayerModel<?> model, HumanoidArm side, Vector3fc target,
-                                boolean left) {
+                                Vector3fc gripZ, float weight, boolean left) {
         ModelPart arm = side == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         if (!arm.visible || arm.skipDraw) return false;
         state.side = side;
         state.arm = arm;
         state.skin = SEGMENTS.computeIfAbsent(arm, Segments::of);
-        solve(arm, state.skin, left, target, state.upper, state.lower);
+        solve(arm, state.skin, left, target, weight, state.upper, state.lower);
+        IK[left ? 1 : 0].twist(state.lower, gripZ, weight);
         return true;
     }
 
@@ -185,7 +193,7 @@ public final class ThirdPersonArmAdapter {
         state.arm.zRot = (float) Math.atan2(-WRIST.x, WRIST.y);
     }
 
-    static void solve(ModelPart arm, Segments segments, boolean left, Vector3fc target,
+    static void solve(ModelPart arm, Segments segments, boolean left, Vector3fc target, float weight,
                       Matrix4f upper, Matrix4f lower) {
         ARM_POSE.setIdentity();
         arm.translateAndRotate(ARM_POSE);
@@ -200,7 +208,8 @@ public final class ThirdPersonArmAdapter {
         lower.set(ARM_FRAME).setTranslation(ELBOW);
         // Model space: +Y down, -Z forward, right arm at -X => elbows down and outward.
         POLE.set(left ? 0.6F : -0.6F, 1, -0.3F);
-        IK[left ? 1 : 0].solve(upper, lower, REST_HAND, target, SHOULDER, POLE);
+        BLENDED.set(REST_HAND).lerp(target, weight);
+        IK[left ? 1 : 0].solve(upper, lower, REST_HAND, BLENDED, SHOULDER, POLE);
     }
 
     /** Arm cube landmarks, part px: shoulder top, elbow = cube centre (AHF body joint), wrist = fist end. */
