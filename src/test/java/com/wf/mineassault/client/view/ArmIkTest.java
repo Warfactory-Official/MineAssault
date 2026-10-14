@@ -98,4 +98,16 @@ class ArmIkTest {
             prevSide = side;
         }
     }
+
+    /** Twist turns the forearm about its own axis toward the grip's +Z: axis and elbow kept, weight scales, capped. */
+    @Test
+    void twistMeetsTheGripAboutTheForearm() {
+        Matrix4f lower = new Matrix4f().translation(1, 2, 3);
+        assertEquals((float) Math.PI / 2, new ArmIk().twist(lower, new Vector3f(1, 0.3F, 0), 1), 1e-5F);
+        assertTrue(lower.getColumn(2, new Vector3f()).distance(1, 0, 0) < 1e-5F, "+Z on the grip");
+        assertTrue(lower.getColumn(1, new Vector3f()).distance(0, 1, 0) < 1e-6F, "forearm axis kept");
+        assertTrue(lower.getTranslation(new Vector3f()).distance(1, 2, 3) < 1e-6F, "elbow kept");
+        assertEquals((float) Math.PI / 4, new ArmIk().twist(new Matrix4f(), new Vector3f(1, 0, 0), 0.5F), 1e-5F);
+        assertEquals(ArmIk.MAX_TWIST, new ArmIk().twist(new Matrix4f(), new Vector3f(0.01F, 0, -1), 1), 1e-5F);
+    }
 }

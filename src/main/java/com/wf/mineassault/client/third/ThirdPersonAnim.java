@@ -108,6 +108,22 @@ public final class ThirdPersonAnim {
         loop(p, LOOP, sel.set(), sel.upper());
     }
 
+    /**
+     * Grip IK weight: 1, faded to 0 over {@link #FADE_TICKS} into a playing reload one-shot and back out of it (its
+     * authored hands leave the gun).
+     */
+    public static float armIkWeight(Player player) {
+        if (!(player instanceof AbstractClientPlayer p)
+                || !(layer(p, ONCE) instanceof ModifierLayer<IAnimation> l)
+                || !(l.getAnimation() instanceof KeyframeAnimationPlayer a) || !a.isActive()
+                || !(a.getData().extraData.get("name") instanceof String name) || !name.contains("reload")) {
+            return 1;
+        }
+        float t = a.getTick() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float in = Math.clamp(Math.min(t, a.getStopTick() - t) / FADE_TICKS, 0, 1);
+        return 1 - PoseClip.fadeIn(in, 1);
+    }
+
     /** {@code walkAnimation.speed(pt)} clamped to 1, as {@code LivingEntityRenderer} passes it. */
     public static float limbSwing(Player p, float pt) {
         return Math.min(p.walkAnimation.speed(pt), 1.0F);
@@ -177,15 +193,15 @@ public final class ThirdPersonAnim {
     }
 
     /**
-     * TACZ rotation layer ({@code empty} clip + {@code AdjustmentYRotModifier}): body rotation = 0 + yaw adjust, head
-     * and arms + pitch. Math shared with the rig ({@link GunPoses#adjust}). Selection = the frame's, from
-     * {@link #onRenderPlayer}.
+     * TACZ rotation layer ({@code empty} clip + {@code AdjustmentYRotModifier}): body rotation = 0 + yaw adjust; the
+     * rest per {@link GunPoses#adjust} (shared with the rig). Selection = the frame's, from {@link #onRenderPlayer}.
      */
     static final class RotationLayer implements IAnimation {
         private final AbstractClientPlayer player;
-        private final double[] r = new double[3];
+        private final double[] v = new double[PoseClip.CHANNELS];
         @Nullable
         GunPoses.Selection sel;
+        private double lie;
 
         RotationLayer(AbstractClientPlayer player) {
             this.player = player;
@@ -198,27 +214,31 @@ public final class ThirdPersonAnim {
 
         @Override
         public void setupAnim(float tickDelta) {
+            lie = GunPoses.lie(player, tickDelta);
         }
 
         @Override
         public Vec3f get3DTransform(String part, TransformType type, float tickDelta, Vec3f value) {
-            if (sel == null || type != TransformType.ROTATION) {
+            int bone = PoseClip.bone(part);
+            int o = switch (type) {
+                case POSITION -> 0;
+                case ROTATION -> 3;
+                case BEND -> PoseClip.BEND_AXIS;
+                default -> -1;
+            };
+            if (sel == null || o < 0 || bone < 0 || bone > PoseClip.BODY) {
                 return value;
             }
-            int bone = PoseClip.bone(part);
-            switch (bone) {
-                case PoseClip.BODY -> r[0] = r[1] = r[2] = 0;
-                case PoseClip.HEAD, PoseClip.RIGHT_ARM, PoseClip.LEFT_ARM -> {
-                    r[0] = value.getX();
-                    r[1] = value.getY();
-                    r[2] = value.getZ();
-                }
-                default -> {
-                    return value;
+            java.util.Arrays.fill(v, 0);
+            if (!(bone == PoseClip.BODY && type == TransformType.ROTATION)) {
+                v[o] = value.getX();
+                v[o + 1] = value.getY();
+                if (o != PoseClip.BEND_AXIS) {
+                    v[o + 2] = value.getZ();
                 }
             }
-            GunPoses.adjust(player, tickDelta, sel.lying(), bone, r);
-            return new Vec3f((float) r[0], (float) r[1], (float) r[2]);
+            GunPoses.adjust(player, tickDelta, lie, bone, v);
+            return new Vec3f((float) v[o], (float) v[o + 1], o == PoseClip.BEND_AXIS ? value.getZ() : (float) v[o + 2]);
         }
     }
 }
