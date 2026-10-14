@@ -101,6 +101,7 @@ public final class MineAssault {
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onDeath);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onLogout);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onStartTracking);
         NeoForge.EVENT_BUS.addListener(Switching::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Switching::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(Switching::onRightClickBlock);

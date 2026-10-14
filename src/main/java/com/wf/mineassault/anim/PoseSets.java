@@ -7,6 +7,7 @@ import com.norwood.ahf.pose.GunPoses;
 import com.norwood.ahf.pose.PoseClip;
 import com.norwood.ahf.pose.PoseLibrary;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.grenade.GrenadePoses;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.resources.ResourceLocation;
@@ -34,7 +35,7 @@ public final class PoseSets {
     public static final ResourceLocation RIFLE = MineAssault.id("rifle_default");
     public static final ResourceLocation PISTOL = MineAssault.id("pistol_default");
     public static final ResourceLocation MINIGUN = MineAssault.id("minigun");
-    public static final Set<ResourceLocation> IDS = Set.of(RIFLE, PISTOL, MINIGUN);
+    public static final Set<ResourceLocation> IDS = Set.of(RIFLE, PISTOL, MINIGUN, GrenadePoses.SET);
     /** {@link GunPoses#fallback} roots of the standing selection; absent => no body pose while standing. */
     public static final List<String> REQUIRED = List.of("hold_upper", "hold_lower");
 
@@ -57,6 +58,8 @@ public final class PoseSets {
         FILES.forEach(PoseLibrary::register);
         AhfHooks.addHeldGun(stack -> stack.getItem() instanceof GunItem);
         AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof GunItem g ? g.def().poseSet() : null);
+        AhfHooks.addPoseSet(GrenadePoses::poseSet);
+        AhfHooks.addGunAimProgress(1, GrenadePoses::aim);
     }
 
     /** Third-person one-shot of a gun action; null => none. Both sides (render clip, server rig). */

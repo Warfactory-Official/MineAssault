@@ -1,5 +1,6 @@
 package com.wf.mineassault.grenade;
 
+import com.norwood.ahf.lagcomp.EntityHistory;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.net.GrenadeNet;
@@ -10,7 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -37,7 +37,8 @@ public final class GrenadeHandling {
     }
 
     public enum Command {
-        PULL_PIN, REPIN, RELEASE_SPOON, THROW;
+        /** {@code PULL_PIN_COCKED}: arm wound back for the throw (held attack). */
+        PULL_PIN, PULL_PIN_COCKED, REPIN, RELEASE_SPOON, THROW;
 
         public static final Command[] VALUES = values();
     }
@@ -55,12 +56,14 @@ public final class GrenadeHandling {
     private static final class Hold {
         final int slot;
         final GrenadeItem item;
+        final boolean cocked;
         State state = State.PRIMED;
         long spoonAt = -1;
 
-        Hold(int slot, GrenadeItem item) {
+        Hold(int slot, GrenadeItem item, boolean cocked) {
             this.slot = slot;
             this.item = item;
+            this.cocked = cocked;
         }
 
         int fuseLeft(long now) {
@@ -81,17 +84,20 @@ public final class GrenadeHandling {
         Hold h = HOLDS.get(p.getUUID());
         long now = p.level().getGameTime();
         switch (c) {
-            case PULL_PIN -> {
+            case PULL_PIN, PULL_PIN_COCKED -> {
                 if (h == null && p.isAlive() && p.getMainHandItem().getItem() instanceof GrenadeItem g
                         && !p.getCooldowns().isOnCooldown(g)) {
-                    HOLDS.put(p.getUUID(), new Hold(p.getInventory().selected, g));
+                    boolean cocked = c == Command.PULL_PIN_COCKED;
+                    HOLDS.put(p.getUUID(), new Hold(p.getInventory().selected, g, cocked));
                     sound(p, Grenades.PIN.get(), 1.0f);
+                    body(p, GrenadePoses.Move.PIN, cocked);
                 }
             }
             case REPIN -> {
                 if (h != null && h.state == State.PRIMED) {
                     HOLDS.remove(p.getUUID());
                     sound(p, Grenades.PIN.get(), 0.8f);
+                    body(p, GrenadePoses.Move.NONE, false);
                 }
             }
             case RELEASE_SPOON -> {
@@ -119,9 +125,27 @@ public final class GrenadeHandling {
         Vec3 velocity = p.getLookAngle().scale(def.throwSpeed()).add(ThrownCharge.inherited(p));
         ThrownCharge.launch(p, live(p.getInventory().getItem(h.slot)), def.charge(), Math.max(1, h.fuseLeft(now)),
                 velocity);
+        body(p, GrenadePoses.Move.THROW, false);
         consume(p, h);
         p.getCooldowns().addCooldown(h.item, THROW_COOLDOWN);
-        p.swing(InteractionHand.MAIN_HAND, true);
+    }
+
+    /** Server rig now; trackers at {@code stamp} (own client predicts). */
+    private static void body(ServerPlayer p, GrenadePoses.Move move, boolean cocked) {
+        GrenadePoses.apply(p, move, cocked);
+        PacketDistributor.sendToPlayersTrackingEntity(p, new GrenadeNet.Body(p.getId(), move, cocked,
+                EntityHistory.broadcastTick(p.serverLevel())));
+    }
+
+    /** New tracker: a wound-back arm (no move replayed). */
+    public static void onStartTracking(PlayerEvent.StartTracking e) {
+        if (e.getTarget() instanceof ServerPlayer p && e.getEntity() instanceof ServerPlayer to) {
+            Hold h = HOLDS.get(p.getUUID());
+            if (h != null && h.cocked) {
+                PacketDistributor.sendToPlayer(to, new GrenadeNet.Body(p.getId(), GrenadePoses.Move.NONE, true,
+                        EntityHistory.broadcastTick(p.serverLevel())));
+            }
+        }
     }
 
     /** Live look: one of {@code held}, pin and spoon gone. */
@@ -150,6 +174,7 @@ public final class GrenadeHandling {
     /** Live at the feet / hand: PRIMED => full fuse (spoon flies now), COOKING => what is left. */
     private static void dropLive(ServerPlayer p, Hold h) {
         HOLDS.remove(p.getUUID());
+        body(p, GrenadePoses.Move.NONE, false);
         long now = p.level().getGameTime();
         GrenadeDef def = h.item.def();
         ItemStack look = live(p.getInventory().getItem(h.slot));
@@ -186,12 +211,14 @@ public final class GrenadeHandling {
         boolean switched = p.getInventory().selected != h.slot || p.getMainHandItem().getItem() != h.item;
         if (switched && h.state == State.PRIMED) {
             HOLDS.remove(p.getUUID());
+            body(p, GrenadePoses.Move.NONE, false);
             sync(p);
         } else if (switched) {
             dropLive(p, h);
             sync(p);
         } else if (h.state == State.COOKING && h.fuseLeft(now) <= 0) {
             HOLDS.remove(p.getUUID());
+            body(p, GrenadePoses.Move.NONE, false);
             ItemStack look = live(p.getMainHandItem());
             consume(p, h);
             ThrownCharge.cookOff(p, look, h.item.def().charge(), hand(p));

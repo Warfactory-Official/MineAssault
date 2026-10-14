@@ -120,6 +120,11 @@ public final class GunFx {
         hold(new Held(ev.stamp(), () -> play(ev)));
     }
 
+    /** {@code play} at the view tick reaching {@code stamp} (others' stamped events). */
+    public static void at(long stamp, Runnable play) {
+        hold(new Held(stamp, play));
+    }
+
     private static void hold(Held h) {
         if (HELD.size() >= MAX_PENDING) {
             HELD.poll().play.run();

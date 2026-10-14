@@ -1,9 +1,11 @@
 package com.wf.mineassault.gametest;
 
+import com.norwood.ahf.hook.AhfHooks;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.grenade.GrenadeHandling;
 import com.wf.mineassault.grenade.GrenadeHandling.Command;
 import com.wf.mineassault.grenade.GrenadeHandling.State;
+import com.wf.mineassault.grenade.GrenadePoses;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.wflib.grenade.ThrownCharge;
@@ -61,6 +63,25 @@ public final class GrenadeGameTest {
         thrown.forEach(ThrownCharge::discard);
         p.discard();
         h.succeed();
+    }
+
+    /** Body: cocked pull => aim; last grenade thrown => set kept (empty hand) for the throw clip, then dropped. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void theBodyFollowsTheHand(GameTestHelper h) {
+        FakePlayer p = thrower(h, SMOKE, 1);
+        GrenadeHandling.command(p, Command.PULL_PIN_COCKED);
+        h.assertTrue(AhfHooks.poseSet(p) == GrenadePoses.SET, "set " + AhfHooks.poseSet(p));
+        h.assertTrue(AhfHooks.gunAimProgress(p) == 1, "cocked aim " + AhfHooks.gunAimProgress(p));
+        GrenadeHandling.command(p, Command.THROW);
+        h.assertTrue(p.getMainHandItem().isEmpty(), "hand " + p.getMainHandItem());
+        h.assertTrue(AhfHooks.poseSet(p) == GrenadePoses.SET, "set after the last " + AhfHooks.poseSet(p));
+        h.assertTrue(AhfHooks.gunAimProgress(p) == 0, "aim after the throw " + AhfHooks.gunAimProgress(p));
+        h.runAfterDelay(GrenadePoses.THROW_HOLD_TICKS + 1, () -> {
+            h.assertTrue(AhfHooks.poseSet(p) == null, "set kept " + AhfHooks.poseSet(p));
+            charges(h, p).forEach(ThrownCharge::discard);
+            p.discard();
+            h.succeed();
+        });
     }
 
     /** Thrower's client-reported run adds to the throw; its vertical part only airborne. */
