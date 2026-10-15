@@ -17,6 +17,7 @@ import com.wf.mineassault.anim.MotionChannel;
 import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
 import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.mineassault.pack.def.BackpackDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
@@ -135,6 +136,7 @@ final class Validator {
                 case MotionDef x -> motion(r, x);
                 case GrenadeDef x -> grenade(r, x, display(r, x.display()));
                 case ArmorDef x -> armor(r, x, display(r, x.display()));
+                case BackpackDef x -> backpack(r, x, display(r, x.display()));
                 default -> throw new IllegalStateException(d.toString());
             }
         });
@@ -597,6 +599,19 @@ final class Validator {
     }
 
     static final String NVG_SOCKET = "socket_nvg";
+
+    private void backpack(RawDef d, BackpackDef b, @Nullable Model info) {
+        if (b.display().model() == null) {
+            err(d, "model: required");
+            return;
+        }
+        if (!b.display().skins().isEmpty()) {
+            err(d, "skins: not supported on backpacks");
+        }
+        if (info != null && (!info.nodes().contains("body") || info.parents().containsKey("body"))) {
+            err(d, "model " + b.display().model() + ": needs scene root bone body");
+        }
+    }
 
     private void magazine(RawDef d, MagazineDef m, @Nullable Model info) {
         if (info != null && semantic(d, info)) {

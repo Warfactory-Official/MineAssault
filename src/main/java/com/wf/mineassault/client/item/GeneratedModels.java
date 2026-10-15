@@ -58,6 +58,7 @@ public final class GeneratedModels implements PackResources {
         c.attachments().forEach((id, d) -> add(out, id, d.display(), "attachment"));
         c.grenades().forEach((id, d) -> add(out, id, d.display(), "grenade"));
         c.armor().forEach((id, d) -> add(out, id, d.display(), "armor"));
+        c.backpacks().forEach((id, d) -> add(out, id, d.display(), "backpack"));
         return out;
     }
 
