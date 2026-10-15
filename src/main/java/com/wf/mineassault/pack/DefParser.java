@@ -12,6 +12,8 @@ import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.mineassault.pack.def.BackpackDef;
+import com.wf.wflib.backpack.Backpacks;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.Sensor;
@@ -287,7 +289,7 @@ final class DefParser {
         }
         try {
             return new Calibre(id, name, kind, bullet, caseLen, caseMm, neck, rim, overall, projectile, material,
-                    casing != null ? casing : Calibre.defaultCasing(kind, bullet), massKg,
+                    casing != null ? casing : Calibre.defaultCasing(kind, bullet, material), massKg,
                     stack > 0 ? stack : Calibre.defaultStack(kind));
         } catch (IllegalArgumentException x) {
             s.add("", x.getMessage());
@@ -418,6 +420,22 @@ final class DefParser {
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount);
+    }
+
+    static BackpackDef backpack(ResourceLocation id, JsonElement e, Sink s) {
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        Display display = display(definitionObject);
+        int slots = definitionObject.reqInt("slots", 1);
+        if (slots > Backpacks.MAX_SLOTS) {
+            s.add("slots", "slots " + slots + " > " + Backpacks.MAX_SLOTS);
+        }
+        float mass = definitionObject.num("massKg", 0, Range.NONNEG);
+        float maxLoad = definitionObject.num("maxLoadKg", 0, Range.NONNEG);
+        float contentWeight = definitionObject.num("contentWeight", 1, Range.UNIT);
+        int maxWeapons = definitionObject.integer("maxWeapons", -1, 0);
+        definitionObject.end();
+        return new BackpackDef(id, display, Math.min(slots, Backpacks.MAX_SLOTS), mass, maxLoad, contentWeight,
+                maxWeapons);
     }
 
     @Nullable

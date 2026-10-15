@@ -21,6 +21,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 <pack>/mineassault/<ns>/motions/<path>.json                 reusable action clip descriptor
 <pack>/mineassault/<ns>/grenades/<path>.json                hand grenade
 <pack>/mineassault/<ns>/armor/<path>.json                   worn armour piece (WFLib)
+<pack>/mineassault/<ns>/backpacks/<path>.json               worn backpack (WFLib)
 <pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
 ```
 - Several namespaces per pack allowed; several packs per namespace allowed (lang, sounds.json merge as resource packs).
@@ -52,7 +53,7 @@ The local source of truth is `content/T1/<pack-id>/` or `content/T2/<pack-id>/`.
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
 - `ns` `[a-z0-9_.-]+`, `path` `[a-z0-9_.-/]+`. Uppercase => load error, never lowercased. `ns` = loaded mod id => load error, except the providing mod's own id in its jar packs.
-- Magazine, gun, attachment, grenade, armor def => one item under its id; calibre, round => WFLib ammo; motion => no item and no lang key. Ids are unique across all types (WFLib ammo: one id space for calibres + variants).
+- Magazine, gun, attachment, grenade, armor, backpack def => one item under its id; calibre, round => WFLib ammo; motion => no item and no lang key. Ids are unique across all types (WFLib ammo: one id space for calibres + variants).
 - RL fields (`calibre`, `variant`, `model`, textures, sound `event`, warheads) same charset.
 - Unknown field, duplicate key => load error. Absent optional field => default.
 
@@ -512,6 +513,19 @@ glTF, units = blocks; `S = diag(-1, -1, 1)` of vanilla model space: +Y up, -Z = 
 - Rest pose = vanilla standing; part rotations composed onto each bone's rest rotation.
 - `socket_nvg`: child of `head`, head-local; goggle `pivot` lands here, hangs `0.2` down => eyes at `y 0.22` need `y 0.42`; `z` = shell front at the brow. Flip-up = goggle model's own hinge (WFLib `docs/nvg.md`).
 - One model per slot: a suit split across slots ships one model per piece (each drawn whole when worn).
+
+## Backpack
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `model` | modelRef | worn model, [armour frame](#armour-frame) bone `body` only; also the icon (`display` applies) | | y |
+| `slots` | int 1..64 | storage slots | | y |
+| `massKg` | float >= 0 | empty mass (wfweight) | 0 | n |
+| `maxLoadKg` | float >= 0 | contents cap, wfweight kg; 0 = none | 0 | n |
+| `contentWeight` | float [0, 1] | share of contents mass the wearer carries | 1 | n |
+| `maxWeapons` | int >= 0 | gun stacks held | no limit | n |
+
+- Worn = WFLib player attachment, not an equipment slot; key `key.wflib.backpack` (B) puts the held backpack on / takes it off. Panel left of the survival inventory, lock button; unlocked => other players open it through the probe. No nested backpacks.
+- `/reload`: all fields but `model` presence live.
 
 ## Component mass properties
 

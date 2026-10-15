@@ -8,6 +8,7 @@ import com.wf.mineassault.client.view.GrenadeViewmodel;
 import com.wf.mineassault.grenade.GrenadePoses;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.item.PackArmorItem;
+import com.wf.mineassault.item.PackBackpackItem;
 import com.wf.wflib.armor.client.ArmorPieceClient;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.wf.mineassault.net.GrenadeNet;
@@ -216,6 +217,7 @@ public final class MineAssaultClient {
             case AttachmentItem a -> a.def().display();
             case GrenadeItem g -> g.def().display();
             case PackArmorItem a -> a.def().display();
+            case PackBackpackItem b -> b.def().display();
             default -> null;
         };
     }

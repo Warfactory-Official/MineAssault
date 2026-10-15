@@ -41,6 +41,11 @@ public final class GrenadeItem extends Item implements PackItem, ChargeItem {
     }
 
     @Override
+    public float massKg(ItemStack stack) {
+        return def.weightKg();
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         CompatibilityTooltip.pack(def.id(), tooltip);
     }

@@ -146,7 +146,7 @@ class PackLoaderTest {
         assertEquals(Casing.SHOTSHELL, g12.casing(), "absent casing => kind default");
         assertEquals(22.8f, g12.rimMm());
         assertEquals(g12.caseMm(), g12.neckMm(), "absent neck => case");
-        assertEquals(Casing.NONE, c.calibres().get(rl("matest:40mm")).casing());
+        assertEquals(Casing.LARGE, c.calibres().get(rl("matest:40mm")).casing(), "cased grenade");
 
         MagazineDef stanag = c.magazines().get(rl("matest:stanag"));
         assertEquals(MagazineDef.Feed.BOX, stanag.feed());

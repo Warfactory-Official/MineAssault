@@ -36,6 +36,7 @@
   "key.mineassault.load_preset": "Magazine load preset",
   "mineassault.attachments": "Attachments",
   "mineassault.remove": "Remove",
+  "mineassault.backpack.weapons": "weapons",
   "mineassault.attach.empty": "Empty",
   "mineassault.attach.none": "No attachments for this slot",
   "mineassault.attach.nested": "%s > %s",

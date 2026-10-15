@@ -7,6 +7,7 @@ import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.mineassault.client.fx.LaserRender;
 import com.wf.mineassault.client.fx.WeaponLights;
 import com.wf.mineassault.attach.WeaponLight;
+import com.wf.mineassault.client.CoopProbe;
 import com.wf.mineassault.client.fx.MuzzleFx;
 import com.wf.mineassault.client.third.RigCheck;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
@@ -493,6 +494,8 @@ public final class PackItemAppearance implements ItemAppearance {
                 || ej != null && ej.distanceToSqr(body) > FX_REACH * FX_REACH) {
             return;
         }
+        CoopProbe.drawn(e, mz, semanticMagSlot >= 0 && idlePalette != null
+                ? socket(at, idlePalette[semanticMagSlot], cam) : null);
         MuzzleFx.drawn(e, gun, Guns.state(stack), mz, ej, e.getViewVector(pt),
                 Vec3.directionFromRotation(0, e.getViewYRot(pt) + 90), pt);
     }

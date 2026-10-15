@@ -9,6 +9,7 @@ import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.item.PackArmorItem;
+import com.wf.mineassault.item.PackBackpackItem;
 import com.wf.mineassault.item.PackItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
@@ -64,6 +65,7 @@ public final class ModContent {
                 content.guns().values().forEach(d -> put(helper, d.id(), new GunItem(d)));
                 content.grenades().values().forEach(d -> put(helper, d.id(), new GrenadeItem(d)));
                 content.armor().values().forEach(d -> put(helper, d.id(), new PackArmorItem(d, PACK_ARMOR)));
+                content.backpacks().values().forEach(d -> put(helper, d.id(), new PackBackpackItem(d)));
             });
         } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
             event.register(Registries.CREATIVE_MODE_TAB, helper -> {
@@ -92,7 +94,8 @@ public final class ModContent {
         for (ContentPack p : content.packs()) {
             List<ResourceLocation> items = p.defs().stream().filter(d -> content.guns().containsKey(d)
                     || content.magazines().containsKey(d) || content.attachments().containsKey(d)
-                    || content.grenades().containsKey(d) || content.armor().containsKey(d)).toList();
+                    || content.grenades().containsKey(d) || content.armor().containsKey(d)
+                    || content.backpacks().containsKey(d)).toList();
             List<ResourceLocation> rounds = p.defs().stream()
                     .filter(d -> content.rounds().containsKey(d) && content.rounds().get(d).adds()).toList();
             if (!items.isEmpty() || !rounds.isEmpty()) {

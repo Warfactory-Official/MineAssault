@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -214,5 +215,27 @@ class DefParserTest {
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown protection type plasma")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("protection.kinetic.dr")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("nvgMount on slot chest")), errors.toString());
+    }
+
+    @Test
+    void backpackReadsLimitsAndRejectsOversizeAndOverweightShares() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var b = DefParser.backpack(ResourceLocation.parse("test:pack"), JsonParser.parseString("""
+                {"model":"test:models/pack.gltf","slots":20,"massKg":2.2,"maxLoadKg":30,"contentWeight":0.8,
+                 "maxWeapons":1}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(20, b.slots());
+        assertEquals(1, b.maxWeapons());
+        assertEquals(0.8, b.contentWeight(), 1e-6);
+        assertEquals(-1, DefParser.backpack(ResourceLocation.parse("test:p2"), JsonParser.parseString("""
+                {"model":"test:models/pack.gltf","slots":4}
+                """), sink).maxWeapons());
+        DefParser.backpack(ResourceLocation.parse("test:p3"), JsonParser.parseString("""
+                {"model":"test:models/pack.gltf","slots":65,"contentWeight":1.5}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("slots 65 > 64")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("contentWeight")), errors.toString());
     }
 }
