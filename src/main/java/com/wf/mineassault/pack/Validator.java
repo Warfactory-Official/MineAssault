@@ -16,6 +16,7 @@ import com.wf.mineassault.anim.MotionTargetRig;
 import com.wf.mineassault.anim.MotionChannel;
 import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
+import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
@@ -133,6 +134,7 @@ final class Validator {
                 case GunDef x -> gun(r, x, display(r, x.display()));
                 case MotionDef x -> motion(r, x);
                 case GrenadeDef x -> grenade(r, x, display(r, x.display()));
+                case ArmorDef x -> armor(r, x, display(r, x.display()));
                 default -> throw new IllegalStateException(d.toString());
             }
         });
@@ -567,6 +569,34 @@ final class Validator {
                     err(d, "model " + g.display().model() + ": semantic rig: " + message));
         }
     }
+
+    /** WFLib / GemRender armour frame: {@code GemRenderArmorModel.DEFAULT_BONES} as scene roots (AHF bends them). */
+    static final List<String> ARMOR_BONES = List.of("head", "body", "left_arm", "right_arm", "left_leg", "right_leg");
+
+    private void armor(RawDef d, ArmorDef a, @Nullable Model info) {
+        if (a.display().model() == null) {
+            err(d, "model: required");
+            return;
+        }
+        if (!a.display().skins().isEmpty()) {
+            err(d, "skins: not supported on armour");
+        }
+        if (info == null) {
+            return;
+        }
+        List<String> bones = ARMOR_BONES.stream().filter(info.nodes()::contains).toList();
+        if (bones.isEmpty()) {
+            err(d, "model " + a.display().model() + ": none of the armour bones " + ARMOR_BONES);
+        }
+        bones.stream().filter(b -> info.parents().containsKey(b)).forEach(b ->
+                err(d, "model " + a.display().model() + ": bone " + b + " has parent " + info.parents().get(b)
+                        + " (bones are scene roots)"));
+        if (a.nvgMount() && !"head".equals(info.underAny(info.parents().get(NVG_SOCKET), Set.of("head")))) {
+            err(d, "nvgMount: model " + a.display().model() + " has no " + NVG_SOCKET + " under head");
+        }
+    }
+
+    static final String NVG_SOCKET = "socket_nvg";
 
     private void magazine(RawDef d, MagazineDef m, @Nullable Model info) {
         if (info != null && semantic(d, info)) {

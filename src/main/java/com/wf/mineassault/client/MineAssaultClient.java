@@ -7,6 +7,9 @@ import com.wf.mineassault.client.grenade.LocalGrenade;
 import com.wf.mineassault.client.view.GrenadeViewmodel;
 import com.wf.mineassault.grenade.GrenadePoses;
 import com.wf.mineassault.item.GrenadeItem;
+import com.wf.mineassault.item.PackArmorItem;
+import com.wf.wflib.armor.client.ArmorPieceClient;
+import net.minecraft.world.entity.EquipmentSlot;
 import com.wf.mineassault.net.GrenadeNet;
 import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.StanceState;
@@ -170,7 +173,8 @@ public final class MineAssaultClient {
                 PackItemAppearance a = new PackItemAppearance(d, item instanceof GunItem g ? g.def() : null,
                         grenadeNodes(item));
                 APPEARANCES.put(item, a);
-                Extensions extension = new Extensions(a, item instanceof GunItem g ? g.def() : null);
+                Extensions extension = new Extensions(a, item instanceof GunItem g ? g.def() : null,
+                        item instanceof PackArmorItem armor ? ArmorPieceClient.of(armor.preset()) : null);
                 EXTENSIONS.put(item, extension);
                 e.registerItem(extension, item);
             }
@@ -211,6 +215,7 @@ public final class MineAssaultClient {
             case MagazineItem m -> m.def().display();
             case AttachmentItem a -> a.def().display();
             case GrenadeItem g -> g.def().display();
+            case PackArmorItem a -> a.def().display();
             default -> null;
         };
     }
@@ -227,9 +232,14 @@ public final class MineAssaultClient {
         @Nullable
         private GemRenderItemRenderer renderer;
 
-        Extensions(PackItemAppearance appearance, @Nullable GunDef gun) {
+        /** Pack armour: WFLib's worn model. */
+        @Nullable
+        private final IClientItemExtensions worn;
+
+        Extensions(PackItemAppearance appearance, @Nullable GunDef gun, @Nullable IClientItemExtensions worn) {
             this.appearance = appearance;
             this.gun = gun;
+            this.worn = worn;
             this.icon = gun == null ? null : gun.id().withPath(p -> "textures/gun_icons/" + p + ".png");
         }
 
@@ -286,6 +296,12 @@ public final class MineAssaultClient {
             v.addVertex(m, -0.5F, 0.5F, 0).setColor(-1).setUv(0, 0).setOverlay(overlay)
                     .setLight(light).setNormal(0, 0, 1);
             pose.popPose();
+        }
+
+        @Override
+        public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
+                                                      HumanoidModel<?> original) {
+            return worn == null ? original : worn.getHumanoidArmorModel(entity, stack, slot, original);
         }
 
         @Nullable

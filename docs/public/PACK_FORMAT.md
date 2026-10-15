@@ -20,6 +20,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 <pack>/mineassault/<ns>/attachments/<path>.json
 <pack>/mineassault/<ns>/motions/<path>.json                 reusable action clip descriptor
 <pack>/mineassault/<ns>/grenades/<path>.json                hand grenade
+<pack>/mineassault/<ns>/armor/<path>.json                   worn armour piece (WFLib)
 <pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
 ```
 - Several namespaces per pack allowed; several packs per namespace allowed (lang, sounds.json merge as resource packs).
@@ -51,7 +52,7 @@ The local source of truth is `content/T1/<pack-id>/` or `content/T2/<pack-id>/`.
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
 - `ns` `[a-z0-9_.-]+`, `path` `[a-z0-9_.-/]+`. Uppercase => load error, never lowercased. `ns` = loaded mod id => load error, except the providing mod's own id in its jar packs.
-- Magazine, gun, attachment def => one item under its id; calibre, round => WFLib ammo; motion => no item and no lang key. Ids are unique across all types (WFLib ammo: one id space for calibres + variants).
+- Magazine, gun, attachment, grenade, armor def => one item under its id; calibre, round => WFLib ammo; motion => no item and no lang key. Ids are unique across all types (WFLib ammo: one id space for calibres + variants).
 - RL fields (`calibre`, `variant`, `model`, textures, sound `event`, warheads) same charset.
 - Unknown field, duplicate key => load error. Absent optional field => default.
 
@@ -480,6 +481,37 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Third-person body: built-in set `mineassault:grenade`: `aim_*` = cocked (LMB held), `reload_upper` / `lie_reload` = pin pull, `normal_fire_upper` / `aim_fire_upper` / `lie_*_fire` = throw from held / cocked.
 - Thrown / dropped grenades draw the item model with `pin` and `spoon` hidden; a released spoon falls as the model's `spoon` subtree alone.
 - Warhead behaviour: WFLib `docs/grenades.md`.
+
+## Armor
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `slot` | `head` \| `chest` \| `legs` \| `feet` | equipment slot | | y |
+| `model` | modelRef | worn model, [armour frame](#armour-frame); also the GUI / ground / frame icon (`display` applies) | | y |
+| `durability` | int >= 1 | WFLib durability; condition = x100 | | y |
+| `protection` | map type -> `{dt: >= 0 = 0, dr: [0, 0.95] = 0, hardness: >= 0 = 0, tier: >= 0 = 0}` | WFLib DT/DR row per type: `kinetic` `sharp` `impact` `blast` `electric` `thermal` `chemical` `radiation` (WFLib `WF-ARMOR-DESIGN.md`) | {} | n |
+| `wornFloor` | float [0, 1] | rating share left at condition 0 | 0 | n |
+| `inserts` | `{slots: int >= 1, accepts: type[] = any}` | plate pockets; insert = WFLib insert item defending one of `accepts` | none | n |
+| `nvgMount` | bool | takes a WFLib goggle, drawn at `socket_nvg`; `head` only | false | n |
+
+- `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.
+- `/reload`: protection rows, `wornFloor`, `inserts` live; `slot` / `durability` / `model` / `nvgMount` => restart.
+- Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
+
+### Armour frame
+glTF, units = blocks; `S = diag(-1, -1, 1)` of vanilla model space: +Y up, -Z = facing, -X = wearer's left.
+
+| node | translation (vanilla pivot) | drives |
+|---|---|---|
+| `head` | `(0, 0, 0)` | head |
+| `body` | `(0, 0, 0)` | body |
+| `right_arm` / `left_arm` | `(+-0.3125, -0.125, 0)` | arms |
+| `right_leg` / `left_leg` | `(+-0.11875, -0.75, 0)` | legs |
+
+- Bones = scene roots, meshes on the bone node itself, unskinned (AHF cuts / bends each at its joint +-2 px). Nested bone => load error. Absent bones fine; >= 1 required.
+- Origin = neck (vanilla model origin); head cube `y 0..0.5`, face `z -0.25`.
+- Rest pose = vanilla standing; part rotations composed onto each bone's rest rotation.
+- `socket_nvg`: child of `head`, head-local; goggle `pivot` lands here, hangs `0.2` down => eyes at `y 0.22` need `y 0.42`; `z` = shell front at the brow. Flip-up = goggle model's own hinge (WFLib `docs/nvg.md`).
+- One model per slot: a suit split across slots ships one model per piece (each drawn whole when worn).
 
 ## Component mass properties
 

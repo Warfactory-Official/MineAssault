@@ -88,6 +88,11 @@ public final class MineAssault {
             Medical.bind();
             StanceRules.register();
             CoopReload.register();
+            ModContent.items().values().forEach(i -> {
+                if (i instanceof com.wf.mineassault.item.PackArmorItem a) {
+                    a.registerProfile();
+                }
+            });
         }));
         modBus.addListener(FMLLoadCompleteEvent.class,
                 e -> e.enqueueWork(() -> {
@@ -96,6 +101,7 @@ public final class MineAssault {
                             MissileModels::exists, BuiltInRegistries.ITEM::containsKey);
                 }));
         ModComponents.REGISTER.register(modBus);
+        ModContent.MATERIALS.register(modBus);
         ModEntities.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onPlayerTick);

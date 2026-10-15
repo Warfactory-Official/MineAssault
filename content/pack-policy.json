@@ -55,7 +55,36 @@
       "mwarchive.vulkan-m_malyuk__vulkan-m_malyuk",
       "mwnakara.na0.9hotfix",
       "mwshining.official",
-      "mwshining.simplepart"
+      "mwshining.simplepart",
+      "mwarchive.armed_forces_of_the_russian_federation.armor",
+      "mwarchive.bespokesuits.armor",
+      "mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1.armor",
+      "mwarchive.bundeswehr.armor",
+      "mwarchive.dimas_chechen_war.armor",
+      "mwarchive.drip-pack-v1.1.armor",
+      "mwarchive.ecw_insurgency_2.armor",
+      "mwarchive.eftc.armor",
+      "mwarchive.ethan_s_equipment.armor",
+      "mwarchive.fairhell-1.1.0-contentpack.armor",
+      "mwarchive.firstlightsmp0.1.armor",
+      "mwarchive.kanonarmor__kanonarmor.armor",
+      "mwarchive.militarypack-1.0.2__militarypack-1.0.2.armor",
+      "mwarchive.mw_gun1g-20260221t150434z-3-001__s.t.al.k.e.r._hd_model_pack_-_armor.armor",
+      "mwarchive.mw_gun1g_2-20260221t150900z-3-001__s.t.al.k.e.r._anomaly_-_armor.armor",
+      "mwarchive.myguns-early.armor",
+      "mwarchive.myguns.armor",
+      "mwarchive.pcw-1.0-contentpack.armor",
+      "mwarchive.pro_2_type.armor",
+      "mwarchive.prototype-1.0.16f-contentpack.armor",
+      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7.armor",
+      "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._armor.armor",
+      "mwarchive.the_autumn_soldiers.armor",
+      "mwarchive.thegreatwar_v1.0__ww1.armor",
+      "mwarchive.veniamin-contentpack.armor",
+      "mwlevka.levkapack_0.3.0_beta_3.armor",
+      "mwnakara.na0.9hotfix.armor",
+      "mwshining.official.armor",
+      "mwshining.simplepart.armor"
     ]
   },
   "packs": {
@@ -413,6 +442,180 @@
       "source": "T1/ma_grenades",
       "seededFrom": "tools/grenades.py",
       "protected": false
+    },
+    "mwarchive.armed_forces_of_the_russian_federation.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.armed_forces_of_the_russian_federation.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.bespokesuits.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.bespokesuits.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.bundeswehr.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.bundeswehr.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.dimas_chechen_war.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.dimas_chechen_war.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.drip-pack-v1.1.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.drip-pack-v1.1.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.ecw_insurgency_2.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.ecw_insurgency_2.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.eftc.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.eftc.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.ethan_s_equipment.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.ethan_s_equipment.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.fairhell-1.1.0-contentpack.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.fairhell-1.1.0-contentpack.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.firstlightsmp0.1.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.firstlightsmp0.1.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.kanonarmor__kanonarmor.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.kanonarmor__kanonarmor.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.militarypack-1.0.2__militarypack-1.0.2.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.militarypack-1.0.2__militarypack-1.0.2.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.mw_gun1g-20260221t150434z-3-001__s.t.al.k.e.r._hd_model_pack_-_armor.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.mw_gun1g-20260221t150434z-3-001__s.t.al.k.e.r._hd_model_pack_-_armor.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.mw_gun1g_2-20260221t150900z-3-001__s.t.al.k.e.r._anomaly_-_armor.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.mw_gun1g_2-20260221t150900z-3-001__s.t.al.k.e.r._anomaly_-_armor.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.myguns-early.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.myguns-early.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.myguns.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.myguns.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.pcw-1.0-contentpack.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.pcw-1.0-contentpack.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.pro_2_type.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.pro_2_type.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.prototype-1.0.16f-contentpack.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.prototype-1.0.16f-contentpack.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._armor.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._armor.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.the_autumn_soldiers.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.the_autumn_soldiers.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.thegreatwar_v1.0__ww1.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.thegreatwar_v1.0__ww1.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwarchive.veniamin-contentpack.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/general/mwarchive.veniamin-contentpack.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwlevka.levkapack_0.3.0_beta_3.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/levka/mwlevka.levkapack_0.3.0_beta_3.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwnakara.na0.9hotfix.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/nakara/mwnakara.na0.9hotfix.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwshining.official.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/shining/mwshining.official.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
+    },
+    "mwshining.simplepart.armor": {
+      "tier": "T2",
+      "source": "incoming/20261015T013436.365927Z-mw-armor-4cd96c7e/MAPack/shining/mwshining.simplepart.armor",
+      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour)",
+      "protected": false
     }
   },
   "views": {
@@ -423,7 +626,36 @@
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",
-      "tz_tacz.tacz_default_gun"
+      "tz_tacz.tacz_default_gun",
+      "mwarchive.armed_forces_of_the_russian_federation.armor",
+      "mwarchive.bespokesuits.armor",
+      "mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1.armor",
+      "mwarchive.bundeswehr.armor",
+      "mwarchive.dimas_chechen_war.armor",
+      "mwarchive.drip-pack-v1.1.armor",
+      "mwarchive.ecw_insurgency_2.armor",
+      "mwarchive.eftc.armor",
+      "mwarchive.ethan_s_equipment.armor",
+      "mwarchive.fairhell-1.1.0-contentpack.armor",
+      "mwarchive.firstlightsmp0.1.armor",
+      "mwarchive.kanonarmor__kanonarmor.armor",
+      "mwarchive.militarypack-1.0.2__militarypack-1.0.2.armor",
+      "mwarchive.mw_gun1g-20260221t150434z-3-001__s.t.al.k.e.r._hd_model_pack_-_armor.armor",
+      "mwarchive.mw_gun1g_2-20260221t150900z-3-001__s.t.al.k.e.r._anomaly_-_armor.armor",
+      "mwarchive.myguns-early.armor",
+      "mwarchive.myguns.armor",
+      "mwarchive.pcw-1.0-contentpack.armor",
+      "mwarchive.pro_2_type.armor",
+      "mwarchive.prototype-1.0.16f-contentpack.armor",
+      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7.armor",
+      "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._armor.armor",
+      "mwarchive.the_autumn_soldiers.armor",
+      "mwarchive.thegreatwar_v1.0__ww1.armor",
+      "mwarchive.veniamin-contentpack.armor",
+      "mwlevka.levkapack_0.3.0_beta_3.armor",
+      "mwnakara.na0.9hotfix.armor",
+      "mwshining.official.armor",
+      "mwshining.simplepart.armor"
     ],
     "testing": [
       "ma_motions",

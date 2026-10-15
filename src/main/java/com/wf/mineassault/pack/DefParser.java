@@ -11,6 +11,7 @@ import com.wf.mineassault.net.ShotAck;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.Sensor;
@@ -29,6 +30,9 @@ import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
 import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.armor.ArmorUnits;
+import com.wf.wflib.armor.ProtectionRow;
+import com.wf.wflib.armor.ProtectionType;
 import com.wf.wflib.ammo.Calibre;
 import com.wf.wflib.ammo.CalibreKind;
 import com.wf.wflib.ammo.CaseMaterial;
@@ -45,6 +49,7 @@ import org.joml.Vector2fc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +62,8 @@ import java.util.stream.Collectors;
  * Cross-definition references and pack-wide consistency are checked by {@link Validator}.
  */
 final class DefParser {
+    /** WFLib caps summed DR at {@link ArmorUnits#MAX_RESISTANCE}. */
+    static final Range DR = new Range(0, false, ArmorUnits.MAX_RESISTANCE, false);
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire",
             "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill", "lockSeeking",
             "lockLocked");
@@ -386,6 +393,53 @@ final class DefParser {
         definitionObject.end();
         return new GrenadeDef(id, display, weight, sticky, bounce, warhead, Math.max(1, fuse), impact, size, fragments,
                 Math.min(64, stack));
+    }
+
+    static ArmorDef armor(ResourceLocation id, JsonElement e, Sink s) {
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        Display display = display(definitionObject);
+        ArmorDef.ArmorSlot slot = definitionObject.reqChoice("slot", ArmorDef.ArmorSlot.class, ArmorDef.ArmorSlot.CHEST);
+        int durability = definitionObject.reqInt("durability", 1);
+        Map<ProtectionType, ProtectionRow> protection = new EnumMap<>(ProtectionType.class);
+        protection.putAll(definitionObject.map("protection", DefParser::protectionType, DefParser::protectionRow));
+        float wornFloor = definitionObject.num("wornFloor", 0, Range.UNIT);
+        int insertSlots = 0;
+        Set<ProtectionType> accepts = EnumSet.noneOf(ProtectionType.class);
+        JsonObjectReader insertsObject = definitionObject.obj("inserts");
+        if (insertsObject != null) {
+            insertSlots = insertsObject.reqInt("slots", 1);
+            accepts.addAll(insertsObject.list("accepts", DefParser::protectionType, false, true));
+            insertsObject.end();
+        }
+        boolean nvgMount = definitionObject.bool("nvgMount", false);
+        if (nvgMount && slot != ArmorDef.ArmorSlot.HEAD) {
+            s.add("nvgMount", "nvgMount on slot " + slot.key());
+        }
+        definitionObject.end();
+        return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
+                Set.copyOf(accepts), nvgMount);
+    }
+
+    @Nullable
+    private static ProtectionType protectionType(JsonElement e, String path, Sink s) {
+        String v = JsonIn.string(e, path, s);
+        for (ProtectionType t : ProtectionType.VALUES) {
+            if (t.name().toLowerCase(java.util.Locale.ROOT).equals(v)) {
+                return t;
+            }
+        }
+        if (v != null) {
+            s.add(path, "unknown protection type " + v);
+        }
+        return null;
+    }
+
+    private static ProtectionRow protectionRow(JsonElement e, String path, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, path, s);
+        ProtectionRow row = new ProtectionRow(o.num("dt", 0, Range.NONNEG), o.num("dr", 0, DR),
+                o.num("hardness", 0, Range.NONNEG), o.num("tier", 0, Range.NONNEG));
+        o.end();
+        return row;
     }
 
     /** Reads optional model-node counts, requiring every count to be a non-negative integer. */

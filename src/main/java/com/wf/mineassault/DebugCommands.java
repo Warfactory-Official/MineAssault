@@ -51,6 +51,7 @@ public final class DebugCommands {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal(MineAssault.MOD_ID).requires(s -> s.hasPermission(2)).then(ArmorGallery.node()));
         d.register(Commands.literal(MineAssault.MOD_ID).requires(s -> s.hasPermission(2))
                 .then(Commands.literal("shoot")
                         .then(Commands.argument("shooter", EntityArgument.player())
