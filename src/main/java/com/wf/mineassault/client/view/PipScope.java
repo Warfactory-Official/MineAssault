@@ -347,7 +347,7 @@ public final class PipScope {
         List<Sights.Sight> list = SightControl.list(def, s);
         int at = Math.min(Math.max(SightControl.active(), 0), list.size() - 1);
         Sights.Sight active = list.get(at);
-        int k = active.path() == null ? -1 : at - (list.getFirst().path() == null ? 1 : 0);
+        int k = active.path() == null || active.weapon() ? -1 : at - (list.getFirst().path() == null ? 1 : 0);
         AttachmentDef a = active.pip() && k >= 0 && k < aims.count
                 ? Tree.mount(s.attachments(), active.path()).def() : null;
         AttachmentDef.Sight mode = a == null ? null : a.sight(active.channel());
@@ -402,7 +402,7 @@ public final class PipScope {
             return;
         }
         lensTan = r / dF;
-        LocalGun.sightFlex(def, active, time, FLEX);
+        LocalGun.sightFlex(active, time, FLEX);
         driftX = (float) Math.tan(Math.toRadians(FLEX[0])) / lensTan;
         driftY = (float) Math.tan(Math.toRadians(FLEX[1])) / lensTan;
         Float er = mode.eyeRelief();

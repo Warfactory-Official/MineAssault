@@ -66,7 +66,7 @@ class SightGeometryTest {
                 60, 0xFFFFFF, 0, 0, "side", 0);
         AttachmentDef optic = new AttachmentDef(base.id(), base.display(), base.slot(), base.modifiers(), main,
                 base.magnifier(), base.suppressor(), base.hideFlash(), base.massKg(), base.rear(), base.slots(),
-                List.of(side), opticRig, null, false, null, List.of(), null, null);
+                List.of(side), opticRig, null, false, null, List.of(), null, null, null);
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         Mount fitted = new Mount(Holder.direct(new AttachmentItem(optic)), 0, 1, Map.of());
 

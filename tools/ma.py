@@ -23,14 +23,32 @@ ADDON_LIB = ('glb_format.py', 'verify_baked_assets.py', 'malib/__init__.py', 'ma
 
 
 def blender_addon():
+    import base64
+    import hashlib
+    import io
+    import tomllib
     import zipfile
     tools = Path(__file__).resolve().parent
+    manifest = tools / 'blender/blender_manifest.toml'
+    wheel = tomllib.loads(manifest.read_text())['wheels'][0].removeprefix('./')
+    dist, version = Path(wheel).name.split('-')[:2]
+    info = f'{dist}-{version}.dist-info/'
+    files = {name: (tools / name).read_bytes() for name in ADDON_LIB}
+    files[info + 'METADATA'] = f'Metadata-Version: 2.1\nName: {dist}\nVersion: {version}\n'.encode()
+    files[info + 'WHEEL'] = b'Wheel-Version: 1.0\nGenerator: ma.py\nRoot-Is-Purelib: true\nTag: py3-none-any\n'
+    record = ''.join(f'{name},sha256={base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()},'
+                     f'{len(data)}\n' for name, data in files.items()) + info + 'RECORD,,\n'
+    files[info + 'RECORD'] = record.encode()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
     out = ROOT / 'build/mineassault_tools.zip'
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
-        archive.write(tools / 'blender/mineassault_tools.py', 'mineassault_tools/__init__.py')
-        for name in ADDON_LIB:
-            archive.write(tools / name, 'mineassault_tools/lib/' + name)
+        archive.write(manifest, 'blender_manifest.toml')
+        archive.write(tools / 'blender/mineassault_tools.py', '__init__.py')
+        archive.writestr(wheel, buffer.getvalue())
     return out
 
 
@@ -93,7 +111,7 @@ def main():
     commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots)')
     commands.add_parser('pda-placeholder', help='placeholder WFLib PDA GLB (screen texture slot, grip nodes)')
     commands.add_parser('nvg-placeholder', help='placeholder WFLib helmet/harness (socket_nvg) + goggle GLBs (pivot)')
-    commands.add_parser('blender-addon', help='Blender add-on zip -> build/mineassault_tools.zip (Install from Disk)')
+    commands.add_parser('blender-addon', help='Blender extension zip -> build/mineassault_tools.zip (Install from Disk)')
     commands.add_parser('player-reference', help='player + fist size boxes -> tools/reference/ (glb, obj, json)')
     commands.add_parser('tp-pose', help='built-in third-person pose sets with elbows + knees (from the TACZ sets)')
 
@@ -116,6 +134,15 @@ def main():
     checks.add_argument('paths', nargs='+', type=Path)
     checks.add_argument('--game', action='store_true', help='also the real Java loader over each pack (+ requires)')
     checks.add_argument('--quiet', action='store_true', help='errors and warnings only')
+
+    prune = commands.add_parser('prune-sockets', help='glb(s)/dir(s): drop meshless nodes MA never references by '
+                                 'name (TACZ preview-pose bones etc.); default is a dry-run report')
+    prune.add_argument('paths', nargs='+', type=Path)
+    prune.add_argument('--apply', action='store_true', help='write changes (default: report only)')
+    prune.add_argument('--only-refit-family', action='store_true',
+                        help='restrict to the TACZ refit-preview family (socket_refit_*, socket_idle_view, '
+                             'socket_positioning, socket_fixed, socket_ground, socket_thirdperson_hand, refit); '
+                             'skips other meshless/unreferenced names')
 
     args = parser.parse_args()
     if args.command == 'tacz-convert':
@@ -164,6 +191,19 @@ def main():
     elif args.command == 'check':
         from malib import assetcheck
         sys.exit(0 if check_command(assetcheck, args) else 1)
+    elif args.command == 'prune-sockets':
+        from malib import sockets
+        targets = sorted({g for p in args.paths for g in ([p] if p.suffix == '.glb' else p.rglob('*.glb'))})
+        only = sockets.REFIT_PREVIEW if args.only_refit_family else None
+        any_dropped = False
+        for glb_path in targets:
+            dropped = sockets.prune(glb_path, args.apply, only)
+            any_dropped |= bool(dropped)
+            if dropped:
+                verb = 'dropped' if args.apply else 'would drop'
+                print(f'{glb_path}: {verb} {len(dropped)}: {", ".join(dropped)}')
+        if not args.apply and any_dropped:
+            print('dry run: pass --apply to write changes')
     elif args.command == 'motion-check':
         from malib import check as checks
         sys.exit(0 if checks.run(args.spec, args.trace, args.out.resolve()) else 1)

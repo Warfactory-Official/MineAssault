@@ -127,7 +127,7 @@ public final class Reticle {
         List<Sights.Sight> list = SightControl.list(def, s);
         int at = Math.min(Math.max(SightControl.active(), 0), list.size() - 1);
         Sights.Sight active = list.get(at);
-        int k = active.path() == null ? -1 : at - (list.getFirst().path() == null ? 1 : 0);
+        int k = active.path() == null || active.weapon() ? -1 : at - (list.getFirst().path() == null ? 1 : 0);
         if (active.pip() || k < 0 || k >= aims.count || k >= ref.count || aims.models[k] == null) {
             return;
         }
@@ -162,7 +162,7 @@ public final class Reticle {
         G.transformDirection(A.set(0, 0, -1)).normalize();
         G.transformDirection(X.set(1, 0, 0)).normalize();
         G.transformDirection(Y.set(0, 1, 0)).normalize();
-        LocalGun.sightFlex(def, active, now, FLEX);
+        LocalGun.sightFlex(active, now, FLEX);
         A.fma((float) Math.tan(Math.toRadians(FLEX[0])), X)
                 .fma((float) Math.tan(Math.toRadians(FLEX[1])), Y).normalize();
         if (!(C.dot(A) > 1e-4F)) {

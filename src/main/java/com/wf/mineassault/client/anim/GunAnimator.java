@@ -354,6 +354,21 @@ public final class GunAnimator {
         actionEnd = now + steps.getFirst().duration;
     }
 
+    /** {@code other}'s running action (underbarrel's, just started) as clipless steps: base held as long. */
+    public void mirror(GunAnimator other, float now) {
+        fire = null;
+        start(now, FADE_S);
+        for (Step st : other.steps) {
+            steps.add(new Step(st.action, null, st.duration));
+        }
+        actionEnd = now + (other.actionEnd - other.actionStart);
+    }
+
+    /** Running action's weight, eased in and out over {@code fade} s at its ends; none => 0. */
+    public float reach(float now, float fade) {
+        return busy(now) ? Math.min(smooth((now - actionStart) / fade), smooth((actionEnd - now) / fade)) : 0;
+    }
+
     /** {@code GunActions.magazineSteps} in order, one action. */
     public void sequence(List<GunAction> actions, float now) {
         start(now, FADE_S);

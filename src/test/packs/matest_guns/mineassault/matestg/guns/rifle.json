@@ -78,6 +78,13 @@
    "accepts": [
     "matest:suppressor"
    ]
+  },
+  "grip": {
+   "accepts": [
+    "matest:underbarrel",
+    "matest:underbarrel_pump",
+    "matest:underbarrel_sighted"
+   ]
   }
  },
  "animations": {

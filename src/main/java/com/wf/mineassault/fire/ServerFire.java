@@ -30,9 +30,9 @@ import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.FireShot;
-import com.wf.mineassault.net.BreathHoldState;
 import com.wf.mineassault.net.BreathHoldState;
 import com.wf.mineassault.net.ShotAck;
 import com.wf.mineassault.net.SpreadKey;
@@ -128,6 +128,8 @@ public final class ServerFire {
         double lastShot = Double.NaN;
         int slot = -1;
         Item item;
+        /** Underbarrel selected at the last {@link #equip}. */
+        boolean under;
         final ShotRing ring = new ShotRing();
         final FireMath.AdsTrack ads = new FireMath.AdsTrack();
         final BreathHold breathHold = new BreathHold();
@@ -142,13 +144,16 @@ public final class ServerFire {
         /** Ticks since {@link #crouch} changed. */
         int crouchAge;
 
-        /** Client rule: shot index + recoil restart when the held item or slot changes. */
+        /** Client rule: shot index + recoil restart when the held item, slot or armed weapon changes. */
         void equip(ServerPlayer p) {
             int sel = p.getInventory().selected;
-            Item now = p.getMainHandItem().getItem();
-            if (sel != slot || now != item) {
+            ItemStack held = p.getMainHandItem();
+            Item now = held.getItem();
+            boolean u = now instanceof GunItem && Underbarrel.selected(Guns.state(held)) != null;
+            if (sel != slot || now != item || u != under) {
                 slot = sel;
                 item = now;
+                under = u;
                 ring.reset();
                 ads.reset();
             }
@@ -276,8 +281,11 @@ public final class ServerFire {
             return Launch.refused(Verdict.BUSY);
         }
         st.equip(p);
-        GunDef def = g.def();
-        GunState gs = Guns.state(gun);
+        GunDef host = g.def();
+        GunState hs = Guns.state(gun);
+        Underbarrel.Armed armed = Underbarrel.armed(host, hs);
+        GunDef def = armed.def();
+        GunState gs = armed.state();
         double t = f.clientTick() + (double) s.subTick();
         double interval = FireMath.interval(Stats.eval(gs, Stat.RPM, def.rpm()));
         if (!FireMath.cadenceOk(st.lastShot, t, interval)) {
@@ -290,11 +298,11 @@ public final class ServerFire {
         StanceState stance = AhfStance.get(p);
         Posture posture = AhfStance.posture(p);
         Rest rest = stance == null ? Rest.NONE : stance.rest();
-        float fast = AdsRamp.step(def, gs, 0, 0);
+        float fast = AdsRamp.step(host, hs, 0, 0);
         float lo = st.ads.lo(ADS_JITTER_TICKS, fast);
         float hi = st.ads.hi(ADS_JITTER_TICKS, fast);
         long seed = AimMath.playerSeed(p.getUUID());
-        SightGeometry geometry = SightGeometry.active(def, gs);
+        SightGeometry geometry = SightGeometry.active(host, hs);
         if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
                 || !SightDynamics.matches(geometry.selection(), LEAD_LO, LEAD_HI, s.sightYaw(), s.sightPitch())) {
             return Launch.refused(Verdict.DIRECTION);
@@ -314,7 +322,7 @@ public final class ServerFire {
         if (shot == null) {
             return Launch.refused(Verdict.EMPTY);
         }
-        Guns.set(gun, shot.after());
+        Guns.set(gun, armed.put(hs, shot.after()));
         Round round = Round.of(shot.round());
         ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0, round);
         st.lastShot = t;

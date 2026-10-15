@@ -34,6 +34,8 @@ import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.client.view.MountRender;
 import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -103,6 +105,8 @@ public final class PackItemAppearance implements ItemAppearance {
     private final Matrix4f magPose = new Matrix4f();
     private final Matrix4f magMountInverse = new Matrix4f();
     private final Matrix4f scratch = new Matrix4f();
+    /** Underbarrel muzzle, model space. */
+    private final Matrix4f scratch2 = new Matrix4f();
     /** Pose of the last {@link #transform}: gun model space for {@link #mounts}. */
     private final Matrix4f placed = new Matrix4f();
     private static final Vector3f TIP = new Vector3f();
@@ -198,12 +202,22 @@ public final class PackItemAppearance implements ItemAppearance {
         return idlePalette;
     }
 
-    /** Semantic role frame on the idle palette the held gun is drawn with, model units; null => no such role. */
+    /**
+     * Semantic role frame on the idle palette the held gun is drawn with, model units; null => no such role. Grip roles:
+     * armed {@link Underbarrel}'s own when it has them.
+     */
     @Nullable
     public Matrix4f idleFrame(ItemStack stack, ItemDisplayContext ctx, RigRole role, Matrix4f out) {
         GemRenderGltfModel m = model(stack, ctx);
         if (m == null || semanticGun == null || !semanticGun.has(role)) return null;
-        return out.set(idlePalette[role(m.layout().nodeTable(), role)]);
+        out.set(idlePalette[role(m.layout().nodeTable(), role)]);
+        GunState s = Guns.state(stack);
+        List<Slot> under = (role == RigRole.GRIP_RIGHT || role == RigRole.GRIP_LEFT)
+                ? Underbarrel.selected(s) : null;
+        if (under != null && Tree.mount(s.attachments(), under).def().semanticRig().has(role)) {
+            MountRender.under(gun, s, idlePalette, out, role);
+        }
+        return out;
     }
 
     private int role(NodeTable table, RigRole role) {
@@ -487,8 +501,11 @@ public final class PackItemAppearance implements ItemAppearance {
         }
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 mz = socket(at, muzzle, cam);
-        Vec3 ej = socket(at, eject, cam);
+        GunState s = Guns.state(stack);
+        Vec3 mz = socket(at, Underbarrel.selected(s) == null ? muzzle
+                : MountRender.muzzle(gun, s, idlePalette, scratch2), cam);
+        Vec3 ej = socket(at, Underbarrel.selected(s) == null ? eject
+                : MountRender.under(gun, s, idlePalette, scratch2, RigRole.EJECT) ? scratch2 : null, cam);
         Vec3 body = e.getPosition(pt);
         if (mz != null && mz.distanceToSqr(body) > FX_REACH * FX_REACH
                 || ej != null && ej.distanceToSqr(body) > FX_REACH * FX_REACH) {
@@ -496,7 +513,8 @@ public final class PackItemAppearance implements ItemAppearance {
         }
         CoopProbe.drawn(e, mz, semanticMagSlot >= 0 && idlePalette != null
                 ? socket(at, idlePalette[semanticMagSlot], cam) : null);
-        MuzzleFx.drawn(e, gun, Guns.state(stack), mz, ej, e.getViewVector(pt),
+        Underbarrel.Armed a = Underbarrel.armed(gun, s);
+        MuzzleFx.drawn(e, a.def(), a.state(), mz, ej, e.getViewVector(pt),
                 Vec3.directionFromRotation(0, e.getViewYRot(pt) + 90), pt);
     }
 

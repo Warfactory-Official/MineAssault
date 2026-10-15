@@ -6,6 +6,7 @@ import com.wf.gemrender.particle.ParticleBuffer;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
+import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.GunDef;
@@ -16,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
@@ -26,6 +28,7 @@ import org.joml.Vector3f;
 
 import java.io.File;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.Locale;
 
 /**
@@ -63,6 +66,9 @@ public final class MuzzleFx {
     private record Case(FxKind kind, float at, long tick) {
     }
 
+    private record Breech(int shooter, ResourceLocation weapon) {
+    }
+
     private static final class Pending {
         GunDef def;
         @Nullable
@@ -73,8 +79,8 @@ public final class MuzzleFx {
     }
 
     private static final Int2ObjectOpenHashMap<Pending> PENDING = new Int2ObjectOpenHashMap<>();
-    /** Manual action: case of the last shot, ejected at {@code cycle}. */
-    private static final Int2ObjectOpenHashMap<FxKind> CHAMBERED = new Int2ObjectOpenHashMap<>();
+    /** Kept case of the last shot per shooter + weapon (host vs underbarrel), ejected at {@link #release}. */
+    private static final HashMap<Breech, FxKind> CHAMBERED = new HashMap<>();
     private static final RandomSource RANDOM = RandomSource.create();
     private static final Vector3f V = new Vector3f();
     private static long ticks;
@@ -132,7 +138,7 @@ public final class MuzzleFx {
         return p == null || !hider ? p : new Preset(0, 0, 0, p.smoke, p.sparks, 0);
     }
 
-    /** A shot: flash + (open / closed action) its case. */
+    /** A shot: flash + its case, kept in the breech for manual or open + internal feed (launchers), else ejected. */
     public static void shot(Entity shooter, GunDef def, GunState s, Casing casing) {
         Pending p = PENDING.computeIfAbsent(shooter.getId(), k -> new Pending());
         p.def = def;
@@ -140,8 +146,9 @@ public final class MuzzleFx {
         p.flashes = p.flash == null ? 0 : Math.min(p.flashes + 1, MAX_FLASHES);
         p.flashTick = ticks;
         FxKind k = FxKind.of(casing);
-        if (def.action() == GunDef.Action.MANUAL) {
-            CHAMBERED.put(shooter.getId(), k);
+        if (def.action() == GunDef.Action.MANUAL
+                || def.action() == GunDef.Action.OPEN && GunLogic.internalFeed(def)) {
+            CHAMBERED.put(new Breech(shooter.getId(), def.id()), k);
         } else if (k != null) {
             float delay = def.effects().ejectDelay();
             queue(shooter, p, new Case(k, GunFx.now(0) + delay, ticks + Math.round(delay * 20)));
@@ -155,9 +162,9 @@ public final class MuzzleFx {
         p.cases.add(c);
     }
 
-    /** Manual cycle cue at client second {@code at}: the last shot's case. */
-    public static void cycle(Entity shooter, GunDef def, float at) {
-        FxKind k = CHAMBERED.remove(shooter.getId());
+    /** Breech opened (cycle, load) at client second {@code at}: the last shot's kept case. */
+    public static void release(Entity shooter, GunDef def, float at) {
+        FxKind k = CHAMBERED.remove(new Breech(shooter.getId(), def.id()));
         if (k == null) {
             return;
         }

@@ -6,6 +6,7 @@ import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.PoseTuner;
 import com.wf.mineassault.client.view.NodePoints;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
@@ -40,24 +41,29 @@ public final class MaHud {
         return p == null || held == null || p.getMainHandItem().getItem() != held ? null : held;
     }
 
+    /** Armed weapon ({@link Underbarrel}) of the held gun. */
+    private static Underbarrel.Armed armed() {
+        return LocalGun.armed(Minecraft.getInstance().player.getMainHandItem());
+    }
+
     private static GunState state() {
-        return LocalGun.state(Minecraft.getInstance().player.getMainHandItem());
+        return armed().state();
     }
 
     public static void register() {
         Signals.num(SUBJECT, "alpha", g -> LocalGun.hudAlpha(LocalGun.now(
                 Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))));
         Signals.num(SUBJECT, "ads", g -> LocalGun.ads(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
-        Signals.bool(SUBJECT, "internal", g -> g.def().feed() instanceof GunDef.Feed.Internal);
+        Signals.bool(SUBJECT, "internal", g -> armed().def().feed() instanceof GunDef.Feed.Internal);
         Signals.bool(SUBJECT, "mag", g -> state().mag().isPresent());
         Signals.num(SUBJECT, "rounds", g -> {
             GunState s = state();
-            return g.def().feed() instanceof GunDef.Feed.Internal ? s.internal().total()
+            return armed().def().feed() instanceof GunDef.Feed.Internal ? s.internal().total()
                     : s.mag().isPresent() ? s.mag().get().live() : 0;
         });
         Signals.num(SUBJECT, "capacity", g -> {
             GunState s = state();
-            if (g.def().feed() instanceof GunDef.Feed.Internal in) {
+            if (armed().def().feed() instanceof GunDef.Feed.Internal in) {
                 return in.capacity();
             }
             if (s.mag().isEmpty()) {

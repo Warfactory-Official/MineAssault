@@ -12,7 +12,7 @@
   | `pda-placeholder` | placeholder WFLib PDA GLB into sibling WF-Ballistics `assets/wflib/models/pda/pda.glb` (until the authored model) |
   | `player-arms` | first-person arm GLB, written into sibling WF-Ballistics `assets/wflib/models/arms/player_arms.glb` (vanilla skin box UVs; rerun after editing `malib/arms.py`) |
   | `check <model / pack>... [--game]` | model vs GemRender, semantic rig, every definition naming it; `--game` + Java loader (`docs/public/AUTHORING.md` §Check) |
-  | `blender-addon` | `build/mineassault_tools.zip` (Blender add-on, `tools/blender/`) |
+  | `blender-addon` | `build/mineassault_tools.zip` (Blender extension, `tools/blender/`) |
   | `player-reference` | `tools/reference/player_reference.{glb,obj,json}` (metres) |
   | `motion-check <spec>` | per action: source asset, extraction round trip, binding (JUnit), target asset + proportion gate, end-to-end vs control (headless Java trace `MotionTraceTest`); `<out>/<action>/report.md` |
 - `mw_to_mapack.py`: Modular Warfare archive -> MAPack candidate. Both converters use `mapack_conversion.py` (isolation, provenance, GLB bake, schema validation); output never promoted by a script.

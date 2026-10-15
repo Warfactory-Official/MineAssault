@@ -24,11 +24,11 @@ import java.util.Optional;
 /**
  * {@code mag}: magazine / belt feeds. {@code internal}: internal feed, links 1. {@code sight}: active entry of
  * {@code Sights.list}. {@code ironZero}: zero index of the iron sight. {@code magnifier}: flip magnifier up.
- * {@code light}: fitted flashlights on.
+ * {@code light}: fitted flashlights on. {@code under}: the underbarrel weapon fires ({@link Underbarrel}).
  */
 public record GunState(Optional<MagRef> mag, MagContents internal, Optional<ResourceLocation> chamber, Bolt bolt,
                        FireMode mode, Map<Slot, Mount> attachments, int sight, int ironZero, boolean magnifier,
-                       boolean light) {
+                       boolean light, boolean under) {
     public static final Codec<GunState> CODEC = RecordCodecBuilder.create(i -> i.group(
             MagRef.CODEC.optionalFieldOf("mag").forGetter(GunState::mag),
             MagContents.CODEC.validate(c -> c.links() == 1 ? DataResult.success(c)
@@ -42,7 +42,8 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("sight", 0).forGetter(GunState::sight),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("ironZero", 0).forGetter(GunState::ironZero),
             Codec.BOOL.optionalFieldOf("magnifier", false).forGetter(GunState::magnifier),
-            Codec.BOOL.optionalFieldOf("light", false).forGetter(GunState::light)
+            Codec.BOOL.optionalFieldOf("light", false).forGetter(GunState::light),
+            Codec.BOOL.optionalFieldOf("under", false).forGetter(GunState::under)
     ).apply(i, GunState::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GunState> STREAM_CODEC = StreamCodec.composite(
@@ -64,21 +65,22 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
 
     public GunState(Optional<MagRef> mag, MagContents internal, Optional<ResourceLocation> chamber, Bolt bolt,
                     FireMode mode, Map<Slot, Mount> attachments) {
-        this(mag, internal, chamber, bolt, mode, attachments, 0, 0, false, false);
+        this(mag, internal, chamber, bolt, mode, attachments, 0, 0, false, false, false);
     }
 
     /** Mode + sight choice; one stream field (composite takes at most 6). */
-    record Settings(FireMode mode, int sight, int ironZero, boolean magnifier, boolean light) {
+    record Settings(FireMode mode, int sight, int ironZero, boolean magnifier, boolean light, boolean under) {
         static final StreamCodec<ByteBuf, Settings> STREAM_CODEC = StreamCodec.composite(
                 Codecs.ordinal(FireMode.values()), Settings::mode,
                 ByteBufCodecs.VAR_INT.map(Settings::nonNegative, n -> n), Settings::sight,
                 ByteBufCodecs.VAR_INT.map(Settings::nonNegative, n -> n), Settings::ironZero,
                 ByteBufCodecs.BOOL, Settings::magnifier,
                 ByteBufCodecs.BOOL, Settings::light,
+                ByteBufCodecs.BOOL, Settings::under,
                 Settings::new);
 
         static Settings of(GunState s) {
-            return new Settings(s.mode, s.sight, s.ironZero, s.magnifier, s.light);
+            return new Settings(s.mode, s.sight, s.ironZero, s.magnifier, s.light, s.under);
         }
 
         private static int nonNegative(int n) {
@@ -92,7 +94,7 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
     private static GunState of(Optional<MagRef> mag, MagContents internal, Optional<ResourceLocation> chamber, Bolt bolt,
                                Map<Slot, Mount> attachments, Settings st) {
         return new GunState(mag, internal, chamber, bolt, st.mode, attachments, st.sight, st.ironZero, st.magnifier,
-                st.light);
+                st.light, st.under);
     }
 
     /** Every fitted attachment item, depth first. */
@@ -113,44 +115,48 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
     }
 
     public GunState withMag(Optional<MagRef> m) {
-        return new GunState(m, internal, chamber, bolt, mode, attachments, sight, ironZero, magnifier, light);
+        return new GunState(m, internal, chamber, bolt, mode, attachments, sight, ironZero, magnifier, light, under);
     }
 
     public GunState withInternal(MagContents c) {
-        return new GunState(mag, c, chamber, bolt, mode, attachments, sight, ironZero, magnifier, light);
+        return new GunState(mag, c, chamber, bolt, mode, attachments, sight, ironZero, magnifier, light, under);
     }
 
     public GunState withChamber(Optional<ResourceLocation> c, Bolt b) {
-        return new GunState(mag, internal, c, b, mode, attachments, sight, ironZero, magnifier, light);
+        return new GunState(mag, internal, c, b, mode, attachments, sight, ironZero, magnifier, light, under);
     }
 
     public GunState withMode(FireMode m) {
-        return new GunState(mag, internal, chamber, bolt, m, attachments, sight, ironZero, magnifier, light);
+        return new GunState(mag, internal, chamber, bolt, m, attachments, sight, ironZero, magnifier, light, under);
     }
 
     /** New tree => sight 0 (the list changed). */
     public GunState withAttachments(Map<Slot, Mount> a) {
-        return new GunState(mag, internal, chamber, bolt, mode, a, 0, ironZero, magnifier, light);
+        return new GunState(mag, internal, chamber, bolt, mode, a, 0, ironZero, magnifier, light, under);
     }
 
     /** Same sights (notch / zero change): sight kept. */
     public GunState withTree(Map<Slot, Mount> a) {
-        return new GunState(mag, internal, chamber, bolt, mode, a, sight, ironZero, magnifier, light);
+        return new GunState(mag, internal, chamber, bolt, mode, a, sight, ironZero, magnifier, light, under);
     }
 
     public GunState withSight(int s) {
-        return new GunState(mag, internal, chamber, bolt, mode, attachments, s, ironZero, magnifier, light);
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, s, ironZero, magnifier, light, under);
     }
 
     public GunState withIronZero(int z) {
-        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, z, magnifier, light);
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, z, magnifier, light, under);
     }
 
     public GunState withMagnifier(boolean up) {
-        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, ironZero, up, light);
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, ironZero, up, light, under);
+    }
+
+    public GunState withUnder(boolean u) {
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, ironZero, magnifier, light, u);
     }
 
     public GunState withLight(boolean on) {
-        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, ironZero, magnifier, on);
+        return new GunState(mag, internal, chamber, bolt, mode, attachments, sight, ironZero, magnifier, on, under);
     }
 }

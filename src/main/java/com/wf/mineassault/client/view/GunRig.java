@@ -102,9 +102,9 @@ public final class GunRig {
     private final Vector3f body = new Vector3f();
     private final Matrix4f inv = new Matrix4f();
     private final Vector3f hand = new Vector3f();
-    /** Left hand goal pulled to this gun-model point by {@link #touchWeight} (sight touch); set per frame. */
-    private final Vector3f touch = new Vector3f();
-    private float touchWeight;
+    /** Hand goal per side pulled to this gun-model point by {@link #touchWeight}; set per frame. */
+    private final Vector3f[] touch = {new Vector3f(), new Vector3f()};
+    private final float[] touchWeight = new float[2];
     private final Quaternionf touchRotation = new Quaternionf();
     private final Vector3f renderWrist = new Vector3f();
     /** Butt, model space; body length along the line of sight, m; valid once {@link #buttSet}. */
@@ -199,8 +199,13 @@ public final class GunRig {
 
     /** Left hand reach toward {@code at} (gun model space) by {@code weight} for the next {@link #resolveArmTargets}. */
     void touch(Vector3fc at, float weight) {
-        touch.set(at);
-        touchWeight = weight;
+        touch(1, at, weight);
+    }
+
+    /** {@code side} 0 right, 1 left. */
+    void touch(int side, Vector3fc at, float weight) {
+        touch[side].set(at);
+        touchWeight[side] = weight;
     }
 
     /** The weapon pose is authoritative; resolve wrists from grips or explicit hand targets. */
@@ -217,9 +222,9 @@ public final class GunRig {
                     : grip != null ? table.nodeName(this.grip[side]) : "viewmodel_rest";
             handConstraints[side].resolve(explicitWeight, animatedHandTarget[side], grip, palette, inv, side == 1,
                     hand);
-            boolean touching = side == 1 && touchWeight > 0;
+            boolean touching = touchWeight[side] > 0;
             if (touching) {
-                hand.lerp(touch, touchWeight);
+                hand.lerp(touch[side], touchWeight[side]);
             }
             playerArmHandModel[side].set(hand);
             x.transformPosition(hand, playerArmHandView[side]);
@@ -237,8 +242,9 @@ public final class GunRig {
                 rotation.slerp(motionRotation, explicitWeight);
             }
             if (touching) {
-                ArmViewPose.towardWrist(playerArmHandView[side], ArmViewPose.shoulder(true, body), touchRotation);
-                rotation.slerp(touchRotation, touchWeight);
+                ArmViewPose.towardWrist(playerArmHandView[side], ArmViewPose.shoulder(side == 1, body),
+                        touchRotation);
+                rotation.slerp(touchRotation, touchWeight[side]);
             }
         }
     }

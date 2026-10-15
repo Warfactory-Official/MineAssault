@@ -23,10 +23,11 @@ import java.util.List;
  * MAGNIFIER a = 1 up / 0 down
  * SENSOR    path, a = Mount.sensor
  * LIGHT     a = 1 on / 0 off
+ * UNDER     a = 1 underbarrel weapon armed / 0 host
  * </pre>
  */
 public record GunTune(Op op, List<Slot> path, int a, int b) implements CustomPacketPayload {
-    public enum Op {FIT, SPAWN, REMOVE, SLIDE, SIGHT, ZERO, MAGNIFIER, SENSOR, RANGE, LIGHT}
+    public enum Op {FIT, SPAWN, REMOVE, SLIDE, SIGHT, ZERO, MAGNIFIER, SENSOR, RANGE, LIGHT, UNDER}
 
     public static final Type<GunTune> TYPE = new Type<>(MineAssault.id("gun_tune"));
     static final StreamCodec<ByteBuf, GunTune> CODEC = StreamCodec.composite(

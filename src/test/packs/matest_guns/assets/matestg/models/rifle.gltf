@@ -30,7 +30,8 @@
     11,
     12,
     13,
-    14
+    14,
+    15
    ]
   },
   {
@@ -172,6 +173,18 @@
   },
   {
    "name": "gunModel"
+  },
+  {
+   "name": "socket_grip",
+   "translation": [
+    0.0,
+    -0.426667,
+    -3.2
+   ],
+   "extras": {
+    "mineassaultRole": "mount_socket",
+    "mineassaultInterface": "grip"
+   }
   }
  ],
  "animations": [

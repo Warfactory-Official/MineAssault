@@ -12,6 +12,7 @@ import com.wf.mineassault.anim.SemanticInterface;
 import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
@@ -44,6 +45,12 @@ public final class MountRender {
     private static final Matrix4f SEAT = new Matrix4f();
     private static final Matrix4f MOUNT_INVERSE = new Matrix4f();
     private static final Matrix4f MOUNT_FRAME = new Matrix4f();
+    /** {@link #animate}: mount drawn with {@link #animPalette}; null => rest. */
+    @Nullable
+    private static java.util.List<Slot> animPath;
+    @Nullable
+    private static Matrix4f[] animPalette;
+    private static boolean found;
 
     static {
         for (int i = 0; i < FRAME.length; i++) {
@@ -121,8 +128,66 @@ public final class MountRender {
                 0, 0, DirectPass.HAND, null, v, new java.util.ArrayList<>());
     }
 
-    /** Effective muzzle in gun model space: {@link SemanticMount#muzzlePath} exit, posed, else the gun's own. */
-    static void muzzle(GunDef def, GunState state, Matrix4f[] palette, Matrix4f out) {
+    /** Mount {@code path} drawn with {@code palette} (its model's nodes) until the next call; null => rest. */
+    public static void animate(@Nullable java.util.List<Slot> path, @Nullable Matrix4f[] palette) {
+        animPath = path;
+        animPalette = palette;
+    }
+
+    /**
+     * Selected {@link Underbarrel}'s node of the first of {@code roles} it has (none => its MOUNT), gun model space, as
+     * drawn; false => none selected or its model not loaded.
+     */
+    public static boolean under(GunDef def, GunState state, Matrix4f[] palette, Matrix4f out, RigRole... roles) {
+        java.util.List<Slot> under = Underbarrel.selected(state);
+        if (under == null) {
+            return false;
+        }
+        found = false;
+        visit(def, state, palette, (attachment, path, model, rest, frame) -> {
+            if (path.equals(under)) {
+                SemanticRig r = attachment.semanticRig();
+                RigRole at = RigRole.MOUNT;
+                for (int i = roles.length - 1; i >= 0; i--) {
+                    if (r.has(roles[i])) {
+                        at = roles[i];
+                    }
+                }
+                out.set(frame).mul(rest[r.require(at).nodeSlot()]);
+                found = true;
+            }
+        });
+        return found;
+    }
+
+    /** Selected {@link Underbarrel}'s model, {@code out} = its frame (model -> gun model space); null => none / unloaded. */
+    @Nullable
+    public static GemRenderGltfModel underFrame(GunDef def, GunState state, Matrix4f[] palette, Matrix4f out) {
+        java.util.List<Slot> under = Underbarrel.selected(state);
+        if (under == null) {
+            return null;
+        }
+        underModel = null;
+        visit(def, state, palette, (attachment, path, model, rest, frame) -> {
+            if (path.equals(under)) {
+                out.set(frame);
+                underModel = model;
+            }
+        });
+        return underModel;
+    }
+
+    @Nullable
+    private static GemRenderGltfModel underModel;
+
+    /**
+     * Shot exit in gun model space, posed: selected {@link Underbarrel}'s MUZZLE, else {@link SemanticMount#muzzlePath}
+     * exit, else the gun's own.
+     */
+    public static Matrix4f muzzle(GunDef def, GunState state, Matrix4f[] palette, Matrix4f out) {
+        if (under(def, state, palette, out, RigRole.MUZZLE)) {
+            return out;
+        }
         out.set(palette[def.semanticRig().require(RigRole.MUZZLE).nodeSlot()]);
         java.util.List<Slot> exit = SemanticMount.muzzlePath(def, state.attachments());
         if (exit != null) {
@@ -132,6 +197,7 @@ public final class MountRender {
                 }
             });
         }
+        return out;
     }
 
     private static void level(GunDef def, SemanticRig parentSemantic, float parentMetresPerUnit,
@@ -166,16 +232,19 @@ public final class MountRender {
             GemRenderGltfModel model = GunModels.model(a.display().model());
             Matrix4f[] rest = model == null ? null : rest(model);
             Posed posed = model == null ? null : posed(model, rest, a, integrated ? flip : 0);
+            Matrix4f[] drawn = posed == null ? null : animPalette != null && path.equals(animPath) ? animPalette
+                    : posed.drawn;
             if (model != null && visit != null) {
-                visit.mount(a, path, model, posed.drawn, f);
+                visit.mount(a, path, model, drawn, f);
             }
             if (model != null && pose != null) {
-                DirectRenderer.submit(model, posed.drawn, null,
+                DirectRenderer.submit(model, drawn, null,
                         DRAW.set(pose).mul(f), light,
                         overlay, 0xFFFFFFFF, pass, VariantUv.NONE, Paint.NONE, 0, rest);
                 if (pass == DirectPass.HAND) {
-                    NodePoints.capture(a.id().toString(), model.layout().nodeTable(), posed.posed, DRAW);
-                    NodePoints.captureSemantic(a.id().toString(), a.semanticRig(), posed.posed, DRAW);
+                    Matrix4f[] at = drawn == posed.drawn ? posed.posed : drawn;
+                    NodePoints.capture(a.id().toString(), model.layout().nodeTable(), at, DRAW);
+                    NodePoints.captureSemantic(a.id().toString(), a.semanticRig(), at, DRAW);
                 }
             }
             if (aims != null && a.magnifier() != null) {

@@ -1,0 +1,80 @@
+{
+  "values": [
+    {
+      "id": "ma_grenades:m67",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m84",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:an_m14",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_black",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_blue",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_brown",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_cyan",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_gray",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_green",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_light_blue",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_light_gray",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_lime",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_magenta",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_orange",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_pink",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_purple",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_red",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_white",
+      "required": false
+    },
+    {
+      "id": "ma_grenades:m18_yellow",
+      "required": false
+    }
+  ]
+}

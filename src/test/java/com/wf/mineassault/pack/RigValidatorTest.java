@@ -174,6 +174,30 @@ class RigValidatorTest {
     }
 
     @Test
+    void underbarrelSightAndGripsNeedWeaponParentAndLadder() {
+        JsonObject gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"root","extras":{"mineassaultRole":"root"},"children":[1,2,3,5,6]},
+                  {"name":"mount","extras":{"mineassaultRole":"mount"}},
+                  {"name":"muzzle","translation":[0,-0.04,-0.3],"extras":{"mineassaultRole":"muzzle"}},
+                  {"name":"leaf","translation":[-0.05,0.03,0.1],"children":[4]},
+                  {"name":"aperture","translation":[0,0.01,0],"extras":{"mineassaultRole":"sight_rear"}},
+                  {"name":"post","translation":[-0.05,0.04,-0.1],"extras":{"mineassaultRole":"sight_front"}},
+                  {"name":"grip","extras":{"mineassaultRole":"grip_left"}}]}
+                """).getAsJsonObject();
+        SemanticRig rig = SemanticRig.read(gltf, ModelFrames.read(gltf));
+        var sighted = CONTENT.attachments().get(PackLoaderTest.rl("matest:underbarrel_sighted"));
+        assertTrue(RigValidator.attachment(sighted, rig).isEmpty(),
+                () -> String.join("; ", RigValidator.attachment(sighted, rig)));
+        assertTrue(mentions(RigValidator.attachment(CONTENT.attachments().get(PackLoaderTest.rl("matest:underbarrel")),
+                rig), "requires weapon.ads.ladder"));
+        assertTrue(mentions(RigValidator.attachment(CONTENT.attachments().get(PackLoaderTest.rl("matest:optic")),
+                rig(RigRole.ROOT, RigRole.MOUNT, RigRole.GRIP_LEFT)), "require weapon"));
+        assertTrue(mentions(RigValidator.attachment(sighted, rig(RigRole.ROOT, RigRole.MOUNT, RigRole.MUZZLE,
+                RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT)), "needs a parent"));
+    }
+
+    @Test
     void rigidInterfacesRejectNonuniformScaleAndShear() {
         JsonObject gltf = JsonParser.parseString("""
                 {"nodes":[

@@ -1,25 +1,31 @@
 package com.wf.mineassault.gun;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * One fitted attachment. {@code notch}: rail position (0 off-rail). {@code zero}: index into its sight's zeros.
  * {@code range}: m, active rangefinder zero; > 0 overrides {@code zero}.
  * {@code sensor}: 0 plain, else {@code def().sensors()[sensor - 1]}. {@code children}: its own slots.
+ * {@code rounds} / {@code chamber} / {@code bolt}: {@code def().weapon()} feed (links 1), chambered round, bolt;
+ * {@code zero} then indexes {@code weapon.ads.zeros}.
  */
-public record Mount(Holder<Item> item, int notch, int zero, float range, int sensor, Map<Slot, Mount> children) {
+public record Mount(Holder<Item> item, int notch, int zero, float range, int sensor, Map<Slot, Mount> children,
+                    MagContents rounds, Optional<ResourceLocation> chamber, Bolt bolt) {
     public static final Codec<Mount> CODEC = Codec.recursive("mount", self -> RecordCodecBuilder.<Mount>create(i -> i.group(
             Codecs.item(AttachmentItem.class).fieldOf("item").forGetter(Mount::item),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("notch", 0).forGetter(Mount::notch),
@@ -27,8 +33,26 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
             Codec.floatRange(0, Float.MAX_VALUE).optionalFieldOf("range", 0F).forGetter(Mount::range),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("sensor", 0).forGetter(Mount::sensor),
             Codec.unboundedMap(Codecs.named(Slot.values()), self).optionalFieldOf("children", Map.of())
-                    .forGetter(Mount::children)
+                    .forGetter(Mount::children),
+            MagContents.CODEC.validate(c -> c.links() == 1 ? DataResult.success(c)
+                            : DataResult.error(() -> "mount rounds links " + c.links()))
+                    .optionalFieldOf("rounds", MagContents.EMPTY).forGetter(Mount::rounds),
+            Codecs.ROUND.optionalFieldOf("chamber").forGetter(Mount::chamber),
+            Codecs.named(Bolt.values()).optionalFieldOf("bolt", Bolt.READY).forGetter(Mount::bolt)
     ).apply(i, Mount::new)));
+
+    /** Weapon feed + chamber + bolt; one stream field (composite takes at most 6). */
+    private record Loaded(MagContents rounds, Optional<ResourceLocation> chamber, Bolt bolt) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Loaded> STREAM_CODEC = StreamCodec.composite(
+                MagContents.STREAM_CODEC, Loaded::rounds,
+                ByteBufCodecs.optional(Codecs.ROUND_STREAM).cast(), Loaded::chamber,
+                Codecs.ordinal(Bolt.values()), Loaded::bolt,
+                Loaded::new);
+    }
+
+    /** Fit state; children + weapon load as one stream field. */
+    private record Tail(Map<Slot, Mount> children, Loaded loaded) {
+    }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Mount> STREAM_CODEC = StreamCodec.recursive(
             self -> StreamCodec.composite(
@@ -37,12 +61,23 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
                     ByteBufCodecs.VAR_INT.map(Mount::nonNegative, n -> n), Mount::zero,
                     ByteBufCodecs.FLOAT.map(Mount::nonNegative, r -> r), Mount::range,
                     ByteBufCodecs.VAR_INT.map(Mount::nonNegative, n -> n), Mount::sensor,
-                    ByteBufCodecs.<RegistryFriendlyByteBuf, Slot, Mount, Map<Slot, Mount>>map(HashMap::new,
-                            Codecs.ordinal(Slot.values()).cast(), self), Mount::children,
-                    Mount::new));
+                    StreamCodec.composite(
+                            ByteBufCodecs.<RegistryFriendlyByteBuf, Slot, Mount, Map<Slot, Mount>>map(HashMap::new,
+                                    Codecs.ordinal(Slot.values()).cast(), self), Tail::children,
+                            Loaded.STREAM_CODEC, Tail::loaded,
+                            Tail::new), m -> new Tail(m.children, new Loaded(m.rounds, m.chamber, m.bolt)),
+                    (item, notch, zero, range, sensor, tail) -> new Mount(item, notch, zero, range, sensor,
+                            tail.children, tail.loaded.rounds, tail.loaded.chamber, tail.loaded.bolt)));
 
     public Mount {
         children = Map.copyOf(children);
+        if (rounds.links() != 1) {
+            throw new IllegalArgumentException("mount rounds links " + rounds.links());
+        }
+    }
+
+    public Mount(Holder<Item> item, int notch, int zero, float range, int sensor, Map<Slot, Mount> children) {
+        this(item, notch, zero, range, sensor, children, MagContents.EMPTY, Optional.empty(), Bolt.READY);
     }
 
     public Mount(Holder<Item> item, int notch, int zero, int sensor, Map<Slot, Mount> children) {
@@ -62,24 +97,28 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
     }
 
     public Mount withNotch(int n) {
-        return new Mount(item, n, zero, range, sensor, children);
+        return new Mount(item, n, zero, range, sensor, children, rounds, chamber, bolt);
     }
 
     /** Step zero; clears {@code range}. */
     public Mount withZero(int z) {
-        return new Mount(item, notch, z, 0, sensor, children);
+        return new Mount(item, notch, z, 0, sensor, children, rounds, chamber, bolt);
     }
 
     public Mount withRange(float r) {
-        return new Mount(item, notch, zero, r, sensor, children);
+        return new Mount(item, notch, zero, r, sensor, children, rounds, chamber, bolt);
     }
 
     public Mount withSensor(int s) {
-        return new Mount(item, notch, zero, range, s, children);
+        return new Mount(item, notch, zero, range, s, children, rounds, chamber, bolt);
     }
 
     public Mount withChildren(Map<Slot, Mount> c) {
-        return new Mount(item, notch, zero, range, sensor, c);
+        return new Mount(item, notch, zero, range, sensor, c, rounds, chamber, bolt);
+    }
+
+    public Mount withLoaded(MagContents r, Optional<ResourceLocation> c, Bolt b) {
+        return new Mount(item, notch, zero, range, sensor, children, r, c, b);
     }
 
     private static float nonNegative(float r) {

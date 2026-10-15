@@ -12,7 +12,8 @@ import org.joml.Matrix4f;
 
 /**
  * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model
- * units. {@code slots}: nested, never rails.
+ * units. {@code slots}: nested, never rails. {@code weapon}: underbarrel weapon (internal feed; id + display + rig =
+ * the attachment's), fired from its own MUZZLE while selected ({@code Underbarrel}).
  */
 public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
                             @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
@@ -20,16 +21,18 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                             List<Sight> alternateSights, @Nullable SemanticRig semanticRig,
                             @Nullable MassProperties massProperties, boolean hostUnits, @Nullable Laser laser,
                             List<Sensor> sensors, @Nullable Rangefinder rangefinder,
-                            @Nullable Flashlight flashlight) {
+                            @Nullable Flashlight flashlight, @Nullable GunDef weapon) {
 
     public AttachmentDef withSemanticRig(SemanticRig rig) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
-                slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight);
+                slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
+                weapon == null ? null : weapon.withSemanticRig(rig));
     }
 
     public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
-                slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder, flashlight);
+                slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder, flashlight,
+                weapon);
     }
 
     public Sight sight(int channel) {

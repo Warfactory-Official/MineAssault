@@ -89,7 +89,7 @@ WFLib catalogue (`wflib:<id>`, WFLib guide §31a) or another mod's calibre needs
 | `overallMm` | float >= `caseLengthMm` | mm | | y |
 | `projectileLengthMm` | float > 0 | mm, whole projectile | | y |
 | `caseMaterial` | `brass` / `steel` / `aluminium` / `polymer` / `combustible` / `none` | cartridge model | `brass` | n |
-| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` | spent case at gun `eject` | kind + `bulletMm` (`>= 12` large; grenade, autocannon, tank, rocket none) | n |
+| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` | spent case at gun `eject` | kind + `bulletMm` (`>= 12` large; grenade with `caseMaterial` large; caseless grenade, autocannon, tank, rocket none) | n |
 | `massKg` | float >= 0 | carried per cartridge | 0 | n |
 | `stackSize` | int 1..99 | | pistol/rifle 64, shotshell 32, grenade/autocannon 16, tank/rocket 4 | n |
 
@@ -218,7 +218,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `roundNodes` | map node -> int >= 0 | node drawn while the fed rounds (magazine: fed half; internal, + 1 while `loadStart` / `loadLoop` plays) exceed its count | {} | n |
 | `shellNodes` | map node -> int >= 0 | node drawn while spent (`capacity - rounds`) exceeds its count | {} | n |
 | `magazineRender` | map magazine RL -> `{hide: string[], show: string[]}` | gun nodes while that magazine is shown (`show` beats `hide`) | {} | n |
-| `ejectDelay` | float s >= 0 | case leaves `eject` this long after the shot (`manual`: after `cycle` start) | 0 | n |
+| `ejectDelay` | float s >= 0 | case leaves `eject` this long after the shot (`manual`, `open` + internal feed: kept, after the next `cycle` / `loadStart` start) | 0 | n |
 | `ejectSmoke` | bool | puff at `eject` per case | false | n |
 | `smoke` | float >= 0 | muzzle smoke puffs x | 1 | n |
 | `guided` | [guided](#guided) | lock-on launcher; needs `feed.internal` | none | n |
@@ -454,6 +454,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 | `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
 | `suppressor` | bool | | false | n |
 | `hideFlash` | bool | | false | n |
+| `weapon` | [weapon](#weapon) | underbarrel weapon fired from this attachment's `muzzle` | none | n |
 | `massKg` | float >= 0 | | 0 | n |
 | `centerOfMass` | vec3 | metres in attachment-local axes | geometry-bounds center | n |
 | `inertia` | vec3 | diagonal `[Ix, Iy, Iz]`, kg m^2 | geometry-box estimate | n |
@@ -463,6 +464,14 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Non-PiP reticle: collimated (image centre = sight axis at infinity), `reticleSize` = image width, object space (world zoom scales it on screen); drawn >= 16 px per 1080 px of window height; rgb x `reticleColor`, unlit; fades in over eased ADS 0.5..0.9. Window = `sight_lens` mesh bounds (mesh never drawn). No `reticle` => none.
 - Built-in reticles `mineassault:textures/reticle/<name>.png` (MOA): `red_dot` / `green_dot` / `dot` (white) 8 (2 MOA dot), `holo` 80 (65 MOA ring), `acog` 400 (chevron = aim point, BDC stadia). Scope (black; strokes thickened for screens, mil-dot dots 0.36 mrad vs real 0.22): `mildot` / `mil_hash` / `mil_tree` / `german4` / `fine_cross` 412.5 (120 mrad), `pso1` 180.0 (50 Soviet thousandths).
 - Eval `(base + sum addend) * max(1 + sum percent, 0) * prod max(multiplier, 0)` over fitted attachments.
+
+### weapon
+Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, `ballistics`, `spread`, `recoil`, `sounds`, `flash` (default `launcher`), `crosshair`, `smoke`, `animations` (clips of the attachment's model), `ads.zeros` / `ads.ladder`; plus `fireMode` (one of `semi` / `auto` / `burst`, default `semi`). Model roles: `muzzle` required; optional `grab` (support hand during its actions), `pump_grab` (during `cycle`), `eject` (case exit), absent => `mount`; `grip_right` / `grip_left` (hands while armed, position; 0.3 s blend); `sight_rear` (aperture, child of its travel: parent +Y) + `sight_front` (requires `ads.ladder`). Grip / sight roles without `weapon` => error.
+- Key `underbarrel` (default `,`) arms the first fitted attachment with a `weapon` (depth first, slot order) <-> the gun; on the gun stack => others see it. Armed: trigger, reload, unload, cycle act on its own rounds + chamber + bolt (stored on the mount); shot exit, flash, zeroing round = its; sight line (none of its own), ADS, stats of the gun's other attachments = the gun's.
+- Zero: zero keys step `ads.zeros` (mount `zero`); `ads.ladder` as Gun (drawn gun turned about the eye), on the gun's selected sight line. `weapon` + `sight` on one attachment => load error.
+- `sight_rear` + `sight_front`: armed => sight list = this line only. Line turned about `sight_front` until muzzle `-z` = ladder launch; aperture slid along its travel onto it (first person); eye at the gun's `cheek` depth.
+- Actions: its clips on its model (first person; third person rest), timing as Gun; gun base pose held meanwhile.
+- Removing it returns its rounds; nothing armed then => the gun.
 
 ## Grenade
 | field | type | unit | default | req |
@@ -482,6 +491,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Third-person body: built-in set `mineassault:grenade`: `aim_*` = cocked (LMB held), `reload_upper` / `lie_reload` = pin pull, `normal_fire_upper` / `aim_fire_upper` / `lie_*_fire` = throw from held / cocked.
 - Thrown / dropped grenades draw the item model with `pin` and `spoon` hidden; a released spoon falls as the model's `spoon` subtree alone.
 - Warhead behaviour: WFLib `docs/grenades.md`.
+- Drone bomber racks take item tag `mineassault:drone_droppable` (static, `required: false`): shipped `ma_grenades` m67 / m84 / an_m14 / m18_*. Pack grenades join via a datapack tag. `weight` = payload mass.
 
 ## Armor
 | field | type | unit | default | req |

@@ -103,7 +103,7 @@ class SightsTest {
     void sightlessTopMountKeepsIrons() {
         AttachmentDef o = def("optic");
         AttachmentDef riser = new AttachmentDef(o.id(), o.display(), o.slot(), o.modifiers(), null, null, false, false,
-                o.massKg(), o.rear(), o.slots(), List.of(), o.semanticRig(), null, false, null, List.of(), null, null);
+                o.massKg(), o.rear(), o.slots(), List.of(), o.semanticRig(), null, false, null, List.of(), null, null, null);
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         Map<Slot, Mount> t = Map.of(Slot.SIGHT, new Mount(Holder.direct(new AttachmentItem(riser)), 0, 0, Map.of()));
         GunState s = state(t).withSight(3);
@@ -149,7 +149,7 @@ class SightsTest {
         SemanticRig rig = SemanticRig.read(json, ModelFrames.read(json));
         AttachmentDef holo = new AttachmentDef(base.id(), base.display(), base.slot(), base.modifiers(), main,
                 new AttachmentDef.Magnifier(1, Transform.IDENTITY, "magnifier"), false, false, base.massKg(),
-                base.rear(), base.slots(), List.of(magnified), rig, null, false, null, List.of(), null, null);
+                base.rear(), base.slots(), List.of(magnified), rig, null, false, null, List.of(), null, null, null);
         assertTrue(RigValidator.attachment(holo, rig).stream().noneMatch(e -> e.contains("magnifier")));
         assertTrue(RigValidator.attachment(holo, base.semanticRig()).stream()
                 .anyMatch(e -> e.contains("missing semantic role magnifier")), "no hinge in the model");
@@ -187,7 +187,7 @@ class SightsTest {
                 """).getAsJsonObject();
         AttachmentDef scope = new AttachmentDef(base.id(), base.display(), base.slot(), base.modifiers(), main,
                 base.magnifier(), base.suppressor(), base.hideFlash(), base.massKg(), base.rear(), base.slots(),
-                List.of(side), SemanticRig.read(json, ModelFrames.read(json)), null, false, null, List.of(), null, null);
+                List.of(side), SemanticRig.read(json, ModelFrames.read(json)), null, false, null, List.of(), null, null, null);
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         Mount mounted = new Mount(Holder.direct(new AttachmentItem(scope)), 0, 0, Map.of());
         List<Sights.Sight> sights = Sights.list(CARBINE, state(Map.of(Slot.SIGHT, mounted)));

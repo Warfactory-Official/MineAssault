@@ -115,7 +115,7 @@ class PackLoaderTest {
                 c.calibres().keySet());
         assertEquals(5, c.magazines().size());
         assertEquals(14, c.guns().size());
-        assertEquals(10, c.attachments().size());
+        assertEquals(13, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
         assertEquals(rl("matestg:spread"), c.guns().get(rl("matestg:carbine")).poseSet());
@@ -455,7 +455,7 @@ class PackLoaderTest {
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(ContentPack.Origin.JAR, ContentPack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
-            assertEquals(31, c.defCount());
+            assertEquals(34, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
             Content c = PackLoader.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
@@ -946,7 +946,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(31, load(copy()).defCount());
+        assertEquals(34, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -1034,7 +1034,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(31, load(dir).defCount());
+        assertEquals(34, load(dir).defCount());
     }
 
     @Test

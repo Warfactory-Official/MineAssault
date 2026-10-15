@@ -1,0 +1,45 @@
+{
+ "slot": "grip",
+ "massKg": 1.4,
+ "model": "matest:models/suppressor.gltf",
+ "weapon": {
+  "feed": {
+   "internal": {
+    "capacity": 1,
+    "calibres": [
+     "matest:40mm"
+    ],
+    "perRound": false
+   }
+  },
+  "action": "open",
+  "rpm": 60,
+  "spread": {
+   "stand": 1,
+   "kneel": 0.7,
+   "prone": 0.5,
+   "move": 2,
+   "ads": 0.2
+  },
+  "recoil": {
+   "pitch": [
+    {
+     "time": 0,
+     "value": [
+      5,
+      6
+     ]
+    }
+   ],
+   "yaw": [
+    {
+     "time": 0,
+     "value": [
+      -1,
+      1
+     ]
+    }
+   ]
+  }
+ }
+}
