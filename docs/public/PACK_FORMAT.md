@@ -432,7 +432,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 `assets/<ns>/player_animator/<path>.json`, id `<ns>:<path>`; TACZ `player_animator` format. Loaded both sides from pack files at construction: server rig == client render.
 - Required clips: `hold_upper`, `hold_lower`. Optional: AHF `GunPoses.select` / `fallback` / `onceClip` names (absent => fallback chain; no `lie*` => procedural prone; no fire/reload clip => none).
 - Added over every clip (AHF `GunPoses.adjust`): body turned to the head yaw, legs turned back to the body yaw (planted; step on turn), 35 % of the pitch on the waist bend, the rest on head + arms; lying: pitch down drawn <= 20 deg. Author clips facing forward, level.
-- Hands: grip IK onto `grip_right` / `grip_left` (wrist twisted onto the grip's +Z); faded out over 8 ticks into a `*reload*` one-shot, back in at its end => reload clips own the hands.
+- Hands: grip IK onto `grip_right` / `grip_left` (elbow hinge, no forearm twist); faded out over 8 ticks into a `*reload*` one-shot, back in at its end => reload clips own the hands.
 - Clip `fade_in` (s, divergence; PA ignores it): one-shot fade-in, else 8 ticks.
 - Angles: PA clamps to (-180, 180] and fades / keys interpolate numerically => keys past +-180 swing the long way.
 - Load error: no `animations`; required clip missing; names colliding ignoring case; bone outside PA's six + `body`; `*_bend`; channel != `rotation`/`position`; `easingArgs`; easing != linear/constant/inoutsine.

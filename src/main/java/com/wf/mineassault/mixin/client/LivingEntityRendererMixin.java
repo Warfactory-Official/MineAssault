@@ -29,6 +29,7 @@ abstract class LivingEntityRendererMixin {
         ThirdPersonArmAdapter.State arms = e instanceof net.minecraft.world.entity.player.Player player
                 && model instanceof PlayerModel<?> playerModel
                 ? ThirdPersonArmAdapter.prepare(player, playerModel, pose.last().pose()) : null;
+        ThirdPersonArmAdapter.drawing(arms == null ? null : e);
         if (arms == null) {
             op.call(model, pose, vc, light, overlay, color);
             return;

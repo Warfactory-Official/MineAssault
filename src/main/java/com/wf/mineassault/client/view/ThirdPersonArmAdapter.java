@@ -22,6 +22,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -59,8 +60,9 @@ public final class ThirdPersonArmAdapter {
     private static final Vector3f POLE = new Vector3f();
     private static final Vector3f WRIST = new Vector3f();
     private static final Vector3f BLENDED = new Vector3f();
-    private static final Vector3f GRIP_Z = new Vector3f();
     private static final State STATE = new State();
+    /** Wearer whose body draw used {@link #STATE}; its armour layer re-applies it. */
+    @Nullable private static LivingEntity armed;
     private static final Map<ModelPart, Segments> SEGMENTS = new WeakHashMap<>();
 
     private ThirdPersonArmAdapter() { }
@@ -114,8 +116,7 @@ public final class ThirdPersonArmAdapter {
         boolean leftMain = heldArm == HumanoidArm.LEFT;
         float ik = ThirdPersonAnim.armIkWeight(player);
         ITEM_TO_ENTITY.transformPosition(GRIP.getTranslation(TARGET));
-        ITEM_TO_ENTITY.transformDirection(GRIP.getColumn(2, GRIP_Z));
-        if (!part(STATE.main, model, heldArm, TARGET, GRIP_Z, ik, leftMain)) return null;
+        if (!part(STATE.main, model, heldArm, TARGET, ik, leftMain)) return null;
         if (heldArm == HumanoidArm.RIGHT && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z) {
             STATE.main.lower.transformPosition(0, (STATE.main.skin.wristY() - STATE.main.skin.elbowY()) / 16F,
                     0, WRIST);
@@ -129,8 +130,7 @@ public final class ThirdPersonArmAdapter {
         if (STATE.supportActive) {
             HumanoidArm supportSide = heldArm.getOpposite();
             ITEM_TO_ENTITY.transformPosition(GRIP.getTranslation(TARGET));
-            ITEM_TO_ENTITY.transformDirection(GRIP.getColumn(2, GRIP_Z));
-            STATE.supportActive = part(STATE.support, model, supportSide, TARGET, GRIP_Z, ik,
+                STATE.supportActive = part(STATE.support, model, supportSide, TARGET, ik,
                     supportSide == HumanoidArm.LEFT);
             if (STATE.supportActive) followSolvedArm(STATE.support);
         }
@@ -153,6 +153,15 @@ public final class ThirdPersonArmAdapter {
         pose.mulPose(Axis.XP.rotation(rot.getX()));
     }
 
+    public static void drawing(@Nullable LivingEntity wearer) {
+        armed = wearer;
+    }
+
+    /** Armour layer start: solved arms back on for {@code wearer}'s pieces => armour limbs = skin limbs. */
+    public static void armour(LivingEntity wearer) {
+        if (armed == wearer) STATE.apply();
+    }
+
     @Nullable
     public static Vec3 solvedRightHandWorld(Player player) {
         return lastContactPlayer == player ? lastRightHandWorld : null;
@@ -167,14 +176,13 @@ public final class ThirdPersonArmAdapter {
 
     /** {@code weight} 0 => authored arm (target = its own hand), 1 => grip. */
     private static boolean part(PartState state, PlayerModel<?> model, HumanoidArm side, Vector3fc target,
-                                Vector3fc gripZ, float weight, boolean left) {
+                                float weight, boolean left) {
         ModelPart arm = side == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         if (!arm.visible || arm.skipDraw) return false;
         state.side = side;
         state.arm = arm;
         state.skin = SEGMENTS.computeIfAbsent(arm, Segments::of);
         solve(arm, state.skin, left, target, weight, state.upper, state.lower);
-        IK[left ? 1 : 0].twist(state.lower, gripZ, weight);
         return true;
     }
 
