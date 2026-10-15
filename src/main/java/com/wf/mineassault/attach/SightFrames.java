@@ -14,6 +14,9 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
+import java.util.List;
+import java.util.Map;
+
 /** Sight-to-bore geometry from semantic frames. */
 final class SightFrames {
     private SightFrames() {
@@ -47,6 +50,36 @@ final class SightFrames {
         Vector3f up = sight.transformDirection(new Vector3f(0, 1, 0)).normalize();
         float mm = 1000 * gun.metresPerUnit();
         return new float[]{nearest.dot(right) * mm, nearest.dot(up) * mm};
+    }
+
+    /** {@link #offset} for the bore through {@code muzzle} along its {@code -z}. */
+    static float[] boreOffset(GunDef gun, Matrix4fc sight, Matrix4fc muzzle) {
+        Vector3f eye = sight.getTranslation(new Vector3f());
+        Vector3f exit = muzzle.getTranslation(new Vector3f());
+        Vector3f bore = muzzle.transformDirection(new Vector3f(0, 0, -1)).normalize();
+        Vector3f nearest = exit.fma(new Vector3f(eye).sub(exit).dot(bore), bore).sub(eye);
+        Vector3f right = sight.transformDirection(new Vector3f(1, 0, 0)).normalize();
+        Vector3f up = sight.transformDirection(new Vector3f(0, 1, 0)).normalize();
+        float mm = 1000 * gun.metresPerUnit();
+        return new float[]{nearest.dot(right) * mm, nearest.dot(up) * mm};
+    }
+
+    /** Mount at {@code path}: its model -> gun model space, rest. */
+    static Matrix4f mount(GunDef gun, GunState s, List<Slot> path) {
+        Matrix4f frame = new Matrix4f();
+        SemanticRig rig = gun.semanticRig();
+        float mpu = gun.metresPerUnit();
+        Map<Slot, GunDef.SlotDef> defs = gun.slots();
+        Map<Slot, Mount> level = s.attachments();
+        for (Slot slot : path) {
+            Mount m = level.get(slot);
+            frame = mount(rig, mpu, frame, defs.get(slot), slot, m, s.magnifier());
+            rig = m.def().semanticRig();
+            mpu = m.def().metresPerUnit(mpu);
+            defs = m.def().slots();
+            level = m.children();
+        }
+        return frame;
     }
 
     /** Attachment model -> gun model space: parent socket or rail notch x attachment MOUNT; magnifier folded. */

@@ -1,0 +1,15 @@
+schema_version = "1.0.0"
+
+id = "mineassault_tools"
+version = "1.0.0"
+name = "MineAssault tools"
+tagline = "Import, semantic frames, textures, clips, check and pack export"
+maintainer = "MineAssault"
+type = "add-on"
+tags = ["Import-Export"]
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+wheels = ["./wheels/mineassault_lib-1.0.0-py3-none-any.whl"]
+
+[permissions]
+files = "Import and export pack models, run the pack check"

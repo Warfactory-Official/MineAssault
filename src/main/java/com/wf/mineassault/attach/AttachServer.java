@@ -6,6 +6,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
@@ -36,7 +37,7 @@ public final class AttachServer {
         GunDef def = g.def();
         GunState s = Guns.state(gun);
         boolean editsTree = t.op() == GunTune.Op.FIT || t.op() == GunTune.Op.SPAWN || t.op() == GunTune.Op.REMOVE || t.op() == GunTune.Op.SLIDE;
-        if (editsTree && GunActions.busy(p)) {
+        if ((editsTree || t.op() == GunTune.Op.UNDER) && GunActions.busy(p)) {
             return Fit.Refusal.BUSY;
         }
         if (editsTree && Gates.blocked(p)) {
@@ -54,6 +55,8 @@ public final class AttachServer {
             case SENSOR -> sensor(s, t.path(), t.a());
             case RANGE -> range(s, t.path(), t.a());
             case LIGHT -> WeaponLight.fitted(def, s) ? ok(s.withLight(t.a() != 0)) : no(Fit.Refusal.NO_LIGHT);
+            case UNDER -> t.a() == 0 || Underbarrel.path(s.attachments()) != null ? ok(s.withUnder(t.a() != 0))
+                    : no(Fit.Refusal.NO_WEAPON);
         };
         if (r.refusal == null) {
             Guns.set(gun, r.state);
@@ -111,11 +114,15 @@ public final class AttachServer {
         give(p, m);
         GunState out = s.withAttachments(Tree.with(s.attachments(), path, null));
         out = Sights.magnifiable(out) ? out : out.withMagnifier(false);
+        out = Underbarrel.path(out.attachments()) != null ? out : out.withUnder(false);
         return ok(WeaponLight.fitted(def, out) ? out : out.withLight(false));
     }
 
+    /** Mount items + underbarrel rounds (chamber included). */
     private static void give(ServerPlayer p, Mount m) {
         Inv.give(p, new ItemStack(m.item()));
+        Inv.giveRuns(p, m.rounds().runs());
+        m.chamber().ifPresent(r -> Inv.giveRounds(p, r, 1));
         m.children().values().forEach(c -> give(p, c));
     }
 
@@ -141,10 +148,12 @@ public final class AttachServer {
         }
         Mount m = Tree.mount(s.attachments(), path);
         AttachmentDef.Sight sight = m == null ? null : m.def().sight();
-        if (sight == null) {
+        List<Float> zeros = m != null && m.def().weapon() != null ? m.def().weapon().ads().zeros()
+                : sight == null ? null : sight.zeros();
+        if (zeros == null) {
             return no(Fit.Refusal.NO_SIGHT);
         }
-        if (zero < 0 || zero >= sight.zeros().size()) {
+        if (zero < 0 || zero >= zeros.size()) {
             return no(Fit.Refusal.NO_ZERO);
         }
         Map<Slot, Mount> tree = Tree.with(s.attachments(), path, m.withZero(zero));

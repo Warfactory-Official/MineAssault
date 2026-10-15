@@ -15,8 +15,9 @@ Pack schema: [PACK_FORMAT](PACK_FORMAT.md). Rig contract: [ANIMATION_RIG_STANDAR
 
 ## Blender add-on (`tools/blender/mineassault_tools.py`)
 
-Install: `python3 tools/ma.py blender-addon` -> `build/mineassault_tools.zip`; Edit > Preferences > Add-ons > Install from
-Disk. Blender 4.2+ (tested 5.2).
+Install: `python3 tools/ma.py blender-addon` -> `build/mineassault_tools.zip` (extension: `tools/blender/blender_manifest.toml`;
+`ADDON_LIB` modules -> bundled wheel); Edit > Preferences > Get Extensions > Install from Disk. Blender 4.2+ (tested 5.2).
+Legacy add-on install (bare `.py`, pre-extension zip) FORBIDDEN: `No module named 'glb_format'`.
 
 | task | where |
 |---|---|

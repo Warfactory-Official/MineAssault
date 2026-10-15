@@ -14,6 +14,8 @@ import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
@@ -194,6 +196,36 @@ public final class AttachGameTest {
         h.assertTrue(tune(p, Op.REMOVE, List.of(Slot.MAGNIFIER), 0, 0) == null && !Guns.state(p.getMainHandItem())
                 .magnifier(), "removing the magnifier folds it");
         h.succeed();
+    }
+
+    /**
+     * Rifle grip underbarrel (40 mm, capacity 1, open; no clips => loadStart 8 t + loadEnd 8 t): selection needs one
+     * fitted; reload fills its mount, rifle magazine untouched; removal returns item + rounds, selection cleared.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void underbarrelLoadsItsOwnTube(GameTestHelper h) {
+        FakePlayer p = GunGameTest.player(h, ResourceLocation.parse("matestg:rifle"));
+        p.getInventory().items.set(1, new ItemStack(item("matest:underbarrel")));
+        ResourceLocation grenade = ResourceLocation.parse("matest:r40mm");
+        p.getInventory().items.set(2, AmmoItems.stack(grenade, 2));
+        h.assertTrue(tune(p, Op.UNDER, List.of(), 1, 0) == Fit.Refusal.NO_WEAPON, "nothing to select");
+        h.assertTrue(tune(p, Op.FIT, List.of(Slot.GRIP), 1, 0) == null, "fitted");
+        h.assertTrue(tune(p, Op.UNDER, List.of(), 1, 0) == null && Guns.state(p.getMainHandItem()).under(), "armed");
+        var mag = Guns.state(p.getMainHandItem()).mag();
+        h.assertTrue(GunActions.start(p, GunActions.Kind.RELOAD, -1) == GunActions.Result.STARTED, "load started");
+        h.startSequence()
+                .thenIdle(18)
+                .thenExecute(() -> {
+                    GunState s = Guns.state(p.getMainHandItem());
+                    h.assertTrue(s.attachments().get(Slot.GRIP).rounds().total() == 1, "tube loaded " + s);
+                    h.assertTrue(s.mag().equals(mag), "rifle feed untouched");
+                    h.assertTrue(Inv.count(p.getInventory(), grenade) == 1, "one taken");
+                    h.assertTrue(tune(p, Op.REMOVE, List.of(Slot.GRIP), 0, 0) == null, "removed");
+                    h.assertFalse(Guns.state(p.getMainHandItem()).under(), "selection cleared");
+                    h.assertTrue(Inv.count(p.getInventory(), grenade) == 2, "round returned");
+                    h.assertTrue(count(p.getInventory(), "matest:underbarrel") == 1, "item returned");
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "empty")

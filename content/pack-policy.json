@@ -5,6 +5,8 @@
     "T1": [
       "ma_motions",
       "ma_grenades",
+      "ma_launchers",
+      "ma_underbarrel",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",
@@ -616,12 +618,26 @@
       "source": "incoming/20261015T020500Z-mw-gear/MAPack/shining/mwshining.simplepart.gear",
       "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour, backpacks)",
       "protected": false
+    },
+    "ma_launchers": {
+      "tier": "T1",
+      "source": "T1/ma_launchers",
+      "seededFrom": "tools/launchers.py",
+      "protected": false
+    },
+    "ma_underbarrel": {
+      "tier": "T1",
+      "source": "T1/ma_underbarrel",
+      "seededFrom": "tools/underbarrel.py",
+      "protected": false
     }
   },
   "views": {
     "client": [
       "ma_motions",
       "ma_grenades",
+      "ma_launchers",
+      "ma_underbarrel",
       "ma_synth",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
@@ -660,6 +676,8 @@
     "testing": [
       "ma_motions",
       "ma_grenades",
+      "ma_launchers",
+      "ma_underbarrel",
       "ma_synth",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",

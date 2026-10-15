@@ -730,6 +730,17 @@ final class Validator {
             }
         }
         slots(d, a.slots(), m == null ? null : m.nodes, Map.of());
+        if (a.weapon() != null) {
+            if (a.weapon().feed() instanceof GunDef.Feed.Internal in) {
+                in.calibres().forEach(c -> reachableRound(d, c, "weapon.feed.internal calibre " + c));
+            }
+            a.weapon().sounds().forEach((k, s) -> sound(d, "weapon." + k, s));
+            ladder(d, a.weapon(), "weapon.ads.ladder");
+            clips(d, a.weapon(), m, "weapon.animations.");
+            if (a.sightCount() > 0) {
+                err(d, "weapon + sight unsupported (one zero per mount)");
+            }
+        }
         for (int channel = 0; channel < a.sightCount(); channel++) {
             AttachmentDef.Sight sight = a.sight(channel);
             String where = "sight.channels[" + channel + "]";
@@ -874,14 +885,7 @@ final class Validator {
             node(d, nodes, n, "hide");
         }
         parts(d, g, info);
-        if (g.ads().ladder() != null) {
-            ResourceLocation lr = g.ads().ladder();
-            if (defs.get(lr) instanceof RoundDef) {
-                ref(d, "ads.ladder", raw.get(lr).pack());
-            } else {
-                wflib(d, lr, false, "ads.ladder: " + lr + " unknown (no pack round, not in WFLib)");
-            }
-        }
+        ladder(d, g, "ads.ladder");
         if (g.semanticRig() != null) {
             for (String rail : g.rails().keySet()) {
                 SemanticInterface frames = g.semanticRig().interfaceById(rail);
@@ -891,19 +895,35 @@ final class Validator {
             }
         }
         slots(d, g.slots(), nodes, g.rails());
+        clips(d, g, info, "animations.");
+        unclipped(d, g);
+        g.sprint().nodes().forEach(n -> node(d, nodes, n, "animations.sprint.nodes"));
+        g.sounds().forEach((k, s) -> sound(d, k, s));
+    }
+
+    private void ladder(RawDef d, GunDef g, String where) {
+        ResourceLocation lr = g.ads().ladder();
+        if (lr == null) {
+            return;
+        }
+        if (defs.get(lr) instanceof RoundDef) {
+            ref(d, where, raw.get(lr).pack());
+        } else {
+            wflib(d, lr, false, where + ": " + lr + " unknown (no pack round, not in WFLib)");
+        }
+    }
+
+    private void clips(RawDef d, GunDef g, @Nullable Model info, String where) {
         for (Map.Entry<GunAction, List<GunDef.Segment>> en : g.animations().entrySet()) {
             List<GunDef.Segment> segs = en.getValue();
             for (int i = 0; i < segs.size(); i++) {
                 String clip = segs.get(i).clip();
                 if (info != null && !clip.equals("*") && !info.animations.contains(clip)) {
-                    err(d, "animations." + en.getKey().key() + "[" + i + "]: clip '" + clip + "' not in model "
+                    err(d, where + en.getKey().key() + "[" + i + "]: clip '" + clip + "' not in model "
                             + info.animations);
                 }
             }
         }
-        unclipped(d, g);
-        g.sprint().nodes().forEach(n -> node(d, nodes, n, "animations.sprint.nodes"));
-        g.sounds().forEach((k, s) -> sound(d, k, s));
     }
 
     private void unclipped(RawDef d, GunDef g) {

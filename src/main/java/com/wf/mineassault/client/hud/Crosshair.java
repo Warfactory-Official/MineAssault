@@ -12,6 +12,7 @@ import com.wf.wflib.ui.WidgetDef;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.net.ServerRules;
@@ -40,6 +41,9 @@ public final class Crosshair {
     @Nullable
     private static GunState shapeState;
     private static GunDef.Crosshair shape = GunDef.Crosshair.PLUS;
+    /** {@link #shapeState}'s armed weapon. */
+    @Nullable
+    private static Underbarrel.Armed armed;
     private static float radius = -1;
     private static long lastNanos;
 
@@ -99,19 +103,20 @@ public final class Crosshair {
         }
     }
 
-    /** At GUI {@code (x, y)}. */
+    /** At GUI {@code (x, y)}; {@code def} + {@code s} = host gun, shape + spread of its armed weapon. */
     static void draw(Canvas c, LocalPlayer p, GunDef def, GunState s, float pt, float x, float y) {
         if (s != shapeState) {
             shapeState = s;
-            Round r = next(def, s);
-            shape = shape(def.crosshair(), r == null ? 1 : r.pellets(), r != null && r.motor() != null,
+            armed = Underbarrel.armed(def, s);
+            Round r = next(armed.def(), armed.state());
+            shape = shape(armed.def().crosshair(), r == null ? 1 : r.pellets(), r != null && r.motor() != null,
                     r != null && r.explosive() != null);
         }
         if (shape == GunDef.Crosshair.NONE) {
             return;
         }
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
-        float cone = ServerFire.spread(def, s, AhfStance.posture(p), LocalGun.ads(pt), moving);
+        float cone = ServerFire.spread(armed.def(), armed.state(), AhfStance.posture(p), LocalGun.ads(pt), moving);
         var win = Minecraft.getInstance().getWindow();
         float target = Math.max(px(cone, ViewmodelRenderer.worldFovNow(), win.getHeight()) / (float) win.getGuiScale(),
                 MIN_GAP);

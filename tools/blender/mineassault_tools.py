@@ -4,20 +4,10 @@ clip and definition overview, player reference, check, export back to the pack w
 Frame: Blender local +Y = glTF -Z (MineAssault forward), local +Z = glTF +Y (up). Units = the model's own
 (definition `display.thirdPerson.scale` x 0.09375 m).
 
-Install: `python3 tools/ma.py blender-addon` -> build/mineassault_tools.zip; Edit > Preferences > Add-ons >
-Install from Disk. Panels: 3D view Sidebar (N) > MineAssault; Object, Material and Scene properties; File > Import >
-MineAssault pack model.
+Install: `python3 tools/ma.py blender-addon` -> build/mineassault_tools.zip (extension; shared tools/ modules as
+bundled wheel); Edit > Preferences > Get Extensions > Install from Disk. Panels: 3D view Sidebar (N) > MineAssault;
+Object, Material and Scene properties; File > Import > MineAssault pack model.
 """
-
-bl_info = {
-    "name": "MineAssault tools",
-    "author": "MineAssault",
-    "version": (1, 0, 0),
-    "blender": (4, 2, 0),
-    "location": "Properties > Object / Material / Scene > MineAssault",
-    "description": "Import, semantic frames, textures, clips, check and pack export for MineAssault glTF models",
-    "category": "Import-Export",
-}
 
 import datetime
 import hashlib
@@ -30,19 +20,14 @@ import subprocess
 import sys
 import tempfile
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-for _lib in (os.path.join(_HERE, "lib"), os.path.dirname(_HERE)):
-    if os.path.isfile(os.path.join(_lib, "glb_format.py")) and _lib not in sys.path:
-        sys.path.insert(0, _lib)
+import bpy
+from bpy.props import BoolProperty, EnumProperty, PointerProperty, StringProperty
+from bpy.types import Operator, Panel, PropertyGroup
+from bpy_extras.io_utils import ImportHelper
+from mathutils import Matrix
 
-import bpy  # noqa: E402
-from bpy.props import BoolProperty, EnumProperty, PointerProperty, StringProperty  # noqa: E402
-from bpy.types import Operator, Panel, PropertyGroup  # noqa: E402
-from bpy_extras.io_utils import ImportHelper  # noqa: E402
-from mathutils import Matrix  # noqa: E402
-
-import glb_format  # noqa: E402
-from malib import assetcheck, reference  # noqa: E402
+import glb_format
+from malib import assetcheck, reference
 
 ROLE = assetcheck.ROLE
 INTERFACE = assetcheck.INTERFACE

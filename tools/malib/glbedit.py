@@ -107,6 +107,29 @@ class Glb:
         anim['samplers'].append(sampler)
         anim['channels'].append({'sampler': len(anim['samplers']) - 1, 'target': {'node': slot, 'path': path}})
 
+    def prune(self, protected_names, only=None):
+        """Fixed point: drops meshless, non-joint, extras-free leaves whose name isn't {@code protected_names},
+        restricted to names matching {@code only} (a compiled regex) when given."""
+        nodes = self.nodes
+        joints = {j for skin in self.doc.get('skins', []) for j in skin['joints']}
+        removed = set()
+        changed = True
+        while changed:
+            changed = False
+            for slot, node in enumerate(nodes):
+                if slot in removed or 'mesh' in node or slot in joints or node.get('extras'):
+                    continue
+                if node.get('name') in protected_names:
+                    continue
+                if only is not None and not only.fullmatch(node.get('name') or ''):
+                    continue
+                if all(c in removed for c in node.get('children', [])):
+                    removed.add(slot)
+                    changed = True
+        names = sorted(nodes[i].get('name') or f'#{i}' for i in removed)
+        self.remove(removed)
+        return names
+
     def remove(self, removed):
         """Drops {@code removed} node slots; indices, children, scene, skins and channels renumbered."""
         removed = set(removed)

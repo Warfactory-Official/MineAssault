@@ -14,9 +14,11 @@ import com.wf.mineassault.pack.def.GunOperation;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
+import com.wf.mineassault.gun.ActionTimes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -237,5 +239,34 @@ class DefParserTest {
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("slots 65 > 64")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("contentWeight")), errors.toString());
+    }
+
+    @Test
+    void weaponRefusesMagazineFeed() {
+        var errors = new ArrayList<String>();
+        DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+                {"slot":"grip","weapon":{"feed":{"magazine":{"accepts":["test:mag"]}},"rpm":60,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}]}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("needs feed.internal")), errors.toString());
+    }
+
+    @Test
+    void weaponReadsPumpZerosAndClips() {
+        var errors = new ArrayList<String>();
+        var a = DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+                {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"action":"manual",
+                 "rpm":60,"spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"zeros":[50,100],"ladder":"test:r"},
+                 "animations":{"cycle":{"clip":"rack","start":0,"end":0.4}}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertEquals(List.of(), errors);
+        var w = a.weapon();
+        assertEquals(GunDef.Action.MANUAL, w.action());
+        assertEquals(List.of(50F, 100F), w.ads().zeros());
+        assertEquals(ResourceLocation.parse("test:r"), w.ads().ladder());
+        assertEquals(8, ActionTimes.ticks(w, GunAction.CYCLE));
     }
 }

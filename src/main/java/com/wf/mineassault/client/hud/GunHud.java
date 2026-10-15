@@ -3,6 +3,7 @@ package com.wf.mineassault.client.hud;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagContents;
 import com.wf.mineassault.gun.MagRef;
@@ -76,8 +77,9 @@ public final class GunHud {
                         return;
                     }
                     Canvas c = ev.canvas;
-                    GunDef def = held.def();
-                    GunState s = LocalGun.state(p.getMainHandItem());
+                    Underbarrel.Armed armed = LocalGun.armed(p.getMainHandItem());
+                    GunDef def = armed.def();
+                    GunState s = armed.state();
                     float x = ev.width - MARGIN - MAIN_W;
                     float y = ev.height - MARGIN - MAIN_H;
                     if (def.feed() instanceof GunDef.Feed.Internal in) {

@@ -22,8 +22,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Timed gun actions on the held gun, server thread only. Effect applies when the timer ends; switching slot or item,
- * death, removal => cancelled, nothing applied.
+ * Timed gun actions on the held gun's armed weapon ({@link Underbarrel}), server thread only. Effect applies when the
+ * timer ends; switching slot, item or armed weapon, death, removal => cancelled, nothing applied.
  */
 public final class GunActions {
     public enum Kind {RELOAD, UNLOAD, CYCLE, MODE}
@@ -37,6 +37,8 @@ public final class GunActions {
         final Kind kind;
         final int slot;
         final Item gun;
+        /** Armed weapon at start: the underbarrel. */
+        boolean under;
         Phase phase;
         int left;
         /** RELOAD, magazine feed: inventory slot + stack at start. */
@@ -89,8 +91,9 @@ public final class GunActions {
         if (Gates.blocked(p)) {
             return Result.REFUSED;
         }
-        GunDef def = g.def();
-        GunState s = Guns.state(held);
+        Underbarrel.Armed armed = Underbarrel.armed(g.def(), Guns.state(held));
+        GunDef def = armed.def();
+        GunState s = armed.state();
         if (def.disposable() != null && (kind == Kind.RELOAD || kind == Kind.UNLOAD)) {
             return Result.REFUSED;
         }
@@ -106,6 +109,7 @@ public final class GunActions {
         if (r == null) {
             return Result.REFUSED;
         }
+        r.under = armed.under();
         ServerGunFx.action(p, headline(def, s, r));
         if (advance(p, r)) {
             return Result.DONE;
@@ -245,7 +249,9 @@ public final class GunActions {
             ServerPlayer p = en.getKey();
             Running r = en.getValue();
             if (p.isRemoved() || !p.isAlive() || p.getInventory().selected != r.slot
-                    || p.getMainHandItem().getItem() != r.gun || --r.left <= 0 && advance(p, r)) {
+                    || p.getMainHandItem().getItem() != r.gun
+                    || Underbarrel.selected(Guns.state(p.getMainHandItem())) != null != r.under
+                    || --r.left <= 0 && advance(p, r)) {
                 it.remove();
             } else if (r.nextStep < r.steps.size() && r.left <= r.stepLeft[r.nextStep]) {
                 ServerGunFx.action(p, r.steps.get(r.nextStep++));
@@ -261,16 +267,17 @@ public final class GunActions {
     private static boolean advance(ServerPlayer p, Running r) {
         while (r.left <= 0) {
             ItemStack gun = p.getMainHandItem();
-            GunDef def = ((GunItem) gun.getItem()).def();
-            GunState s = Guns.state(gun);
+            Underbarrel.Armed armed = Underbarrel.armed(((GunItem) gun.getItem()).def(), Guns.state(gun));
+            GunDef def = armed.def();
+            GunState s = armed.state();
             switch (r.kind) {
                 case MODE -> {
-                    Guns.set(gun, GunLogic.nextMode(def, s));
+                    set(gun, armed, GunLogic.nextMode(def, s));
                     return true;
                 }
                 case CYCLE -> {
                     GunLogic.Cycled c = GunLogic.cycle(def, s);
-                    Guns.set(gun, c.after());
+                    set(gun, armed, c.after());
                     if (c.ejected() != null) {
                         Inv.giveRounds(p, c.ejected(), 1);
                     }
@@ -278,11 +285,11 @@ public final class GunActions {
                 }
                 case UNLOAD -> {
                     if (GunLogic.internalFeed(def)) {
-                        Guns.set(gun, s.withInternal(MagContents.EMPTY));
+                        set(gun, armed, s.withInternal(MagContents.EMPTY));
                         Inv.giveRuns(p, s.internal().runs());
                     } else {
                         GunLogic.Swapped u = GunLogic.unloadMag(s);
-                        Guns.set(gun, u.after());
+                        set(gun, armed, u.after());
                         Magazines.ejected(u.ejected().orElse(null)).forEach(st -> Inv.give(p, st));
                     }
                     return true;
@@ -290,15 +297,15 @@ public final class GunActions {
                 case RELOAD -> {
                     if (r.quick) {
                         if (GunLogic.quick(def, s)) {
-                            Guns.set(gun, GunLogic.flip(def, s));
+                            set(gun, armed, GunLogic.flip(def, s));
                         }
                         return true;
                     }
                     if (r.phase == Phase.MAIN) {
-                        finishSwap(p, r, gun, def, s);
+                        finishSwap(p, r, gun, armed);
                         return true;
                     }
-                    if (loadPhase(p, r, gun, def, s)) {
+                    if (loadPhase(p, r, gun, armed)) {
                         return true;
                     }
                 }
@@ -307,14 +314,21 @@ public final class GunActions {
         return false;
     }
 
-    private static void finishSwap(ServerPlayer p, Running r, ItemStack gun, GunDef def, GunState s) {
+    /** Armed weapon's {@code after} into the held stack. */
+    private static void set(ItemStack gun, Underbarrel.Armed armed, GunState after) {
+        Guns.set(gun, armed.put(Guns.state(gun), after));
+    }
+
+    private static void finishSwap(ServerPlayer p, Running r, ItemStack gun, Underbarrel.Armed armed) {
+        GunDef def = armed.def();
+        GunState s = armed.state();
         Inventory inv = p.getInventory();
         ItemStack cand = inv.items.get(r.magSlot);
         if (!ItemStack.matches(cand, r.magSnapshot) || !fits(def, s, cand)) {
             return;
         }
         GunLogic.Swapped sw = GunLogic.swap(def, s, Guns.magRef(cand));
-        Guns.set(gun, sw.after());
+        set(gun, armed, sw.after());
         inv.items.set(r.magSlot, ItemStack.EMPTY);
         var out = Magazines.ejected(sw.ejected().orElse(null));
         for (int i = 0; i < out.size(); i++) {
@@ -328,7 +342,9 @@ public final class GunActions {
     }
 
     /** Internal feed: loadStart -> loadLoop per round -> loadEnd -> chamber. True => done. */
-    private static boolean loadPhase(ServerPlayer p, Running r, ItemStack gun, GunDef def, GunState s) {
+    private static boolean loadPhase(ServerPlayer p, Running r, ItemStack gun, Underbarrel.Armed armed) {
+        GunDef def = armed.def();
+        GunState s = armed.state();
         Inventory inv = p.getInventory();
         switch (r.phase) {
             case LOAD_START -> {
@@ -342,7 +358,7 @@ public final class GunActions {
                     int n = Inv.take(inv, r.round, GunLogic.internalFree(def, s));
                     s = GunLogic.loadInternal(def, s, r.round, n);
                 }
-                Guns.set(gun, s);
+                set(gun, armed, s);
                 toEnd(r, def);
                 ServerGunFx.action(p, GunAction.LOAD_END);
                 return false;
@@ -352,7 +368,7 @@ public final class GunActions {
                 if (r.round != null && GunLogic.internalFree(def, s) > 0) {
                     Inv.take(inv, r.round, 1);
                     s = GunLogic.loadInternal(def, s, r.round, 1);
-                    Guns.set(gun, s);
+                    set(gun, armed, s);
                 }
                 if (GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null) {
                     r.left = loadTicks(def, GunAction.LOAD_LOOP);
@@ -364,7 +380,7 @@ public final class GunActions {
                 return false;
             }
             case LOAD_END -> {
-                Guns.set(gun, GunLogic.chamberIfEmpty(def, s));
+                set(gun, armed, GunLogic.chamberIfEmpty(def, s));
                 return true;
             }
             default -> throw new IllegalStateException(r.phase.name());

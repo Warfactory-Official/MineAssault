@@ -18,7 +18,7 @@ public final class SightDynamics {
 
     /** Sight-axis yaw right and pitch up, degrees, in the upright sight frame. */
     public static void angles(Sights.Sight sight, float recoilYaw, float recoilPitch, float[] out) {
-        float gain = sight.path() == null ? 0
+        float gain = sight.path() == null || sight.weapon() ? 0
                 : Math.clamp(0.014F * sight.heightOverBore() / 60F, 0.006F, 0.025F);
         out[0] = sight.misalignmentYaw() + Math.clamp(-recoilYaw * gain, -MAX_FLEX_DEG, MAX_FLEX_DEG);
         out[1] = sight.misalignmentPitch() + Math.clamp(-recoilPitch * gain, -MAX_FLEX_DEG, MAX_FLEX_DEG);

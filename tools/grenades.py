@@ -3,7 +3,7 @@
 Built-in grenade pack ``ma_grenades`` (content/T1/ma_grenades): models, textures, defs, lang.
 
 Models are metric (1 unit = 1 m; display thirdPerson scale 1/0.09375, ground 10). Rig frames: ``root``,
-``grip_right`` (body centre, +Y along the forearm = model -Z), ``pin`` (ring; mesh child), ``spoon`` (hinge at the
+``grip_right`` (body centre = fist end), ``pin`` (ring; mesh child), ``spoon`` (hinge at the
 fuze; mesh child) + ``spoon_released`` (same parent, swung 110 deg about the hinge axis).
 
 M84: the Blockbench asset at the workspace root (Flashbang.gltf + M82_flashbang_texture.png), scaled body diameter
@@ -234,6 +234,17 @@ class Doc:
             self.doc['nodes'][parent].setdefault('children', []).append(k)
         return k
 
+    def animation(self, name, channels):
+        """``channels``: ``(node, 'translation' | 'rotation', [(t, value), ...])``, LINEAR."""
+        samplers, targets = [], []
+        for node, path, keys in channels:
+            t = self.accessor(np.array([k[0] for k in keys], np.float32).reshape(-1, 1), 'SCALAR', 5126, None, True)
+            v = self.accessor(np.array([k[1] for k in keys], np.float32), 'VEC4' if path == 'rotation' else 'VEC3',
+                              5126, None)
+            targets.append({'sampler': len(samplers), 'target': {'node': node, 'path': path}})
+            samplers.append({'input': t, 'output': v, 'interpolation': 'LINEAR'})
+        self.doc.setdefault('animations', []).append({'name': name, 'samplers': samplers, 'channels': targets})
+
     def write(self, path: Path):
         while len(self.bin) % 4:
             self.bin.append(0)
@@ -253,7 +264,22 @@ def quat_axis(axis, deg):
     return [ax[0] * math.sin(a), ax[1] * math.sin(a), ax[2] * math.sin(a), math.cos(a)]
 
 
-GRIP_ROT = quat_axis((1, 0, 0), -90)
+# Hand frame, forward-raised arm: +Y forearm -> fist = model -Z, +Z (arm back) = down, +X = left.
+GRIP_ROT = [0.0, -math.sqrt(0.5), math.sqrt(0.5), 0.0]
+# display.thirdPerson: GRIP_ROT^-1 (= itself, 180 deg) in MW order; grip_right -> right fist end, arm frame blocks
+# (vanilla arm cube centre x -1 px, end y 10 px).
+THIRD_ROTATE = [-90, 0, 180]
+FIST = np.array([-1 / 16, 10 / 16, 0.0])
+
+
+def third_person(grip, hand):
+    """MW `T S(MW_UNIT hand) Ry(-y) Rx(-x) Rz(-z)`; ``grip`` = grip_right, model metres = blocks."""
+    x, y, z = (math.radians(-a) for a in THIRD_ROTATE)
+    rx = np.array([[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]])
+    ry = np.array([[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]])
+    rz = np.array([[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]])
+    at = ry @ rx @ rz @ np.asarray(grip, np.float64) * (MW_UNIT * hand)
+    return {'translate': [round(float(v), 5) + 0.0 for v in FIST - at], 'rotate': THIRD_ROTATE, 'scale': [hand] * 3}
 
 
 def frames(doc: Doc, root: int, grip, pin_at, spoon_hinge, spoon_axis):
@@ -278,8 +304,13 @@ def procedural(out: Path, name: str, colours, body, ns=NS):
     doc.write(out / 'assets' / ns / 'models' / f'{name}.glb')
 
 
+M67_R = 0.032
+CAN_R = 0.031
+M84_R = 0.022
+
+
 def m67(doc: Doc, root, mat):
-    r = 0.032
+    r = M67_R
     body = Mesh()
     sphere(body, r, 0)
     cylinder(body, 0.009, r * 0.85, r + 0.022, 1)
@@ -297,7 +328,7 @@ def m67(doc: Doc, root, mat):
 
 def canister(top_colour_k):
     def build(doc: Doc, root, mat):
-        r, h = 0.031, 0.114
+        r, h = CAN_R, 0.114
         body = Mesh()
         cylinder(body, r, -h / 2, h / 2 - 0.012, 0)
         cylinder(body, r, h / 2 - 0.012, h / 2, top_colour_k)
@@ -318,7 +349,7 @@ def m84(out: Path):
     """User asset -> metric, frames added, pin (node 4) and spoon (node 3) re-parented under their frames."""
     src = json.loads((WORKSPACE / 'Flashbang.gltf').read_text())
     buf = base64.b64decode(src['buffers'][0]['uri'].split(',', 1)[1])
-    scale = 0.044 / 0.726
+    scale = 2 * M84_R / 0.726
     tex_rel = 'textures/m84.png'
     tex = out / 'assets' / NS / tex_rel
     tex.parent.mkdir(parents=True, exist_ok=True)
@@ -375,15 +406,16 @@ def m84(out: Path):
 
 # ---------------------------------------------------------------------------------------------- defs
 
-def display():
+def display(radius):
+    """Third person: body just past the fist (vanilla fist 4 px = 0.25 m wide buries a centred grenade)."""
     hand = 1 / MW_UNIT
-    return {'thirdPerson': {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [hand] * 3},
+    return {'thirdPerson': third_person((0, 0, radius), hand),
             'ground': {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [10, 10, 10]},
             'frame': {'translate': [0, 0, 0], 'rotate': [0, 0, 0], 'scale': [20, 20, 20]}}
 
 
-def grenade_def(model, weight, warhead, fuse, bounce=0.3, ns=NS, **extra):
-    d = {'model': f'{ns}:models/{model}.glb', 'display': display(), 'weight': weight, 'bounce': bounce,
+def grenade_def(model, radius, weight, warhead, fuse, bounce=0.3, ns=NS, **extra):
+    d = {'model': f'{ns}:models/{model}.glb', 'display': display(radius), 'weight': weight, 'bounce': bounce,
          'warhead': warhead, 'fuse': fuse}
     d.update(extra)
     return d
@@ -397,11 +429,11 @@ def write(out: Path):
     for dye in DYES:
         procedural(out, f'm18_{dye}', [OLIVE, STEEL, BRASS, STEEL, DYE_RGB[dye]], canister(4))
     m84(out)
-    defs = {'m67': grenade_def('m67', 0.40, 'wflib:frag_grenade', '4.5s', 0.35, stack=4),
-            'm84': grenade_def('m84', 0.236, 'wflib:flashbang', '1.5s', 0.3, stack=4),
-            'an_m14': grenade_def('an_m14', 0.90, 'wflib:thermite', '2s', 0.15, stack=2)}
+    defs = {'m67': grenade_def('m67', M67_R, 0.40, 'wflib:frag_grenade', '4.5s', 0.35, stack=4),
+            'm84': grenade_def('m84', M84_R, 0.236, 'wflib:flashbang', '1.5s', 0.3, stack=4),
+            'an_m14': grenade_def('an_m14', CAN_R, 0.90, 'wflib:thermite', '2s', 0.15, stack=2)}
     for dye in DYES:
-        defs[f'm18_{dye}'] = grenade_def(f'm18_{dye}', 0.54, f'wflib:smoke/{dye}', '1.5s', 0.25, stack=4)
+        defs[f'm18_{dye}'] = grenade_def(f'm18_{dye}', CAN_R, 0.54, f'wflib:smoke/{dye}', '1.5s', 0.25, stack=4)
     names = {'m67': 'M67 Fragmentation Grenade', 'm84': 'M84 Stun Grenade', 'an_m14': 'AN-M14 TH3 Incendiary'}
     for dye in DYES:
         names[f'm18_{dye}'] = 'M18 Smoke Grenade (' + dye.replace('_', ' ').title() + ')'
@@ -422,7 +454,7 @@ def test_grenades(pack: Path):
     for name, warhead in (('grenade_smoke', 'wflib:smoke/red'), ('grenade_frag', 'wflib:frag_grenade')):
         f = pack / 'mineassault' / 'matest' / 'grenades' / f'{name}.json'
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(grenade_def('test_grenade', 0.4, warhead, '1s', ns='matest'), indent=2) + '\n')
+        f.write_text(json.dumps(grenade_def('test_grenade', M67_R, 0.4, warhead, '1s', ns='matest'), indent=2) + '\n')
     lang = pack / 'assets' / 'matest' / 'lang' / 'en_us.json'
     data = json.loads(lang.read_text())
     data.update({'item.matest.grenade_smoke': 'Test Smoke Grenade', 'item.matest.grenade_frag': 'Test Frag Grenade'})

@@ -7,6 +7,7 @@ import com.wf.mineassault.client.third.ThirdPersonAnim;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunEvent;
 import com.wf.mineassault.net.GunSound;
@@ -89,13 +90,13 @@ public final class GunFx {
         return i;
     }
 
-    /** Action step started {@code delay} s from now: its sounds, the manual cycle's case, the third-person body clip. */
+    /** Action step started {@code delay} s from now: its sounds, a kept case (cycle, loadStart), the third-person body clip. */
     public static void action(Entity e, GunDef def, GunAction a, float delay) {
         float t = now(0) + delay;
         int id = e.getId();
         GunSoundKeys.step(def, a, t, (at, s) -> CUES.add(new Cue(id, at, s)));
-        if (a == GunAction.CYCLE) {
-            MuzzleFx.cycle(e, def, t);
+        if (a == GunAction.CYCLE || a == GunAction.LOAD_START) {
+            MuzzleFx.release(e, def, t);
         }
         if (e instanceof Player p && delay == 0) {
             ThirdPersonAnim.once(p, a);
@@ -138,10 +139,11 @@ public final class GunFx {
         if (!(e instanceof Player p) || !(p.getMainHandItem().getItem() instanceof GunItem g)) {
             return;
         }
+        Underbarrel.Armed a = Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem()));
         switch (ev.action()) {
-            case FIRE, FIRE_LAST -> shot(p, g.def(), Guns.state(p.getMainHandItem()), ev.casing(),
-                    ev.action() == GunAction.FIRE_LAST, false);
-            default -> action(p, g.def(), ev.action(), 0);
+            case FIRE, FIRE_LAST -> shot(p, a.def(), a.state(), ev.casing(), ev.action() == GunAction.FIRE_LAST,
+                    false);
+            default -> action(p, a.def(), ev.action(), 0);
         }
     }
 

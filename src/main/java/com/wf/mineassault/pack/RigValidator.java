@@ -132,6 +132,9 @@ public final class RigValidator {
         List<String> errors = new ArrayList<>();
         require(rig, errors, RigRole.ROOT, "a separate attachment needs a root");
         require(rig, errors, RigRole.MOUNT, "an attachment needs a mounting frame");
+        if (attachment.weapon() != null) {
+            require(rig, errors, RigRole.MUZZLE, "an underbarrel weapon needs an exit frame for shot origins and effects");
+        }
         if (attachment.suppressor()) {
             require(rig, errors, RigRole.MUZZLE, "a suppressor needs an exit frame for shot origins and effects");
         }
@@ -173,6 +176,7 @@ public final class RigValidator {
         if (rig.has(RigRole.MOUNT) && rig.has(RigRole.MUZZLE)) {
             axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MUZZLE)), errors, "muzzle exit");
         }
+        weapon(attachment, rig, errors);
         emitter(attachment.laser() != null, rig, errors, RigRole.LASER);
         if (attachment.flashlight() == null && !rig.interfaces(RigRole.FLASHLIGHT).isEmpty()) {
             errors.add("flashlight interface frames require a flashlight definition");
@@ -180,6 +184,29 @@ public final class RigValidator {
         magnifier(attachment, rig, errors);
         frames(rig, errors);
         return List.copyOf(errors);
+    }
+
+    /** Underbarrel roles: sight line ({@code sight_rear} slides along its parent's +Y per ladder step) + hand grips. */
+    private static void weapon(AttachmentDef attachment, SemanticRig rig, List<String> errors) {
+        boolean sight = rig.has(RigRole.SIGHT_REAR) || rig.has(RigRole.SIGHT_FRONT);
+        if (attachment.weapon() == null) {
+            if (sight || rig.has(RigRole.GRIP_RIGHT) || rig.has(RigRole.GRIP_LEFT)) {
+                errors.add("sight_rear / sight_front / grip_right / grip_left on an attachment require weapon");
+            }
+            return;
+        }
+        if (!sight) {
+            return;
+        }
+        require(rig, errors, RigRole.SIGHT_REAR, "a weapon sight line runs sight_rear -> sight_front");
+        require(rig, errors, RigRole.SIGHT_FRONT, "a weapon sight line runs sight_rear -> sight_front");
+        if (attachment.weapon().ads().ladder() == null) {
+            errors.add("weapon sight line requires weapon.ads.ladder (aperture height per zero step)");
+        }
+        if (rig.has(RigRole.SIGHT_REAR) && rig.require(RigRole.SIGHT_REAR).parentSlot() < 0) {
+            errors.add("sight_rear needs a parent (its travel = the parent's +Y)");
+        }
+        axis(rig, errors, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, "weapon sight line");
     }
 
     /** Integrated magnifier: up frame beside the moving node; its channel's eye + lens move with it. */

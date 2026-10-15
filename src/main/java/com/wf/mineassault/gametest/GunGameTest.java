@@ -127,8 +127,9 @@ public final class GunGameTest {
         GunState s = new GunState(Optional.of(new MagRef(item(STANAG.toString()),
                 new MagContents(List.of(new Run(ball(), 10), new Run(ap(), 3)), 1))),
                 MagContents.EMPTY, Optional.of(ap()), Bolt.SPENT, GunDef.FireMode.AUTO,
-                Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 3, 2, Map.of(Slot.SIGHT,
-                        Mount.of(item("matest:red_dot"), 0)))), 1, 2, true, true);
+                Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 3, 2, 0, 0, Map.of(Slot.SIGHT,
+                        Mount.of(item("matest:red_dot"), 0)), new MagContents(List.of(new Run(ball(), 1)), 1),
+                        Optional.of(ap()), Bolt.SPENT)), 1, 2, true, true, true);
         DynamicOps<Tag> ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         Tag tag = GunState.CODEC.encodeStart(ops, s).getOrThrow();
         h.assertTrue(GunState.CODEC.parse(ops, tag).getOrThrow().equals(s), "codec round trip");

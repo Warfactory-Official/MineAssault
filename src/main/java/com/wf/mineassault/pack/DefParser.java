@@ -577,10 +577,11 @@ final class DefParser {
         boolean hostUnits = definitionObject.bool("hostUnits", false);
         Laser laser = laser(definitionObject, s);
         Flashlight flashlight = flashlight(definitionObject, slot, s);
+        GunDef weapon = weapon(id, display, definitionObject, s);
         definitionObject.end();
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
                 massKg, rear, Map.copyOf(slots), alternateSights, null, massProperties, hostUnits, laser, sensors,
-                rangefinder, flashlight);
+                rangefinder, flashlight, weapon);
     }
 
     @Nullable
@@ -706,6 +707,82 @@ final class DefParser {
         return r;
     }
 
+    /** {@code [velocityFactor, damageFactor, barrelLength mm]}; absent => 1, 1, 0. */
+    private static float[] ballistics(JsonObjectReader definitionObject) {
+        float[] out = {1, 1, 0};
+        JsonObjectReader ballisticsObject = definitionObject.obj("ballistics");
+        if (ballisticsObject != null) {
+            out[0] = ballisticsObject.num("velocityFactor", 1, Range.POS);
+            out[1] = ballisticsObject.num("damageFactor", 1, Range.NONNEG);
+            out[2] = ballisticsObject.num("barrelLength", 0, Range.POS);
+            ballisticsObject.end();
+        }
+        return out;
+    }
+
+    private static GunDef.Spread spread(JsonObjectReader definitionObject) {
+        JsonObjectReader spreadObject = definitionObject.reqObj("spread");
+        GunDef.Spread spread = new GunDef.Spread(spreadObject.reqNum("stand", Range.NONNEG),
+                spreadObject.reqNum("kneel", Range.NONNEG), spreadObject.reqNum("prone", Range.NONNEG),
+                spreadObject.reqNum("move", Range.NONNEG), spreadObject.reqNum("ads", Range.NONNEG));
+        spreadObject.end();
+        return spread;
+    }
+
+    private static void ascending(GunDef.Recoil recoil, String where, Sink s) {
+        for (String axis : new String[]{"pitch", "yaw"}) {
+            List<GunDef.CurveKey> c = axis.equals("pitch") ? recoil.pitch() : recoil.yaw();
+            for (int i = 1; i < c.size(); i++) {
+                if (c.get(i).time() <= c.get(i - 1).time()) {
+                    s.add(where + "." + axis, "times not strictly ascending");
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Attachment {@code weapon}: firing fields of a gun; internal feed, {@code open} / {@code closed}, one
+     * {@code fireMode}. Ads, slots, animations, pose: none (host's sight; no clips => {@code ActionTimes} fallback).
+     */
+    @Nullable
+    private static GunDef weapon(ResourceLocation id, Display display, JsonObjectReader parent, Sink s) {
+        JsonObjectReader o = parent.obj("weapon");
+        if (o == null) {
+            return null;
+        }
+        GunDef.Feed feed = feed(o);
+        if (!(feed instanceof GunDef.Feed.Internal)) {
+            s.add(o.at("feed"), "underbarrel weapon needs feed.internal");
+        }
+        GunDef.Action action = o.choice("action", GunDef.Action.class, GunDef.Action.OPEN);
+        GunDef.FireMode mode = o.choice("fireMode", GunDef.FireMode.class, GunDef.FireMode.SEMI);
+        int burst = o.integer("burst", 3, 2);
+        float rpm = o.reqNum("rpm", Range.POS);
+        float[] ballistics = ballistics(o);
+        GunDef.Spread spread = spread(o);
+        GunDef.Recoil recoil = recoil(o.reqObj("recoil"));
+        ascending(recoil, o.at("recoil"), s);
+        Map<String, SoundSpec> sounds = o.map("sounds", DefParser::soundKey, DefParser::sound);
+        GunDef.Flash flash = o.choice("flash", GunDef.Flash.class, GunDef.Flash.LAUNCHER);
+        GunDef.Crosshair crosshair = o.choice("crosshair", GunDef.Crosshair.class, null);
+        GunDef.Effects effects = new GunDef.Effects(0, false, o.num("smoke", 1, Range.NONNEG));
+        JsonObjectReader adsObject = o.obj("ads");
+        GunDef.Ads ads = new GunDef.Ads(1, 1, adsObject == null ? GunDef.Ads.DEFAULT_ZEROS : zeros(adsObject),
+                adsObject == null ? null : adsObject.rl("ladder"));
+        if (adsObject != null) {
+            adsObject.end();
+        }
+        Map<GunAction, List<GunDef.Segment>> animations = new EnumMap<>(GunAction.class);
+        animations.putAll(o.map("animations", named(GunAction.class), (se, sp, ss) -> se instanceof JsonArray
+                ? JsonIn.list(se, sp, ss, DefParser::segment, true, false) : single(segment(se, sp, ss, null))));
+        o.end();
+        return new GunDef(id, display, feed, action, List.of(mode), burst, rpm, ballistics[0], ballistics[1], ballistics[2],
+                spread, recoil, ads, List.of(), Map.of(), Map.of(), Map.copyOf(animations), Map.copyOf(sounds), 0, false, false, PoseSets.RIFLE, flash, GunDef.Parts.NONE, effects,
+                crosshair, List.of(), null, null, GunDef.Sprint.BASE, GunDef.Pose.NONE, null, Map.of(), null,
+                List.of(), null);
+    }
+
     // ------------------------------------------------------------------ gun
 
     static ParsedGun gun(ResourceLocation id, JsonElement e, Sink s) {
@@ -720,19 +797,9 @@ final class DefParser {
             s.add("burst", "burst without burst fire mode");
         }
         float rpm = definitionObject.reqNum("rpm", Range.POS);
-        float velocityFactor = 1, damageFactor = 1, barrelMm = 0;
-        JsonObjectReader ballisticsObject = definitionObject.obj("ballistics");
-        if (ballisticsObject != null) {
-            velocityFactor = ballisticsObject.num("velocityFactor", 1, Range.POS);
-            damageFactor = ballisticsObject.num("damageFactor", 1, Range.NONNEG);
-            barrelMm = ballisticsObject.num("barrelLength", 0, Range.POS);
-            ballisticsObject.end();
-        }
-        JsonObjectReader spreadObject = definitionObject.reqObj("spread");
-        GunDef.Spread spread = new GunDef.Spread(spreadObject.reqNum("stand", Range.NONNEG),
-                spreadObject.reqNum("kneel", Range.NONNEG), spreadObject.reqNum("prone", Range.NONNEG),
-                spreadObject.reqNum("move", Range.NONNEG), spreadObject.reqNum("ads", Range.NONNEG));
-        spreadObject.end();
+        float[] ballistics = ballistics(definitionObject);
+        float velocityFactor = ballistics[0], damageFactor = ballistics[1], barrelMm = ballistics[2];
+        GunDef.Spread spread = spread(definitionObject);
         GunDef.Recoil recoil = recoil(definitionObject.reqObj("recoil"));
         JsonObjectReader adsObject = definitionObject.reqObj("ads");
         GunDef.Ads ads = new GunDef.Ads(adsObject.reqNum("time", Range.POS), adsObject.num("zoom", 1, Range.GE1),
@@ -815,15 +882,7 @@ final class DefParser {
         if (disposable != null && Boolean.TRUE.equals(coop)) {
             s.add("coopReload", "disposable launcher never reloads");
         }
-        for (String axis : new String[]{"pitch", "yaw"}) {
-            List<GunDef.CurveKey> c = axis.equals("pitch") ? recoil.pitch() : recoil.yaw();
-            for (int i = 1; i < c.size(); i++) {
-                if (c.get(i).time() <= c.get(i - 1).time()) {
-                    s.add("recoil." + axis, "times not strictly ascending");
-                    break;
-                }
-            }
-        }
+        ascending(recoil, "recoil", s);
         JsonElement rawAnims = definitionObject.json.get("animations");
         sounds.keySet().forEach(k -> {
             var m = SEGMENT_SOUND.matcher(k);

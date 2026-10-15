@@ -5,6 +5,7 @@ import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.net.TuneResult;
 import com.wf.mineassault.pack.def.GunDef;
@@ -221,10 +222,15 @@ public final class SightControl {
         return sight.path() == null && !sight.canted() && ViewmodelRenderer.ironsObstructed();
     }
 
-    /** Active sight's zero one step up / down; ranged zero => step 0. */
+    /** Active sight's zero one step up / down; ranged zero => step 0. Selected underbarrel => its zeros. */
     static void zero(GunDef def, GunState s, int step) {
         List<Sights.Sight> l = list(def, s);
         Sights.Sight sight = l.get(Sights.index(l, s));
+        List<Slot> under = Underbarrel.selected(s);
+        if (under != null) {
+            Mount m = Tree.mount(s.attachments(), under);
+            sight = new Sights.Sight(under, 0, 1, 0, false, 0, 0, m.def().weapon().ads().zeros(), m.zero());
+        }
         int z = sight.ranged() > 0 ? 0 : Math.min(Math.max(sight.zero() + step, 0), sight.zeros().size() - 1);
         if (z == sight.zero() && sight.ranged() == 0) {
             return;

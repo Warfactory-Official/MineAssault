@@ -969,9 +969,11 @@ public final class FireGameTest {
             });
         }
         h.runAfterDelay(15, () -> {
+            String seen = "removed " + e.isRemoved() + ", speed " + e.getDeltaMovement().length() + ", tick "
+                    + e.tickCount + ", rise " + (e.getY() - from.y);
             e.discard();
             lane.forEach(c -> ForcedChunks.set(h.getLevel(), c.x, c.z, false));
-            h.assertTrue(e.getDeltaMovement().length() > preset.muzzleSpeed() * 1.5, "motor fired");
+            h.assertTrue(e.getDeltaMovement().length() > preset.muzzleSpeed() * 1.5, "motor fired: " + seen);
             h.assertTrue(worst[0] < 1e-4, "solver vs entity: " + worst[0]);
             h.succeed();
         });

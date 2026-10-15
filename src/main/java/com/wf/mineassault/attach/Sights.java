@@ -2,6 +2,7 @@ package com.wf.mineassault.attach;
 
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -27,6 +28,11 @@ public final class Sights {
      * height => gun rolled and low under the line of sight. Channel {@code CANTED}, path null, zoom 1.
      */
     public static final int CANTED = -1;
+    /**
+     * Armed {@link Underbarrel}'s own sight ({@code sight_rear} -> {@code sight_front} of its model, rest): the whole
+     * list while armed. Path = its mount; zeros = its {@code ads.zeros}.
+     */
+    public static final int WEAPON = -2;
     public static final float CANT_DEG = 45, CANT_LIFT_MM = 40;
     /** Canted beyond this => the list already has a canted position. */
     static final float CANTED_MIN_DEG = 10;
@@ -66,6 +72,12 @@ public final class Sights {
             this(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero,
                     misalignmentYaw, misalignmentPitch, null, null);
         }
+        /** Same line, zero steps {@code zeros} at {@code zero}, no ranged zero. */
+        public Sight rezeroed(List<Float> zeros, int zero) {
+            return new Sight(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, misalignmentYaw,
+                    misalignmentPitch, eyeFrame, lensFrame, 0, nvgCompatible);
+        }
+
         /** Zero range, m (= blocks). */
         public float zeroRange() {
             return ranged > 0 ? ranged : zeros.get(Math.min(zero, zeros.size() - 1));
@@ -83,9 +95,17 @@ public final class Sights {
         public boolean canted() {
             return path == null && channel == CANTED;
         }
+
+        public boolean weapon() {
+            return path != null && channel == WEAPON;
+        }
     }
 
     public static List<Sight> list(GunDef gun, GunState s) {
+        Sight weapon = weapon(gun, s);
+        if (weapon != null) {
+            return List.of(weapon);
+        }
         List<Sight> out = new ArrayList<>(2);
         Mount mag = s.attachments().get(Slot.MAGNIFIER);
         float magnify = s.magnifier() && mag != null && mag.def().magnifier() != null
@@ -118,6 +138,25 @@ public final class Sights {
         float h = (float) Math.hypot(bore[0], bore[1]) + CANT_LIFT_MM;
         double c = Math.toRadians(CANT_DEG);
         return new float[]{(float) (h * Math.sin(c)) + bore[0], (float) (h * Math.cos(c)) + bore[1], h};
+    }
+
+    /** {@link #WEAPON} sight of the armed underbarrel; null => none armed or its model has no sight line. */
+    @Nullable
+    static Sight weapon(GunDef gun, GunState s) {
+        List<Slot> path = Underbarrel.selected(s);
+        Mount m = path == null ? null : Tree.mount(s.attachments(), path);
+        SemanticRig rig = m == null ? null : m.def().semanticRig();
+        if (rig == null || !rig.has(RigRole.SIGHT_REAR)) {
+            return null;
+        }
+        Matrix4f mount = SightFrames.mount(gun, s, path);
+        Matrix4f eye = new Matrix4f(mount).mul(ModelFrames.lineFrame(rig.require(RigRole.SIGHT_REAR)
+                .referenceTransform(), rig.require(RigRole.SIGHT_FRONT).referenceTransform(), new Matrix4f()));
+        float[] bore = SightFrames.boreOffset(gun, eye, new Matrix4f(mount).mul(rig.require(RigRole.MUZZLE)
+                .referenceTransform()));
+        GunDef.Ads ads = m.def().weapon().ads();
+        return new Sight(path, WEAPON, ads.zoom(), 0, false, bore[0], bore[1], ads.zeros(), m.zero(), 0, 0, eye,
+                null);
     }
 
     static Matrix4f ironLine(GunDef gun) {
