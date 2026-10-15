@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.MotionRig;
 import com.wf.mineassault.anim.MotionTargetRig;
+import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunDef;
@@ -33,7 +34,7 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
                       Map<ResourceLocation, Map<String, SoundSpec>> roundSounds,
                       Map<ResourceLocation, MagazineDef> magazines,
                       Map<ResourceLocation, GunDef> guns, Map<ResourceLocation, AttachmentDef> attachments,
-                      Map<ResourceLocation, GrenadeDef> grenades,
+                      Map<ResourceLocation, GrenadeDef> grenades, Map<ResourceLocation, ArmorDef> armor,
                       Map<ResourceLocation, JsonObject> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,
                       Map<ResourceLocation, MotionDef> motions, Map<ResourceLocation, MotionRig> motionRigs,
                       Map<ResourceLocation, MotionTargetRig> motionTargets,
@@ -41,7 +42,7 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
 
     public static final Content EMPTY = new Content(List.of(),
             Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            Map.of(),
+            Map.of(), Map.of(),
             new Unlinked(List.of(), Set.of()));
 
     /** Reference to WFLib ammo registered outside the packs; {@code problem}: load error text if absent. */
@@ -54,6 +55,6 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
 
     /** Item-registering defs. */
     public int defCount() {
-        return magazines.size() + guns.size() + attachments.size() + grenades.size();
+        return magazines.size() + guns.size() + attachments.size() + grenades.size() + armor.size();
     }
 }

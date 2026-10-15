@@ -2,7 +2,11 @@ package com.wf.mineassault.pack;
 
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.wflib.armor.ArmorSpec;
+import com.wf.wflib.armor.ArmorUnits;
+import com.wf.wflib.armor.ProtectionType;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -11,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -175,5 +180,39 @@ class DefParserTest {
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("fuse") && e.contains("duration")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'pull'")), errors.toString());
+    }
+
+    @Test
+    void armorRowsBecomeTheWflibSpec() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:helmet"), JsonParser.parseString("""
+                {"slot":"head","model":"test:models/helmet.gltf","durability":350,"nvgMount":true,"wornFloor":0.25,
+                 "protection":{"kinetic":{"dt":6,"dr":0.25,"hardness":5},"blast":{"dr":0.2}},
+                 "inserts":{"slots":1,"accepts":["kinetic"]}}
+                """), sink);
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        ArmorSpec spec = a.spec();
+        assertEquals(350 * ArmorUnits.POINTS_PER_DAMAGE, spec.maxCondition());
+        assertEquals(6.0, spec.row(ProtectionType.KINETIC).dt());
+        assertEquals(0.2, spec.row(ProtectionType.BLAST).dr(), 1e-6);
+        assertEquals(0.0, spec.row(ProtectionType.SHARP).dr());
+        assertEquals(1, spec.insertSlots());
+        assertEquals(Set.of(ProtectionType.KINETIC), spec.insertFilter());
+        assertTrue(a.nvgMount());
+    }
+
+    @Test
+    void armorRejectsUnknownTypesOutOfRangeDrAndOffHeadMounts() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        DefParser.armor(ResourceLocation.parse("test:vest"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/vest.gltf","durability":10,"nvgMount":true,
+                 "protection":{"plasma":{"dr":0.1},"kinetic":{"dr":1.0}}}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown protection type plasma")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("protection.kinetic.dr")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("nvgMount on slot chest")), errors.toString());
     }
 }

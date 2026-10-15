@@ -8,6 +8,7 @@ import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
+import com.wf.mineassault.item.PackArmorItem;
 import com.wf.mineassault.item.PackItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
@@ -17,7 +18,13 @@ import com.wf.wflib.ammo.AmmoItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
@@ -31,6 +38,15 @@ import java.util.Map;
 /** Items, one creative tab per pack with defs (+ its rounds as WFLib cartridges). RegisterEvent: single-threaded, both sides. */
 public final class ModContent {
     private static final Map<ResourceLocation, Item> ITEMS = new LinkedHashMap<>();
+    public static final DeferredRegister<ArmorMaterial> MATERIALS =
+            DeferredRegister.create(Registries.ARMOR_MATERIAL, MineAssault.MOD_ID);
+    /** Every pack armour piece: GemRender-drawn, protection from WFLib; vanilla numbers unread while WFLib armour is on. */
+    static final DeferredHolder<ArmorMaterial, ArmorMaterial> PACK_ARMOR = MATERIALS.register("pack_armor",
+            () -> new ArmorMaterial(Map.of(ArmorItem.Type.HELMET, 0, ArmorItem.Type.CHESTPLATE, 0,
+                    ArmorItem.Type.LEGGINGS, 0, ArmorItem.Type.BOOTS, 0, ArmorItem.Type.BODY, 0), 9,
+                    SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY,
+                    List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(MineAssault.MOD_ID,
+                            "pack_armor"))), 0, 0));
 
     private ModContent() {
     }
@@ -47,6 +63,7 @@ public final class ModContent {
                 content.attachments().values().forEach(d -> put(helper, d.id(), new AttachmentItem(d)));
                 content.guns().values().forEach(d -> put(helper, d.id(), new GunItem(d)));
                 content.grenades().values().forEach(d -> put(helper, d.id(), new GrenadeItem(d)));
+                content.armor().values().forEach(d -> put(helper, d.id(), new PackArmorItem(d, PACK_ARMOR)));
             });
         } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
             event.register(Registries.CREATIVE_MODE_TAB, helper -> {
@@ -75,7 +92,7 @@ public final class ModContent {
         for (ContentPack p : content.packs()) {
             List<ResourceLocation> items = p.defs().stream().filter(d -> content.guns().containsKey(d)
                     || content.magazines().containsKey(d) || content.attachments().containsKey(d)
-                    || content.grenades().containsKey(d)).toList();
+                    || content.grenades().containsKey(d) || content.armor().containsKey(d)).toList();
             List<ResourceLocation> rounds = p.defs().stream()
                     .filter(d -> content.rounds().containsKey(d) && content.rounds().get(d).adds()).toList();
             if (!items.isEmpty() || !rounds.isEmpty()) {

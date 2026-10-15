@@ -3,6 +3,7 @@ package com.wf.mineassault;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.net.PackHandshake;
 import com.wf.mineassault.pack.Content;
+import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.ContentReloadedEvent;
 import com.wf.mineassault.pack.PackException;
@@ -81,6 +82,8 @@ public final class ContentReload {
         ids(out, "magazines", old.magazines().keySet(), fresh.magazines().keySet());
         ids(out, "attachments", old.attachments().keySet(), fresh.attachments().keySet());
         ids(out, "guns", old.guns().keySet(), fresh.guns().keySet());
+        ids(out, "grenades", old.grenades().keySet(), fresh.grenades().keySet());
+        ids(out, "armor", old.armor().keySet(), fresh.armor().keySet());
         if (out.isEmpty()) {
             frozen(old, fresh, out);
         }
@@ -99,6 +102,7 @@ public final class ContentReload {
         modelled(old, oldModels);
         modelled(fresh, freshModels);
         changed(out, "item model presence", oldModels, freshModels);
+        changed(out, "armour slot / durability / model / nvgMount", frozenArmor(old), frozenArmor(fresh));
         Set<ResourceLocation> state = new TreeSet<>();
         old.guns().forEach((id, g) -> {
             if (!ModContent.initial(old, g).equals(ModContent.initial(fresh, fresh.guns().get(id)))) {
@@ -108,6 +112,12 @@ public final class ContentReload {
         if (!state.isEmpty()) {
             out.add("default gun state (slot defaults, fire modes, disposable load) changed: " + state);
         }
+    }
+
+    private static Map<ResourceLocation, ArmorDef.Frozen> frozenArmor(Content c) {
+        Map<ResourceLocation, ArmorDef.Frozen> out = new LinkedHashMap<>();
+        c.armor().forEach((id, a) -> out.put(id, a.frozen()));
+        return out;
     }
 
     private static void ids(List<String> out, String type, Set<ResourceLocation> old, Set<ResourceLocation> fresh) {
