@@ -1,5 +1,7 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.magazine.MagFill;
+
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
 import net.minecraft.core.Holder;
@@ -23,12 +25,8 @@ public final class Guns {
         gun.set(ModComponents.GUN_STATE.get(), s);
     }
 
-    public static MagContents contents(ItemStack mag) {
-        return Objects.requireNonNull(mag.get(ModComponents.MAG_CONTENTS.get()), "mag_contents");
-    }
-
     public static MagRef magRef(ItemStack mag) {
-        return new MagRef(mag.getItemHolder(), contents(mag));
+        return new MagRef(mag.getItemHolder(), MagFill.contents(mag));
     }
 
     public static boolean isMagazine(ItemStack s) {

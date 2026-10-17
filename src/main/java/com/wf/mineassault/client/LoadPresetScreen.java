@@ -1,8 +1,7 @@
 package com.wf.mineassault.client;
 
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.LoadPreset;
-import com.wf.mineassault.item.MagazineItem;
+import com.wf.wflib.magazine.LoadPreset;
+import com.wf.wflib.magazine.Magazine;
 import com.wf.wflib.ammo.AmmoItems;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.mineassault.net.FillMag;
@@ -36,7 +35,7 @@ public final class LoadPresetScreen extends Screen {
     @Override
     protected void init() {
         LocalPlayer p = Minecraft.getInstance().player;
-        if (p == null || !(p.getMainHandItem().getItem() instanceof MagazineItem m)) {
+        if (p == null || !(p.getMainHandItem().getItem() instanceof Magazine m)) {
             onClose();
             return;
         }
@@ -45,7 +44,7 @@ public final class LoadPresetScreen extends Screen {
         for (int i = -1; i < inv.items.size(); i++) {
             ItemStack st = i < 0 ? inv.offhand.getFirst() : inv.items.get(i);
             AmmoVariant v = AmmoItems.variantOf(st);
-            if (v != null && GunLogic.acceptsRound(m.def(), v) && !kinds.contains(v.id())) {
+            if (v != null && m.accepts(v) && !kinds.contains(v.id())) {
                 kinds.add(v.id());
             }
         }

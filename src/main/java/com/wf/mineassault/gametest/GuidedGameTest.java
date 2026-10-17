@@ -12,7 +12,7 @@ import com.wf.mineassault.guided.LockTrack;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GuidedLock;
 import com.wf.mineassault.pack.def.GuidedDef;
@@ -30,6 +30,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -437,5 +438,59 @@ public final class GuidedGameTest {
             done(h, s, hot);
         }
         h.succeed();
+    }
+
+    /**
+     * Hot target ~1 km out (its chunk forced, as a pilot's own), unloaded chunks between: locked, middle chunk never
+     * loaded by the line of sight; a ray ending under the worldgen surface of an unloaded chunk is blocked.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void lockBeyondLoadedChunks(GameTestHelper h) {
+        Shooter s = shooter(h, STINGER);
+        GuidedDef g = guided(STINGER);
+        ServerLevel level = h.getLevel();
+        Vec3 eye = s.p().getEyePosition();
+        Vec3 at = eye.add(-700, 150, -700);
+        ChunkPos far = new ChunkPos(BlockPos.containing(at));
+        ChunkPos mid = new ChunkPos(BlockPos.containing(eye.add(-350, 0, -350)));
+        Husk[] hot = new Husk[1];
+        boolean[] midLoaded = {false};
+        boolean[] lockedSeen = {false};
+        h.startSequence()
+                .thenExecute(() -> {
+                    h.assertFalse(level.getChunkSource().hasChunk(mid.x, mid.z), "setup: middle chunk loaded");
+                    level.setChunkForced(far.x, far.z, true);
+                })
+                .thenWaitUntil(() -> h.assertTrue(level.getChunkSource().hasChunk(far.x, far.z), "far chunk"))
+                .thenExecute(() -> {
+                    hot[0] = husk(h, at, true);
+                    hot[0].setPersistenceRequired();
+                    face(s.p(), hot[0].getBoundingBox().getCenter());
+                    h.assertTrue(ads(s, true), "ads");
+                })
+                .thenWaitUntil(() -> h.assertTrue(target(s) == hot[0].getId(), "not acquired, target " + target(s)))
+                .thenExecuteFor(g.lockTicks() + 5, () -> {
+                    lockedSeen[0] |= locked(s, g) && target(s) == hot[0].getId();
+                    midLoaded[0] |= level.getChunkSource().hasChunk(mid.x, mid.z);
+                })
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(lockedSeen[0], "no lock at " + (int) eye.distanceTo(at) + " blocks, target "
+                                + target(s));
+                        h.assertFalse(midLoaded[0], "line of sight loaded the middle chunk");
+                        ChunkPos under = new ChunkPos(BlockPos.containing(eye.add(-500, 0, 500)));
+                        double y = GuidedServer.surface(level, under.x, under.z) - 2;
+                        Vec3 buried = new Vec3(under.getMiddleBlockX(), y, under.getMiddleBlockZ());
+                        Vec3 above = eye.add(-300, 100, 300);
+                        h.assertTrue(GuidedServer.clear(level, s.p(), above, buried.add(0, 4, 0)),
+                                "ray over unloaded surface blocked");
+                        h.assertFalse(GuidedServer.clear(level, s.p(), above, buried), "ray under unloaded surface clear");
+                        h.assertFalse(level.getChunkSource().hasChunk(under.x, under.z), "surface probe loaded chunk");
+                    } finally {
+                        level.setChunkForced(far.x, far.z, false);
+                        done(h, s, hot[0]);
+                    }
+                })
+                .thenSucceed();
     }
 }

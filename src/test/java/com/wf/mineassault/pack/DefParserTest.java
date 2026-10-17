@@ -207,6 +207,23 @@ class DefParserTest {
     }
 
     @Test
+    void suitOccupiesOtherSlotsOnly() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        ArmorDef suit = DefParser.armor(ResourceLocation.parse("test:ghillie"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/ghillie.gltf","durability":10,"occupies":["head","legs"]}
+                """), sink);
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(Set.of(ArmorDef.ArmorSlot.HEAD, ArmorDef.ArmorSlot.LEGS), suit.occupies());
+
+        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/ghillie.gltf","durability":10,"occupies":["chest","hands"]}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("own slot chest")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("occupies[1]")), errors.toString());
+    }
+
+    @Test
     void armorRejectsUnknownTypesOutOfRangeDrAndOffHeadMounts() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);

@@ -23,7 +23,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.PlayerModelPart;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -191,7 +190,6 @@ public final class GrenadeViewmodel {
                     side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE, arms.lengths, UPPER, LOWER, ELBOW);
             arms.pose(side, UPPER, LOWER);
         }
-        arms.submit(VIEW, light, p.getSkin(), p.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE),
-                p.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+        arms.submit(VIEW, light, p);
     }
 }

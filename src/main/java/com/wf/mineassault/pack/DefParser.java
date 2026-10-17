@@ -417,9 +417,18 @@ final class DefParser {
         if (nvgMount && slot != ArmorDef.ArmorSlot.HEAD) {
             s.add("nvgMount", "nvgMount on slot " + slot.key());
         }
+        List<ArmorDef.ArmorSlot> occupies = definitionObject.list("occupies",
+                (oe, op, os) -> JsonIn.choice(oe, op, os, ArmorDef.ArmorSlot.class, null), false, true);
+        if (occupies.contains(slot)) {
+            s.add("occupies", "own slot " + slot.key());
+        }
+        if (nvgMount && !occupies.isEmpty()) {
+            s.add("occupies", "with nvgMount");
+        }
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
-                Set.copyOf(accepts), nvgMount);
+                Set.copyOf(accepts), nvgMount, occupies.stream().filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toUnmodifiableSet()));
     }
 
     static BackpackDef backpack(ResourceLocation id, JsonElement e, Sink s) {

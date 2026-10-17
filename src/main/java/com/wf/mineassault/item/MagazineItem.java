@@ -1,8 +1,11 @@
 package com.wf.mineassault.item;
 
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.MagContents;
-import com.wf.mineassault.gun.Magazines;
+import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.Magazine;
+import com.wf.wflib.magazine.PlayerRounds;
+import com.wf.wflib.magazine.RoundStore;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.Content;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +25,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /** Use: load loose rounds; sneak-use: unload. */
-public final class MagazineItem extends Item implements PackItem {
+public final class MagazineItem extends Item implements PackItem, Magazine {
     private volatile MagazineDef def;
 
     public MagazineItem(MagazineDef def) {
@@ -32,6 +35,16 @@ public final class MagazineItem extends Item implements PackItem {
 
     public MagazineDef def() {
         return def;
+    }
+
+    @Override
+    public ResourceLocation calibre() {
+        return def.calibre();
+    }
+
+    @Override
+    public int perLink() {
+        return def.perLink();
     }
 
     @Override
@@ -55,7 +68,8 @@ public final class MagazineItem extends Item implements PackItem {
         if (level.isClientSide) {
             return InteractionResultHolder.success(stack);
         }
-        int moved = player.isShiftKeyDown() ? Magazines.unload(player, stack) : Magazines.fill(player, stack);
+        RoundStore store = new PlayerRounds(player);
+        int moved = player.isShiftKeyDown() ? MagFill.unload(store, stack) : MagFill.fill(store, stack);
         return moved > 0 ? InteractionResultHolder.consume(stack) : InteractionResultHolder.pass(stack);
     }
 
@@ -76,7 +90,7 @@ public final class MagazineItem extends Item implements PackItem {
     }
 
     private float fill(ItemStack stack) {
-        MagContents c = Guns.contents(stack);
+        MagContents c = MagFill.contents(stack);
         return (float) c.total() / c.capacity(def.perLink());
     }
 

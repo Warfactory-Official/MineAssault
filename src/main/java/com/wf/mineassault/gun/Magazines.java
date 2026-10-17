@@ -1,86 +1,32 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.item.MagazineItem;
-import com.wf.wflib.ammo.Ammo;
-import com.wf.wflib.ammo.AmmoVariant;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.pack.def.MagazineDef;
-import net.minecraft.world.entity.player.Inventory;
+import com.wf.wflib.magazine.LoadPreset;
+import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.Magazine;
+import com.wf.wflib.magazine.PlayerRounds;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
-/** Loose rounds <-> magazine item, from / to the player's inventory. */
+/** Player-side magazine actions over WFLib {@link MagFill}. */
 public final class Magazines {
     private Magazines() {
     }
 
-    /** Loads on top from the inventory following {@code preset}; stops at the first missing kind. Returns loaded. */
-    public static int fill(Player p, ItemStack mag, LoadPreset preset) {
-        MagazineDef def = ((MagazineItem) mag.getItem()).def();
-        requireCalibre(def, preset.primary());
-        if (preset.mix() != null) {
-            requireCalibre(def, preset.mix().round());
-        }
-        MagContents c = Guns.contents(mag);
-        Inventory inv = p.getInventory();
-        Map<ResourceLocation, Integer> avail = new HashMap<>();
-        int free = c.free(def.perLink());
-        int n = 0;
-        while (n < free) {
-            ResourceLocation k = preset.roundAt(c.total() + n + 1);
-            int a = avail.computeIfAbsent(k, h -> Inv.count(inv, h));
-            if (a == 0) {
-                break;
-            }
-            avail.put(k, a - 1);
-            n++;
-        }
-        if (n == 0) {
-            return 0;
-        }
-        MagContents loaded = c.load(preset, n, def.perLink());
-        avail.forEach((k, left) -> Inv.take(inv, k, Inv.count(inv, k) - left));
-        mag.set(ModComponents.MAG_CONTENTS.get(), loaded);
-        return n;
-    }
-
     /**
-     * {@code FillMag}: main-hand magazine by {@code preset}; -1 => refused (no magazine, a kind that is not a round of
-     * its calibre, mix count < 1). Else loaded.
+     * {@code FillMag}: main-hand magazine (any WFLib {@link Magazine}) by {@code preset}; -1 => refused (no magazine,
+     * a kind that is not a round of its calibre, mix count < 1). Else loaded.
      */
     public static int fillRequested(Player p, LoadPreset preset) {
         ItemStack mag = p.getMainHandItem();
-        if (!(mag.getItem() instanceof MagazineItem m) || !fits(m.def(), preset.primary())
-                || preset.mix() != null && !fits(m.def(), preset.mix().round())) {
+        if (!(mag.getItem() instanceof Magazine m) || !MagFill.fits(m, preset.primary())
+                || preset.mix() != null && !MagFill.fits(m, preset.mix().round())) {
             return -1;
         }
-        return fill(p, mag, preset);
-    }
-
-    private static boolean fits(MagazineDef def, ResourceLocation round) {
-        AmmoVariant v = Ammo.variant(round);
-        return v != null && GunLogic.acceptsRound(def, v);
-    }
-
-    /** Single kind: the first calibre match in the inventory. */
-    public static int fill(Player p, ItemStack mag) {
-        MagazineDef def = ((MagazineItem) mag.getItem()).def();
-        ResourceLocation r = Inv.firstRound(p.getInventory(), d -> GunLogic.acceptsRound(def, d));
-        return r == null ? 0 : fill(p, mag, LoadPreset.of(r));
-    }
-
-    /** All rounds back to the inventory; links kept. Returns unloaded. */
-    public static int unload(Player p, ItemStack mag) {
-        MagContents c = Guns.contents(mag);
-        int n = c.total();
-        Inv.giveRuns(p, c.runs());
-        mag.set(ModComponents.MAG_CONTENTS.get(), new MagContents(List.of(), c.links()));
-        return n;
+        return MagFill.fill(new PlayerRounds(p), mag, preset);
     }
 
     /** Seated mag leaving a gun: belts split into single links, box mags whole. */
@@ -93,11 +39,5 @@ public final class Magazines {
             return m.contents().split(def.capacity()).stream().map(c -> m.with(c).toStack()).toList();
         }
         return List.of(m.toStack());
-    }
-
-    private static void requireCalibre(MagazineDef def, ResourceLocation round) {
-        if (!fits(def, round)) {
-            throw new IllegalArgumentException(round + " does not fit " + def.id());
-        }
     }
 }

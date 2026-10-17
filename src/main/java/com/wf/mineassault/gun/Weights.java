@@ -1,5 +1,9 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.magazine.Run;
+
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.item.GunItem;
@@ -24,7 +28,7 @@ public final class Weights {
     public static OptionalDouble unit(ItemStack s) {
         return switch (s.getItem()) {
             case GunItem g -> OptionalDouble.of(gun(g.def(), Guns.state(s)));
-            case MagazineItem m -> OptionalDouble.of(magazine(m.def(), Guns.contents(s)));
+            case MagazineItem m -> OptionalDouble.of(magazine(m.def(), MagFill.contents(s)));
             case CartridgeItem c -> OptionalDouble.of(c.calibre().massKg());
             case AttachmentItem a -> OptionalDouble.of(a.def().massKg());
             case GrenadeItem g -> OptionalDouble.of(g.def().weightKg());

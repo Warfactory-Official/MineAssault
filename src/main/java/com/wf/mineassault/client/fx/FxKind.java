@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 
 /**
  * Particle kinds on GemRender. {@code ring} = emitter capacity per region = budget (oldest overwritten). Units per
- * second. Casing kinds: glTF under {@code mineassault:models/casing/}, drawn only once loaded.
+ * second. Casing kinds: {@link Casing} glTF, drawn only once loaded.
  */
 enum FxKind {
     FLASH(64, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
@@ -129,7 +129,7 @@ enum FxKind {
                 .fadeOut(0.9F)
                 .build();
         this.material = Material.RIGID;
-        this.texture = MineAssault.id("models/casing/" + casing.key + ".gltf");
+        this.texture = ResourceLocation.fromNamespaceAndPath("wflib", "models/casing/" + casing.key + ".gltf");
         this.casing = casing;
         this.radius = radius;
     }
@@ -168,6 +168,8 @@ enum FxKind {
             case RIFLE -> CASING_RIFLE;
             case LARGE -> CASING_LARGE;
             case SHOTSHELL -> CASING_SHOTSHELL;
+            // TODO: no MineAssault gun fires a cannon calibre; CombinedAssault draws these.
+            case CANNON -> null;
         };
     }
 }

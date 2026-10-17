@@ -1,5 +1,7 @@
 package com.wf.mineassault.gametest;
 
+import com.wf.wflib.magazine.PlayerRounds;
+
 import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.WeaponLight;
@@ -15,7 +17,6 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
@@ -219,10 +220,10 @@ public final class AttachGameTest {
                     GunState s = Guns.state(p.getMainHandItem());
                     h.assertTrue(s.attachments().get(Slot.GRIP).rounds().total() == 1, "tube loaded " + s);
                     h.assertTrue(s.mag().equals(mag), "rifle feed untouched");
-                    h.assertTrue(Inv.count(p.getInventory(), grenade) == 1, "one taken");
+                    h.assertTrue(new PlayerRounds(p).count(grenade) == 1, "one taken");
                     h.assertTrue(tune(p, Op.REMOVE, List.of(Slot.GRIP), 0, 0) == null, "removed");
                     h.assertFalse(Guns.state(p.getMainHandItem()).under(), "selection cleared");
-                    h.assertTrue(Inv.count(p.getInventory(), grenade) == 2, "round returned");
+                    h.assertTrue(new PlayerRounds(p).count(grenade) == 2, "round returned");
                     h.assertTrue(count(p.getInventory(), "matest:underbarrel") == 1, "item returned");
                 })
                 .thenSucceed();

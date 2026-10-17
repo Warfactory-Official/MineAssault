@@ -1,5 +1,7 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.magazine.MagContents;
+
 import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;

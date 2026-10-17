@@ -1,5 +1,8 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.magazine.MagazineItems;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wf.mineassault.item.MagazineItem;
@@ -68,7 +71,7 @@ public record MagRef(Holder<Item> item, MagContents contents, int reserve) {
 
     public ItemStack toStack() {
         ItemStack s = new ItemStack(item);
-        s.set(ModComponents.MAG_CONTENTS.get(), contents);
+        s.set(MagazineItems.CONTENTS.get(), contents);
         return s;
     }
 }
