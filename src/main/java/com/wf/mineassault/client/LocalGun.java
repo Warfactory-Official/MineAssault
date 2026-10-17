@@ -1,5 +1,7 @@
 package com.wf.mineassault.client;
 
+import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.Magazine;
 import com.wf.wflib.audio.SoundSpec;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.norwood.ahf.client.StanceClient;
@@ -47,7 +49,6 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.net.FireShot;
 import com.wf.mineassault.net.BreathHoldCommand;
 import com.wf.mineassault.net.BreathHoldState;
@@ -756,7 +757,7 @@ public final class LocalGun {
         }
         if (held == null) {
             releaseBreathHold();
-            if (stack.getItem() instanceof MagazineItem && mc.screen == null && GunKeys.LOAD_PRESET.consumeClick()) {
+            if (stack.getItem() instanceof Magazine && mc.screen == null && GunKeys.LOAD_PRESET.consumeClick()) {
                 mc.setScreen(new LoadPresetScreen());
             }
             GunKeys.drain();
@@ -1065,7 +1066,7 @@ public final class LocalGun {
                 return false;
             }
             ItemStack st = inv.items.get(slot);
-            incoming = new MagDraw.Incoming(Guns.magRef(st).def(), Guns.contents(st).total());
+            incoming = new MagDraw.Incoming(Guns.magRef(st).def(), MagFill.contents(st).total());
             anim.sequence(GunActions.magazineSteps(def, s), now);
         }
         hudUntil = now + HUD_SHOW_S;

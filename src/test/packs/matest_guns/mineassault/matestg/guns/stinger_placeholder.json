@@ -61,7 +61,7 @@
   },
   "lockTime": 1.5,
   "lockCone": 5,
-  "lockRange": 256,
+  "lockRange": 1200,
   "lockGrace": 0.5,
   "minSignature": 0.1,
   "decoyChance": 0.9

@@ -16,10 +16,6 @@ public final class ModComponents {
             REGISTER.registerComponentType("gun_state",
                     b -> b.persistent(GunState.CODEC).networkSynchronized(GunState.STREAM_CODEC).cacheEncoding());
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<MagContents>> MAG_CONTENTS =
-            REGISTER.registerComponentType("mag_contents",
-                    b -> b.persistent(MagContents.CODEC).networkSynchronized(MagContents.STREAM_CODEC)
-                            .cacheEncoding());
 
     /** Thrown / dropped live grenade look: pin and spoon gone. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> GRENADE_LIVE =

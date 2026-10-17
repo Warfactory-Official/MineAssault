@@ -1,5 +1,8 @@
 package com.wf.mineassault.coop;
 
+import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.PlayerRounds;
+
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.ActionTimes;
@@ -8,7 +11,6 @@ import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
@@ -82,7 +84,7 @@ public final class CoopReload {
             if (GunLogic.internalFree(def, s) == 0) {
                 return refuse(why, "full");
             }
-            ResourceLocation round = Inv.firstRound(inv, d -> GunLogic.acceptsRound(def, d));
+            ResourceLocation round = new PlayerRounds(inv.player).first(d -> GunLogic.acceptsRound(def, d));
             return round == null ? refuse(why, "no_ammo")
                     : new Plan(Kind.LOAD, Math.round(LOAD_S * 20), -1, round);
         }
@@ -93,7 +95,7 @@ public final class CoopReload {
         for (int i = 0; i < inv.items.size(); i++) {
             ItemStack st = inv.items.get(i);
             if (!(st.getItem() instanceof MagazineItem m) || !GunLogic.acceptsMagazine(def, m.def())
-                    || Guns.contents(st).isEmpty()) {
+                    || MagFill.contents(st).isEmpty()) {
                 continue;
             }
             any = true;
@@ -111,7 +113,7 @@ public final class CoopReload {
         }
         MagRef seated = s.mag().get();
         return seated.item().value() == belt.getItem()
-                && seated.contents().canLink(Guns.contents(belt), def.capacity(), def.maxLinks());
+                && seated.contents().canLink(MagFill.contents(belt), def.capacity(), def.maxLinks());
     }
 
     @Nullable
@@ -133,7 +135,7 @@ public final class CoopReload {
         GunState s = Guns.state(gun);
         Inventory inv = assistant.getInventory();
         if (p.kind == Kind.LOAD) {
-            if (Inv.take(inv, p.round, 1) != 1) {
+            if (new PlayerRounds(inv.player).take(p.round, 1) != 1) {
                 return false;
             }
             Guns.set(gun, GunLogic.chamberIfEmpty(def, GunLogic.loadInternal(def, s, p.round, 1)));

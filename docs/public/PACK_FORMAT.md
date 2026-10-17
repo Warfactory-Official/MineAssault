@@ -89,7 +89,7 @@ WFLib catalogue (`wflib:<id>`, WFLib guide §31a) or another mod's calibre needs
 | `overallMm` | float >= `caseLengthMm` | mm | | y |
 | `projectileLengthMm` | float > 0 | mm, whole projectile | | y |
 | `caseMaterial` | `brass` / `steel` / `aluminium` / `polymer` / `combustible` / `none` | cartridge model | `brass` | n |
-| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` | spent case at gun `eject` | kind + `bulletMm` (`>= 12` large; grenade with `caseMaterial` large; caseless grenade, autocannon, tank, rocket none) | n |
+| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` / `cannon` | spent case at gun `eject`; `cannon` not drawn (CombinedAssault only) | kind + `bulletMm` (`>= 12` large; grenade with `caseMaterial` large; autocannon, tank cased => cannon; caseless / combustible, rocket none) | n |
 | `massKg` | float >= 0 | carried per cartridge | 0 | n |
 | `stackSize` | int 1..99 | | pistol/rifle 64, shotshell 32, grenade/autocannon 16, tank/rocket 4 | n |
 
@@ -414,7 +414,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 
 inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed: m/s > 0 (req), accel: m/s^2 = 200, burn: s = 3, drag: 1/m = 0, maxG: g = 20, gSpeed: m/s = 50, proximity: blocks = 0, impactDamage: HP = 0, blast: {size: blocks = 0 (warhead's own), breaksBlocks: bool = true}, health: HP = 10}`. Flight: `air_launch` (unpowered drop) -> `direct`; burnt out => guided glide, `v -= drag v^2` per tick (v blocks/tick); full `maxG` from `gSpeed`, `(v / gSpeed)^2` below.
 - Preset / inline `warhead` / `model` unknown after common setup => load error.
-- Lock (server): ADS, hands free. Candidate: in the gate, not riding, not the shooter's vehicle, band signature >= `minSignature`, `targets`, line of sight (occluding block, WFLib `SightBlocker`; path through an unloaded chunk => blocked). Held target kept, else smallest off-axis angle. Item / slot change, ADS off, shot => reset.
+- Lock (server): ADS, hands free. Candidate: in the gate, not riding, not the shooter's vehicle, band signature >= `minSignature`, `targets`, line of sight (occluding block, WFLib `SightBlocker`; unloaded chunk on the path: never loaded, ray below its worldgen surface => blocked). Held target kept, else smallest off-axis angle. Item / slot change, ADS off, shot => reset.
 - Fire: `requireLock` && !LOCKED => refused, round kept. Else WFLib missile from the eye along the sight line, designated on the lock (none unlocked); round def = the tube's ammunition only (flight from `missile`).
 - `decoyChance`: flares come in salvos; per-flare rolls compound (`1 - (1 - p)^n`: 3 flares at 0.9 => 0.999) and WFLib's per-flare race depends on the target's signature. One roll per salvo keeps p per countermeasure use; salvo = decoys first seen by that missile within 1 s of the salvo's first.
 
@@ -432,7 +432,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 `assets/<ns>/player_animator/<path>.json`, id `<ns>:<path>`; TACZ `player_animator` format. Loaded both sides from pack files at construction: server rig == client render.
 - Required clips: `hold_upper`, `hold_lower`. Optional: AHF `GunPoses.select` / `fallback` / `onceClip` names (absent => fallback chain; no `lie*` => procedural prone; no fire/reload clip => none).
 - Added over every clip (AHF `GunPoses.adjust`): body turned to the head yaw, legs turned back to the body yaw (planted; step on turn), 35 % of the pitch on the waist bend, the rest on head + arms; lying: pitch down drawn <= 20 deg. Author clips facing forward, level.
-- Hands: grip IK onto `grip_right` / `grip_left` (wrist twisted onto the grip's +Z); faded out over 8 ticks into a `*reload*` one-shot, back in at its end => reload clips own the hands.
+- Hands: grip IK onto `grip_right` / `grip_left` (elbow hinge, no forearm twist); faded out over 8 ticks into a `*reload*` one-shot, back in at its end => reload clips own the hands.
 - Clip `fade_in` (s, divergence; PA ignores it): one-shot fade-in, else 8 ticks.
 - Angles: PA clamps to (-180, 180] and fades / keys interpolate numerically => keys past +-180 swing the long way.
 - Load error: no `animations`; required clip missing; names colliding ignoring case; bone outside PA's six + `body`; `*_bend`; channel != `rotation`/`position`; `easingArgs`; easing != linear/constant/inoutsine.
@@ -503,9 +503,10 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `wornFloor` | float [0, 1] | rating share left at condition 0 | 0 | n |
 | `inserts` | `{slots: int >= 1, accepts: type[] = any}` | plate pockets; insert = WFLib insert item defending one of `accepts` | none | n |
 | `nvgMount` | bool | takes a WFLib goggle, drawn at `socket_nvg`; `head` only | false | n |
+| `occupies` | slot[] != `slot`, unique | suit: listed slots kept empty while worn (equip refused / ejected), hits there resolve against this piece; not with `nvgMount` | [] | n |
 
 - `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.
-- `/reload`: protection rows, `wornFloor`, `inserts` live; `slot` / `durability` / `model` / `nvgMount` => restart.
+- `/reload`: protection rows, `wornFloor`, `inserts` live; `slot` / `durability` / `model` / `nvgMount` / `occupies` => restart.
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
 
 ### Armour frame

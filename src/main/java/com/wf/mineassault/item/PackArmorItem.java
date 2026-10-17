@@ -28,7 +28,8 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem {
             case CHEST -> ArmorItem.Type.CHESTPLATE;
             case LEGS -> ArmorItem.Type.LEGGINGS;
             case FEET -> ArmorItem.Type.BOOTS;
-        }, def.durability(), def.spec(), def.display().model(), def.nvgMount());
+        }, def.durability(), def.spec(), def.display().model(), def.nvgMount(),
+                def.occupies().stream().map(o -> o.equipment).collect(java.util.stream.Collectors.toSet()));
     }
 
     public ArmorDef def() {

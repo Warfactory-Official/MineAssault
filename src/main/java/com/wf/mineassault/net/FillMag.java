@@ -1,7 +1,7 @@
 package com.wf.mineassault.net;
 
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.gun.LoadPreset;
+import com.wf.wflib.magazine.LoadPreset;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;

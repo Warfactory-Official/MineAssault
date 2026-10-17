@@ -13,7 +13,7 @@ import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Underbarrel;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.net.ServerRules;
 import com.wf.mineassault.pack.def.GunDef;

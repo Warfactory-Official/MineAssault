@@ -1,10 +1,11 @@
 package com.wf.mineassault.attach;
 
+import com.wf.wflib.magazine.PlayerRounds;
+
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.item.AttachmentItem;
@@ -120,9 +121,9 @@ public final class AttachServer {
 
     /** Mount items + underbarrel rounds (chamber included). */
     private static void give(ServerPlayer p, Mount m) {
-        Inv.give(p, new ItemStack(m.item()));
-        Inv.giveRuns(p, m.rounds().runs());
-        m.chamber().ifPresent(r -> Inv.giveRounds(p, r, 1));
+        p.getInventory().placeItemBackInInventory(new ItemStack(m.item()));
+        new PlayerRounds(p).give(m.rounds().runs());
+        m.chamber().ifPresent(r -> new PlayerRounds(p).give(r, 1));
         m.children().values().forEach(c -> give(p, c));
     }
 

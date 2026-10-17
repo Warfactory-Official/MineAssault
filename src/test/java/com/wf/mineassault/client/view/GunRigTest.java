@@ -21,7 +21,7 @@ import com.wf.gemrender.vendor.mcgltf.animation.LinearInterpolatedChannel;
 import com.wf.mineassault.client.anim.GunAnimator;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunDef;

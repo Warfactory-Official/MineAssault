@@ -1,8 +1,10 @@
 package com.wf.mineassault;
 
+import com.wf.wflib.magazine.MagazineItems;
+
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GrenadeItem;
@@ -120,7 +122,7 @@ public final class ModContent {
             switch (i) {
                 case GunItem g -> event.modify(g,
                         b -> b.set(ModComponents.GUN_STATE.get(), initial(MineAssault.content(), g.def())));
-                case MagazineItem m -> event.modify(m, b -> b.set(ModComponents.MAG_CONTENTS.get(), MagContents.EMPTY));
+                case MagazineItem m -> event.modify(m, b -> b.set(MagazineItems.CONTENTS.get(), MagContents.EMPTY));
                 default -> {
                 }
             }

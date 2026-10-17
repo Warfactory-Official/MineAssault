@@ -1,5 +1,7 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.magazine.MagContents;
+
 import com.wf.mineassault.pack.def.GunDef;
 import org.junit.jupiter.api.Test;
 
@@ -8,8 +10,8 @@ import java.util.Optional;
 
 import static com.wf.mineassault.gun.GunLogicTest.MAG;
 import static com.wf.mineassault.gun.GunLogicTest.gun;
-import static com.wf.mineassault.gun.MagContentsTest.BALL;
-import static com.wf.mineassault.gun.MagContentsTest.mag;
+import static com.wf.mineassault.gun.Feeds.BALL;
+import static com.wf.mineassault.gun.Feeds.mag;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;

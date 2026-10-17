@@ -1,5 +1,8 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.ammo.AmmoCodecs;
+import com.wf.wflib.magazine.MagContents;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -34,7 +37,7 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
             MagContents.CODEC.validate(c -> c.links() == 1 ? DataResult.success(c)
                             : DataResult.error(() -> "internal feed links " + c.links()))
                     .optionalFieldOf("internal", MagContents.EMPTY).forGetter(GunState::internal),
-            Codecs.ROUND.optionalFieldOf("chamber").forGetter(GunState::chamber),
+            AmmoCodecs.VARIANT.optionalFieldOf("chamber").forGetter(GunState::chamber),
             Codecs.named(Bolt.values()).optionalFieldOf("bolt", Bolt.READY).forGetter(GunState::bolt),
             Codecs.named(FireMode.values()).fieldOf("mode").forGetter(GunState::mode),
             Codec.unboundedMap(Codecs.named(Slot.values()), Mount.CODEC)
@@ -49,7 +52,7 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
     public static final StreamCodec<RegistryFriendlyByteBuf, GunState> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(MagRef.STREAM_CODEC), GunState::mag,
             MagContents.STREAM_CODEC, GunState::internal,
-            ByteBufCodecs.optional(Codecs.ROUND_STREAM).cast(), GunState::chamber,
+            ByteBufCodecs.optional(AmmoCodecs.VARIANT_STREAM).cast(), GunState::chamber,
             Codecs.ordinal(Bolt.values()), GunState::bolt,
             ByteBufCodecs.<RegistryFriendlyByteBuf, Slot, Mount, Map<Slot, Mount>>map(HashMap::new,
                     Codecs.ordinal(Slot.values()).cast(), Mount.STREAM_CODEC), GunState::attachments,

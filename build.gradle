@@ -427,3 +427,10 @@ tasks.register('checkAll') {
     dependsOn 'test', 'runGameTestServer'
 }
 tasks.named('runGameTestServer').configure { mustRunAfter 'test' }
+
+idea {
+    module {
+        // Worlds/logs + pack dumps, ~7 GB => IDE heap exhaustion while indexing.
+        excludeDirs += projectDir.listFiles().findAll { it.directory && it.name.startsWith('run') } + file('content/incoming')
+    }
+}

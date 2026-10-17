@@ -1,13 +1,14 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.wflib.magazine.PlayerRounds;
+
 import com.wf.wflib.client.view.PlayerArms;
 import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.gun.Inv;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
@@ -57,7 +58,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -409,7 +409,7 @@ public final class ViewmodelRenderer {
         boolean loading = mag == null && rounds < capacity
                 && (SAMPLE.action == GunAction.LOAD_START || SAMPLE.action == GunAction.LOAD_LOOP);
         ResourceLocation incomingRound = loading
-                ? Inv.firstRound(p.getInventory(), d -> GunLogic.acceptsRound(def, d)) : null;
+                ? new PlayerRounds(p).first(d -> GunLogic.acceptsRound(def, d)) : null;
         int shownRounds = rounds + (incomingRound != null ? 1 : 0);
         boolean[] heldRounds = mag == null ? heldRounds(rig, s.internal(), shownRounds, incomingRound) : null;
         long parts = System.nanoTime() - p0;
@@ -1167,8 +1167,7 @@ public final class ViewmodelRenderer {
     private static void arms(LocalPlayer p, Matrix4f base, int light) {
         PlayerArms arms = PlayerArms.get();
         if (arms == null || playerModel(p) == null) return;
-        arms.submit(base, light, p.getSkin(), p.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE),
-                p.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+        arms.submit(base, light, p);
     }
 
     /** World zoom (configured FOV); hand projection = this frame's world FOV. */

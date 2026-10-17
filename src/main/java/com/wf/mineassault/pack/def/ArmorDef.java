@@ -5,6 +5,7 @@ import com.wf.wflib.armor.ArmorUnits;
 import com.wf.wflib.armor.ProtectionRow;
 import com.wf.wflib.armor.ProtectionType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 
 import java.util.Map;
 import java.util.Set;
@@ -12,15 +13,18 @@ import java.util.Set;
 /** Worn armour piece => WFLib {@code ArmorPieceItem}; {@code display.model} = armour-frame glTF. */
 public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int durability,
                        Map<ProtectionType, ProtectionRow> protection, double wornFloor, int insertSlots,
-                       Set<ProtectionType> accepts, boolean nvgMount) {
+                       Set<ProtectionType> accepts, boolean nvgMount, Set<ArmorSlot> occupies) {
 
     public enum ArmorSlot implements Named {
-        HEAD("head"), CHEST("chest"), LEGS("legs"), FEET("feet");
+        HEAD("head", EquipmentSlot.HEAD), CHEST("chest", EquipmentSlot.CHEST), LEGS("legs", EquipmentSlot.LEGS),
+        FEET("feet", EquipmentSlot.FEET);
 
         private final String key;
+        public final EquipmentSlot equipment;
 
-        ArmorSlot(String key) {
+        ArmorSlot(String key, EquipmentSlot equipment) {
             this.key = key;
+            this.equipment = equipment;
         }
 
         @Override
@@ -38,10 +42,11 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
     }
 
     /** Fixed at item registration: a change needs a restart. */
-    public record Frozen(ArmorSlot slot, int durability, ResourceLocation model, boolean nvgMount) {
+    public record Frozen(ArmorSlot slot, int durability, ResourceLocation model, boolean nvgMount,
+                         Set<ArmorSlot> occupies) {
     }
 
     public Frozen frozen() {
-        return new Frozen(slot, durability, display.model(), nvgMount);
+        return new Frozen(slot, durability, display.model(), nvgMount, occupies);
     }
 }

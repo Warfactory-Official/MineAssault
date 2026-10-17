@@ -1,11 +1,12 @@
 package com.wf.mineassault.client.hud;
 
+import com.wf.wflib.magazine.MagFill;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.item.MagazineItem;
@@ -100,7 +101,7 @@ public final class GunHud {
                     for (int i = 0; i < items.size() && spares < MAX_SPARES; i++) {
                         ItemStack st = items.get(i);
                         if (st.getItem() instanceof MagazineItem mi && def.magazines().contains(mi.defId())) {
-                            MagContents contents = Guns.contents(st);
+                            MagContents contents = MagFill.contents(st);
                             sx -= SPARE_W + 3;
                             GunHud.draw(c, MagShape.of(mi.def()), sx, y + MAIN_H - SPARE_H, SPARE_W, SPARE_H,
                                     MagShape.quantize(contents.total(), contents.capacity(mi.def().perLink())), alpha);

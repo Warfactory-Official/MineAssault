@@ -1,24 +1,26 @@
 package com.wf.mineassault.gametest;
 
+import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.PlayerRounds;
+
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.DynamicOps;
 import com.wf.wflib.ammo.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.Inv;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunActions.Kind;
 import com.wf.mineassault.gun.GunActions.Result;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.LoadPreset;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.LoadPreset;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.Magazines;
 import com.wf.mineassault.gun.ModComponents;
-import com.wf.mineassault.gun.Run;
+import com.wf.wflib.magazine.Run;
 import com.wf.mineassault.gun.Switching;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
@@ -111,7 +113,7 @@ public final class GunGameTest {
         h.assertTrue(s.mode() == GunDef.FireMode.SEMI, "initial mode = fireModes[0]");
         h.assertTrue(s.attachments().equals(Map.of(Slot.SIGHT, Mount.of(item("matest:red_dot"), 0))), "default sight fitted");
         h.assertTrue(s.mag().isEmpty() && s.chamber().isEmpty() && s.bolt() == Bolt.READY, "empty");
-        h.assertTrue(Guns.contents(new ItemStack(item(STANAG.toString()))).equals(MagContents.EMPTY), "mag empty");
+        h.assertTrue(MagFill.contents(new ItemStack(item(STANAG.toString()))).equals(MagContents.EMPTY), "mag empty");
         ItemStack a = new ItemStack(item(RIFLE.toString()));
         ItemStack b = a.copy();
         Guns.set(b, s.withMode(GunDef.FireMode.AUTO));
@@ -184,7 +186,7 @@ public final class GunGameTest {
                     GunState s = state(p);
                     h.assertTrue(s.mag().orElseThrow().contents().equals(runs(1, ap(), 30)), "fullest picked: AP 30");
                     h.assertTrue(s.chamber().equals(Optional.of(ball())), "tactical keeps the chambered round");
-                    h.assertTrue(Guns.contents(p.getInventory().items.get(2)).equals(runs(1, ball(), 29)),
+                    h.assertTrue(MagFill.contents(p.getInventory().items.get(2)).equals(runs(1, ball(), 29)),
                             "ejected mag keeps 29 rounds in the freed slot");
                     ItemStack same = magazine(STANAG, runs(1, ap(), 30));
                     p.getInventory().items.set(4, same);
@@ -241,7 +243,7 @@ public final class GunGameTest {
                     MagRef m = s.mag().orElseThrow();
                     h.assertTrue(m.reserve() == 0 && m.half() == 1, "flipped: " + m);
                     h.assertTrue(s.chamber().equals(Optional.of(ball())) && m.contents().total() == 29, "chambered");
-                    h.assertTrue(Guns.contents(p.getInventory().items.get(2)).total() == 60, "no swap");
+                    h.assertTrue(MagFill.contents(p.getInventory().items.get(2)).total() == 60, "no swap");
                     DynamicOps<Tag> ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
                     MagRef held = new MagRef(item(DUAL.toString()), m.contents(), 30);
                     h.assertTrue(MagRef.CODEC.parse(ops, MagRef.CODEC.encodeStart(ops, held).getOrThrow())
@@ -368,9 +370,9 @@ public final class GunGameTest {
         ItemStack belt = magazine(BELT, MagContents.EMPTY);
         p.getInventory().items.set(1, catalogue);
         p.getInventory().items.set(2, AmmoItems.stack(rl("matest:r12g"), 20));
-        h.assertTrue(Magazines.fill(p, box) == 30, "box filled from the one stack");
-        h.assertTrue(Magazines.fill(p, belt) == 34, "belt takes the rest of it: " + Guns.contents(belt));
-        h.assertTrue(Guns.contents(box).equals(runs(1, wBall, 30)) && Guns.contents(belt).equals(runs(1, wBall, 34)),
+        h.assertTrue(MagFill.fill(new PlayerRounds(p), box) == 30, "box filled from the one stack");
+        h.assertTrue(MagFill.fill(new PlayerRounds(p), belt) == 34, "belt takes the rest of it: " + MagFill.contents(belt));
+        h.assertTrue(MagFill.contents(box).equals(runs(1, wBall, 30)) && MagFill.contents(belt).equals(runs(1, wBall, 34)),
                 "catalogue variant in both");
         h.assertTrue(p.getInventory().items.get(1).isEmpty() && p.getInventory().items.get(2).getCount() == 20,
                 "12 gauge (pack calibre item) untouched");
@@ -413,7 +415,7 @@ public final class GunGameTest {
                 .thenExecute(() -> {
                     h.assertTrue(state(p).mag().isEmpty(), "belt out");
                     List<MagContents> got = p.getInventory().items.stream().filter(Guns::isMagazine)
-                            .map(Guns::contents).toList();
+                            .map(MagFill::contents).toList();
                     h.assertTrue(got.equals(List.of(runs(1, ap(), 100), new MagContents(
                                     List.of(new Run(ap(), 50), new Run(ball(), 50)), 1), runs(1, ball(), 50))),
                             "pieces " + got);
@@ -430,23 +432,23 @@ public final class GunGameTest {
         p.getInventory().items.set(1, AmmoItems.stack(ball(), 64));
         p.getInventory().items.set(2, AmmoItems.stack(rl("matest:r12g"), 64));
         mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(Guns.contents(mag).equals(runs(1, ap(), 5)), "offhand kind first");
+        h.assertTrue(MagFill.contents(mag).equals(runs(1, ap(), 5)), "offhand kind first");
         mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(Guns.contents(mag).equals(new MagContents(List.of(new Run(ap(), 5), new Run(ball(), 25)), 1)),
-                "ball on top, stops at capacity: " + Guns.contents(mag));
+        h.assertTrue(MagFill.contents(mag).equals(new MagContents(List.of(new Run(ap(), 5), new Run(ball(), 25)), 1)),
+                "ball on top, stops at capacity: " + MagFill.contents(mag));
         h.assertTrue(p.getInventory().items.get(1).getCount() == 39, "25 taken");
         h.assertTrue(p.getInventory().items.get(2).getCount() == 64, "other calibre untouched");
         p.setShiftKeyDown(true);
         mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         p.setShiftKeyDown(false);
-        h.assertTrue(Guns.contents(mag).isEmpty(), "unloaded");
-        h.assertTrue(Inv.count(p.getInventory(), ball()) == 64, "ball back");
-        h.assertTrue(Inv.count(p.getInventory(), ap()) == 5, "ap back");
+        h.assertTrue(MagFill.contents(mag).isEmpty(), "unloaded");
+        h.assertTrue(new PlayerRounds(p).count(ball()) == 64, "ball back");
+        h.assertTrue(new PlayerRounds(p).count(ap()) == 5, "ap back");
         LoadPreset tracer3 = new LoadPreset(ap(), new LoadPreset.Mix(ball(), LoadPreset.Pattern.EVERY_NTH, 3));
-        h.assertTrue(Magazines.fill(p, mag, tracer3) == 8, "stops when AP (5) runs out at position 9");
-        h.assertTrue(Guns.contents(mag).runs().equals(List.of(new Run(ball(), 1), new Run(ap(), 2),
+        h.assertTrue(MagFill.fill(new PlayerRounds(p), mag, tracer3) == 8, "stops when AP (5) runs out at position 9");
+        h.assertTrue(MagFill.contents(mag).runs().equals(List.of(new Run(ball(), 1), new Run(ap(), 2),
                 new Run(ball(), 1), new Run(ap(), 2), new Run(ball(), 1), new Run(ap(), 1))),
-                "preset: " + Guns.contents(mag));
+                "preset: " + MagFill.contents(mag));
         h.succeed();
     }
 
@@ -464,8 +466,8 @@ public final class GunGameTest {
         h.assertTrue(Magazines.fillRequested(p, new LoadPreset(ball(), new LoadPreset.Mix(rl("matest:r12g"),
                 LoadPreset.Pattern.LAST_N, 4))) == -1, "12g mix");
         h.assertTrue(Magazines.fillRequested(p, mix) == 24, "20 ball on 4 ap");
-        h.assertTrue(Guns.contents(p.getMainHandItem()).runs().equals(List.of(new Run(ap(), 4), new Run(ball(), 20))),
-                "last 4 = bottom = ap: " + Guns.contents(p.getMainHandItem()));
+        h.assertTrue(MagFill.contents(p.getMainHandItem()).runs().equals(List.of(new Run(ap(), 4), new Run(ball(), 20))),
+                "last 4 = bottom = ap: " + MagFill.contents(p.getMainHandItem()));
         h.succeed();
     }
 
@@ -475,7 +477,7 @@ public final class GunGameTest {
         FakePlayer p = player(h, DUAL_GUN);
         p.getInventory().items.set(1, AmmoItems.stack(ball(), 64));
         ItemStack mag = magazine(DUAL, MagContents.EMPTY);
-        h.assertTrue(Magazines.fill(p, mag, LoadPreset.of(ball())) == 60, "60: " + Guns.contents(mag));
+        h.assertTrue(MagFill.fill(new PlayerRounds(p), mag, LoadPreset.of(ball())) == 60, "60: " + MagFill.contents(mag));
         h.assertTrue(!mag.isBarVisible(), "full bar");
         h.succeed();
     }

@@ -4,7 +4,7 @@ import com.wf.wflib.audio.SoundSpec;
 import com.wf.mineassault.client.fx.Suppression;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.net.HitConfirm;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;

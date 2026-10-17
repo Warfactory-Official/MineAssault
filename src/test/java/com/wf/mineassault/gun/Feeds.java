@@ -1,0 +1,25 @@
+package com.wf.mineassault.gun;
+
+import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.magazine.Run;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Variant ids; the math only compares them. */
+final class Feeds {
+    static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
+    static final ResourceLocation AP = ResourceLocation.parse("wflib:5.56x45/ap");
+
+    private Feeds() {
+    }
+
+    static MagContents mag(int links, Object... kindCount) {
+        List<Run> runs = new ArrayList<>();
+        for (int i = 0; i < kindCount.length; i += 2) {
+            runs.add(new Run((ResourceLocation) kindCount[i], (Integer) kindCount[i + 1]));
+        }
+        return MagContents.of(runs, links);
+    }
+}

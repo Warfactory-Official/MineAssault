@@ -1,5 +1,9 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.PlayerRounds;
+import com.wf.wflib.magazine.MagContents;
+
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
@@ -203,9 +207,9 @@ public final class GunActions {
         int bestN = s.mag().isEmpty() ? -1 : 0;
         for (int i = 0; i < inv.items.size(); i++) {
             ItemStack st = inv.items.get(i);
-            if (fits(def, s, st) && Guns.contents(st).total() > bestN) {
+            if (fits(def, s, st) && MagFill.contents(st).total() > bestN) {
                 best = i;
-                bestN = Guns.contents(st).total();
+                bestN = MagFill.contents(st).total();
             }
         }
         return best;
@@ -233,10 +237,10 @@ public final class GunActions {
     /** Keeps {@code prefer} while the inventory has it. */
     @Nullable
     private static ResourceLocation nextRound(Inventory inv, GunDef def, @Nullable ResourceLocation prefer) {
-        if (prefer != null && Inv.count(inv, prefer) > 0) {
+        if (prefer != null && new PlayerRounds(inv.player).count(prefer) > 0) {
             return prefer;
         }
-        return Inv.firstRound(inv, d -> GunLogic.acceptsRound(def, d));
+        return new PlayerRounds(inv.player).first(d -> GunLogic.acceptsRound(def, d));
     }
 
     public static void onServerTick(ServerTickEvent.Post e) {
@@ -279,18 +283,18 @@ public final class GunActions {
                     GunLogic.Cycled c = GunLogic.cycle(def, s);
                     set(gun, armed, c.after());
                     if (c.ejected() != null) {
-                        Inv.giveRounds(p, c.ejected(), 1);
+                        new PlayerRounds(p).give(c.ejected(), 1);
                     }
                     return true;
                 }
                 case UNLOAD -> {
                     if (GunLogic.internalFeed(def)) {
                         set(gun, armed, s.withInternal(MagContents.EMPTY));
-                        Inv.giveRuns(p, s.internal().runs());
+                        new PlayerRounds(p).give(s.internal().runs());
                     } else {
                         GunLogic.Swapped u = GunLogic.unloadMag(s);
                         set(gun, armed, u.after());
-                        Magazines.ejected(u.ejected().orElse(null)).forEach(st -> Inv.give(p, st));
+                        Magazines.ejected(u.ejected().orElse(null)).forEach(st -> p.getInventory().placeItemBackInInventory(st));
                     }
                     return true;
                 }
@@ -335,7 +339,7 @@ public final class GunActions {
             if (i == 0) {
                 inv.items.set(r.magSlot, out.getFirst());
             } else {
-                Inv.give(p, out.get(i));
+                p.getInventory().placeItemBackInInventory(out.get(i));
             }
         }
         inv.setChanged();
@@ -355,7 +359,7 @@ public final class GunActions {
                     return false;
                 }
                 while (GunLogic.internalFree(def, s) > 0 && (r.round = nextRound(inv, def, r.round)) != null) {
-                    int n = Inv.take(inv, r.round, GunLogic.internalFree(def, s));
+                    int n = new PlayerRounds(inv.player).take(r.round, GunLogic.internalFree(def, s));
                     s = GunLogic.loadInternal(def, s, r.round, n);
                 }
                 set(gun, armed, s);
@@ -366,7 +370,7 @@ public final class GunActions {
             case LOAD_LOOP -> {
                 r.round = nextRound(inv, def, r.round);
                 if (r.round != null && GunLogic.internalFree(def, s) > 0) {
-                    Inv.take(inv, r.round, 1);
+                    new PlayerRounds(inv.player).take(r.round, 1);
                     s = GunLogic.loadInternal(def, s, r.round, 1);
                     set(gun, armed, s);
                 }

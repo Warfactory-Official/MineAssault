@@ -900,7 +900,7 @@ class PackLoaderTest {
         assertEquals(30, g.lockTicks());
         assertEquals(10, g.graceTicks());
         assertEquals(5f, g.lockCone());
-        assertEquals(256f, g.lockRange());
+        assertEquals(1200f, g.lockRange());
         assertTrue(g.requireLock());
         assertEquals(0.9f, g.decoyChance());
         assertEquals(GuidedDef.Targets.ANY, g.targets(), "default");

@@ -1,7 +1,7 @@
 package com.wf.mineassault.attach;
 
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.MagContents;
+import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.item.AttachmentItem;

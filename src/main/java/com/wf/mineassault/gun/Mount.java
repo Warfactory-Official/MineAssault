@@ -1,5 +1,8 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.ammo.AmmoCodecs;
+import com.wf.wflib.magazine.MagContents;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -37,7 +40,7 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
             MagContents.CODEC.validate(c -> c.links() == 1 ? DataResult.success(c)
                             : DataResult.error(() -> "mount rounds links " + c.links()))
                     .optionalFieldOf("rounds", MagContents.EMPTY).forGetter(Mount::rounds),
-            Codecs.ROUND.optionalFieldOf("chamber").forGetter(Mount::chamber),
+            AmmoCodecs.VARIANT.optionalFieldOf("chamber").forGetter(Mount::chamber),
             Codecs.named(Bolt.values()).optionalFieldOf("bolt", Bolt.READY).forGetter(Mount::bolt)
     ).apply(i, Mount::new)));
 
@@ -45,7 +48,7 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
     private record Loaded(MagContents rounds, Optional<ResourceLocation> chamber, Bolt bolt) {
         static final StreamCodec<RegistryFriendlyByteBuf, Loaded> STREAM_CODEC = StreamCodec.composite(
                 MagContents.STREAM_CODEC, Loaded::rounds,
-                ByteBufCodecs.optional(Codecs.ROUND_STREAM).cast(), Loaded::chamber,
+                ByteBufCodecs.optional(AmmoCodecs.VARIANT_STREAM).cast(), Loaded::chamber,
                 Codecs.ordinal(Bolt.values()), Loaded::bolt,
                 Loaded::new);
     }
