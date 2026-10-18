@@ -4,6 +4,7 @@ import com.wf.wflib.audio.SoundSpec;
 import com.norwood.ahf.config.AhfConfig;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.ReplayContext;
+import com.wf.wflib.client.fx.WFLights;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.GunState;
@@ -48,6 +49,10 @@ public final class GunFx {
     }
 
     private static long ticks;
+    private static final ReplayClock CLOCK = new ReplayClock();
+    private static ClientLevel clockLevel;
+    /** A held event this far behind the view tick is from a stretch the replay skipped, not one it is playing. */
+    static final int STALE_TICKS = 20;
 
     private GunFx() {
     }
@@ -131,6 +136,11 @@ public final class GunFx {
     }
 
     private static void hold(Held h) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && h.stamp < mc.level.getGameTime() - AhfConfig.lagCompInterpTicks() - STALE_TICKS
+                && ReplayContext.active()) {
+            return;
+        }
         if (HELD.size() >= MAX_PENDING) {
             HELD.poll().play.run();
         }
@@ -157,6 +167,7 @@ public final class GunFx {
             reset();
             return;
         }
+        checkClock();
         if (mc.isPaused()) {
             return;
         }
@@ -179,7 +190,25 @@ public final class GunFx {
         MuzzleFx.onTick();
     }
 
+    /**
+     * Per frame and per tick: a replay seeked back (or swapped its level) => everything timed against the old clock
+     * goes, lights included, before the next light collection reads it.
+     */
+    public static void checkClock() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) {
+            return;
+        }
+        boolean swapped = level != clockLevel;
+        clockLevel = level;
+        if (CLOCK.rewound(level.getGameTime(), ReplayContext.active()) || swapped) {
+            reset();
+        }
+    }
+
     public static void reset() {
+        WFLights.clear();
         CUES.clear();
         HELD.clear();
         TAILS.clear();
