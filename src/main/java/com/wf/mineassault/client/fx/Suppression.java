@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.client.ReplayContext;
 import com.wf.wflib.round.client.ClientRounds;
 import com.wf.wflib.round.client.RoundObserver;
 import com.wf.wflib.client.cam.FeedPass;
@@ -114,6 +115,9 @@ public final class Suppression implements RoundObserver {
     }
 
     static void add(float k) {
+        if (ReplayContext.active()) {
+            return;
+        }
         level = Math.min(1, level + k);
         sinceHit = 0;
     }
@@ -121,6 +125,11 @@ public final class Suppression implements RoundObserver {
     public static void onTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
+            level = levelO = 0;
+            return;
+        }
+        if (ReplayContext.active()) {
+            // Suppression is the shooter's own state of mind: not footage. A replay starts clear and stays so.
             level = levelO = 0;
             return;
         }
@@ -150,7 +159,8 @@ public final class Suppression implements RoundObserver {
     }
 
     public static void onRenderLevel(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || down == null || FeedPass.active()) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || down == null || FeedPass.active()
+                || ReplayContext.active()) {
             return;
         }
         float s = level(e.getPartialTick().getGameTimeDeltaPartialTick(false));
