@@ -18,6 +18,8 @@ public final class ReplayContext {
     private static final MethodHandle EXPORTING = handle("isExporting");
     private static final MethodHandle REPLAY_SERVER = replayServer();
     private static final MethodHandle CLIENT_RENDERING = clientRendering();
+    private static final MethodHandle PROCESSING_SNAPSHOT = serverField("isProcessingSnapshot");
+    private static final MethodHandle FAST_FORWARDING = serverField("fastForwarding");
 
     private ReplayContext() {
     }
@@ -43,7 +45,15 @@ public final class ReplayContext {
         }
         try {
             Object server = REPLAY_SERVER.invoke();
-            return server != null && !(boolean) CLIENT_RENDERING.invokeExact(server);
+            if (server == null) {
+                return false;
+            }
+            // An export never clears Flashback's private processedSnapshot, so doClientRendering() stays false for
+            // the whole render; its two public seek flags are the real signal there.
+            if (exporting() && PROCESSING_SNAPSHOT != null && FAST_FORWARDING != null) {
+                return (boolean) PROCESSING_SNAPSHOT.invoke(server) || (boolean) FAST_FORWARDING.invoke(server);
+            }
+            return !(boolean) CLIENT_RENDERING.invokeExact(server);
         } catch (Throwable t) {
             return false;
         }
@@ -67,6 +77,19 @@ public final class ReplayContext {
             return MethodHandles.publicLookup().findVirtual(
                     Class.forName("com.moulberry.flashback.playback.ReplayServer"), "doClientRendering",
                     MethodType.methodType(boolean.class)).asType(MethodType.methodType(boolean.class, Object.class));
+        } catch (ClassNotFoundException e) {
+            return null;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOG.warn("Flashback is installed but its replay hooks did not resolve; replay handling is off", e);
+            return null;
+        }
+    }
+
+    private static MethodHandle serverField(String name) {
+        try {
+            return MethodHandles.publicLookup().findGetter(
+                    Class.forName("com.moulberry.flashback.playback.ReplayServer"), name, boolean.class)
+                    .asType(MethodType.methodType(boolean.class, Object.class));
         } catch (ClassNotFoundException e) {
             return null;
         } catch (ReflectiveOperationException | LinkageError e) {
