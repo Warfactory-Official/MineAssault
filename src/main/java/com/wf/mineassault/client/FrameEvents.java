@@ -1,5 +1,6 @@
 package com.wf.mineassault.client;
 
+import com.wf.mineassault.client.fx.GunFx;
 import net.minecraft.client.DeltaTracker;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -20,6 +21,7 @@ public final class FrameEvents {
     /** Listener, highest priority: marks the frame as announced. */
     public static void onPre(RenderFrameEvent.Pre e) {
         posted = true;
+        GunFx.checkClock();
     }
 
     /** {@code GameRenderer.render} entry. True => this call posted {@code Pre} itself and must post {@code Post}. */
