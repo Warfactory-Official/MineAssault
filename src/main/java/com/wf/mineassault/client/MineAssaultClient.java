@@ -118,6 +118,7 @@ public final class MineAssaultClient {
         GunNet.lockHandler(GuidedClient::onLock);
         NeoForge.EVENT_BUS.addListener(GuidedClient::onTick);
         NeoForge.EVENT_BUS.addListener(GuidedClient::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, FrameEvents::onPre);
         NeoForge.EVENT_BUS.addListener(GunFx::onTick);
         NeoForge.EVENT_BUS.addListener(FxWorld::onTick);
         NeoForge.EVENT_BUS.addListener(MuzzleFx::onFrame);

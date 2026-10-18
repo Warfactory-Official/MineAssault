@@ -3,6 +3,7 @@ package com.wf.mineassault.client.fx;
 import com.wf.wflib.audio.SoundSpec;
 import com.norwood.ahf.config.AhfConfig;
 import com.wf.mineassault.client.LocalGun;
+import com.wf.mineassault.client.ReplayContext;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.GunState;
@@ -114,8 +115,11 @@ public final class GunFx {
 
     public static void onEvent(GunEvent ev) {
         Player self = Minecraft.getInstance().player;
-        if (self != null && ev.entity() == self.getId()) {
-            LocalGun.ownAction(ev.action());
+        if (self != null && ev.entity() == self.getId() && !ReplayContext.active()) {
+            // Live: the client predicted its own shots and steps; only a co-op belt link is new to it.
+            if (ev.action() == GunAction.BELT_LINK) {
+                LocalGun.ownAction(ev.action());
+            }
             return;
         }
         hold(new Held(ev.stamp(), () -> play(ev)));
@@ -199,6 +203,10 @@ public final class GunFx {
 
     /** Another player's fire sound (server-routed by range), with its shot's visuals, then its travel time. */
     public static void onSound(GunSound g) {
+        Player self = Minecraft.getInstance().player;
+        if (self != null && g.shooter() == self.getId() && !ReplayContext.active()) {
+            return;
+        }
         hold(new Held(g.stamp(), () -> GunAudio.at(GunAudio.Kind.FIRE, RangedSounds.at(g), 0, "")));
     }
 

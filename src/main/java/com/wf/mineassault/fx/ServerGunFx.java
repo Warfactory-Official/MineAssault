@@ -15,8 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Shooter-side events for everyone else: fire sound by range (the shooter predicts its own), {@link GunEvent} to
- * trackers. Server thread.
+ * Shooter-side events: fire sound by range for everyone else (the shooter predicts its own), {@link GunEvent} to
+ * trackers. The shooter is sent both too, for its Flashback recording: its live client drops them. Server thread.
  */
 public final class ServerGunFx {
     private ServerGunFx() {
@@ -34,19 +34,18 @@ public final class ServerGunFx {
             long seed = p.getRandom().nextLong();
             float u = p.getRandom().nextFloat();
             for (ServerPlayer q : p.serverLevel().players()) {
-                if (q == p) {
-                    continue;
-                }
                 double d = q.distanceTo(p);
-                SoundSpec s = d <= split ? near : far != null && d <= far.range() ? far : null;
+                // Own copy is for a recording: heard from anywhere, so the near sound.
+                SoundSpec s = q == p ? near != null ? near : far
+                        : d <= split ? near : far != null && d <= far.range() ? far : null;
                 if (s != null) {
-                    PacketDistributor.sendToPlayer(q, new GunSound(s.event(), p.getX(), p.getEyeY(), p.getZ(),
-                            s.volume(), s.pitch() + u * s.pitchRandom(), s.range(), seed, stamp));
+                    PacketDistributor.sendToPlayer(q, new GunSound(p.getId(), s.event(), p.getX(), p.getEyeY(),
+                            p.getZ(), s.volume(), s.pitch() + u * s.pitchRandom(), s.range(), seed, stamp));
                 }
             }
         }
         GunPoses.playOnce(p, GunPoses.Once.FIRE);
-        PacketDistributor.sendToPlayersTrackingEntity(p, new GunEvent(p.getId(),
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(),
                 last ? GunAction.FIRE_LAST : GunAction.FIRE, stamp, round.casing()));
     }
 
@@ -62,7 +61,7 @@ public final class ServerGunFx {
         if (once != null) {
             GunPoses.playOnce(p, once);
         }
-        PacketDistributor.sendToPlayersTrackingEntity(p, new GunEvent(p.getId(), action,
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), action,
                 EntityHistory.broadcastTick(p.serverLevel()), Casing.NONE));
     }
 }
