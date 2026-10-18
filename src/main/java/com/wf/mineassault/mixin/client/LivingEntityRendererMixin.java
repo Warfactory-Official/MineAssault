@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.norwood.ahf.client.body.AhfBody;
+import com.wf.mineassault.client.third.PoseTrace;
 import com.wf.mineassault.client.third.RigCheck;
 import com.wf.mineassault.client.view.ThirdPersonArmAdapter;
 import net.minecraft.client.model.EntityModel;
@@ -25,6 +26,9 @@ abstract class LivingEntityRendererMixin {
                                       PoseStack ps, MultiBufferSource buffers, int packedLight) {
         if (RigCheck.on() && model instanceof PlayerModel<?> pm) {
             RigCheck.drawn(e, pose, pm, pt);
+        }
+        if (PoseTrace.on() && model instanceof PlayerModel<?> pm) {
+            PoseTrace.drawn(e, pose, pm, pt);
         }
         ThirdPersonArmAdapter.State arms = e instanceof net.minecraft.world.entity.player.Player player
                 && model instanceof PlayerModel<?> playerModel

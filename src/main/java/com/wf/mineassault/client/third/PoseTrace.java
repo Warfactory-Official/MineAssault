@@ -1,0 +1,186 @@
+package com.wf.mineassault.client.third;
+
+import com.google.gson.Gson;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.logging.LogUtils;
+import com.norwood.ahf.body.BodyMesh.Joint;
+import com.norwood.ahf.client.body.BodyRenderer;
+import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.StanceState;
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.client.ReplayContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Pose trace (harness): {@code /ma pose start}, play or replay, {@code /ma pose mark <label>} at a bad moment,
+ * {@code /ma pose stop}. Samples every drawn player frame, from the real skin matrices of the jointed body (every PA /
+ * AHF transform included), and on stop writes {@code mineassault/diagnostics/pose-<time>.jsonl} + {@code .txt}
+ * ({@link PoseAnalysis}). Run it live, then on the replay of the same moment: live clean + replay bad = replay data.
+ */
+public final class PoseTrace {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final Gson GSON = new Gson();
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    private static final int MAX_SAMPLES = 100_000;
+    /** Skin joint per {@link PoseAnalysis#JOINTS} entry. */
+    private static final Joint[] TRACKED = {Joint.BODY, Joint.LEFT_LEG, Joint.LEFT_SHIN, Joint.RIGHT_LEG,
+            Joint.RIGHT_SHIN};
+    private static final Matrix4f[] SKIN = new Matrix4f[Joint.VALUES.length];
+    private static final Matrix4f M = new Matrix4f();
+    private static final Vector3f V = new Vector3f();
+
+    static {
+        for (int i = 0; i < SKIN.length; i++) {
+            SKIN[i] = new Matrix4f();
+        }
+    }
+
+    private static boolean on;
+    private static boolean bodyOff;
+    private static final List<PoseAnalysis.Sample> SAMPLES = new ArrayList<>();
+    private static final List<Map<String, Object>> MARKS = new ArrayList<>();
+
+    private PoseTrace() {
+    }
+
+    public static boolean on() {
+        return on;
+    }
+
+    public static void onCommands(RegisterClientCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("ma").then(Commands.literal("pose")
+                .then(Commands.literal("start").executes(c -> reply(c, start())))
+                .then(Commands.literal("stop").executes(PoseTrace::stopCommand))
+                .then(Commands.literal("status").executes(c -> reply(c, status())))
+                .then(Commands.literal("mark").then(Commands.argument("label", StringArgumentType.greedyString())
+                        .executes(c -> reply(c, mark(StringArgumentType.getString(c, "label"))))))));
+    }
+
+    private static int reply(CommandContext<CommandSourceStack> c, String msg) {
+        c.getSource().sendSuccess(() -> Component.literal(msg), false);
+        return 1;
+    }
+
+    static String start() {
+        SAMPLES.clear();
+        MARKS.clear();
+        bodyOff = false;
+        on = true;
+        return "Pose trace on: /ma pose mark <label> at a bad moment, /ma pose stop to write it";
+    }
+
+    static String status() {
+        return on ? "Pose trace: " + SAMPLES.size() + " frames, " + MARKS.size() + " marks"
+                + (bodyOff ? " (AHF body off: nothing is measurable)" : "") : "Pose trace is off";
+    }
+
+    static String mark(String label) {
+        if (!on) {
+            return "Start a pose trace first: /ma pose start";
+        }
+        Minecraft mc = Minecraft.getInstance();
+        double t = mc.level == null ? 0 : mc.level.getGameTime();
+        MARKS.add(Map.of("event", "mark", "t", t, "label", label));
+        return "Marked t=" + t + ": " + label;
+    }
+
+    private static int stopCommand(CommandContext<CommandSourceStack> c) {
+        if (!on) {
+            return reply(c, "Pose trace is off");
+        }
+        on = false;
+        PoseAnalysis.Report report = PoseAnalysis.analyze(SAMPLES);
+        String text = report.format();
+        String where;
+        try {
+            where = write(report, text).toString();
+        } catch (IOException ex) {
+            LOG.error("Could not write the pose trace", ex);
+            where = "not written: " + ex.getMessage();
+        }
+        for (String line : text.split("\n")) {
+            LOG.info("POSE {}", line);
+        }
+        String shown = where;
+        c.getSource().sendSuccess(() -> Component.literal(report.findings().size() + " findings; " + shown), false);
+        return 1;
+    }
+
+    private static Path write(PoseAnalysis.Report report, String text) throws IOException {
+        Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve(MineAssault.MOD_ID).resolve("diagnostics");
+        Files.createDirectories(dir);
+        String base = "pose-" + STAMP.format(LocalDateTime.now());
+        List<String> lines = new ArrayList<>();
+        for (Map<String, Object> m : MARKS) {
+            lines.add(GSON.toJson(m));
+        }
+        for (PoseAnalysis.Sample s : SAMPLES) {
+            lines.add(GSON.toJson(Map.of("p", s.player(), "t", s.t(), "f", s.flags(), "st", s.posture(), "yaw",
+                    s.bodyYaw(), "ax", s.axes())));
+        }
+        Files.write(dir.resolve(base + ".jsonl"), lines, StandardCharsets.UTF_8);
+        Path summary = dir.resolve(base + ".txt");
+        Files.writeString(summary, text, StandardCharsets.UTF_8);
+        return summary;
+    }
+
+    /** {@code LivingEntityRenderer.render} at the model draw: {@code pose} = camera-relative, model posed. */
+    public static void drawn(LivingEntity e, PoseStack pose, PlayerModel<?> model, float pt) {
+        if (!on || SAMPLES.size() >= MAX_SAMPLES || !(e instanceof Player p)) {
+            return;
+        }
+        if (BodyRenderer.mesh(model) == null || !BodyRenderer.skin(model, SKIN)) {
+            bodyOff = true;
+            return;
+        }
+        float yaw = Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot);
+        double yr = Math.toRadians(yaw);
+        double c = Math.cos(yr);
+        double s = Math.sin(yr);
+        float[] axes = new float[TRACKED.length * PoseAnalysis.PER_JOINT];
+        for (int i = 0; i < TRACKED.length; i++) {
+            M.set(pose.last().pose()).mul(SKIN[TRACKED[i].ordinal()]);
+            local(0, 1, 0, c, s, axes, i * PoseAnalysis.PER_JOINT);
+            local(0, 0, 1, c, s, axes, i * PoseAnalysis.PER_JOINT + 3);
+        }
+        StanceState st = AhfStance.get(p);
+        int flags = (ReplayContext.active() ? PoseAnalysis.FLAG_REPLAY : 0)
+                | (ReplayContext.exporting() ? PoseAnalysis.FLAG_EXPORTING : 0)
+                | (ReplayContext.skipping() ? PoseAnalysis.FLAG_SKIPPING : 0)
+                | (p == Minecraft.getInstance().player ? PoseAnalysis.FLAG_LOCAL : 0);
+        SAMPLES.add(new PoseAnalysis.Sample(p.getGameProfile().getName(), e.level().getGameTime() + pt, flags,
+                st == null ? "NONE" : st.effective().name(), yaw, axes));
+    }
+
+    /** Direction ({@code x, y, z}) in the drawn joint's frame -> entity-local unit vector at {@code out[o..o+2]}. */
+    private static void local(float x, float y, float z, double c, double s, float[] out, int o) {
+        M.transformDirection(x, y, z, V).normalize();
+        // StancePose.localToWorld is its own inverse in x/z.
+        out[o] = (float) (-c * V.x - s * V.z);
+        out[o + 1] = V.y;
+        out[o + 2] = (float) (-s * V.x + c * V.z);
+    }
+}
