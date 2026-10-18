@@ -426,17 +426,17 @@ public final class PackItemAppearance implements ItemAppearance {
     /** Gun + fitted lasers and weapon lights at {@link #placed}, owner = the entity being drawn. */
     private void lasers(ItemStack stack) {
         Entity owner = ThirdPersonAnim.drawing();
-        if (gun.parts().laser() != null) {
+        GunState s = Guns.state(stack);
+        if (WeaponLight.laserShows(gun.parts().laser() != null, gun.parts().flashlight() != null, s)) {
             LaserRender.emit(semanticGun, idlePalette, placed, gun.parts().laser(), false, owner);
         }
-        GunState s = Guns.state(stack);
         boolean shining = owner != null && WeaponLight.shining(gun, s);
         if (shining && gun.parts().flashlight() != null) {
             WeaponLights.world(owner.getId(), semanticGun, idlePalette, placed, gun.parts().flashlight());
         }
         MountRender.visit(gun, s, idlePalette,
                 (a, path, model, rest, frame) -> {
-                    if (a.laser() != null) {
+                    if (WeaponLight.laserShows(a.laser() != null, a.flashlight() != null, s)) {
                         LaserRender.emit(a.semanticRig(), rest, scratch.set(placed).mul(frame), a.laser(), false,
                                 owner);
                     }

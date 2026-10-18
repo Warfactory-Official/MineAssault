@@ -242,8 +242,10 @@ public final class ViewmodelRenderer {
     private static final Vector3f WALK_SHIFT = new Vector3f();
     private static final Vector3f KICK = new Vector3f();
     private static final Matrix4f LASER_BASE = new Matrix4f(), LASER_AT = new Matrix4f();
+    /** Frame state for the visitors below: a combined unit's laser follows the gun's light mode. */
+    private static GunState laserState;
     private static final MountRender.Visitor LASERS = (a, path, model, rest, frame) -> {
-        if (a.laser() != null) {
+        if (WeaponLight.laserShows(a.laser() != null, a.flashlight() != null, laserState)) {
             LaserRender.emit(a.semanticRig(), rest, LASER_AT.set(LASER_BASE).mul(frame), a.laser(), true, null);
         }
     };
@@ -496,9 +498,10 @@ public final class ViewmodelRenderer {
         camera(rig, m);
         partsNanos += parts + System.nanoTime() - p0;
         MountRender.draw(def, s, hinge, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
-        if (def.parts().laser() != null) {
+        if (WeaponLight.laserShows(def.parts().laser() != null, def.parts().flashlight() != null, s)) {
             LaserRender.emit(rig.semantic, rig.palette, DRAWN_X, def.parts().laser(), true, p);
         }
+        laserState = s;
         LASER_BASE.set(DRAWN_X);
         MountRender.visit(def, s, hinge, rig.palette, LASERS);
         if (WeaponLight.shining(def, s)) {
