@@ -119,6 +119,9 @@ public final class GunFx {
     public static volatile boolean forceFlash;
 
     public static void onEvent(GunEvent ev) {
+        if (ReplayContext.skipping()) {
+            return;
+        }
         Player self = Minecraft.getInstance().player;
         if (self != null && ev.entity() == self.getId() && !ReplayContext.active()) {
             // Live: the client predicted its own shots and steps; only a co-op belt link is new to it.
@@ -174,7 +177,10 @@ public final class GunFx {
         ticks++;
         long view = mc.level.getGameTime() - AhfConfig.lagCompInterpTicks();
         while (!HELD.isEmpty() && HELD.peek().stamp <= view) {
-            HELD.poll().play.run();
+            Held h = HELD.poll();
+            if (!ReplayContext.skipping()) {
+                h.play.run();
+            }
         }
         float now = now(0);
         CUES.removeIf(c -> {
@@ -232,6 +238,9 @@ public final class GunFx {
 
     /** Another player's fire sound (server-routed by range), with its shot's visuals, then its travel time. */
     public static void onSound(GunSound g) {
+        if (ReplayContext.skipping()) {
+            return;
+        }
         Player self = Minecraft.getInstance().player;
         if (self != null && g.shooter() == self.getId() && !ReplayContext.active()) {
             return;
