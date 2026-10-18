@@ -1,5 +1,7 @@
 package com.wf.mineassault.anim;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.norwood.ahf.hook.AhfHooks;
@@ -98,7 +100,62 @@ public final class PoseSets {
                 out.add("missing clip '" + r + "'");
             }
         }
+        for (Map.Entry<String, JsonElement> a : anims.entrySet()) {
+            if (a.getValue() instanceof JsonObject clip && clip.get("bones") instanceof JsonObject bones) {
+                for (Map.Entry<String, JsonElement> b : bones.entrySet()) {
+                    if (b.getValue() instanceof JsonObject bone && bone.get("rotation") != null) {
+                        rotationEnds(a.getKey() + " " + b.getKey(), bone.get("rotation"), out);
+                    }
+                }
+            }
+        }
         return out;
+    }
+
+    /**
+     * PA blends a track's ends with the incoming angle clamped to [-180, 180) (end: 3-tick tail to stop; start: before a
+     * late first key), numerically => an end key a turn away swings the bone the long way round.
+     */
+    private static void rotationEnds(String where, JsonElement rot, List<String> out) {
+        if (!(rot instanceof JsonObject keys)) {
+            angles(where, rot, out);
+            return;
+        }
+        Map.Entry<String, JsonElement> first = null;
+        Map.Entry<String, JsonElement> last = null;
+        for (Map.Entry<String, JsonElement> k : keys.entrySet()) {
+            double t = Double.parseDouble(k.getKey());
+            if (first == null || t < Double.parseDouble(first.getKey())) {
+                first = k;
+            }
+            if (last == null || t > Double.parseDouble(last.getKey())) {
+                last = k;
+            }
+        }
+        if (last == null) {
+            return;
+        }
+        angles(where + " @" + last.getKey(), post(last.getValue()), out);
+        if (Double.parseDouble(first.getKey()) > 0) {
+            angles(where + " @" + first.getKey(), post(first.getValue()), out);
+        }
+    }
+
+    private static JsonElement post(JsonElement key) {
+        JsonElement v = key instanceof JsonObject o ? o.get("post") : key;
+        return v instanceof JsonObject o ? o.get("vector") : v;
+    }
+
+    private static void angles(String where, JsonElement v, List<String> out) {
+        if (!(v instanceof JsonArray a)) {
+            return;
+        }
+        for (JsonElement e : a) {
+            if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() && Math.abs(e.getAsDouble()) > 180) {
+                out.add(where + ": end rotation " + a + " outside +-180 (shift the track by whole turns)");
+                return;
+            }
+        }
     }
 
     /** Parsed file (client PlayerAnimator reads the same tree). */
