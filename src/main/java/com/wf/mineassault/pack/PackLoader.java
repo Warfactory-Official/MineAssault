@@ -21,6 +21,7 @@ import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.ammo.AmmoVariant;
 import com.wf.wflib.ammo.Calibre;
+import com.wf.wflib.content.WFLibContent;
 import com.wf.wflib.round.effect.ImpactEffects;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -422,7 +423,7 @@ public final class PackLoader {
     }
 
     /**
-     * After every mod's WFLib ammo registration (item {@code RegisterEvent}, {@link Ammo#freeze}): WFLib references
+     * After every mod's WFLib ammo registration (item {@code RegisterEvent}, {@link WFLibContent#freeze}): WFLib references
      * resolve (else {@link PackException}, one entry per def file), default {@code coopReload} from every accepted
      * variant. Linked content => {@link IllegalStateException}.
      */
@@ -523,6 +524,50 @@ public final class PackLoader {
                 .filter(x -> calibres.contains(x.calibre()))
                 .forEach(accepted::add);
         return !accepted.isEmpty() && accepted.stream().allMatch(x -> x.explosive() != null);
+    }
+
+    /**
+     * WFLib catalogue entries pack defs name: calibres (variant ref => its calibre), guided presets, warheads.
+     * Non-catalogue ids left to {@link #link} / {@link #checkWarheads} / {@link #checkLaunchers}. Mod construction.
+     */
+    public static void requestWflib(Content c, String source) {
+        for (Content.WflibRef r : c.unlinked().refs()) {
+            AmmoVariant v = r.calibre() ? null : Ammo.catalogueVariant(r.id());
+            request(WFLibContent.Kind.CALIBRE, source, r.calibre() ? r.id() : v != null ? v.calibre() : null);
+        }
+        for (ContentPack p : c.packs()) {
+            for (ResourceLocation id : p.defs()) {
+                if (c.grenades().get(id) instanceof GrenadeDef g) {
+                    request(WFLibContent.Kind.WARHEAD, source, g.warhead());
+                }
+                if (c.rounds().get(id) instanceof RoundDef r && r.adds()) {
+                    AmmoVariant v = r.variant();
+                    request(WFLibContent.Kind.CALIBRE, source, v.calibre());
+                    if (v.explosive() != null) {
+                        request(WFLibContent.Kind.WARHEAD, source, v.explosive().warhead());
+                    }
+                    for (AmmoVariant.Effect e : v.effects()) {
+                        if (e.id().equals(ImpactEffects.EXPLODE) && e.params().get("warhead") instanceof JsonPrimitive j) {
+                            request(WFLibContent.Kind.WARHEAD, source, ResourceLocation.tryParse(j.getAsString()));
+                        }
+                    }
+                }
+                if (c.guns().get(id) instanceof GunDef g && g.guided() != null) {
+                    switch (g.guided().missile()) {
+                        case GuidedDef.Preset pr -> request(WFLibContent.Kind.MISSILE, source, pr.id());
+                        case GuidedDef.Inline in -> request(WFLibContent.Kind.WARHEAD, source, in.warhead());
+                        default -> {
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void request(WFLibContent.Kind kind, String source, @Nullable ResourceLocation id) {
+        if (id != null && WFLibContent.defined(kind, id)) {
+            WFLibContent.request(kind, source, id);
+        }
     }
 
     /**

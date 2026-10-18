@@ -21,8 +21,8 @@ import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.stance.StanceRules;
-import com.wf.wflib.ammo.Ammo;
 import com.wf.wflib.MissileModels;
+import com.wf.wflib.content.WFLibContent;
 import com.wf.wflib.item.MissilePresetRegistry;
 import com.wf.wflib.warhead.WarheadRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -67,11 +67,12 @@ public final class MineAssault {
         providers = providers();
         content = PackLoader.load(providers, dir, ModList.get()::isLoaded);
         PackLoader.registerAmmo(content);
+        PackLoader.requestWflib(content, MOD_ID);
         log(content, t0);
         PoseSets.register(content.poseSets());
         modBus.addListener(RegisterEvent.class, e -> {
             if (e.getRegistryKey().equals(Registries.ITEM)) {
-                Ammo.freeze();
+                WFLibContent.freeze();
                 content = PackLoader.link(content);
             }
             ModContent.register(e, content);
