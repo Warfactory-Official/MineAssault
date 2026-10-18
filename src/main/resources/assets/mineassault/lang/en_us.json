@@ -109,5 +109,8 @@
   "mineassault.tooltip.slot.charm": "Charm: %s",
   "mineassault.tooltip.slot.skin": "Skin: %s",
   "mineassault.tooltip.slot.magnifier": "Magnifier: %s",
-  "mineassault.tooltip.slot.mount": "Mount: %s"
+  "mineassault.tooltip.slot.mount": "Mount: %s",
+  "mineassault.light.mode.laser": "Laser",
+  "mineassault.light.mode.flashlight": "Flashlight",
+  "mineassault.light.mode.both": "Laser + flashlight"
 }

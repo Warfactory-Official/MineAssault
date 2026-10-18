@@ -55,7 +55,8 @@ public final class AttachServer {
             case MAGNIFIER -> magnifier(s, t.a() != 0);
             case SENSOR -> sensor(s, t.path(), t.a());
             case RANGE -> range(s, t.path(), t.a());
-            case LIGHT -> WeaponLight.fitted(def, s) ? ok(s.withLight(t.a() != 0)) : no(Fit.Refusal.NO_LIGHT);
+            case LIGHT -> WeaponLight.fitted(def, s) ? ok(s.withLight(t.a() != 0).withLaserOff(t.b() != 0))
+                    : no(Fit.Refusal.NO_LIGHT);
             case UNDER -> t.a() == 0 || Underbarrel.path(s.attachments()) != null ? ok(s.withUnder(t.a() != 0))
                     : no(Fit.Refusal.NO_WEAPON);
         };
@@ -116,7 +117,7 @@ public final class AttachServer {
         GunState out = s.withAttachments(Tree.with(s.attachments(), path, null));
         out = Sights.magnifiable(out) ? out : out.withMagnifier(false);
         out = Underbarrel.path(out.attachments()) != null ? out : out.withUnder(false);
-        return ok(WeaponLight.fitted(def, out) ? out : out.withLight(false));
+        return ok(WeaponLight.fitted(def, out) ? out : out.withLight(false).withLaserOff(false));
     }
 
     /** Mount items + underbarrel rounds (chamber included). */

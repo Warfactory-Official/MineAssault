@@ -38,6 +38,7 @@ import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.SightDynamics;
 import com.wf.mineassault.fire.Zeroing;
+import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.gun.ActionTimes;
@@ -70,6 +71,7 @@ import com.wf.wflib.kinetic.KineticPreset;
 import com.wf.wflib.kinetic.KineticPresetRegistry;
 import com.wf.wflib.round.client.ClientRounds;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -1015,7 +1017,16 @@ public final class LocalGun {
             RangeReadout.measure(def, s);
         }
         while (GunKeys.LIGHT.consumeClick()) {
-            PacketDistributor.sendToServer(new GunTune(GunTune.Op.LIGHT, List.of(), s.light() ? 0 : 1, 0));
+            if (WeaponLight.combined(def, s)) {
+                // Laser + light unit: laser -> flashlight -> both.
+                WeaponLight.Mode next = WeaponLight.Mode.of(s).next();
+                GunState to = next.apply(s);
+                PacketDistributor.sendToServer(new GunTune(GunTune.Op.LIGHT, List.of(), to.light() ? 1 : 0,
+                        to.laserOff() ? 1 : 0));
+                p.displayClientMessage(Component.translatable(next.key()), true);
+            } else {
+                PacketDistributor.sendToServer(new GunTune(GunTune.Op.LIGHT, List.of(), s.light() ? 0 : 1, 0));
+            }
         }
         while (GunKeys.ATTACHMENTS.consumeClick()) {
             if (free && act == null) {

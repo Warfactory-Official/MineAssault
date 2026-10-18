@@ -22,7 +22,7 @@ import java.util.List;
  * RANGE     path, a = active rangefinder reading, m
  * MAGNIFIER a = 1 up / 0 down
  * SENSOR    path, a = Mount.sensor
- * LIGHT     a = 1 on / 0 off
+ * LIGHT     a = 1 light on / 0 off, b = 1 combined units' lasers off / 0 on (WeaponLight.Mode)
  * UNDER     a = 1 underbarrel weapon armed / 0 host
  * </pre>
  */
