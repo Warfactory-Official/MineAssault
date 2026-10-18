@@ -9,9 +9,11 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * S2C to a shooter's trackers (the shooter only for {@code BELT_LINK}, a co-op step it never commanded): a shot
+ * S2C to a shooter's trackers and the shooter: a shot
  * ({@code FIRE} / {@code FIRE_LAST}) or a timed-action step started server-side. Third-person body clip, muzzle FX,
- * action sounds. Fire sounds travel as {@link GunSound}.
+ * action sounds. Fire sounds travel as {@link GunSound}. The shooter's live client plays only {@code BELT_LINK} (a
+ * co-op step it never commanded) and drops the rest, having predicted them; its Flashback recording keeps them, and
+ * a replay plays them as any tracker would.
  * {@code stamp} = AHF history key of the server tick (played at the tracker's view tick, as stance updates).
  * {@code casing}: fired round's case ({@code NONE} for actions).
  */
