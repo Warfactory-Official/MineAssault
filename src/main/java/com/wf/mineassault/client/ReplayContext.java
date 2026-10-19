@@ -26,7 +26,17 @@ public final class ReplayContext {
 
     /** A Flashback replay is being played or exported. */
     public static boolean active() {
-        return call(IN_REPLAY);
+        // Flashback's flag is only refreshed at a few points; a live world must not read a stale "true" (the server's
+        // copy of the shooter's own shot would play on top of the predicted one). The server check is computed live.
+        return call(IN_REPLAY) && hasReplayServer();
+    }
+
+    private static boolean hasReplayServer() {
+        try {
+            return REPLAY_SERVER == null || REPLAY_SERVER.invoke() != null;
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     /** A Flashback video export is rendering (frames are not driven by {@code Minecraft.runTick}). */

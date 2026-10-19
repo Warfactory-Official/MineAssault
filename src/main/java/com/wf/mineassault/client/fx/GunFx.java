@@ -66,8 +66,16 @@ public final class GunFx {
      * A shot from {@code shooter} (predicted local or a tracker's {@link GunEvent}): muzzle FX, fire sound when
      * local (others' travel as {@link GunSound}), tail.
      */
+    /** Harness: shots from the player's own prediction, from a received event, and own events dropped live. */
+    public static volatile int shotsLocal, shotsEvent, eventsDroppedSelf;
+
     public static void shot(Player shooter, GunDef def, GunState state, Casing casing, boolean last,
                             boolean local) {
+        if (local) {
+            shotsLocal++;
+        } else {
+            shotsEvent++;
+        }
         boolean suppressed = GunSoundKeys.suppressed(def, state);
         if (local) {
             SoundSpec s = GunSoundKeys.fire(def, suppressed, last);
@@ -119,6 +127,11 @@ public final class GunFx {
     public static volatile boolean forceFlash;
 
     public static void onEvent(GunEvent ev) {
+        if (GunAudio.log) {
+            com.mojang.logging.LogUtils.getLogger().info("MA_EVENT stamp={} entity={} action={} casing={} gameTime={}",
+                    ev.stamp(), ev.entity(), ev.action(), ev.casing(),
+                    Minecraft.getInstance().level == null ? -1 : Minecraft.getInstance().level.getGameTime());
+        }
         if (ReplayContext.skipping()) {
             return;
         }
@@ -128,6 +141,7 @@ public final class GunFx {
             if (ev.action() == GunAction.BELT_LINK) {
                 LocalGun.ownAction(ev.action());
             }
+            eventsDroppedSelf++;
             return;
         }
         hold(new Held(ev.stamp(), () -> play(ev)));
