@@ -85,7 +85,7 @@ public final class PoseTrace {
         return 1;
     }
 
-    static String start() {
+    public static String start() {
         SAMPLES.clear();
         MARKS.clear();
         bodyOff = false;
@@ -93,12 +93,12 @@ public final class PoseTrace {
         return "Pose trace on: /ma pose mark <label> at a bad moment, /ma pose stop to write it";
     }
 
-    static String status() {
+    public static String status() {
         return on ? "Pose trace: " + SAMPLES.size() + " frames, " + MARKS.size() + " marks"
                 + (bodyOff ? " (AHF body off: nothing is measurable)" : "") : "Pose trace is off";
     }
 
-    static String mark(String label) {
+    public static String mark(String label) {
         if (!on) {
             return "Start a pose trace first: /ma pose start";
         }
@@ -114,6 +114,15 @@ public final class PoseTrace {
         }
         Result r = finish();
         return reply(c, r.report.findings().size() + " findings; " + r.where);
+    }
+
+    /** Stops, analyses and writes the files; the summary text and where it went (the harness's {@code pose_trace}). */
+    public static String stop() {
+        if (!on) {
+            return "Pose trace is off";
+        }
+        Result r = finish();
+        return r.report().format() + "files: " + r.where();
     }
 
     /** Stops, analyses, writes the files and logs the summary ({@code POSE} lines). */

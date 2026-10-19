@@ -13,7 +13,11 @@ public record Flashlight(int color, float range, float intensity, float inner, f
         this(color, range, intensity, inner, outer, cookie, false);
     }
 
-    public static final ResourceLocation COOKIE = ResourceLocation.fromNamespaceAndPath("gemrender",
+    /**
+     * GemRender's own cookie has a dark ring then a bright one (8 -> 24 of 255 at half the radius): on the ground or
+     * on smoke it reads as concentric arcs. This one is the same hotspot with a monotonic falloff.
+     */
+    public static final ResourceLocation COOKIE = ResourceLocation.fromNamespaceAndPath("mineassault",
             "textures/light/flashlight.png");
     /** Slot {@code flashlight} without a {@code flashlight} object. */
     public static final Flashlight DEFAULT = new Flashlight(0xFFF4E6, 48, 500, 6, 22, COOKIE);
