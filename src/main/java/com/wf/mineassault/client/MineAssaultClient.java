@@ -146,6 +146,7 @@ public final class MineAssaultClient {
         GrenadePoses.clientOnce(ThirdPersonAnim::once);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.LaserRender::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.FlashlightFlare::onRenderLevel);
+        com.wf.mineassault.client.harness.HarnessMcp.start();
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.WeaponLights::onFrame);
         com.wf.mineassault.client.fx.WeaponLights.register();
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);

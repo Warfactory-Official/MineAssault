@@ -70,8 +70,12 @@ public final class PoseAutoRun {
      * flashlight flare is drawn (screenshots/ma_flare_*.png). */
     private static final boolean FRONT = CONFIG != null && CONFIG.has("front") && CONFIG.get("front").getAsBoolean();
     private static final int SHOTS = CONFIG == null || !CONFIG.has("shots") ? 0 : CONFIG.get("shots").getAsInt();
+    private static final boolean FLARE_OFF = CONFIG != null && CONFIG.has("flareOff") && CONFIG.get("flareOff").getAsBoolean();
+    /** {@code "sweep": [..]}: flare brightness multiplier per screenshot. */
+    private static final float[] SWEEP = sweep();
     private static int shotsTaken;
-    private static int lastShot = Integer.MIN_VALUE;
+    private static final int SHOT_GAP = CONFIG == null || !CONFIG.has("shotGap") ? 40 : CONFIG.get("shotGap").getAsInt();
+    private static int lastShot = -1000;
     private static double volume = -1;
     /** The user's setting while the harness has it off; null => not touched. */
     private static Boolean pauseOnLostFocus;
@@ -82,6 +86,19 @@ public final class PoseAutoRun {
 
     public static boolean enabled() {
         return REPLAY != null && !REPLAY.isBlank() || LIVE != null;
+    }
+
+    private static float[] sweep() {
+        if (CONFIG == null || !CONFIG.has("sweep")) {
+            return null;
+        }
+        var a = CONFIG.getAsJsonArray("sweep");
+        float[] out = new float[a.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = a.get(i).getAsFloat();
+        }
+        FlashlightFlare.alphaScale = out.length > 0 ? out[0] : 1;
+        return out;
     }
 
     private static JsonObject load() {
@@ -134,6 +151,7 @@ public final class PoseAutoRun {
                         wait = 0;
                         return;
                     }
+                    FlashlightFlare.forceOff = FLARE_OFF;
                     flashback = Class.forName("com.moulberry.flashback.Flashback");
                     flashback.getMethod("openReplayWorld", Path.class).invoke(null, Path.of(REPLAY));
                     LOG.info("POSE_AUTO opening {}", REPLAY);
@@ -203,12 +221,16 @@ public final class PoseAutoRun {
                 play(server);
                 follow(mc);
                 int at = (int) call(server, "getReplayTick");
-                if (shotsTaken < SHOTS && FlashlightFlare.drawn > 0 && at - lastShot >= 40) {
-                    Screenshot.grab(mc.gameDirectory, "ma_flare_" + at + ".png", mc.getMainRenderTarget(), c -> {
-                    });
+                if (shotsTaken < SHOTS && FlashlightFlare.strongest > 0.05F && at - lastShot >= SHOT_GAP) {
+                    Screenshot.grab(mc.gameDirectory, "ma_flare_" + at + "_a" + FlashlightFlare.alphaScale + ".png",
+                            mc.getMainRenderTarget(), c -> {
+                            });
                     lastShot = at;
                     shotsTaken++;
-                    LOG.info("POSE_AUTO screenshot at replay tick {} ({} flare(s))", at, FlashlightFlare.drawn);
+                    if (SWEEP != null && shotsTaken < SWEEP.length) {
+                        FlashlightFlare.alphaScale = SWEEP[shotsTaken];
+                    }
+                    LOG.info("POSE_AUTO screenshot at replay tick {} (flare strength {})", at, FlashlightFlare.strongest);
                 }
                 stalled = at == lastTick ? stalled + 1 : 0;
                 lastTick = at;
@@ -217,6 +239,8 @@ public final class PoseAutoRun {
                     return;
                 }
                 if (total % 100 == 0 || ++wait % 100 == 0) {
+                    LOG.info("POSE_AUTO flare offered={} drawn={} strongest={}", FlashlightFlare.offered,
+                            FlashlightFlare.drawn, FlashlightFlare.strongest);
                     LOG.info("POSE_AUTO replay tick {} paused={} rate={} {}", at,
                             server.getClass().getField("replayPaused").getBoolean(server),
                             server.getClass().getMethod("getDesiredTickRate", boolean.class).invoke(server, false),

@@ -7,7 +7,6 @@ import com.wf.mineassault.pack.def.Flashlight;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
@@ -30,7 +29,12 @@ public final class FlashlightFlare {
     static final float LIFT = 0.12F;
     /** Flare stays on this far past the outer cone half angle (the bulb's own halo), as a multiple. */
     static final float CONE_SLACK = 1.5F;
-    static final int RINGS = 7, SEGMENTS = 18;
+    static final int RINGS = 12, SEGMENTS = 24;
+    /**
+     * Brightness of {@code flashlightFlareStrength} 1. Tuned in a replay at 3 / 8 / 16 blocks: below ~2 the flare is
+     * a pinpoint that vanishes past 10 blocks, at 5 it is a screen-wide cross.
+     */
+    static final float GAIN = 2.2F;
     /** Daylight washes a flare out. */
     static final float DAY = 0.45F;
 
@@ -38,8 +42,13 @@ public final class FlashlightFlare {
     }
 
     private static final List<Source> SOURCES = new ArrayList<>();
-    /** Harness: flares drawn by the last main pass. */
-    public static volatile int drawn;
+    /** Harness: flares drawn by the last main pass; lamps it was offered; the strongest visibility among them. */
+    public static volatile int drawn, offered;
+    public static volatile float strongest;
+    /** Harness: draw nothing (A/B screenshots). */
+    public static volatile boolean forceOff;
+    /** Harness: brightness multiplier (alpha sweep screenshots). */
+    public static volatile float alphaScale = 1;
 
     private FlashlightFlare() {
     }
@@ -89,14 +98,18 @@ public final class FlashlightFlare {
         }
         Minecraft mc = Minecraft.getInstance();
         float strength = (float) (double) ClientConfig.FLASHLIGHT_FLARE_STRENGTH.get();
-        if (mc.level == null || SOURCES.isEmpty() || !ClientConfig.FLASHLIGHT_FLARE.get() || strength <= 0
-                || com.wf.wflib.client.cam.FeedPass.active()) {
+        if (com.wf.wflib.client.cam.FeedPass.active()) {
+            return;
+        }
+        offered = SOURCES.size();
+        strongest = 0;
+        if (mc.level == null || SOURCES.isEmpty() || !ClientConfig.FLASHLIGHT_FLARE.get() || strength <= 0) {
             drawn = 0;
             return;
         }
         Camera cam = e.getCamera();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffers.getBuffer(FlareRenderTypes.ADDITIVE);
         PoseStack.Pose pose = e.getPoseStack().last();
         float day = mc.level.isDay() ? DAY : 1;
         Vector3f right = new Vector3f(1, 0, 0).rotate(cam.rotation());
@@ -111,8 +124,9 @@ public final class FlashlightFlare {
             }
             to.div(dist);
             float k = visibility(s.dir, to, s.light.inner(), s.light.outer())
-                    * distanceFade(dist, s.light.range()) * day * strength;
-            if (k <= 0.01F) {
+                    * distanceFade(dist, s.light.range()) * day * strength * GAIN * alphaScale;
+            strongest = Math.max(strongest, k / Math.max(alphaScale, 1e-3F));
+            if (k <= 0.01F || forceOff) {
                 continue;
             }
             // Camera-relative, lifted toward the camera.
@@ -134,7 +148,7 @@ public final class FlashlightFlare {
             glow(vc, pose, c, right, up, core, 1, 1, 1, Math.min(k * 1.4F, 1), 1.4F);
             n++;
         }
-        buffers.endBatch(RenderType.lightning());
+        buffers.endBatch(FlareRenderTypes.ADDITIVE);
         drawn = n;
     }
 
