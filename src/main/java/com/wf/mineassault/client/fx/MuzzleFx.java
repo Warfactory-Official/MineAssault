@@ -202,6 +202,7 @@ public final class MuzzleFx {
         if (p.flashes > 0 && muzzle != null) {
             flash(level, p.flash, muzzle, dir, u, p.def.effects().smoke());
             if (p.flash.size > 0) {
+                lightsMade++;
                 WFLights.muzzle(muzzle.x + dir.x * 0.1, muzzle.y + dir.y * 0.1, muzzle.z + dir.z * 0.1,
                         LIGHT * p.flash.size * p.flash.size * p.flash.tint, LIGHT_LIFE);
             }
@@ -220,6 +221,9 @@ public final class MuzzleFx {
     }
 
     /** {@code smokeFactor}: gun {@code smoke}, puffs rounded. */
+    /** Harness: muzzle lights submitted to WFLights since start. */
+    public static volatile int lightsMade;
+
     static void flash(ClientLevel level, Preset f, Vec3 at, Vec3 d, Vec3 u, float smokeFactor) {
         flashes++;
         if (captureFlash != null && captureFrames == 0) {
