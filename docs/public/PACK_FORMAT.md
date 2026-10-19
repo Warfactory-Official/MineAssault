@@ -478,7 +478,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 |---|---|---|---|---|
 | `model` | RL .glb | semantic rig: `root`, `grip_right` (fist end, +Y forearm -> fist), `pin` (ring; hidden once pulled), optional `spoon` (moving node at the hinge) + `spoon_released` (its released pose, same parent) | | y |
 | `weight` | float > 0 | kg; throw speed `clamp(0.569 / sqrt(weight), 0.45, 1.1)` blocks/tick (0.4 kg => 18 m/s) | | y |
-| `warhead` | RL | WFLib warhead (`wflib:frag_grenade`, `wflib:flashbang`, `wflib:thermite`, `wflib:smoke/<dye>`, any registered) | | y |
+| `warhead` | RL | WFLib warhead (`wflib:frag_grenade`, `wflib:flashbang`, `mineassault:flashbang` (that + 5 s stun on every mob that sees it), `wflib:thermite`, `wflib:smoke/<dye>`, any registered) | | y |
 | `fuse` | `"<n>s"` \| `"<n>t"` | from spoon release; seconds or ticks | | y |
 | `sticky` | bool | first contact attaches (block, body; vehicles carry it) | false | n |
 | `bounce` | float [0, 1] | normal restitution | 0.3 | n |
