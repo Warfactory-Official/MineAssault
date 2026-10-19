@@ -106,6 +106,9 @@ public final class WeaponLights {
     private static void collect(LightSink sink, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         submitted = fromView = fromWorld = fromEye = 0;
+        if (!FeedPass.active()) {
+            FlashlightFlare.clear();
+        }
         if (mc.level == null || mc.player == null) {
             return;
         }
@@ -117,7 +120,7 @@ public final class WeaponLights {
             for (Beam b : view) {
                 Vector3f at = new Vector3f((float) b.x, (float) b.y, (float) b.z).rotate(q);
                 submit(sink, e.x + at.x, e.y + at.y, e.z + at.z, new Vector3f(b.dir).rotate(q),
-                        new Vector3f(b.up).rotate(q), b.light);
+                        new Vector3f(b.up).rotate(q), b.light, false);
                 fromView++;
             }
         }
@@ -129,7 +132,7 @@ public final class WeaponLights {
             List<Beam> beams = world.get(p.getId());
             if (beams != null) {
                 for (Beam b : beams) {
-                    submit(sink, b.x, b.y, b.z, b.dir, b.up, b.light);
+                    submit(sink, b.x, b.y, b.z, b.dir, b.up, b.light, true);
                     fromWorld++;
                 }
                 continue;
@@ -142,7 +145,7 @@ public final class WeaponLights {
             Vector3f look = p.getViewVector(partialTick).toVector3f();
             Vector3f up = p.getUpVector(partialTick).toVector3f();
             submit(sink, e.x + look.x * EYE_AHEAD - up.x * EYE_DROP, e.y + look.y * EYE_AHEAD - up.y * EYE_DROP,
-                    e.z + look.z * EYE_AHEAD - up.z * EYE_DROP, look, up, f);
+                    e.z + look.z * EYE_AHEAD - up.z * EYE_DROP, look, up, f, true);
             fromEye++;
         }
         submitted = fromView + fromWorld + fromEye;
@@ -163,7 +166,12 @@ public final class WeaponLights {
         return null;
     }
 
-    private static void submit(LightSink sink, double x, double y, double z, Vector3f dir, Vector3f up, Flashlight f) {
+    /** {@code flare}: a lamp other people see (not the first-person view's own, which shines away from the eye). */
+    private static void submit(LightSink sink, double x, double y, double z, Vector3f dir, Vector3f up, Flashlight f,
+                               boolean flare) {
+        if (flare && !FeedPass.active()) {
+            FlashlightFlare.add(x, y, z, dir, f);
+        }
         sink.spot(x, y, z, dir, up, f.range(), f.inner(), f.outer(), f.color(), f.intensity(),
                 COOKIES.computeIfAbsent(f.cookie(), Lights::cookie), true, f.ir());
     }

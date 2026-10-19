@@ -11,6 +11,8 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue SCOPE_RESOLUTION;
     public static final ModConfigSpec.DoubleValue ADS_REFERENCE_FOV;
     public static final ModConfigSpec.BooleanValue DEBUG_NODES;
+    public static final ModConfigSpec.BooleanValue FLASHLIGHT_FLARE;
+    public static final ModConfigSpec.DoubleValue FLASHLIGHT_FLARE_STRENGTH;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -22,6 +24,10 @@ public final class ClientConfig {
                 + " degrees.").defineInRange("adsReferenceFovDeg", 80.0, 30.0, 110.0);
         DEBUG_NODES = b.comment("Draw every first-person gun, attachment and magazine node point. Anchor names and"
                 + " the hip pivot are labelled; for authoring and pose debugging only.").define("debugNodes", false);
+        FLASHLIGHT_FLARE = b.comment("Glare, halo and streaks on a weapon light shining at you.")
+                .define("flashlightFlare", true);
+        FLASHLIGHT_FLARE_STRENGTH = b.comment("Flashlight flare brightness and size; 1 = default, 0 = none.")
+                .defineInRange("flashlightFlareStrength", 1.0, 0.0, 2.0);
         SPEC = b.build();
     }
 

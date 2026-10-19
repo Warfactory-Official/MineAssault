@@ -18,6 +18,8 @@ ap.add_argument("--live")
 ap.add_argument("--level", type=int, default=0)
 ap.add_argument("--walk", action="store_true")
 ap.add_argument("--flash-probe", action="store_true")
+ap.add_argument("--front", action="store_true")
+ap.add_argument("--shots", type=int, default=0)
 ap.add_argument("--from", dest="start", type=int, default=0)
 ap.add_argument("--ticks", type=int, default=1200)
 ap.add_argument("--timeout", type=int, default=900)
@@ -36,7 +38,7 @@ if subprocess.run(["pgrep", "-f", f"^[^ ]*/java .*{INSTANCE}"], capture_output=T
 trigger = GAME / "mineassault/pose_auto.json"
 trigger.parent.mkdir(parents=True, exist_ok=True)
 cfg = {"live": a.live.upper(), "level": a.level, "walk": a.walk, "ticks": a.ticks} if a.live else \
-    {"replay": str(replay), "from": a.start, "ticks": a.ticks, "flashProbe": a.flash_probe}
+    {"replay": str(replay), "from": a.start, "ticks": a.ticks, "flashProbe": a.flash_probe, "front": a.front, "shots": a.shots}
 trigger.write_text(json.dumps(cfg))
 log = GAME / "logs/latest.log"
 

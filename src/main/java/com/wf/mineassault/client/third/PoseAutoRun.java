@@ -4,8 +4,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.client.fx.WFLights;
+import com.wf.mineassault.client.fx.FlashlightFlare;
 import com.wf.mineassault.client.fx.MuzzleFx;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
@@ -64,6 +66,12 @@ public final class PoseAutoRun {
     /** {@code "flashProbe": true}: log WFLights' submitted flashes every tick (seek-landing vs natural playback). */
     private static final boolean FLASH_PROBE = CONFIG != null && CONFIG.has("flashProbe")
             && CONFIG.get("flashProbe").getAsBoolean();
+    /** {@code "front": true}: camera in front of the recorded player; {@code "shots": N}: N screenshots, taken while a
+     * flashlight flare is drawn (screenshots/ma_flare_*.png). */
+    private static final boolean FRONT = CONFIG != null && CONFIG.has("front") && CONFIG.get("front").getAsBoolean();
+    private static final int SHOTS = CONFIG == null || !CONFIG.has("shots") ? 0 : CONFIG.get("shots").getAsInt();
+    private static int shotsTaken;
+    private static int lastShot = Integer.MIN_VALUE;
     private static double volume = -1;
     /** The user's setting while the harness has it off; null => not touched. */
     private static Boolean pauseOnLostFocus;
@@ -195,6 +203,13 @@ public final class PoseAutoRun {
                 play(server);
                 follow(mc);
                 int at = (int) call(server, "getReplayTick");
+                if (shotsTaken < SHOTS && FlashlightFlare.drawn > 0 && at - lastShot >= 40) {
+                    Screenshot.grab(mc.gameDirectory, "ma_flare_" + at + ".png", mc.getMainRenderTarget(), c -> {
+                    });
+                    lastShot = at;
+                    shotsTaken++;
+                    LOG.info("POSE_AUTO screenshot at replay tick {} ({} flare(s))", at, FlashlightFlare.drawn);
+                }
                 stalled = at == lastTick ? stalled + 1 : 0;
                 lastTick = at;
                 if (stalled > STALL_TICKS) {
@@ -260,7 +275,7 @@ public final class PoseAutoRun {
 
     /** Third person back from the camera entity (the recorded player under Flashback), so the body is drawn. */
     private static void follow(Minecraft mc) {
-        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        mc.options.setCameraType(FRONT ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
     }
 
     private static void quit(String why) {
