@@ -3,6 +3,8 @@ package com.wf.mineassault.client.third;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import com.wf.wflib.client.fx.WFLights;
+import com.wf.mineassault.client.fx.MuzzleFx;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -59,6 +61,9 @@ public final class PoseAutoRun {
     private static final int STALL_TICKS = 300;
     private static final int FROM = CONFIG == null || !CONFIG.has("from") ? 0 : CONFIG.get("from").getAsInt();
     private static final int TICKS = CONFIG == null || !CONFIG.has("ticks") ? 1200 : CONFIG.get("ticks").getAsInt();
+    /** {@code "flashProbe": true}: log WFLights' submitted flashes every tick (seek-landing vs natural playback). */
+    private static final boolean FLASH_PROBE = CONFIG != null && CONFIG.has("flashProbe")
+            && CONFIG.get("flashProbe").getAsBoolean();
     private static double volume = -1;
     /** The user's setting while the harness has it off; null => not touched. */
     private static Boolean pauseOnLostFocus;
@@ -90,6 +95,13 @@ public final class PoseAutoRun {
             return;
         }
         try {
+            if (FLASH_PROBE && flashback != null && mc.level != null && server() != null
+                    && (phase == Phase.SETTLE || phase == Phase.RUN)) {
+                LOG.info("POSE_AUTO flash tick={} gt={} count={} made={} energy={} age={}..{}",
+                        call(server(), "getReplayTick"), mc.level.getGameTime(), WFLights.flashes,
+                        MuzzleFx.lightsMade, lightField("flashEnergy"), lightField("flashAgeMin"),
+                        lightField("flashAgeMax"));
+            }
             step(mc);
         } catch (ReflectiveOperationException | RuntimeException ex) {
             LOG.error("POSE_AUTO failed", ex);
@@ -210,6 +222,15 @@ public final class PoseAutoRun {
         Method rate = server.getClass().getMethod("getDesiredTickRate", boolean.class);
         if ((float) rate.invoke(server, false) < 1.0F) {
             server.getClass().getMethod("setDesiredTickRate", float.class, boolean.class).invoke(server, 20.0F, false);
+        }
+    }
+
+    /** WFLights' harness fields, by reflection: only a harness build of WFLib has them. */
+    private static Object lightField(String name) {
+        try {
+            return WFLights.class.getField(name).get(null);
+        } catch (ReflectiveOperationException e) {
+            return "n/a";
         }
     }
 
