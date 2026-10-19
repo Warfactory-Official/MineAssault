@@ -470,14 +470,15 @@ public final class HarnessMcp {
                 restore(mc);
                 if (com.wf.mineassault.client.ReplayContext.active()) {
                     // Minecraft.stop() ends Flashback's replay server mid-tick, and the rest of that tick still renders
-                    // a frame with no camera entity: the game exits through a crash report. A plain JVM exit (shutdown
-                    // hooks run) leaves the replay alone.
+                    // a frame with no camera entity: the game exits through a crash report. Shutdown hooks stop the
+                    // server the same way, so the JVM is halted after the options are written.
+                    mc.options.save();
                     new Thread(() -> {
                         try {
                             Thread.sleep(300);
                         } catch (InterruptedException ignored) {
                         }
-                        Runtime.getRuntime().exit(0);
+                        Runtime.getRuntime().halt(0);
                     }, "ma-harness-exit").start();
                     return text("stopping");
                 }
