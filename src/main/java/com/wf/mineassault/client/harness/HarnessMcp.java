@@ -6,6 +6,8 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.client.fx.FlashlightFlare;
+import com.wf.mineassault.client.fx.GunFx;
+import com.wf.wflib.audio.client.SoundScheduler;
 import com.wf.mineassault.client.third.PoseTrace;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -95,6 +97,9 @@ public final class HarnessMcp {
               {"name": "export_screenshot",
                "description": "Flashback's own screenshot: a one-frame export of the current tick from the current camera, the same path as the editor's screenshot button (whole tick, partial tick 0). Writes the PNG to file; poll get_status until exporting is false. For checking what an export renders against the live view.",
                "inputSchema": {"type": "object", "properties": {"file": {"type": "string"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "transparent": {"type": "boolean"}}, "required": ["file"]}},
+              {"name": "export_video",
+               "description": "Flashback's video export of start_tick..end_tick (default the whole replay) from the current camera, with the editor's last saved export settings (container, codec, encoder, frame rate, audio). Writes file; poll get_status until exporting is false. For checking exported audio and video against the live view.",
+               "inputSchema": {"type": "object", "properties": {"file": {"type": "string"}, "start_tick": {"type": "integer"}, "end_tick": {"type": "integer"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "record_audio": {"type": "boolean"}}, "required": ["file"]}},
               {"name": "send_command",
                "description": "Runs a slash command as the local player (no leading slash), e.g. 'wfcore_thirdperson on'.",
                "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}},
@@ -105,8 +110,8 @@ public final class HarnessMcp {
                "description": "Flashlight flare harness: force_off (draw nothing), alpha_scale (brightness multiplier). Returns the counters: offered lamps, drawn, strongest visibility.",
                "inputSchema": {"type": "object", "properties": {"force_off": {"type": "boolean"}, "alpha_scale": {"type": "number"}}}},
               {"name": "harness_settings",
-               "description": "Session-only settings, restored on exit: mute (master volume 0) and pause_on_lost_focus (turn off so an unfocused or hidden window keeps the replay running).",
-               "inputSchema": {"type": "object", "properties": {"mute": {"type": "boolean"}, "pause_on_lost_focus": {"type": "boolean"}}}},
+               "description": "Session-only settings, restored on exit: mute (master volume 0), pause_on_lost_focus (turn off so an unfocused or hidden window keeps the replay running) and sound_log (one MA_SOUND line in the game log per started gun sound: event, resolved file, distance, timing).",
+               "inputSchema": {"type": "object", "properties": {"mute": {"type": "boolean"}, "pause_on_lost_focus": {"type": "boolean"}, "sound_log": {"type": "boolean"}}}},
               {"name": "quit_game",
                "description": "Closes the game (settings restored).",
                "inputSchema": {"type": "object", "properties": {}}}
@@ -140,6 +145,8 @@ public final class HarnessMcp {
         }
         port = p;
         NeoForge.EVENT_BUS.addListener(HarnessMcp::onTick);
+        NeoForge.EVENT_BUS.addListener(HarnessMcp::onFrame);
+        NeoForge.EVENT_BUS.addListener(HarnessMcp::onTickPre);
         NeoForge.EVENT_BUS.addListener(HarnessMcp::onShutdown);
         boolean q = quiet;
         Minecraft.getInstance().execute(() -> {
@@ -150,6 +157,28 @@ public final class HarnessMcp {
         Thread thread = new Thread(() -> serve(port), "MA harness MCP");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /** Harness: RenderFrameEvent.Pre and ClientTickEvent.Pre as seen by an ordinary listener. */
+    private static volatile long frames, tickPre;
+
+    private static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
+        frames++;
+    }
+
+    private static void onTickPre(ClientTickEvent.Pre e) {
+        tickPre++;
+    }
+
+    private static Object schedulerField(String name) {
+        try {
+            var f = SoundScheduler.class.getDeclaredField(name);
+            f.setAccessible(true);
+            Object v = f.get(null);
+            return v instanceof java.util.Collection<?> c ? (Object) c.size() : v;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "n/a";
+        }
     }
 
     private static void onTick(ClientTickEvent.Post e) {
@@ -382,6 +411,15 @@ public final class HarnessMcp {
                         a.has("height") ? a.get("height").getAsInt() : null,
                         a.has("transparent") && a.get("transparent").getAsBoolean()));
             }
+            case "export_video": {
+                Path file = Path.of(a.get("file").getAsString()).toAbsolutePath();
+                Files.createDirectories(file.getParent());
+                return text(FlashbackBridge.exportVideo(file, a.has("start_tick") ? a.get("start_tick").getAsInt() : null,
+                        a.has("end_tick") ? a.get("end_tick").getAsInt() : null,
+                        a.has("width") ? a.get("width").getAsInt() : null,
+                        a.has("height") ? a.get("height").getAsInt() : null,
+                        a.has("record_audio") ? a.get("record_audio").getAsBoolean() : null));
+            }
             case "send_command":
                 if (mc.player == null) {
                     throw new IllegalStateException("No player");
@@ -405,6 +443,9 @@ public final class HarnessMcp {
                 }
                 return text(flare().toString());
             case "harness_settings":
+                if (a.has("sound_log")) {
+                    com.wf.mineassault.client.fx.GunAudio.log = a.get("sound_log").getAsBoolean();
+                }
                 settings(a.has("mute") ? a.get("mute").getAsBoolean() : null,
                         a.has("pause_on_lost_focus") ? a.get("pause_on_lost_focus").getAsBoolean() : null);
                 return text("ok");
@@ -546,6 +587,21 @@ public final class HarnessMcp {
         }
         o.add("flashback", fb);
         o.add("flare", flare());
+        JsonObject au = new JsonObject();
+        au.addProperty("soundIn", GunFx.soundIn);
+        au.addProperty("soundSkipped", GunFx.soundSkipped);
+        au.addProperty("heldDroppedStale", GunFx.soundStale);
+        au.addProperty("soundQueued", GunFx.soundQueued);
+        au.addProperty("soundPlayed", GunFx.soundPlayed);
+        au.addProperty("schedulerStarted", SoundScheduler.started);
+        au.addProperty("frameEventsSeen", frames);
+        au.addProperty("gameRendererRenders", com.wf.mineassault.client.FrameEvents.renders);
+        au.addProperty("framesSynthesised", com.wf.mineassault.client.FrameEvents.synthesised);
+        au.addProperty("clientTickPreSeen", tickPre);
+        au.addProperty("schedulerTicks", String.valueOf(schedulerField("ticks")));
+        au.addProperty("schedulerQueued", String.valueOf(schedulerField("QUEUE")));
+        au.addProperty("masterVolume", mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).get());
+        o.add("audio", au);
         o.addProperty("poseTrace", PoseTrace.status());
         return o;
     }

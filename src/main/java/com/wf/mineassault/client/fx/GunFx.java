@@ -142,6 +142,7 @@ public final class GunFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && h.stamp < mc.level.getGameTime() - AhfConfig.lagCompInterpTicks() - STALE_TICKS
                 && ReplayContext.active()) {
+            soundStale++;
             return;
         }
         if (HELD.size() >= MAX_PENDING) {
@@ -237,15 +238,24 @@ public final class GunFx {
     }
 
     /** Another player's fire sound (server-routed by range), with its shot's visuals, then its travel time. */
+    /** Harness: shot sounds received, dropped as "the replay is seeking", dropped stale, queued to play. */
+    public static volatile int soundIn, soundSkipped, soundStale, soundQueued, soundPlayed;
+
     public static void onSound(GunSound g) {
+        soundIn++;
         if (ReplayContext.skipping()) {
+            soundSkipped++;
             return;
         }
         Player self = Minecraft.getInstance().player;
         if (self != null && g.shooter() == self.getId() && !ReplayContext.active()) {
             return;
         }
-        hold(new Held(g.stamp(), () -> GunAudio.at(GunAudio.Kind.FIRE, RangedSounds.at(g), 0, "")));
+        soundQueued++;
+        hold(new Held(g.stamp(), () -> {
+            soundPlayed++;
+            GunAudio.at(GunAudio.Kind.FIRE, RangedSounds.at(g), 0, "");
+        }));
     }
 
     /** Server-confirmed hit by the local player's round: held gun's {@code kill} > {@code hitHead} > {@code hit}. */
