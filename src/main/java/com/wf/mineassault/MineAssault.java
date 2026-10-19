@@ -10,6 +10,7 @@ import com.wf.mineassault.coop.CoopReload;
 import com.wf.mineassault.entity.ModEntities;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fx.ServerHits;
+import com.wf.mineassault.grenade.Stun;
 import com.wf.mineassault.guided.GuidedServer;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.Switching;
@@ -63,6 +64,7 @@ public final class MineAssault {
     public MineAssault(IEventBus modBus, ModContainer container, Dist dist) {
         Path dir = packsDir();
         PotionEffect.register();
+        Stun.register();
         long t0 = System.nanoTime();
         providers = providers();
         content = PackLoader.load(providers, dir, ModList.get()::isLoaded);
@@ -109,6 +111,8 @@ public final class MineAssault {
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onDeath);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onLogout);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.grenade.GrenadeHandling::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(Stun::onTick);
+        NeoForge.EVENT_BUS.addListener(Stun::onJoin);
         NeoForge.EVENT_BUS.addListener(Switching::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Switching::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(Switching::onRightClickBlock);
