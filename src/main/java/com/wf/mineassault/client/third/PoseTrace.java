@@ -8,6 +8,7 @@ import com.mojang.logging.LogUtils;
 import com.norwood.ahf.body.BodyMesh.Joint;
 import com.norwood.ahf.client.body.BodyRenderer;
 import com.norwood.ahf.stance.AhfStance;
+import com.norwood.ahf.stance.StanceLogic;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.client.ReplayContext;
@@ -111,6 +112,12 @@ public final class PoseTrace {
         if (!on) {
             return reply(c, "Pose trace is off");
         }
+        Result r = finish();
+        return reply(c, r.report.findings().size() + " findings; " + r.where);
+    }
+
+    /** Stops, analyses, writes the files and logs the summary ({@code POSE} lines). */
+    static Result finish() {
         on = false;
         PoseAnalysis.Report report = PoseAnalysis.analyze(SAMPLES);
         String text = report.format();
@@ -124,9 +131,10 @@ public final class PoseTrace {
         for (String line : text.split("\n")) {
             LOG.info("POSE {}", line);
         }
-        String shown = where;
-        c.getSource().sendSuccess(() -> Component.literal(report.findings().size() + " findings; " + shown), false);
-        return 1;
+        return new Result(report, where);
+    }
+
+    record Result(PoseAnalysis.Report report, String where) {
     }
 
     private static Path write(PoseAnalysis.Report report, String text) throws IOException {
@@ -139,7 +147,7 @@ public final class PoseTrace {
         }
         for (PoseAnalysis.Sample s : SAMPLES) {
             lines.add(GSON.toJson(Map.of("p", s.player(), "t", s.t(), "f", s.flags(), "st", s.posture(), "yaw",
-                    s.bodyYaw(), "ax", s.axes())));
+                    s.bodyYaw(), "ax", s.axes(), "x", s.state())));
         }
         Files.write(dir.resolve(base + ".jsonl"), lines, StandardCharsets.UTF_8);
         Path summary = dir.resolve(base + ".txt");
@@ -171,8 +179,17 @@ public final class PoseTrace {
                 | (ReplayContext.exporting() ? PoseAnalysis.FLAG_EXPORTING : 0)
                 | (ReplayContext.skipping() ? PoseAnalysis.FLAG_SKIPPING : 0)
                 | (p == Minecraft.getInstance().player ? PoseAnalysis.FLAG_LOCAL : 0);
+        double[] state = {Mth.rotLerp(pt, p.yRotO, p.getYRot()), Mth.rotLerp(pt, p.yHeadRotO, p.yHeadRot),
+                st == null ? 0 : st.bodyYaw(pt), st == null ? 0 : st.lean(pt), st == null ? 0 : st.height(pt),
+                st == null ? 0 : st.sideAmount(pt), st == null ? 0 : st.walkSpeed(), st == null ? 0 : st.walkPos(), p.getPose().ordinal(),
+                st == null ? -1 : st.requested().ordinal(), st == null ? 0 : st.level(),
+                st == null ? 0 : st.side(), st == null ? 0 : st.stamp() - e.level().getGameTime(),
+                Math.sqrt(p.getDeltaMovement().x * p.getDeltaMovement().x
+                        + p.getDeltaMovement().z * p.getDeltaMovement().z),
+                StanceLogic.suspended(p) ? 1 : 0, p.getAbilities().flying ? 1 : 0, p.isSpectator() ? 1 : 0,
+                p.isLocalPlayer() ? 1 : 0, p.isPassenger() ? 1 : 0};
         SAMPLES.add(new PoseAnalysis.Sample(p.getGameProfile().getName(), e.level().getGameTime() + pt, flags,
-                st == null ? "NONE" : st.effective().name(), yaw, axes));
+                st == null ? "NONE" : st.effective().name(), yaw, axes, state));
     }
 
     /** Direction ({@code x, y, z}) in the drawn joint's frame -> entity-local unit vector at {@code out[o..o+2]}. */
