@@ -117,7 +117,8 @@ public final class LocalGrenade {
         boolean rDown = rmb && !rmbWas;
         lmbWas = lmb;
         rmbWas = rmb;
-        if (mode != Mode.IDLE && p.getInventory().selected != slot) {
+        // slot is -1 until this client pulled the pin itself: a server-driven state (sync, op command) must not select it
+        if (mode != Mode.IDLE && slot >= 0 && p.getInventory().selected != slot) {
             p.getInventory().selected = slot;
         }
         boolean ready = toss < 0 && raise >= 1 && !p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem());
