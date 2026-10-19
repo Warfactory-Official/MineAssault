@@ -85,9 +85,7 @@ public final class MuzzleFx {
     private static final Vector3f V = new Vector3f();
     private static long ticks;
     /** Harness counters: flashes, casings spawned; casings played by fallback. */
-    static int flashes;
-    static int casings;
-    static int fallbacks;
+    public static volatile int flashes, casings, fallbacks, shotCalls;
     /** Harness: ejection-port puffs ({@code ejectSmoke}). */
     static int ejectSmokes;
     /** Harness: spawn time (flash + smoke + sparks, casings), ns. */
@@ -140,6 +138,7 @@ public final class MuzzleFx {
 
     /** A shot: flash + its case, kept in the breech for manual or open + internal feed (launchers), else ejected. */
     public static void shot(Entity shooter, GunDef def, GunState s, Casing casing) {
+        shotCalls++;
         Pending p = PENDING.computeIfAbsent(shooter.getId(), k -> new Pending());
         p.def = def;
         p.flash = preset(def, s);

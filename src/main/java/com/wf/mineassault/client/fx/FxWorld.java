@@ -79,7 +79,7 @@ public final class FxWorld implements Effect {
     }
 
     /** Harness: live particles, every emitter of every mod. */
-    static int alive() {
+    public static int alive() {
         return ParticleBuffer.getInstance().aliveCount(ParticleClock.seconds());
     }
 

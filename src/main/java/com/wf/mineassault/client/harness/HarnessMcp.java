@@ -601,6 +601,17 @@ public final class HarnessMcp {
         }
         o.add("flashback", fb);
         o.add("flare", flare());
+        JsonObject fx = new JsonObject();
+        fx.addProperty("shotsLocal", GunFx.shotsLocal);
+        fx.addProperty("shotsFromEvents", GunFx.shotsEvent);
+        fx.addProperty("ownEventsDroppedLive", GunFx.eventsDroppedSelf);
+        fx.addProperty("muzzleShotCalls", com.wf.mineassault.client.fx.MuzzleFx.shotCalls);
+        fx.addProperty("flashes", com.wf.mineassault.client.fx.MuzzleFx.flashes);
+        fx.addProperty("casingsSpawned", com.wf.mineassault.client.fx.MuzzleFx.casings);
+        fx.addProperty("casingFallbacks", com.wf.mineassault.client.fx.MuzzleFx.fallbacks);
+        fx.addProperty("particlesAlive", com.wf.mineassault.client.fx.FxWorld.alive());
+        fx.addProperty("particleClock", com.wf.gemrender.particle.ParticleClock.seconds());
+        o.add("fx", fx);
         o.addProperty("flywheelFallbacks", flywheelFallbacks());
         JsonObject au = new JsonObject();
         au.addProperty("soundIn", GunFx.soundIn);
