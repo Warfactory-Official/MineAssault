@@ -430,7 +430,7 @@ def write(out: Path):
         procedural(out, f'm18_{dye}', [OLIVE, STEEL, BRASS, STEEL, DYE_RGB[dye]], canister(4))
     m84(out)
     defs = {'m67': grenade_def('m67', M67_R, 0.40, 'wflib:frag_grenade', '4.5s', 0.35, stack=4),
-            'm84': grenade_def('m84', M84_R, 0.236, 'wflib:flashbang', '1.5s', 0.3, stack=4),
+            'm84': grenade_def('m84', M84_R, 0.236, 'mineassault:flashbang', '1.5s', 0.3, stack=4),
             'an_m14': grenade_def('an_m14', CAN_R, 0.90, 'wflib:thermite', '2s', 0.15, stack=2)}
     for dye in DYES:
         defs[f'm18_{dye}'] = grenade_def(f'm18_{dye}', CAN_R, 0.54, f'wflib:smoke/{dye}', '1.5s', 0.25, stack=4)
