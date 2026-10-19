@@ -115,6 +115,9 @@ public final class HarnessMcp {
               {"name": "harness_settings",
                "description": "Session-only settings, restored on exit: mute (master volume 0), pause_on_lost_focus (turn off so an unfocused or hidden window keeps the replay running) and sound_log (one MA_SOUND line in the game log per started gun sound: event, resolved file, distance, timing).",
                "inputSchema": {"type": "object", "properties": {"mute": {"type": "boolean"}, "pause_on_lost_focus": {"type": "boolean"}, "sound_log": {"type": "boolean"}, "spill": {"type": "number"}, "spill_outer": {"type": "number"}, "spill_shadow": {"type": "boolean"}}}},
+              {"name": "pda",
+               "description": "Drives WFLib's PDA by reflection: raise (focus the held PDA, as holding use does), terminal (open the Terminal app), line (type a line into the Terminal and submit it), lower. Give wflib:pda and hold it first.",
+               "inputSchema": {"type": "object", "properties": {"raise": {"type": "boolean"}, "lower": {"type": "boolean"}, "terminal": {"type": "boolean"}, "line": {"type": "string"}}}},
               {"name": "quit_game",
                "description": "Closes the game (settings restored).",
                "inputSchema": {"type": "object", "properties": {}}}
@@ -194,6 +197,36 @@ public final class HarnessMcp {
 
     private static void onShutdown(GameShuttingDownEvent e) {
         restore(Minecraft.getInstance());
+    }
+
+    /** WFLib's PDA, by reflection (the harness does not link WFLib's client classes). */
+    private static String pda(JsonObject a) throws ReflectiveOperationException {
+        Class<?> client = Class.forName("com.wf.wflib.pda.client.PdaClient");
+        StringBuilder out = new StringBuilder();
+        if (a.has("terminal") && a.get("terminal").getAsBoolean()) {
+            Class<?> apps = Class.forName("com.wf.wflib.pda.client.PdaApps");
+            Object app = apps.getMethod("get", net.minecraft.resources.ResourceLocation.class)
+                    .invoke(null, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("wflib", "terminal"));
+            client.getMethod("open", Class.forName("com.wf.wflib.pda.client.PdaApp")).invoke(null, app);
+            out.append("terminal open: ").append(app != null).append('\n');
+        }
+        if (a.has("raise") && a.get("raise").getAsBoolean()) {
+            var f = client.getDeclaredField("focused");
+            f.setAccessible(true);
+            f.setBoolean(null, true);
+            out.append("raised\n");
+        }
+        if (a.has("line")) {
+            var m = Class.forName("com.wf.wflib.pda.client.TerminalApp").getDeclaredMethod("submit", String.class);
+            m.setAccessible(true);
+            m.invoke(null, a.get("line").getAsString());
+            out.append("submitted: ").append(a.get("line").getAsString()).append('\n');
+        }
+        if (a.has("lower") && a.get("lower").getAsBoolean()) {
+            client.getMethod("lower").invoke(null);
+            out.append("lowered\n");
+        }
+        return out.toString();
     }
 
     private static void restore(Minecraft mc) {
@@ -477,6 +510,12 @@ public final class HarnessMcp {
                 settings(a.has("mute") ? a.get("mute").getAsBoolean() : null,
                         a.has("pause_on_lost_focus") ? a.get("pause_on_lost_focus").getAsBoolean() : null);
                 return text("ok");
+            case "pda":
+                try {
+                    return text(pda(a));
+                } catch (ReflectiveOperationException e) {
+                    throw new IOException("pda: " + e, e);
+                }
             case "quit_game":
                 restore(mc);
                 var integrated = mc.getSingleplayerServer();
