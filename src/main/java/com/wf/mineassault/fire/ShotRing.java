@@ -45,4 +45,16 @@ final class ShotRing {
             out[1] += tmp[1];
         }
     }
+
+    /** Sight/POI drift {@code [yaw, pitch]} at time {@code t} (ticks); {@code hi}: ADS-high factors. */
+    void drift(GunDef.Recoil r, long seed, double t, boolean hi, float[] out) {
+        out[0] = out[1] = 0;
+        int f = hi ? 2 : 0;
+        for (int i = Math.max(0, count - SHOTS); i < count; i++) {
+            int k = i % SHOTS;
+            Recoil.drift(r, i, seed, (float) ((t - at[k]) / 20.0), factors[4 * k + f], factors[4 * k + f + 1], tmp);
+            out[0] += tmp[0];
+            out[1] += tmp[1];
+        }
+    }
 }

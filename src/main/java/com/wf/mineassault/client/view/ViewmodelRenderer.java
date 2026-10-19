@@ -236,7 +236,9 @@ public final class ViewmodelRenderer {
     private static final Quaternionf QA = new Quaternionf();
     private static final Quaternionf QR = new Quaternionf();
     private static final float[] LEAD = new float[2];
-    private static final float[] SHOT_LEAD = new float[2];
+    /** Hand-render target: {@link #OFFSET} less recoil lead, so the mesh tracks the camera's own kick 1:1. */
+    private static final float[] RENDER_OFF = new float[2];
+    private static final float[] ZERO_LEAD = new float[2];
     private static final Quaternionf QS = new Quaternionf();
     private static final Quaternionf QZ = new Quaternionf();
     private static final Vector3f SWAY = new Vector3f();
@@ -474,8 +476,10 @@ public final class ViewmodelRenderer {
         src.offset(mc, pt, OFFSET);
         Camera cam = mc.gameRenderer.getMainCamera();
         src.lead(LEAD);
+        RENDER_OFF[0] = OFFSET[0] - LEAD[0];
+        RENDER_OFF[1] = OFFSET[1] - LEAD[1];
         offsets(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt), p.getViewXRot(pt),
-                AhfStance.cameraRoll(p, pt), OFFSET, LEAD, QOFF, QAIM, QREC);
+                AhfStance.cameraRoll(p, pt), RENDER_OFF, ZERO_LEAD, QOFF, QAIM, QREC);
         long w0 = System.nanoTime();
         wall(p, cam, def, s, rig, ads, sprint, w0);
         swayAt = now;

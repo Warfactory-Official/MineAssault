@@ -12,6 +12,8 @@ import java.util.List;
  * <ul>
  * <li>camera: {@link #kick} over time, summed over shots; decays by {@link #recovery}.</li>
  * <li>weapon offset: {@link #lead} = {@link #total} - {@link #kick}; weapon jumps to the final kick, camera follows.</li>
+ * <li>sight/POI drift: {@link #drift} = {@link #total} held, then decayed by {@link #recovery}; sums across
+ * overlapping shots => grows under sustained fire, outlives {@link #lead}'s settle.</li>
  * </ul>
  */
 public final class Recoil {
@@ -103,5 +105,13 @@ public final class Recoil {
     public static float recovery(GunDef.Recoil r, float since, float dt) {
         float active = Math.min(dt, since + dt - r.recoveryDelay());
         return active <= 0 ? 1.0F : (float) Math.exp(-r.recoveryRate() * active);
+    }
+
+    /** Shot {@code shot}'s {@link #total}, held then decayed by {@link #recovery} over the {@code t} s since. */
+    public static void drift(GunDef.Recoil r, int shot, long seed, float t, float fPitch, float fYaw, float[] out) {
+        total(r, shot, seed, fPitch, fYaw, out);
+        float f = recovery(r, 0, t);
+        out[0] *= f;
+        out[1] *= f;
     }
 }

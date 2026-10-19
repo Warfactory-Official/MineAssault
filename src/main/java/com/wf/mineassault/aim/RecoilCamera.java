@@ -109,4 +109,15 @@ public final class RecoilCamera {
             out[1] += tmp[1];
         }
     }
+
+    /** Sight/POI drift at a shot or render time: sum of each active shot's undecayed {@link Recoil#drift}. */
+    public void driftAt(GunDef.Recoil r, long seed, float now, float[] out) {
+        out[0] = out[1] = 0;
+        for (int i = Math.max(0, count - SHOTS); i < count; i++) {
+            int k = i % SHOTS;
+            Recoil.drift(r, i, seed, Math.max(0, now - shotAt[k]), fPitch[k], fYaw[k], tmp);
+            out[0] += tmp[0];
+            out[1] += tmp[1];
+        }
+    }
 }

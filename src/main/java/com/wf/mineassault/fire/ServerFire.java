@@ -304,7 +304,8 @@ public final class ServerFire {
         long seed = AimMath.playerSeed(p.getUUID());
         SightGeometry geometry = SightGeometry.active(host, hs);
         if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
-                || !SightDynamics.matches(geometry.selection(), LEAD_LO, LEAD_HI, s.sightYaw(), s.sightPitch())) {
+                || !SightDynamics.matches(geometry.selection(), LEAD_LO, LEAD_HI, DRIFT_LO, DRIFT_HI, s.sightYaw(),
+                s.sightPitch())) {
             return Launch.refused(Verdict.DIRECTION);
         }
         Vec3 origin = origin(p, s);
@@ -393,6 +394,8 @@ public final class ServerFire {
     private static final float[] PAIN = new float[2];
     private static final float[] LEAD_LO = new float[2];
     private static final float[] LEAD_HI = new float[2];
+    private static final float[] DRIFT_LO = new float[2];
+    private static final float[] DRIFT_HI = new float[2];
 
     /**
      * {@code |offset - pain - recoil lead - a * pattern| <= cap + slack (+ WalkSway.BOUND walking)} for some sway
@@ -407,6 +410,8 @@ public final class ServerFire {
         if (!plantedBipod) Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
         st.ring.lead(def.recoil(), seed, t, false, LEAD_LO);
         st.ring.lead(def.recoil(), seed, t, true, LEAD_HI);
+        st.ring.drift(def.recoil(), seed, t, false, DRIFT_LO);
+        st.ring.drift(def.recoil(), seed, t, true, DRIFT_HI);
         float dx = s.dYaw() - PAIN[0] - (LEAD_LO[0] + LEAD_HI[0]) / 2;
         float dy = s.dPitch() - PAIN[1] - (LEAD_LO[1] + LEAD_HI[1]) / 2;
         float leadSlack = (float) Math.hypot(LEAD_LO[0] - LEAD_HI[0], LEAD_LO[1] - LEAD_HI[1]) / 2;

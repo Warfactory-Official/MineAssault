@@ -168,7 +168,8 @@ class FireMathTest {
         assertFalse(new FireShot.Shot(1, 0, 0, 0, 0, 0).finite(), "subTick 1");
         assertFalse(new FireShot.Shot(0, Float.NaN, 0, 0, 0, 0).finite());
         assertFalse(new FireShot.Shot(0, 0, 0, 0, Float.POSITIVE_INFINITY, 0).finite(), "origin");
-        assertFalse(new FireShot.Shot(0, 0, 0, 0, 0, 0, 0.56F, 0, 0).finite(), "sight flex cap");
+        assertFalse(new FireShot.Shot(0, 0, 0, 0, 0, 0, SightDynamics.MAX_DEG + 0.01F, 0, 0).finite(),
+                "sight flex cap");
         assertFalse(new FireShot.Shot(0, 0, 0, 0, 0, 0, 0, 0, -1).finite(), "cone");
         ShotAck.Batch a = new ShotAck.Batch(List.of(new ShotAck(9, true, new long[]{3, 4}),
                 new ShotAck(10, false, new long[0])));
