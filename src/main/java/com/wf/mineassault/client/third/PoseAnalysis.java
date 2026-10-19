@@ -38,7 +38,17 @@ public final class PoseAnalysis {
     }
 
     /** {@code t}: game ticks + partial; {@code posture}: AHF effective posture name; {@code axes}: joint axes. */
-    public record Sample(String player, double t, int flags, String posture, double bodyYaw, float[] axes) {
+    public record Sample(String player, double t, int flags, String posture, double bodyYaw, float[] axes,
+                         double[] state) {
+        /** {@link #state}: look yaw, head yaw, AHF body yaw, lean, height, side, walk speed, walk pos, vanilla pose, requested posture,
+         * level, side target, stamp - game time, entity speed b/t, suspended, flying, spectator,
+         * isLocalPlayer, passenger. */
+        public static final int STATE = 19;
+
+        public Sample(String player, double t, int flags, String posture, double bodyYaw, float[] axes) {
+            this(player, t, flags, posture, bodyYaw, axes, new double[STATE]);
+        }
+
         boolean replay() {
             return (flags & FLAG_REPLAY) != 0;
         }
@@ -102,7 +112,7 @@ public final class PoseAnalysis {
                         out.add(find("leg_splay", s, JOINTS[j], splay));
                     }
                     double twist = twist(s.axes, j, flip);
-                    if (Math.abs(twist) > TWIST_DEG) {
+                    if (headingDefined(s.axes, j) && Math.abs(twist) > TWIST_DEG) {
                         out.add(find("leg_twist", s, JOINTS[j], twist));
                     }
                 }
@@ -141,7 +151,7 @@ public final class PoseAnalysis {
     private static double headingFlip(List<Sample> samples) {
         List<Double> h = new ArrayList<>();
         for (Sample s : samples) {
-            if (!s.lying()) {
+            if (!s.lying() && headingDefined(s.axes, 1)) {
                 h.add(rawHeading(s.axes, 1));
             }
         }
@@ -152,11 +162,17 @@ public final class PoseAnalysis {
         return Math.abs(h.get(h.size() / 2)) > 90 ? 180 : 0;
     }
 
-    /** Leg axis tilt from straight down toward entity-local x, deg (+ left of the entity as drawn). */
+    /**
+     * How far the joint's axis leaves the entity's forward-vertical plane, toward local x, deg. A stance sets the
+     * thigh and shin forward or back (a half-kneel has the thigh level and the shin flat); only sideways is a splay.
+     */
     static double lateral(float[] a, int joint) {
-        int o = joint * PER_JOINT;
-        double sign = a[o + 1] > 0 ? -1 : 1;
-        return Math.toDegrees(Math.atan2(sign * a[o], -sign * a[o + 1]));
+        return Math.toDegrees(Math.asin(Math.clamp(a[joint * PER_JOINT], -1, 1)));
+    }
+
+    /** Heading is only defined while the joint's +z axis lies flat (a kneeling thigh's points up or down). */
+    private static boolean headingDefined(float[] a, int joint) {
+        return Math.abs(a[joint * PER_JOINT + 4]) < 0.5;
     }
 
     private static double rawHeading(float[] a, int joint) {

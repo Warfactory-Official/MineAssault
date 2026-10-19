@@ -154,6 +154,9 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(PoseTuner::onCommands);
         NeoForge.EVENT_BUS.addListener(ViewmodelTrace::onCommands);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.PoseTrace::onCommands);
+        if (com.wf.mineassault.client.third.PoseAutoRun.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.PoseAutoRun::onTick);
+        }
         NeoForge.EVENT_BUS.addListener(ViewmodelTrace::onGameShutdown);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFov);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onCameraAngles);

@@ -51,6 +51,23 @@ class PoseAnalysisTest {
         assertTrue(PoseAnalysis.analyze(s).findings().isEmpty(), PoseAnalysis.analyze(s).format());
     }
 
+    /** Half-kneel: left thigh level forward, shin down; right thigh forward-down, shin flat back. */
+    @Test
+    void aHalfKneelIsNotASplayOrATwist() {
+        float[] a = rest();
+        a[LEFT_LEG * 6 + 1] = 0;
+        a[LEFT_LEG * 6 + 2] = 1;
+        a[LEFT_LEG * 6 + 3] = 0;
+        a[LEFT_LEG * 6 + 4] = -1;
+        a[LEFT_LEG * 6 + 5] = 0;
+        a[RIGHT_LEG * 6 + 1] = 0;
+        a[RIGHT_LEG * 6 + 2] = -1;
+        a[RIGHT_LEG * 6 + 3] = 0;
+        a[RIGHT_LEG * 6 + 4] = 1;
+        a[RIGHT_LEG * 6 + 5] = 0;
+        assertTrue(PoseAnalysis.analyze(List.of(at(0, 0, "KNEEL", 0, a))).findings().isEmpty());
+    }
+
     @Test
     void aSplayedLegIsFlaggedUprightButNotProne() {
         List<Sample> up = List.of(at(0, 0, "STAND", 0, leg(RIGHT_LEG, 50, 0, 0)));
