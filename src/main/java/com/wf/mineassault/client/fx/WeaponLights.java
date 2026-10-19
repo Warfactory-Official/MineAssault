@@ -52,6 +52,10 @@ public final class WeaponLights {
     private static final Matrix4f M = new Matrix4f();
     /** Harness: spots submitted by the last collect; by source. */
     static int submitted, fromView, fromWorld, fromEye;
+    /** Harness overrides of the spill: strength (NaN = the client option), half angle (NaN = the default), shadowed. */
+    public static volatile double spillTest = Double.NaN;
+    public static volatile float spillOuterTest = Float.NaN;
+    public static volatile boolean spillShadowTest = true;
 
     private WeaponLights() {
     }
@@ -174,10 +178,11 @@ public final class WeaponLights {
         }
         sink.spot(x, y, z, dir, up, f.range(), f.inner(), f.outer(), f.color(), f.intensity(),
                 COOKIES.computeIfAbsent(f.cookie(), Lights::cookie), true, f.ir());
-        double spill = com.wf.mineassault.client.ClientConfig.FLASHLIGHT_SPILL.get();
+        double spill = Double.isNaN(spillTest) ? com.wf.mineassault.client.ClientConfig.FLASHLIGHT_SPILL.get() : spillTest;
         if (spill > 0 && !f.ir()) {
-            sink.spot(x, y, z, dir, up, Math.min(f.range(), Flashlight.SPILL_RANGE), 0, Flashlight.SPILL_OUTER,
-                    f.color(), (float) (f.intensity() * Flashlight.SPILL_FRACTION * spill), null, true, false,
+            sink.spot(x, y, z, dir, up, Math.min(f.range(), Flashlight.SPILL_RANGE), 0,
+                    Float.isNaN(spillOuterTest) ? Flashlight.SPILL_OUTER : spillOuterTest,
+                    f.color(), (float) (f.intensity() * Flashlight.SPILL_FRACTION * spill), null, spillShadowTest, false,
                     Flashlight.SPILL_SOFTNESS);
         }
     }

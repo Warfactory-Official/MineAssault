@@ -114,7 +114,7 @@ public final class HarnessMcp {
                "inputSchema": {"type": "object", "properties": {"force_off": {"type": "boolean"}, "alpha_scale": {"type": "number"}}}},
               {"name": "harness_settings",
                "description": "Session-only settings, restored on exit: mute (master volume 0), pause_on_lost_focus (turn off so an unfocused or hidden window keeps the replay running) and sound_log (one MA_SOUND line in the game log per started gun sound: event, resolved file, distance, timing).",
-               "inputSchema": {"type": "object", "properties": {"mute": {"type": "boolean"}, "pause_on_lost_focus": {"type": "boolean"}, "sound_log": {"type": "boolean"}}}},
+               "inputSchema": {"type": "object", "properties": {"mute": {"type": "boolean"}, "pause_on_lost_focus": {"type": "boolean"}, "sound_log": {"type": "boolean"}, "spill": {"type": "number"}, "spill_outer": {"type": "number"}, "spill_shadow": {"type": "boolean"}}}},
               {"name": "quit_game",
                "description": "Closes the game (settings restored).",
                "inputSchema": {"type": "object", "properties": {}}}
@@ -460,6 +460,17 @@ public final class HarnessMcp {
                 }
                 return text(flare().toString());
             case "harness_settings":
+                if (a.has("spill")) {
+                    com.wf.mineassault.client.fx.WeaponLights.spillTest = a.get("spill").getAsDouble() < 0 ? Double.NaN
+                            : a.get("spill").getAsDouble();
+                }
+                if (a.has("spill_outer")) {
+                    com.wf.mineassault.client.fx.WeaponLights.spillOuterTest = a.get("spill_outer").getAsFloat() <= 0
+                            ? Float.NaN : a.get("spill_outer").getAsFloat();
+                }
+                if (a.has("spill_shadow")) {
+                    com.wf.mineassault.client.fx.WeaponLights.spillShadowTest = a.get("spill_shadow").getAsBoolean();
+                }
                 if (a.has("sound_log")) {
                     com.wf.mineassault.client.fx.GunAudio.log = a.get("sound_log").getAsBoolean();
                 }
