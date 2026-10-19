@@ -73,19 +73,28 @@ def clients():
 
 
 def hide_until_ready(port, before, timeout):
-    moved, start = set(), time.time()
+    """Move the game's windows to workspace WS once it answers. NeoForge's early-display window is handed to
+    Minecraft during start-up; moving it before that ("trouble handing off the window") leaves the game stuck on an
+    error dialog. The server answers get_status from the render thread, which only runs after the handoff."""
+    start = time.time()
     while time.time() - start < timeout:
-        for c in clients():
-            if c["address"] not in before | moved and c["workspace"]["name"] != WS:
-                subprocess.run(["hyprctl", "dispatch", f'hl.dsp.window.move({{ workspace = {WS}, follow = false, '
-                                f'window = "address:{c["address"]}" }})'], capture_output=True)
-                moved.add(c["address"])
         try:
-            rpc(port, "ping", timeout=2)
-            return True
+            tool(port, "get_status", timeout=3)
         except Exception:
             time.sleep(0.5)
+            continue
+        for c in clients():
+            if c["address"] not in before and c["workspace"]["name"] != WS:
+                subprocess.run(["hyprctl", "dispatch", f'hl.dsp.window.move({{ workspace = {WS}, follow = false, '
+                                f'window = "address:{c["address"]}" }})'], capture_output=True)
+        return True
     return False
+
+
+def kill_game():
+    for name in (f"^[^ ]*/java .*{INSTANCE}",):
+        subprocess.run(["pkill", "-f", name], capture_output=True)
+    subprocess.run(["pkill", "-x", "zenity"], capture_output=True)
 
 
 def main():
@@ -107,9 +116,9 @@ def main():
         for attempt in range(1, 4):
             before = {c["address"] for c in clients()}
             subprocess.Popen(["prismlauncher", "-l", INSTANCE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            launched, end, ok = time.time(), time.time() + a.timeout, False
-            while time.time() < end:
-                hide_until_ready(port, before, 1)
+            launched, ok = time.time(), False
+            while time.time() - launched < min(a.timeout, 240):
+                hide_until_ready(port, before, 2)
                 try:
                     if status(port).get("ready"):
                         ok = True
@@ -121,7 +130,8 @@ def main():
                 time.sleep(2)
             if ok:
                 break
-            print(f"attempt {attempt}: the game died or did not finish starting", file=sys.stderr)
+            print(f"attempt {attempt}: the game died or got stuck in start-up", file=sys.stderr)
+            kill_game()
             for _ in range(60):
                 if not java_running():
                     break

@@ -542,6 +542,20 @@ public final class HarnessMcp {
                 lookPitch, target.getGameProfile().getName());
     }
 
+    /**
+     * "Falling back" lines in this session's log: Flywheel gave up on a shader program (a GLSL error in a material or
+     * light patch) and silently stops drawing what it instances, which is every particle, casing and projectile.
+     * Anything above 0 is a broken shader.
+     */
+    private static int flywheelFallbacks() {
+        try (Stream<String> lines = Files.lines(FMLPaths.GAMEDIR.get().resolve("logs").resolve("latest.log"),
+                StandardCharsets.ISO_8859_1)) {
+            return (int) lines.filter(l -> l.contains("[flywheel/backend/]: Falling back")).count();
+        } catch (IOException | RuntimeException e) {
+            return -1;
+        }
+    }
+
     private static JsonObject flare() {
         JsonObject o = new JsonObject();
         o.addProperty("offered", FlashlightFlare.offered);
@@ -587,6 +601,7 @@ public final class HarnessMcp {
         }
         o.add("flashback", fb);
         o.add("flare", flare());
+        o.addProperty("flywheelFallbacks", flywheelFallbacks());
         JsonObject au = new JsonObject();
         au.addProperty("soundIn", GunFx.soundIn);
         au.addProperty("soundSkipped", GunFx.soundSkipped);
