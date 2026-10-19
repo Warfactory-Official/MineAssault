@@ -394,4 +394,80 @@ final class FlashbackBridge {
             throw new IllegalStateException(e);
         }
     }
+
+    /**
+     * The encoder the dialog would use: its own choice for the codec (the saved selection when it still works),
+     * else the codec's first encoder. A null here crashes the export.
+     */
+    private static String encoderFor(Object config, Object codec) {
+        try {
+            Method m = need("editor.ui.windows.StartExportWindow").getDeclaredMethod("getSelectedEncoderForCodec",
+                    need("configuration.FlashbackConfigV1"), need("combo_options.VideoCodec"));
+            m.setAccessible(true);
+            Object chosen = m.invoke(null, config, codec);
+            if (chosen != null) {
+                return (String) chosen;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // fall through to the codec's own list
+        }
+        String[] all = (String[]) call(codec, "getEncoders");
+        if (all == null || all.length == 0) {
+            throw new IllegalStateException("No working encoder for " + codec);
+        }
+        return all[0];
+    }
+
+    /**
+     * What the editor's export dialog does with the settings it last saved (container, codec, encoder, frame rate,
+     * audio): a video export of {@code start..end} from the current camera, started by setting
+     * {@code Flashback.EXPORT_JOB}. Poll the status until {@code exporting} is false again.
+     */
+    static String exportVideo(Path output, Integer start, Integer end, Integer width, Integer height,
+                              Boolean recordAudio) {
+        Object rs = requireReplay();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            throw new IllegalStateException("No camera (no player)");
+        }
+        if (exporting()) {
+            throw new IllegalStateException("An export is already running");
+        }
+        try {
+            Object config = callStatic(need("Flashback"), "getConfig");
+            Object in = field(config, "internalExport");
+            int[] resolution = (int[]) field(in, "resolution");
+            float[] framerate = (float[]) field(in, "framerate");
+            int total = (int) call(rs, "getTotalReplayTicks");
+            int from = start != null ? Math.max(0, start) : 0;
+            int to = end != null ? Math.min(total, end) : total;
+            Constructor<?> ctor = null;
+            for (Constructor<?> k : need("exporting.ExportSettings").getConstructors()) {
+                if (k.getParameterCount() == 23) {
+                    ctor = k;
+                }
+            }
+            if (ctor == null) {
+                throw new IllegalStateException("Flashback API changed: ExportSettings constructor");
+            }
+            Object codec = field(in, "videoCodec");
+            String encoder = encoderFor(config, codec);
+            boolean audio = recordAudio != null ? recordAudio : (boolean) field(in, "recordAudio");
+            Object settings = ctor.newInstance(null, call(editorState(), "copy"), mc.player.position(),
+                    mc.player.getYRot(), mc.player.getXRot(), width != null ? width : resolution[0],
+                    height != null ? height : resolution[1], from, to, (double) Math.max(1f, framerate[0]),
+                    (boolean) field(in, "resetRng"), field(in, "container"), codec, encoder, 20000, (boolean) field(in, "transparentBackground"),
+                    (boolean) field(in, "ssaa"), (boolean) field(in, "noGui"), audio, (boolean) field(in, "stereoAudio"),
+                    field(in, "audioCodec"), output, null);
+            Field count = need("Utils").getField("exportSequenceCount");
+            count.setInt(null, count.getInt(null) + 1);
+            Object job = need("exporting.ExportJob").getConstructors()[0].newInstance(settings);
+            need("Flashback").getField("EXPORT_JOB").set(null, job);
+            return "Exporting ticks " + from + ".." + to + " to " + output + (audio ? " (with audio)" : "");
+        } catch (InvocationTargetException e) {
+            throw unwrap(e);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }
