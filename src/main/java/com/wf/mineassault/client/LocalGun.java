@@ -173,6 +173,7 @@ public final class LocalGun {
     private static final Vector3f ORIGIN = new Vector3f();
     private static final float[] LEAD = new float[2];
     private static final float[] SIGHT_FLEX = new float[2];
+    private static final float[] SIGHT_DRIFT = new float[2];
     /** Harness: last shot sent, {@code {dYaw, dPitch}} deg off the player rotation. */
     public static final float[] LAST_SHOT = new float[2];
     /** {@link #zeroed}: next round of state {@code zeroState}. */
@@ -377,7 +378,8 @@ public final class LocalGun {
     /** Same sight flex for the reticle and for a shot at {@code time} (client ticks). */
     public static void sightFlex(Sights.Sight sight, float time, float[] out) {
         recoil.leadAt(fireDef.recoil(), seed, time, LEAD);
-        SightDynamics.angles(sight, LEAD[0], LEAD[1], out);
+        recoil.driftAt(fireDef.recoil(), seed, time, SIGHT_DRIFT);
+        SightDynamics.angles(sight, LEAD[0], LEAD[1], SIGHT_DRIFT[0], SIGHT_DRIFT[1], out);
     }
 
     private static void offsetAt(double time, float adsNow, float[] out) {
