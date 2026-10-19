@@ -68,6 +68,8 @@ public final class PoseAutoRun {
             && CONFIG.get("flashProbe").getAsBoolean();
     /** {@code "front": true}: camera in front of the recorded player; {@code "shots": N}: N screenshots, taken while a
      * flashlight flare is drawn (screenshots/ma_flare_*.png). */
+    /** {@code "first": true}: leave the camera alone (a harness drives it). */
+    private static final boolean FIRST = CONFIG != null && CONFIG.has("first") && CONFIG.get("first").getAsBoolean();
     private static final boolean FRONT = CONFIG != null && CONFIG.has("front") && CONFIG.get("front").getAsBoolean();
     private static final int SHOTS = CONFIG == null || !CONFIG.has("shots") ? 0 : CONFIG.get("shots").getAsInt();
     private static final boolean FLARE_OFF = CONFIG != null && CONFIG.has("flareOff") && CONFIG.get("flareOff").getAsBoolean();
@@ -299,6 +301,9 @@ public final class PoseAutoRun {
 
     /** Third person back from the camera entity (the recorded player under Flashback), so the body is drawn. */
     private static void follow(Minecraft mc) {
+        if (FIRST) {
+            return;
+        }
         mc.options.setCameraType(FRONT ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
     }
 

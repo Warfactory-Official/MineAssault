@@ -172,6 +172,7 @@ public final class GunFx {
             return;
         }
         Underbarrel.Armed a = Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem()));
+        com.wf.mineassault.client.view.SpectateView.onAction(p, ev.action());
         switch (ev.action()) {
             case FIRE, FIRE_LAST -> shot(p, a.def(), a.state(), ev.casing(), ev.action() == GunAction.FIRE_LAST,
                     false);

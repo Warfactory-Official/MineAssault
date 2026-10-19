@@ -4,9 +4,15 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.wf.mineassault.client.FrameEvents;
 import com.wf.mineassault.client.view.Reticle;
+import com.wf.mineassault.client.view.SpectateView;
 import com.wf.mineassault.client.view.ViewBob;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.wf.mineassault.client.view.ViewmodelRenderer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
+import org.joml.Matrix4f;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.level.GameType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -36,10 +42,19 @@ abstract class GameRendererMixin {
         return ViewBob.world(bob, pt);
     }
 
+    /** Vanilla draws no hand for a spectator; one watching a player who holds a gun gets that gun (SpectateView). */
+    @ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;"))
+    private GameType mineassault$spectatorHand(GameType mode) {
+        return mode == GameType.SPECTATOR && SpectateView.target() != null ? GameType.SURVIVAL : mode;
+    }
+
     /** GemRender flushes its HAND pass at the tail of {@code renderHandsWithItems}: gun depth is in. */
     @Inject(method = "renderItemInHand", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V"))
-    private void mineassault$reticle(CallbackInfo ci) {
+    private void mineassault$reticle(Camera camera, float partialTick, Matrix4f projection, CallbackInfo ci,
+                                     @Local PoseStack pose) {
+        ViewmodelRenderer.drawSpectated(pose, partialTick);
         Reticle.draw();
     }
 }

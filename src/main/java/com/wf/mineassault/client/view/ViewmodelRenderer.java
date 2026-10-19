@@ -11,6 +11,7 @@ import com.wf.mineassault.MineAssault;
 import com.wf.wflib.magazine.MagContents;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.wf.wflib.client.cam.FeedPass;
 import com.wf.gemrender.direct.DirectPass;
@@ -357,41 +358,71 @@ public final class ViewmodelRenderer {
         }
     }
 
+    /** What this hand pass draws from ({@link LocalView} or the spectated player's {@link SpectateView}). */
+    private static ViewSource src = LocalView.INSTANCE;
+
     public static void onRenderHand(RenderHandEvent e) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer p = mc.player;
-        GunItem held = LocalGun.held();
-        ItemStack holstered = LocalGun.holstered();
-        if (p == null || held == null) {
+        if (SpectateView.target() != null) {
+            // Not the local player's hand: the spectated player's gun is drawn by drawSpectated; hide vanilla's.
+            e.setCanceled(true);
             return;
+        }
+        if (draw(e.getHand(), e.getPoseStack(), e.getPartialTick(), e.getPackedLight())) {
+            e.setCanceled(true);
+        }
+    }
+
+    /**
+     * The spectated player's gun, in place of the hand pass vanilla skips for a spectator and Flashback replaces with its
+     * own (neither posts {@link RenderHandEvent}). Called by {@code GameRenderer.renderItemInHand} after its hand pass.
+     */
+    public static void drawSpectated(PoseStack poseStack, float pt) {
+        AbstractClientPlayer target = SpectateView.target();
+        if (target != null) {
+            draw(InteractionHand.MAIN_HAND, poseStack, pt,
+                    Minecraft.getInstance().getEntityRenderDispatcher().getPackedLightCoords(target, pt));
+            // GemRender flushes its HAND pass at the tail of renderHandsWithItems, which Flashback cancels.
+            DirectRenderer.flush(DirectPass.HAND);
+        }
+    }
+
+    /** One hand pass; true when the gun is ours to draw (vanilla's hand is then cancelled). */
+    private static boolean draw(InteractionHand hand, PoseStack poseStack, float pt, int light) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer local = mc.player;
+        // A spectator's camera sits on another player: that player's gun, from the events and state they replicate.
+        AbstractClientPlayer p = SpectateView.target() != null ? SpectateView.target() : local;
+        src = p == local ? LocalView.INSTANCE : SpectateView.INSTANCE;
+        GunItem held = src.held();
+        ItemStack holstered = src.holstered();
+        if (p == null || held == null) {
+            return false;
         }
         // Hotbar change between ticks: the equipped slot keeps drawing until LocalGun's tick starts the takedown.
-        ItemStack stack = holstered != null ? holstered : LocalGun.equipped(p);
+        ItemStack stack = holstered != null ? holstered : src.equipped(p);
         boolean draw = stack.getItem() == held;
         if (!draw && !(p.getMainHandItem().getItem() instanceof GunItem)) {
-            return;
+            return false;
         }
-        e.setCanceled(true);
-        if (e.getHand() == InteractionHand.OFF_HAND || !draw) {
-            return;
+        if (hand == InteractionHand.OFF_HAND || !draw) {
+            return true;
         }
         GunDef def = held.def();
         GunRig rig = GunModels.rig(def);
-        GunAnimator anim = LocalGun.animator();
+        GunAnimator anim = src.animator();
         if (rig == null || anim == null) {
-            return;
+            return true;
         }
         long t0 = System.nanoTime();
-        float pt = e.getPartialTick();
-        float now = LocalGun.now(pt);
-        float ads = ViewmodelMath.ease(LocalGun.ads(pt));
-        float sprint = ViewmodelMath.ease(LocalGun.sprint(pt));
-        GunState s = LocalGun.state(stack);
+        float now = src.now(pt);
+        float ads = ViewmodelMath.ease(src.ads(pt));
+        float sprint = ViewmodelMath.ease(src.sprint(pt));
+        GunState s = src.state(stack);
 
-        anim.stride(LocalGun.stride(pt));
+        anim.stride(src.stride(pt));
         anim.sample(now, ads, SAMPLE);
-        anim.layers(bipodLayer ? ViewmodelMath.ease(LocalGun.bipod(pt)) : 0, LocalGun.selector(pt), sprint,
-                LocalGun.triggerHeld(), now, SAMPLE);
+        anim.layers(bipodLayer ? ViewmodelMath.ease(src.bipod(pt)) : 0, src.selector(pt), sprint,
+                src.triggerHeld(), now, SAMPLE);
         if (s.attachments() != fitted || rig != fittedRig) {
             fitted = s.attachments();
             fittedRig = rig;
@@ -400,7 +431,7 @@ public final class ViewmodelRenderer {
         long p0 = System.nanoTime();
         MagRef mag = s.mag().orElse(null);
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
-                mag == null ? 0 : mag.half(), LocalGun.incoming(), SAMPLE.action != null
+                mag == null ? 0 : mag.half(), src.incoming(), SAMPLE.action != null
                 && GunAnimator.reloading(SAMPLE.action));
         boolean showMag = GunAnimator.showsMag(md != null, SAMPLE.action);
         MagRig magRig = md != null && showMag && md.modelled() ? GunModels.magRig(rig, md.def()) : null;
@@ -428,19 +459,21 @@ public final class ViewmodelRenderer {
         prepare(def, s, rig, anim, now);
         ironsObstructed(def, s, rig);
 
-        Matrix4f m = VIEW.set(e.getPoseStack().last().pose());
-        counterVanilla(p, pt, m);
+        Matrix4f m = VIEW.set(poseStack.last().pose());
+        if (p == local) {
+            counterVanilla(local, pt, m);
+        }
         BASE.set(m);
         boolean bobView = mc.options.bobView().get();
         float walk = p.walkDist + (p.walkDist - p.walkDistO) * pt;
         float bob = Mth.lerp(pt, p.oBob, p.bob);
         swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action),
                 Mth.clamp(now - swayAt, 0, 0.25F));
-        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, LocalGun.stanceFactor()), sprint, SWAY);
-        SWAY.add(LocalGun.kick(pt, KICK)).add(LocalGun.walkShift(pt, WALK_SHIFT));
-        LocalGun.offset(mc, pt, OFFSET);
+        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, src.stanceFactor()), sprint, SWAY);
+        SWAY.add(src.kick(pt, KICK)).add(src.walkShift(pt, WALK_SHIFT));
+        src.offset(mc, pt, OFFSET);
         Camera cam = mc.gameRenderer.getMainCamera();
-        LocalGun.lead(LEAD);
+        src.lead(LEAD);
         offsets(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt), p.getViewXRot(pt),
                 AhfStance.cameraRoll(p, pt), OFFSET, LEAD, QOFF, QAIM, QREC);
         long w0 = System.nanoTime();
@@ -473,7 +506,6 @@ public final class ViewmodelRenderer {
                 rig.playerArmMotionTargetSlot(1));
         long pose = System.nanoTime() - w0;
 
-        int light = e.getPackedLight();
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                 DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
         if (heldRounds != null) {
@@ -535,7 +567,11 @@ public final class ViewmodelRenderer {
         MuzzleFx.drawn(p, def, s, muzzle, eject, new Vec3(dir.x, dir.y, dir.z), new Vec3(-left.x, -left.y, -left.z),
                 pt);
         long c0 = System.nanoTime();
-        crosshair(p, def, s, pt, cam, sprint, ads);
+        if (p == local) {
+            crosshair(local, def, s, pt, cam, sprint, ads);
+        } else {
+            CROSS[2] = -1;
+        }
         poseNanos += pose + System.nanoTime() - c0;
         if (muzzle != null && BarrelProbe.on) {
             Vector3f d = cam.rotation().transform(W.set(V));
@@ -544,6 +580,7 @@ public final class ViewmodelRenderer {
         MountRender.animate(null, null);
         handNanos += System.nanoTime() - t0;
         handFrames++;
+        return true;
     }
 
     /**
@@ -551,7 +588,7 @@ public final class ViewmodelRenderer {
      * model not loaded => rest.
      */
     private static void animateUnder(GunState s, float now) {
-        GunAnimator ua = LocalGun.underAnimator();
+        GunAnimator ua = src.underAnimator();
         List<Slot> path = ua == null ? null : Underbarrel.selected(s);
         AttachmentDef a = path == null ? null : Tree.mount(s.attachments(), path).def();
         GemRenderGltfModel model = a == null ? null : GunModels.model(a.display().model());
@@ -588,6 +625,7 @@ public final class ViewmodelRenderer {
         var win = Minecraft.getInstance().getWindow();
         out[0] = p.w > 1e-6F ? (p.x / p.w + 1) / 2 * win.getWidth() : BEHIND;
         out[1] = p.w > 1e-6F ? (1 - p.y / p.w) / 2 * win.getHeight() : BEHIND;
+        return;
     }
 
     /**
@@ -643,7 +681,7 @@ public final class ViewmodelRenderer {
      * Wall: butt -> muzzle of the unpulled pose against blocks; overlap + {@link #WALL_MARGIN} => pull back along the
      * gun axis, beyond {@link #PULL_MAX} tilt down; eased ({@link #WALL_TAU_S}). No muzzle => none.
      */
-    private static void wall(LocalPlayer p, Camera cam, GunDef def, GunState state, GunRig rig, float ads, float sprint,
+    private static void wall(AbstractClientPlayer p, Camera cam, GunDef def, GunState state, GunRig rig, float ads, float sprint,
                              long nanos) {
         wallFrame = frame;
         float need = 0;
@@ -1141,7 +1179,7 @@ public final class ViewmodelRenderer {
             RAIL_D = new Vector3f();
 
     /** {@link PlayerArms} from the vanilla shoulders to the hand goals on the drawn gun. */
-    private static void solveArms(LocalPlayer p, GunRig rig, Matrix4f renderMatrix) {
+    private static void solveArms(AbstractClientPlayer p, GunRig rig, Matrix4f renderMatrix) {
         PlayerModel<AbstractClientPlayer> model = playerModel(p);
         PlayerArms arms = PlayerArms.get();
         if (model == null || arms == null) return;
@@ -1162,12 +1200,12 @@ public final class ViewmodelRenderer {
     }
 
     @Nullable
-    private static PlayerModel<AbstractClientPlayer> playerModel(LocalPlayer p) {
+    private static PlayerModel<AbstractClientPlayer> playerModel(AbstractClientPlayer p) {
         return Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer r
                 ? r.getModel() : null;
     }
 
-    private static void arms(LocalPlayer p, Matrix4f base, int light) {
+    private static void arms(AbstractClientPlayer p, Matrix4f base, int light) {
         PlayerArms arms = PlayerArms.get();
         if (arms == null || playerModel(p) == null) return;
         arms.submit(base, light, p);
@@ -1175,11 +1213,13 @@ public final class ViewmodelRenderer {
 
     /** World zoom (configured FOV); hand projection = this frame's world FOV. */
     public static void onFov(ViewportEvent.ComputeFov e) {
-        if (LocalGun.held() == null) {
+        boolean spectating = SpectateView.target() != null;
+        if (LocalGun.held() == null && !spectating) {
             return;
         }
         if (e.usedConfiguredFov()) {
-            e.setFOV(e.getFOV() / LocalGun.zoom((float) e.getPartialTick()));
+            // A spectated gun is drawn at the world's FOV as it is (no sight zoom is replayed for it).
+            e.setFOV(spectating ? e.getFOV() : e.getFOV() / LocalGun.zoom((float) e.getPartialTick()));
             worldFov = (float) e.getFOV();
         } else {
             e.setFOV(worldFov);
@@ -1193,7 +1233,7 @@ public final class ViewmodelRenderer {
      * {@code pump_grab} (from its grip), PiP sight being touched ({@link SightControl#touchPath}), its grip.
      */
     private static void touch(GunDef def, GunState s, GunRig rig, float now, float pt, Matrix4f m) {
-        float hold = LocalGun.underHold(now);
+        float hold = src.underHold(now);
         rig.touch(0, TOUCH, hold > 0 && underPoint(def, s, rig, RigRole.GRIP_RIGHT, TOUCH) ? hold : 0);
         boolean held = hold > 0 && underPoint(def, s, rig, RigRole.GRIP_LEFT, HOLD);
         float nvg = com.wf.wflib.nvg.client.NvgClient.reach(pt);
@@ -1207,7 +1247,7 @@ public final class ViewmodelRenderer {
             rig.touch(AIMS.grab, AIMS.grabValid ? flip : 0);
             return;
         }
-        GunAnimator ua = LocalGun.underAnimator();
+        GunAnimator ua = src.underAnimator();
         float reach = ua == null ? 0 : ua.reach(now, GunAnimator.FADE_S);
         if (reach > 0 && (ua.action(now) == GunAction.CYCLE
                 ? MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.PUMP_GRAB, RigRole.GRAB)
