@@ -6,9 +6,16 @@ import com.wf.mineassault.grenade.GrenadeHandling;
 import com.wf.mineassault.grenade.GrenadeHandling.Command;
 import com.wf.mineassault.grenade.GrenadeHandling.State;
 import com.wf.mineassault.grenade.GrenadePoses;
+import com.wf.mineassault.grenade.Stun;
 import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.item.GrenadeItem;
+import com.wf.wflib.api.ChargeSpec;
 import com.wf.wflib.grenade.ThrownCharge;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -165,5 +172,45 @@ public final class GrenadeGameTest {
         dropped.forEach(ThrownCharge::discard);
         p.discard();
         h.succeed();
+    }
+
+    /** M84: a mob in sight is held NoAI for the stun, then freed; one behind a wall is untouched. */
+    @GameTest(template = "empty", timeoutTicks = Stun.FLASHBANG_TICKS + 40)
+    public static void flashbangStunsMobsInSightForFiveSeconds(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(BlockPos.ZERO).above(150); // clear of the test borders
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-4, -1, -2), o.offset(4, -1, 2))) {
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        }
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-2, 0, -1), o.offset(-2, 2, 1))) {
+            level.setBlockAndUpdate(p, Blocks.OBSIDIAN.defaultBlockState());
+        }
+        Vec3 at = Vec3.atBottomCenterOf(o);
+        Husk seen = husk(level, at.add(3, 0, 0));
+        Husk hidden = husk(level, at.add(-3, 0, 0));
+        ThrownCharge c = ThrownCharge.create(level, at.add(0, 0.2, 0), Vec3.ZERO, ItemStack.EMPTY,
+                new ChargeSpec(Stun.FLASHBANG, 1, 0.3f, false, false, 0, 0, 0.8f), 1, null);
+        level.addFreshEntity(c);
+        c.tick();
+        h.assertTrue(seen.isNoAi() && Stun.stunned(seen), "seen not stunned");
+        h.assertTrue(!hidden.isNoAi() && !Stun.stunned(hidden), "hidden stunned");
+        h.runAfterDelay(Stun.FLASHBANG_TICKS - 2, () -> h.assertTrue(seen.isNoAi(), "freed early"));
+        h.runAfterDelay(Stun.FLASHBANG_TICKS + 2, () -> {
+            h.assertTrue(!seen.isNoAi() && !Stun.stunned(seen), "still stunned");
+            seen.discard();
+            hidden.discard();
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-4, -1, -2), o.offset(4, 2, 2))) {
+                level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+            }
+            h.succeed();
+        });
+    }
+
+    private static Husk husk(ServerLevel level, Vec3 at) {
+        Husk husk = new Husk(EntityType.HUSK, level);
+        husk.setPersistenceRequired();
+        husk.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(husk);
+        return husk;
     }
 }
