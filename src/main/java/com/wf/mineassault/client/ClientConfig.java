@@ -13,6 +13,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue DEBUG_NODES;
     public static final ModConfigSpec.BooleanValue FLASHLIGHT_FLARE;
     public static final ModConfigSpec.DoubleValue FLASHLIGHT_FLARE_STRENGTH;
+    public static final ModConfigSpec.DoubleValue FLASHLIGHT_SPILL;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -28,6 +29,8 @@ public final class ClientConfig {
                 .define("flashlightFlare", true);
         FLASHLIGHT_FLARE_STRENGTH = b.comment("Flashlight flare brightness and size; 1 = default, 0 = none.")
                 .defineInRange("flashlightFlareStrength", 1.0, 0.0, 2.0);
+        FLASHLIGHT_SPILL = b.comment("Weapon light spill: the wide, dim light around the focused beam; 1 = default, 0 = beam only.")
+                .defineInRange("flashlightSpill", 1.0, 0.0, 3.0);
         SPEC = b.build();
     }
 

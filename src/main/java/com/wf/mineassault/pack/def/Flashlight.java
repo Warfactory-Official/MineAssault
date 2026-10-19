@@ -15,23 +15,20 @@ public record Flashlight(int color, float range, float intensity, float inner, f
 
     /**
      * GemRender's own cookie has a dark ring then a bright one (8 -> 24 of 255 at half the radius): on the ground or
-     * on smoke it reads as concentric arcs. This one is a hotspot on a broad, dimmer flood that holds ~22% out to
-     * the cone edge, so the area around the beam is lit too (a narrow, fast-falling beam hides the surroundings).
+     * on smoke it reads as concentric arcs. This one is a smooth hotspot: full at the axis, easing to nothing at the
+     * cone edge.
      */
     public static final ResourceLocation COOKIE = ResourceLocation.fromNamespaceAndPath("mineassault",
             "textures/light/flashlight.png");
     /** Slot {@code flashlight} without a {@code flashlight} object. */
     public static final Flashlight DEFAULT = new Flashlight(0xFFF4E6, 48, 500, 6, 22, COOKIE);
 
-    /** Half angles (deg) a light on the default cookie is widened to: packs author tight cones (5 / 20) that leave the surroundings dark. */
-    public static final float BROAD_INNER = 14, BROAD_OUTER = 42;
-
-    /** The cone the light is drawn with: the default-cookie flashlight is never narrower than the broad flood. */
-    public float drawnInner() {
-        return cookie.equals(COOKIE) ? Math.max(inner, BROAD_INNER) : inner;
-    }
-
-    public float drawnOuter() {
-        return cookie.equals(COOKIE) ? Math.max(outer, BROAD_OUTER) : outer;
-    }
+    /**
+     * The light around the focused beam: a real torch throws a small hotspot and a wide, dim skirt. Drawn as a second
+     * shadowed spot on the same axis, {@link #SPILL_OUTER} deg half angle, tapering from the axis to the edge, at
+     * {@link #SPILL_FRACTION} of the beam's intensity and no further than {@link #SPILL_RANGE} m. {@link #SPILL_SOFTNESS}
+     * flattens its near field (falloff 1 / (d^2 + 25)): the skirt stays visible on a wall 8 m off without blowing out
+     * the floor at your feet.
+     */
+    public static final float SPILL_OUTER = 68, SPILL_FRACTION = 0.30F, SPILL_RANGE = 24, SPILL_SOFTNESS = 5;
 }

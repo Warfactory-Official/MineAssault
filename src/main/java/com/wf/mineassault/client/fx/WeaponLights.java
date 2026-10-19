@@ -172,7 +172,13 @@ public final class WeaponLights {
         if (flare && !FeedPass.active()) {
             FlashlightFlare.add(x, y, z, dir, f);
         }
-        sink.spot(x, y, z, dir, up, f.range(), f.drawnInner(), f.drawnOuter(), f.color(), f.intensity(),
+        sink.spot(x, y, z, dir, up, f.range(), f.inner(), f.outer(), f.color(), f.intensity(),
                 COOKIES.computeIfAbsent(f.cookie(), Lights::cookie), true, f.ir());
+        double spill = com.wf.mineassault.client.ClientConfig.FLASHLIGHT_SPILL.get();
+        if (spill > 0 && !f.ir()) {
+            sink.spot(x, y, z, dir, up, Math.min(f.range(), Flashlight.SPILL_RANGE), 0, Flashlight.SPILL_OUTER,
+                    f.color(), (float) (f.intensity() * Flashlight.SPILL_FRACTION * spill), null, true, false,
+                    Flashlight.SPILL_SOFTNESS);
+        }
     }
 }
