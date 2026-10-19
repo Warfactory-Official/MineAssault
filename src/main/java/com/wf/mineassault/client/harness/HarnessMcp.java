@@ -468,7 +468,8 @@ public final class HarnessMcp {
                 return text("ok");
             case "quit_game":
                 restore(mc);
-                if (com.wf.mineassault.client.ReplayContext.active()) {
+                var integrated = mc.getSingleplayerServer();
+                if (integrated != null && integrated.getClass().getSimpleName().equals("ReplayServer")) {
                     // Minecraft.stop() ends Flashback's replay server mid-tick, and the rest of that tick still renders
                     // a frame with no camera entity: the game exits through a crash report. Shutdown hooks stop the
                     // server the same way, so the JVM is halted after the options are written.
