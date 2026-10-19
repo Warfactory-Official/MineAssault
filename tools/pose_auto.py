@@ -46,6 +46,12 @@ trigger.write_text(json.dumps(cfg))
 log = GAME / "logs/latest.log"
 
 
+def game_pids():
+    """PIDs of the game's java process only: windows are moved by owner, never by "new since launch"."""
+    out = subprocess.run(["pgrep", "-f", f"^[^ ]*/java .*{INSTANCE}"], capture_output=True, text=True).stdout
+    return {int(x) for x in out.split()}
+
+
 def clients():
     try:
         return json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True).stdout or "[]")
@@ -59,8 +65,9 @@ start = time.time()
 moved, seen_log = set(), False
 done = False
 while time.time() - start < a.timeout:
+    pids = game_pids()
     for c in clients():
-        if c["address"] not in before | moved and c["workspace"]["name"] != WS:
+        if c.get("pid") in pids and c["address"] not in moved and c["workspace"]["name"] != WS:
             subprocess.run(["hyprctl", "dispatch", f'hl.dsp.window.move({{ workspace = {WS}, follow = false, '
                             f'window = "address:{c["address"]}" }})'], capture_output=True)
             moved.add(c["address"])
