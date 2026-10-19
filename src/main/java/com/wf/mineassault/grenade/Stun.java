@@ -1,6 +1,7 @@
 package com.wf.mineassault.grenade;
 
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.ServerConfig;
 import com.wf.wflib.grenade.GrenadeWarheads;
 import com.wf.wflib.warhead.WarheadRegistry;
 import net.minecraft.resources.ResourceLocation;
@@ -12,8 +13,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -24,6 +26,7 @@ import java.util.WeakHashMap;
  */
 public final class Stun {
     public static final ResourceLocation FLASHBANG = MineAssault.id("flashbang");
+    /** Default length ({@code flashbangStunSeconds} in the server config, 5 s). */
     public static final int FLASHBANG_TICKS = 100;
     /** Blocks; WFLib's own flash reach on mobs. */
     private static final double REACH = 24;
@@ -42,6 +45,10 @@ public final class Stun {
             if (!(source.level() instanceof ServerLevel level)) {
                 return;
             }
+            int ticks = flashbangTicks();
+            if (ticks <= 0) {
+                return;
+            }
             for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(pos, pos).inflate(REACH),
                     LivingEntity::isAlive)) {
                 var eye = mob.getEyePosition();
@@ -49,10 +56,19 @@ public final class Stun {
                 if (GrenadeWarheads.flashFor(eye.distanceTo(pos), 1) > 0.1f && level.clip(new ClipContext(pos, eye,
                         ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()))
                         .getType() == HitResult.Type.MISS) {
-                    apply(mob, FLASHBANG_TICKS);
+                    apply(mob, ticks);
                 }
             }
         });
+    }
+
+    /** The configured flashbang stun in ticks; the default while the config is not loaded. */
+    public static int flashbangTicks() {
+        try {
+            return (int) Math.round(ServerConfig.FLASHBANG_STUN_SECONDS.get() * 20);
+        } catch (IllegalStateException notLoaded) {
+            return FLASHBANG_TICKS;
+        }
     }
 
     /** Stun for {@code ticks} from now; longer stun wins. A mob already NoAI by someone else is left alone. */
@@ -73,13 +89,15 @@ public final class Stun {
         return UNTIL.containsKey(mob);
     }
 
-    public static void onTick(EntityTickEvent.Pre event) {
-        if (UNTIL.isEmpty() || !(event.getEntity() instanceof Mob mob) || mob.level().isClientSide) {
+    /** Lifts every expired stun from the server clock: a stunned mob in a chunk that stopped ticking is freed on time too. */
+    public static void onTick(ServerTickEvent.Post event) {
+        if (UNTIL.isEmpty()) {
             return;
         }
-        Long until = UNTIL.get(mob);
-        if (until != null && until <= mob.level().getGameTime()) {
-            lift(mob);
+        for (Mob mob : new ArrayList<>(UNTIL.keySet())) {
+            if (UNTIL.get(mob) <= mob.level().getGameTime() || mob.isRemoved()) {
+                lift(mob);
+            }
         }
     }
 
