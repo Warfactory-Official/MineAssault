@@ -76,6 +76,9 @@ public final class HarnessMcp {
               {"name": "camera_mode",
                "description": "Third-person mode of the view: first, back or front (front = in front of the camera entity, looking back at it). hold: true re-applies it every tick.",
                "inputSchema": {"type": "object", "properties": {"mode": {"type": "string", "enum": ["first", "back", "front"]}, "hold": {"type": "boolean"}}, "required": ["mode"]}},
+              {"name": "spectate",
+               "description": "Puts the camera on a player's eyes (as spectating them does): player (name or entity id), or none / omitted to return to the viewer. Check the first-person gun with camera_mode first + screenshot.",
+               "inputSchema": {"type": "object", "properties": {"player": {"type": "string"}}}},
               {"name": "players",
                "description": "Players in the loaded level: name, entity id, position, yaw/pitch, pose and held item. localPlayerId in get_status is the recorded player in a replay.",
                "inputSchema": {"type": "object", "properties": {}}},
@@ -392,6 +395,20 @@ public final class HarnessMcp {
                 holdCamera = a.has("hold") && a.get("hold").getAsBoolean() ? type : null;
                 return text("ok");
             }
+            case "spectate": {
+                String who = a.has("player") ? a.get("player").getAsString() : "none";
+                if (who.equals("none")) {
+                    mc.setCameraEntity(mc.player);
+                    return text("camera back on the local player");
+                }
+                for (net.minecraft.world.entity.player.Player q : mc.level.players()) {
+                    if (q.getGameProfile().getName().equals(who) || String.valueOf(q.getId()).equals(who)) {
+                        mc.setCameraEntity(q);
+                        return text("camera on " + q.getGameProfile().getName() + ", holding " + q.getMainHandItem());
+                    }
+                }
+                throw new IllegalArgumentException("no such player: " + who);
+            }
             case "players":
                 return text(players(mc).toString());
             case "frame_player":
@@ -611,6 +628,8 @@ public final class HarnessMcp {
         fx.addProperty("casingFallbacks", com.wf.mineassault.client.fx.MuzzleFx.fallbacks);
         fx.addProperty("particlesAlive", com.wf.mineassault.client.fx.FxWorld.alive());
         fx.addProperty("particleClock", com.wf.gemrender.particle.ParticleClock.seconds());
+        net.minecraft.world.entity.player.Player spec = com.wf.mineassault.client.view.SpectateView.target();
+        fx.addProperty("spectating", spec == null ? "" : spec.getGameProfile().getName());
         o.add("fx", fx);
         o.addProperty("flywheelFallbacks", flywheelFallbacks());
         JsonObject au = new JsonObject();

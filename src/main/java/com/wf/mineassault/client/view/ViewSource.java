@@ -1,0 +1,55 @@
+package com.wf.mineassault.client.view;
+
+import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.item.GunItem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
+
+/** What the first-person gun is drawn from: the local player's gun ({@link LocalView}) or a spectated player's ({@link SpectateView}). */
+public interface ViewSource {
+    @Nullable GunItem held();
+
+    @Nullable ItemStack holstered();
+
+    ItemStack equipped(Player p);
+
+    @Nullable GunAnimator animator();
+
+    @Nullable GunAnimator underAnimator();
+
+    float underHold(float now);
+
+    /** Animation clock, s. */
+    float now(float pt);
+
+    float ads(float pt);
+
+    float sprint(float pt);
+
+    float stride(float pt);
+
+    float bipod(float pt);
+
+    float selector(float pt);
+
+    GunState state(ItemStack stack);
+
+    boolean triggerHeld();
+
+    @Nullable MagDraw.Incoming incoming();
+
+    float stanceFactor();
+
+    Vector3f kick(float pt, Vector3f out);
+
+    Vector3f walkShift(float pt, Vector3f out);
+
+    /** Weapon offset from the camera, degrees {@code [yaw, pitch]}. */
+    void offset(Minecraft mc, float pt, float[] out);
+
+    void lead(float[] out);
+}

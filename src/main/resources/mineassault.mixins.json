@@ -8,6 +8,7 @@
     "client.ClientPayloadHandlerMixin",
     "client.GameRendererMixin",
     "client.HumanoidArmorLayerMixin",
+    "client.ItemInHandRendererMixin",
     "client.LivingEntityRendererMixin",
     "client.LocalPlayerMixin",
     "client.MouseHandlerMixin"
