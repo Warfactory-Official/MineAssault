@@ -1,6 +1,7 @@
 package com.wf.mineassault.gametest;
 
 import com.norwood.ahf.hook.AhfHooks;
+import com.wf.mineassault.ServerConfig;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.grenade.GrenadeHandling;
 import com.wf.mineassault.grenade.GrenadeHandling.Command;
@@ -199,6 +200,39 @@ public final class GrenadeGameTest {
             h.assertTrue(!seen.isNoAi() && !Stun.stunned(seen), "still stunned");
             seen.discard();
             hidden.discard();
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-4, -1, -2), o.offset(4, 2, 2))) {
+                level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+            }
+            h.succeed();
+        });
+    }
+
+    // Starts after the other flashbang test is done: a flash reaches 24 blocks and would re-stun this mob.
+    @GameTest(template = "empty", setupTicks = 160, timeoutTicks = 80)
+    public static void flashbangStunFollowsTheConfig(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(BlockPos.ZERO).above(150);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-4, -1, -2), o.offset(4, -1, 2))) {
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        }
+        Vec3 at = Vec3.atBottomCenterOf(o);
+        Husk seen = husk(level, at.add(3, 0, 0));
+        double before = ServerConfig.FLASHBANG_STUN_SECONDS.get();
+        ServerConfig.FLASHBANG_STUN_SECONDS.set(1.0);
+        h.assertTrue(Stun.flashbangTicks() == 20, "config not read back");
+        try {
+            ThrownCharge c = ThrownCharge.create(level, at.add(0, 0.2, 0), Vec3.ZERO, ItemStack.EMPTY,
+                    new ChargeSpec(Stun.FLASHBANG, 1, 0.3f, false, false, 0, 0, 0.8f), 1, null);
+            level.addFreshEntity(c);
+            c.tick();
+        } finally {
+            ServerConfig.FLASHBANG_STUN_SECONDS.set(before);
+        }
+        h.assertTrue(seen.isNoAi() && Stun.stunned(seen), "seen not stunned");
+        h.runAfterDelay(18, () -> h.assertTrue(seen.isNoAi(), "freed before 1 s"));
+        h.runAfterDelay(22, () -> {
+            h.assertTrue(!seen.isNoAi() && !Stun.stunned(seen), "still stunned after 1 s");
+            seen.discard();
             for (BlockPos p : BlockPos.betweenClosed(o.offset(-4, -1, -2), o.offset(4, 2, 2))) {
                 level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
             }
