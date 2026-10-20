@@ -27,7 +27,7 @@ class MagDrawTest {
     static final MagazineDef STANAG = C.magazines().get(ResourceLocation.parse("matest:stanag"));
 
     static MagDraw seated(MagazineDef m, int rounds) {
-        return MagDraw.of(GUN, m, rounds, 0, null, false);
+        return MagDraw.of(GUN, m, rounds, 0, null, false, false);
     }
 
     @Test
@@ -44,10 +44,11 @@ class MagDrawTest {
     @Test
     void incomingShowsOnlyWhileNoneIsSeated() {
         MagDraw.Incoming drum = new MagDraw.Incoming(DRUM, 100);
-        assertSame(BOX, MagDraw.of(GUN, BOX, 7, 0, drum, true).def(), "seated until the server swaps");
-        assertEquals(7, MagDraw.of(GUN, BOX, 7, 0, drum, true).rounds());
-        assertSame(DRUM, MagDraw.of(GUN, null, 0, 0, drum, true).def(), "none seated => incoming");
-        assertEquals(100, MagDraw.of(GUN, null, 0, 0, drum, true).rounds());
-        assertNull(MagDraw.of(GUN, null, 0, 0, drum, false), "none seated, no reload => none");
+        assertSame(BOX, MagDraw.of(GUN, BOX, 7, 0, drum, true, false).def(), "seated until the server swaps");
+        assertEquals(7, MagDraw.of(GUN, BOX, 7, 0, drum, true, false).rounds());
+        assertSame(DRUM, MagDraw.of(GUN, null, 0, 0, drum, true, false).def(), "none seated => incoming");
+        assertEquals(100, MagDraw.of(GUN, null, 0, 0, drum, true, false).rounds());
+        assertNull(MagDraw.of(GUN, null, 0, 0, drum, false, false), "none seated, no reload => none");
+        assertSame(DRUM, MagDraw.of(GUN, BOX, 0, 0, drum, true, true).def(), "seated dropping => incoming");
     }
 }

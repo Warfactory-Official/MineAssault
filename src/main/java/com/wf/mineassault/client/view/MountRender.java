@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -158,6 +159,20 @@ public final class MountRender {
             }
         });
         return found;
+    }
+
+    /** Host magazine hold (left hand, armed launcher) below MAG_SOCKET, gun model metres (+Y up, +Z back). */
+    private static final Vector3fc MAG_HOLD = new Vector3f(0, -0.055F, 0.015F);
+
+    /** Armed underbarrel without {@code grip_left} (launcher: left hand holds the host's magazine). */
+    public static boolean launcherHold(GunState state) {
+        java.util.List<Slot> under = Underbarrel.selected(state);
+        return under != null && !Tree.mount(state.attachments(), under).def().semanticRig().has(RigRole.GRIP_LEFT);
+    }
+
+    /** {@code socket} (posed MAG_SOCKET, model units) -> its magazine hold point. */
+    public static Vector3f magHold(Matrix4fc socket, float metresPerUnit, Vector3f out) {
+        return socket.getTranslation(out).fma(1 / metresPerUnit, MAG_HOLD);
     }
 
     /** Selected {@link Underbarrel}'s model, {@code out} = its frame (model -> gun model space); null => none / unloaded. */

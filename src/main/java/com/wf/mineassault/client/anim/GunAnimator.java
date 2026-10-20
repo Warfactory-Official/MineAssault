@@ -391,6 +391,7 @@ public final class GunAnimator {
             case RELOAD_QUICK -> pick(GunAction.RELOAD_QUICK, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL);
             case TAKEDOWN_EMPTY -> pick(GunAction.TAKEDOWN_EMPTY, GunAction.TAKEDOWN);
             case INSPECT_EMPTY -> pick(GunAction.INSPECT_EMPTY, GunAction.INSPECT);
+            case INSPECT_UNLOADED -> pick(GunAction.INSPECT_UNLOADED, GunAction.INSPECT_EMPTY, GunAction.INSPECT);
             case DRAW_EMPTY -> pick(GunAction.DRAW_EMPTY, GunAction.DRAW);
             case IDLE_EMPTY -> pick(GunAction.IDLE_EMPTY, GunAction.IDLE);
             case UNJAM -> pick(GunActions.UNJAM);
@@ -493,7 +494,16 @@ public final class GunAnimator {
     public Sample sample(float now, float ads, Sample out) {
         if (!steps.isEmpty() && now >= actionEnd) {
             resolve(actionEnd, ads, out);
-            push(out, actionEnd, FADE_S);
+            // tail: the clip plays on past the action end while the base fades in over it
+            Step last = steps.getLast();
+            Float tail = last.segs == null ? null : def.tails().get(last.action);
+            if (tail != null) {
+                GunDef.Segment end = last.segs.getLast();
+                out.time = end.playbackEnd();
+                out.speed = end.reverse() ? -end.speed() : end.speed();
+                out.holdAt = end.playbackEnd() + tail * out.speed;
+            }
+            push(out, actionEnd, tail != null ? tail : FADE_S);
             steps.clear();
             gate(false, actionEnd);
         }
@@ -612,6 +622,18 @@ public final class GunAnimator {
     /** Scrub input used for fade snapshots between frames. */
     public void hints(float ads) {
         adsHint = ads;
+    }
+
+    /** Running step's elapsed fraction [0, 1]; idle => 0. */
+    public float stepFraction(float now) {
+        if (!busy(now)) return 0;
+        float e = now - actionStart;
+        for (int i = 0; i < steps.size(); i++) {
+            float d = steps.get(i).duration;
+            if (e < d || i == steps.size() - 1) return d > 0 ? Math.clamp(e / d, 0, 1) : 1;
+            e -= d;
+        }
+        return 0;
     }
 
     private Step stepAt(float e) {

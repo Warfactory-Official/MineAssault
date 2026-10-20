@@ -41,4 +41,37 @@ class MotionResolverTest {
         assertEquals("gun_inspect", MotionResolver.withFamilyMotions(motions, exactMember).animations()
                 .get(GunAction.INSPECT).getFirst().clip());
     }
+
+    @Test
+    void cutsSplitTheFamilyWindowIntoSegments() {
+        ResourceLocation family = ResourceLocation.parse("test:ak");
+        var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
+                .withAnimations(Map.of());
+        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
+                ResourceLocation.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(0.35F, 0.9F));
+        var segments = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member).animations()
+                .get(GunAction.RELOAD_TACTICAL);
+        assertEquals(List.of(new GunDef.Segment(motion.clipKey(), 0, 0.35F, 1), new GunDef.Segment(motion.clipKey(),
+                0.35F, 0.9F, 1), new GunDef.Segment(motion.clipKey(), 0.9F, 2, 1)), segments);
+    }
+
+    @Test
+    void tailPlaysOnUnderTheEndFade() {
+        ResourceLocation family = ResourceLocation.parse("test:ak");
+        var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
+                .withAnimations(Map.of(), Map.of(), Map.of());
+        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
+                ResourceLocation.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(), 1.5F, 0.4F);
+        var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member);
+        assertEquals(0.4F, resolved.tails().get(GunAction.RELOAD_TACTICAL));
+        assertEquals(1.5F, resolved.commits().get(GunAction.RELOAD_TACTICAL));
+        GunAnimator animator = new GunAnimator(resolved);
+        animator.play(GunAction.RELOAD_TACTICAL, 0);
+        var sample = animator.sample(2.2F, 0, new GunAnimator.Sample());
+        assertEquals(null, sample.action);
+        assertEquals(1, sample.fromCount);
+        assertEquals(motion.clipKey(), sample.fromClip[0]);
+        assertEquals(2.2F, sample.fromTime[0], 1e-5F, "clip advances past end under the fade");
+        assertEquals(0, animator.sample(2.5F, 0, new GunAnimator.Sample()).fromCount, "faded out after the tail");
+    }
 }

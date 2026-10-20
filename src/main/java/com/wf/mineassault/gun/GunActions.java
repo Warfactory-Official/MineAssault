@@ -343,7 +343,7 @@ public final class GunActions {
                     ItemStack spare = spare(p, def);
                     if (spare != null) {
                         long now = p.level().getGameTime();
-                        set(gun, armed, s.withBarrel(Barrels.exchange(spare, s.barrel().at(def.barrel(), now), now)));
+                        set(gun, armed, s.withBarrel(Barrels.exchange(spare, Optional.empty(), s.barrel().at(def.barrel(), now), now).state()));
                         p.getInventory().setChanged();
                     }
                     return true;

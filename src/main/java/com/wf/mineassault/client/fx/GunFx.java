@@ -41,6 +41,12 @@ public final class GunFx {
     }
 
     private static final List<Cue> CUES = new ArrayList<>();
+
+    private record Due(Player shooter, float at, GunDef def, GunState state, Casing casing, boolean last) {
+    }
+
+    /** Local predicted shots inside the current tick, by {@link LocalGun#now} second. */
+    private static final List<Due> DUE = new ArrayList<>();
     /** Others' events + sounds, held until the view tick ({@code lagCompInterpTicks} behind) reaches their stamp. */
     private static final ArrayDeque<Held> HELD = new ArrayDeque<>();
     static final int MAX_PENDING = 64;
@@ -73,10 +79,13 @@ public final class GunFx {
      */
     /** Harness: shots from the player's own prediction, from a received event, and own events dropped live. */
     public static volatile int shotsLocal, shotsEvent, eventsDroppedSelf;
+    /** Harness: wall clock of local shot fx, ring by {@link #shotsLocal}. */
+    public static final long[] SHOT_NANOS = new long[64];
 
     public static void shot(Player shooter, GunDef def, GunState state, Casing casing, boolean last,
                             boolean local) {
         if (local) {
+            SHOT_NANOS[shotsLocal & (SHOT_NANOS.length - 1)] = System.nanoTime();
             shotsLocal++;
         } else {
             shotsEvent++;
@@ -99,6 +108,40 @@ public final class GunFx {
         }
         MuzzleFx.shot(shooter, def, state, casing);
         ThirdPersonAnim.once(shooter, GunAction.FIRE);
+    }
+
+    /** Local predicted shot at {@link LocalGun#now} second {@code at}: its {@link #shot} once a frame's clock reaches it. */
+    public static void shotAt(Player shooter, GunDef def, GunState state, Casing casing, boolean last, float at) {
+        if (at <= LocalGun.now(0)) {
+            shot(shooter, def, state, casing, last, true);
+        } else {
+            DUE.add(new Due(shooter, at, def, state, casing, last));
+        }
+    }
+
+    /** {@link #now} at the last frame or tick start, whichever later. */
+    private static float latest;
+
+    public static float latest() {
+        return Math.max(latest, now(0));
+    }
+
+    /** Frame (partial tick {@code pt}) and tick: due local shots fire. */
+    public static void due(float pt) {
+        latest = now(pt);
+        if (DUE.isEmpty()) {
+            return;
+        }
+        float now = LocalGun.now(pt);
+        for (int i = 0; i < DUE.size(); ) {
+            Due d = DUE.get(i);
+            if (d.at <= now) {
+                DUE.remove(i);
+                shot(d.shooter, d.def, d.state, d.casing, d.last, true);
+            } else {
+                i++;
+            }
+        }
     }
 
     private static SoundInstance tail(Player shooter, SoundSpec s, boolean local) {
@@ -200,6 +243,7 @@ public final class GunFx {
             return;
         }
         ticks++;
+        due(0);
         long view = mc.level.getGameTime() - AhfConfig.lagCompInterpTicks();
         while (!HELD.isEmpty() && HELD.peek().stamp <= view) {
             Held h = HELD.poll();
@@ -241,6 +285,7 @@ public final class GunFx {
     public static void reset() {
         WFLights.clear();
         CUES.clear();
+        DUE.clear();
         HELD.clear();
         TAILS.clear();
         BODY.clear();

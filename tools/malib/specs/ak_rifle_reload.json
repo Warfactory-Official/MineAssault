@@ -149,6 +149,12 @@
           ]
         }
       }
+    },
+    "parts": {
+      "magazine": {
+        "node": "mag_standard",
+        "origin": "mag_socket"
+      }
     }
   },
   "target": {

@@ -1,0 +1,71 @@
+{
+ "pack": "ma_defaults_shotguns",
+ "namespace": "ma_shotguns",
+ "creator": "du1701",
+ "description": "MA defaults: Shotguns",
+ "requires": [
+  "ma_synth"
+ ],
+ "families": {
+  "pump": {
+   "spec": "pump_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/spas_12.json",
+   "parts": {
+    "pump": "\\bpomp$",
+    "bolt": "\\bbolt$",
+    "trigger": "\\btrigger$"
+   },
+   "operations": [
+    "pump",
+    "bolt",
+    "single_round_load",
+    "trigger"
+   ],
+   "action": "manual",
+   "flash": "shotgun",
+   "irons": {
+    "window": [
+     0.4,
+     0.55
+    ]
+   },
+   "loadSocket": {
+    "ahead": 0.227,
+    "below": 0.039
+   },
+   "round": "round_1",
+   "handguard": "\\bpomp$",
+   "gripAt": 0.5
+  }
+ },
+ "calibres": {
+  "12ga": {
+   "round": "12g",
+   "variant": "wflib:12ga/buck"
+  }
+ },
+ "guns": {
+  "spas12": {
+   "family": "pump",
+   "model": "low-poly-franchi-spas-12-1c413824",
+   "name": "Franchi SPAS-12",
+   "lengthM": 1.07,
+   "barrelMm": 546,
+   "massKg": 4.4,
+   "calibre": "12ga",
+   "rpm": 200,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "internal": {
+     "capacity": 7,
+     "calibres": [
+      "wflib:12ga"
+     ],
+     "perRound": true
+    }
+   }
+  }
+ }
+}

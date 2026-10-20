@@ -26,6 +26,7 @@ import com.norwood.ahf.stance.AhfStance;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.MotionChannel;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticInterface;
 import com.wf.mineassault.anim.RigNode;
@@ -132,6 +133,8 @@ public final class ViewmodelRenderer {
     private static final float[] OFFSET = new float[2];
     private static final Matrix4f MAG_POSE = new Matrix4f();
     private static final Matrix4f MAG_MOUNT_INV = new Matrix4f();
+    private static final Matrix4f DROP_POSE = new Matrix4f();
+    private static final Vector3f DROP_SCALE = new Vector3f();
     private static final Matrix4f HANDLING_MAG_POSE = new Matrix4f();
     private static final Matrix4f HANDLING_IDENTITY = new Matrix4f();
     private static final Matrix4f TURN_TRANSFORM = new Matrix4f();
@@ -167,6 +170,7 @@ public final class ViewmodelRenderer {
     private static final HeldRound[] HELD_AT = new HeldRound[64];
     /** Rest pose per held round model; keys freed with the model (reload). */
     private static final Map<GemRenderGltfModel, HeldRound> HELD_POSES = new WeakHashMap<>();
+    private static final Matrix4f HELD_SEAT = new Matrix4f();
 
     private record HeldRound(GemRenderGltfModel model, Matrix4f[] palette, @Nullable float[] morphs) {
         static HeldRound of(GemRenderGltfModel model) {
@@ -434,9 +438,12 @@ public final class ViewmodelRenderer {
         }
         long p0 = System.nanoTime();
         MagRef mag = s.mag().orElse(null);
+        boolean reloading = SAMPLE.action != null && GunAnimator.reloading(SAMPLE.action);
+        int dropSlot = rig.roleSlot(RigRole.MAG_DROP);
+        MagRig dropRig = reloading && mag != null && src.incoming() != null && dropSlot >= 0
+                && rig.hasMotionChannel(SAMPLE.clip, MotionChannel.MAGAZINE_DROP) ? GunModels.magRig(rig, mag.def()) : null;
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
-                mag == null ? 0 : mag.half(), src.incoming(), SAMPLE.action != null
-                && GunAnimator.reloading(SAMPLE.action));
+                mag == null ? 0 : mag.half(), src.incoming(), reloading, dropRig != null);
         boolean showMag = GunAnimator.showsMag(md != null, SAMPLE.action);
         MagRig magRig = md != null && showMag && md.modelled() ? GunModels.magRig(rig, md.def()) : null;
         int rounds = mag != null ? mag.live() : GunLogic.internalFeed(def) ? s.internal().total() : 0;
@@ -447,7 +454,8 @@ public final class ViewmodelRenderer {
                 && (SAMPLE.action == GunAction.LOAD_START || SAMPLE.action == GunAction.LOAD_LOOP);
         ResourceLocation incomingRound = loading
                 ? new PlayerRounds(p).first(d -> GunLogic.acceptsRound(def, d)) : null;
-        int shownRounds = rounds + (incomingRound != null ? 1 : 0);
+        // HELD_ROUND carries the incoming round itself => round nodes count the fed ones only
+        int shownRounds = rounds + (incomingRound != null && rig.roleSlot(RigRole.HELD_ROUND) < 0 ? 1 : 0);
         boolean[] heldRounds = mag == null ? heldRounds(rig, s.internal(), shownRounds, incomingRound) : null;
         long parts = System.nanoTime() - p0;
         // MW: a drawn magazine model's rounds replace the gun's bulletModel_ nodes.
@@ -456,6 +464,12 @@ public final class ViewmodelRenderer {
         if (magRig != null) {
             SemanticMount.seat(rig.palette[rig.roleSlot(RigRole.MAG_SOCKET)],
                     magRig.mountFrame(), def.metresPerUnit(), md.def().metresPerUnit(), MAG_POSE, MAG_MOUNT_INV);
+        }
+        if (dropRig != null && rig.palette[dropSlot].getScale(DROP_SCALE).x > 1e-6F) {
+            SemanticMount.seat(rig.palette[dropSlot], dropRig.mountFrame(), def.metresPerUnit(),
+                    mag.def().metresPerUnit(), DROP_POSE, MAG_MOUNT_INV);
+        } else {
+            dropRig = null;
         }
         float hinge = SightControl.hinge(s, now);
         animateUnder(s, now);
@@ -528,7 +542,20 @@ public final class ViewmodelRenderer {
                 }
             }
         }
+        GemRenderGltfModel seated = incomingRound != null && rig.heldSeat(HELD_SEAT) ? roundModel(incomingRound, true) : null;
+        if (seated != null) {
+            HeldRound h = HELD_POSES.computeIfAbsent(seated, HeldRound::of);
+            DRAW.set(m).mul(HELD_SEAT);
+            DirectRenderer.submit(h.model, h.palette, h.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
+                    0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+        }
         p0 = System.nanoTime();
+        if (dropRig != null) {
+            dropRig.pose(mag.contents().total());
+            DRAW.set(m).mul(DROP_POSE);
+            DirectRenderer.submit(dropRig.model, dropRig.palette, dropRig.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
+                    0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+        }
         if (magRig != null) {
             magRig.pose(md.rounds());
             DRAW.set(m).mul(MAG_POSE);
@@ -1047,8 +1074,9 @@ public final class ViewmodelRenderer {
 
     /**
      * Eye frame of sight {@code i} on the reference pose, gun model space. Iron: SIGHT_REAR -> SIGHT_FRONT line, eye
-     * depth at CHEEK. Mounted: its {@link #REF_AIMS} eye frame. {@link Sights#WEAPON}: {@link #weaponAim}. Armed
-     * underbarrel => its ladder turn, else ladder irons'. False => mounted model not loaded.
+     * depth at CHEEK; {@code ads.ladder} (no armed underbarrel, uncanted) => {@link #slidLine} -> {@link GunRig#aperture}.
+     * Mounted: its {@link #REF_AIMS} eye frame. {@link Sights#WEAPON}: {@link #weaponAim}. Armed underbarrel => its
+     * ladder turn. False => mounted model not loaded.
      */
     private static boolean aim(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i, Matrix4f frame) {
         Sights.Sight sight = list.get(i);
@@ -1057,6 +1085,13 @@ public final class ViewmodelRenderer {
         }
         List<Slot> under = Underbarrel.selected(s);
         if (sight.path() == null) {
+            if (under == null && def.ads().ladder() != null && !sight.canted()) {
+                rig.aperture = slidLine(def, s, rig, reference[rig.aim].getTranslation(WEAPON_A0),
+                        reference[rig.front].getTranslation(WEAPON_POST),
+                        reference[rig.aimTravel].transformDirection(WEAPON_TRAVEL.set(0, 1, 0)),
+                        def.ads().ladder(), sight.zeroRange(), frame);
+                return true;
+            }
             ModelFrames.lineFrame(reference[rig.aim], reference[rig.front], frame);
             if (rig.cheek >= 0) {
                 Vector3f rear = frame.getTranslation(new Vector3f());
@@ -1070,9 +1105,6 @@ public final class ViewmodelRenderer {
                 frame.translate(d[0] / mm, d[1] / mm, 0).rotateZ(ViewmodelMath.rad(-sight.cant()));
                 // TODO: armed underbarrel's ladder not turned here (Zeroing.ladder's up is the world's, not the cant's).
                 return true;
-            }
-            if (under == null && def.ads().ladder() != null) {
-                ladder(def, s, rig, def.ads().ladder(), sight.zeroRange(), frame);
             }
         } else {
             int a = i - (list.getFirst().path() == null ? 1 : 0);
@@ -1093,10 +1125,8 @@ public final class ViewmodelRenderer {
     }
 
     /**
-     * {@link Sights#WEAPON}: aperture ({@code sight_rear}) -> post ({@code sight_front}), eye at the host CHEEK depth
-     * (none => aperture), turned about the post until the muzzle's {@code -z} = its ladder launch
-     * ({@link #WEAPON_TURNS} passes of {@link #ladder}; last residual about the eye). {@link #aperture} = that line on
-     * the aperture's travel (parent +Y), model units. False => model not loaded.
+     * {@link Sights#WEAPON}: {@link #slidLine} of its {@code sight_rear} (travel = parent +Y) -> {@code sight_front},
+     * host CHEEK -> {@link #aperture}. False => model not loaded.
      */
     private static boolean weaponAim(GunDef def, GunState s, GunRig rig, Sights.Sight sight, Matrix4f frame) {
         GemRenderGltfModel model = MountRender.underFrame(def, s, reference, WEAPON_MOUNT);
@@ -1111,26 +1141,36 @@ public final class ViewmodelRenderer {
                 .getTranslation(WEAPON_POST);
         Vector3f travel = WEAPON_M.set(WEAPON_MOUNT).mul(rest[rear.parentSlot()])
                 .transformDirection(WEAPON_TRAVEL.set(0, 1, 0));
+        aperture = slidLine(def, s, rig, a0, post, travel, a.weapon().ads().ladder(), sight.zeroRange(), frame);
+        return true;
+    }
+
+    /**
+     * Aperture {@code a0} -> {@code post}, eye at CHEEK depth (none => aperture), turned about the post until the
+     * muzzle's {@code -z} = {@code round}'s ladder launch ({@link #WEAPON_TURNS} passes of {@link #ladder}; last
+     * residual about the eye) -> {@code frame}. Returns that line's height on {@code travel} from {@code a0}, travel
+     * units.
+     */
+    private static float slidLine(GunDef def, GunState s, GunRig rig, Vector3f a0, Vector3f post, Vector3f travel,
+                                  ResourceLocation round, float range, Matrix4f frame) {
         Vector3f forward = WEAPON_F.set(post).sub(a0).normalize();
         float depth = rig.cheek < 0 ? post.distance(a0)
                 : WEAPON_E.set(post).sub(reference[rig.cheek].getTranslation(WEAPON_E2)).dot(forward);
-        ResourceLocation round = a.weapon().ads().ladder();
         for (int k = 0; k < WEAPON_TURNS; k++) {
             Vector3f eye = WEAPON_E.set(post).fma(-depth, forward);
             Vector3f z = WEAPON_E2.set(forward).negate();
             Vector3f y = WEAPON_Y.set(travel).fma(-WEAPON_Y.dot(z), z).normalize();
             Vector3f x = WEAPON_X.set(y).cross(z).normalize();
             frame.set(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, eye.x, eye.y, eye.z, 1);
-            ladder(def, s, rig, round, sight.zeroRange(), frame);
+            ladder(def, s, rig, round, range, frame);
             frame.transformDirection(forward.set(0, 0, -1)).normalize();
         }
         Vector3f w0 = WEAPON_E2.set(a0).sub(frame.getTranslation(WEAPON_E));
         float b = travel.dot(forward), d = travel.dot(w0), e = forward.dot(w0);
-        aperture = (b * e - d) / (travel.lengthSquared() - b * b);
-        return true;
+        return (b * e - d) / (travel.lengthSquared() - b * b);
     }
 
-    /** {@link #weaponAim} line passes; residual turn {@link #LADDER_RESIDUAL_DEG} after the last. */
+    /** {@link #slidLine} passes; residual turn {@link #LADDER_RESIDUAL_DEG} after the last. */
     static final int WEAPON_TURNS = 4;
     /** Last {@link #weaponAim} aperture height, model units. */
     static float aperture;
@@ -1238,14 +1278,24 @@ public final class ViewmodelRenderer {
     }
 
     /**
-     * Hands: armed underbarrel's {@code grip_right} / {@code grip_left} by {@link LocalGun#underHold}. Left, first
-     * present: brow (NVG), magnifier being flipped ({@link MountRender.Aims#grab}), underbarrel action's {@code grab} /
-     * {@code pump_grab} (from its grip), PiP sight being touched ({@link SightControl#touchPath}), its grip.
+     * Hands: armed underbarrel's {@code grip_right} / {@code grip_left} by {@link LocalGun#underHold}; launcher (no
+     * {@code grip_left}): left on the host's magazine, right through its load / unload ({@link LauncherHands}). Left,
+     * first present: brow (NVG), magnifier being flipped ({@link MountRender.Aims#grab}), underbarrel action's
+     * {@code grab} / {@code pump_grab} (from its grip), PiP sight being touched ({@link SightControl#touchPath}), its
+     * grip.
      */
     private static void touch(GunDef def, GunState s, GunRig rig, float now, float pt, Matrix4f m) {
         float hold = src.underHold(now);
-        rig.touch(0, TOUCH, hold > 0 && underPoint(def, s, rig, RigRole.GRIP_RIGHT, TOUCH) ? hold : 0);
-        boolean held = hold > 0 && underPoint(def, s, rig, RigRole.GRIP_LEFT, HOLD);
+        boolean launcher = hold > 0 && MountRender.launcherHold(s);
+        boolean right = hold > 0 && underPoint(def, s, rig, RigRole.GRIP_RIGHT, TOUCH);
+        GunAnimator ua = src.underAnimator();
+        float reach = ua == null ? 0 : ua.reach(now, GunAnimator.FADE_S);
+        if (launcher && right && reach > 0 && launcherPath(def, s, rig, ua.action(now), ua.stepFraction(now))) {
+            TOUCH.lerp(PATH, reach);
+        }
+        rig.touch(0, TOUCH, right ? hold : 0);
+        boolean held = hold > 0 && (launcher ? magHold(def, rig, HOLD)
+                : underPoint(def, s, rig, RigRole.GRIP_LEFT, HOLD));
         float nvg = com.wf.wflib.nvg.client.NvgClient.reach(pt);
         if (nvg > 0) {
             rig.touch(NVG_VIEW.set(BASE_INVERSE).mul(m).invertAffine()
@@ -1257,9 +1307,7 @@ public final class ViewmodelRenderer {
             rig.touch(AIMS.grab, AIMS.grabValid ? flip : 0);
             return;
         }
-        GunAnimator ua = src.underAnimator();
-        float reach = ua == null ? 0 : ua.reach(now, GunAnimator.FADE_S);
-        if (reach > 0 && (ua.action(now) == GunAction.CYCLE
+        if (!launcher && reach > 0 && (ua.action(now) == GunAction.CYCLE
                 ? MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.PUMP_GRAB, RigRole.GRAB)
                 : MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.GRAB))) {
             UNDER_NODE.getTranslation(TOUCH);
@@ -1298,20 +1346,58 @@ public final class ViewmodelRenderer {
     }
 
     private static final Vector3f HOLD = new Vector3f();
+    private static final Vector3f PATH = new Vector3f();
+    private static final Vector3f[] PATH_POINTS = new Vector3f[LauncherHands.Point.values().length];
+    /** Vest pocket below GRIP_RIGHT, gun model metres (+Y up, +Z back). */
+    private static final Vector3fc POUCH = new Vector3f(0.06F, -0.28F, 0.08F);
+
+    static {
+        java.util.Arrays.setAll(PATH_POINTS, i -> new Vector3f());
+    }
+
+    /** Host magazine hold point, gun model space -> {@code out}; false => host has no MAG_SOCKET. */
+    private static boolean magHold(GunDef def, GunRig rig, Vector3f out) {
+        int slot = rig.roleSlot(RigRole.MAG_SOCKET);
+        if (slot < 0) return false;
+        MountRender.magHold(rig.palette[slot], def.metresPerUnit(), out);
+        return true;
+    }
+
+    /** Launcher right hand goal for {@code action} -> {@link #PATH}; {@link #TOUCH} = its trigger. False => none. */
+    private static boolean launcherPath(GunDef def, GunState s, GunRig rig, GunAction action, float fraction) {
+        int grip = rig.roleSlot(RigRole.GRIP_RIGHT);
+        if (grip < 0) return false;
+        PATH_POINTS[LauncherHands.Point.TRIGGER.ordinal()].set(TOUCH);
+        rig.palette[grip].getTranslation(PATH_POINTS[LauncherHands.Point.POUCH.ordinal()])
+                .fma(1 / def.metresPerUnit(), POUCH);
+        boolean slide = underPoint(def, s, rig, RigRole.GRAB, PATH_POINTS[LauncherHands.Point.GRAB.ordinal()])
+                && underPoint(def, s, rig, RigRole.EJECT, PATH_POINTS[LauncherHands.Point.BREECH.ordinal()]);
+        if (!underPoint(def, s, rig, RigRole.MUZZLE, PATH_POINTS[LauncherHands.Point.MUZZLE.ordinal()])) return false;
+        return LauncherHands.at(action, slide, fraction, PATH_POINTS, PATH);
+    }
+
+    /** Round's {@code heldModel}; none and {@code own} => WFLib's model of its variant (cartridge / rocket). */
+    @Nullable
+    private static GemRenderGltfModel roundModel(ResourceLocation round, boolean own) {
+        RoundDef def = MineAssault.content().rounds().get(round);
+        if (def != null && def.heldModel() != null) return GunModels.model(def.heldModel());
+        return own ? com.wf.wflib.ammo.client.AmmoModels.cartridge(def != null ? def.variant().id() : round) : null;
+    }
 
     /**
      * Per round node: round {@code count} from the bottom of {@code internal} (+ {@code incoming} on top) has a loaded
-     * {@code heldModel} => {@link #HELD} true, {@link #HELD_AT} its pose; null => no node holds one.
+     * {@code heldModel} (empty node: else WFLib's) => {@link #HELD} true, {@link #HELD_AT} its pose; null => no node
+     * holds one.
      */
     @Nullable
+
     private static boolean[] heldRounds(GunRig rig, MagContents internal, int shown,
                                         @Nullable ResourceLocation incoming) {
         boolean any = false;
         for (int i = 0; i < rig.roundSlots.length; i++) {
             int n = rig.roundCounts[i];
             ResourceLocation round = n >= shown ? null : n < internal.total() ? internal.at(n) : incoming;
-            RoundDef def = round == null ? null : MineAssault.content().rounds().get(round);
-            GemRenderGltfModel model = def == null || def.heldModel() == null ? null : GunModels.model(def.heldModel());
+            GemRenderGltfModel model = round == null ? null : roundModel(round, rig.roundChildren[i].length == 0);
             HELD_AT[i] = model == null ? null : HELD_POSES.computeIfAbsent(model, HeldRound::of);
             HELD[i] = model != null;
             any |= model != null;

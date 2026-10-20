@@ -4,6 +4,11 @@
   "tiers": {
     "T1": [
       "ma_motions",
+      "ma_motions_ak",
+      "ma_motions_ar",
+      "ma_motions_pump",
+      "ma_motions_rpg",
+      "ma_motions_gl",
       "ma_grenades",
       "ma_launchers",
       "ma_underbarrel",
@@ -86,7 +91,11 @@
       "mwlevka.levkapack_0.3.0_beta_3.gear",
       "mwnakara.na0.9hotfix.gear",
       "mwshining.official.gear",
-      "mwshining.simplepart.gear"
+      "mwshining.simplepart.gear",
+      "ma_defaults_rifles",
+      "ma_attachments",
+      "ma_defaults_shotguns",
+      "ma_defaults_launchers"
     ]
   },
   "packs": {
@@ -630,48 +639,77 @@
       "source": "T1/ma_underbarrel",
       "seededFrom": "tools/underbarrel.py",
       "protected": false
+    },
+    "ma_motions_ak": {
+      "tier": "T1",
+      "source": "T1/ma_motions_ak",
+      "seededFrom": "tools/ma.py motion-extract ak_family (T1 tz_tacz gun/ak47)",
+      "protected": false
+    },
+    "ma_motions_ar": {
+      "tier": "T1",
+      "source": "T1/ma_motions_ar",
+      "seededFrom": "tools/ma.py motion-extract ar_family (T1 tz_tacz gun/m4a1)",
+      "protected": false
+    },
+    "ma_defaults_rifles": {
+      "tier": "T2",
+      "source": "incoming/20261020T052523Z-sketchfab-rifles/MAPack/sketchfab/ma_defaults_rifles",
+      "seededFrom": "tools/ma.py sketchfab-pack rifles",
+      "protected": false
+    },
+    "ma_attachments": {
+      "tier": "T2",
+      "source": "incoming/20261020T052511Z-sketchfab-attachments/MAPack/sketchfab/ma_attachments",
+      "seededFrom": "tools/ma.py sketchfab-attachments attachments",
+      "protected": false
+    },
+    "ma_motions_pump": {
+      "tier": "T1",
+      "source": "T1/ma_motions_pump",
+      "seededFrom": "tools/ma.py motion-extract pump_family (T1 tz_tacz gun/spas_12)",
+      "protected": false
+    },
+    "ma_defaults_shotguns": {
+      "tier": "T2",
+      "source": "incoming/20261020T053357Z-sketchfab-shotguns/MAPack/sketchfab/ma_defaults_shotguns",
+      "seededFrom": "tools/ma.py sketchfab-pack shotguns",
+      "protected": false
+    },
+    "ma_motions_rpg": {
+      "tier": "T1",
+      "source": "T1/ma_motions_rpg",
+      "seededFrom": "tools/ma.py motion-extract rpg_family (T1 tz_tacz gun/rpg7)",
+      "protected": false
+    },
+    "ma_defaults_launchers": {
+      "tier": "T2",
+      "source": "incoming/20261020T055932Z-sketchfab-launchers/MAPack/sketchfab/ma_defaults_launchers",
+      "seededFrom": "tools/ma.py sketchfab-pack launchers",
+      "protected": false
+    },
+    "ma_motions_gl": {
+      "tier": "T1",
+      "source": "T1/ma_motions_gl",
+      "seededFrom": "tools/ma.py motion-extract gl_family (T1 tz_tacz gun/m320)",
+      "protected": false
     }
   },
   "views": {
     "client": [
       "ma_motions",
+      "ma_motions_ak",
+      "ma_motions_ar",
+      "ma_motions_pump",
+      "ma_motions_rpg",
+      "ma_motions_gl",
       "ma_grenades",
-      "ma_launchers",
       "ma_underbarrel",
       "ma_synth",
-      "mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.nakara_1.7",
-      "mwwarzone.warzone0.1",
-      "tz_tacz.tacz_default_gun",
-      "mwarchive.armed_forces_of_the_russian_federation.gear",
-      "mwarchive.bespokesuits.gear",
-      "mwarchive.blockade-weapon-pack-1.1__blockade-pack-1.1.gear",
-      "mwarchive.bundeswehr.gear",
-      "mwarchive.dimas_chechen_war.gear",
-      "mwarchive.drip-pack-v1.1.gear",
-      "mwarchive.ecw_insurgency_2.gear",
-      "mwarchive.eftc.gear",
-      "mwarchive.ethan_s_equipment.gear",
-      "mwarchive.fairhell-1.1.0-contentpack.gear",
-      "mwarchive.firstlightsmp0.1.gear",
-      "mwarchive.kanonarmor__kanonarmor.gear",
-      "mwarchive.militarypack-1.0.2__militarypack-1.0.2.gear",
-      "mwarchive.mw_gun1g-20260221t150434z-3-001__s.t.al.k.e.r._hd_model_pack_-_armor.gear",
-      "mwarchive.mw_gun1g_2-20260221t150900z-3-001__s.t.al.k.e.r._anomaly_-_armor.gear",
-      "mwarchive.myguns-early.gear",
-      "mwarchive.myguns.gear",
-      "mwarchive.pcw-1.0-contentpack.gear",
-      "mwarchive.pro_2_type.gear",
-      "mwarchive.prototype-1.0.16f-contentpack.gear",
-      "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7.gear",
-      "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._armor.gear",
-      "mwarchive.the_autumn_soldiers.gear",
-      "mwarchive.thegreatwar_v1.0__ww1.gear",
-      "mwarchive.veniamin-contentpack.gear",
-      "mwlevka.levkapack_0.3.0_beta_3.gear",
-      "mwnakara.na0.9hotfix.gear",
-      "mwshining.official.gear",
-      "mwshining.simplepart.gear"
+      "ma_attachments",
+      "ma_defaults_rifles",
+      "ma_defaults_shotguns",
+      "ma_defaults_launchers"
     ],
     "testing": [
       "ma_motions",
@@ -686,12 +724,7 @@
     ]
   },
   "viewOverrides": {
-    "client": {
-      "mwwarzone.warzone0.1": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwwarzone.warzone0.1",
-      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.nakara_1.7": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwnakara.nakara_1.7",
-      "tz_tacz.tacz_default_gun": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/tacz/tacz_default_gun"
-    },
+    "client": {},
     "testing": {
       "mwwarzone.warzone0.1": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwwarzone.warzone0.1",
       "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",

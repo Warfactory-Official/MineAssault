@@ -114,10 +114,38 @@ public final class MotionBinding {
             sourceHands.add(sourceTable.slotOfName(motionRig.require(channel).gltfNodeName()));
         }
 
-        float[] times = keyTimes(sourceClip, definition.start(), definition.end());
+        List<MotionChannel> parts = new ArrayList<>(1);
+        List<Integer> sourceParts = new ArrayList<>(1);
+        List<Integer> targetParts = new ArrayList<>(1);
+        List<Integer> partRests = new ArrayList<>(1);
+        for (MotionChannel channel : motionRig.channels().keySet()) {
+            if (channel.part() == null) continue;
+            int slot = contactSlot(semantic, targetTable, channel.part());
+            if (!targetTable.isPosable(slot)) {
+                throw new IllegalArgumentException("target part " + channel.part().key() + " is not TRS-posable");
+            }
+            int rest = contactSlot(semantic, targetTable, channel.origin());
+            if (targetTable.parentSlots()[rest] != targetTable.parentSlots()[slot]) {
+                throw new IllegalArgumentException("target part " + channel.part().key() + " and its rest "
+                        + channel.origin().key() + " need one parent");
+            }
+            parts.add(channel);
+            sourceParts.add(sourceTable.slotOfName(motionRig.require(channel).gltfNodeName()));
+            targetParts.add(slot);
+            partRests.add(rest);
+        }
+        Matrix4f weaponBaseInverse = base[weaponSlot].invertAffine(new Matrix4f());
+
+        float[] times = keyTimes(sourceClip, definition.start(), definition.clipEnd());
         int samples = times.length;
         float[][] weaponValues = new float[samples][];
         float[][][] handValues = new float[hands.size()][samples][];
+        float[][][] partValues = new float[parts.size()][samples][];
+        Matrix4f partDelta = new Matrix4f();
+        Vector3f partOrigin = new Vector3f();
+        Vector3f partScale = new Vector3f();
+        Quaternionf[] partRotation = new Quaternionf[parts.size()];
+        for (int c = 0; c < partRotation.length; c++) partRotation[c] = new Quaternionf();
         Matrix4f[] sourcePalette = new Matrix4f[motionLayout.size()];
         for (int i = 0; i < sourcePalette.length; i++) sourcePalette[i] = new Matrix4f();
         Matrix4f weaponInverse = new Matrix4f();
@@ -149,14 +177,36 @@ public final class MotionBinding {
                 local.set(weaponModelInverse).mul(pivot).mul(motion).mul(hand);
                 handValues[c][i] = trs(local);
             }
+            for (int c = 0; c < parts.size(); c++) {
+                // weapon-frame offset about the rest origin: parent^-1 W0 T(p) T(d) R T(-p) W0^-1 rest S, W0 = weapon at rest
+                int rest = partRests.get(c);
+                hand.set(weaponInverse).mul(sourcePalette[sourceParts.get(c)]);
+                hand.getScale(partScale);
+                // scale 0 (hidden) keys hold the last rotation
+                if (partScale.x > WEIGHT_EPSILON) hand.getUnnormalizedRotation(partRotation[c]).normalize();
+                local.set(weaponBaseInverse).mul(base[rest]).getTranslation(partOrigin);
+                partDelta.translation(hand.getTranslation(h).mul(unitsPerMetre).add(partOrigin))
+                        .rotate(partRotation[c]).translate(-partOrigin.x, -partOrigin.y, -partOrigin.z);
+                int partParent = targetTable.parentSlots()[targetParts.get(c)];
+                local.set(base[weaponSlot]).mul(partDelta).mul(weaponBaseInverse).mul(base[rest]);
+                if (partParent >= 0) local.set(base[partParent].invertAffine(new Matrix4f()).mul(local));
+                float[] trs = partValues[c][i] = trs(local);
+                for (int a = 0; a < 3; a++) trs[7 + a] *= partScale.get(a);
+            }
         }
         List<PoseDriver> drivers = new ArrayList<>(1 + hands.size());
-        drivers.add(new Track(times, weaponValues, weaponSlot * NodeTable.TRS_STRIDE));
+        // unkeyed source weapon (parts-only motion, e.g. fire) => gun left to the base: fire overlays driven nodes
+        if (sourceClip.drivers().stream().anyMatch(d -> sourceTable.slotOfOffset(d.offset()) == sourceWeapon)) {
+            drivers.add(new Track(times, weaponValues, weaponSlot * NodeTable.TRS_STRIDE));
+        }
         for (int c = 0; c < hands.size(); c++) {
             int slot = targetTable.slotOfName(targetRig.get(hands.get(c)).gltfNodeName());
             drivers.add(new Track(times, handValues[c], slot * NodeTable.TRS_STRIDE));
         }
-        return new GltfAnimation(definition.clipKey(), drivers, definition.end());
+        for (int c = 0; c < parts.size(); c++) {
+            drivers.add(new Track(times, partValues[c], targetParts.get(c) * NodeTable.TRS_STRIDE));
+        }
+        return new GltfAnimation(definition.clipKey(), drivers, definition.clipEnd());
     }
 
     /** Clip key times strictly inside {@code [start, end]} (1e-4 s), plus both ends. */

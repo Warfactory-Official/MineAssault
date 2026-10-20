@@ -1,0 +1,185 @@
+{
+  "actions": {
+    "draw": [
+      {
+        "clip": "draw",
+        "start": 0.0,
+        "end": 0.26669999957084656
+      }
+    ],
+    "loadStart": [
+      {
+        "clip": "reload_empty",
+        "start": 0.0,
+        "end": 1.4500000476837158
+      },
+      {
+        "clip": "reload_empty",
+        "start": 2.0,
+        "end": 2.3333001136779785
+      }
+    ],
+    "inspect": [
+      {
+        "clip": "inspect",
+        "start": 0.0,
+        "end": 1.166700005531311
+      },
+      {
+        "clip": "inspect",
+        "start": 1.166700005531311,
+        "end": 1.899999976158142
+      },
+      {
+        "clip": "inspect",
+        "start": 1.899999976158142,
+        "end": 4.5
+      },
+      {
+        "clip": "inspect",
+        "start": 4.5,
+        "end": 5.433300018310547
+      },
+      {
+        "clip": "inspect",
+        "start": 5.433300018310547,
+        "end": 6.066699981689453
+      },
+      {
+        "clip": "inspect",
+        "start": 6.066699981689453,
+        "end": 6.933300018310547
+      },
+      {
+        "clip": "inspect",
+        "start": 6.933300018310547,
+        "end": 7.3333001136779785
+      },
+      {
+        "clip": "inspect",
+        "start": 7.3333001136779785,
+        "end": 7.933300018310547
+      }
+    ],
+    "inspectEmpty": [
+      {
+        "clip": "inspect_empty",
+        "start": 0.0,
+        "end": 1.166700005531311
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 1.166700005531311,
+        "end": 1.899999976158142
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 1.899999976158142,
+        "end": 4.5
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 4.5,
+        "end": 5.433300018310547
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 5.433300018310547,
+        "end": 6.066699981689453
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 6.066699981689453,
+        "end": 6.933300018310547
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 6.933300018310547,
+        "end": 7.3333001136779785
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 7.3333001136779785,
+        "end": 7.933300018310547
+      }
+    ],
+    "takedown": [
+      {
+        "clip": "put_away",
+        "start": 0.0,
+        "end": 0.23330000042915344
+      }
+    ]
+  },
+  "realLengthM": 1.05,
+  "motion": {
+    "pack": "content/T1/ma_motions_gl",
+    "family": "ma_motions_gl:break"
+  },
+  "source": {
+    "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/db_long.glb",
+    "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/db_long.json",
+    "forward": "-Z",
+    "up": "+Y",
+    "weapon": "Db",
+    "reference": {
+      "clip": "static_idle",
+      "time": 0.0
+    },
+    "hands": {
+      "hand_right": "rightArmModel",
+      "hand_left": "leftArmModel"
+    },
+    "contacts": {
+      "grip_right": {
+        "hand": "hand_right"
+      },
+      "grip_left": {
+        "hand": "hand_left"
+      },
+      "load_socket": {
+        "node": "bullet_1"
+      }
+    },
+    "body": {
+      "meshes": [
+        "rear_steel",
+        "wood_stock"
+      ],
+      "exclude": [
+        "bullet_1",
+        "bullet_2",
+        "ejector"
+      ]
+    },
+    "parts": {
+      "chamber": "front_part"
+    }
+  },
+  "foley": {
+    "pack": "content/T1/tz_tacz.tacz_default_gun",
+    "namespace": "tz_tacz",
+    "prefix": [
+      "db_short/",
+      "db_long/",
+      "m320/"
+    ],
+    "events": [
+      "dry_fire"
+    ],
+    "description": "[MA] Break-open grenade launcher family motions (TACZ double barrel)",
+    "credits": "# Credit required\n\n- `models/motions/break/*.glb`, `sounds/{db_short,db_long,m320}/*.ogg`: TACZ default gun pack `tacz_default_gun` double barrel (`gun/db_long`) clips (reload spliced to one shell) + foley, M320 shoot foley, extracted by `tools/ma.py motion-extract gl_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+  },
+  "sounds": {
+    "draw": "draw",
+    "dryFire": "dryFire",
+    "fire": "fire",
+    "fire3p": "fire3p",
+    "fireDistant": "fireDistant",
+    "inspect": "inspect",
+    "inspectEmpty": "inspectEmpty",
+    "loadStart": "loadStart",
+    "takedown": "holster"
+  },
+  "tails": {}
+}

@@ -1,15 +1,44 @@
 package com.wf.mineassault.pack.def;
 
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** One reusable authored action clip, attached to an animation family and stored in a separate glTF asset. */
 public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
-                        String clip, float start, float end, float speed) {
+                        String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
+                        float tail) {
     public MotionDef {
         if (start < 0 || end <= start || speed <= 0 || !Float.isFinite(start) || !Float.isFinite(end)
                 || !Float.isFinite(speed)) {
             throw new IllegalArgumentException("motion segment needs finite 0 <= start < end and speed > 0");
         }
+        float previous = start;
+        for (float cut : cuts) {
+            if (!(cut > previous) || !(cut < end)) {
+                throw new IllegalArgumentException("motion cuts need start < cut < end, strictly ascending");
+            }
+            previous = cut;
+        }
+        cuts = List.copyOf(cuts);
+        if (commit != null && (!GunDef.COMMITS.contains(action) || !(commit > 0)
+                || commit > (end - start) / speed + 1e-4F)) {
+            throw new IllegalArgumentException("motion commit needs a " + GunDef.COMMITS.stream().map(GunAction::key)
+                    .toList() + " action and 0 < commit <= duration");
+        }
+        if (!(tail >= 0) || !Float.isFinite(tail)) throw new IllegalArgumentException("motion tail needs finite >= 0");
+    }
+
+    public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
+                     String clip, float start, float end, float speed, List<Float> cuts) {
+        this(id, family, action, model, clip, start, end, speed, cuts, null, 0);
+    }
+
+    public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
+                     String clip, float start, float end, float speed) {
+        this(id, family, action, model, clip, start, end, speed, List.of());
     }
 
     /** Runtime clip key kept distinct from clips embedded in the gun model. */
@@ -17,8 +46,21 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
         return "@motion/" + id;
     }
 
-    public GunDef.Segment segment() {
-        return new GunDef.Segment(clipKey(), start, end, speed);
+    /** {@code start -> cuts... -> end}: one segment per window between neighbours ({@code <action>.<i>} sounds). */
+    public List<GunDef.Segment> segments() {
+        List<GunDef.Segment> out = new ArrayList<>(cuts.size() + 1);
+        float from = start;
+        for (float cut : cuts) {
+            out.add(new GunDef.Segment(clipKey(), from, cut, speed));
+            from = cut;
+        }
+        out.add(new GunDef.Segment(clipKey(), from, end, speed));
+        return List.copyOf(out);
+    }
+
+    /** Clip end incl. the {@code tail} keyed past {@code end} (played under the end-of-action fade). */
+    public float clipEnd() {
+        return end + tail * speed;
     }
 
     public float duration() {

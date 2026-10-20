@@ -76,9 +76,19 @@ public final class GunRig {
     private final Map<String, BlendMask[]> driven = new HashMap<>();
     private final Function<String, BlendMask[]> drivenOf = this::driven;
     final int aim;
+    /** Parent of {@link #aim}: its +Y = aperture travel. */
+    final int aimTravel;
+    /** Ladder irons' aperture along {@link #aimTravel} +Y, its units; set by the last sight solve. */
+    float aperture;
     final int front;
     /** Eye depth is projected onto the iron line from this authored cheek contact. */
     final int cheek;
+    /** HELD_ROUND slot (hidden unless a sampled clip keys {@code round}); -1 none. */
+    private final int heldRound;
+    /** {@link #heldSeat} round node slot; -1 none. */
+    private final int heldSeat;
+    @Nullable
+    private final Matrix4f heldSeatRest;
     final int muzzle;
     final int eject;
     /** BUTT; -1 => {@link #butt} derived. */
@@ -121,7 +131,7 @@ public final class GunRig {
     final int[] roundSlots;
     final int[] roundCounts;
     /** Children of each round node: hidden while a held round model is drawn there ({@link #pose}). */
-    private final int[][] roundChildren;
+    final int[][] roundChildren;
     final int[] shellSlots;
     final int[] shellCounts;
     final int[] hidden;
@@ -158,8 +168,10 @@ public final class GunRig {
         sprintMask = def.sprint().masked() ? BlendMask.nodes(table, def.sprint().nodes().toArray(String[]::new)) : null;
         sprintRest = sprintMask == null ? null : sprintMask.complement(table);
         aim = roleSlot(RigRole.SIGHT_REAR);
+        aimTravel = aim < 0 ? -1 : table.parentSlots()[aim];
         front = roleSlot(RigRole.SIGHT_FRONT);
         cheek = roleSlot(RigRole.CHEEK);
+        heldRound = roleSlot(RigRole.HELD_ROUND);
         grip[0] = roleSlot(RigRole.GRIP_RIGHT);
         grip[1] = roleSlot(RigRole.GRIP_LEFT);
         animatedHandTarget[0] = motionTargets == null || motionTargets.get(MotionChannel.HAND_RIGHT) == null ? -1
@@ -195,6 +207,24 @@ public final class GunRig {
         shellCounts = def.parts().shellNodes().values().stream().mapToInt(Integer::intValue).toArray();
         reference = reference(false);
         referenceEmpty = reference(true);
+        int seat = -1, held = heldRound;
+        if (held >= 0 && java.util.Arrays.stream(parents).noneMatch(c -> c == held)) {
+            for (int i = 0; i < roundSlots.length && seat < 0; i++) {
+                if (roundChildren[i].length == 0) seat = roundSlots[i];
+            }
+        }
+        heldSeat = seat;
+        heldSeatRest = seat < 0 ? null : new Matrix4f(reference[heldRound]).invertAffine().mul(reference[seat]);
+    }
+
+    /**
+     * Empty HELD_ROUND + an empty round node: the incoming round's model drawn there, carried by HELD_ROUND's offset
+     * from its rest -> {@code out} (model space); false => none.
+     */
+    boolean heldSeat(Matrix4f out) {
+        if (heldSeat < 0) return false;
+        out.set(palette[heldRound]).mul(heldSeatRest);
+        return true;
     }
 
     /** Left hand reach toward {@code at} (gun model space) by {@code weight} for the next {@link #resolveArmTargets}. */
@@ -285,6 +315,15 @@ public final class GunRig {
     int playerArmMotionTargetSlot(int side) { return animatedHandTarget[side]; }
     Vector3f playerArmHandView(int side) { return playerArmHandView[side]; }
 
+    /** A sampled clip (current or fading) authors {@code channel}. */
+    private boolean keys(GunAnimator.Sample sample, MotionChannel channel) {
+        if (hasMotionChannel(sample.clip, channel)) return true;
+        for (int i = 0; i < sample.fromCount; i++) {
+            if (hasMotionChannel(sample.fromClip[i], channel)) return true;
+        }
+        return false;
+    }
+
     /** Summed blend weight of sampled clips whose motion authors {@code channel}; 0 without a target channel. */
     private float handOverrideWeight(GunAnimator.Sample sample, int side, MotionChannel channel) {
         if (animatedHandTarget[side] < 0) return 0;
@@ -371,7 +410,7 @@ public final class GunRig {
     /** Per clip key: bit {@code 1 << channel.ordinal()} set => its bound motion authors that channel. */
     private final Map<String, Integer> motionChannels = new HashMap<>();
 
-    private boolean hasMotionChannel(@Nullable String clip, MotionChannel channel) {
+    boolean hasMotionChannel(@Nullable String clip, MotionChannel channel) {
         if (clip == null) return false;
         Integer bits = motionChannels.get(clip);
         if (bits == null) {
@@ -527,9 +566,16 @@ public final class GunRig {
         }
     }
 
-    /** {nodes {@code clip} drives, the rest}. */
+    /** {nodes {@code clip} drives, the rest}; clip not loaded yet (motion models load lazily) => null, uncached. */
+    @Nullable
     private BlendMask[] driven(String clip) {
-        return driven.computeIfAbsent(clip, k -> driven(table, clip(k)));
+        BlendMask[] masks = driven.get(clip);
+        if (masks == null) {
+            GltfAnimation animation = clip(clip);
+            if (animation == null) return null;
+            driven.put(clip, masks = driven(table, animation));
+        }
+        return masks;
     }
 
     static BlendMask[] driven(NodeTable table, GltfAnimation clip) {
@@ -673,6 +719,12 @@ public final class GunRig {
         }
         for (int h : placed.hide()) {
             table.setScale(a, h, 0, 0, 0);
+        }
+        if (heldRound >= 0 && !keys(s, MotionChannel.ROUND)) {
+            table.setScale(a, heldRound, 0, 0, 0);
+        }
+        if (aim >= 0) {
+            a[aim * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION + 1] += aperture;
         }
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
     }

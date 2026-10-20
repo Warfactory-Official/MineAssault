@@ -1,0 +1,692 @@
+{
+ "pack": "ma_attachments",
+ "namespace": "ma_attachments",
+ "description": "MA defaults: Attachments",
+ "requires": [
+  "ma_synth"
+ ],
+ "attachments": {
+  "romeo_8t": {
+   "source": "prepared_goldbergr/romeo-8t-red-dot-low-poly-ff8c7f0a",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "SIG Romeo 8T Red Dot",
+   "lens": {
+    "material": "Glass",
+    "pick": "rear"
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.31,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 0.95
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0
+     ],
+     "reticle": "mineassault:textures/reticle/red_dot.png",
+     "reticleSize": 8,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "eotech_xps2": {
+   "source": "prepared_goldbergr/eotech-hws-xps2-sight-low-poly-5c8f29d9",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "EOTech HWS XPS2",
+   "flip": true,
+   "lens": {
+    "material": "Glass"
+   },
+   "drop": "Reticle",
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.32,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 0.95
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0
+     ],
+     "reticle": "mineassault:textures/reticle/holo.png",
+     "reticleSize": 80,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "ta33_acog": {
+   "source": "prepared_goldbergr/ta33-acog-low-poly-6dad7e99",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "Trijicon TA33 ACOG 3x30",
+   "lens": {
+    "material": "Glass",
+    "pick": "rear"
+   },
+   "eyeMm": 40,
+   "def": {
+    "massKg": 0.43,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.1
+     }
+    },
+    "sight": {
+     "zoom": [
+      3.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/acog.png",
+     "reticleSize": 400,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        3.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "ta11_acog": {
+   "source": "prepared_goldbergr/trijicon-acog-3-5x35-riflescope-low-poly-374bd6e3",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "Trijicon ACOG 3.5x35",
+   "lens": {
+    "material": "Glass",
+    "pick": "rear"
+   },
+   "drop": "Reticle",
+   "eyeMm": 40,
+   "def": {
+    "massKg": 0.4,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.1
+     }
+    },
+    "sight": {
+     "zoom": [
+      3.5
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/acog.png",
+     "reticleSize": 400,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        3.5
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "elcan_specterdr": {
+   "source": "prepared_du1701/low-poly-elcan-specterdr-1d41b643",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "Elcan SpecterDR 1-4x",
+   "lengthMm": 195,
+   "lens": {
+    "material": "glass",
+    "pick": "rear",
+    "dropOthers": true
+   },
+   "eyeMm": 45,
+   "def": {
+    "massKg": 0.65,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.1
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0,
+      4.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/acog.png",
+     "reticleSize": 400,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0,
+        4.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "vudu": {
+   "source": "prepared_goldbergr/eotech-vudu-1-6x24-ffp-scope-low-poly-15334c4d",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "EOTech Vudu 1-6x24",
+   "flip": true,
+   "lens": {
+    "material": "Glass",
+    "pick": "rear"
+   },
+   "eyeMm": 70,
+   "def": {
+    "massKg": 0.62,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.15
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0,
+      6.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/mil_tree.png",
+     "reticleSize": 412.5,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0,
+        6.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "atacr": {
+   "source": "prepared_goldbergr/nightforce-atacr-1-8x24mm-f1-scope-low-poly-e65391cf",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "Nightforce ATACR 1-8x24",
+   "flip": true,
+   "lens": {
+    "material": "Glass",
+    "pick": "rear"
+   },
+   "eyeMm": 70,
+   "def": {
+    "massKg": 0.79,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.2
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0,
+      8.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/mil_hash.png",
+     "reticleSize": 412.5,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0,
+        8.0
+       ]
+      }
+     ]
+    }
+   },
+   "span": true
+  },
+  "xm157": {
+   "source": "prepared_du1701/low-poly-vortex-xm157-897d9eba",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "Vortex XM157 1-8x",
+   "lengthMm": 260,
+   "lens": {
+    "material": "\\| glass$",
+    "pick": "rear",
+    "dropOthers": true
+   },
+   "drop": "reticle",
+   "eyeMm": 70,
+   "def": {
+    "massKg": 1.0,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.2
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0,
+      8.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/mil_tree.png",
+     "reticleSize": 412.5,
+     "rangefinder": {
+      "mode": "active",
+      "maxRange": 1500
+     },
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0,
+        8.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "pso1": {
+   "source": "prepared_goldbergr/pso-1-scope-low-poly-cf65efd0",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "PSO-1 4x24",
+   "flip": true,
+   "lens": {
+    "material": "Glass",
+    "pick": "rear"
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.6,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.15
+     }
+    },
+    "sight": {
+     "zoom": [
+      4.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/pso1.png",
+     "reticleSize": 180,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        4.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "gemtech_tundra": {
+   "source": "prepared_goldbergr/gemtech-tundra-suppressor-low-poly-4fd74479",
+   "kind": "barrel",
+   "slot": "barrel",
+   "name": "Gemtech Tundra Suppressor",
+   "flip": true,
+   "def": {
+    "massKg": 0.4,
+    "suppressor": true,
+    "hideFlash": true
+   }
+  },
+  "velos_lbp": {
+   "source": "prepared_goldbergr/silencerco-velos-lbp-5-56-suppressor-low-poly-f0eb0ba7",
+   "kind": "barrel",
+   "slot": "barrel",
+   "name": "SilencerCo Velos LBP 5.56",
+   "flip": true,
+   "def": {
+    "massKg": 0.45,
+    "suppressor": true,
+    "hideFlash": true
+   }
+  },
+  "suppressor": {
+   "source": "prepared_goldbergr/suppressor-low-poly-8129360b",
+   "kind": "barrel",
+   "slot": "barrel",
+   "name": "Suppressor",
+   "flip": true,
+   "def": {
+    "massKg": 0.5,
+    "suppressor": true,
+    "hideFlash": true
+   }
+  },
+  "magpul_afg": {
+   "source": "prepared_goldbergr/magpul-afg-low-poly-7a617ccf",
+   "kind": "grip",
+   "slot": "grip",
+   "name": "Magpul AFG",
+   "flip": true,
+   "bandMm": 12,
+   "def": {
+    "massKg": 0.06,
+    "modifiers": {
+     "recoilPitch": {
+      "multiplier": 0.95
+     },
+     "adsTime": {
+      "multiplier": 0.97
+     }
+    }
+   }
+  },
+  "m203": {
+   "source": "prepared_goldbergr/m203-grenade-launcher-rail-mounted-low-poly-782a36ec",
+   "kind": "launcher",
+   "slot": "grip",
+   "name": "M203 Grenade Launcher",
+   "flip": true,
+   "drop": "Leaf Sight|Round",
+   "groups": {
+    "barrel": "Barrel 1",
+    "trigger": "Trigger 1"
+   },
+   "clips": "m203",
+   "bandMm": 8,
+   "def": {
+    "massKg": 1.36,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.15
+     },
+     "recoilPitch": {
+      "multiplier": 0.9
+     }
+    },
+    "weapon": {
+     "feed": {
+      "internal": {
+       "capacity": 1,
+       "calibres": [
+        "wflib:40x46"
+       ],
+       "perRound": false
+      }
+     },
+     "action": "open",
+     "rpm": 60,
+     "ballistics": {
+      "barrelLength": 305
+     },
+     "spread": {
+      "stand": 1.5,
+      "kneel": 1.0,
+      "prone": 0.5,
+      "move": 2.5,
+      "ads": 0.2
+     },
+     "recoil": {
+      "pitch": [
+       {
+        "time": 0,
+        "value": [
+         6,
+         8
+        ]
+       }
+      ],
+      "yaw": [
+       {
+        "time": 0,
+        "value": [
+         -1,
+         1
+        ]
+       }
+      ]
+     },
+     "flash": "launcher",
+     "ads": {
+      "zeros": [
+       50,
+       100,
+       150,
+       200,
+       250,
+       300,
+       350,
+       400
+      ]
+     },
+     "sounds": {
+      "fire": {
+       "event": "ma_synth:fire.launcher",
+       "range": 64
+      },
+      "fireDistant": {
+       "event": "ma_synth:fire_distant.launcher",
+       "range": 400
+      },
+      "dryFire": {
+       "event": "ma_synth:dry_fire",
+       "range": 16
+      },
+      "casing": {
+       "event": "ma_synth:casing_shotgun",
+       "range": 16
+      },
+      "loadStart": {
+       "event": "ma_synth:bolt",
+       "range": 16
+      },
+      "loadEnd": {
+       "event": "ma_synth:round_in",
+       "range": 16
+      }
+     }
+    }
+   },
+   "span": true
+  },
+  "gp25": {
+   "source": "prepared_du1701/low-poly-gp-25-8dbdec74",
+   "kind": "launcher",
+   "slot": "grip",
+   "fixed": true,
+   "name": "GP-25 Kostyor",
+   "flip": true,
+   "lengthMm": 323,
+   "drop": "Cylinder\\.004",
+   "def": {
+    "massKg": 1.5,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.15
+     },
+     "recoilPitch": {
+      "multiplier": 0.9
+     }
+    },
+    "weapon": {
+     "feed": {
+      "internal": {
+       "capacity": 1,
+       "calibres": [
+        "wflib:vog25"
+       ],
+       "perRound": false
+      }
+     },
+     "action": "open",
+     "rpm": 60,
+     "ballistics": {
+      "barrelLength": 205
+     },
+     "spread": {
+      "stand": 1.5,
+      "kneel": 1.0,
+      "prone": 0.5,
+      "move": 2.5,
+      "ads": 0.2
+     },
+     "recoil": {
+      "pitch": [
+       {
+        "time": 0,
+        "value": [
+         6,
+         8
+        ]
+       }
+      ],
+      "yaw": [
+       {
+        "time": 0,
+        "value": [
+         -1,
+         1
+        ]
+       }
+      ]
+     },
+     "flash": "launcher",
+     "ads": {
+      "zeros": [
+       50,
+       100,
+       150,
+       200,
+       250,
+       300,
+       350,
+       400
+      ]
+     },
+     "sounds": {
+      "fire": {
+       "event": "ma_synth:fire.launcher",
+       "range": 64
+      },
+      "fireDistant": {
+       "event": "ma_synth:fire_distant.launcher",
+       "range": 400
+      },
+      "dryFire": {
+       "event": "ma_synth:dry_fire",
+       "range": 16
+      },
+      "loadStart": {
+       "event": "ma_synth:round_in",
+       "range": 16
+      }
+     }
+    }
+   },
+   "colors": {
+    "material": [
+     0.03,
+     0.03,
+     0.03,
+     1.0
+    ]
+   },
+   "frames": {
+    "mount": [
+     8.5,
+     50,
+     169
+    ],
+    "muzzle": [
+     8.5,
+     -7.5,
+     -154
+    ],
+    "grab": [
+     8.5,
+     -34,
+     -110
+    ],
+    "grip_right": [
+     8.5,
+     -25,
+     95
+    ]
+   },
+   "clips": "gp25"
+  },
+  "peq15": {
+   "source": "prepared_du1701/low-poly-urg-i-socom-3533ef82",
+   "keep": "anpeq15",
+   "scale": 0.08835,
+   "kind": "laser",
+   "slot": "laser",
+   "name": "AN/PEQ-15 ATPIAL",
+   "beamMm": [
+    0,
+    10
+   ],
+   "def": {
+    "massKg": 0.22,
+    "laser": {
+     "color": "#ff2a1a",
+     "range": 128
+    },
+    "modifiers": {
+     "spread": {
+      "multiplier": 0.9
+     }
+    }
+   }
+  },
+  "magpul_rvg": {
+   "source": "prepared_du1701/low-poly-urg-i-socom-3533ef82",
+   "keep": "magpul rvg",
+   "scale": 0.08835,
+   "kind": "grip",
+   "slot": "grip",
+   "name": "Magpul RVG",
+   "bandMm": 4,
+   "def": {
+    "massKg": 0.07,
+    "modifiers": {
+     "recoilPitch": {
+      "multiplier": 0.93
+     },
+     "adsTime": {
+      "multiplier": 1.02
+     }
+    }
+   }
+  },
+  "surefire_rc2": {
+   "source": "prepared_du1701/low-poly-urg-i-socom-3533ef82",
+   "keep": "surefire socom",
+   "scale": 0.08835,
+   "kind": "barrel",
+   "slot": "barrel",
+   "name": "SureFire SOCOM556-RC2",
+   "def": {
+    "massKg": 0.48,
+    "suppressor": true,
+    "hideFlash": true
+   }
+  }
+ }
+}

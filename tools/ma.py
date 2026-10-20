@@ -108,6 +108,12 @@ def main():
     check.add_argument('--trace', type=Path, help='existing Java trace JSONL (default: run gradle)')
     check.add_argument('--out', type=Path, default=ROOT / 'build/motion-check')
 
+    sketch = commands.add_parser('sketchfab-pack', help='prepared Sketchfab guns (spec) -> incoming MAPack candidate')
+    sketch.add_argument('spec', help='spec name under malib/specs or a JSON path')
+    attach = commands.add_parser('sketchfab-attachments', help='prepared Sketchfab attachments (spec) -> incoming '
+                                 'MAPack candidate')
+    attach.add_argument('spec', help='spec name under malib/specs or a JSON path')
+
     commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots)')
     commands.add_parser('pda-placeholder', help='placeholder WFLib PDA GLB (screen texture slot, grip nodes)')
     commands.add_parser('nvg-placeholder', help='placeholder WFLib helmet/harness (socket_nvg) + goggle GLBs (pivot)')
@@ -161,6 +167,14 @@ def main():
     elif args.command == 'motion-extract':
         for path in motion.write(args.spec):
             print(path)
+    elif args.command == 'sketchfab-pack':
+        from malib import sketchfab
+        path = Path(args.spec)
+        print(sketchfab.command(path if path.suffix else SPECS / f'{args.spec}.json'))
+    elif args.command == 'sketchfab-attachments':
+        from malib import sketchfab_attachments
+        path = Path(args.spec)
+        print(sketchfab_attachments.command(path if path.suffix else SPECS / f'{args.spec}.json'))
     elif args.command == 'tp-pose':
         from malib import tp_pose
         print(json.dumps(tp_pose.write()))

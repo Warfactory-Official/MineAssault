@@ -20,7 +20,7 @@ import java.util.Set;
 public final class RigValidator {
     private static final EnumSet<RigRole> FRAME_ROLES = EnumSet.of(RigRole.MUZZLE, RigRole.BREECH, RigRole.EJECT,
             RigRole.BUTT, RigRole.CHEEK, RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT, RigRole.SIGHT_REAR,
-            RigRole.SIGHT_FRONT, RigRole.MAG_SOCKET, RigRole.LOAD_SOCKET, RigRole.PUMP_GRAB,
+            RigRole.SIGHT_FRONT, RigRole.MAG_SOCKET, RigRole.MAG_DROP, RigRole.LOAD_SOCKET, RigRole.PUMP_GRAB,
             RigRole.CHARGING_GRAB, RigRole.MOUNT, RigRole.GRAB, RigRole.SIGHT_EYE, RigRole.BELT_FEED,
             RigRole.BELT_BOX_SOCKET, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,

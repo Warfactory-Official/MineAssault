@@ -485,11 +485,13 @@ public final class LocalGun {
                 Recoil.pitchFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1),
                 Recoil.yawFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1));
         (under ? underAnim : anim).play(GunAnimator.shotAction(last, ads > 0.5F), now);
-        GunFx.shot(Minecraft.getInstance().player, def, s, round.casing(), last, true);
+        GunFx.shotAt(Minecraft.getInstance().player, def, s, round.casing(), last, now);
     }
 
     /** Sounds ({@code def}'s) + third-person clip of the action {@link #anim} just queued. */
+    /** Running action's cues => replaced: an interruptible inspect's pending sounds die with it. */
     private static void cues(LocalPlayer p, GunDef def) {
+        GunFx.cancel(p);
         anim.steps((a, off) -> GunFx.action(p, def, a, off));
     }
 
@@ -850,7 +852,8 @@ public final class LocalGun {
         float sprinted = ViewmodelMath.ease(Math.max(sprint, Math.max(sprintO, sprintOO)));
         fire(mc, p, stack, def, !blocked && underUntil == 0 && !ViewmodelRenderer.blocked(sprinted, ViewmodelMath.ease(Math.min(ads, adsO)))
                 && GuidedClient.mayFire(def) && (act == null || GunAnimator.firing(act)
-                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.BELT_LINK));
+                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.INSPECT_UNLOADED
+                || act == GunAction.BELT_LINK));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
         bipodO = bipod;
@@ -962,7 +965,7 @@ public final class LocalGun {
         }
         GunAction act = anim.action(now);
         boolean free = !blocked && (act == null || GunAnimator.firing(act)
-                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY);
+                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.INSPECT_UNLOADED);
         Underbarrel.Armed armed = Underbarrel.armed(def, s);
         GunDef w = armed.def();
         GunState ws = armed.state();
@@ -1083,7 +1086,8 @@ public final class LocalGun {
         }
         while (GunKeys.INSPECT.consumeClick()) {
             if (free && act == null) {
-                anim.play(GunLogic.tactical(def, s) ? GunAction.INSPECT : GunAction.INSPECT_EMPTY, now);
+                anim.play(def.feed() instanceof GunDef.Feed.Magazine && s.mag().isEmpty() ? GunAction.INSPECT_UNLOADED
+                        : GunLogic.tactical(def, s) ? GunAction.INSPECT : GunAction.INSPECT_EMPTY, now);
                 cues(p, held.def());
                 free = false;
             }

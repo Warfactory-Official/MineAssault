@@ -1,0 +1,316 @@
+{
+  "actions": {
+    "draw": [
+      {
+        "clip": "draw",
+        "start": 0.0,
+        "end": 0.25
+      }
+    ],
+    "cycle": [
+      {
+        "clip": "bolt",
+        "start": 0.0,
+        "end": 0.0667
+      },
+      {
+        "clip": "bolt",
+        "start": 0.0667,
+        "end": 0.3
+      },
+      {
+        "clip": "bolt",
+        "start": 0.3,
+        "end": 0.5
+      }
+    ],
+    "loadStart": [
+      {
+        "clip": "reload_intro",
+        "start": 0.0,
+        "end": 0.0333
+      },
+      {
+        "clip": "reload_intro",
+        "start": 0.0333,
+        "end": 0.6
+      }
+    ],
+    "loadLoop": [
+      {
+        "clip": "reload_loop",
+        "start": 0.0,
+        "end": 0.0167
+      },
+      {
+        "clip": "reload_loop",
+        "start": 0.0167,
+        "end": 0.2167
+      },
+      {
+        "clip": "reload_loop",
+        "start": 0.2167,
+        "end": 0.65
+      }
+    ],
+    "loadEnd": [
+      {
+        "clip": "reload_end",
+        "start": 0.0,
+        "end": 0.0667
+      },
+      {
+        "clip": "reload_end",
+        "start": 0.0667,
+        "end": 0.599
+      }
+    ],
+    "inspect": [
+      {
+        "clip": "inspect",
+        "start": 0.0,
+        "end": 0.0333
+      },
+      {
+        "clip": "inspect",
+        "start": 0.0333,
+        "end": 2.6333
+      },
+      {
+        "clip": "inspect",
+        "start": 2.6333,
+        "end": 4.2667
+      },
+      {
+        "clip": "inspect",
+        "start": 4.2667,
+        "end": 4.9667
+      },
+      {
+        "clip": "inspect",
+        "start": 4.9667,
+        "end": 5.2
+      },
+      {
+        "clip": "inspect",
+        "start": 5.2,
+        "end": 5.8667
+      },
+      {
+        "clip": "inspect",
+        "start": 5.8667,
+        "end": 6.7334
+      },
+      {
+        "clip": "inspect",
+        "start": 6.7334,
+        "end": 7.3667
+      },
+      {
+        "clip": "inspect",
+        "start": 7.3667,
+        "end": 7.9333
+      },
+      {
+        "clip": "inspect",
+        "start": 7.9333,
+        "end": 8.7333
+      },
+      {
+        "clip": "inspect",
+        "start": 8.7333,
+        "end": 9.4667
+      }
+    ],
+    "inspectEmpty": [
+      {
+        "clip": "inspect_empty",
+        "start": 0.0,
+        "end": 0.0333
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 0.0333,
+        "end": 2.6333
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 2.6333,
+        "end": 4.2667
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 4.2667,
+        "end": 4.9667
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 4.9667,
+        "end": 5.8667
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 5.8667,
+        "end": 6.0
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 6.0,
+        "end": 6.5333
+      },
+      {
+        "clip": "inspect_empty",
+        "start": 6.5333,
+        "end": 6.9333
+      }
+    ],
+    "takedown": [
+      {
+        "clip": "put_away",
+        "start": 0.0,
+        "end": 0.6
+      }
+    ],
+    "fire": [
+      {
+        "clip": "shoot",
+        "start": 0.0,
+        "end": 0.2
+      }
+    ]
+  },
+  "realLengthM": 1.07,
+  "motion": {
+    "pack": "content/T1/ma_motions_pump",
+    "family": "ma_motions_pump:pump"
+  },
+  "source": {
+    "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/spas_12.glb",
+    "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/spas_12.json",
+    "forward": "-Z",
+    "up": "+Y",
+    "weapon": "spas12",
+    "reference": {
+      "clip": "static_idle",
+      "time": 0.0
+    },
+    "hands": {
+      "hand_right": "rightArmModel",
+      "hand_left": "leftArmModel"
+    },
+    "contacts": {
+      "grip_right": {
+        "hand": "hand_right"
+      },
+      "grip_left": {
+        "hand": "hand_left"
+      },
+      "load_socket": {
+        "node": "bullet_in_mag"
+      }
+    },
+    "body": {
+      "meshes": [
+        "spas12"
+      ],
+      "exclude": [
+        "mags",
+        "mount",
+        "bullet_in_mag",
+        "sight_folded",
+        "attachment_adapter",
+        "plate"
+      ]
+    },
+    "parts": {
+      "pump": "pump",
+      "bolt": "bolt2",
+      "round": {
+        "node": "bullet",
+        "origin": "load_socket",
+        "reference": {
+          "clip": "reload_loop",
+          "time": 0.2667
+        },
+        "actions": [
+          "loadLoop"
+        ]
+      },
+      "trigger": {
+        "pull": [
+          0.0,
+          0.0,
+          0.004
+        ],
+        "keys": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.1,
+            1.0
+          ],
+          [
+            0.18,
+            0.0
+          ]
+        ],
+        "actions": [
+          "fire"
+        ]
+      }
+    }
+  },
+  "foley": {
+    "pack": "content/T1/tz_tacz.tacz_default_gun",
+    "namespace": "tz_tacz",
+    "prefix": [
+      "spas_12/",
+      "m870/"
+    ],
+    "events": [
+      "dry_fire"
+    ],
+    "description": "[MA] Pump-action shotgun family motions (TACZ SPAS-12)",
+    "credits": "# Credit required\n\n- `models/motions/pump/*.glb`, `sounds/spas_12/*.ogg`, `sounds/m870/*.ogg`: TACZ default gun pack `tacz_default_gun` SPAS-12 (`gun/spas_12`) clips + foley (M870 foley it reuses), extracted by `tools/ma.py motion-extract pump_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+  },
+  "sounds": {
+    "cycle": "cycle",
+    "draw": "draw",
+    "dryFire": "dryFire",
+    "fire": "fire",
+    "fire3p": "fire3p",
+    "fireDistant": "fireDistant",
+    "fireSuppressed": "fireSuppressed",
+    "fireSuppressed3p": "fireSuppressed3p",
+    "inspect.1": "inspect.1",
+    "inspect.10": "inspect.10",
+    "inspect.2": "inspect.2",
+    "inspect.3": "inspect.3",
+    "inspect.4": "inspect.4",
+    "inspect.5": "inspect.5",
+    "inspect.6": "inspect.6",
+    "inspect.7": "inspect.7",
+    "inspect.8": "inspect.8",
+    "inspect.9": "inspect.9",
+    "inspectEmpty.1": "inspectEmpty.1",
+    "inspectEmpty.2": "inspectEmpty.2",
+    "inspectEmpty.3": "inspectEmpty.3",
+    "inspectEmpty.4": "inspectEmpty.4",
+    "inspectEmpty.5": "inspectEmpty.5",
+    "inspectEmpty.6": "inspectEmpty.6",
+    "inspectEmpty.7": "inspectEmpty.7",
+    "loadEnd.1": "loadEnd.1",
+    "loadLoop.1": "loadLoop.1",
+    "loadLoop.2": "loadLoop.2",
+    "loadStart.1": "loadStart.1",
+    "takedown": "holster"
+  },
+  "tails": {},
+  "partsOnly": {
+    "fire": [
+      "trigger"
+    ]
+  }
+}

@@ -18,10 +18,17 @@ public final class MotionResolver {
         if (gun.animationFamily() == null) return gun;
         EnumMap<GunAction, List<GunDef.Segment>> merged = new EnumMap<>(GunAction.class);
         merged.putAll(gun.animations());
+        EnumMap<GunAction, Float> commits = new EnumMap<>(GunAction.class);
+        commits.putAll(gun.commits());
+        EnumMap<GunAction, Float> tails = new EnumMap<>(GunAction.class);
+        tails.putAll(gun.tails());
         for (MotionDef motion : motions.values()) {
-            if (motion.family().equals(gun.animationFamily())) merged.putIfAbsent(motion.action(), List.of(motion.segment()));
+            if (!motion.family().equals(gun.animationFamily()) || merged.containsKey(motion.action())) continue;
+            merged.put(motion.action(), motion.segments());
+            if (motion.commit() != null) commits.putIfAbsent(motion.action(), motion.commit());
+            if (motion.tail() > 0) tails.put(motion.action(), motion.tail());
         }
-        return gun.withAnimations(Map.copyOf(merged));
+        return gun.withAnimations(Map.copyOf(merged), Map.copyOf(commits), Map.copyOf(tails));
     }
 
     public static MotionDef byClipKey(Content content, String key) {
