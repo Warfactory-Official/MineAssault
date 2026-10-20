@@ -1,6 +1,9 @@
 package com.wf.mineassault.item;
 
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.ModComponents;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.barrel.Barrels;
 import com.wf.mineassault.pack.Content;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
@@ -39,6 +42,10 @@ public final class GunItem extends Item implements PackItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         CompatibilityTooltip.gun(def, tooltip, flag);
+        GunState s = stack.get(ModComponents.GUN_STATE.get());
+        if (s != null) {
+            Barrels.tooltip(def.barrel(), s.barrel(), tooltip);
+        }
     }
 
     @Override

@@ -5,7 +5,14 @@ import com.wf.mineassault.client.GuidedClient;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.PoseTuner;
 import com.wf.mineassault.client.view.NodePoints;
+import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
+import com.wf.wflib.barrel.BarrelSpec;
+import com.wf.wflib.barrel.BarrelState;
+import com.wf.wflib.ui.WidgetDef;
+import com.wf.wflib.ui.widget.Align;
+import com.wf.wflib.ui.widget.Point;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.item.GunItem;
@@ -50,6 +57,24 @@ public final class MaHud {
         return armed().state();
     }
 
+    /** Host barrel cooled to now. */
+    private static BarrelState barrel(GunItem g) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return Guns.state(p.getMainHandItem()).barrel().at(g.def().barrel(), p.level().getGameTime());
+    }
+
+    /** Above the seated feed: JAMMED + reload key, heat bar (shown with the ammo HUD or while hazy). */
+    private static WidgetDef barrelHud() {
+        String vis = "max(gun.alpha, clamp(gun.haze * 3, 0, 1))";
+        return place("ui.width - " + GunHud.MARGIN, "ui.height - " + (GunHud.MARGIN + GunHud.MAIN_H + 4),
+                Point.BOTTOM_RIGHT, column(2, Align.END,
+                        when("gun.jammed", text("{tr:hud.mineassault.jammed} [{key:key.mineassault.reload}]",
+                                "blink(0.6) ? #FFFF5030 : #FFE8E2C8", true, "1")),
+                        when("gun.heat > 0.02", bar(GunHud.MAIN_W, 3, "gun.heat",
+                                "alpha(mixc(#E8E2C8, #FF4A20, gun.haze), " + vis + ")",
+                                "alpha(#141412, 0.6 * " + vis + ")"))));
+    }
+
     public static void register() {
         Signals.num(SUBJECT, "alpha", g -> LocalGun.hudAlpha(LocalGun.now(
                 Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))));
@@ -73,9 +98,15 @@ public final class MaHud {
             return m.contents().capacity(m.def().capacity());
         });
         Signals.bool(SUBJECT, "chambered", g -> state().chamber().isPresent());
+        Signals.bool(SUBJECT, "jammed", g -> state().bolt() == Bolt.JAMMED);
+        Signals.num(SUBJECT, "heat", g -> {
+            BarrelSpec spec = g.def().barrel();
+            return (barrel(g).temp() - BarrelState.AMBIENT) / (spec.max() - BarrelState.AMBIENT);
+        });
+        Signals.num(SUBJECT, "haze", g -> barrel(g).haze());
         UiLayouts.register(layout(GUN, stack(
                 when("gun.present", stack(absolute(stack(new Crosshair.Hip(), new GuidedClient.Brackets())),
-                        new GunHud.Ammo())),
+                        new GunHud.Ammo(), barrelHud())),
                 absolute(stack(new NodePoints.Overlay(), new PoseTuner.Overlay())))));
         UiHud.addSource(UiHud.Layer.MAIN, out -> {
             if (Minecraft.getInstance().player == null) {

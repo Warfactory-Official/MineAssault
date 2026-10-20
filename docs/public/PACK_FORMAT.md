@@ -201,6 +201,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `rails` | map name -> rail | | {} | n |
 | `slots` | map slot -> slotDef | | {} | n |
 | `animations` | map action -> segment / segment[] | | {} | n |
+| `commit` | map action -> float s > 0 | `reloadTactical` / `reloadEmpty` / `reloadQuick` only, <= own clip length: swap / flip applied this far in when the reload is that one step (else at the end); cancel after keeps it; fire stays refused to the end | {} | n |
 | `operations` | unique mechanical operation key[] | role requirements for canonical models; not animation timing | [] | n |
 | `animationFamily` | RL | family key for external action fallback when no exact gun clip exists | none | n |
 | `sounds` | map key -> sound | | {} | n |
@@ -225,6 +226,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `disposable` | bool | spent after its last round: reload, unload, co-op refused; item default = `feed.internal.capacity` x default variant of `calibres[0]`; needs `feed.internal`; `coopReload: true` => load error | false | n |
 | `spent` | RL item | replaces the gun in the hand when spent; unknown after common setup => load error; needs `disposable` | none: consumed | n |
 | `pose` | [pose](#pose) | first-person corrections | none | n |
+| `barrel` | WFLib `BarrelSpec` ([barrels](../../../WF-Ballistics/docs/barrels.md)) | heat -> spread / jams / cook-off (`closed` / `manual` only) / wear; `type` = quick-change family (spare barrel item, self + co-op change) | WFLib defaults, fixed barrel | n |
 
 - First-person arms = WFLib's `wflib:models/arms/player_arms.glb` (generated here) ([internal/RIG_ROADMAP](../internal/RIG_ROADMAP.md) 'Animation authority and player arms'), never the gun's; material `extras.textureSlot` in a weapon model => load error.
 - Magazine: seated one at `mag_socket` (reload with none seated: the incoming one). Modelled => its model seated there; else the gun's own nodes, shown / hidden by `hide` + `magazineRender`.
@@ -348,6 +350,9 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `reloadQuick` | coupled magazine flip; fallback `reloadEmpty` > `reloadTactical`; needs an accepted `coupled` magazine |
 | `fireAds` | shot at ADS > 0.5; fallback `fire` |
 | `fireLastAds` | last shot at ADS > 0.5; fallback `fireLast` > `fireAds` > `fire` |
+| `unjam` | clear a stoppage (reload key while jammed); fallback `charge`, else 1.5 s base pose; closed / manual: chambered round lost, open: top feed round lost |
+| `barrelChange` | own quick-change barrel swap (barrel key); none => base pose for `barrel.swap.self` |
+| `barrelAssist` | gunner side of a co-op barrel change; none => base pose for `barrel.swap.coop`; fire refused meanwhile |
 | `selector` | fire-mode lever: additive like `bipod`, `fireModes[i]` at `i / (n-1)` of its length, moves 1 mode per `modeSwitch` length; one clip, needs 2+ `fireModes` |
 
 ### persistent animation layers
@@ -380,7 +385,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 
 | key | when |
 |---|---|
-| `fire` | shot |
+| `fire` | shot; start fades this shooter's oldest `fire` chain sound past 1 live (gun has `fireTail`) / 3 |
 | `fireSuppressed` | shot, suppressed (`suppressor` fitted or `flash` `suppressed`); fallback `fire` |
 | `fireDistant` | shot, listener beyond `fire.range`; suppressed => none |
 | `fireLast` | last shot; fallback `fire` |
@@ -391,6 +396,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `holster` | unequip (own gun only) |
 | `hit`, `hitHead`, `kill` | shooter only: server-confirmed hit / headshot / kill, strongest per tick; `hitHead` fallback `hit`; `kill` absent => hit chain |
 | `dryFire` | trigger, empty |
+| `jam` | trigger, jammed; fallback `dryFire` |
 | `lockSeeking` | shooter only: every 6 ticks while a `guided` lock seeks; absent => built-in `mineassault:lock.seeking` |
 | `lockLocked` | shooter only: every 3 ticks while LOCKED; absent => built-in `mineassault:lock.locked` |
 | `<action>` | start of action `<action>`, clip or not |

@@ -1,6 +1,8 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.barrel.BarrelState;
 import com.wf.wflib.magazine.MagContents;
+import it.unimi.dsi.fastutil.HashCommon;
 
 import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -122,9 +124,12 @@ public final class GunLogic {
         return ((GunDef.Feed.Internal) def.feed()).capacity() - s.internal().total();
     }
 
-    /** Fire-path API. Null: cannot fire (empty, or manual action not cycled). */
+    /** Fire-path API. Null: cannot fire (empty, jammed, or manual action not cycled). */
     @Nullable
     public static Shot consume(GunDef def, GunState s) {
+        if (s.bolt() == Bolt.JAMMED) {
+            return null;
+        }
         return switch (def.action()) {
             case OPEN -> {
                 MagContents f = feed(def, s);
@@ -135,6 +140,41 @@ public final class GunLogic {
             case MANUAL -> s.chamber().isEmpty() || s.bolt() != Bolt.READY ? null
                     : new Shot(s.chamber().get(), s.withChamber(Optional.empty(), Bolt.SPENT));
         };
+    }
+
+    /**
+     * {@link #consume} + one round's heat at game tick {@code now} + jam roll on {@code seed} (both sides, same seed =>
+     * same verdict). Jam only with a next round to stop on; manual action never.
+     */
+    @Nullable
+    public static Shot fire(GunDef def, GunState s, long now, long seed) {
+        Shot sh = consume(def, s);
+        if (sh == null) {
+            return null;
+        }
+        BarrelState b = s.barrel().fired(def.barrel(), now);
+        GunState after = sh.after().withBarrel(b);
+        if (def.action() != Action.MANUAL && roundsLeft(def, after) > 0 && unit(seed) < b.jamChance(def.barrel())) {
+            after = after.withChamber(after.chamber(), Bolt.JAMMED);
+        }
+        return new Shot(sh.round(), after);
+    }
+
+    /** {@code [0, 1)} from a shot seed, independent of the spread draw. */
+    static double unit(long seed) {
+        return (HashCommon.murmurHash3(seed ^ 0x6A616DL) >>> 11) * 0x1.0p-53;
+    }
+
+    /** Stoppage cleared: closed / manual chambered round lost, next chambered; open: top feed round lost. */
+    public static GunState clearJam(GunDef def, GunState s) {
+        if (s.bolt() != Bolt.JAMMED) {
+            throw new IllegalArgumentException(def.id() + ": not jammed");
+        }
+        if (def.action() == Action.OPEN) {
+            GunState ready = s.withChamber(Optional.empty(), Bolt.READY);
+            return feedEmpty(def, ready) ? ready : withFeed(def, ready, feed(def, ready).pop());
+        }
+        return chamberIfEmpty(def, s.withChamber(Optional.empty(), Bolt.READY));
     }
 
     /** Non-open action, chamber empty, feed not empty => top round chambered, bolt READY. */

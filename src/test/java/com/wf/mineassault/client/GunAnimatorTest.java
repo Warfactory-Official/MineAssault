@@ -37,7 +37,7 @@ class GunAnimatorTest {
                 d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(), d.effects(),
                 d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose(), d.semanticRig(), d.layers(),
-                d.massProperties(), d.operations(), d.animationFamily());
+                d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.barrel());
     }
 
     static GunDef withLayers(GunDef d, Map<String, GunDef.AnimationLayer> layers) {
@@ -45,7 +45,7 @@ class GunAnimatorTest {
                 d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 d.animations(), d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
                 d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose(),
-                d.semanticRig(), layers, d.massProperties(), d.operations(), d.animationFamily());
+                d.semanticRig(), layers, d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.barrel());
     }
 
     static Segment seg(float start, float end) {

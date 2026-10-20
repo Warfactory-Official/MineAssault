@@ -1,5 +1,6 @@
 package com.wf.mineassault.gun;
 
+import com.wf.wflib.barrel.BarrelState;
 import com.wf.wflib.magazine.MagContents;
 
 import com.wf.mineassault.pack.Content;
@@ -174,5 +175,65 @@ class GunLogicTest {
         assertEquals(4, ActionTimes.ticks(sg, GunAction.LOAD_START));
         assertEquals(5, ActionTimes.ticks(sg, GunAction.LOAD_LOOP));
         assertEquals(10, ActionTimes.ticks(sg, GunAction.CYCLE));
+    }
+
+    @Test
+    void fireHeatsAndJamsDeterministically() {
+        GunDef lmg = gun("matestg:lmg");
+        GunState s = withMag(lmg, mag(1, BALL, 50));
+        GunLogic.Shot sh = GunLogic.fire(lmg, s, 0, 7);
+        assertEquals(BarrelState.AMBIENT + lmg.barrel().perShot(), sh.after().barrel().temp());
+        assertEquals(Bolt.READY, sh.after().bolt(), "cold => never jams");
+        GunState hot = s.withBarrel(new BarrelState(lmg.barrel().max(), 0, 0));
+        int jams = 0;
+        for (long seed = 0; seed < 4000; seed++) {
+            Bolt b = GunLogic.fire(lmg, hot, 0, seed).after().bolt();
+            assertEquals(b, GunLogic.fire(lmg, hot, 0, seed).after().bolt(), "same seed, same verdict");
+            jams += b == Bolt.JAMMED ? 1 : 0;
+        }
+        assertTrue(jams > 60 && jams < 180, "jams " + jams + " at 0.03");
+    }
+
+    @Test
+    void lastRoundAndManualActionNeverJam() {
+        GunDef lmg = gun("matestg:lmg");
+        GunState last = withMag(lmg, mag(1, BALL, 1)).withBarrel(new BarrelState(800, 0, 1));
+        for (long seed = 0; seed < 500; seed++) {
+            assertEquals(Bolt.READY, GunLogic.fire(lmg, last, 0, seed).after().bolt());
+        }
+        GunDef sg = gun("matestg:shotgun");
+        assertEquals(GunDef.Action.MANUAL, sg.action());
+        GunState pump = GunLogic.chamberIfEmpty(sg, internal(sg, mag(1, BALL, 4)))
+                .withBarrel(new BarrelState(800, 0, 1));
+        for (long seed = 0; seed < 500; seed++) {
+            assertEquals(Bolt.SPENT, GunLogic.fire(sg, pump, 0, seed).after().bolt());
+        }
+    }
+
+    @Test
+    void clearJamLosesOneRound() {
+        GunDef lmg = gun("matestg:lmg");
+        GunState open = withMag(lmg, mag(1, BALL, 5)).withChamber(Optional.empty(), Bolt.JAMMED);
+        assertNull(GunLogic.consume(lmg, open));
+        GunState cleared = GunLogic.clearJam(lmg, open);
+        assertEquals(Bolt.READY, cleared.bolt());
+        assertEquals(4, GunLogic.roundsLeft(lmg, cleared));
+        GunDef rifle = gun("matestg:rifle");
+        GunState closed = withMag(rifle, mag(1, BALL, 5)).withChamber(Optional.of(AP), Bolt.JAMMED);
+        assertNull(GunLogic.consume(rifle, closed));
+        GunState c = GunLogic.clearJam(rifle, closed);
+        assertEquals(Optional.of(BALL), c.chamber(), "jammed AP lost, next chambered");
+        assertEquals(5, GunLogic.roundsLeft(rifle, c));
+        assertThrows(IllegalArgumentException.class, () -> GunLogic.clearJam(rifle, c));
+    }
+
+    @Test
+    void unjamAndBarrelChangeTimes() {
+        GunDef lmg = gun("matestg:lmg");
+        assertEquals(30, ActionTimes.ticks(lmg, GunActions.UNJAM), "no unjam / charge clip => 1.5 s");
+        assertEquals(100, ActionTimes.ticks(lmg, GunAction.BARREL_CHANGE), "swap.self");
+        assertEquals(40, ActionTimes.ticks(lmg, GunAction.BARREL_ASSIST), "swap.coop");
+        assertTrue(lmg.barrel().quickChange());
+        assertFalse(gun("matestg:rifle").barrel().quickChange());
     }
 }

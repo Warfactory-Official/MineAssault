@@ -24,6 +24,11 @@ public final class ServerGunFx {
 
     /** One accepted shot: {@link GunSoundKeys#fire3p} within {@code fire.range}, else {@code fireDistant}. */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, Round round) {
+        fired(p, def, after, last, round, last ? GunAction.FIRE_LAST : GunAction.FIRE);
+    }
+
+    /** {@code event}: {@link GunAction#COOK_OFF} => the shooter's client plays it too (nothing predicted). */
+    public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, Round round, GunAction event) {
         boolean suppressed = GunSoundKeys.suppressed(def, after);
         SoundSpec near = GunSoundKeys.fire3p(def, suppressed, last);
         SoundSpec far = GunSoundKeys.fireDistant(def, suppressed);
@@ -45,14 +50,19 @@ public final class ServerGunFx {
             }
         }
         GunPoses.playOnce(p, GunPoses.Once.FIRE);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(),
-                last ? GunAction.FIRE_LAST : GunAction.FIRE, stamp, round.casing()));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), event, stamp, round.casing()));
     }
 
     /** Co-op belt link started on {@code gunner}: its own client plays {@code beltLink} too (it never sent a command). */
     public static void coopLink(ServerPlayer gunner) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(gunner, new GunEvent(gunner.getId(), GunAction.BELT_LINK,
                 EntityHistory.broadcastTick(gunner.serverLevel()), Casing.NONE));
+    }
+
+    /** Co-op barrel change started on {@code gunner}: its own client plays {@code barrelAssist} (fire blocked). */
+    public static void coopBarrel(ServerPlayer gunner) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(gunner, new GunEvent(gunner.getId(),
+                GunAction.BARREL_ASSIST, EntityHistory.broadcastTick(gunner.serverLevel()), Casing.NONE));
     }
 
     /** A timed-action step started (reload, load phase, unload, cycle, mode switch). */

@@ -54,5 +54,14 @@
   "animation": "mineassault:minigun"
  },
  "flash": "none",
- "model": "matestg:models/lmg.gltf"
+ "model": "matestg:models/lmg.gltf",
+ "barrel": {
+  "type": "matestg:lmg",
+  "perShot": 4,
+  "tau": 90,
+  "swap": {
+   "self": 5,
+   "coop": 2
+  }
+ }
 }

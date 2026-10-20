@@ -21,7 +21,8 @@ spec = importlib.util.spec_from_file_location('mineassault_upstream_validator', 
 up = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(up)
 up.TYPES = (*up.TYPES, 'motions')
-up.ACTIONS = (*up.ACTIONS, 'charge')
+up.ACTIONS = (*up.ACTIONS, 'charge', 'unjam', 'barrelChange', 'barrelAssist', 'cookOff')
+up.SOUND_KEYS = (*up.SOUND_KEYS, 'jam')
 up.ITEMLESS = (*up.ITEMLESS, 'motions')
 
 up.GUN_FIELDS['pose'] = up.obj({'hip': up.obj({'offset': up.VEC3}), 'hold': up.enum('pistol', 'shoulder')})
@@ -57,6 +58,12 @@ _attachment['sight'] = up.obj({'zoom': up.lst(up.num(1), nonempty=True), 'pip': 
                                                      ('mode',))},
                               ('zoom', 'channels'))
 up.GUN_FIELDS['centerOfMass'] = up.VEC3
+_ramp = up.obj({'from': up.num(), 'to': up.num(), 'value': up.NONNEG}, ('from', 'to', 'value'))
+up.GUN_FIELDS['barrel'] = up.obj({'type': up.rl, 'perShot': up.NONNEG, 'tau': up.num(1), 'max': up.num(),
+                                  'spread': _ramp, 'jam': up.obj({'base': up.num(0, 1), 'ramp': _ramp}),
+                                  'cookOff': _ramp, 'swap': up.obj({'self': up.NONNEG, 'coop': up.NONNEG}),
+                                  'wear': up.obj({'from': up.num(), 'life': up.num(1), 'spread': up.NONNEG,
+                                                  'jam': up.num(0, 1)})})
 up.GUN_FIELDS['inertia'] = up.VEC3
 up.MAGAZINE = up.obj(dict(up.COMMON, calibre=up.rl, capacity=up.num(1, integer=True),
                           feed=up.enum('box', 'belt'), maxLinks=up.num(1, integer=True), massKg=up.NONNEG,

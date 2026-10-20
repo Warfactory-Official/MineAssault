@@ -79,6 +79,51 @@ class DefParserTest {
     }
 
     @Test
+    void barrelParsesThroughTheWflibCodec() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        String gun = """
+                {"feed":{"magazine":{"accepts":["test:mag"]}},"fireModes":["auto"],"rpm":600,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"time":0.2},"massKg":4%s}
+                """;
+        var plain = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(gun.formatted("")), sink);
+        assertEquals(com.wf.wflib.barrel.BarrelSpec.DEFAULT, plain.def().barrel());
+        var qc = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(
+                gun.formatted(",\"barrel\":{\"type\":\"test:mg\",\"perShot\":5,\"swap\":{\"coop\":1}}")), sink);
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(5, qc.def().barrel().perShot());
+        assertEquals(1, qc.def().barrel().swap().coop());
+        assertTrue(qc.def().barrel().quickChange());
+        DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(
+                gun.formatted(",\"barrel\":{\"max\":5}")), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("barrel")), errors.toString());
+    }
+
+    @Test
+    void reloadCommitInsideItsClipOnly() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        String gun = """
+                {"feed":{"magazine":{"accepts":["test:mag"]}},"fireModes":["auto"],"rpm":600,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"time":0.2},"massKg":4,
+                 "animations":{"reloadTactical":[{"clip":"r","start":0,"end":1},{"clip":"r","start":1,"end":2,"speed":2}]},
+                 "commit":%s}
+                """;
+        var parsed = DefParser.gun(ResourceLocation.parse("test:c"), JsonParser.parseString(
+                gun.formatted("{\"reloadTactical\":1.4}")), sink);
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(1.4F, parsed.def().commits().get(GunAction.RELOAD_TACTICAL));
+        DefParser.gun(ResourceLocation.parse("test:c"), JsonParser.parseString(
+                gun.formatted("{\"reloadTactical\":1.6,\"unload\":0.2}")), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("commit.reloadTactical: past")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("commit.unload: only")), errors.toString());
+    }
+
+    @Test
     void persistentAnimationLayerParsesEnterLoopExitAndActivation() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
