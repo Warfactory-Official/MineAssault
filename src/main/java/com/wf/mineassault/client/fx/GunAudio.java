@@ -9,9 +9,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.util.RandomSource;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * Gun and round sounds on WFLib's {@link SoundScheduler} (travel time, clock), category WEAPONS; per-kind start
@@ -44,17 +46,23 @@ public final class GunAudio {
     }
 
     public static void at(Kind kind, SoundInstance sound, double after, String note) {
-        atTime(kind, sound, now(0) + after, note);
+        at(kind, sound, after, note, null);
+    }
+
+    /** {@code then}: on its start. */
+    public static void at(Kind kind, SoundInstance sound, double after, String note,
+                          @Nullable Consumer<SoundInstance> then) {
+        SoundScheduler.atTime(sound, now(0) + after, hook(kind, note, then));
     }
 
     /** Emitted at client second {@code emitted}. */
     public static void atTime(Kind kind, SoundInstance sound, double emitted, String note) {
-        SoundScheduler.atTime(sound, emitted, hook(kind, note));
+        SoundScheduler.atTime(sound, emitted, hook(kind, note, null));
     }
 
     /** Travel from {@code distance}; {@code emitted}: client seconds. */
     static void schedule(Kind kind, SoundInstance sound, double emitted, double distance, String note) {
-        SoundScheduler.schedule(sound, emitted, distance, hook(kind, note));
+        SoundScheduler.schedule(sound, emitted, distance, hook(kind, note, null));
     }
 
     /** {@code sound} still queued => dequeued, true. */
@@ -68,12 +76,19 @@ public final class GunAudio {
 
     /** Started now, no travel (the local player's own sounds). */
     public static void started(Kind kind, SoundInstance sound) {
-        SoundScheduler.startNow(sound, hook(kind, "local"));
+        started(kind, sound, null);
     }
 
-    private static SoundScheduler.Started hook(Kind kind, String note) {
+    public static void started(Kind kind, SoundInstance sound, @Nullable Consumer<SoundInstance> then) {
+        SoundScheduler.startNow(sound, hook(kind, "local", then));
+    }
+
+    private static SoundScheduler.Started hook(Kind kind, String note, @Nullable Consumer<SoundInstance> then) {
         return (sound, emitted, due, now, distance) -> {
             STARTED[kind.ordinal()]++;
+            if (then != null) {
+                then.accept(sound);
+            }
             if (log) {
                 SoundManager sm = Minecraft.getInstance().getSoundManager();
                 // resolved: event in a loaded sounds.json; file: variant picked (ogg).

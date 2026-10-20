@@ -39,13 +39,24 @@ class PlayerArmsTest(unittest.TestCase):
                 self.assertGreaterEqual(uv[:, 1].min(), v - 1e-4, material)
                 self.assertLessEqual(uv[:, 1].max(), v + 16 + 1e-4, material)
 
-    def test_weights_are_normalised_and_the_forearm_is_rigid(self):
+    def test_weights_are_normalised_and_the_forearm_twists_by_share(self):
         for mesh in self.gltf.doc['meshes']:
             for primitive in mesh['primitives']:
                 weights = self.values(primitive['attributes']['WEIGHTS_0'])
                 np.testing.assert_allclose(weights.sum(1), 1, atol=1e-6)
-        self.assertEqual(arms.weights(arms.END), (0.0, 1.0))
-        self.assertEqual(arms.weights(-arms.CAP), (1.0, 0.0))
+        fist = arms.JOINTS.index('fist')
+
+        def share(y):
+            joints, weights = arms.weights(y)
+            return {j: round(w, 9) for j, w in zip(joints, weights) if w > 1e-9}
+
+        self.assertEqual(share(arms.END), {fist: 1.0})
+        self.assertEqual(share(-arms.CAP), {0: 1.0})
+        for k in range(1, arms.TWISTS):
+            self.assertEqual(share(arms.UPPER + arms.FOREARM * k / arms.TWISTS), {1 + k: 1.0})
+        mid = share(arms.UPPER + arms.FOREARM * 2.5 / arms.TWISTS)
+        self.assertAlmostEqual(mid[3], 0.5)
+        self.assertAlmostEqual(mid[4], 0.5)
 
     def test_bind_hangs_from_the_vanilla_shoulder(self):
         nodes = {n['name']: n for n in self.gltf.nodes}

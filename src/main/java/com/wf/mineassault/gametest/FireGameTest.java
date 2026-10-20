@@ -127,9 +127,24 @@ public final class FireGameTest {
             Guns.set(p.getMainHandItem(), s);
         }
 
+        /**
+         * Zero sight angles => the honest client's ({@link ServerFire#sight}), from history before the packet. Wall
+         * clock = game time: a catching-up server ticks faster than 20/s.
+         */
         List<Verdict> fire(int seq, long clientTick, FireShot.Shot... shots) {
+            List<FireShot.Shot> sent = new ArrayList<>(shots.length);
+            float[] sight = new float[2];
+            for (FireShot.Shot s : shots) {
+                if (s.sightYaw() != 0 || s.sightPitch() != 0 || !(p.getMainHandItem().getItem() instanceof GunItem)) {
+                    sent.add(s);
+                    continue;
+                }
+                ServerFire.sight(p, clientTick + (double) s.subTick(), sight);
+                sent.add(new FireShot.Shot(s.subTick(), s.dYaw(), s.dPitch(), s.ox(), s.oy(), s.oz(), sight[0],
+                        sight[1], s.cone()));
+            }
             return ServerFire.handle(p, new FireShot(seq, clientTick, EntityHistory.broadcastTick(p.serverLevel()),
-                    List.of(shots)));
+                    sent), p.serverLevel().getGameTime() * 50_000_000L);
         }
 
         int left() {
@@ -240,11 +255,10 @@ public final class FireGameTest {
         mate.getInventory().items.set(3, CoopGameTest.belt(runs(1, ap(), 100)));
         com.wf.wflib.probe.ProbeActions.performEntity(mate, s.p, com.wf.mineassault.coop.CoopReload.ACTION, 0);
         h.assertTrue(com.wf.wflib.probe.ProbeJobs.busy(mate), "link started");
-        long t0 = System.nanoTime();
         GameTestSequence seq = h.startSequence();
         for (int i = 0; i < 6; i++) {
             int k = i;
-            seq.thenWaitUntil(() -> h.assertTrue(System.nanoTime() - t0 >= 2L * k * 50_000_000L, "wall"));
+            seq.thenIdle(2);
             seq.thenExecute(() -> {
                 List<Verdict> v = s.fire(k, 100 + 2L * k, aim(0));
                 h.assertTrue(v.equals(List.of(Verdict.FIRED)), "shot " + k + ": " + v);
@@ -746,8 +760,8 @@ public final class FireGameTest {
 
     /**
      * Fire sound by range, split at {@code fire.range} 64: {@code fire3p} (own range 48) to players 10 and 55 away,
-     * {@code fireDistant} (256, volume 0.8, reach kept) 100 away, nothing 300 away or to the shooter; {@link GunEvent}
-     * (with the round's case) to a tracker, never to the shooter.
+     * {@code fireDistant} (256, volume 0.8, reach kept) 100 away, nothing 300 away; {@link GunEvent} (with the
+     * round's case) to a tracker. Shooter: {@code fire3p} + its {@link GunEvent} (Flashback recording).
      */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void soundsAndEventsReachByRange(GameTestHelper h) {
@@ -774,12 +788,14 @@ public final class FireGameTest {
                         h.assertTrue(e.size() == 1 && e.getFirst().event().equals(fire3p), "edge: fire3p " + e);
                         h.assertTrue(m.size() == 1 && m.getFirst().range() == 256 && m.getFirst().volume() == 0.8F,
                                 "mid: fireDistant " + m);
-                        h.assertTrue(sounds(far, s.p).isEmpty() && sounds(s, s.p).isEmpty(), "far / shooter");
+                        h.assertTrue(sounds(far, s.p).isEmpty(), "far " + sounds(far, s.p));
+                        List<GunSound> own = sounds(s, s.p);
+                        h.assertTrue(own.size() == 1 && own.getFirst().event().equals(fire3p), "shooter: fire3p " + own);
                         h.assertTrue(events(near, s.p).equals(List.of(GunAction.FIRE)), "tracker " + events(near, s.p));
                         h.assertTrue(near.sent.stream().filter(GunEvent.class::isInstance).map(GunEvent.class::cast)
                                 .filter(g -> g.entity() == s.p.getId()).map(GunEvent::casing).toList()
                                 .equals(List.of(com.wf.wflib.ammo.Casing.RIFLE)), "fired round's case on the event");
-                        h.assertTrue(events(s, s.p).isEmpty(), "shooter got its own GunEvent");
+                        h.assertTrue(events(s, s.p).equals(List.of(GunAction.FIRE)), "shooter " + events(s, s.p));
                     } finally {
                         cleanUp(h, near);
                         cleanUp(h, edge);
@@ -872,12 +888,10 @@ public final class FireGameTest {
         s.set(s.state().withMag(Optional.of(new MagRef(item(GunGameTest.BELT.toString()),
                 new MagContents(List.of(new Run(wBall, 2), new Run(ap(), 2), new Run(wTracer, 1)), 1)))));
         List<KineticPreset> fired = new ArrayList<>();
-        long t0 = System.nanoTime();
         GameTestSequence seq = h.startSequence();
         for (int i = 0; i < 6; i++) {
             int k = i;
-            // Client ticks follow wall time (a catching-up server ticks faster than 20/s).
-            seq.thenWaitUntil(() -> h.assertTrue(System.nanoTime() - t0 >= 2L * k * 50_000_000L, "wall"));
+            seq.thenIdle(2);
             seq.thenExecute(() -> {
                 List<Verdict> v = s.fire(k, 100 + 2L * k, aim(0));
                 h.assertTrue(v.equals(List.of(k < 5 ? Verdict.FIRED : Verdict.EMPTY)), "shot " + k + ": " + v);

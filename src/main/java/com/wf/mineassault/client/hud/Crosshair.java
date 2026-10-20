@@ -116,7 +116,8 @@ public final class Crosshair {
             return;
         }
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
-        float cone = ServerFire.spread(armed.def(), armed.state(), AhfStance.posture(p), LocalGun.ads(pt), moving);
+        float cone = ServerFire.spread(armed.def(), armed.state(), AhfStance.posture(p), LocalGun.ads(pt), moving,
+                p.level().getGameTime());
         var win = Minecraft.getInstance().getWindow();
         float target = Math.max(px(cone, ViewmodelRenderer.worldFovNow(), win.getHeight()) / (float) win.getGuiScale(),
                 MIN_GAP);

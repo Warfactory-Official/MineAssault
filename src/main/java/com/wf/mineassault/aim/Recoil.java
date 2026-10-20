@@ -19,6 +19,8 @@ import java.util.List;
 public final class Recoil {
     private static final int PITCH = 0;
     private static final int YAW = 1;
+    /** Visual roll draw ({@link RecoilCamera#spring}); never reaches the shot. */
+    static final int ROLL = 2;
 
     private Recoil() {
     }

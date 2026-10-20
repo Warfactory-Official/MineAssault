@@ -192,6 +192,16 @@ public final class WeaponPose {
     }
 
     /**
+     * {@code x} turned {@code deg} clockwise (shooter's view) about the view-parallel axis through the sight line: eye at
+     * ADS, {@code pocket} at hip, lerped by {@code ads}. Axis parallel to the bore => aim kept.
+     */
+    public static Matrix4f roll(Matrix4f x, Vector3fc pocket, float ads, float deg, Matrix4f scratch) {
+        float h = 1 - ads;
+        return x.mulLocal(scratch.translation(h * pocket.x(), h * pocket.y(), 0).rotateZ(-ViewmodelMath.rad(deg))
+                .translate(-h * pocket.x(), -h * pocket.y(), 0));
+    }
+
+    /**
      * Recoil lead rotation {@code total aim^-1}. The pose chooses a capped pivot when a butt anchor exists.
      */
     public static Quaternionf recoil(Quaternionfc total, Quaternionfc aim, Quaternionf out) {

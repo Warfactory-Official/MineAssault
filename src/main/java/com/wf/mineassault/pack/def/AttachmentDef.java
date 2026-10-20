@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack.def;
 
+import com.wf.wflib.sight.Optic;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.anim.SemanticInterface;
 import com.wf.mineassault.anim.SemanticRig;
@@ -100,7 +101,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     public record Sight(List<Float> zoom, boolean pip, @Nullable ResourceLocation reticle,
                         @Nullable ResourceLocation mask, List<Float> zeros, @Nullable Float eyeRelief,
                         float reticleSize, int reticleColor, float misalignmentYaw, float misalignmentPitch,
-                        String channelId, float reticleZoom, boolean nvgCompatible) {
+                        String channelId, float reticleZoom, boolean nvgCompatible) implements Optic {
         public static final float RETICLE_SIZE_MOA = 60;
         public static final int WHITE = 0xFFFFFF;
 

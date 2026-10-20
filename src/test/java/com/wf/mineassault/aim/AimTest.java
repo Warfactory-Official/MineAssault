@@ -222,6 +222,21 @@ class AimTest {
         assertTrue(Math.abs(lead[1]) > 0.1F, "curve still rising at 0.25 s => lead nonzero");
     }
 
+    /** One shot: first lobe peaks at peakPitch, overshoots negative, decays; roll draw within 0.6..1.4 x peak. */
+    @Test
+    void kickSpringPeaksOvershootsAndSettles() {
+        RecoilCamera rc = new RecoilCamera();
+        rc.shot(M4, SEED, 10, 0.8F, 0.6F);
+        float peak = Recoil.peakPitch(M4, 0, SEED, 0.8F);
+        float omega = 35, zeta = 0.45F, b = omega * (float) Math.sqrt(1 - zeta * zeta);
+        float tPeak = (float) Math.atan2(b, zeta * omega) / b;
+        assertEquals(peak, rc.spring(10 + tPeak, omega, zeta, false), 1e-4F);
+        assertTrue(rc.spring(10 + tPeak + (float) Math.PI / b, omega, zeta, false) < -0.1F * peak, "overshoot");
+        assertEquals(0, rc.spring(11, omega, zeta, false), 1e-3F * peak);
+        float roll = rc.spring(10 + tPeak, omega, zeta, true);
+        assertTrue(roll >= 0.6F * peak - 1e-4F && roll <= 1.4F * peak + 1e-4F, "roll " + roll);
+    }
+
     @Test
     void sightLeadAtShotTimeMatchesTheServerCurve() {
         RecoilCamera rc = new RecoilCamera();
