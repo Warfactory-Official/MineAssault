@@ -2,6 +2,8 @@ package com.wf.mineassault.pack;
 
 
 import com.wf.wflib.audio.SoundSpec;
+import com.wf.wflib.barrel.BarrelSpec;
+import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -66,7 +68,7 @@ import java.util.stream.Collectors;
 final class DefParser {
     /** WFLib caps summed DR at {@link ArmorUnits#MAX_RESISTANCE}. */
     static final Range DR = new Range(0, false, ArmorUnits.MAX_RESISTANCE, false);
-    static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire",
+    static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire", "jam",
             "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill", "lockSeeking",
             "lockLocked");
     static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
@@ -785,11 +787,13 @@ final class DefParser {
         Map<GunAction, List<GunDef.Segment>> animations = new EnumMap<>(GunAction.class);
         animations.putAll(o.map("animations", named(GunAction.class), (se, sp, ss) -> se instanceof JsonArray
                 ? JsonIn.list(se, sp, ss, DefParser::segment, true, false) : single(segment(se, sp, ss, null))));
+        Map<GunAction, Float> commits = commits(o, animations, s);
+        BarrelSpec barrel = barrel(o, s);
         o.end();
         return new GunDef(id, display, feed, action, List.of(mode), burst, rpm, ballistics[0], ballistics[1], ballistics[2],
                 spread, recoil, ads, List.of(), Map.of(), Map.of(), Map.copyOf(animations), Map.copyOf(sounds), 0, false, false, PoseSets.RIFLE, flash, GunDef.Parts.NONE, effects,
                 crosshair, List.of(), null, null, GunDef.Sprint.BASE, GunDef.Pose.NONE, null, Map.of(), null,
-                List.of(), null);
+                List.of(), null, commits, barrel);
     }
 
     // ------------------------------------------------------------------ gun
@@ -880,6 +884,8 @@ final class DefParser {
         if (disposable == null && definitionObject.has("spent")) {
             s.add("spent", "spent without disposable");
         }
+        Map<GunAction, Float> commits = commits(definitionObject, animations, s);
+        BarrelSpec barrel = barrel(definitionObject, s);
         definitionObject.end();
         boolean internal = feed instanceof GunDef.Feed.Internal;
         if (guided != null && !internal) {
@@ -920,7 +926,7 @@ final class DefParser {
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
-                sprintState[0], pose, null, layers, massProperties, operations, animationFamily);
+                sprintState[0], pose, null, layers, massProperties, operations, animationFamily, commits, barrel);
         return new ParsedGun(def, coop);
     }
 
@@ -1259,6 +1265,32 @@ final class DefParser {
                 definitionObject.num("pitchRandom", 0, Range.NONNEG), definitionObject.num("range", 16, Range.POS), definitionObject.num("delay", 0, Range.NONNEG));
         definitionObject.end();
         return event == null ? null : snd;
+    }
+
+    /** {@code commit}: {@link GunDef#COMMITS} action -> s, {@code 0 < t <=} its own clip's length when authored. */
+    private static Map<GunAction, Float> commits(JsonObjectReader o, Map<GunAction, List<GunDef.Segment>> animations,
+                                                 Sink s) {
+        Map<GunAction, Float> commits = new EnumMap<>(GunAction.class);
+        commits.putAll(o.map("commit", named(GunAction.class),
+                (e, path, ss) -> (float) JsonIn.num(e, path, ss, Range.POS, 0)));
+        commits.forEach((a, t) -> {
+            if (!GunDef.COMMITS.contains(a)) {
+                s.add("commit." + a.key(), "only " + GunDef.COMMITS.stream().map(GunAction::key).toList());
+            } else if (animations.containsKey(a) && t > GunDef.Segment.seconds(animations.get(a)) + 1e-4F) {
+                s.add("commit." + a.key(), "past the action's end (" + GunDef.Segment.seconds(animations.get(a)) + " s)");
+            }
+        });
+        return Map.copyOf(commits);
+    }
+
+    /** {@code barrel}: wflib {@link BarrelSpec#CODEC}; absent => {@link BarrelSpec#DEFAULT}. */
+    private static BarrelSpec barrel(JsonObjectReader o, Sink s) {
+        JsonElement e = o.get("barrel");
+        if (e == null) {
+            return BarrelSpec.DEFAULT;
+        }
+        return BarrelSpec.CODEC.parse(JsonOps.INSTANCE, e).resultOrPartial(m -> s.add(o.at("barrel"), m))
+                .orElse(BarrelSpec.DEFAULT);
     }
 
     private static <E extends Enum<E> & Named> JsonIn.Item<E> named(Class<E> type) {

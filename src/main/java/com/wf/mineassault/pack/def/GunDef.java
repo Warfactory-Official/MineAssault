@@ -1,6 +1,7 @@
 package com.wf.mineassault.pack.def;
 
 import com.wf.wflib.audio.SoundSpec;
+import com.wf.wflib.barrel.BarrelSpec;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.SemanticMount;
@@ -20,6 +21,7 @@ import java.util.Map;
  * {@code sprint}: {@code animations.sprint} mask + clock.
  * {@code pose}: first-person corrections ({@code WeaponPose}).
  * {@code barrelMm}: breech face -> muzzle; 0 = the calibre's reference barrel ({@code BarrelVelocity}).
+ * {@code barrel}: heat / jam / wear model; {@code barrel.type} = quick-change family.
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
                      int burst, float rpm, float velocityFactor, float damageFactor, float barrelMm, Spread spread,
@@ -31,10 +33,15 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      @Nullable GuidedDef guided, @Nullable Disposable disposable, Sprint sprint, Pose pose,
                      @Nullable SemanticRig semanticRig, Map<String, AnimationLayer> layers,
                      @Nullable MassProperties massProperties, List<GunOperation> operations,
-                     @Nullable ResourceLocation animationFamily) {
+                     @Nullable ResourceLocation animationFamily, Map<GunAction, Float> commits,
+                     BarrelSpec barrel) {
     public GunDef {
         operations = List.copyOf(operations);
     }
+
+    /** Reload actions with an authored {@code commit}: state applies this far into their clip, s. */
+    public static final java.util.Set<GunAction> COMMITS = java.util.EnumSet.of(GunAction.RELOAD_TACTICAL,
+            GunAction.RELOAD_EMPTY, GunAction.RELOAD_QUICK);
 
     public static final int MAX_ANIMATION_LAYERS = 8;
 
@@ -42,28 +49,28 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, rig, layers, massProperties, operations,
-                animationFamily);
+                animationFamily, commits, barrel);
     }
 
     public GunDef withMassProperties(@Nullable MassProperties properties) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, properties,
-                operations, animationFamily);
+                operations, animationFamily, commits, barrel);
     }
 
     public GunDef withAnimationFamily(@Nullable ResourceLocation family) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
-                operations, family);
+                operations, family, commits, barrel);
     }
 
     public GunDef withAnimations(Map<GunAction, List<Segment>> animations) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
-                operations, animationFamily);
+                operations, animationFamily, commits, barrel);
     }
 
     /** MW model unit (0.1 block) in the first-person player arm frame (0.9375). */
@@ -85,7 +92,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, List.copyOf(magazines), guided, disposable, sprint, pose, semanticRig, layers,
-                massProperties, operations, animationFamily);
+                massProperties, operations, animationFamily, commits, barrel);
     }
 
     /**
@@ -245,6 +252,15 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public record Segment(String clip, float start, float end, float speed, boolean reverse) {
         public Segment(String clip, float start, float end, float speed) {
             this(clip, start, end, speed, false);
+        }
+
+        /** segment[] playback length, s. */
+        public static float seconds(List<Segment> segments) {
+            float t = 0;
+            for (Segment s : segments) {
+                t += s.start() == s.end() ? 1 / s.speed() : Math.abs(s.end() - s.start()) / s.speed();
+            }
+            return t;
         }
 
         /** Time at which playback begins; reverse segments enter at their authored end. */

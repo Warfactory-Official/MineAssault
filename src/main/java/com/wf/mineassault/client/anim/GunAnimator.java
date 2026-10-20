@@ -2,6 +2,7 @@ package com.wf.mineassault.client.anim;
 
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.ActionTimes;
+import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
@@ -141,14 +142,14 @@ public final class GunAnimator {
         List<GunDef.Segment> segs = animations.get(GunAction.BIPOD);
         out.bipodClip = null;
         if (segs != null && bipod > 0) {
-            at(segs, bipod * ActionTimes.seconds(segs), false, layer);
+            at(segs, bipod * GunDef.Segment.seconds(segs), false, layer);
             out.bipodClip = layer.clip;
             out.bipodTime = layer.time;
         }
         segs = animations.get(GunAction.SELECTOR);
         out.selectorClip = null;
         if (segs != null && mode > 0) {
-            at(segs, mode / (def.fireModes().size() - 1) * ActionTimes.seconds(segs), false, layer);
+            at(segs, mode / (def.fireModes().size() - 1) * GunDef.Segment.seconds(segs), false, layer);
             out.selectorClip = layer.clip;
             out.selectorTime = layer.time;
         }
@@ -286,14 +287,14 @@ public final class GunAnimator {
     /** Bipod progress per tick: 1 over the {@code bipod} clip, instant without one. */
     public static float bipodStep(GunDef def) {
         List<GunDef.Segment> segs = def.animations().get(GunAction.BIPOD);
-        float s = segs == null ? 0 : ActionTimes.seconds(segs);
+        float s = segs == null ? 0 : GunDef.Segment.seconds(segs);
         return s > 0 ? 1 / (20 * s) : 1;
     }
 
     /** Selector per tick, fire-mode index units: one mode per {@code modeSwitch} clip, instant without one. */
     public static float selectorStep(GunDef def) {
         List<GunDef.Segment> segs = def.animations().get(GunAction.MODE_SWITCH);
-        float s = segs == null ? 0 : ActionTimes.seconds(segs);
+        float s = segs == null ? 0 : GunDef.Segment.seconds(segs);
         return s > 0 ? 1 / (20 * s) : Float.MAX_VALUE;
     }
 
@@ -392,6 +393,7 @@ public final class GunAnimator {
             case INSPECT_EMPTY -> pick(GunAction.INSPECT_EMPTY, GunAction.INSPECT);
             case DRAW_EMPTY -> pick(GunAction.DRAW_EMPTY, GunAction.DRAW);
             case IDLE_EMPTY -> pick(GunAction.IDLE_EMPTY, GunAction.IDLE);
+            case UNJAM -> pick(GunActions.UNJAM);
             default -> a;
         };
         return chosen == null ? a : chosen;
@@ -665,7 +667,7 @@ public final class GunAnimator {
             case AIM -> {
                 segs = animations.get(GunAction.AIM);
                 if (segs != null) {
-                    at(segs, ads * ActionTimes.seconds(segs), false, out);
+                    at(segs, ads * GunDef.Segment.seconds(segs), false, out);
                     out.speed = 0;
                     return;
                 }
@@ -709,13 +711,13 @@ public final class GunAnimator {
             out.clip = null;
             return;
         }
-        at(segs, aim != null ? ActionTimes.seconds(segs) : 0, false, out);
+        at(segs, aim != null ? GunDef.Segment.seconds(segs) : 0, false, out);
     }
 
     /** Clip + clip time {@code e} s into {@code segs}; past the end holds the last segment's end. */
     static void at(List<GunDef.Segment> segs, float e, boolean loop, Sample out) {
         if (loop) {
-            float total = ActionTimes.seconds(segs);
+            float total = GunDef.Segment.seconds(segs);
             e = total > 0 ? e % total : 0;
         }
         for (GunDef.Segment s : segs) {
@@ -768,6 +770,6 @@ public final class GunAnimator {
 
     private Step step(GunAction a) {
         List<GunDef.Segment> segs = animations.get(a);
-        return new Step(a, segs, segs != null ? ActionTimes.seconds(segs) : ActionTimes.fallbackSeconds(a));
+        return new Step(a, segs, segs != null ? GunDef.Segment.seconds(segs) : ActionTimes.fallbackSeconds(def, a));
     }
 }

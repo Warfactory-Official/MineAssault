@@ -30,7 +30,13 @@ public enum GunAction implements Named {
     FIRE_ADS("fireAds"),
     FIRE_LAST_ADS("fireLastAds"),
     SELECTOR("selector"),
-    CHARGE("charge");
+    CHARGE("charge"),
+    UNJAM("unjam"),
+    BARREL_CHANGE("barrelChange"),
+    /** Gunner's side of a co-op barrel change. */
+    BARREL_ASSIST("barrelAssist"),
+    /** Event only: chambered round ignited by barrel heat. */
+    COOK_OFF("cookOff");
 
     private final String key;
 

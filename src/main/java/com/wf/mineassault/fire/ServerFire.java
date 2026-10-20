@@ -1,6 +1,7 @@
 package com.wf.mineassault.fire;
 
 import com.wf.mineassault.attach.SightGeometry;
+import com.wf.mineassault.attach.Sights;
 
 import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.lagcomp.RttProbe;
@@ -25,6 +26,8 @@ import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.guided.GuidedServer;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.gun.Switching;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
@@ -108,7 +111,7 @@ public final class ServerFire {
     private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
 
     public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, ORIGIN, EMPTY,
-        NO_LOCK}
+        NO_LOCK, JAMMED}
 
     private static final Map<UUID, Shooter> SHOOTERS = new HashMap<>();
     private static final Map<ServerPlayer, List<ShotAck>> ACKS = new IdentityHashMap<>();
@@ -224,9 +227,13 @@ public final class ServerFire {
      * resynced forward; behind (replay) => refused, expected seq kept. Client ticks strictly rise per packet.
      */
     public static List<Verdict> handle(ServerPlayer p, FireShot f) {
+        return handle(p, f, System.nanoTime());
+    }
+
+    /** Test seam: {@code now} = wall clock for the client clock and the budgets. */
+    public static List<Verdict> handle(ServerPlayer p, FireShot f, long now) {
         Shooter st = shooter(p);
         updateBreathHold(p, st, p.level().getGameTime());
-        long now = System.nanoTime();
         Verdict packet = null;
         if (f.seq() != st.nextSeq) {
             if (f.seq() - st.nextSeq > 0) {
@@ -277,7 +284,7 @@ public final class ServerFire {
         if (Gates.blocked(p)) {
             return Launch.refused(Verdict.BLOCKED);
         }
-        if (GunActions.busy(p) || Switching.busy(p)) {
+        if (GunActions.busy(p) || Switching.busy(p) || CoopBarrel.changing(p)) {
             return Launch.refused(Verdict.BUSY);
         }
         st.equip(p);
@@ -319,9 +326,10 @@ public final class ServerFire {
                 return Launch.refused(Verdict.NO_LOCK);
             }
         }
-        GunLogic.Shot shot = GunLogic.consume(def, gs);
+        long tick = p.level().getGameTime();
+        GunLogic.Shot shot = GunLogic.fire(def, gs, tick, FireMath.shotSeed(st.spreadKey, f.seq() + i));
         if (shot == null) {
-            return Launch.refused(Verdict.EMPTY);
+            return Launch.refused(gs.bolt() == Bolt.JAMMED ? Verdict.JAMMED : Verdict.EMPTY);
         }
         Guns.set(gun, armed.put(hs, shot.after()));
         Round round = Round.of(shot.round());
@@ -330,7 +338,7 @@ public final class ServerFire {
         st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
                 pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
         boolean moving = st.moving;
-        float c0 = spread(def, gs, posture, lo, moving), c1 = spread(def, gs, posture, hi, moving);
+        float c0 = spread(def, gs, posture, lo, moving, tick), c1 = spread(def, gs, posture, hi, moving, tick);
         float cone = Math.clamp(f.shots().get(i).cone(), Math.min(c0, c1), Math.max(c0, c1));
         long[] keys = launch(p, st, f, i, def, gs, geometry, round, cone, origin, lock);
         if (def.disposable() != null && GunLogic.roundsLeft(def, shot.after()) == 0) {
@@ -440,15 +448,16 @@ public final class ServerFire {
         return FireMath.residual(dx, dy, PATTERN[0], PATTERN[1], aMin, aMax);
     }
 
-    /** Cone half-angle, degrees: posture (or moving) blended to ADS, then attachments. */
-    public static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving) {
+    /** Cone half-angle, degrees: posture (or moving) blended to ADS, then attachments, then barrel at tick {@code now}. */
+    public static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving, long now) {
         GunDef.Spread sp = def.spread();
         float base = moving ? sp.move() : switch (posture) {
             case STAND -> sp.stand();
             case KNEEL -> sp.kneel();
             case PRONE, DOWNED -> sp.prone();
         };
-        return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads);
+        return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads)
+                + gs.barrel().at(def.barrel(), now).spread(def.barrel());
     }
 
     /** Harness (single player reads it): last launch {@code {aim, zeroed, spread, origin}}, world. */
@@ -528,6 +537,7 @@ public final class ServerFire {
         }
         st.equip(p);
         updateBreathHold(p, st, p.level().getGameTime());
+        CookOff.tick(p);
         GunState gs = Guns.state(held);
         StanceState stance = AhfStance.get(p);
         boolean blocked = Gates.blocked(p);
@@ -598,6 +608,28 @@ public final class ServerFire {
     public static void onServerStopped(ServerStoppedEvent e) {
         SHOOTERS.clear();
         ACKS.clear();
+    }
+
+    /** Test seam: sight {@code [yaw, pitch]} an honest client reports at {@code t} (client ticks), envelope mid. */
+    public static void sight(ServerPlayer p, double t, float[] out) {
+        Shooter st = SHOOTERS.get(p.getUUID());
+        GunDef host = ((GunItem) p.getMainHandItem().getItem()).def();
+        GunState hs = Guns.state(p.getMainHandItem());
+        GunDef def = Underbarrel.armed(host, hs).def();
+        long seed = AimMath.playerSeed(p.getUUID());
+        float[] leadLo = new float[2], leadHi = new float[2], driftLo = new float[2], driftHi = new float[2];
+        if (st != null) {
+            st.ring.lead(def.recoil(), seed, t, false, leadLo);
+            st.ring.lead(def.recoil(), seed, t, true, leadHi);
+            st.ring.drift(def.recoil(), seed, t, false, driftLo);
+            st.ring.drift(def.recoil(), seed, t, true, driftHi);
+        }
+        Sights.Sight sight = SightGeometry.active(host, hs).selection();
+        float[] lo = new float[2], hi = new float[2];
+        SightDynamics.angles(sight, leadLo[0], leadLo[1], driftLo[0], driftLo[1], lo);
+        SightDynamics.angles(sight, leadHi[0], leadHi[1], driftHi[0], driftHi[1], hi);
+        out[0] = (lo[0] + hi[0]) / 2;
+        out[1] = (lo[1] + hi[1]) / 2;
     }
 
     /** Test seam: a fresh session for {@code p} (seq 0, clock unanchored). */

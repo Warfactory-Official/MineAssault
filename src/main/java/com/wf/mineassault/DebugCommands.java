@@ -105,7 +105,11 @@ public final class DebugCommands {
                         .then(Commands.argument("assistant", EntityArgument.player())
                                 .then(Commands.argument("gunner", EntityArgument.player())
                                         .executes(c -> coop(c.getSource(), EntityArgument.getPlayer(c, "assistant"),
-                                                EntityArgument.getPlayer(c, "gunner"))))))
+                                                EntityArgument.getPlayer(c, "gunner"), com.wf.mineassault.coop.CoopReload.ACTION))
+                                        .then(Commands.literal("barrel")
+                                                .executes(c -> coop(c.getSource(), EntityArgument.getPlayer(c, "assistant"),
+                                                        EntityArgument.getPlayer(c, "gunner"),
+                                                        com.wf.mineassault.coop.CoopBarrel.ACTION))))))
                 .then(Commands.literal("action")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("kind", StringArgumentType.word())
@@ -179,9 +183,10 @@ public final class DebugCommands {
         return r == null ? 1 : 0;
     }
 
-    /** Assistant starts the co-op reload probe action on the gunner, as from the probe UI. */
-    private static int coop(CommandSourceStack src, ServerPlayer assistant, ServerPlayer gunner) {
-        com.wf.wflib.probe.ProbeActions.performEntity(assistant, gunner, com.wf.mineassault.coop.CoopReload.ACTION, 0);
+    /** Assistant starts a co-op probe action (reload / barrel change) on the gunner, as from the probe UI. */
+    private static int coop(CommandSourceStack src, ServerPlayer assistant, ServerPlayer gunner,
+                            net.minecraft.resources.ResourceLocation action) {
+        com.wf.wflib.probe.ProbeActions.performEntity(assistant, gunner, action, 0);
         boolean started = com.wf.wflib.probe.ProbeJobs.busy(assistant);
         src.sendSuccess(() -> Component.literal("coop " + (started ? "started" : "refused")), false);
         return started ? 1 : 0;

@@ -27,8 +27,9 @@ public final class GunKeys {
     public static final KeyMapping BREATH_HOLD = key("breath_hold", GLFW.GLFW_KEY_LEFT_ALT);
     public static final KeyMapping LIGHT = key("light", GLFW.GLFW_KEY_BACKSLASH);
     public static final KeyMapping UNDERBARREL = key("underbarrel", GLFW.GLFW_KEY_COMMA);
+    public static final KeyMapping BARREL = key("barrel", GLFW.GLFW_KEY_Y);
     private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
-            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD, LIGHT, UNDERBARREL};
+            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD, LIGHT, UNDERBARREL, BARREL};
 
     private GunKeys() {
     }

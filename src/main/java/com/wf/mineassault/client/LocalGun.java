@@ -1,5 +1,9 @@
 package com.wf.mineassault.client;
 
+import com.wf.wflib.ammo.Casing;
+
+import com.wf.wflib.client.sight.AimInput;
+import com.wf.wflib.client.sight.ScopeMath;
 import com.wf.wflib.magazine.MagFill;
 import com.wf.wflib.magazine.Magazine;
 import com.wf.wflib.audio.SoundSpec;
@@ -30,7 +34,6 @@ import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.view.BarrelProbe;
 import com.wf.mineassault.client.view.MagDraw;
 import com.wf.mineassault.client.view.PipScope;
-import com.wf.mineassault.client.view.ScopeMath;
 import com.wf.mineassault.client.view.ViewmodelMath;
 import com.wf.mineassault.client.view.ViewmodelRenderer;
 import com.wf.mineassault.compat.medical.Medical;
@@ -196,8 +199,11 @@ public final class LocalGun {
     /** Selected underbarrel's own clips (its attachment model); null => host armed. */
     @Nullable
     private static GunAnimator underAnim;
-    /** Kick per degree of peak muzzle climb, m; peak time, s; vertical share; cap, m. */
-    static final float KICK_M_PER_DEG = 0.01F, KICK_TAU_S = 0.035F, KICK_RISE = 0.25F, KICK_MAX_M = 0.04F;
+    /** Kick per degree of peak muzzle climb, m; spring rad/s (peak 35 ms), damping (20% overshoot); vertical share; cap, m. */
+    static final float KICK_M_PER_DEG = 0.01F, KICK_OMEGA = 35F, KICK_ZETA = 0.45F, KICK_RISE = 0.25F,
+            KICK_MAX_M = 0.04F;
+    /** Roll per degree of peak muzzle climb, deg; spring rad/s (peak 60 ms), damping (31% overshoot); cap, deg. */
+    static final float ROLL_DEG_PER_DEG = 1.2F, ROLL_OMEGA = 22F, ROLL_ZETA = 0.35F, ROLL_MAX_DEG = 4F;
     private static long seed;
     /** Per sent packet (ring, one per tick): first seq, send tick -> {@link #rttTicks} on its ack. */
     private static final int[] SENT_SEQ = new int[64];
@@ -361,12 +367,19 @@ public final class LocalGun {
     }
 
     /**
-     * Visual kick, view m (+y up, +z back): pitch kick peaks through {@link RecoilCamera#impulse}. Translation only:
-     * bore keeps the aim ({@code WeaponPose.OFF_AIM_DEG} gate), sight picture kept at ADS.
+     * Visual kick, view m (+y up, +z back): pitch kick through {@link RecoilCamera#spring} (< 0 = forward overshoot).
+     * Translation only: bore keeps the aim ({@code WeaponPose.OFF_AIM_DEG} gate), sight picture kept at ADS.
      */
     public static Vector3f kick(float pt, Vector3f out) {
-        float back = Math.min(KICK_MAX_M, KICK_M_PER_DEG * recoil.impulse(now(pt), KICK_TAU_S));
+        float back = Math.clamp(KICK_M_PER_DEG * recoil.spring(now(pt), KICK_OMEGA, KICK_ZETA, false), -KICK_MAX_M,
+                KICK_MAX_M);
         return out.set(0, back * KICK_RISE, back);
+    }
+
+    /** Visual roll, deg clockwise, about a view-parallel axis ({@code WeaponPose.roll}): bore direction kept. */
+    public static float kickRoll(float pt) {
+        return Math.clamp(ROLL_DEG_PER_DEG * recoil.spring(now(pt), ROLL_OMEGA, ROLL_ZETA, true), -ROLL_MAX_DEG,
+                ROLL_MAX_DEG);
     }
 
     /** Recoil lead part of {@link #offset}, deg {@code [yaw, pitch]}. */
@@ -511,9 +524,11 @@ public final class LocalGun {
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
         SHOTS.clear();
         while (nextShot < clock + 1 && (auto || burstLeft > 0) && SHOTS.size() < FireShot.MAX_SHOTS) {
-            GunLogic.Shot sh = GunLogic.consume(w, s);
+            GunLogic.Shot sh = GunLogic.fire(w, s, mc.level.getGameTime(),
+                    FireMath.shotSeed(spreadKey, seq + SHOTS.size()));
             if (sh == null) {
-                SoundSpec dry = w.sounds().get("dryFire");
+                SoundSpec dry = s.bolt() == Bolt.JAMMED && w.sounds().containsKey("jam") ? w.sounds().get("jam")
+                        : w.sounds().get("dryFire");
                 if (press && SHOTS.isEmpty() && dry != null) {
                     GunFx.play(p, dry);
                 }
@@ -526,7 +541,7 @@ public final class LocalGun {
             sightFlex(geometry.selection(), clock + sub, SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, host, round, tmp2);
-            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving);
+            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, mc.level.getGameTime());
             predict(p, s, w, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
                     SIGHT_FLEX[0], SIGHT_FLEX[1], cone));
@@ -595,6 +610,18 @@ public final class LocalGun {
             anim.play(a, now(0));
             cues(p, held.def());
         }
+    }
+
+    /** Server cook-off of the held gun: nothing predicted => shot clip + local FX now. */
+    public static void cookOff(Casing casing) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (held == null || anim == null || p == null) {
+            return;
+        }
+        GunState s = Guns.state(p.getMainHandItem());
+        boolean last = GunLogic.roundsLeft(held.def(), s) == 0;
+        anim.play(GunAnimator.shotAction(last, ads > 0.5F), now(0));
+        GunFx.shot(p, held.def(), s, casing, last, true);
     }
 
     /** Server refused a timed action the client already animates. */
@@ -940,9 +967,28 @@ public final class LocalGun {
         GunDef w = armed.def();
         GunState ws = armed.state();
         while (GunKeys.RELOAD.consumeClick()) {
-            if (free && reload(p.getInventory(), armed, now)) {
+            if (free && ws.bolt() == Bolt.JAMMED) {
+                if (armed.under()) {
+                    underPlay(GunAction.UNJAM, now);
+                } else {
+                    anim.play(GunAction.UNJAM, now);
+                }
                 cues(p, w);
                 send(GunActions.Kind.RELOAD);
+                hudUntil = now + HUD_SHOW_S;
+                free = false;
+            } else if (free && reload(p.getInventory(), armed, now)) {
+                cues(p, w);
+                send(GunActions.Kind.RELOAD);
+                free = false;
+            }
+        }
+        while (GunKeys.BARREL.consumeClick()) {
+            if (free && !armed.under() && def.barrel().quickChange() && GunActions.spare(p, def) != null) {
+                anim.play(GunAction.BARREL_CHANGE, now);
+                cues(p, def);
+                send(GunActions.Kind.BARREL);
+                hudUntil = now + HUD_SHOW_S;
                 free = false;
             }
         }

@@ -17,6 +17,8 @@ import com.wf.mineassault.net.HitConfirm;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.Casing;
+import com.wf.wflib.audio.client.Emitter;
+import com.wf.wflib.audio.client.Voices;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -44,6 +46,9 @@ public final class GunFx {
     static final int MAX_PENDING = 64;
     /** Last fire tail per shooter: a new shot's tail stops it, or dequeues it before its travel time. */
     private static final Int2ObjectOpenHashMap<SoundInstance> TAILS = new Int2ObjectOpenHashMap<>();
+    /** Fire bodies per shooter: gun with {@code fireTail} => 1 (tail carries the decay), else {@link #BODIES}. */
+    private static final Voices BODY = new Voices();
+    static final int BODIES = 3;
 
     private record Held(long stamp, Runnable play) {
     }
@@ -80,7 +85,9 @@ public final class GunFx {
         if (local) {
             SoundSpec s = GunSoundKeys.fire(def, suppressed, last);
             if (s != null) {
-                play(shooter, s, GunAudio.Kind.FIRE);
+                int id = shooter.getId(), cap = bodies(def);
+                GunAudio.started(GunAudio.Kind.FIRE, RangedSounds.following(shooter, s),
+                        i -> BODY.started(id, (Emitter) i, cap));
             }
         }
         SoundSpec tail = suppressed ? null : def.sounds().get("fireTail");
@@ -137,9 +144,11 @@ public final class GunFx {
         }
         Player self = Minecraft.getInstance().player;
         if (self != null && ev.entity() == self.getId() && !ReplayContext.active()) {
-            // Live: the client predicted its own shots and steps; only a co-op belt link is new to it.
-            if (ev.action() == GunAction.BELT_LINK) {
+            // Live: the client predicted its own shots and steps; co-op steps and cook-offs are new to it.
+            if (ev.action() == GunAction.BELT_LINK || ev.action() == GunAction.BARREL_ASSIST) {
                 LocalGun.ownAction(ev.action());
+            } else if (ev.action() == GunAction.COOK_OFF) {
+                LocalGun.cookOff(ev.casing());
             }
             eventsDroppedSelf++;
             return;
@@ -174,8 +183,8 @@ public final class GunFx {
         Underbarrel.Armed a = Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem()));
         com.wf.mineassault.client.view.SpectateView.onAction(p, ev.action());
         switch (ev.action()) {
-            case FIRE, FIRE_LAST -> shot(p, a.def(), a.state(), ev.casing(), ev.action() == GunAction.FIRE_LAST,
-                    false);
+            case FIRE, FIRE_LAST, COOK_OFF -> shot(p, a.def(), a.state(), ev.casing(),
+                    ev.action() == GunAction.FIRE_LAST, false);
             default -> action(p, a.def(), ev.action(), 0);
         }
     }
@@ -234,6 +243,7 @@ public final class GunFx {
         CUES.clear();
         HELD.clear();
         TAILS.clear();
+        BODY.clear();
         MuzzleFx.reset();
         GunAudio.reset();
     }
@@ -269,8 +279,16 @@ public final class GunFx {
         soundQueued++;
         hold(new Held(g.stamp(), () -> {
             soundPlayed++;
-            GunAudio.at(GunAudio.Kind.FIRE, RangedSounds.at(g), 0, "");
+            Entity e = Minecraft.getInstance().level == null ? null
+                    : Minecraft.getInstance().level.getEntity(g.shooter());
+            int cap = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem gun
+                    ? bodies(gun.def()) : BODIES;
+            GunAudio.at(GunAudio.Kind.FIRE, RangedSounds.at(g), 0, "", i -> BODY.started(g.shooter(), (Emitter) i, cap));
         }));
+    }
+
+    private static int bodies(GunDef def) {
+        return def.sounds().containsKey("fireTail") ? 1 : BODIES;
     }
 
     /** Server-confirmed hit by the local player's round: held gun's {@code kill} > {@code hitHead} > {@code hit}. */

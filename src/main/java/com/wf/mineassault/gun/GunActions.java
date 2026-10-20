@@ -4,7 +4,10 @@ import com.wf.wflib.magazine.MagFill;
 import com.wf.wflib.magazine.PlayerRounds;
 import com.wf.wflib.magazine.MagContents;
 
+import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.wflib.barrel.Barrels;
+import net.minecraft.world.entity.player.Player;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -27,10 +30,12 @@ import java.util.Optional;
 
 /**
  * Timed gun actions on the held gun's armed weapon ({@link Underbarrel}), server thread only. Effect applies when the
- * timer ends; switching slot, item or armed weapon, death, removal => cancelled, nothing applied.
+ * timer ends, or a one-step magazine reload at its {@link GunDef#commits} point; switching slot, item or armed weapon,
+ * death, removal => cancelled, nothing applied unless committed.
  */
 public final class GunActions {
-    public enum Kind {RELOAD, UNLOAD, CYCLE, MODE}
+    /** {@code RELOAD} on a jammed weapon runs {@code UNJAM}; {@code BARREL}: self barrel change, host weapon only. */
+    public enum Kind {RELOAD, UNLOAD, CYCLE, MODE, UNJAM, BARREL}
 
     /** {@code CANCELLED}: co-op step on the holder's gun ended unfinished. */
     public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED, CANCELLED}
@@ -58,6 +63,9 @@ public final class GunActions {
         List<GunAction> steps = List.of();
         int[] stepLeft = {};
         int nextStep;
+        /** RELOAD swap / flip applied when {@link #left} reaches it; {@code < 0} => at the end. */
+        int commitLeft = -1;
+        boolean committed;
 
         Running(Kind kind, int slot, Item gun, Phase phase, int left) {
             this.kind = kind;
@@ -69,6 +77,8 @@ public final class GunActions {
     }
 
     private static final Map<ServerPlayer, Running> RUNNING = new IdentityHashMap<>();
+    /** unjam clip chain: no clip => the bolt-cocking {@code charge}. */
+    public static final GunAction[] UNJAM = {GunAction.UNJAM, GunAction.CHARGE};
     /** reloadQuick clip chain: MW falls back to the full reload phases. */
     public static final GunAction[] QUICK = {GunAction.RELOAD_QUICK, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL};
 
@@ -89,7 +99,7 @@ public final class GunActions {
         if (!(held.getItem() instanceof GunItem g)) {
             return Result.NO_GUN;
         }
-        if (RUNNING.containsKey(p) || Switching.busy(p)) {
+        if (RUNNING.containsKey(p) || Switching.busy(p) || CoopBarrel.changing(p)) {
             return Result.BUSY;
         }
         if (Gates.blocked(p)) {
@@ -98,6 +108,9 @@ public final class GunActions {
         Underbarrel.Armed armed = Underbarrel.armed(g.def(), Guns.state(held));
         GunDef def = armed.def();
         GunState s = armed.state();
+        if (kind == Kind.RELOAD && s.bolt() == Bolt.JAMMED) {
+            kind = Kind.UNJAM;
+        }
         if (def.disposable() != null && (kind == Kind.RELOAD || kind == Kind.UNLOAD)) {
             return Result.REFUSED;
         }
@@ -109,6 +122,9 @@ public final class GunActions {
             case UNLOAD -> (GunLogic.internalFeed(def) ? s.internal().isEmpty() : s.mag().isEmpty()) ? null
                     : main(kind, p, g, ActionTimes.ticks(def, GunAction.UNLOAD));
             case RELOAD -> GunLogic.internalFeed(def) ? startLoad(p, g, def, s) : startSwap(p, g, def, s, magSlot);
+            case UNJAM -> s.bolt() != Bolt.JAMMED ? null : main(kind, p, g, ActionTimes.ticks(def, UNJAM));
+            case BARREL -> armed.under() || spare(p, def) == null ? null
+                    : main(kind, p, g, ActionTimes.ticks(def, GunAction.BARREL_CHANGE));
         };
         if (r == null) {
             return Result.REFUSED;
@@ -128,10 +144,19 @@ public final class GunActions {
             case MODE -> GunAction.MODE_SWITCH;
             case CYCLE -> GunAction.CYCLE;
             case UNLOAD -> GunAction.UNLOAD;
+            case UNJAM -> GunAction.UNJAM;
+            case BARREL -> GunAction.BARREL_CHANGE;
             case RELOAD -> r.phase != Phase.MAIN ? GunAction.LOAD_START
                     : r.quick ? GunAction.RELOAD_QUICK
                     : magazineSteps(def, s).getFirst();
         };
+    }
+
+    /** Coolest spare barrel of {@code def}'s quick-change type in {@code p}'s inventory, else null. */
+    @Nullable
+    public static ItemStack spare(Player p, GunDef def) {
+        return def.barrel().type().map(t -> Barrels.coolest(p.getInventory().items, t, p.level().getGameTime()))
+                .orElse(null);
     }
 
     private static Running main(Kind kind, ServerPlayer p, GunItem g, int ticks) {
@@ -143,6 +168,7 @@ public final class GunActions {
         if (GunLogic.quick(def, s)) {
             Running r = main(Kind.RELOAD, p, g, ActionTimes.ticks(def, QUICK));
             r.quick = true;
+            r.commitLeft = commitLeft(def, r.left, QUICK);
             return r;
         }
         Inventory inv = p.getInventory();
@@ -164,6 +190,10 @@ public final class GunActions {
             r.stepLeft[i] = ticks - ends[i - 1];
         }
         r.nextStep = 1;
+        if (steps.size() == 1) {
+            r.commitLeft = commitLeft(def, ticks, steps.getFirst() == GunAction.RELOAD_EMPTY
+                    ? new GunAction[]{GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL} : new GunAction[]{steps.getFirst()});
+        }
         r.magSlot = slot;
         r.magSnapshot = inv.items.get(slot).copy();
         return r;
@@ -189,6 +219,17 @@ public final class GunActions {
             return List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE);
         }
         return List.of(GunAction.RELOAD_EMPTY);
+    }
+
+    /** Ticks left at the commit of the first animated of {@code chain}; none authored => -1. */
+    private static int commitLeft(GunDef def, int ticks, GunAction... chain) {
+        for (GunAction a : chain) {
+            if (ActionTimes.has(def, a)) {
+                Float t = def.commits().get(a);
+                return t == null ? -1 : Math.max(0, ticks - Math.round(t * 20));
+            }
+        }
+        return -1;
     }
 
     /** One {@link #magazineSteps} step; {@code reloadEmpty} without a clip times as {@code reloadTactical}. */
@@ -257,8 +298,13 @@ public final class GunActions {
                     || Underbarrel.selected(Guns.state(p.getMainHandItem())) != null != r.under
                     || --r.left <= 0 && advance(p, r)) {
                 it.remove();
-            } else if (r.nextStep < r.steps.size() && r.left <= r.stepLeft[r.nextStep]) {
-                ServerGunFx.action(p, r.steps.get(r.nextStep++));
+            } else {
+                if (!r.committed && r.left <= r.commitLeft) {
+                    commit(p, r);
+                }
+                if (r.nextStep < r.steps.size() && r.left <= r.stepLeft[r.nextStep]) {
+                    ServerGunFx.action(p, r.steps.get(r.nextStep++));
+                }
             }
         }
     }
@@ -287,6 +333,21 @@ public final class GunActions {
                     }
                     return true;
                 }
+                case UNJAM -> {
+                    if (s.bolt() == Bolt.JAMMED) {
+                        set(gun, armed, GunLogic.clearJam(def, s));
+                    }
+                    return true;
+                }
+                case BARREL -> {
+                    ItemStack spare = spare(p, def);
+                    if (spare != null) {
+                        long now = p.level().getGameTime();
+                        set(gun, armed, s.withBarrel(Barrels.exchange(spare, s.barrel().at(def.barrel(), now), now)));
+                        p.getInventory().setChanged();
+                    }
+                    return true;
+                }
                 case UNLOAD -> {
                     if (GunLogic.internalFeed(def)) {
                         set(gun, armed, s.withInternal(MagContents.EMPTY));
@@ -299,14 +360,10 @@ public final class GunActions {
                     return true;
                 }
                 case RELOAD -> {
-                    if (r.quick) {
-                        if (GunLogic.quick(def, s)) {
-                            set(gun, armed, GunLogic.flip(def, s));
+                    if (r.quick || r.phase == Phase.MAIN) {
+                        if (!r.committed) {
+                            commit(p, r);
                         }
-                        return true;
-                    }
-                    if (r.phase == Phase.MAIN) {
-                        finishSwap(p, r, gun, armed);
                         return true;
                     }
                     if (loadPhase(p, r, gun, armed)) {
@@ -321,6 +378,18 @@ public final class GunActions {
     /** Armed weapon's {@code after} into the held stack. */
     private static void set(ItemStack gun, Underbarrel.Armed armed, GunState after) {
         Guns.set(gun, armed.put(Guns.state(gun), after));
+    }
+
+    /** RELOAD MAIN: the flip / swap, once. */
+    private static void commit(ServerPlayer p, Running r) {
+        r.committed = true;
+        ItemStack gun = p.getMainHandItem();
+        Underbarrel.Armed armed = Underbarrel.armed(((GunItem) gun.getItem()).def(), Guns.state(gun));
+        if (!r.quick) {
+            finishSwap(p, r, gun, armed);
+        } else if (GunLogic.quick(armed.def(), armed.state())) {
+            set(gun, armed, GunLogic.flip(armed.def(), armed.state()));
+        }
     }
 
     private static void finishSwap(ServerPlayer p, Running r, ItemStack gun, Underbarrel.Armed armed) {

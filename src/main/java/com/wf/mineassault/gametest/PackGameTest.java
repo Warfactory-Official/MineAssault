@@ -112,9 +112,11 @@ public final class PackGameTest {
         Content c = testContent(h);
         for (ContentPack p : c.packs()) {
             boolean has = BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(ModContent.tabId(p));
+            long spares = p.defs().stream().map(c.guns()::get).filter(java.util.Objects::nonNull)
+                    .flatMap(g -> g.barrel().type().stream()).distinct().count();
             long shown = p.defs().stream().filter(d -> !c.calibres().containsKey(d)
                     && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds())
-                    && !c.motions().containsKey(d)).count();
+                    && !c.motions().containsKey(d)).count() + spares;
             h.assertTrue(has == shown > 0, p.id() + ": tab " + has + ", defs " + shown);
             if (!has) {
                 continue;

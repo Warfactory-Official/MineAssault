@@ -193,6 +193,9 @@ public final class MuzzleFx {
                 flash(level, new Preset(f.size, f.life, f.petals, 0, 0, f.tint), muzzle, dir, u, 1);
             }
         }
+        if (muzzle != null) {
+            BarrelHeatFx.drawn(level, shooter, def, s, muzzle, dir, pt);
+        }
         Pending p = PENDING.get(shooter.getId());
         if (p == null) {
             nanos += System.nanoTime() - t0;
@@ -349,5 +352,6 @@ public final class MuzzleFx {
     static void reset() {
         PENDING.clear();
         CHAMBERED.clear();
+        BarrelHeatFx.reset();
     }
 }

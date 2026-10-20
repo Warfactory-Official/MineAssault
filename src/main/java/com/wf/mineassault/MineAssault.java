@@ -70,6 +70,7 @@ public final class MineAssault {
         content = PackLoader.load(providers, dir, ModList.get()::isLoaded);
         PackLoader.registerAmmo(content);
         PackLoader.requestWflib(content, MOD_ID);
+        WFLibContent.spareBarrel(MOD_ID);
         log(content, t0);
         PoseSets.register(content.poseSets());
         modBus.addListener(RegisterEvent.class, e -> {
@@ -91,6 +92,7 @@ public final class MineAssault {
             Medical.bind();
             StanceRules.register();
             CoopReload.register();
+            com.wf.mineassault.coop.CoopBarrel.register();
             ModContent.items().values().forEach(i -> {
                 if (i instanceof com.wf.mineassault.item.PackArmorItem a) {
                     a.registerProfile();
@@ -135,6 +137,8 @@ public final class MineAssault {
         NeoForge.EVENT_BUS.addListener(CoopReload::onDamage);
         NeoForge.EVENT_BUS.addListener(CoopReload::onServerTick);
         NeoForge.EVENT_BUS.addListener(CoopReload::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.coop.CoopBarrel::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.coop.CoopBarrel::onServerStopped);
         NeoForge.EVENT_BUS.addListener(ServerHits::onDamage);
         NeoForge.EVENT_BUS.addListener(ServerHits::onServerTick);
         NeoForge.EVENT_BUS.addListener(DebugCommands::onRegister);

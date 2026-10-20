@@ -1,5 +1,8 @@
 package com.wf.mineassault;
 
+import com.wf.wflib.barrel.BarrelState;
+import com.wf.wflib.barrel.BarrelTypes;
+import com.wf.wflib.barrel.Barrels;
 import com.wf.wflib.magazine.MagazineItems;
 
 import com.wf.mineassault.gun.GunLogic;
@@ -69,6 +72,7 @@ public final class ModContent {
                 content.armor().values().forEach(d -> put(helper, d.id(), new PackArmorItem(d, PACK_ARMOR)));
                 content.backpacks().values().forEach(d -> put(helper, d.id(), new PackBackpackItem(d)));
             });
+            barrelTypes(content);
         } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
             event.register(Registries.CREATIVE_MODE_TAB, helper -> {
                 tabs(content).forEach((p, tab) -> {
@@ -79,6 +83,7 @@ public final class ModContent {
                             .icon(() -> icon(content, p, items, rounds))
                             .displayItems((params, out) -> {
                                 items.forEach(out::accept);
+                                spares(content, tab.items()).forEach(out::accept);
                                 rounds.forEach(r -> out.accept(AmmoItems.stack(r, 1)));
                             })
                             .build());
@@ -115,6 +120,23 @@ public final class ModContent {
     /** Content reload: every item to its def in {@code content}. */
     static void rebind(Content content) {
         ITEMS.values().forEach(i -> ((PackItem) i).rebind(content));
+        barrelTypes(content);
+    }
+
+    /** Quick-change gun barrels -> WFLib types, named after the gun. */
+    private static void barrelTypes(Content content) {
+        content.guns().values().forEach(g -> g.barrel().type().ifPresent(t ->
+                BarrelTypes.register(t, ITEMS.get(g.id()).getDescription(), g.barrel())));
+    }
+
+    /** One new spare per quick-change type among {@code ids}' guns. */
+    private static List<ItemStack> spares(Content content, List<ResourceLocation> ids) {
+        if (!Barrels.live()) {
+            return List.of();
+        }
+        return ids.stream().map(content.guns()::get).filter(java.util.Objects::nonNull)
+                .flatMap(g -> g.barrel().type().stream()).distinct()
+                .map(t -> Barrels.spare(t, BarrelState.NEW)).toList();
     }
 
     static void onModifyDefaultComponents(ModifyDefaultComponentsEvent event) {

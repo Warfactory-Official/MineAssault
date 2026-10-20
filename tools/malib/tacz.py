@@ -19,6 +19,13 @@ BELT_GUN = 'fn_evolys'
 BELT_ID = 'tz_tacz:mag/7.62x51_belt'
 BELT = {'calibre': 'wflib:7.62x51', 'capacity': 50, 'feed': 'belt', 'maxLinks': 4, 'massKg': 0.18}
 MOTION_SPECS = Path(__file__).resolve().parent / 'specs'
+# User 2026-10-20: MG quick-change barrels. Rapid 200 rpm x 2 min ~ 350 degC (change due); sustained 85 rpm steady
+# < 300 degC. Minigun: 6 barrels share the heat, fixed.
+BARRELS = {
+    'm249': {'type': 'tz_tacz:m249', 'perShot': 1.2, 'tau': 150, 'swap': {'self': 6, 'coop': 2.5}},
+    'fn_evolys': {'type': 'tz_tacz:fn_evolys', 'perShot': 1.5, 'tau': 150, 'swap': {'self': 6, 'coop': 2.5}},
+    'minigun': {'perShot': 0.4, 'tau': 120},
+}
 
 
 def scale_recoil_curves(definition: dict, factor: float) -> int:
@@ -240,6 +247,7 @@ def apply_tacz_preview_corrections(mapack: Path) -> list[dict]:
                         'glbSha256': hashlib.sha256(model_path.read_bytes()).hexdigest(),
                         'reason': 'preserve the reviewed Vudu channels and bottom-center attachment mount frame'})
     changes.extend(belt_fed(pack))
+    changes.extend(barrels(pack))
     changes.extend(rails.overlay(pack, False))
     rails.record_models(mapack.parent / 'reports/glb-conversion.json', pack.relative_to(mapack), pack, False)
     return changes
@@ -270,6 +278,21 @@ def belt_fed(pack: Path) -> list[dict]:
              'reason': 'user-requested belt-chain FN MG; box mesh hidden, belt chain kept (runtime pack data)'},
             {'pack': 'tz_tacz.tacz_default_gun', 'definition': f'magazines/{path}.json', 'added': BELT,
              'reason': 'loose belt segment item; icon = 7.62x51_100_belt'}]
+
+
+def barrels(pack: Path) -> list[dict]:
+    """BARRELS -> gun `barrel` (WFLib BarrelSpec)."""
+    out = []
+    for gun, barrel in BARRELS.items():
+        gun_path = pack / f'mineassault/tz_tacz/guns/gun/{gun}.json'
+        if not gun_path.is_file():
+            continue
+        definition = json.loads(gun_path.read_text())
+        definition['barrel'] = barrel
+        gun_path.write_text(json.dumps(definition, separators=(',', ':')) + '\n')
+        out.append({'pack': 'tz_tacz.tacz_default_gun', 'definition': f'guns/gun/{gun}.json', 'field': 'barrel',
+                    'to': barrel, 'reason': 'user-requested barrel heat; quick-change MGs'})
+    return out
 
 
 def default_tacz_jar() -> Path | None:
