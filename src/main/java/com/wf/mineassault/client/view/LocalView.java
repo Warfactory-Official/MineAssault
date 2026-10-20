@@ -102,6 +102,11 @@ final class LocalView implements ViewSource {
     }
 
     @Override
+    public float kickRoll(float pt) {
+        return LocalGun.kickRoll(pt);
+    }
+
+    @Override
     public Vector3f walkShift(float pt, Vector3f out) {
         return LocalGun.walkShift(pt, out);
     }

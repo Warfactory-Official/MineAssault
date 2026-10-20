@@ -46,6 +46,9 @@ public interface ViewSource {
 
     Vector3f kick(float pt, Vector3f out);
 
+    /** Visual recoil roll, deg clockwise. */
+    float kickRoll(float pt);
+
     Vector3f walkShift(float pt, Vector3f out);
 
     /** Weapon offset from the camera, degrees {@code [yaw, pitch]}. */

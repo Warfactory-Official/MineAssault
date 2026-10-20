@@ -61,6 +61,8 @@ public final class GunGameTest {
     static final ResourceLocation LMG = ResourceLocation.parse("matestg:lmg");
     static final ResourceLocation SHOTGUN = ResourceLocation.parse("matestg:shotgun");
     static final ResourceLocation STANAG = ResourceLocation.parse("matest:stanag");
+    static final ResourceLocation MAGTEST = ResourceLocation.parse("matestg:magtest");
+    static final ResourceLocation MAG_BOX = ResourceLocation.parse("matest:mag_box");
     static final ResourceLocation BELT = ResourceLocation.parse("matest:belt100");
     static final ResourceLocation DUAL_GUN = ResourceLocation.parse("matestg:dual");
     static final ResourceLocation DUAL = ResourceLocation.parse("matest:dual");
@@ -248,6 +250,30 @@ public final class GunGameTest {
                     MagRef held = new MagRef(item(DUAL.toString()), m.contents(), 30);
                     h.assertTrue(MagRef.CODEC.parse(ops, MagRef.CODEC.encodeStart(ops, held).getOrThrow())
                             .getOrThrow().equals(held), "reserve round trip");
+                })
+                .thenSucceed();
+    }
+
+    /** magtest {@code commit} 0.8 of 1.2 s: swap at tick 16; a switch after it keeps the seated magazine. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void switchAfterCommitKeepsSwap(GameTestHelper h) {
+        FakePlayer p = player(h, MAGTEST);
+        p.getInventory().items.set(1, magazine(MAG_BOX, runs(1, ball(), 20)));
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.STARTED, "started");
+        h.startSequence()
+                .thenIdle(14)
+                .thenExecute(() -> h.assertTrue(state(p).mag().isEmpty(), "not before the commit"))
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    h.assertTrue(state(p).mag().isPresent(), "committed");
+                    h.assertTrue(GunActions.busy(p), "busy to the end");
+                    p.getInventory().selected = 5;
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertFalse(GunActions.busy(p), "cancelled");
+                    h.assertTrue(Guns.state(p.getInventory().items.get(0)).mag().isPresent()
+                            && p.getInventory().items.get(1).isEmpty(), "swap kept");
                 })
                 .thenSucceed();
     }

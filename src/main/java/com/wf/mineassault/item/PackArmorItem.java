@@ -9,9 +9,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-
-import java.util.function.Consumer;
 
 /** WFLib armour piece from a pack def; client extension registered by {@code MineAssaultClient}. */
 public final class PackArmorItem extends ArmorPieceItem implements PackItem {
@@ -50,9 +47,5 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem {
     public void rebind(Content content) {
         def = content.armor().get(def.id());
         registerProfile();
-    }
-
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
     }
 }

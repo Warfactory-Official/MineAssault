@@ -16,6 +16,7 @@ public final class RecoilCamera {
     private final float[] applied = new float[SHOTS * 2];
     private final float[] total = new float[SHOTS * 2];
     private final float[] peak = new float[SHOTS];
+    private final float[] roll = new float[SHOTS];
     private final float[] acc = new float[2];
     private final float[] tmp = new float[2];
     private int count;
@@ -42,6 +43,7 @@ public final class RecoilCamera {
         total[2 * k] = tmp[0];
         total[2 * k + 1] = tmp[1];
         peak[k] = Recoil.peakPitch(r, count, seed, pitchFactor);
+        roll[k] = peak[k] * (0.6F + 0.8F * Recoil.draw(seed, count, Recoil.ROLL));
         if (Float.isNaN(prev)) {
             prev = now;
         }
@@ -84,19 +86,23 @@ public final class RecoilCamera {
     }
 
     /**
-     * Shot impulses at {@code now}: sum of {@link Recoil#peakPitch} (deg) x {@code (t / tau) e^(1 - t / tau)} (peak 1 at
-     * {@code tau}, < 1e-3 past 10 tau).
+     * Shot impulses at {@code now} through a damped spring ({@code omega} rad/s, {@code zeta < 1}): sum of weight x
+     * {@code e^(-zeta omega t) sin(omega_d t)}, first peak 1; weight = {@link Recoil#peakPitch} (deg), {@code roll} =>
+     * x per-shot draw 0.6..1.4. Closed form => frame-rate independent. Past {@code 8 / (zeta omega)} (< 4e-4) skipped.
      */
-    public float impulse(float now, float tau) {
+    public float spring(float now, float omega, float zeta, boolean roll) {
+        float a = zeta * omega, b = omega * (float) Math.sqrt(1 - zeta * zeta);
+        float tPeak = (float) Math.atan2(b, a) / b;
+        float norm = 1 / ((float) Math.exp(-a * tPeak) * (float) Math.sin(b * tPeak));
         float sum = 0;
         for (int i = Math.max(0, count - SHOTS); i < count; i++) {
             int k = i % SHOTS;
-            float u = Math.max(0, now - shotAt[k]) / tau;
-            if (u < 10) {
-                sum += peak[k] * u * (float) Math.exp(1 - u);
+            float t = Math.max(0, now - shotAt[k]);
+            if (a * t < 8) {
+                sum += (roll ? this.roll[k] : peak[k]) * (float) Math.exp(-a * t) * (float) Math.sin(b * t);
             }
         }
-        return sum;
+        return sum * norm;
     }
 
     /** Exact weapon lead at a shot or render time; independent of the last camera frame step. */

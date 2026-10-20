@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.view;
 
+import com.wf.wflib.client.sight.SightAlign;
 import com.wf.wflib.magazine.PlayerRounds;
 
 import com.wf.wflib.client.view.PlayerArms;
@@ -244,6 +245,7 @@ public final class ViewmodelRenderer {
     private static final Vector3f SWAY = new Vector3f();
     private static final Vector3f WALK_SHIFT = new Vector3f();
     private static final Vector3f KICK = new Vector3f();
+    private static final Matrix4f ROLL = new Matrix4f();
     private static final Matrix4f LASER_BASE = new Matrix4f(), LASER_AT = new Matrix4f();
     /** Frame state for the visitors below: a combined unit's laser follows the gun's light mode. */
     private static GunState laserState;
@@ -485,6 +487,10 @@ public final class ViewmodelRenderer {
         swayAt = now;
         POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET,
                 ads, sprint, pull, tiltDrawn, SWAY, QAIM, QREC, rig.buttNode >= 0, X);
+        float roll = src.kickRoll(pt);
+        if (roll != 0) {
+            WeaponPose.roll(X, POCKET, ads, roll, ROLL);
+        }
         var win = mc.getWindow();
         handNear = WeaponPose.handNear(adsCut, pull, ads);
         WeaponPose.handProjection(handFov, (float) win.getWidth() / win.getHeight(), handNear, HAND_PROJ);
@@ -1194,10 +1200,10 @@ public final class ViewmodelRenderer {
             ArmViewPose.shoulder(part, ARM_SHOULDER[side]);
             Quaternionf hand = rig.playerArmOriented(side)
                     ? rig.playerArmRotation(side, ARM_DRAWN_ROTATION, ARM_HAND) : null;
-            ArmViewPose.solve(ARM_WRIST[side], hand, ARM_SHOULDER[side],
+            float twist = ArmViewPose.solve(ARM_WRIST[side], hand, ARM_SHOULDER[side],
                     side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE, arms.lengths,
                     pistolHold ? PISTOL_REACH : 0, ARM_UPPER, ARM_LOWER, ARM_ELBOW[side]);
-            arms.pose(side, ARM_UPPER, ARM_LOWER);
+            arms.pose(side, ARM_UPPER, ARM_LOWER, twist);
         }
         NodePoints.captureArmBones(BASE, ARM_SHOULDER[0], ARM_ELBOW[0], ARM_WRIST[0], ARM_SHOULDER[1], ARM_ELBOW[1],
                 ARM_WRIST[1]);

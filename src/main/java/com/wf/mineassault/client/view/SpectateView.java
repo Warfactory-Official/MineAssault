@@ -197,6 +197,11 @@ public final class SpectateView implements ViewSource {
     }
 
     @Override
+    public float kickRoll(float pt) {
+        return 0;
+    }
+
+    @Override
     public Vector3f walkShift(float pt, Vector3f out) {
         return out.zero();
     }

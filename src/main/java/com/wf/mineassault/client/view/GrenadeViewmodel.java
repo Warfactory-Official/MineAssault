@@ -186,9 +186,9 @@ public final class GrenadeViewmodel {
             }
         }
         for (int side = 0; side < 2; side++) {
-            ArmViewPose.solve(WRIST[side], side == 0 ? hand : null, SHOULDER[side],
+            float twist = ArmViewPose.solve(WRIST[side], side == 0 ? hand : null, SHOULDER[side],
                     side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE, arms.lengths, UPPER, LOWER, ELBOW);
-            arms.pose(side, UPPER, LOWER);
+            arms.pose(side, UPPER, LOWER, twist);
         }
         arms.submit(VIEW, light, p);
     }

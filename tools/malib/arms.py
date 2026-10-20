@@ -8,8 +8,10 @@ from malib.rig import ROOT
 
 OUT = ROOT.parent / 'WF-Ballistics/src/main/resources/assets/wflib/models/arms/player_arms.glb'
 
-# Arm frame = vanilla PlayerModel arm axes, +Y shoulder -> fist, m. Joints at 0 / UPPER; forearm + fist rigid.
+# Arm frame = vanilla PlayerModel arm axes, +Y shoulder -> fist, m. Joints at 0 / UPPER; forearm twist joints at
+# UPPER + k/TWISTS FOREARM (wflib PlayerArms.TWISTS), fist rigid with the last.
 CAP, UPPER, FOREARM = 0.05, 0.26, 0.33
+TWISTS = 6
 END = UPPER + FOREARM
 PX = 0.9375 / 16
 # Bind = vanilla shoulder pivot against a standing eye (view space), hanging: Rz(pi).
@@ -21,7 +23,8 @@ ELBOW_BLEND = 0.018
 # Skin box origins (u, v), px: arm, sleeve.
 SKIN_UV = {'right': ((40, 16), (40, 32)), 'left': ((32, 48), (48, 48))}
 SIDES = ('right', 'left')
-JOINTS = ('upper', 'lower')
+# Skin joint order: upper, lower, twist1.., fist.
+JOINTS = ('upper', 'lower', *(f'twist{k}' for k in range(1, TWISTS)), 'fist')
 
 
 def rings():
@@ -41,8 +44,12 @@ def smooth(t):
 
 
 def weights(y):
+    """(joints, weights) of skin joint indices: upper vs forearm by the elbow blend, forearm share between twists."""
     elbow = smooth((y - UPPER + ELBOW_BLEND) / (2 * ELBOW_BLEND))
-    return 1 - elbow, elbow
+    x = min(max((y - UPPER) / FOREARM, 0.0), 1.0) * TWISTS
+    k = min(int(x), TWISTS - 1)
+    f = x - k
+    return (0, 1 + k, 2 + k, 0), (1 - elbow, elbow * (1 - f), elbow * f, 0.0)
 
 
 def box(uv, width_px, grow, slim):
@@ -95,15 +102,17 @@ def box(uv, width_px, grow, slim):
 
 
 def bind(side):
-    """Joint bind globals (view space, m): upper, lower, fist."""
+    """Joint bind globals (view space, m), JOINTS order."""
     rest = np.diag([-1.0, -1.0, 1.0, 1.0])
     rest[:3, 3] = ((1 if side == 'right' else -1) * 5 * PX, SHOULDER_Y, 0)
-    result = [rest]
-    for length in (UPPER, FOREARM):
-        step = np.eye(4)
-        step[1, 3] = length
-        result.append(result[-1] @ step)
-    return result
+    result = [rest, rest @ shift(UPPER)]
+    return result + [result[1] @ shift(FOREARM * k / TWISTS) for k in range(1, TWISTS + 1)]
+
+
+def shift(y):
+    step = np.eye(4)
+    step[1, 3] = y
+    return step
 
 
 MATERIALS = ['player_arm', 'player_arm_slim', 'player_sleeve_right', 'player_sleeve_left',
@@ -121,20 +130,18 @@ def build() -> bytes:
     nodes = doc['nodes']
     for side in SIDES:
         globals_ = bind(side)
-        parent = 0
         joints = []
-        for index, name in enumerate((*JOINTS, 'fist')):
-            local = globals_[0] if index == 0 else np.linalg.inv(globals_[index - 1]) @ globals_[index]
+        for index, name in enumerate(JOINTS):
+            # upper under the root, lower under upper, twists + fist under lower.
+            parent = 0 if index == 0 else joints[min(index - 1, 1)]
+            local = globals_[0] if index == 0 else np.linalg.inv(globals_[min(index - 1, 1)]) @ globals_[index]
             node = {'name': f'arm_{side}_{name}', 'translation': [float(t) for t in local[:3, 3]]}
             if index == 0:
                 node['rotation'] = [0.0, 0.0, 1.0, 0.0]
             nodes.append(node)
-            slot = len(nodes) - 1
-            nodes[parent].setdefault('children', []).append(slot)
-            parent = slot
-            if name != 'fist':
-                joints.append(slot)
-        inverse = [np.linalg.inv(g).T.reshape(-1) for g in globals_[:2]]
+            joints.append(len(nodes) - 1)
+            nodes[parent].setdefault('children', []).append(joints[-1])
+        inverse = [np.linalg.inv(g).T.reshape(-1) for g in globals_]
         doc['skins'].append({'name': f'arm_{side}', 'joints': joints, 'skeleton': joints[0],
                              'inverseBindMatrices': writer.accessor(inverse, 'MAT4')})
         arm_uv, sleeve_uv = SKIN_UV[side]
@@ -152,8 +159,8 @@ def build() -> bytes:
                     'POSITION': writer.accessor(points, 'VEC3', points.min(0), points.max(0)),
                     'NORMAL': writer.accessor(normal_bind, 'VEC3'),
                     'TEXCOORD_0': writer.accessor(np.asarray(uvs) / 64.0, 'VEC2'),
-                    'JOINTS_0': writer.accessor([(0, 1, 0, 0)] * len(skin), 'VEC4', component=5123),
-                    'WEIGHTS_0': writer.accessor([(*s, 0.0, 0.0) for s in skin], 'VEC4')},
+                    'JOINTS_0': writer.accessor([j for j, _ in skin], 'VEC4', component=5123),
+                    'WEIGHTS_0': writer.accessor([w for _, w in skin], 'VEC4')},
                 'indices': writer.accessor(np.asarray(triangles).reshape(-1), 'SCALAR', component=5123),
                 'material': MATERIALS.index(material)})
         doc['meshes'].append({'name': f'arm_{side}', 'primitives': primitives})

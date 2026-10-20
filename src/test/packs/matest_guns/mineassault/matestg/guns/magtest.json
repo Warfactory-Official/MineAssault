@@ -124,5 +124,9 @@
    "end": 1.2,
    "speed": 1
   }
+ },
+ "commit": {
+  "reloadTactical": 0.8,
+  "reloadEmpty": 0.8
  }
 }
