@@ -1,0 +1,368 @@
+"""Prepared Sketchfab attachments (tools/sketchfab_prepare.py output) -> metric MAPack incoming candidate.
+
+Geometry baked into one root frame (1 unit = 1 m, -Z forward, +Y up); role frames from the geometry per slot."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+
+import numpy as np
+
+from grenades import third_person, MW_UNIT
+from malib.gltf import Writer
+from malib.rig import ROOT
+from malib.sketchfab import DOVETAIL, SKETCH, flat_materials
+from underbarrel import M203_CLIPS, animations
+
+FLIP = np.diag([-1.0, 1.0, -1.0])  # 180 deg about +Y
+
+
+class Part:
+    """One source primitive in the attachment frame: name path, material, triangles."""
+
+    def __init__(self, path, material, p, n, uv, tri):
+        self.path, self.material, self.p, self.n, self.uv, self.tri = path, material, p, n, uv, tri
+
+
+def gather(glb: Path) -> tuple[dict, list[Part]]:
+    from sketchfab_prepare import Scene
+    scene = Scene(glb)
+    parts = []
+    for slot in scene.mesh_slots():
+        names, s = [], slot
+        while s >= 0:
+            names.append(scene.nodes[s].get('name') or '')
+            s = scene.parents[s]
+        world = scene.world[slot]
+        normal = np.linalg.inv(world[:3, :3]).T
+        for prim in scene.doc['meshes'][scene.nodes[slot]['mesh']]['primitives']:
+            tri = scene.triangles(prim)
+            p = scene.positions(slot, prim)
+            a = prim['attributes']
+            n = scene.floats(a['NORMAL']) @ normal.T if 'NORMAL' in a else np.tile([0.0, 1.0, 0.0], (len(p), 1))
+            n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+            uv = scene.floats(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else np.zeros((len(p), 2))
+            parts.append(Part(' / '.join(reversed(names)), prim.get('material'), p, n, uv, tri))
+    return scene, parts
+
+
+def components(tri: np.ndarray, p: np.ndarray) -> list[np.ndarray]:
+    """Triangle index sets of welded (position-rounded) connected components."""
+    key = {}
+    vid = np.array([key.setdefault(tuple(np.round(v, 5)), len(key)) for v in p])
+    parent = list(range(len(key)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for a, b, c in vid[tri]:
+        for x, y in ((a, b), (b, c)):
+            rx, ry = find(x), find(y)
+            if rx != ry:
+                parent[rx] = ry
+    roots = np.array([find(vid[t[0]]) for t in tri])
+    return [np.nonzero(roots == r)[0] for r in np.unique(roots)]
+
+
+def ray_up(tris: np.ndarray, x: float, z: float) -> np.ndarray:
+    """y of every triangle crossed by the vertical line through (x, z)."""
+    a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
+    d = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2])
+    ok = np.abs(d) > 1e-15
+    d = np.where(ok, d, 1)
+    u = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / d
+    v = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / d
+    w = 1 - u - v
+    hit = ok & (u >= 0) & (v >= 0) & (w >= 0)
+    return (u * a[:, 1] + v * b[:, 1] + w * c[:, 1])[hit]
+
+
+def sub(part: Part, faces: np.ndarray) -> Part:
+    used, inverse = np.unique(part.tri[faces].reshape(-1), return_inverse=True)
+    return Part(part.path, part.material, part.p[used], part.n[used], part.uv[used], inverse.reshape(-1, 3))
+
+
+def points(parts) -> np.ndarray:
+    return np.concatenate([q.p[np.unique(q.tri)] for q in parts])
+
+
+class Model:
+    """Spec entry -> grouped metric geometry + role frames."""
+
+    def __init__(self, key: str, entry: dict):
+        self.key, self.entry = key, entry
+        source = SKETCH / entry['source']
+        self.source = source
+        self.scene, parts = gather(source / f'{source.name}.glb')
+        names = [m.get('name', '') for m in self.scene.doc.get('materials', [])]
+        drop = re.compile(entry['drop'], re.I) if 'drop' in entry else None
+        keep = re.compile(entry['keep'], re.I) if 'keep' in entry else None
+        groups = [(g, re.compile(rx, re.I)) for g, rx in entry.get('groups', {}).items()]
+        lens = re.compile(entry['lens']['material'], re.I) if 'lens' in entry else None
+        turn = FLIP if entry.get('flip') else np.eye(3)
+        self.groups, lens_parts = {}, []
+        for q in parts:
+            label = f'{q.path} | {names[q.material] if q.material is not None else ""}'
+            if drop and drop.search(label) or keep and not keep.search(label):
+                continue
+            q.p, q.n = q.p @ turn.T, q.n @ turn.T
+            if lens and lens.search(label):
+                lens_parts.append(q)
+                continue
+            group = next((g for g, rx in groups if rx.search(label)), 'body')
+            self.groups.setdefault(group, []).append(q)
+        everything = points([q for g in self.groups.values() for q in g] + lens_parts)
+        # `scale` = host gun metres per unit (part kept from a gun scene); neither => source metric (GoldbergR)
+        scale = entry['lengthMm'] / 1000 / np.ptp(everything[:, 2]) if 'lengthMm' in entry else entry.get('scale', 1.0)
+        for q in [q for g in self.groups.values() for q in g] + lens_parts:
+            q.p = q.p * scale
+        self.lens = None
+        self.channel = None
+        if lens_parts:
+            # lens = one welded glass piece: rearmost (eyepiece) or frontmost by spec
+            pieces = [sub(q, f) for q in lens_parts for f in components(q.tri, q.p)]
+            pieces.sort(key=lambda q: points([q])[:, 2].mean())
+            self.lens = pieces[-1] if entry['lens'].get('pick', 'rear') == 'rear' else pieces[0]
+            if not entry['lens'].get('dropOthers'):  # opaque source glass => would draw as a solid disc
+                self.groups.setdefault('glass', []).extend(q for q in pieces if q is not self.lens)
+        self.frames = {}
+        getattr(self, entry['kind'])()
+        for role, mm in entry.get('frames', {}).items():
+            self.frame(role, *np.asarray(mm) / 1000)
+        origin = self.frames['mount'][:3, 3].copy()
+        for q in [q for g in self.groups.values() for q in g] + ([self.lens] if self.lens else []):
+            q.p = q.p - origin
+        for f in self.frames.values():
+            f[:3, 3] -= origin
+        self.body = points([q for g in self.groups.values() for q in g])
+
+    def frame(self, role, x, y, z):
+        m = np.eye(4)
+        m[:3, 3] = (x, y, z)
+        self.frames[role] = m
+
+    def all(self):
+        return points([q for g in self.groups.values() for q in g])
+
+    def rail(self, face_top: bool):
+        """Clamp footprint: longest z run of faces within `bandMm` of the clamp face (bottom: sight, top: grip /
+        launcher); levers / caps touching the face elsewhere are not the clamp."""
+        parts = self.groups[self.entry.get('clamp', 'body')]
+        pts = points(parts)
+        band = self.entry.get('bandMm', 6) / 1000
+        face = pts[:, 1].max() if face_top else pts[:, 1].min()
+        spans = sorted((t[:, 2].min(), t[:, 2].max()) for q in parts for t in q.p[q.tri]
+                       if np.all(np.abs(t[:, 1] - face) <= band))
+        runs = [list(spans[0])]
+        for lo, hi in spans[1:]:
+            if lo <= runs[-1][1] + 1e-4:
+                runs[-1][1] = max(runs[-1][1], hi)
+            else:
+                runs.append([lo, hi])
+        # `span`: several clamps (ring mounts) => first to last run
+        front, rear = (runs[0][0], runs[-1][1]) if self.entry.get('span') else max(runs, key=lambda r: r[1] - r[0])
+        sel = np.concatenate([t.reshape(-1, 3) for q in parts for t in q.p[q.tri]
+                              if np.all(np.abs(t[:, 1] - face) <= band) and front - 1e-4 <= t[:, 2].min()
+                              and t[:, 2].max() <= rear + 1e-4])
+        cx = (sel[:, 0].min() + sel[:, 0].max()) / 2
+        y = face
+        if not face_top:
+            # bottom clamp: mount at the channel's mid height (rail frames sit at the rail section's middle)
+            tris = np.concatenate([q.p[q.tri] for q in parts])
+            roofs = [r[r > face + 0.0005].min() for z in np.linspace(front, rear, 7)[1:-1]
+                     for r in [ray_up(tris, cx, z)] if (r > face + 0.0005).any()]
+            channel = float(np.median(roofs)) - face if roofs else DOVETAIL
+            self.channel = channel if channel <= 0.02 else DOVETAIL
+            y = face + self.channel / 2
+        self.frame('mount', cx, y, rear)
+        self.frame('mount_end', cx, y, front)
+
+    def sight(self):
+        self.rail(face_top=False)
+        lens = points([self.lens])
+        c = (lens.min(0) + lens.max(0)) / 2
+        self.frame('sight_eye', c[0], c[1], self.all()[:, 2].max() + self.entry.get('eyeMm', 0) / 1000)
+        self.frame('sight_lens', *c)
+
+    def grip(self):
+        self.rail(face_top=True)
+
+    def laser(self):
+        """Bottom rail clamp; beam frame on the front face, `beamMm` [x, y] off the face centre."""
+        self.rail(face_top=False)
+        pts = self.all()
+        c = (pts.min(0) + pts.max(0)) / 2 + np.r_[np.asarray(self.entry.get('beamMm', (0, 0))) / 1000, 0]
+        self.frame('laser', c[0], c[1], pts[:, 2].min())
+
+    def barrel(self):
+        pts = self.all()
+        c = (pts.min(0) + pts.max(0)) / 2
+        self.frame('mount', c[0], c[1], pts[:, 2].max())
+        self.frame('muzzle', c[0], c[1], pts[:, 2].min())
+
+    def launcher(self):
+        """Rail clamp on top; no `barrel` group (one welded mesh) => fixed `mount` + bore frames from spec `frames`. No
+        `grip_left`: armed launcher => left hand on the host's magazine."""
+        if self.entry.get('fixed'):
+            return
+        self.rail(face_top=True)
+        bore = points(self.groups['barrel'])
+        lo, hi = bore.min(0), bore.max(0)
+        axis = (lo + hi) / 2
+        length = hi[2] - lo[2]
+        self.frame('muzzle', axis[0], axis[1], lo[2])
+        self.frame('grab', axis[0], lo[1], lo[2] + 0.3 * length)
+        self.frame('eject', hi[0], axis[1], hi[2])
+        trigger = points(self.groups['trigger']) if 'trigger' in self.groups else self.all()
+        t = trigger.min(0) * [0, 1, 0] + (trigger.min(0) + trigger.max(0)) / 2 * [1, 0, 1]
+        self.frame('grip_right', *t)
+
+    def rear_mm(self) -> float:
+        return round(float(self.body[:, 2].max() * 1000), 1)
+
+    def mount_mm(self) -> float:
+        return round(float(np.linalg.norm(self.frames['mount_end'][:3, 3] - self.frames['mount'][:3, 3]) * 1000), 1) \
+            if 'mount_end' in self.frames else 0.0
+
+
+# frames parented to the moving barrel (launcher clips slide it)
+ON_BARREL = ('muzzle', 'grab')
+# muzzle loader: no moving part, clips time the right hand's load path
+GP25_CLIPS = {'loadStart': [(0, 0), (1.6, 0)], 'unload': [(0, 0), (1.2, 0)]}
+CLIPS = {'m203': M203_CLIPS, 'gp25': GP25_CLIPS}
+
+
+def build_glb(model: Model, ns: str, textures: Path) -> bytes:
+    src = model.scene.doc
+    doc = {'asset': {'version': '2.0', 'generator': 'MineAssault tools/ma.py sketchfab-attachments',
+                     'copyright': src['asset']['copyright']}, 'scene': 0, 'scenes': [{'nodes': [0]}],
+           'nodes': [{'name': model.key, 'children': [], 'extras': {'mineassaultRole': 'root'}}],
+           'meshes': [], 'materials': []}
+    writer = Writer(doc)
+    material_map = {}
+
+    def material(index):
+        if index not in material_map:
+            m = dict(src['materials'][index]) if index is not None else {'name': 'default'}
+            pbr = dict(m.get('pbrMetallicRoughness', {}))
+            texture = pbr.pop('baseColorTexture', None)
+            pbr.pop('metallicRoughnessTexture', None)
+            m = {k: v for k, v in m.items() if k in ('name', 'alphaMode', 'alphaCutoff', 'doubleSided')}
+            if m.get('name') in model.entry.get('colors', {}):
+                pbr['baseColorFactor'] = model.entry['colors'][m['name']]
+            if texture is not None:
+                image = src['images'][src['textures'][texture['index']]['source']]
+                view = src['bufferViews'][image['bufferView']]
+                data = model.scene.buffers[0][view.get('byteOffset', 0):view.get('byteOffset', 0) + view['byteLength']]
+                name = f'{model.key}_tex{texture["index"]}.png'
+                textures.mkdir(parents=True, exist_ok=True)
+                (textures / name).write_bytes(bytes(data))
+                doc.setdefault('images', []).append({'uri': f'../textures/sketchfab/{name}', 'mimeType': 'image/png',
+                                                     'extras': {'resourceLocation': f'{ns}:textures/sketchfab/{name}'}})
+                doc.setdefault('samplers', [{'magFilter': 9728, 'minFilter': 9728}])
+                doc.setdefault('textures', []).append({'source': len(doc['images']) - 1, 'sampler': 0})
+                pbr['baseColorTexture'] = {'index': len(doc['textures']) - 1}
+            m['pbrMetallicRoughness'] = pbr
+            doc['materials'].append(m)
+            material_map[index] = len(doc['materials']) - 1
+        return material_map[index]
+
+    def mesh(name, parts, offset=np.zeros(3)):
+        prims = []
+        for q in parts:
+            p = q.p - offset
+            prims.append({'attributes': {
+                'POSITION': writer.accessor(p, 'VEC3', p.min(0), p.max(0)),
+                'NORMAL': writer.accessor(q.n, 'VEC3'), 'TEXCOORD_0': writer.accessor(q.uv, 'VEC2')},
+                'indices': writer.accessor(q.tri.reshape(-1), 'SCALAR', component=5125),
+                'material': material(q.material)})
+        doc['meshes'].append({'name': name, 'primitives': prims})
+        return len(doc['meshes']) - 1
+
+    def node(parent, name, **fields):
+        doc['nodes'].append({'name': name, **fields})
+        doc['nodes'][parent].setdefault('children', []).append(len(doc['nodes']) - 1)
+        return len(doc['nodes']) - 1
+
+    parents = {}
+    for group, parts in model.groups.items():
+        parents[group] = node(0, group, mesh=mesh(group, parts))
+    for role, f in model.frames.items():
+        fields = {'extras': {'mineassaultRole': role}}
+        if role in ('sight_eye', 'sight_lens', 'laser'):
+            fields['extras']['mineassaultInterface'] = 'main'
+        if role == 'sight_lens':
+            fields['mesh'] = mesh('lens', [model.lens], f[:3, 3])
+        parent = parents['barrel'] if role in ON_BARREL and 'barrel' in parents else 0
+        t = f[:3, 3]
+        if np.linalg.norm(t) > 0:
+            fields['translation'] = [float(v) for v in t]
+        node(parent, role, **fields)
+    if model.entry.get('clips'):
+        clip_table = CLIPS[model.entry['clips']]
+        barrel = parents.get('barrel', next(iter(parents.values())))
+        samplers, channels = [], []
+        for name, keys in clip_table.items():
+            times = writer.accessor(np.array([[t] for t, _ in keys]), 'SCALAR', [keys[0][0]], [keys[-1][0]])
+            values = writer.accessor(np.array([[0, 0, z] for _, z in keys]), 'VEC3')
+            doc.setdefault('animations', []).append({'name': name, 'samplers': [
+                {'input': times, 'output': values, 'interpolation': 'LINEAR'}],
+                'channels': [{'sampler': 0, 'target': {'node': barrel, 'path': 'translation'}}]})
+    flat_materials(doc, ns, model.key, textures)
+    return writer.encode()
+
+
+def display():
+    hand = 1 / MW_UNIT
+    return {'thirdPerson': third_person((0, 0, 0), hand), 'gui': {'rotate': [0, -90, 0]},
+            'ground': {'scale': [10, 10, 10]}, 'frame': {'scale': [20, 20, 20]}}
+
+
+def definition(model: Model, ns: str) -> dict:
+    e = model.entry
+    d = {'slot': e['slot'], 'model': f'{ns}:models/{model.key}.glb', 'display': display(), **e.get('def', {})}
+    if e['kind'] in ('sight', 'grip', 'laser') and model.rear_mm() > 0:
+        d['rear'] = model.rear_mm()
+    if 'weapon' in d and e.get('clips'):
+        d['weapon']['animations'] = animations(CLIPS[e['clips']])
+    return d
+
+
+def build(spec: dict, out_root: Path) -> tuple[Path, list[dict]]:
+    ns = spec['namespace']
+    out = out_root / spec['pack']
+    models = out / 'assets' / ns / 'models'
+    models.mkdir(parents=True, exist_ok=True)
+    textures = out / 'assets' / ns / 'textures' / 'sketchfab'
+    lang, credits, rows = {}, [], []
+    for key, entry in spec['attachments'].items():
+        model = Model(key, entry)
+        (models / f'{key}.glb').write_bytes(build_glb(model, ns, textures))
+        f = out / 'mineassault' / ns / 'attachments' / f'{key}.json'
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(definition(model, ns), indent=2) + '\n')
+        lang[f'item.{ns}.{key}'] = entry['name']
+        credits.append(f'- `models/{key}.glb`: {model.scene.doc["asset"]["copyright"]}')
+        rows.append({'id': f'{ns}:{key}', 'slot': entry['slot'], 'mountMm': model.mount_mm(),
+                     'channelMm': None if model.channel is None else round(model.channel * 1000, 1),
+                     'rearMm': model.rear_mm() if entry['kind'] in ('sight', 'grip', 'laser') else None})
+    (out / 'assets' / ns / 'lang').mkdir(parents=True, exist_ok=True)
+    (out / 'assets' / ns / 'lang' / 'en_us.json').write_text(json.dumps(lang, indent=1) + '\n')
+    (out / 'CREDITS.md').write_text('# Credit required\n\n' + '\n'.join(credits) + '\n')
+    (out / 'pack.mcmeta').write_text(json.dumps({
+        'pack': {'pack_format': 34, 'description': spec['description']},
+        'mineassault': {'id': spec['pack'], 'requires': spec.get('requires', [])}}, indent=2) + '\n')
+    return out, rows
+
+
+def command(spec_path: Path) -> Path:
+    spec = json.loads(spec_path.read_text())
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    out, rows = build(spec, ROOT / 'content/incoming' / f'{stamp}-sketchfab-{spec_path.stem}' / 'MAPack' / 'sketchfab')
+    for row in rows:
+        print(json.dumps(row))
+    return out

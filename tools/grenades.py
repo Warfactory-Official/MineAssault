@@ -7,7 +7,8 @@ Models are metric (1 unit = 1 m; display thirdPerson scale 1/0.09375, ground 10)
 fuze; mesh child) + ``spoon_released`` (same parent, swung 110 deg about the hinge axis).
 
 M84: the Blockbench asset at the workspace root (Flashbang.gltf + M82_flashbang_texture.png), scaled body diameter
-0.726 u -> 44 mm and re-parented under the frames. M67 / AN-M14 / M18 smoke: procedural, swatch textures.
+0.726 u -> 44 mm and re-parented under the frames. M67 / M18 (+ AN-M14 recolour) / RGD-5: prepared Sketchfab models
+(``skech-models/prepared_*``, CC-BY), split into body / pin / spoon. Procedural M67 = game-test grenade only.
 
   python3 tools/grenades.py [--out DIR] [--test-pack src/test/packs/matest_base]
 """
@@ -326,23 +327,152 @@ def m67(doc: Doc, root, mat):
     doc.node('spoon_mesh', spoon, mesh=doc.mesh(lever, mat, 'spoon'))
 
 
-def canister(top_colour_k):
-    def build(doc: Doc, root, mat):
-        r, h = CAN_R, 0.114
-        body = Mesh()
-        cylinder(body, r, -h / 2, h / 2 - 0.012, 0)
-        cylinder(body, r, h / 2 - 0.012, h / 2, top_colour_k)
-        cylinder(body, 0.009, h / 2, h / 2 + 0.022, 1)
-        doc.node('body', root, mesh=doc.mesh(body, mat, 'body'))
-        pin, spoon = frames(doc, root, (0, 0, 0), (-0.016, h / 2 + 0.012, 0), (0.010, h / 2 + 0.020, 0), (0, 0, 1))
-        ring = Mesh()
-        torus(ring, 0.012, 0.0013, 2, centre=(-0.012, 0, 0))
-        doc.node('pin_mesh', pin, mesh=doc.mesh(ring, mat, 'pin'))
-        lever = Mesh()
-        box(lever, (r - 0.010, -0.085, -0.007), (r - 0.006, 0.0, 0.007), 3)
-        box(lever, (-0.010, -0.002, -0.007), (r - 0.006, 0.002, 0.007), 3)
-        doc.node('spoon_mesh', spoon, mesh=doc.mesh(lever, mat, 'spoon'))
-    return build
+SKETCH = WORKSPACE / 'skech-models'
+
+
+def srgb(linear) -> int:
+    c = np.clip(np.asarray(linear[:3], float), 0, 1)
+    c = np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
+    r, g, b = (int(round(v * 255)) for v in c)
+    return (r << 16) | (g << 8) | b
+
+
+def components(points, triangles):
+    """Welded connected component per triangle."""
+    _, weld = np.unique(np.round(points, 5), axis=0, return_inverse=True)
+    weld = weld.reshape(-1)
+    parent = np.arange(weld.max() + 1)
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for t in weld[triangles]:
+        a = find(t[0])
+        parent[find(t[1])] = a
+        parent[find(t[2])] = a
+    return np.unique([find(t[0]) for t in weld[triangles]], return_inverse=True)[1]
+
+
+class Piece:
+    """Source triangle group: material, welded component, dominant skin joint name, bounds (source frame)."""
+
+    def __init__(self, material, joint, points):
+        self.material, self.joint = material, joint
+        self.lo, self.hi = points.min(axis=0), points.max(axis=0)
+
+
+def sketchfab(out: Path, name: str, source: str, *, centre, radius, part, swing, colours=None):
+    """Prepared Sketchfab grenade -> metric rig, +Y fuze, lever on +X. ``centre(pieces)`` = body centre and source
+    radius, ``part(piece)`` -> 'body' | 'pin' | 'spoon', ``swing`` = source -> canonical Y rotation (deg);
+    ``colours`` = material -> RGB override (else baseColorFactor). Base colours baked into a swatch texture."""
+    from sketchfab_prepare import Scene
+    prepared = SKETCH / source
+    scene = Scene(prepared / f'{prepared.name}.glb')
+    groups = []
+    for slot in scene.mesh_slots():
+        for prim in scene.doc['meshes'][scene.nodes[slot]['mesh']]['primitives']:
+            matrices = scene.vertex_matrices(slot, prim)
+            points = scene.positions(slot, prim, matrices)
+            normals = np.einsum('vij,vj->vi', matrices[:, :3, :3], scene.floats(prim['attributes']['NORMAL']))
+            triangles = scene.triangles(prim)
+            if 'JOINTS_0' in prim['attributes']:
+                joints, weights = scene.skin_weights(prim)
+                skin = scene.doc['skins'][scene.nodes[slot]['skin']]['joints']
+                dominant = [scene.nodes[skin[j]]['name'] for j in joints[np.arange(len(joints)), weights.argmax(1)]]
+                keys = np.array([dominant[t[0]] for t in triangles])
+            else:
+                keys = components(points, triangles)
+            for key in np.unique(keys):
+                tris = triangles[keys == key]
+                groups.append((Piece(prim['material'], key if isinstance(key, str) else None,
+                                     points[tris.reshape(-1)]), points, normals, tris))
+    origin, source_radius = centre([g[0] for g in groups])
+    scale = radius / source_radius
+    a = math.radians(swing)
+    turn = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+    materials = scene.doc['materials']
+    palette = [(colours or {}).get(k, srgb(m['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1])))
+               for k, m in enumerate(materials)]
+    meshes = {k: Mesh() for k in ('body', 'pin', 'spoon')}
+    for piece, points, normals, tris in groups:
+        index = np.unique(tris.reshape(-1))
+        remap = np.full(len(points), -1)
+        remap[index] = np.arange(len(index))
+        n = normals[index] @ turn.T
+        meshes[part(piece)].add(((points[index] - origin) * scale) @ turn.T,
+                                n / np.linalg.norm(n, axis=1, keepdims=True),
+                                [swatch_uv(piece.material)] * len(index), remap[tris].reshape(-1))
+    tex_rel = f'textures/{name}.png'
+    swatch_png(out / 'assets' / NS / tex_rel, palette)
+    doc = Doc(f'ma tools/grenades.py (from {prepared.name})')
+    doc.doc['asset']['copyright'] = scene.doc['asset']['copyright']
+    mat = doc.material(f'{NS}:{tex_rel}', f'../{tex_rel}')
+    root = doc.node(name, role='root')
+    pin_mesh, spoon_mesh = meshes['pin'].arrays()[0], meshes['spoon'].arrays()[0]
+    pin_at = (pin_mesh.min(axis=0) + pin_mesh.max(axis=0)) / 2
+    # hinge: lever bend (outermost +X of the top 3 mm) => spoon flies outward about +Z
+    top = spoon_mesh[spoon_mesh[:, 1] > spoon_mesh[:, 1].max() - 0.003]
+    hinge = np.array([top[:, 0].max(), top[:, 1].max(), (spoon_mesh[:, 2].min() + spoon_mesh[:, 2].max()) / 2])
+    pin, spoon = frames(doc, root, (0, 0, 0), pin_at, hinge, (0, 0, 1))
+    doc.node('body', root, mesh=doc.mesh(meshes['body'], mat, 'body'))
+    for key, node, at in (('pin', pin, pin_at), ('spoon', spoon, hinge)):
+        meshes[key].p = [p - at.astype(np.float32) for p in meshes[key].p]
+        doc.node(f'{key}_mesh', node, mesh=doc.mesh(meshes[key], mat, key))
+    doc.write(out / 'assets' / NS / 'models' / f'{name}.glb')
+    return scene.doc['asset']['copyright']
+
+
+def m67_source(out: Path):
+    """M67 (GoldbergR): pin = material 3 (ring + split pin); spoon = narrow material 2 piece down the -Z side."""
+    def centre(pieces):
+        body = max((p for p in pieces if p.material == 2), key=lambda p: p.hi[0] - p.lo[0])
+        return (body.lo + body.hi) / 2, (body.hi[0] - body.lo[0]) / 2
+
+    def part(p):
+        if p.material == 3:
+            return 'pin'
+        return 'spoon' if p.material == 2 and p.hi[0] - p.lo[0] < 0.03 and p.lo[2] < -0.03 else 'body'
+    return sketchfab(out, 'm67', 'prepared_goldbergr/m67-grenade-low-poly-0080b2f0', centre=centre, radius=M67_R,
+                     part=part, swing=-90)
+
+
+M18_BAND = 0  # M18 material 0: band ring (factor-less white) => smoke colour
+
+
+def m18_source(out: Path, name: str, body_rgb=None, band_rgb=None):
+    """M18 (GoldbergR): pin = material 3 pieces wholly on the -Z side (ring + pin); spoon = narrow material 2 lever
+    down -Z; material 0 = coloured band. AN-M14 = this canister recoloured (no Sketchfab AN-M14)."""
+    def centre(pieces):
+        can = [p for p in pieces if p.hi[0] - p.lo[0] > 0.05]
+        lo, hi = np.min([p.lo for p in can], axis=0), np.max([p.hi for p in can], axis=0)
+        return (lo + hi) / 2, (hi[0] - lo[0]) / 2
+
+    def part(p):
+        if p.material == 3 and p.hi[2] < 0:
+            return 'pin'
+        return 'spoon' if p.material == 2 and p.hi[0] - p.lo[0] < 0.03 and p.lo[2] < -0.03 else 'body'
+    colours = {M18_BAND: band_rgb}
+    if body_rgb is not None:
+        colours[2] = body_rgb
+    return sketchfab(out, name, 'prepared_goldbergr/m18-smoke-grenade-low-poly-83190844', centre=centre,
+                     radius=CAN_R, part=part, swing=-90, colours=colours)
+
+
+RGD5_R = 0.029
+
+
+def rgd5_source(out: Path):
+    """RGD-5 (TastyTony, skinned): pieces by dominant joint, Handle = spoon, pinpull / pinswing = pin."""
+    def centre(pieces):
+        egg = max((p for p in pieces if p.joint == 'Grenade_5'), key=lambda p: p.hi[2] - p.lo[2])
+        return (egg.lo + egg.hi) / 2, (egg.hi[2] - egg.lo[2]) / 2
+
+    def part(p):
+        return {'Handle_2': 'spoon', 'pinpull_4': 'pin', 'pinswing_3': 'pin'}.get(p.joint, 'body')
+    return sketchfab(out, 'rgd5', 'prepared_tastytony/low-poly-rgd-5-506f2318', centre=centre, radius=RGD5_R,
+                     part=part, swing=180)
 
 
 def m84(out: Path):
@@ -424,17 +554,19 @@ def grenade_def(model, radius, weight, warhead, fuse, bounce=0.3, ns=NS, **extra
 def write(out: Path):
     if out.exists():
         shutil.rmtree(out)
-    procedural(out, 'm67', [OLIVE, STEEL, BRASS, STEEL], m67)
-    procedural(out, 'an_m14', [GREY, STEEL, BRASS, STEEL, PURPLE], canister(4))
+    credits = {'m67': m67_source(out), 'rgd5': rgd5_source(out)}
+    credits['an_m14'] = m18_source(out, 'an_m14', GREY, PURPLE)
     for dye in DYES:
-        procedural(out, f'm18_{dye}', [OLIVE, STEEL, BRASS, STEEL, DYE_RGB[dye]], canister(4))
+        credits[f'm18_{dye}'] = m18_source(out, f'm18_{dye}', band_rgb=DYE_RGB[dye])
     m84(out)
     defs = {'m67': grenade_def('m67', M67_R, 0.40, 'wflib:frag_grenade', '4.5s', 0.35, stack=4),
+            'rgd5': grenade_def('rgd5', RGD5_R, 0.31, 'wflib:frag_grenade', '3.5s', 0.35, stack=4),
             'm84': grenade_def('m84', M84_R, 0.236, 'mineassault:flashbang', '1.5s', 0.3, stack=4),
             'an_m14': grenade_def('an_m14', CAN_R, 0.90, 'wflib:thermite', '2s', 0.15, stack=2)}
     for dye in DYES:
         defs[f'm18_{dye}'] = grenade_def(f'm18_{dye}', CAN_R, 0.54, f'wflib:smoke/{dye}', '1.5s', 0.25, stack=4)
-    names = {'m67': 'M67 Fragmentation Grenade', 'm84': 'M84 Stun Grenade', 'an_m14': 'AN-M14 TH3 Incendiary'}
+    names = {'m67': 'M67 Fragmentation Grenade', 'm84': 'M84 Stun Grenade', 'an_m14': 'AN-M14 TH3 Incendiary',
+             'rgd5': 'RGD-5 Fragmentation Grenade'}
     for dye in DYES:
         names[f'm18_{dye}'] = 'M18 Smoke Grenade (' + dye.replace('_', ' ').title() + ')'
     for path, d in defs.items():
@@ -444,6 +576,8 @@ def write(out: Path):
     lang = {f'item.{NS}.{k}': v for k, v in names.items()}
     (out / 'assets' / NS / 'lang').mkdir(parents=True, exist_ok=True)
     (out / 'assets' / NS / 'lang' / 'en_us.json').write_text(json.dumps(lang, indent=1) + '\n')
+    (out / 'CREDITS.md').write_text('# Credit required\n\n' + ''.join(
+        f'- `models/{k}.glb`: {v}\n' for k, v in credits.items()))
     (out / 'pack.mcmeta').write_text(json.dumps({'pack': {'pack_format': 34, 'description': '[MA] Grenades'},
                                                  'mineassault': {'id': PACK}}, indent=2) + '\n')
 

@@ -150,7 +150,7 @@ public final class MuzzleFx {
             CHAMBERED.put(new Breech(shooter.getId(), def.id()), k);
         } else if (k != null) {
             float delay = def.effects().ejectDelay();
-            queue(shooter, p, new Case(k, GunFx.now(0) + delay, ticks + Math.round(delay * 20)));
+            queue(shooter, p, new Case(k, GunFx.latest() + delay, ticks + Math.round(delay * 20)));
         }
     }
 

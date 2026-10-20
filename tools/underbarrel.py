@@ -5,7 +5,7 @@ Built-in underbarrel pack ``ma_underbarrel`` (content/T1/ma_underbarrel): placeh
 
 Models procedural, metric (display thirdPerson 1/0.09375 => 1 unit = 1 m). ``mount`` = rail contact (top), -Z forward;
 ``mount_end`` 0.1 m ahead (rail footprint); ``muzzle`` at the bore exit, ``grab`` / ``pump_grab`` support hand in its
-actions, ``grip_left`` / ``grip_right`` hands while armed, ``eject`` breech. M203 ladder sight: ``aperture``
+actions, ``grip_left`` / ``grip_right`` hands while armed (M203 none: left on the host's magazine), ``eject`` breech. M203 ladder sight: ``aperture``
 (``sight_rear``, slides up ``leaf``) -> ``post`` (``sight_front``). Clips move ``barrel`` (M203) / ``pump`` (Masterkey).
 
 ``--tacz DIR``: also fit both to TACZ rifles' ``grip`` slot (``RIFLES``; vertical-grip placement copied) and add the
@@ -89,7 +89,6 @@ def m203(doc: Doc, root, mat):
     barrel = doc.node('barrel', root, mesh=doc.mesh(b, mat, 'barrel'), t=(0, 0, 0))
     doc.node('muzzle', barrel, t=(0, -0.040, -0.215), role='muzzle')
     doc.node('grab', barrel, t=(0, -0.068, -0.09), role='grab')
-    doc.node('grip_left', barrel, t=(0, -0.070, -0.12), role='grip_left')
     doc.node('grip_right', root, t=(0, -0.085, 0.17), role='grip_right')
     doc.node('eject', root, t=(0.03, -0.040, 0.03), role='eject')
     leaf = Mesh()

@@ -30,6 +30,7 @@ public final class FrameEvents {
     public static void onPre(RenderFrameEvent.Pre e) {
         pendingFor = renders + 1;
         GunFx.checkClock();
+        GunFx.due(e.getPartialTick().getGameTimeDeltaPartialTick(true));
     }
 
     /** {@code GameRenderer.render} entry. True => this call posted {@code Pre} itself and must post {@code Post}. */

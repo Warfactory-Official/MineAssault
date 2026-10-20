@@ -38,7 +38,7 @@ class GunFxTest {
                 r.velocityFactor(), r.damageFactor(), r.barrelMm(), r.spread(), r.recoil(), r.ads(), r.hide(), r.rails(), r.slots(),
                 r.animations(), sounds, r.massKg(), r.coopReload(), r.bipod(), r.poseSet(), flash, r.parts(),
                 r.effects(), r.crosshair(), r.magazines(), r.guided(), r.disposable(), r.sprint(), r.pose(),
-                r.semanticRig(), r.layers(), r.massProperties(), r.operations(), r.animationFamily(), r.commits(), r.barrel());
+                r.semanticRig(), r.layers(), r.massProperties(), r.operations(), r.animationFamily(), r.commits(), r.tails(), r.barrel());
     }
 
     @Test

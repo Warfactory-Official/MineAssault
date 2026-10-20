@@ -73,7 +73,7 @@ final class DefParser {
             "lockLocked");
     static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
     static final Set<String> ROUND_SOUND_KEYS = Set.of("impact", "flyby", "crack");
-    private static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)");
+    static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)");
     private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Range CHANCE = new Range(0, true, 1, false);
     private static final Range CONE = new Range(0, true, 90, false);
@@ -193,7 +193,7 @@ final class DefParser {
         }
         try {
             return new RoundDef(id, id, new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity,
-                    damagePerKJ, pellets, tracer, tip, pierce, explosive, motor, blockPen, armorPen, effects, look),
+                    damagePerKJ, pellets, tracer, tip, pierce, explosive, motor, blockPen, armorPen, effects, look, null),
                     Map.copyOf(sounds), heldModel);
         } catch (IllegalArgumentException x) {
             s.add("", x.getMessage());
@@ -793,7 +793,7 @@ final class DefParser {
         return new GunDef(id, display, feed, action, List.of(mode), burst, rpm, ballistics[0], ballistics[1], ballistics[2],
                 spread, recoil, ads, List.of(), Map.of(), Map.of(), Map.copyOf(animations), Map.copyOf(sounds), 0, false, false, PoseSets.RIFLE, flash, GunDef.Parts.NONE, effects,
                 crosshair, List.of(), null, null, GunDef.Sprint.BASE, GunDef.Pose.NONE, null, Map.of(), null,
-                List.of(), null, commits, barrel);
+                List.of(), null, commits, Map.of(), barrel);
     }
 
     // ------------------------------------------------------------------ gun
@@ -901,7 +901,8 @@ final class DefParser {
         JsonElement rawAnims = definitionObject.json.get("animations");
         sounds.keySet().forEach(k -> {
             var m = SEGMENT_SOUND.matcher(k);
-            if (m.matches()) {
+            // Family segments join at link: Validator.validateMotionFamilies checks those guns.
+            if (m.matches() && animationFamily == null) {
                 int idx = Integer.parseInt(m.group(2));
                 JsonElement segs = rawAnims instanceof JsonObject ao ? ao.get(m.group(1)) : null;
                 if (!(segs instanceof JsonArray arr) || idx >= arr.size()) {
@@ -926,7 +927,7 @@ final class DefParser {
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, Map.copyOf(slots), Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
-                sprintState[0], pose, null, layers, massProperties, operations, animationFamily, commits, barrel);
+                sprintState[0], pose, null, layers, massProperties, operations, animationFamily, commits, Map.of(), barrel);
         return new ParsedGun(def, coop);
     }
 
@@ -939,10 +940,14 @@ final class DefParser {
         float start = definitionObject.num("start", 0, Range.NONNEG);
         float end = definitionObject.reqNum("end", Range.POS);
         float speed = definitionObject.num("speed", 1, Range.POS);
+        List<Float> cuts = definitionObject.list("cuts", (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.POS, 0),
+                true, true);
+        Float commit = definitionObject.has("commit") ? definitionObject.num("commit", 0, Range.POS) : null;
+        float tail = definitionObject.num("tail", 0, Range.NONNEG);
         definitionObject.end();
         try {
             return family == null || action == null || model == null || clip == null ? null
-                    : new MotionDef(id, family, action, model, clip, start, end, speed);
+                    : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail);
         } catch (IllegalArgumentException error) {
             s.add("motion", error.getMessage());
             return null;

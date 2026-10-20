@@ -69,6 +69,12 @@
           ]
         }
       }
+    },
+    "parts": {
+      "magazine": {
+        "node": "ammoModel",
+        "origin": "mag_socket"
+      }
     }
   },
   "target": {

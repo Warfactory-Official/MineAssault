@@ -19,9 +19,15 @@ public enum RigRole {
     SIGHT_FRONT,
 
     MAG_SOCKET,
+    /** Outgoing magazine of a {@code magazine_drop} motion; rest = the MAG_SOCKET frame (same parent). */
+    MAG_DROP,
     LOAD_SOCKET,
+    /** Round in hand of a {@code round} motion (hidden unless a playing clip keys it); rest = LOAD_SOCKET (same parent). */
+    HELD_ROUND,
 
     PUMP,
+    /** Break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed. */
+    CHAMBER,
     PUMP_GRAB,
 
     CHARGING_HANDLE,

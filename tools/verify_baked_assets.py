@@ -16,11 +16,12 @@ from malib.axes import AXIS_VECTORS, source_to_canonical_basis
 
 
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
-                      'mag_socket load_socket pump pump_grab charging_handle charging_grab bolt slide trigger '
+                      'mag_socket mag_drop load_socket held_round pump chamber pump_grab charging_handle charging_grab '
+                      'bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser flashlight '
                       'magnifier magnifier_up pin spoon spoon_released'.split())
-FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket '
+FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
                         'bipod_right_contact magnifier magnifier_up spoon_released'.split())
@@ -39,6 +40,9 @@ GUN_OPERATIONS = {
 # Read from the posed palette; under a node scaled to 0 they collapse onto its origin (Java Validator.POSED_ROLES).
 POSED_ROLES = ('grip_right', 'grip_left', 'mag_socket', 'muzzle', 'eject')
 MOTION_CHANNELS = frozenset(('weapon', 'hand_left', 'hand_right'))
+# Motion-asset only; target = node with the same semantic role.
+PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'round', 'magazine', 'magazine_drop'))
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'held_round', 'mag_socket', 'mag_drop'))
 
 
 def frames(nodes):
@@ -187,6 +191,8 @@ def inspect(kind, ident, pack, data):
                 members[role] = i
         if role in FRAME_ROLES and 'mesh' in node:
             errors.append(f'{role}: frame carries a mesh')
+        if role in POSED_PART_ROLES and 'matrix' in node:
+            errors.append(f'{role}: motion part target needs TRS, not matrix (GemRender: matrix = fixed)')
         if role == 'sight_lens' and 'mesh' not in node:
             errors.append('sight_lens: role must identify the lens surface mesh')
 
@@ -232,6 +238,8 @@ def inspect(kind, ident, pack, data):
             for role in GUN_OPERATIONS[operation] - roles.keys():
                 errors.append(f'{role}: required because operations includes {operation!r}')
         for operation, required in GUN_OPERATIONS.items():
+            if operation == 'bolt_manipulation':
+                required = required - {'bolt'}  # bolt alone = operation 'bolt' (Java RigValidator)
             if (required & roles.keys() and operation not in seen_operations
                     and not (operation == 'bolt' and 'bolt_manipulation' in seen_operations)):
                 errors.append(f'{sorted(required)[0]}: semantic roles require operations entry {operation!r}')
@@ -409,7 +417,7 @@ def inspect_motion_metadata(kind, ident, pack, data):
         if key not in extras:
             continue
         channel = extras[key]
-        if channel not in MOTION_CHANNELS:
+        if channel not in MOTION_CHANNELS | (PART_CHANNELS if kind == 'motions' else frozenset()):
             errors.append(f'{key}: unknown channel {channel!r}')
             continue
         if channel in assignments:
@@ -456,9 +464,12 @@ def inspect_motion_metadata(kind, ident, pack, data):
                     errors.append('motion normalization matrix does not match its declared source axes')
             except (TypeError, ValueError):
                 errors.append('motion normalization needs valid source axes and a 3x3 sourceToCanonicalMatrix')
-        if not MOTION_CHANNELS <= assignments.keys():
-            errors.append('motion model needs weapon, hand_left, and hand_right channels')
         clips = {animation.get('name'): animation for animation in gltf.get('animations', [])}
+        keyed = {c.get('target', {}).get('node') for c in clips.get(data.get('clip'), {}).get('channels', [])}
+        # unkeyed weapon => parts-only motion (fire): gun + hands left to the base
+        needed = MOTION_CHANNELS if assignments.get('weapon') in keyed else frozenset(('weapon',))
+        if not needed <= assignments.keys():
+            errors.append('motion model needs weapon, hand_left, and hand_right channels')
         if data.get('clip') not in clips:
             errors.append(f"clip {data.get('clip')!r} is not in the motion model")
         else:

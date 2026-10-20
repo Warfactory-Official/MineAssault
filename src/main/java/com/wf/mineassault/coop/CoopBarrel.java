@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -86,7 +87,7 @@ public final class CoopBarrel {
         }
         long now = gunner.level().getGameTime();
         GunState s = Guns.state(gun);
-        Guns.set(gun, s.withBarrel(Barrels.exchange(spare, s.barrel().at(def.barrel(), now), now)));
+        Guns.set(gun, s.withBarrel(Barrels.exchange(spare, Optional.empty(), s.barrel().at(def.barrel(), now), now).state()));
         assistant.getInventory().setChanged();
         return true;
     }

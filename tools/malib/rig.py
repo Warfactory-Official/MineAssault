@@ -41,6 +41,7 @@ class Pose:
 
     def __init__(self, gltf: Gltf, canonical: np.ndarray, animation, time):
         self.gltf = gltf
+        self.time = time
         self.world = [canonical @ m for m in gltf.world(animation, time)]
 
     def node(self, name):
@@ -86,7 +87,25 @@ class Pose:
         lo, hi = points.min(0), points.max(0)
         if spec['feature'] == 'top_front':
             return np.array([(lo[0] + hi[0]) / 2, hi[1], lo[2]])
+        if spec['feature'] == 'right_end':
+            return right_end(points)
+        if spec['feature'] == 'rear_end':
+            return rear_end(points)
         raise ValueError(f'unknown feature {spec["feature"]!r}')
+
+
+def right_end(points: np.ndarray) -> np.ndarray:
+    """Centre of the outermost +X fifth of {@code points} (AK charging-handle knob on its carrier)."""
+    lo, hi = points.min(0), points.max(0)
+    knob = points[points[:, 0] >= hi[0] - 0.2 * (hi[0] - lo[0])]
+    return (knob.min(0) + knob.max(0)) / 2
+
+
+def rear_end(points: np.ndarray) -> np.ndarray:
+    """Centre of the rearmost (+Z, canonical) fifth of {@code points} (AR charging-handle T)."""
+    lo, hi = points.min(0), points.max(0)
+    latch = points[points[:, 2] >= hi[2] - 0.2 * (hi[2] - lo[2])]
+    return (latch.min(0) + latch.max(0)) / 2
 
 
 def proportions(pose: Pose, metres: float, body: dict, contacts: dict) -> dict:

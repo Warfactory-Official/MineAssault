@@ -34,7 +34,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      @Nullable SemanticRig semanticRig, Map<String, AnimationLayer> layers,
                      @Nullable MassProperties massProperties, List<GunOperation> operations,
                      @Nullable ResourceLocation animationFamily, Map<GunAction, Float> commits,
-                     BarrelSpec barrel) {
+                     Map<GunAction, Float> tails, BarrelSpec barrel) {
     public GunDef {
         operations = List.copyOf(operations);
     }
@@ -49,28 +49,34 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, rig, layers, massProperties, operations,
-                animationFamily, commits, barrel);
+                animationFamily, commits, tails, barrel);
     }
 
     public GunDef withMassProperties(@Nullable MassProperties properties) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, properties,
-                operations, animationFamily, commits, barrel);
+                operations, animationFamily, commits, tails, barrel);
     }
 
     public GunDef withAnimationFamily(@Nullable ResourceLocation family) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
-                operations, family, commits, barrel);
+                operations, family, commits, tails, barrel);
     }
 
     public GunDef withAnimations(Map<GunAction, List<Segment>> animations) {
+        return withAnimations(animations, commits, tails);
+    }
+
+    /** {@code tails}: action -> s its clip keeps playing under the end-of-action fade (fade length = tail). */
+    public GunDef withAnimations(Map<GunAction, List<Segment>> animations, Map<GunAction, Float> commits,
+                                 Map<GunAction, Float> tails) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
-                operations, animationFamily, commits, barrel);
+                operations, animationFamily, commits, tails, barrel);
     }
 
     /** MW model unit (0.1 block) in the first-person player arm frame (0.9375). */
@@ -92,7 +98,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, List.copyOf(magazines), guided, disposable, sprint, pose, semanticRig, layers,
-                massProperties, operations, animationFamily, commits, barrel);
+                massProperties, operations, animationFamily, commits, tails, barrel);
     }
 
     /**

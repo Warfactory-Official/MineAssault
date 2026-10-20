@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Bulk-fetch CC-licensed models from a Sketchfab profile into content/imports/ for manual review.
+"""Bulk-fetch CC-licensed models from a Sketchfab profile into content/imports/ for manual review,
+and aggregate their per-model ATTRIBUTION.txt into one credits file.
 
-Auth: set SKETCHFAB_API_TOKEN (Account Settings -> Password & API on sketchfab.com).
-Comma-separate multiple tokens to roll over to the next one on a 429 (Sketchfab's
-rate limit is account-scoped, not IP-scoped, so a second account's token isn't
-blocked by the first's limit).
+`import`: Auth via SKETCHFAB_API_TOKEN env var or --token-file (Account Settings -> Password & API
+on sketchfab.com). Comma-separate multiple tokens, in either form, to roll over to the
+next one on a 429 (Sketchfab's rate limit is account-scoped, not IP-scoped, so a second
+account's token isn't blocked by the first's limit).
 Only models whose license field matches --allow-license are downloaded; everything
 else is logged to manifest.jsonl as skipped, never fetched.
+
+`credits`: walks the given folders for ATTRIBUTION.txt (as written by `import`) and
+writes one deduplicated, sorted credits file, keyed by source URL.
 """
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import zipfile
@@ -22,7 +27,7 @@ API = "https://api.sketchfab.com/v3"
 DEFAULT_ALLOWED_LICENSE = "CC Attribution"
 
 ROOT = Path(__file__).resolve().parents[1]
-IMPORTS = ROOT / "content" / "imports"
+IMPORTS = ROOT.parent / "skech-models"
 
 
 def auth_headers(token):
@@ -119,22 +124,40 @@ def already_done_uids(manifest_path):
     return done
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("username", help="Sketchfab username, e.g. DU1701")
-    ap.add_argument("--formats", default="gltf,source", help="comma list: gltf,source")
-    ap.add_argument("--out", type=Path, default=None)
-    ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--allow-license", action="append", default=None,
-                     help="license string to permit (repeatable); default: CC Attribution")
-    ap.add_argument("--delay", type=float, default=1.0, help="seconds between downloads (default: 1.0)")
-    args = ap.parse_args()
+ATTRIBUTION_RE = re.compile(
+    r"\A(?P<name>.+)\nby (?P<author>.+) \((?P<author_url>.+)\)\nLicense: (?P<license>.+)\nSource: (?P<source>.+)\n?\Z"
+)
+
+
+def parse_attribution(text):
+    m = ATTRIBUTION_RE.match(text)
+    return m.groupdict() if m else None
+
+
+def build_credits(folders, out_path):
+    by_source = {}
+    for folder in folders:
+        for attr_path in sorted(folder.rglob("ATTRIBUTION.txt")):
+            parsed = parse_attribution(attr_path.read_text())
+            if not parsed:
+                print(f"SKIP unparsable {attr_path}", file=sys.stderr)
+                continue
+            by_source[parsed["source"]] = parsed
+
+    entries = sorted(by_source.values(), key=lambda e: e["name"].lower())
+    lines = ["# Credit required", "", "Explicit credit required wherever these assets ship.", ""]
+    for e in entries:
+        lines.append(f"- {e['name']} — {e['author']} ({e['author_url']}) — {e['license']} — {e['source']}")
+    out_path.write_text("\n".join(lines) + "\n")
+    return len(entries)
+
+
+def run_import(args):
     allowed = args.allow_license or [DEFAULT_ALLOWED_LICENSE]
 
-    tokens_raw = os.environ.get("SKETCHFAB_API_TOKEN")
+    tokens_raw = args.token_file.read_text() if args.token_file else os.environ.get("SKETCHFAB_API_TOKEN")
     if not tokens_raw:
-        sys.exit("SKETCHFAB_API_TOKEN not set")
+        sys.exit("no tokens: pass --token-file or set SKETCHFAB_API_TOKEN")
     pool = TokenPool([t.strip() for t in tokens_raw.split(",") if t.strip()])
 
     out_dir = args.out or (IMPORTS / f"sketchfab_{args.username.lower()}")
@@ -209,6 +232,37 @@ def main():
 
     if already_present:
         print(f"skipped {already_present} already in manifest.jsonl")
+
+
+def run_credits(args):
+    count = build_credits(args.folders, args.out)
+    print(f"wrote {count} credit(s) -> {args.out}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+
+    imp = sub.add_parser("import", help="bulk-fetch models from a Sketchfab profile")
+    imp.add_argument("username", help="Sketchfab username, e.g. DU1701")
+    imp.add_argument("--formats", default="gltf,source", help="comma list: gltf,source")
+    imp.add_argument("--out", type=Path, default=None)
+    imp.add_argument("--limit", type=int, default=None)
+    imp.add_argument("--dry-run", action="store_true")
+    imp.add_argument("--allow-license", action="append", default=None,
+                      help="license string to permit (repeatable); default: CC Attribution")
+    imp.add_argument("--delay", type=float, default=1.0, help="seconds between downloads (default: 1.0)")
+    imp.add_argument("--token-file", type=Path, default=None,
+                      help="file of comma-separated API tokens (overrides SKETCHFAB_API_TOKEN)")
+    imp.set_defaults(func=run_import)
+
+    cred = sub.add_parser("credits", help="aggregate ATTRIBUTION.txt under folders into one credits file")
+    cred.add_argument("folders", nargs="+", type=Path, help="folders to search, recursively, for ATTRIBUTION.txt")
+    cred.add_argument("--out", type=Path, default=Path("credits.txt"))
+    cred.set_defaults(func=run_credits)
+
+    args = ap.parse_args()
+    args.func(args)
 
 
 if __name__ == "__main__":

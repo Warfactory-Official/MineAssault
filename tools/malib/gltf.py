@@ -264,7 +264,7 @@ class Writer:
         doc.setdefault('accessors', [])
 
     def accessor(self, values, type_name, minimum=None, maximum=None, component=5126):
-        values = np.asarray(values, dtype={5126: '<f4', 5123: '<u2'}[component])
+        values = np.asarray(values, dtype={5126: '<f4', 5123: '<u2', 5125: '<u4'}[component])
         while len(self.binary) % 4:
             self.binary.append(0)
         offset = len(self.binary)

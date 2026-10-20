@@ -20,6 +20,8 @@ public enum GunAction implements Named {
     MODE_SWITCH("modeSwitch"),
     INSPECT("inspect"),
     INSPECT_EMPTY("inspectEmpty"),
+    /** Magazine feed, none seated. */
+    INSPECT_UNLOADED("inspectUnloaded"),
     AIM("aim"),
     SPRINT("sprint"),
     BELT_LINK("beltLink"),

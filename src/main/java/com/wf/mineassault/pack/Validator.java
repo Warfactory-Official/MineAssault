@@ -159,8 +159,9 @@ final class Validator {
             err(d, "clip: '" + motion.clip() + "' not in motion asset " + motion.model());
         } else {
             Float duration = info.animationDurations.get(motion.clip());
-            if (duration != null && motion.end() > duration + 1e-4F) {
-                err(d, "end: " + motion.end() + " exceeds clip '" + motion.clip() + "' duration " + duration);
+            if (duration != null && motion.clipEnd() > duration + 1e-4F) {
+                err(d, "end + tail: " + motion.clipEnd() + " exceeds clip '" + motion.clip() + "' duration "
+                        + duration);
             }
         }
         if (info.motionRig == null) {
@@ -180,8 +181,35 @@ final class Validator {
                 err(raw.get(motion.id()), "motion family/action " + key + " also defined by " + previous.id());
             }
         }
+        Map<ResourceLocation, MotionDef> motions = new HashMap<>();
+        unique.values().forEach(m -> motions.put(m.id(), m));
         for (Object value : defs.values()) {
             if (!(value instanceof GunDef gun) || gun.animationFamily() == null) continue;
+            var linked = MotionResolver.withFamilyMotions(motions, gun).animations();
+            for (String key : gun.sounds().keySet()) {
+                var m = DefParser.SEGMENT_SOUND.matcher(key);
+                if (!m.matches()) continue;
+                var segments = linked.get(DefParser.action(m.group(1)));
+                int index = Integer.parseInt(m.group(2));
+                if (segments == null || index >= segments.size()) {
+                    err(raw.get(gun.id()), "sounds." + key + ": no segment " + index + " in animations." + m.group(1)
+                            + " (gun or family " + gun.animationFamily() + ")");
+                }
+            }
+            SemanticRig semanticRig = semanticRigs.get(gun.id());
+            for (MotionDef motion : motions.values()) {
+                MotionRig rig = motion.family().equals(gun.animationFamily()) ? motionRigs.get(motion.id()) : null;
+                if (rig == null || gun.animations().containsKey(motion.action())) continue;
+                for (MotionChannel channel : rig.channels().keySet()) {
+                    if (channel.part() == null) continue;
+                    for (RigRole role : List.of(channel.part(), channel.origin())) {
+                        if (semanticRig == null || !semanticRig.has(role)) {
+                            err(raw.get(gun.id()), "model: family motion " + motion.id() + " part channel "
+                                    + channel.key() + " needs target role " + role.key());
+                        }
+                    }
+                }
+            }
             MotionDef fallback = unique.get(gun.animationFamily() + "/inspect");
             if (fallback == null && !gun.animations().containsKey(GunAction.INSPECT)) {
                 err(raw.get(gun.id()), "animationFamily: no family inspect motion for " + gun.animationFamily());
@@ -193,7 +221,7 @@ final class Validator {
             MotionRig sourceRig = motionRigs.get(fallback.id());
             if (sourceRig == null) continue;
             for (MotionChannel channel : sourceRig.channels().keySet()) {
-                if (targets == null || targets.get(channel) == null) {
+                if (channel.part() == null && (targets == null || targets.get(channel) == null)) {
                     err(raw.get(gun.id()), "model: family inspection motion needs target channel " + channel.key());
                 }
             }

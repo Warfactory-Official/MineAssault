@@ -110,6 +110,7 @@ public final class PackItemAppearance implements ItemAppearance {
     /** Pose of the last {@link #transform}: gun model space for {@link #mounts}. */
     private final Matrix4f placed = new Matrix4f();
     private static final Vector3f TIP = new Vector3f();
+    private static final Vector3f SOCKET = new Vector3f();
     /** Socket farther than this from the drawn entity => not a world draw (inventory preview): no FX. */
     static final double FX_REACH = 4;
 
@@ -204,7 +205,7 @@ public final class PackItemAppearance implements ItemAppearance {
 
     /**
      * Semantic role frame on the idle palette the held gun is drawn with, model units; null => no such role. Grip roles:
-     * armed {@link Underbarrel}'s own when it has them.
+     * armed {@link Underbarrel}'s own when it has them; launcher's left => host magazine hold.
      */
     @Nullable
     public Matrix4f idleFrame(ItemStack stack, ItemDisplayContext ctx, RigRole role, Matrix4f out) {
@@ -216,6 +217,10 @@ public final class PackItemAppearance implements ItemAppearance {
                 ? Underbarrel.selected(s) : null;
         if (under != null && Tree.mount(s.attachments(), under).def().semanticRig().has(role)) {
             MountRender.under(gun, s, idlePalette, out, role);
+        } else if (role == RigRole.GRIP_LEFT && under != null && MountRender.launcherHold(s)
+                && semanticGun.has(RigRole.MAG_SOCKET)) {
+            out.setTranslation(MountRender.magHold(idlePalette[role(m.layout().nodeTable(), RigRole.MAG_SOCKET)],
+                    gun.metresPerUnit(), SOCKET));
         }
         return out;
     }

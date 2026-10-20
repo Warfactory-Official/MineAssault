@@ -22,14 +22,39 @@ def canonical_matrix(forward, up):
     return result
 
 
+SPLICE_GAP = 1 / 30
+
+
 def window(segments: list) -> dict:
-    """Action segments -> one source window; one clip, contiguous, forward, one speed."""
+    """Action segments -> source runs [start, end, gap] of one clip, forward, one speed; a gap between segments
+    starts a new run, its first key {@code blend} s (default {@code SPLICE_GAP}) after the previous run's last
+    (keys interpolate across)."""
     clips = {s['clip'] for s in segments}
     speeds = {s.get('speed', 1.0) for s in segments}
-    if (len(clips) != 1 or len(speeds) != 1 or any(s.get('reverse') for s in segments)
-            or any(a['end'] != b['start'] for a, b in zip(segments, segments[1:]))):
-        raise ValueError(f'motion window {segments}: needs one clip, contiguous, forward, one speed')
-    return {'clip': clips.pop(), 'start': segments[0]['start'], 'end': segments[-1]['end'], 'speed': speeds.pop()}
+    if len(clips) != 1 or len(speeds) != 1 or any(s.get('reverse') for s in segments) \
+            or any(b['start'] < a['end'] for a, b in zip(segments, segments[1:])):
+        raise ValueError(f'motion window {segments}: needs one clip, ascending, forward, one speed')
+    runs = [[segments[0]['start'], segments[0]['end'], 0.0]]
+    for s in segments[1:]:
+        if s['start'] == runs[-1][1]:
+            if 'blend' in s:
+                raise ValueError(f'segment {s}: blend only after a gap')
+            runs[-1][1] = s['end']
+        else:
+            runs.append([s['start'], s['end'], s.get('blend', SPLICE_GAP)])
+    return {'clip': clips.pop(), 'start': segments[0]['start'], 'end': segments[-1]['end'], 'speed': speeds.pop(),
+            'runs': runs}
+
+
+def out_time(segment: dict, time: float) -> float:
+    """Source clip time inside {@code segment['runs']} -> motion clip time (runs concatenated)."""
+    offset = 0.0
+    for start, end, gap in segment['runs']:
+        offset += gap
+        if start - 1e-4 <= time <= end + 1e-4:
+            return offset + time - start
+        offset += end - start
+    raise ValueError(f'time {time} outside {segment["runs"]}')
 
 
 class Source:
@@ -48,11 +73,22 @@ class Source:
         self.definition = load_def(ROOT / source['def'])
         self.metres = metres_per_unit(self.definition)
         self.segment = window(spec['actions'][action])
+        # tail: keys past the action end, played under the end-of-action fade
+        self.tail = spec.get('tails', {}).get(action, 0.0)
+        self.segment['runs'][-1][1] += self.tail
         self.canonical = canonical_matrix(source['forward'], source['up'])
         self.animation = self.segment['clip']
-        self.times = self.gltf.key_times(self.animation, self.segment['start'], self.segment['end'])
-        if abs(self.times[0] - self.segment['start']) > 1e-4 or abs(self.times[-1] - self.segment['end']) > 1e-4:
-            raise ValueError(f'action window {self.segment["start"]}..{self.segment["end"]} is not keyed at both ends')
+        runs = []
+        for start, end, _ in self.segment['runs']:
+            times = np.array([start]) if start == end else self.gltf.key_times(self.animation, start, end)
+            if abs(times[0] - start) > 1e-4 or abs(times[-1] - end) > 1e-4:
+                raise ValueError(f'action window {start}..{end} is not keyed at both ends')
+            runs.append(times)
+        self.times = np.concatenate(runs)
+        self.out_times = np.array([out_time(self.segment, t) for t in self.times])
+        if len(self.times) == 1:  # static pose (idleEmpty): held SPLICE_GAP, motion defs need end > start
+            self.times = np.repeat(self.times, 2)
+            self.out_times = np.array([0.0, SPLICE_GAP])
         self.first = self.pose(self.times[0])
         reference = source.get('reference')
         self.reference = self.first if reference is None else Pose(self.gltf, self.canonical, reference['clip'],
@@ -76,6 +112,66 @@ class Source:
             delta = pose.node(source['weapon']) @ gun_inverse
             hands = {channel: pose.hand(arm) for channel, arm in source['hands'].items()}
             yield time, delta @ pivot, hands, pose
+
+    def part(self, channel: str) -> dict:
+        """Spec part: node name, or {node, origin (contact role, rotation centre; default node origin), reference
+        ({clip, time} coincident with the seated rest; default source reference), actions, byAction: action -> keys
+        replaced for that action}."""
+        part = self.spec['source']['parts'][channel]
+        part = {'node': part} if isinstance(part, str) else part
+        return {**part, **part.get('byAction', {}).get(self.action, {})}
+
+    def parts_only(self) -> list[str] | None:
+        """spec `partsOnly`: action -> part channels; listed action => no weapon keys (gun left to the base) or hands."""
+        return self.spec.get('partsOnly', {}).get(self.action)
+
+    def hands(self) -> dict:
+        return {} if self.parts_only() is not None else self.spec['source']['hands']
+
+    def parts(self) -> list[str]:
+        only = self.parts_only()
+        return [c for c in self.spec['source'].get('parts', {})
+                if self.action in self.part(c).get('actions', [self.action]) and (only is None or c in only)]
+
+    def part_rest(self, channel: str) -> np.ndarray:
+        """Part frame at its reference, carried into the source reference weapon frame."""
+        part = self.part(channel)
+        if 'reference' not in part:
+            return self.reference.node(part['node'])
+        pose = Pose(self.gltf, self.canonical, part['reference']['clip'], part['reference']['time'])
+        weapon = self.spec['source']['weapon']
+        return self.reference.node(weapon) @ np.linalg.inv(pose.node(weapon)) @ pose.node(part['node'])
+
+    def part_offset(self, pose: Pose, channel: str, delta, previous) -> np.ndarray:
+        """Part vs its rest, gun motion {@code delta} removed -> (rigid offset: rotation about the origin, translation =
+        origin displacement, source units, canonical axes; posed scale). Scale 0 => {@code previous} offset kept."""
+        part = self.part(channel)
+        if 'pull' in part:  # synthesized: translation keys `[[t, f]]` (source s) x `pull` (m, weapon axes)
+            keys = np.asarray(part['keys'], float)
+            offset = np.eye(4)
+            offset[:3, 3] = np.interp(pose.time, keys[:, 0], keys[:, 1]) * np.asarray(part['pull']) / self.metres
+            return offset, np.ones(3)
+        now = np.linalg.inv(delta) @ pose.node(part['node'])
+        rest = self.part_rest(channel)
+        if 'turn' in part:  # source part's swing angle x `gain` about weapon axis `turn` (target hinge = rest origin)
+            rotation = (now[:3, :3] / np.linalg.norm(now[:3, :3], axis=0)) @ \
+                (rest[:3, :3] / np.linalg.norm(rest[:3, :3], axis=0)).T
+            angle = np.arccos(np.clip((np.trace(rotation) - 1) / 2, -1, 1)) * part.get('gain', 1.0)
+            axis = np.asarray(part['turn'], float) / np.linalg.norm(part['turn'])
+            k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+            offset = np.eye(4)
+            offset[:3, :3] = np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k
+            return offset, np.ones(3)
+        scale = np.linalg.norm(now[:3, :3], axis=0)
+        if scale.min() < 1e-6:
+            return (np.eye(4) if previous is None else previous), np.zeros(3)
+        rest_rotation = rest[:3, :3] / np.linalg.norm(rest[:3, :3], axis=0)
+        rotation = (now[:3, :3] / scale) @ rest_rotation.T
+        origin = self.reference_contact(part['origin'])[:3, 3] if 'origin' in part else rest[:3, 3]
+        offset = np.eye(4)
+        offset[:3, :3] = rotation
+        offset[:3, 3] = now[:3, 3] + rotation @ (origin - rest[:3, 3]) - origin
+        return offset, scale
 
     def reference_contact(self, role):
         """Contact frame at the reference pose: hand frame for a hand contact (grip roles carry hand orientation)."""
@@ -105,18 +201,27 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         contacts[role] = frame
     if np.linalg.norm(contacts[PIVOT][:3, 3]) > 1e-6:
         raise ValueError(f'{PIVOT} contact must be the pivot')
-    weapon, hands = [], {channel: [] for channel in spec['source']['hands']}
-    for _, frame, hand_frames, _ in frames:
+    parts = source.parts()
+    weapon, hands = [], {channel: [] for channel in [*source.hands(), *parts]}
+    offsets = {channel: None for channel in parts}
+    pivot = source.pivot()
+    for _, frame, hand_frames, pose in frames:
         w = pivot_inverse @ frame
         w[:3, 3] *= metres
         weapon.append(decompose(w))
         frame_inverse = np.linalg.inv(frame)
         for channel, hand in hand_frames.items():
+            if channel not in hands:
+                continue
             h = frame_inverse @ hand
             h[:3, 3] *= metres
             hands[channel].append(decompose(h))
+        for channel in parts:
+            offsets[channel], scale = source.part_offset(pose, channel, frame @ pivot_inverse, offsets[channel])
+            t, r, _ = decompose(offsets[channel])
+            hands[channel].append((t * metres, r, scale))
 
-    channels = ['weapon', *spec['source']['hands']]
+    channels = ['weapon', *source.hands(), *parts]
     doc = {'asset': {'version': '2.0', 'generator': 'MineAssault tools/ma.py motion extract'}, 'scene': 0,
            'nodes': [{'name': 'motion_weapon', 'extras': {'mineassaultMotionChannel': 'weapon'}, 'children': []}]}
     for channel in channels[1:]:
@@ -144,14 +249,27 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             'sourceMetresPerUnit': metres, 'keys': len(frames)},
     }
     writer = Writer(doc)
-    times = source.times - source.times[0]
+    times = source.out_times - source.out_times[0]
     time_accessor = writer.accessor(times[:, None], 'SCALAR', [0], [float(times[-1])])
+    bridges = {channel: [out_time(source.segment, t) - source.out_times[0] for t in span]
+               for channel, span in spec.get('bridges', {}).get(action, {}).items()}
+    if set(bridges) - set(channels):
+        raise ValueError(f'{action}: bridges {set(bridges) - set(channels)} not channels')
     samplers, animation_channels = [], []
-    for slot, samples in enumerate([weapon, *[hands[c] for c in channels[1:]]]):
+    for slot, (channel, samples) in enumerate(zip(channels, [weapon, *[hands[c] for c in channels[1:]]])):
+        if slot == 0 and source.parts_only() is not None:
+            continue
+        channel_times = time_accessor
+        if channel in bridges:
+            # keys strictly inside the bridge dropped => interpolated across it
+            a, b = bridges[channel]
+            keep = [i for i, t in enumerate(times) if not a + 1e-4 < t < b - 1e-4]
+            samples = [samples[i] for i in keep]
+            channel_times = writer.accessor(times[keep][:, None], 'SCALAR', [0], [float(times[-1])])
         for path, column, kind in (('translation', 0, 'VEC3'), ('rotation', 1, 'VEC4'), ('scale', 2, 'VEC3')):
             output = writer.accessor([s[column] for s in samples], kind)
             animation_channels.append({'sampler': len(samplers), 'target': {'node': slot, 'path': path}})
-            samplers.append({'input': time_accessor, 'output': output, 'interpolation': 'LINEAR'})
+            samplers.append({'input': channel_times, 'output': output, 'interpolation': 'LINEAR'})
     positions = writer.accessor([[-0.001, 0, 0], [0.001, 0, 0], [0, 0.001, 0]], 'VEC3',
                                 [-0.001, 0, 0], [0.001, 0.001, 0])
     normals = writer.accessor([[0, 0, 1]] * 3, 'VEC3')
@@ -162,7 +280,17 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
     namespace, family = motion['family'].split(':')
     definition = {'family': motion['family'], 'action': action,
                   'model': f'{namespace}:models/motions/{family}/{stem(action)}.glb', 'clip': action,
-                  'start': 0.0, 'end': round(float(times[-1]), 6), 'speed': source.segment.get('speed', 1.0)}
+                  'start': 0.0, 'end': round(float(times[-1]) - source.tail, 6),
+                  'speed': source.segment.get('speed', 1.0)}
+    if source.tail:
+        definition['tail'] = source.tail
+    segments = spec['actions'][action]
+    if action in spec.get('commits', {}):
+        definition['commit'] = round(out_time(source.segment, spec['commits'][action])
+                                     - out_time(source.segment, segments[0]['start']), 6)
+    if len(segments) > 1:
+        definition['cuts'] = [round(out_time(source.segment, s['start']) - out_time(source.segment, segments[0]['start']),
+                                    6) for s in segments[1:]]
     return writer.encode(), definition
 
 
@@ -179,9 +307,47 @@ def motion_paths(spec: dict, action: str) -> tuple[Path, Path]:
             pack / f'mineassault/{namespace}/motions/{family}/{stem(action)}.json')
 
 
-def write(spec: dict) -> list[Path]:
-    """Every spec action -> its motion GLB + def."""
+def foley_event(spec: dict, event: str) -> str:
+    """Source sound event -> the family pack's copy."""
+    return f"{spec['motion']['family'].split(':')[0]}:{event.split(':', 1)[1]}"
+
+
+def write_foley(spec: dict) -> list[Path]:
+    """spec `foley`: pack.mcmeta, CREDITS.md, source sound events (`prefix`: str | list) + files copied into the
+    family namespace."""
+    foley = spec['foley']
+    namespace = spec['motion']['family'].split(':')[0]
+    pack = ROOT / spec['motion']['pack']
+    source = ROOT / foley['pack']
+    source_ns = foley['namespace']
+    events = json.loads((source / 'assets' / source_ns / 'sounds.json').read_text())
+    prefixes = tuple(foley['prefix']) if isinstance(foley['prefix'], list) else (foley['prefix'],)
+    picked = {k: v for k, v in events.items() if k.startswith(prefixes) or k in foley.get('events', [])}
+    out = {}
     paths = []
+    for key, entry in sorted(picked.items()):
+        sounds = []
+        for sound in entry['sounds']:
+            sound = dict(sound) if isinstance(sound, dict) else {'name': sound}
+            rel = sound['name'].split(':', 1)[1]
+            src = source / 'assets' / source_ns / 'sounds' / f'{rel}.ogg'
+            dst = pack / 'assets' / namespace / 'sounds' / f'{rel}.ogg'
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(src.read_bytes())
+            paths.append(dst)
+            sound['name'] = f'{namespace}:{rel}'
+            sounds.append(sound)
+        out[key] = {**entry, 'sounds': sounds}
+    (pack / 'assets' / namespace / 'sounds.json').write_text(json.dumps(out, indent=1) + '\n')
+    (pack / 'pack.mcmeta').write_text(json.dumps({'pack': {'pack_format': 34, 'description': foley['description']},
+                                                  'mineassault': {'id': pack.name}}, indent=2) + '\n')
+    (pack / 'CREDITS.md').write_text(foley['credits'] + '\n')
+    return paths + [pack / 'assets' / namespace / 'sounds.json', pack / 'pack.mcmeta', pack / 'CREDITS.md']
+
+
+def write(spec: dict) -> list[Path]:
+    """Every spec action -> its motion GLB + def; spec `foley` => pack files + sounds."""
+    paths = write_foley(spec) if 'foley' in spec else []
     for action in spec['actions']:
         glb, definition = extract(spec, action)
         glb_path, def_path = motion_paths(spec, action)
