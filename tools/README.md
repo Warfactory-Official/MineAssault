@@ -15,6 +15,7 @@
   | `blender-addon` | `build/mineassault_tools.zip` (Blender extension, `tools/blender/`) |
   | `player-reference` | `tools/reference/player_reference.{glb,obj,json}` (metres) |
   | `motion-check <spec>` | per action: source asset, extraction round trip, binding (JUnit), target asset + proportion gate, end-to-end vs control (headless Java trace `MotionTraceTest`); `<out>/<action>/report.md` |
+- `sketchfab_import.py <username>`: CC Attribution models from a Sketchfab profile -> `content/imports/sketchfab_<username>/` (gltf/source archives, `manifest.jsonl`, per-model `ATTRIBUTION.txt`), for review before any MA import. Needs `SKETCHFAB_API_TOKEN` env var; `--dry-run` to preview, `--limit N` to cap.
 - `mw_to_mapack.py`: Modular Warfare archive -> MAPack candidate. Both converters use `mapack_conversion.py` (isolation, provenance, GLB bake, schema validation); output never promoted by a script.
 - Tests: `python3 -m pytest tools`.
 - `tools/internal/`: maintainer-only reporting, not part of the authoring path (currently `export_gun_todo.py`, a per-gun readiness spreadsheet).
