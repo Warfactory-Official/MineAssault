@@ -999,56 +999,64 @@
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:elcan_specterdr": {
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:eotech_xps2": {
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:romeo_8t": {
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:ta11_acog": {
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:ta33_acog": {
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:vudu": {
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:xm157": {
           "hide": [
             "frontsight_08",
             "Object_23.frontsight_08",
-            "Object_27.frontsight_08"
+            "Object_27.frontsight_08",
+            "rear sight"
           ]
         }
       }

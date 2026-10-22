@@ -912,42 +912,74 @@
       "placement": {
         "ma_attachments:atacr": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:elcan_specterdr": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:eotech_xps2": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:romeo_8t": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:ta11_acog": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:ta33_acog": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:vudu": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         },
         "ma_attachments:xm157": {
           "hide": [
-            "Object_9.frontsight_08"
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
           ]
         }
       }

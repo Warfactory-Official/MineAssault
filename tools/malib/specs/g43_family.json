@@ -166,11 +166,6 @@
    },
    {
     "clip": "inspect",
-    "start": 5.6,
-    "end": 5.7
-   },
-   {
-    "clip": "inspect",
     "start": 5.7,
     "end": 6.6667
    }
@@ -382,8 +377,6 @@
   "inspect.3": "inspect.3",
   "inspect.4": "inspect.4",
   "inspect.5": "inspect.5",
-  "inspect.6": "inspect.6",
-  "inspect.7": "inspect.7",
   "reloadEmpty.0": "reloadEmpty.0",
   "reloadEmpty.1": "reloadEmpty.1",
   "reloadEmpty.2": "reloadEmpty.2",
@@ -394,7 +387,8 @@
   "unload.1": "reloadTactical.1",
   "loadStart.1": "reloadEmpty.3",
   "charge.1": "reloadEmpty.4",
-  "charge.2": "reloadEmpty.5"
+  "charge.2": "reloadEmpty.5",
+  "inspect.6": "inspect.7"
  },
  "commits": {
   "reloadTactical": 1.3667,
