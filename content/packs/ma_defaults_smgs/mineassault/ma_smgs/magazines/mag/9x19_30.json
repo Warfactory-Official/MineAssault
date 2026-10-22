@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x19",
+  "capacity": 30,
+  "massKg": 0.25,
+  "model": "ma_smgs:models/mag_9x19_30.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05076,
+        0.69727,
+        -0.06914
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.2862911329959257,
+        1.2862911329959257,
+        1.2862911329959257
+      ]
+    }
+  }
+}

@@ -20,7 +20,8 @@ public final class ClientConfig {
         LEAN_MODE = b.defineEnum("leanMode", LeanMode.HOLD);
         DEADZONE = b.comment("Aim deadzone radius, degrees; 0 = off. Capped by the server.")
                 .defineInRange("deadzoneDeg", 0.0, 0.0, 30.0);
-        SCOPE_RESOLUTION = b.comment("PiP scope picture, px square.").defineInRange("scopeResolution", 512, 128, 2048);
+        SCOPE_RESOLUTION = b.comment("PiP scope picture cap, px square; picture follows the lens size on screen.")
+                .defineInRange("scopeResolution", 2048, 128, 4096);
         ADS_REFERENCE_FOV = b.comment("Aiming down sights: FOV above this is aimed as at this FOV (sight size fixed),"
                 + " degrees.").defineInRange("adsReferenceFovDeg", 80.0, 30.0, 110.0);
         DEBUG_NODES = b.comment("Draw every first-person gun, attachment and magazine node point. Anchor names and"

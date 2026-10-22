@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Light machine guns"
+  },
+  "mineassault": {
+    "id": "ma_defaults_lmgs",
+    "requires": [
+      "ma_synth",
+      "ma_motions_belt",
+      "ma_motions_lmg"
+    ]
+  }
+}

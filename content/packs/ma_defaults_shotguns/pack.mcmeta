@@ -1,0 +1,16 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Shotguns"
+  },
+  "mineassault": {
+    "id": "ma_defaults_shotguns",
+    "requires": [
+      "ma_synth",
+      "ma_motions_ak",
+      "ma_motions_auto",
+      "ma_motions_pump",
+      "ma_motions_semi"
+    ]
+  }
+}

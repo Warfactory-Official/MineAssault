@@ -1,0 +1,658 @@
+{
+ "impact.dirt": {
+  "sounds": [
+   {
+    "name": "ma_synth:impact/dirt/0"
+   },
+   {
+    "name": "ma_synth:impact/dirt/1"
+   },
+   {
+    "name": "ma_synth:impact/dirt/2"
+   },
+   {
+    "name": "ma_synth:impact/dirt/3"
+   }
+  ]
+ },
+ "impact.stone": {
+  "sounds": [
+   {
+    "name": "ma_synth:impact/stone/0"
+   },
+   {
+    "name": "ma_synth:impact/stone/1"
+   },
+   {
+    "name": "ma_synth:impact/stone/2"
+   },
+   {
+    "name": "ma_synth:impact/stone/3"
+   }
+  ]
+ },
+ "impact.wood": {
+  "sounds": [
+   {
+    "name": "ma_synth:impact/wood/0"
+   },
+   {
+    "name": "ma_synth:impact/wood/1"
+   },
+   {
+    "name": "ma_synth:impact/wood/2"
+   },
+   {
+    "name": "ma_synth:impact/wood/3"
+   }
+  ]
+ },
+ "impact.metal": {
+  "sounds": [
+   {
+    "name": "ma_synth:impact/metal/0"
+   },
+   {
+    "name": "ma_synth:impact/metal/1"
+   },
+   {
+    "name": "ma_synth:impact/metal/2"
+   },
+   {
+    "name": "ma_synth:impact/metal/3"
+   }
+  ]
+ },
+ "impact.glass": {
+  "sounds": [
+   {
+    "name": "ma_synth:impact/glass/0"
+   },
+   {
+    "name": "ma_synth:impact/glass/1"
+   },
+   {
+    "name": "ma_synth:impact/glass/2"
+   },
+   {
+    "name": "ma_synth:impact/glass/3"
+   }
+  ]
+ },
+ "impact.water": {
+  "sounds": [
+   {
+    "name": "ma_synth:impact/water/0"
+   },
+   {
+    "name": "ma_synth:impact/water/1"
+   },
+   {
+    "name": "ma_synth:impact/water/2"
+   },
+   {
+    "name": "ma_synth:impact/water/3"
+   }
+  ]
+ },
+ "impact.flesh": {
+  "sounds": [
+   {
+    "name": "ma_synth:impact/flesh/0"
+   },
+   {
+    "name": "ma_synth:impact/flesh/1"
+   },
+   {
+    "name": "ma_synth:impact/flesh/2"
+   },
+   {
+    "name": "ma_synth:impact/flesh/3"
+   }
+  ]
+ },
+ "flyby": {
+  "sounds": [
+   {
+    "name": "ma_synth:flyby/0"
+   },
+   {
+    "name": "ma_synth:flyby/1"
+   },
+   {
+    "name": "ma_synth:flyby/2"
+   },
+   {
+    "name": "ma_synth:flyby/3"
+   },
+   {
+    "name": "ma_synth:flyby/4"
+   },
+   {
+    "name": "ma_synth:flyby/5"
+   }
+  ]
+ },
+ "crack.small": {
+  "sounds": [
+   {
+    "name": "ma_synth:crack/small/0"
+   },
+   {
+    "name": "ma_synth:crack/small/1"
+   },
+   {
+    "name": "ma_synth:crack/small/2"
+   },
+   {
+    "name": "ma_synth:crack/small/3"
+   },
+   {
+    "name": "ma_synth:crack/small/4"
+   },
+   {
+    "name": "ma_synth:crack/small/5"
+   }
+  ]
+ },
+ "crack.medium": {
+  "sounds": [
+   {
+    "name": "ma_synth:crack/medium/0"
+   },
+   {
+    "name": "ma_synth:crack/medium/1"
+   },
+   {
+    "name": "ma_synth:crack/medium/2"
+   },
+   {
+    "name": "ma_synth:crack/medium/3"
+   },
+   {
+    "name": "ma_synth:crack/medium/4"
+   },
+   {
+    "name": "ma_synth:crack/medium/5"
+   }
+  ]
+ },
+ "crack.large": {
+  "sounds": [
+   {
+    "name": "ma_synth:crack/large/0"
+   },
+   {
+    "name": "ma_synth:crack/large/1"
+   },
+   {
+    "name": "ma_synth:crack/large/2"
+   },
+   {
+    "name": "ma_synth:crack/large/3"
+   },
+   {
+    "name": "ma_synth:crack/large/4"
+   },
+   {
+    "name": "ma_synth:crack/large/5"
+   }
+  ]
+ },
+ "casing": {
+  "sounds": [
+   {
+    "name": "ma_synth:casing/0"
+   },
+   {
+    "name": "ma_synth:casing/1"
+   },
+   {
+    "name": "ma_synth:casing/2"
+   },
+   {
+    "name": "ma_synth:casing/3"
+   },
+   {
+    "name": "ma_synth:casing/4"
+   },
+   {
+    "name": "ma_synth:casing/5"
+   }
+  ]
+ },
+ "casing_shotgun": {
+  "sounds": [
+   {
+    "name": "ma_synth:casing_shotgun/0"
+   },
+   {
+    "name": "ma_synth:casing_shotgun/1"
+   },
+   {
+    "name": "ma_synth:casing_shotgun/2"
+   },
+   {
+    "name": "ma_synth:casing_shotgun/3"
+   }
+  ]
+ },
+ "fire.pistol": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire/pistol/0"
+   },
+   {
+    "name": "ma_synth:fire/pistol/1"
+   },
+   {
+    "name": "ma_synth:fire/pistol/2"
+   },
+   {
+    "name": "ma_synth:fire/pistol/3"
+   }
+  ]
+ },
+ "fire.rifle": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire/rifle/0"
+   },
+   {
+    "name": "ma_synth:fire/rifle/1"
+   },
+   {
+    "name": "ma_synth:fire/rifle/2"
+   },
+   {
+    "name": "ma_synth:fire/rifle/3"
+   }
+  ]
+ },
+ "fire.shotgun": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire/shotgun/0"
+   },
+   {
+    "name": "ma_synth:fire/shotgun/1"
+   },
+   {
+    "name": "ma_synth:fire/shotgun/2"
+   },
+   {
+    "name": "ma_synth:fire/shotgun/3"
+   }
+  ]
+ },
+ "fire.heavy": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire/heavy/0"
+   },
+   {
+    "name": "ma_synth:fire/heavy/1"
+   },
+   {
+    "name": "ma_synth:fire/heavy/2"
+   },
+   {
+    "name": "ma_synth:fire/heavy/3"
+   }
+  ]
+ },
+ "fire.launcher": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire/launcher/0"
+   },
+   {
+    "name": "ma_synth:fire/launcher/1"
+   },
+   {
+    "name": "ma_synth:fire/launcher/2"
+   },
+   {
+    "name": "ma_synth:fire/launcher/3"
+   }
+  ]
+ },
+ "fire_suppressed.pistol": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_suppressed/pistol/0"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/pistol/1"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/pistol/2"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/pistol/3"
+   }
+  ]
+ },
+ "fire_suppressed.rifle": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_suppressed/rifle/0"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/rifle/1"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/rifle/2"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/rifle/3"
+   }
+  ]
+ },
+ "fire_suppressed.shotgun": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_suppressed/shotgun/0"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/shotgun/1"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/shotgun/2"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/shotgun/3"
+   }
+  ]
+ },
+ "fire_suppressed.heavy": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_suppressed/heavy/0"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/heavy/1"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/heavy/2"
+   },
+   {
+    "name": "ma_synth:fire_suppressed/heavy/3"
+   }
+  ]
+ },
+ "fire_distant.pistol": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_distant/pistol/0"
+   },
+   {
+    "name": "ma_synth:fire_distant/pistol/1"
+   },
+   {
+    "name": "ma_synth:fire_distant/pistol/2"
+   },
+   {
+    "name": "ma_synth:fire_distant/pistol/3"
+   }
+  ]
+ },
+ "fire_distant.rifle": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_distant/rifle/0"
+   },
+   {
+    "name": "ma_synth:fire_distant/rifle/1"
+   },
+   {
+    "name": "ma_synth:fire_distant/rifle/2"
+   },
+   {
+    "name": "ma_synth:fire_distant/rifle/3"
+   }
+  ]
+ },
+ "fire_distant.shotgun": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_distant/shotgun/0"
+   },
+   {
+    "name": "ma_synth:fire_distant/shotgun/1"
+   },
+   {
+    "name": "ma_synth:fire_distant/shotgun/2"
+   },
+   {
+    "name": "ma_synth:fire_distant/shotgun/3"
+   }
+  ]
+ },
+ "fire_distant.heavy": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_distant/heavy/0"
+   },
+   {
+    "name": "ma_synth:fire_distant/heavy/1"
+   },
+   {
+    "name": "ma_synth:fire_distant/heavy/2"
+   },
+   {
+    "name": "ma_synth:fire_distant/heavy/3"
+   }
+  ]
+ },
+ "fire_distant.launcher": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_distant/launcher/0"
+   },
+   {
+    "name": "ma_synth:fire_distant/launcher/1"
+   },
+   {
+    "name": "ma_synth:fire_distant/launcher/2"
+   },
+   {
+    "name": "ma_synth:fire_distant/launcher/3"
+   }
+  ]
+ },
+ "fire_tail.pistol": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_tail/pistol/0"
+   },
+   {
+    "name": "ma_synth:fire_tail/pistol/1"
+   },
+   {
+    "name": "ma_synth:fire_tail/pistol/2"
+   },
+   {
+    "name": "ma_synth:fire_tail/pistol/3"
+   }
+  ]
+ },
+ "fire_tail.rifle": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_tail/rifle/0"
+   },
+   {
+    "name": "ma_synth:fire_tail/rifle/1"
+   },
+   {
+    "name": "ma_synth:fire_tail/rifle/2"
+   },
+   {
+    "name": "ma_synth:fire_tail/rifle/3"
+   }
+  ]
+ },
+ "fire_tail.shotgun": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_tail/shotgun/0"
+   },
+   {
+    "name": "ma_synth:fire_tail/shotgun/1"
+   },
+   {
+    "name": "ma_synth:fire_tail/shotgun/2"
+   },
+   {
+    "name": "ma_synth:fire_tail/shotgun/3"
+   }
+  ]
+ },
+ "fire_tail.heavy": {
+  "sounds": [
+   {
+    "name": "ma_synth:fire_tail/heavy/0"
+   },
+   {
+    "name": "ma_synth:fire_tail/heavy/1"
+   },
+   {
+    "name": "ma_synth:fire_tail/heavy/2"
+   },
+   {
+    "name": "ma_synth:fire_tail/heavy/3"
+   }
+  ]
+ },
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_synth:dry_fire/0"
+   },
+   {
+    "name": "ma_synth:dry_fire/1"
+   },
+   {
+    "name": "ma_synth:dry_fire/2"
+   }
+  ]
+ },
+ "mode_switch": {
+  "sounds": [
+   {
+    "name": "ma_synth:mode_switch/0"
+   },
+   {
+    "name": "ma_synth:mode_switch/1"
+   },
+   {
+    "name": "ma_synth:mode_switch/2"
+   }
+  ]
+ },
+ "mag_out": {
+  "sounds": [
+   {
+    "name": "ma_synth:mag_out/0"
+   },
+   {
+    "name": "ma_synth:mag_out/1"
+   },
+   {
+    "name": "ma_synth:mag_out/2"
+   }
+  ]
+ },
+ "mag_in": {
+  "sounds": [
+   {
+    "name": "ma_synth:mag_in/0"
+   },
+   {
+    "name": "ma_synth:mag_in/1"
+   },
+   {
+    "name": "ma_synth:mag_in/2"
+   }
+  ]
+ },
+ "round_in": {
+  "sounds": [
+   {
+    "name": "ma_synth:round_in/0"
+   },
+   {
+    "name": "ma_synth:round_in/1"
+   },
+   {
+    "name": "ma_synth:round_in/2"
+   },
+   {
+    "name": "ma_synth:round_in/3"
+   }
+  ]
+ },
+ "bolt": {
+  "sounds": [
+   {
+    "name": "ma_synth:bolt/0"
+   },
+   {
+    "name": "ma_synth:bolt/1"
+   },
+   {
+    "name": "ma_synth:bolt/2"
+   }
+  ]
+ },
+ "reload": {
+  "sounds": [
+   {
+    "name": "ma_synth:reload/0"
+   },
+   {
+    "name": "ma_synth:reload/1"
+   },
+   {
+    "name": "ma_synth:reload/2"
+   }
+  ]
+ },
+ "equip": {
+  "sounds": [
+   {
+    "name": "ma_synth:equip/0"
+   },
+   {
+    "name": "ma_synth:equip/1"
+   },
+   {
+    "name": "ma_synth:equip/2"
+   }
+  ]
+ },
+ "holster": {
+  "sounds": [
+   {
+    "name": "ma_synth:holster/0"
+   },
+   {
+    "name": "ma_synth:holster/1"
+   },
+   {
+    "name": "ma_synth:holster/2"
+   }
+  ]
+ },
+ "hitmarker": {
+  "sounds": [
+   {
+    "name": "ma_synth:hitmarker/0"
+   },
+   {
+    "name": "ma_synth:hitmarker/1"
+   }
+  ]
+ }
+}

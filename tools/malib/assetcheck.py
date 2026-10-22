@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 
 from glb_format import chunks, read_doc
+from malib import gltf as gltf_model, irons, reference
 from verify_baked_assets import (FRAME_ROLES, REPEATABLE_ROLES, ROLE_KEYS, inspect, inspect_motion_metadata,
                                  pack_id, requires)
 
@@ -37,7 +38,7 @@ ROLE_HINTS = {
     'breech': 'rear of the bore; -Z toward the muzzle',
     'eject': 'case spawn; -Z = ejection direction',
     'butt': 'shoulder contact (pose.hold: shoulder)',
-    'cheek': 'cheek weld; eye = cheek projected on the iron line',
+    'cheek': 'cheek weld; ADS eye = cheek (or picked cheek_end notch) projected on the sight line',
     'grip_right': 'right fist end; +Y forearm -> fist',
     'grip_left': 'left fist end; absent => viewmodel rest',
     'sight_rear': 'rear iron; -Z toward sight_front',
@@ -77,6 +78,11 @@ ROLE_HINTS = {
     'pin': 'grenade safety pin (ring); off hand grips here, hidden once pulled',
     'spoon': 'grenade spoon (lever) moving node at its hinge',
     'spoon_released': 'released pose of spoon, same parent',
+    'cheek_end': 'front of the ADS eye range from cheek (same parent); player picks the notch',
+    'feed_cover': 'belt top cover; origin = hinge; driven by motion channel cover',
+    'belt_spawn': 'belt box mouth (magazine model): drawn belt ends here',
+    'cylinder': 'revolver cylinder; origin = axis; driven by motion channel cylinder',
+    'hammer': 'hammer; origin = pin; driven by motion channel hammer',
 }
 assert set(ROLE_HINTS) == ROLE_KEYS
 
@@ -394,6 +400,7 @@ def check_model(path, stamp=None):
     sizes = check_file(path, gltf, binary, report)
     durations_by_clip = durations(gltf, binary)
     nodes = {n.get('name') for n in gltf.get('nodes', []) if n.get('name')}
+    fixed = {n.get('name') for n in gltf.get('nodes', []) if n.get('name') and 'matrix' in n}
     base = next(((m.get('pbrMetallicRoughness') or {}).get('baseColorTexture') for m in gltf.get('materials', [])
                  if (m.get('pbrMetallicRoughness') or {}).get('baseColorTexture')), None)
     glow = next((m.get('emissiveTexture') for m in gltf.get('materials', [])
@@ -423,6 +430,8 @@ def check_model(path, stamp=None):
         for at, node in node_refs(kind, data):
             if node not in nodes:
                 report.errors.append(f"{where}{at}: node '{node}' not in model")
+            elif node in fixed and at.split('.')[-1] in ('hide', 'show'):
+                report.errors.append(f"{where}{at}: node '{node}' has a matrix (not posable; hide ignored) => TRS")
         for at, segment in clip_refs(data) if kind == 'guns' else ():
             clip = segment.get('clip')
             if clip == '*':
@@ -432,6 +441,11 @@ def check_model(path, stamp=None):
             elif segment.get('end', 0) > durations_by_clip[clip] + 1e-3:
                 report.warnings.append(f"{where}{at}: ends {segment['end'] - durations_by_clip[clip]:.4f} s after "
                                        f"clip {clip}: last frame held")
+        if kind == 'guns':
+            errors, warnings = iron_sight(path, data)
+            # Shipped (content/client) guns gate on it; converted test content only reports.
+            (report.errors if shipped(owner) else report.warnings).extend(where + 'iron sight: ' + m for m in errors)
+            report.warnings += [where + 'iron sight: ' + m for m in warnings]
         for skin in data.get('skins', []):
             for key, ref in (('texture', base), ('glow', glow or base)):
                 if key not in skin:
@@ -445,6 +459,18 @@ def check_model(path, stamp=None):
                     report.errors.append(f'{where}skins {skin.get("name")}: {key} size {png_size(file)} != glTF '
                                          f'image {expected}')
     return report
+
+
+def shipped(pack):
+    """Pack linked from content/client."""
+    client = Path(__file__).resolve().parents[2] / 'content' / 'client'
+    return Path(pack).resolve() in {p.resolve() for p in client.iterdir()} if client.is_dir() else False
+
+
+def iron_sight(path, data):
+    """irons.problems of the gun's iron line at its reference pose; none without sight_rear + sight_front."""
+    found = irons.check_model(gltf_model.Gltf(path, *buffer_bytes(path)), data, reference.metres_per_unit(data))
+    return ([], []) if found is None else irons.problems(found[0])
 
 
 def check_pose_set(path):

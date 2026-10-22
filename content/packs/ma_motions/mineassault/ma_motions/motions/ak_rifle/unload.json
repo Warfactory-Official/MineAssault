@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions:ak_rifle",
+  "action": "unload",
+  "model": "ma_motions:models/motions/ak_rifle/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.0,
+  "speed": 1.0,
+  "cuts": [
+    0.35
+  ]
+}

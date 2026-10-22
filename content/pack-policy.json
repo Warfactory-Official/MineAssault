@@ -15,7 +15,15 @@
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",
-      "tz_tacz.tacz_default_gun"
+      "tz_tacz.tacz_default_gun",
+      "ma_motions_bolt",
+      "ma_motions_belt",
+      "ma_motions_lmg",
+      "ma_motions_semi",
+      "ma_motions_auto",
+      "ma_motions_pistol",
+      "ma_motions_smg",
+      "ma_motions_revolver"
     ],
     "T2": [
       "ma_rails",
@@ -95,7 +103,13 @@
       "ma_defaults_rifles",
       "ma_attachments",
       "ma_defaults_shotguns",
-      "ma_defaults_launchers"
+      "ma_defaults_launchers",
+      "ma_defaults_bolt",
+      "ma_defaults_lmgs",
+      "ma_defaults_pistols",
+      "ma_defaults_revolvers",
+      "ma_defaults_smgs",
+      "ma_stock_irons"
     ]
   },
   "packs": {
@@ -108,7 +122,7 @@
     },
     "ma_synth": {
       "tier": "T2",
-      "source": "T2/ma_synth",
+      "source": "packs/ma_synth",
       "seededFrom": "active client run; client-only baked icons preserved",
       "protected": true,
       "sourceOrigin": "T2/synth/ma_synth"
@@ -444,7 +458,7 @@
     },
     "ma_motions": {
       "tier": "T1",
-      "source": "T1/ma_motions",
+      "source": "packs/ma_motions",
       "seededFrom": "tools/ma.py motion extract from T1/mwwarzone.warzone0.1 wz.akm",
       "protected": false
     },
@@ -642,56 +656,140 @@
     },
     "ma_motions_ak": {
       "tier": "T1",
-      "source": "T1/ma_motions_ak",
+      "source": "packs/ma_motions_ak",
       "seededFrom": "tools/ma.py motion-extract ak_family (T1 tz_tacz gun/ak47)",
       "protected": false
     },
     "ma_motions_ar": {
       "tier": "T1",
-      "source": "T1/ma_motions_ar",
+      "source": "packs/ma_motions_ar",
       "seededFrom": "tools/ma.py motion-extract ar_family (T1 tz_tacz gun/m4a1)",
       "protected": false
     },
     "ma_defaults_rifles": {
       "tier": "T2",
-      "source": "incoming/20261020T052523Z-sketchfab-rifles/MAPack/sketchfab/ma_defaults_rifles",
+      "source": "packs/ma_defaults_rifles",
       "seededFrom": "tools/ma.py sketchfab-pack rifles",
       "protected": false
     },
     "ma_attachments": {
       "tier": "T2",
-      "source": "incoming/20261020T052511Z-sketchfab-attachments/MAPack/sketchfab/ma_attachments",
+      "source": "packs/ma_attachments",
       "seededFrom": "tools/ma.py sketchfab-attachments attachments",
       "protected": false
     },
     "ma_motions_pump": {
       "tier": "T1",
-      "source": "T1/ma_motions_pump",
+      "source": "packs/ma_motions_pump",
       "seededFrom": "tools/ma.py motion-extract pump_family (T1 tz_tacz gun/spas_12)",
       "protected": false
     },
     "ma_defaults_shotguns": {
       "tier": "T2",
-      "source": "incoming/20261020T053357Z-sketchfab-shotguns/MAPack/sketchfab/ma_defaults_shotguns",
+      "source": "packs/ma_defaults_shotguns",
       "seededFrom": "tools/ma.py sketchfab-pack shotguns",
       "protected": false
     },
     "ma_motions_rpg": {
       "tier": "T1",
-      "source": "T1/ma_motions_rpg",
+      "source": "packs/ma_motions_rpg",
       "seededFrom": "tools/ma.py motion-extract rpg_family (T1 tz_tacz gun/rpg7)",
       "protected": false
     },
     "ma_defaults_launchers": {
       "tier": "T2",
-      "source": "incoming/20261020T055932Z-sketchfab-launchers/MAPack/sketchfab/ma_defaults_launchers",
+      "source": "packs/ma_defaults_launchers",
       "seededFrom": "tools/ma.py sketchfab-pack launchers",
       "protected": false
     },
     "ma_motions_gl": {
       "tier": "T1",
-      "source": "T1/ma_motions_gl",
+      "source": "packs/ma_motions_gl",
       "seededFrom": "tools/ma.py motion-extract gl_family (T1 tz_tacz gun/m320)",
+      "protected": false
+    },
+    "ma_motions_bolt": {
+      "tier": "T1",
+      "source": "packs/ma_motions_bolt",
+      "seededFrom": "tools/ma.py motion-extract bolt_family (T1 tz_tacz gun/kar98k)",
+      "protected": false
+    },
+    "ma_motions_belt": {
+      "tier": "T1",
+      "source": "packs/ma_motions_belt",
+      "seededFrom": "tools/ma.py motion-extract belt_family (T1 tz_tacz gun/m249)",
+      "protected": false
+    },
+    "ma_motions_lmg": {
+      "tier": "T1",
+      "source": "packs/ma_motions_lmg",
+      "seededFrom": "tools/ma.py motion-extract lmg_family (T1 tz_tacz gun/rpk)",
+      "protected": false
+    },
+    "ma_defaults_bolt": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_bolt",
+      "seededFrom": "tools/ma.py sketchfab-pack boltaction",
+      "protected": false
+    },
+    "ma_motions_semi": {
+      "tier": "T1",
+      "source": "packs/ma_motions_semi",
+      "seededFrom": "tools/ma.py motion-extract semi_family (T1 tz_tacz gun/m1014)",
+      "protected": false
+    },
+    "ma_motions_auto": {
+      "tier": "T1",
+      "source": "packs/ma_motions_auto",
+      "seededFrom": "tools/ma.py motion-extract auto_family (T1 tz_tacz gun/aa12)",
+      "protected": false
+    },
+    "ma_defaults_lmgs": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_lmgs",
+      "seededFrom": "tools/ma.py sketchfab-pack lmgs",
+      "protected": false
+    },
+    "ma_motions_pistol": {
+      "tier": "T1",
+      "source": "packs/ma_motions_pistol",
+      "seededFrom": "tools/ma.py motion-extract pistol_family (T1 tz_tacz gun/glock_17)",
+      "protected": false
+    },
+    "ma_defaults_pistols": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_pistols",
+      "seededFrom": "tools/ma.py sketchfab-pack pistols",
+      "protected": false
+    },
+    "ma_motions_smg": {
+      "tier": "T1",
+      "source": "packs/ma_motions_smg",
+      "seededFrom": "tools/ma.py motion-extract smg_family (T1 tz_tacz gun/hk_mp5a5)",
+      "protected": false
+    },
+    "ma_motions_revolver": {
+      "tier": "T1",
+      "source": "packs/ma_motions_revolver",
+      "seededFrom": "tools/ma.py motion-extract revolver_family (T1 tz_tacz gun/rhino357)",
+      "protected": false
+    },
+    "ma_defaults_revolvers": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_revolvers",
+      "seededFrom": "tools/ma.py sketchfab-pack revolvers",
+      "protected": false
+    },
+    "ma_defaults_smgs": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_smgs",
+      "seededFrom": "tools/ma.py sketchfab-pack smgs",
+      "protected": false
+    },
+    "ma_stock_irons": {
+      "tier": "T2",
+      "source": "packs/ma_stock_irons",
+      "seededFrom": "tools/ma.py sketchfab-attachments stock_irons",
       "protected": false
     }
   },
@@ -709,7 +807,21 @@
       "ma_attachments",
       "ma_defaults_rifles",
       "ma_defaults_shotguns",
-      "ma_defaults_launchers"
+      "ma_defaults_launchers",
+      "ma_motions_bolt",
+      "ma_motions_belt",
+      "ma_motions_lmg",
+      "ma_defaults_bolt",
+      "ma_motions_semi",
+      "ma_motions_auto",
+      "ma_defaults_lmgs",
+      "ma_motions_pistol",
+      "ma_defaults_pistols",
+      "ma_motions_smg",
+      "ma_motions_revolver",
+      "ma_defaults_revolvers",
+      "ma_defaults_smgs",
+      "ma_stock_irons"
     ],
     "testing": [
       "ma_motions",

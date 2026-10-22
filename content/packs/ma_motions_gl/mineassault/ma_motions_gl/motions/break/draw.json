@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_gl:break",
+  "action": "draw",
+  "model": "ma_motions_gl:models/motions/break/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.2667,
+  "speed": 1.0
+}

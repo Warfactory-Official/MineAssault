@@ -502,7 +502,7 @@ public final class ServerFire {
         LAST[2] = FireMath.spread(dir, cone, seed, 0);
         LAST[3] = origin;
         for (int k = 0; k < keys.length; k++) {
-            Vec3 v = FireMath.spread(dir, cone, seed, k).scale(speed).add(carrier);
+            Vec3 v = FireMath.pellet(dir, cone, rd.patternDeg(), seed, k).scale(speed).add(carrier);
             keys[k] = Rounds.launch(level, preset, origin, v, p, null, damage, rewind, seq);
         }
         return keys;

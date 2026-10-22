@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Semi-automatic tube shotgun family motions (TACZ M1014)"
+  },
+  "mineassault": {
+    "id": "ma_motions_semi"
+  }
+}

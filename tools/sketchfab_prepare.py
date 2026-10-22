@@ -7,8 +7,10 @@ prepare <creator>: ../skech-models/sketchfab_<creator>/<model>/gltf/ -> ../skech
                      origin = part frame, `extras.bodyFrame` = its matrix in the body root frame; `sameAs` = identical
   preview.png        side + top view, parts coloured, frames dotted
   run: report.jsonl, sheets/sheet_NN.png; hand-edited outputs kept unless --force
-  overrides.json (optional, hand-written): {"<model>": {"kind", "forward", "up", "categories": {"<node>": "<cat>"}}}
-    forward/up: source axes "+X".."-Z"; cat: body magazine round optic prop
+  overrides.json (optional, hand-written): {"<model>": {"kind", "forward", "up", "names": {"<node>": "<name>"},
+                     "categories": {"<node>": "<cat>"}}}
+    forward/up: source axes "+X".."-Z"; names: source node renamed first (`Object_9` -> part name); cat: body
+    magazine round optic prop
 verify <file>...: credit carriers present; --restore rewrites them from the uid in the root node name.
 variants: every prepared_* report -> ../skech-models/VARIANTS.md (same model across creators, families, calibres).
 """
@@ -111,6 +113,17 @@ class Scene:
         else:
             self.doc = json.loads(self.path.read_text())
             self.buffers = [buffer_bytes(self.path, entry) for entry in self.doc.get('buffers', [])]
+        self._index()
+
+    @classmethod
+    def of(cls, path, doc, binary):
+        """In-memory GLB (`path` names it)."""
+        scene = cls.__new__(cls)
+        scene.path, scene.doc, scene.buffers = Path(path), doc, [bytes(binary)]
+        scene._index()
+        return scene
+
+    def _index(self):
         self.nodes = self.doc.get('nodes', [])
         self.parents = [-1] * len(self.nodes)
         for slot, node in enumerate(self.nodes):
@@ -1067,6 +1080,12 @@ class Model:
             return {'status': 'refused-license', 'license': self.credit['license']}
         self.kind = self.override.get('kind') or model_kind(self.credit['title'])
         scene = self.scene = Scene(gltf)
+        renames = self.override.get('names', {})
+        for node in scene.nodes:
+            if node.get('name') in renames:
+                node['name'] = renames.pop(node['name'])
+        if renames:
+            raise ValueError(f'override names: no source nodes {sorted(renames)}')
         names = self.override.get('categories', {})
         overrides = {k: CATEGORIES.index(v) for k, v in names.items()}
         if self.kind == 'gun':
@@ -1287,7 +1306,10 @@ class Model:
                 prims = src.doc['meshes'][node['mesh']]['primitives']
                 masks = [body_masks.get((slot, i), np.zeros(0, bool)) for i in range(len(prims))]
                 key = (node['mesh'], tuple(hashlib.sha1(np.packbits(m).tobytes()).hexdigest() for m in masks))
-                if any(m.any() for m in masks):
+                if 'skin' in node and all(self.scene.skin_weights(p)[1].max(1).min() == 1.0 for p, m in zip(prims, masks)
+                                          if m.any() and 'JOINTS_0' in p['attributes']):
+                    rigid.append((slot, prims, masks))
+                elif any(m.any() for m in masks):
                     if key not in mesh_cache:
                         mesh = {'primitives': [out.primitive(p, src.triangles(p)[m]) for p, m in zip(prims, masks)
                                                if m.any()]}
@@ -1304,10 +1326,13 @@ class Model:
                 if child in keep:
                     copy(child, remap[slot])
 
+        rigid = []
         for slot in src.roots:
             if slot in keep:
                 copy(slot, source)
-        for skin in src.doc.get('skins', []):
+        for slot, prims, masks in rigid:
+            self._rigid_skin(out, slot, prims, masks, remap)
+        for skin in src.doc.get('skins', []) if any('skin' in n for n in out.doc['nodes']) else []:
             entry = {'joints': [remap[j] for j in skin['joints']]}
             if 'inverseBindMatrices' in skin:
                 entry['inverseBindMatrices'] = out.copy_accessor(skin['inverseBindMatrices'])
@@ -1336,6 +1361,34 @@ class Model:
         for name, (m, method, role, interface) in self.frames.items():
             out.add_node(frame_node(name, m, role, interface, method), root)
         return out.encode()
+
+    def _rigid_skin(self, out, slot, prims, masks, remap):
+        """Skinned mesh, every vertex on one joint => static mesh per joint, child of that joint."""
+        src = self.scene
+        node = src.nodes[slot]
+        skin_joints = np.asarray(src.doc['skins'][node['skin']]['joints'])
+        by_joint = {}
+        for index, (prim, mask) in enumerate(zip(prims, masks)):
+            if not mask.any():
+                continue
+            joints, weights = src.skin_weights(prim)
+            dominant = skin_joints[joints[np.arange(len(joints)), weights.argmax(1)]]
+            triangles = src.triangles(prim)[mask]
+            vote = dominant[triangles[:, 0]]
+            for joint in np.unique(vote):
+                by_joint.setdefault(int(joint), []).append((prim, triangles[vote == joint]))
+        for joint, pieces in by_joint.items():
+            local = np.linalg.inv(src.world[joint])
+            mesh = {'primitives': []}
+            for prim, triangles in pieces:
+                matrices = np.einsum('ij,vjk->vik', local, src.vertex_matrices(slot, prim))
+                normal = np.linalg.inv(matrices[:, :3, :3]).transpose(0, 2, 1)
+                positions = np.einsum('vij,vj->vi', matrices[:, :3, :3], src.floats(prim['attributes']['POSITION'])) \
+                    + matrices[:, :3, 3]
+                mesh['primitives'].append(out.primitive(prim, triangles, (positions, normal)))
+            out.doc['meshes'].append(mesh)
+            out.add_node({'name': f"{node.get('name', 'mesh')}.{src.nodes[joint].get('name', joint)}",
+                          'mesh': len(out.doc['meshes']) - 1}, remap[joint])
 
     def _keep(self, slot, body_masks, keep):
         """Kept: joints, animated nodes, nodes with body geometry, ancestors of kept, plain source empties."""

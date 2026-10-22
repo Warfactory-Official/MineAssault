@@ -1,0 +1,114 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:dry_fire"
+   }
+  ]
+ },
+ "fire_select": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:fire_select"
+   }
+  ]
+ },
+ "rpk/rpk_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_draw"
+   }
+  ]
+ },
+ "rpk/rpk_inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_inspect"
+   }
+  ]
+ },
+ "rpk/rpk_inspect_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_inspect_empty"
+   }
+  ]
+ },
+ "rpk/rpk_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_put_away"
+   }
+  ]
+ },
+ "rpk/rpk_reload_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_reload_empty"
+   }
+  ]
+ },
+ "rpk/rpk_reload_tactical": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_reload_tactical"
+   }
+  ]
+ },
+ "rpk/rpk_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_shoot"
+   }
+  ]
+ },
+ "rpk/rpk_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_shoot_3p"
+   }
+  ]
+ },
+ "rpk/rpk_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "rpk/rpk_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_silence"
+   }
+  ]
+ },
+ "rpk/rpk_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_silence_3p"
+   }
+  ]
+ },
+ "rpk/rpk_reload_tactical.unload": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_reload_tactical.unload"
+   }
+  ]
+ },
+ "rpk/rpk_reload_tactical.load_start": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start"
+   }
+  ]
+ },
+ "rpk/rpk_reload_empty.charge": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_reload_empty.charge"
+   }
+  ]
+ }
+}

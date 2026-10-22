@@ -16,6 +16,8 @@ public enum GunAction implements Named {
     LOAD_LOOP("loadLoop"),
     LOAD_END("loadEnd"),
     UNLOAD("unload"),
+    /** Belt laid on the feed tray after a box goes in; only when the box holds rounds. */
+    BELT_FEED("beltFeed"),
     CYCLE("cycle"),
     MODE_SWITCH("modeSwitch"),
     INSPECT("inspect"),

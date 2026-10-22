@@ -1,0 +1,814 @@
+{
+  "feed": {
+    "magazine": {
+      "accepts": [
+        "ma_pistols:mag/7.62x25_8_tt33"
+      ]
+    }
+  },
+  "action": "closed",
+  "fireModes": [
+    "semi"
+  ],
+  "operations": [
+    "slide",
+    "trigger"
+  ],
+  "rpm": 400,
+  "ballistics": {
+    "barrelLength": 116
+  },
+  "spread": {
+    "stand": 1.974126,
+    "kneel": 1.480595,
+    "prone": 0.7402973,
+    "move": 2.467658,
+    "ads": 0.1974126
+  },
+  "recoil": {
+    "pitch": [
+      {
+        "time": 0.0,
+        "value": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "time": 0.005,
+        "value": [
+          0.1906207,
+          0.1906207
+        ]
+      },
+      {
+        "time": 0.01,
+        "value": [
+          0.3771349,
+          0.3771349
+        ]
+      },
+      {
+        "time": 0.015,
+        "value": [
+          0.5554364,
+          0.5554364
+        ]
+      },
+      {
+        "time": 0.02,
+        "value": [
+          0.7214187,
+          0.7214187
+        ]
+      },
+      {
+        "time": 0.025,
+        "value": [
+          0.8709753,
+          0.8709753
+        ]
+      },
+      {
+        "time": 0.03,
+        "value": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "time": 0.035,
+        "value": [
+          1.105358,
+          1.105358
+        ]
+      },
+      {
+        "time": 0.04,
+        "value": [
+          1.187799,
+          1.187799
+        ]
+      },
+      {
+        "time": 0.045,
+        "value": [
+          1.249045,
+          1.249045
+        ]
+      },
+      {
+        "time": 0.05,
+        "value": [
+          1.290819,
+          1.290819
+        ]
+      },
+      {
+        "time": 0.055,
+        "value": [
+          1.314842,
+          1.314842
+        ]
+      },
+      {
+        "time": 0.06,
+        "value": [
+          1.322836,
+          1.322836
+        ]
+      },
+      {
+        "time": 0.065,
+        "value": [
+          1.316523,
+          1.316523
+        ]
+      },
+      {
+        "time": 0.07,
+        "value": [
+          1.297625,
+          1.297625
+        ]
+      },
+      {
+        "time": 0.075,
+        "value": [
+          1.267863,
+          1.267863
+        ]
+      },
+      {
+        "time": 0.08,
+        "value": [
+          1.228961,
+          1.228961
+        ]
+      },
+      {
+        "time": 0.085,
+        "value": [
+          1.182638,
+          1.182638
+        ]
+      },
+      {
+        "time": 0.09,
+        "value": [
+          1.130618,
+          1.130618
+        ]
+      },
+      {
+        "time": 0.11,
+        "value": [
+          0.9,
+          0.9
+        ]
+      },
+      {
+        "time": 0.12,
+        "value": [
+          0.7928661,
+          0.7928661
+        ]
+      },
+      {
+        "time": 0.13,
+        "value": [
+          0.6967051,
+          0.6967051
+        ]
+      },
+      {
+        "time": 0.135,
+        "value": [
+          0.6525286,
+          0.6525286
+        ]
+      },
+      {
+        "time": 0.145,
+        "value": [
+          0.571562,
+          0.571562
+        ]
+      },
+      {
+        "time": 0.155,
+        "value": [
+          0.4998819,
+          0.4998819
+        ]
+      },
+      {
+        "time": 0.165,
+        "value": [
+          0.4368137,
+          0.4368137
+        ]
+      },
+      {
+        "time": 0.175,
+        "value": [
+          0.3816828,
+          0.3816828
+        ]
+      },
+      {
+        "time": 0.19,
+        "value": [
+          0.3123934,
+          0.3123934
+        ]
+      },
+      {
+        "time": 0.205,
+        "value": [
+          0.2571687,
+          0.2571687
+        ]
+      },
+      {
+        "time": 0.22,
+        "value": [
+          0.2137322,
+          0.2137322
+        ]
+      },
+      {
+        "time": 0.235,
+        "value": [
+          0.1798071,
+          0.1798071
+        ]
+      },
+      {
+        "time": 0.25,
+        "value": [
+          0.1531168,
+          0.1531168
+        ]
+      },
+      {
+        "time": 0.27,
+        "value": [
+          0.1248493,
+          0.1248493
+        ]
+      },
+      {
+        "time": 0.33,
+        "value": [
+          0.05,
+          0.05
+        ]
+      },
+      {
+        "time": 0.38,
+        "value": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "yaw": [
+      {
+        "time": 0.0,
+        "value": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "time": 0.01,
+        "value": [
+          0.2666667,
+          -0.1777778
+        ]
+      },
+      {
+        "time": 0.015,
+        "value": [
+          0.3960938,
+          -0.2640625
+        ]
+      },
+      {
+        "time": 0.02,
+        "value": [
+          0.5208333,
+          -0.3472222
+        ]
+      },
+      {
+        "time": 0.025,
+        "value": [
+          0.6393229,
+          -0.4262153
+        ]
+      },
+      {
+        "time": 0.03,
+        "value": [
+          0.75,
+          -0.5
+        ]
+      },
+      {
+        "time": 0.035,
+        "value": [
+          0.8516016,
+          -0.5677344
+        ]
+      },
+      {
+        "time": 0.04,
+        "value": [
+          0.9440625,
+          -0.629375
+        ]
+      },
+      {
+        "time": 0.045,
+        "value": [
+          1.027617,
+          -0.6850781
+        ]
+      },
+      {
+        "time": 0.05,
+        "value": [
+          1.1025,
+          -0.735
+        ]
+      },
+      {
+        "time": 0.055,
+        "value": [
+          1.168945,
+          -0.7792969
+        ]
+      },
+      {
+        "time": 0.06,
+        "value": [
+          1.227188,
+          -0.818125
+        ]
+      },
+      {
+        "time": 0.065,
+        "value": [
+          1.277461,
+          -0.8516406
+        ]
+      },
+      {
+        "time": 0.07,
+        "value": [
+          1.32,
+          -0.88
+        ]
+      },
+      {
+        "time": 0.075,
+        "value": [
+          1.355039,
+          -0.9033594
+        ]
+      },
+      {
+        "time": 0.08,
+        "value": [
+          1.382812,
+          -0.921875
+        ]
+      },
+      {
+        "time": 0.085,
+        "value": [
+          1.403555,
+          -0.9357031
+        ]
+      },
+      {
+        "time": 0.09,
+        "value": [
+          1.4175,
+          -0.945
+        ]
+      },
+      {
+        "time": 0.095,
+        "value": [
+          1.424883,
+          -0.9499219
+        ]
+      },
+      {
+        "time": 0.1,
+        "value": [
+          1.425938,
+          -0.950625
+        ]
+      },
+      {
+        "time": 0.105,
+        "value": [
+          1.420898,
+          -0.9472656
+        ]
+      },
+      {
+        "time": 0.11,
+        "value": [
+          1.41,
+          -0.94
+        ]
+      },
+      {
+        "time": 0.115,
+        "value": [
+          1.393477,
+          -0.9289844
+        ]
+      },
+      {
+        "time": 0.12,
+        "value": [
+          1.371562,
+          -0.914375
+        ]
+      },
+      {
+        "time": 0.125,
+        "value": [
+          1.344492,
+          -0.8963281
+        ]
+      },
+      {
+        "time": 0.13,
+        "value": [
+          1.3125,
+          -0.875
+        ]
+      },
+      {
+        "time": 0.135,
+        "value": [
+          1.27582,
+          -0.8505469
+        ]
+      },
+      {
+        "time": 0.14,
+        "value": [
+          1.234688,
+          -0.823125
+        ]
+      },
+      {
+        "time": 0.145,
+        "value": [
+          1.189336,
+          -0.7928906
+        ]
+      },
+      {
+        "time": 0.155,
+        "value": [
+          1.086914,
+          -0.7246094
+        ]
+      },
+      {
+        "time": 0.16,
+        "value": [
+          1.030312,
+          -0.686875
+        ]
+      },
+      {
+        "time": 0.17,
+        "value": [
+          0.9075,
+          -0.605
+        ]
+      },
+      {
+        "time": 0.175,
+        "value": [
+          0.8417578,
+          -0.5611719
+        ]
+      },
+      {
+        "time": 0.185,
+        "value": [
+          0.7027734,
+          -0.4685156
+        ]
+      },
+      {
+        "time": 0.195,
+        "value": [
+          0.5553516,
+          -0.3702344
+        ]
+      },
+      {
+        "time": 0.205,
+        "value": [
+          0.4013672,
+          -0.2675781
+        ]
+      },
+      {
+        "time": 0.23,
+        "value": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "ads": 0.9128709,
+    "prone": {
+      "pitch": 0.75,
+      "yaw": 0.75
+    },
+    "recovery": {
+      "delay": 0.0,
+      "rate": 0.0
+    }
+  },
+  "ads": {
+    "time": 0.13,
+    "zoom": 1.2
+  },
+  "massKg": 0.85,
+  "model": "ma_pistols:models/tt33.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05061,
+        0.63546,
+        -0.0082
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.9823638129248504,
+        0.9823638129248504,
+        0.9823638129248504
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.9209660746170473,
+        0.9209660746170473,
+        0.9209660746170473
+      ]
+    },
+    "frame": {
+      "scale": [
+        1.8419321492340945,
+        1.8419321492340945,
+        1.8419321492340945
+      ]
+    }
+  },
+  "flash": "pistol",
+  "animationFamily": "ma_motions_pistol:pistol",
+  "sounds": {
+    "draw": {
+      "event": "ma_motions_pistol:glock_17/glock17_draw",
+      "range": 16
+    },
+    "dryFire": {
+      "event": "ma_motions_pistol:dry_fire",
+      "range": 16
+    },
+    "fire": {
+      "event": "ma_motions_pistol:glock_17/glock17_shoot",
+      "range": 64.0
+    },
+    "fire3p": {
+      "event": "ma_motions_pistol:glock_17/glock17_shoot_3p",
+      "range": 64.0
+    },
+    "fireDistant": {
+      "event": "ma_motions_pistol:glock_17/glock17_shoot_3p.gen_distant",
+      "range": 96.0
+    },
+    "fireSuppressed": {
+      "event": "ma_motions_pistol:glock_17/glock17_silence",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_motions_pistol:glock_17/glock17_silence_3p",
+      "range": 16.0
+    },
+    "inspect.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_raise",
+      "range": 16
+    },
+    "inspect.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_turn",
+      "range": 16
+    },
+    "inspect.10": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_end",
+      "range": 16
+    },
+    "inspect.2": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_tilt",
+      "range": 16
+    },
+    "inspect.3": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_rattle",
+      "range": 16
+    },
+    "inspect.4": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magout",
+      "range": 16
+    },
+    "inspect.5": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magcheck",
+      "range": 16
+    },
+    "inspect.6": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magin",
+      "range": 16
+    },
+    "inspect.7": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackcheck",
+      "range": 16
+    },
+    "inspect.8": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackon",
+      "range": 16
+    },
+    "inspect.9": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackhit",
+      "range": 16
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_start",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_turn",
+      "range": 16
+    },
+    "inspectEmpty.10": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackcheck",
+      "range": 16
+    },
+    "inspectEmpty.11": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_end",
+      "range": 16
+    },
+    "inspectEmpty.2": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_move",
+      "range": 16
+    },
+    "inspectEmpty.3": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_rattle",
+      "range": 16
+    },
+    "inspectEmpty.4": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magout",
+      "range": 16
+    },
+    "inspectEmpty.5": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magcheck",
+      "range": 16
+    },
+    "inspectEmpty.6": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_magtoss",
+      "range": 16
+    },
+    "inspectEmpty.7": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_rackcheck",
+      "range": 16
+    },
+    "inspectEmpty.8": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_magback",
+      "range": 16
+    },
+    "inspectEmpty.9": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magin",
+      "range": 16
+    },
+    "modeSwitch": {
+      "event": "ma_motions_pistol:fire_select",
+      "range": 16
+    },
+    "reloadEmpty.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magout",
+      "range": 16
+    },
+    "reloadEmpty.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magin",
+      "range": 16
+    },
+    "reloadEmpty.2": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_charge",
+      "range": 16
+    },
+    "reloadTactical.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_start",
+      "range": 16
+    },
+    "reloadTactical.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_magout",
+      "range": 16
+    },
+    "reloadTactical.2": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_magin",
+      "range": 16
+    },
+    "reloadTactical.3": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_end",
+      "range": 16
+    },
+    "inspectUnloaded.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_start",
+      "range": 16
+    },
+    "inspectUnloaded.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_turn",
+      "range": 16
+    },
+    "inspectUnloaded.10": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackcheck",
+      "range": 16
+    },
+    "inspectUnloaded.11": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_end",
+      "range": 16
+    },
+    "inspectUnloaded.2": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_move",
+      "range": 16
+    },
+    "inspectUnloaded.3": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_rattle",
+      "range": 16
+    },
+    "inspectUnloaded.4": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magout",
+      "range": 16
+    },
+    "inspectUnloaded.5": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magcheck",
+      "range": 16
+    },
+    "inspectUnloaded.6": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_magtoss",
+      "range": 16
+    },
+    "inspectUnloaded.7": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_rackcheck",
+      "range": 16
+    },
+    "inspectUnloaded.8": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_magback",
+      "range": 16
+    },
+    "inspectUnloaded.9": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_magin",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magout",
+      "range": 16
+    },
+    "loadStart.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magin",
+      "range": 16
+    },
+    "charge.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_charge",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    }
+  }
+}

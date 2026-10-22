@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Launchers"
+  },
+  "mineassault": {
+    "id": "ma_defaults_launchers",
+    "requires": [
+      "ma_synth",
+      "ma_motions_gl",
+      "ma_motions_rpg"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Pistols"
+  },
+  "mineassault": {
+    "id": "ma_defaults_pistols",
+    "requires": [
+      "ma_synth",
+      "ma_motions_pistol"
+    ]
+  }
+}

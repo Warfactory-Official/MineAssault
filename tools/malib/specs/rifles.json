@@ -189,7 +189,15 @@
       "massKg": 4.8,
       "calibre": "7.62x39",
       "rpm": 600,
-      "family": "ak"
+      "family": "ak",
+      "bipod": {
+        "hinge": "bipod axes",
+        "left": "bipod left leg",
+        "right": "bipod right leg",
+        "deg": 90,
+        "splayDeg": 12,
+        "seconds": 0.5
+      }
     },
     "m4a1": {
       "family": "ar",

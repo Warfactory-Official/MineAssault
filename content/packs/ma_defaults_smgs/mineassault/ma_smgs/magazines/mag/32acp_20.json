@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.65x17",
+  "capacity": 20,
+  "massKg": 0.15,
+  "model": "ma_smgs:models/mag_32acp_20.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05864,
+        0.569,
+        -0.01891
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.0415913200723328,
+        1.0415913200723328,
+        1.0415913200723328
+      ]
+    }
+  }
+}

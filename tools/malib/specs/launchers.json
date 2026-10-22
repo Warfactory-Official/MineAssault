@@ -17,6 +17,7 @@
    "action": "open",
    "flash": "launcher",
    "irons": {
+    "atTip": true,
     "front": [
      0,
      0.08

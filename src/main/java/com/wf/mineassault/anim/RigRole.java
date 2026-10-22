@@ -28,6 +28,10 @@ public enum RigRole {
     PUMP,
     /** Break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed. */
     CHAMBER,
+    /** Revolver cylinder moving node; origin on its axis. */
+    CYLINDER,
+    /** Hammer moving node; origin at its pin, rest = down. */
+    HAMMER,
     PUMP_GRAB,
 
     CHARGING_HANDLE,
@@ -47,6 +51,10 @@ public enum RigRole {
     SIGHT_LENS,
     BELT_FEED,
     BELT_BOX_SOCKET,
+    /** Belt box mouth (magazine model): drawn belt ends here. */
+    BELT_SPAWN,
+    /** Belt feed top cover moving node; origin at its hinge, rest = closed. */
+    FEED_COVER,
 
     /** Indexed frame pairs used to describe authored linear mounting rails. */
     RAIL_START,
@@ -68,7 +76,9 @@ public enum RigRole {
     PIN,
     /** Grenade spoon (lever) at rest and its fully released local pose (same parent). */
     SPOON,
-    SPOON_RELEASED;
+    SPOON_RELEASED,
+    /** Front of the ADS eye range from CHEEK (same parent); player-picked notch, {@code Rail.PITCH_MM} steps. */
+    CHEEK_END;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {

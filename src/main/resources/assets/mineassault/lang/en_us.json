@@ -49,6 +49,8 @@
   "mineassault.attach.remove": "Fitted: click to remove",
   "mineassault.attach.not_owned": "Not in your inventory",
   "mineassault.attach.drag": "Drag along the rail to move",
+  "mineassault.attach.cheek": "Cheek weld",
+  "mineassault.attach.cheek_drag": "Drag to move your eye along the stock",
   "mineassault.slot.sight": "Sight",
   "mineassault.slot.barrel": "Barrel",
   "mineassault.slot.grip": "Grip",

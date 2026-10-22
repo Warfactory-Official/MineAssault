@@ -1,0 +1,177 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:dry_fire"
+   }
+  ]
+ },
+ "kar98/kar98_bolt": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_bolt"
+   }
+  ]
+ },
+ "kar98/kar98_bolt_in": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_bolt_in"
+   }
+  ]
+ },
+ "kar98/kar98_bolt_out": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_bolt_out"
+   }
+  ]
+ },
+ "kar98/kar98_bullet_impact": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_bullet_impact"
+   }
+  ]
+ },
+ "kar98/kar98_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_draw"
+   }
+  ]
+ },
+ "kar98/kar98_inspect_bolt_out_fast": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_inspect_bolt_out_fast"
+   }
+  ]
+ },
+ "kar98/kar98_inspect_bullet_catch": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_inspect_bullet_catch"
+   }
+  ]
+ },
+ "kar98/kar98_inspect_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_inspect_end"
+   }
+  ]
+ },
+ "kar98/kar98_inspect_rotate": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_inspect_rotate"
+   }
+  ]
+ },
+ "kar98/kar98_inspect_start": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_inspect_start"
+   }
+  ]
+ },
+ "kar98/kar98_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_put_away"
+   }
+  ]
+ },
+ "kar98/kar98_reload_bolt_in": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_bolt_in"
+   }
+  ]
+ },
+ "kar98/kar98_reload_bolt_out": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_bolt_out"
+   }
+  ]
+ },
+ "kar98/kar98_reload_bullet_insert": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_bullet_insert"
+   }
+  ]
+ },
+ "kar98/kar98_reload_clip_bullet": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_clip_bullet"
+   }
+  ]
+ },
+ "kar98/kar98_reload_clip_insert": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_clip_insert"
+   }
+  ]
+ },
+ "kar98/kar98_reload_cloth_move": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_cloth_move"
+   }
+  ]
+ },
+ "kar98/kar98_reload_empty_shell_impact": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_empty_shell_impact"
+   }
+  ]
+ },
+ "kar98/kar98_reload_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_end"
+   }
+  ]
+ },
+ "kar98/kar98_reload_move": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_move"
+   }
+  ]
+ },
+ "kar98/kar98_reload_press": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_reload_press"
+   }
+  ]
+ },
+ "kar98/kar98_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_shoot"
+   }
+  ]
+ },
+ "kar98/kar98_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_shoot_3p"
+   }
+  ]
+ },
+ "kar98/kar98_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_shoot_3p.gen_distant"
+   }
+  ]
+ }
+}

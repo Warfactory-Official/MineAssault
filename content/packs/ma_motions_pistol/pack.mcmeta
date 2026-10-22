@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Semi-automatic pistol family motions (TACZ Glock 17)"
+  },
+  "mineassault": {
+    "id": "ma_motions_pistol"
+  }
+}

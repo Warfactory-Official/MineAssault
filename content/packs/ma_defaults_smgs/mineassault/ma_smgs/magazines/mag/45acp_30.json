@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:11.43x23",
+  "capacity": 30,
+  "massKg": 0.35,
+  "model": "ma_smgs:models/mag_45acp_30.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.04644,
+        0.59136,
+        -0.05199
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.9704477779650544,
+        1.9704477779650544,
+        1.9704477779650544
+      ]
+    }
+  }
+}

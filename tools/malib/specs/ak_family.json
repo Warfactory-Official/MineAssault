@@ -12,13 +12,6 @@
         "end": 0.35
       }
     ],
-    "takedown": [
-      {
-        "clip": "put_away",
-        "start": 0.0,
-        "end": 0.6
-      }
-    ],
     "reloadTactical": [
       {
         "clip": "reload_empty",
@@ -291,13 +284,16 @@
       }
     ]
   },
+  "reversed": {
+    "takedown": "draw"
+  },
   "realLengthM": 0.88,
   "motion": {
-    "pack": "content/T1/ma_motions_ak",
+    "pack": "content/packs/ma_motions_ak",
     "family": "ma_motions_ak:ak"
   },
   "source": {
-    "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/ak47.glb",
+    "model": "content/packs/ma_motions_ak/source/ak47_elbow.glb",
     "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
     "forward": "-Z",
     "up": "+Y",
@@ -309,6 +305,10 @@
     "hands": {
       "hand_right": "rightArmModel",
       "hand_left": "leftArmModel"
+    },
+    "elbows": {
+      "hand_right": "elbow_right",
+      "hand_left": "elbow_left"
     },
     "contacts": {
       "grip_right": {
@@ -419,7 +419,7 @@
       "fire_select"
     ],
     "description": "[MA] AK family motions (TACZ AKM)",
-    "credits": "# Credit required\n\n- `models/motions/ak/*.glb`, `sounds/ak47/*.ogg`: TACZ default gun pack `tacz_default_gun` AKM (`gun/ak47`) clips + foley, extracted by `tools/ma.py motion-extract ak_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+    "credits": "# Credit required\n\n- `models/motions/ak/*.glb`, `sounds/ak47/*.ogg`: TACZ default gun pack `tacz_default_gun` AKM (`gun/ak47`) clips + foley, extracted by `tools/ma.py motion-extract ak_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0.\n- `pole_right`/`pole_left` elbow data: direction only, retargeted from \"FPS AK-74m animations\" by ccransh (https://sketchfab.com/ccransh), License: CC Attribution, via `tools/malib/elbow_donor.py tools/malib/specs/elbow_donors/ak_family.json`."
   },
   "sounds": {
     "charge.0": "reloadEmpty.6",

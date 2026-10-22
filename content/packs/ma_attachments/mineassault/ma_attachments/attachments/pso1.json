@@ -1,0 +1,67 @@
+{
+  "slot": "sight",
+  "model": "ma_attachments:models/pso1.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 0.6,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 1.15
+    }
+  },
+  "sight": {
+    "zoom": [
+      4.0
+    ],
+    "pip": true,
+    "reticle": "mineassault:textures/reticle/pso1.png",
+    "reticleSize": 180,
+    "channels": [
+      {
+        "id": "main",
+        "zoom": [
+          4.0
+        ]
+      }
+    ]
+  },
+  "rear": 151.3
+}

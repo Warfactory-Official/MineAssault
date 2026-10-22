@@ -43,7 +43,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.slf4j.Logger;
 
-import com.wf.mineassault.round.PotionEffect;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,7 +62,6 @@ public final class MineAssault {
 
     public MineAssault(IEventBus modBus, ModContainer container, Dist dist) {
         Path dir = packsDir();
-        PotionEffect.register();
         Stun.register();
         long t0 = System.nanoTime();
         providers = providers();

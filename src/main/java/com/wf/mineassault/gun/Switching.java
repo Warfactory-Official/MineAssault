@@ -51,7 +51,7 @@ public final class Switching {
         if (time < st.until && sel == st.awaySlot && now == st.away) {
             st.until = 0;
         } else if (time >= st.until && old.getItem() == st.item && st.item instanceof GunItem g) {
-            float s = ActionTimes.takedownSeconds(g.def().animations(), !GunLogic.tactical(g.def(), Guns.state(old)));
+            float s = ActionTimes.takedownSeconds(g.def(), !GunLogic.tactical(g.def(), Guns.state(old)));
             st.until = time + Math.max(0, Math.round(s * 20) - SLACK_TICKS);
             st.awaySlot = st.slot;
             st.away = st.item;

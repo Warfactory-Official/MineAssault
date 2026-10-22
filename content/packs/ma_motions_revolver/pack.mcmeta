@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Revolver family motions (TACZ default gun pack Chiappa Rhino 357)"
+  },
+  "mineassault": {
+    "id": "ma_motions_revolver"
+  }
+}

@@ -118,7 +118,7 @@ class MotionBindingTest {
         MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.INSPECT,
                 ResourceLocation.parse("t:g"), "inspect", 0, 1, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), sourceClip(),
-                target, semantic, targetTable, base, MPU);
+                target, semantic, targetTable, base, MPU).animation();
         GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
         Matrix4f[] posed = rest(targetTable);
 
@@ -135,11 +135,8 @@ class MotionBindingTest {
         new Quaternionf().rotateY((float) Math.PI / 2).transform(gripLeft);
         assertNear(gripLeft.add(pivot), point(posed, targetTable, "gl"));
 
-        Vector3f[] contacts = {new Vector3f(), new Vector3f(0, 0.05F, -0.3F)};
-        Vector3f[] shift = {new Vector3f(), new Vector3f(0, 0, -0.1F)};
-        Vector3f displacement = MotionBinding.contactDisplacement(MotionBinding.contactWeights(
-                new Vector3f(0.2F, 0, 0), contacts, new float[2]), shift, new Vector3f());
-        Vector3f left = new Vector3f(0.2F, 0, 0).add(displacement).div(MPU);
+        // free key after the last held one (t = 0 on grip_left): keeps grip_left's shift
+        Vector3f left = new Vector3f(0.2F, 0, -0.1F).div(MPU);
         new Quaternionf().rotateY((float) Math.PI / 2).transform(left);
         assertNear(left.add(pivot), point(posed, targetTable, "hl"));
     }
@@ -153,6 +150,71 @@ class MotionBindingTest {
         Vector3f midway = MotionBinding.contactDisplacement(MotionBinding.contactWeights(
                 new Vector3f(0, 0, -0.15F), contacts, new float[2]), shift, new Vector3f());
         assertNear(new Vector3f(0.005F, 0, -0.05F), midway);
+    }
+
+    @Test
+    void freeKeysEaseTheShiftInTimeBetweenHeldKeys() {
+        float[] times = {0, 1, 2, 3, 4};
+        boolean[] held = {false, true, false, true, false};
+        Vector3f[] shift = new Vector3f[5];
+        Quaternionf[] offset = new Quaternionf[5];
+        for (int i = 0; i < 5; i++) {
+            shift[i] = new Vector3f(9);
+            offset[i] = new Quaternionf();
+        }
+        shift[1].set(0);
+        shift[3].set(0, 0, -0.1F);
+        offset[3].rotateY(1);
+        MotionBinding.easeFree(times, held, shift, offset);
+        assertNear(new Vector3f(), shift[0]);
+        assertNear(new Vector3f(0, 0, -0.05F), shift[2]);
+        assertNear(new Vector3f(0, 0, -0.1F), shift[4]);
+        assertEquals(0.5, offset[2].angle(), 1e-5);
+    }
+
+    @Test
+    void nonOrientedContactsWeighAsIdentityTurn() {
+        Quaternionf[] offsets = {new Quaternionf().rotateY(1), null};
+        Quaternionf onBolt = MotionBinding.gripOffset(new float[]{0.01F, 0.99F}, offsets, new Quaternionf());
+        assertEquals(0, onBolt.angle(), 0.02F);
+        Quaternionf onGrip = MotionBinding.gripOffset(new float[]{1, 0}, offsets, new Quaternionf());
+        assertEquals(1, onGrip.angle(), 1e-5F);
+    }
+
+    /** Rider moves keys 1..4 (+-1 key) while the source hand trails it: pinned from its nearest key at that offset, held. */
+    @Test
+    void handWorkingAMovingPartIsPinnedToItsTargetRider() {
+        float[] times = {0, 0.1F, 0.2F, 0.3F, 0.4F, 0.5F, 0.6F};
+        int n = times.length;
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], riderSource = new Vector3f[n],
+                riderTarget = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n], new Vector3f[n]}, shift = {new Vector3f[n], new Vector3f[n]};
+        boolean[][] held = new boolean[2][n];
+        float[] travel = {0, 0, 0.02F, 0.05F, 0.08F, 0.08F, 0.08F};
+        float[] lag = {0.05F, 0.03F, 0.04F, 0.07F, 0.06F, 0.05F, 0.05F};
+        for (int i = 0; i < n; i++) {
+            partT[i] = new Vector3f(0, 0, travel[i]);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf();
+            riderSource[i] = new Vector3f(0.02F, 0.03F, -0.05F + travel[i]);
+            riderTarget[i] = new Vector3f(riderSource[i]).add(0.01F, -0.02F, 0.005F);
+            hands[0][i] = new Vector3f(riderSource[i]).add(0, 0, -lag[i]);
+            hands[1][i] = new Vector3f(0, 0.05F, -0.3F);
+            shift[0][i] = new Vector3f();
+            shift[1][i] = new Vector3f();
+        }
+        int[][] runs = MotionBinding.pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held);
+        assertEquals(1, runs.length);
+        assertEquals(0, runs[0][0], "right hand");
+        assertEquals(1, runs[0][2], "pinned from the nearest key");
+        for (int i = 1; i <= 4; i++) {
+            assertNear(new Vector3f(riderTarget[i]).add(0, 0, -0.03F), new Vector3f(hands[0][i]).add(shift[0][i]));
+            assertEquals(true, held[0][i]);
+        }
+        assertEquals(false, held[0][0]);
+        assertEquals(false, held[0][5], "part still => released");
+        assertEquals(false, held[1][3], "far hand untouched");
     }
 
     /** Hand-local grip offset: the hand turns in the gun frame as authored, starting on the target grip orientation. */
@@ -179,7 +241,7 @@ class MotionBindingTest {
         MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.INSPECT,
                 ResourceLocation.parse("t:g"), "inspect", 0, 1, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
-                semantic, targetTable, base, MPU);
+                semantic, targetTable, base, MPU).animation();
         Matrix4f[] posed = rest(targetTable);
         GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
         GltfPose.evaluate(layout, bound, 0, posed);
@@ -189,6 +251,47 @@ class MotionBindingTest {
         Quaternionf end = posed[targetTable.slotOfName("hr")].getUnnormalizedRotation(new Quaternionf()).normalize();
         Quaternionf authored = new Quaternionf(turn).mul(targetGrip);
         assertEquals(0, end.difference(authored, new Quaternionf()).angle(), 1e-4F, "turn applied in the gun frame");
+    }
+
+    /** Pole channel: no target binding; recovered direction is weapon-frame-relative (survives weapon rotation),
+     * re-expressed in the target's base axes (survives a rotated target base). */
+    @Test
+    void poleChannelReexpressesDirectionInTheTargetBaseAxes() {
+        String sourceJson = """
+                {"extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[
+                  {"name":"w","children":[1,2],"extras":{"mineassaultMotionChannel":"weapon"}},
+                  {"name":"pr","extras":{"mineassaultMotionChannel":"pole_right"}},
+                  {"name":"cr","extras":{"mineassaultMotionContact":"grip_right"}}]}
+                """;
+        String targetJson = """
+                {"nodes":[
+                  {"name":"root","children":[1],"extras":{"mineassaultMotionTarget":"weapon"}},
+                  {"name":"gr","extras":{"mineassaultRole":"grip_right"}}]}
+                """;
+        JsonObject sourceObj = JsonParser.parseString(sourceJson).getAsJsonObject();
+        JsonObject targetObj = JsonParser.parseString(targetJson).getAsJsonObject();
+        MotionRig source = MotionRig.read(sourceObj, ModelFrames.read(sourceObj));
+        MotionTargetRig target = MotionTargetRig.read(targetObj, ModelFrames.read(targetObj));
+        SemanticRig semantic = SemanticRig.read(targetObj, ModelFrames.read(targetObj));
+        NodeTable sourceTable = table(sourceObj);
+        NodeTable targetTable = table(targetObj);
+        Matrix4f[] base = rest(targetTable);
+        base[targetTable.slotOfName("root")].rotateZ((float) Math.PI / 2);
+        Quaternionf weaponYaw = new Quaternionf().rotateY((float) Math.PI / 2);
+        GltfAnimation clip = new GltfAnimation("inspect", List.of(
+                new MotionBinding.Track(new float[]{0, 1}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(0, 0.1F, 0), weaponYaw)}, 0),
+                new MotionBinding.Track(new float[]{0, 1}, new float[][]{key(new Vector3f(1, 0, 0), new Quaternionf()),
+                        key(new Vector3f(1, 0, 0), new Quaternionf())}, NodeTable.TRS_STRIDE)), 1);
+        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.INSPECT,
+                ResourceLocation.parse("t:g"), "inspect", 0, 1, 1);
+        MotionBinding.Bound bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip,
+                target, semantic, targetTable, base, MPU);
+        assertEquals(null, bound.leftPole(), "no pole_left channel authored");
+        Vector3f expected = new Matrix4f(base[targetTable.slotOfName("root")]).invertAffine()
+                .transformDirection(new Vector3f(1, 0, 0));
+        assertNear(expected, bound.rightPole().sample(0, new Vector3f()));
+        assertNear(expected, bound.rightPole().sample(1, new Vector3f()));
     }
 
     @Test

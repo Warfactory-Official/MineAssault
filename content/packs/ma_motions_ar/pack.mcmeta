@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] AR family motions (TACZ M4A1)"
+  },
+  "mineassault": {
+    "id": "ma_motions_ar"
+  }
+}

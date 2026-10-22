@@ -1,0 +1,53 @@
+{
+  "slot": "grip",
+  "model": "ma_attachments:models/magpul_afg.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 0.06,
+  "modifiers": {
+    "recoilPitch": {
+      "multiplier": 0.95
+    },
+    "adsTime": {
+      "multiplier": 0.97
+    }
+  }
+}

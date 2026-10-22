@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Pump-action shotgun family motions (TACZ SPAS-12)"
+  },
+  "mineassault": {
+    "id": "ma_motions_pump"
+  }
+}

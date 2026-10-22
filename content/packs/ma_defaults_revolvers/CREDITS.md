@@ -1,0 +1,7 @@
+# Credit required
+
+- `models/colt_python.glb`: This work is based on "low-poly Colt Python" (https://sketchfab.com/3d-models/low-poly-colt-python-fd7bbefc066344cfb7dddd5d1af1e517) by D.U. (https://sketchfab.com/D.U.) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- `models/colt_python_2020.glb`: This work is based on "Colt Python (Low-Poly)" (https://sketchfab.com/3d-models/colt-python-low-poly-0a3a866268c746178c7f21ae17178dbb) by GoldbergR (https://sketchfab.com/GoldbergR) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- `models/python_nk.glb`: This work is based on "Low-Poly Python Revolver" (https://sketchfab.com/3d-models/low-poly-python-revolver-80be25747ad244e198b889a40e55cec7) by notcplkerry (https://sketchfab.com/notcplkerry) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- `models/rhino.glb`: This work is based on "low-poly Chiappa Rhino" (https://sketchfab.com/3d-models/low-poly-chiappa-rhino-dd187489aaca42b2abda9831e76bc94b) by D.U. (https://sketchfab.com/D.U.) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- `models/agl45.glb`: This work is based on "low-poly AGL Arms .45 Long Colt" (https://sketchfab.com/3d-models/low-poly-agl-arms-45-long-colt-e909375f85d14104ab1a713b0f8763df) by D.U. (https://sketchfab.com/D.U.) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

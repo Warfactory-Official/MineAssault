@@ -1,0 +1,362 @@
+{
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0.0,
+    "end": 0.1
+   },
+   {
+    "clip": "draw",
+    "start": 0.1,
+    "end": 0.55
+   }
+  ],
+  "reloadTactical": [
+   {
+    "clip": "reload_tactical",
+    "start": 0.0,
+    "end": 0.6417
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.6417,
+    "end": 1.35
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.35,
+    "end": 1.85
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.85,
+    "end": 2.2
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.2,
+    "end": 2.25
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.25,
+    "end": 2.95
+   }
+  ],
+  "reloadEmpty": [
+   {
+    "clip": "reload_empty",
+    "start": 0.0,
+    "end": 0.75
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.75,
+    "end": 1.35
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.35,
+    "end": 1.6
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.6,
+    "end": 1.9
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.9,
+    "end": 2.5
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.5,
+    "end": 2.9
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.9,
+    "end": 3.15
+   },
+   {
+    "clip": "reload_empty",
+    "start": 3.15,
+    "end": 3.65
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 0.55
+   },
+   {
+    "clip": "inspect",
+    "start": 0.55,
+    "end": 1.15
+   },
+   {
+    "clip": "inspect",
+    "start": 1.15,
+    "end": 1.85
+   },
+   {
+    "clip": "inspect",
+    "start": 1.85,
+    "end": 2.45
+   },
+   {
+    "clip": "inspect",
+    "start": 2.45,
+    "end": 4.1
+   },
+   {
+    "clip": "inspect",
+    "start": 4.1,
+    "end": 5.55
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 0.55
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.55,
+    "end": 1.15
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 1.15,
+    "end": 1.85
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 1.85,
+    "end": 2.45
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.45,
+    "end": 3.25
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.25,
+    "end": 3.75
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.75,
+    "end": 4.7
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.7,
+    "end": 4.75
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.75,
+    "end": 4.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.8,
+    "end": 6.2
+   }
+  ],
+  "fire": [
+   {
+    "clip": "shoot",
+    "start": 0.0,
+    "end": 0.7333
+   }
+  ],
+  "inspectUnloaded": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 0.55
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.55,
+    "end": 1.15
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 1.15,
+    "end": 1.85
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 1.85,
+    "end": 2.45
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.45,
+    "end": 3.25
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.25,
+    "end": 3.75
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.75,
+    "end": 4.7
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.7,
+    "end": 4.75
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.75,
+    "end": 4.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.8,
+    "end": 6.2
+   }
+  ]
+ },
+ "reversed": {
+  "takedown": "draw"
+ },
+ "realLengthM": 0.97,
+ "motion": {
+  "pack": "content/packs/ma_motions_auto",
+  "family": "ma_motions_auto:auto"
+ },
+ "source": {
+  "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/aa12.glb",
+  "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/aa12.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "AA12_all",
+  "reference": {
+   "clip": "static_idle",
+   "time": 0.0
+  },
+  "hands": {
+   "hand_right": "rightArmModel",
+   "hand_left": "leftArmModel"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "mag_socket": {
+    "meshes": [
+     "mag_standard"
+    ],
+    "feature": "top_front"
+   },
+   "charging_grab": {
+    "meshes": [
+     "charge_handle"
+    ],
+    "feature": "right_end"
+   }
+  },
+  "body": {
+   "meshes": [
+    "aa12"
+   ],
+   "exclude": [
+    "mount_default",
+    "top_rail",
+    "sight_illuminated"
+   ],
+   "parts": {
+    "magazine": {
+     "meshes": [
+      "mag_standard"
+     ]
+    }
+   }
+  },
+  "parts": {
+   "charging_handle": "charge_handle",
+   "magazine": {
+    "node": "magazine_and_bullet",
+    "origin": "mag_socket"
+   },
+   "trigger": {
+    "pull": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "keys": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.1,
+      1.0
+     ],
+     [
+      0.18,
+      0.0
+     ]
+    ],
+    "actions": [
+     "fire"
+    ]
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "namespace": "tz_tacz",
+  "prefix": "aa12/",
+  "events": [
+   "dry_fire",
+   "fire_select"
+  ],
+  "description": "[MA] Automatic magazine shotgun family motions (TACZ AA-12)",
+  "credits": "# Credit required\n\n- `models/motions/auto/*.glb`, `sounds/aa12/*.ogg`: TACZ default gun pack `tacz_default_gun` AA-12 (`gun/aa12`) clips + foley, extracted by `tools/ma.py motion-extract auto_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+ },
+ "sounds": {
+  "draw": "draw",
+  "dryFire": "dryFire",
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "fireSuppressed": "fireSuppressed",
+  "fireSuppressed3p": "fireSuppressed3p",
+  "inspect": "inspect",
+  "inspectEmpty": "inspectEmpty",
+  "modeSwitch": "modeSwitch",
+  "reloadEmpty": "reloadEmpty",
+  "reloadTactical": "reloadTactical",
+  "inspectUnloaded": "inspectEmpty",
+  "takedown": "holster"
+ },
+ "commits": {
+  "reloadTactical": 2.35,
+  "reloadEmpty": 2.15
+ },
+ "tails": {},
+ "partsOnly": {
+  "fire": [
+   "charging_handle",
+   "trigger"
+  ]
+ }
+}

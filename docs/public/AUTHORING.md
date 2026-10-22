@@ -12,6 +12,7 @@ Pack schema: [PACK_FORMAT](PACK_FORMAT.md). Rig contract: [ANIMATION_RIG_STANDAR
 - Plain glTF export (`uri` only) => untextured in game.
 - Clip window past clip end => warning (last frame held).
 - `MA_GAME_CHECK=1 python3 -m pytest tools/test_assetcheck.py`: each validator rule vs the loader.
+- Gun with `sight_rear` + `sight_front`: iron sight picture (`malib/irons.py`, reference pose, def `hide` applied; `ads.ladder`: `sight_rear` subtree slid along its parent +Y onto the bore-parallel line through `sight_front`) = Blender Check sight line; ~0.4 s / gun. Error in packs linked from `content/client`, warning elsewhere (converted test content; bead / optic-only guns misread).
 
 ## Blender add-on (`tools/blender/mineassault_tools.py`)
 
@@ -21,21 +22,26 @@ Legacy add-on install (bare `.py`, pre-extension zip) FORBIDDEN: `No module name
 
 | task | where |
 |---|---|
-| all in one | 3D view > Sidebar (N) > MineAssault: import, active object's role + material, frames, reference, check, export |
+| all in one | 3D view > Sidebar (N) > MineAssault: import, active object's role + material, frames, reference, sight picture, check, export |
 | open | File > Import > MineAssault pack model (replaces the scene). Pick `<pack>/assets/<ns>/models/**.glb`/`.gltf`; Export writes back there |
 | role, interface | Object tab > MineAssault (hint per role) |
 | new frame | Scene tab > Add frame: empty at the 3D cursor under the active object; forward = local +Y, up = local +Z |
 | texture | Material tab > Set up texture: Image Texture -> Base Color, pixel-sharp; Transparency Solid / Cut-out / See-through |
 | clips | Scene tab lists each definition's segments, red = clip missing |
 | player size | Scene tab > Add player reference: player beside the model + fists on `grip_right` / `grip_left`, in the model's units (definition `display.thirdPerson.scale`); never exported |
+| sight picture | Sidebar / Scene tab > Sight picture (toggle): 3D view through the full-ADS eye (iron: `sight_rear` -> `sight_front` line at `cheek` depth, never a `cheek_end` notch; optic: `sight_eye`), vertical FOV / definition zoom, centre cross = line of sight; current pose; follows frame edits. Not applied: `ads.ladder` turn, cant. Camera = reference, never exported |
+| sight line check | Sight box > Check sight line (iron): `tools/malib/irons.py` on the current pose (`ads.ladder`: level slide as `ma.py check`). Picture from the eye (game near cut: centre-ray hits < 50 mm). Rear sight = nearest layer around the line: aperture centre / notch centre (shoulder height reported only); post = front sight rising into the open region round the line, prominent peak nearest it. Errors: line hits the rear sight, rear centre > 1 mrad, post top / centre > 0.5 mrad off. Also pitch / yaw vs bore. Draws `sight_line` + `bore_line` (500 m: far end = bore point in the sight picture); reference, follow edits |
+| align irons | Sight box > Align irons (Rear / Front: that frame only): line moved through rear centre + post top, each frame kept at its own depth (TACZ `sight_rear` at the post, Sketchfab at the aperture: both kept); blocked line => openings (enclosed holes, then nearest free point; each nearest first), rear centred on it, first showing a post; ladder: `sight_rear` stays on its slide. Export refuses on iron errors (client packs; else warns) |
+| motion preview | Sidebar / Scene tab > Motion preview: action of the gun's `animationFamily` + ADS -> `ma.py motion-preview` (game binding, `WeaponPose`, `ArmViewPose`; MineAssault checkout above the pack; ~30 s) -> linked copies + `player_arms.glb` keyed in view space (m), camera `preview_eye` at the eye (sight FOV); model hidden. Clear preview / Export removes it. Not applied: sight tilt, sway, recoil, pull, inertia |
 | check | Scene tab > Check (scene) / Game check (`ma.py check --game` through Blender's Python; needs the MineAssault checkout above the pack; Flatpak: host JDK via `/run/host`, ~20 s) |
 | export | Scene tab > Export to pack: check, write, `ma.py check` on the written file |
 
 - Texture in a pack => referenced in place; elsewhere => copied to `textures/<model dir>/`. Same pixel size as the definition's `skins` (checked).
 - Unedited clip (incl. channel-less) => copied from the original file bit-exact. Edited clip => Blender's keys: keys under 0.01 frame apart merge (an instant change ramps; warned).
-- Node, clip, image order kept; every node / material / root extra kept.
+- Node, clip, image order kept; every node / material / root / scene extra kept; orphan meshless nodes (hidden by the importer) kept from the replaced file.
+- Import (replace) purges zero-user datablocks: leftovers would export as `<name>.001`.
 - Previous file => `<packs dir>/.mineassault_backups/<pack>/...<UTC>`.
-- `content/incoming/` candidates (= client views) are converter output: in-place edits lost on reconversion. Converted guns: full-gun workflow below (overlay replayed by `tools/apply_full_gun_overlays.py`).
+- `content/incoming/` candidates (= client views) are converter output: in-place edits lost on reconversion. `content/packs/` (tracked) likewise regenerated by its generator: port Blender fixes to the spec (`frames`), git diff shows clobbers. Converted guns: full-gun workflow below (overlay replayed by `tools/apply_full_gun_overlays.py`).
 - Test: `blender -b --factory-startup --python "$PWD/tools/blender/test_mineassault_tools.py" -- --sweep [pack prefix]` (Flatpak: absolute path). Scratch copies under `build/bltest/`; clip oracle there: `-PcheckClips="$PWD/build/bltest/old|$PWD/build/bltest/new"`.
 
 ## Blockbench plugin (`tools/blockbench/mineassault.js`)

@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:11.43x23",
+  "capacity": 25,
+  "massKg": 0.25,
+  "model": "ma_smgs:models/mag_45acp_25_vector.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05413,
+        0.82012,
+        -0.12146
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.5484636337384001,
+        1.5484636337384001,
+        1.5484636337384001
+      ]
+    }
+  }
+}

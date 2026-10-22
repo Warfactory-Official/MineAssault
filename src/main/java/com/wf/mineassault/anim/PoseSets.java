@@ -69,7 +69,7 @@ public final class PoseSets {
     public static GunPoses.Once once(GunAction action) {
         return switch (action) {
             case FIRE, FIRE_LAST, FIRE_ADS, FIRE_LAST_ADS -> GunPoses.Once.FIRE;
-            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, BELT_LINK, UNLOAD ->
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, BELT_LINK, BELT_FEED, UNLOAD ->
                     GunPoses.Once.RELOAD;
             default -> null;
         };

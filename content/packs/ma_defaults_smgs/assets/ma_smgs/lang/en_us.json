@@ -1,0 +1,18 @@
+{
+ "item.ma_smgs.mp5a3": "HK MP5A3",
+ "item.ma_smgs.colt9mm": "Colt 9mm SMG",
+ "item.ma_smgs.ump45": "HK UMP45",
+ "item.ma_smgs.mp7a1": "HK MP7A1",
+ "item.ma_smgs.vz61": "CZ vz. 61 Scorpion",
+ "item.ma_smgs.mac10": "Ingram MAC-10",
+ "item.ma_smgs.mp5k": "HK MP5K",
+ "item.ma_smgs.vector": "KRISS Vector",
+ "item.ma_smgs.bizon": "PP-19 Bizon",
+ "item.ma_smgs.mag.9x19_30": "9x19 magazine (30)",
+ "item.ma_smgs.mag.4.6x30_20": "4.6x30 magazine (20)",
+ "item.ma_smgs.mag.45acp_25": ".45 ACP magazine (25)",
+ "item.ma_smgs.mag.45acp_30": ".45 ACP magazine (30)",
+ "item.ma_smgs.mag.32acp_20": ".32 ACP magazine (20)",
+ "item.ma_smgs.mag.45acp_25_vector": ".45 ACP magazine (25, Glock)",
+ "item.ma_smgs.mag.9x18_64": "9x18 helical magazine (64)"
+}

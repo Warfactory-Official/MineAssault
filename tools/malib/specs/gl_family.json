@@ -102,18 +102,14 @@
         "start": 7.3333001136779785,
         "end": 7.933300018310547
       }
-    ],
-    "takedown": [
-      {
-        "clip": "put_away",
-        "start": 0.0,
-        "end": 0.23330000042915344
-      }
     ]
+  },
+  "reversed": {
+    "takedown": "draw"
   },
   "realLengthM": 1.05,
   "motion": {
-    "pack": "content/T1/ma_motions_gl",
+    "pack": "content/packs/ma_motions_gl",
     "family": "ma_motions_gl:break"
   },
   "source": {

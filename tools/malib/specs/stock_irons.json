@@ -1,0 +1,98 @@
+{
+ "pack": "ma_stock_irons",
+ "namespace": "ma_stock_irons",
+ "description": "[MA] Stock low-poly folding iron sights (BUIS pairs) for gun authors",
+ "requires": [],
+ "attachments": {
+  "mbus3_rear": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "rear",
+   "slot": "irons",
+   "name": "Magpul MBUS 3 rear sight",
+   "keep": "magpul mbus 3 rear",
+   "scale": 0.108
+  },
+  "mbus3_front": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "front",
+   "slot": "irons",
+   "name": "Magpul MBUS 3 front sight",
+   "keep": "magpul mbus 3 front",
+   "scale": 0.108
+  },
+  "kac_folding_rear": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "rear",
+   "slot": "irons",
+   "name": "KAC folding rear sight",
+   "keep": "kac folding rear",
+   "scale": 0.108
+  },
+  "kac_folding_front": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "front",
+   "slot": "irons",
+   "name": "KAC folding front sight",
+   "keep": "kac folding front",
+   "scale": 0.108
+  },
+  "kac_micro_rear": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "rear",
+   "slot": "irons",
+   "name": "KAC Micro BUIS rear sight",
+   "keep": "kac micro buis rear",
+   "scale": 0.108
+  },
+  "kac_micro_front": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "front",
+   "slot": "irons",
+   "name": "KAC Micro BUIS front sight",
+   "keep": "kac micro buis front",
+   "scale": 0.108
+  },
+  "dd_rear": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "rear",
+   "slot": "irons",
+   "name": "Daniel Defense fixed rear sight",
+   "keep": "dd rear iron",
+   "scale": 0.108
+  },
+  "dd_front": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "front",
+   "slot": "irons",
+   "name": "Daniel Defense fixed front sight",
+   "keep": "dd front iron",
+   "scale": 0.108
+  },
+  "troy_micro_rear": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "rear",
+   "slot": "irons",
+   "name": "Troy Micro rear sight",
+   "keep": "troy micro front rear sight",
+   "scale": 0.108
+  },
+  "troy_micro_front": {
+   "source": "prepared_du1701/low-poly-iron-sight-set-dd89d27a",
+   "kind": "irons",
+   "sight": "front",
+   "slot": "irons",
+   "name": "Troy Micro front sight",
+   "keep": "troy micro front iron sight",
+   "scale": 0.108
+  }
+ }
+}

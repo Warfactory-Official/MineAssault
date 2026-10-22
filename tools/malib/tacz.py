@@ -399,7 +399,7 @@ def motion_targets(pack: Path, spec: dict, verify: bool) -> list[dict]:
         requires.append(family_pack)
         meta_path.write_text(json.dumps(meta, indent=2) + '\n')
     animations, sounds = definition['animations'], definition['sounds']
-    for action, segments in spec['actions'].items():
+    for action, segments in [*spec['actions'].items(), *((a, None) for a in spec.get('reversed', {}))]:
         if spec['bind'] == 'family':
             animations.pop(action, None)
             for key in [k for k in sounds if k == action or k.startswith(action + '.')]:

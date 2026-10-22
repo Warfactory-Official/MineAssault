@@ -10,6 +10,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunOperation;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
@@ -116,6 +117,66 @@ class RigValidatorTest {
 
     private static boolean mentions(List<String> errors, String part) {
         return errors.stream().anyMatch(s -> s.contains(part));
+    }
+
+    @Test
+    void railWithoutEyeNeedsCheek() {
+        var carbine = CONTENT.guns().get(PackLoaderTest.rl("matestg:carbine"));
+        RigRole[] base = {RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT, RigRole.SIGHT_REAR,
+                RigRole.SIGHT_FRONT, RigRole.MAG_SOCKET};
+        assertTrue(mentions(RigValidator.gun(carbine, gunRig(carbine, base), false), "cheek required because rail"));
+        RigRole[] cheek = Arrays.copyOf(base, base.length + 1);
+        cheek[base.length] = RigRole.CHEEK;
+        assertFalse(mentions(RigValidator.gun(carbine, gunRig(carbine, cheek), false), "cheek"));
+        var railgun = CONTENT.guns().get(PackLoaderTest.rl("matestg:railgun"));
+        assertFalse(mentions(RigValidator.gun(railgun, gunRig(railgun, base), false), "cheek"), "rail eye set");
+    }
+
+    /** CHEEK_END: needs CHEEK, its parent, >= one 10 mm notch away. */
+    @Test
+    void cheekEndRange() {
+        var carbine = CONTENT.guns().get(PackLoaderTest.rl("matestg:carbine"));
+        float unitsPerMm = 1 / (carbine.metresPerUnit() * 1000);
+        assertTrue(cheekErrors(carbine, true, -50 * unitsPerMm, false).isEmpty());
+        assertTrue(mentions(cheekErrors(carbine, true, -5 * unitsPerMm, false), "cheek_end under 10.0 mm"));
+        assertTrue(mentions(cheekErrors(carbine, true, -50 * unitsPerMm, true), "cheek_end must share cheek's parent"));
+        assertTrue(mentions(cheekErrors(carbine, false, -50 * unitsPerMm, false), "cheek required because cheek_end"));
+    }
+
+    /** Cheek errors: {@code cheek} (if any) at the origin under node 0, {@code cheek_end} at z under node 0 or 1. */
+    private static List<String> cheekErrors(GunDef gun, boolean cheek, float z, boolean split) {
+        JsonArray nodes = new JsonArray();
+        JsonObject stock = new JsonObject(), other = new JsonObject();
+        stock.addProperty("name", "stock");
+        other.addProperty("name", "other");
+        nodes.add(stock);
+        nodes.add(other);
+        JsonObject end = new JsonObject(), endExtras = new JsonObject();
+        end.addProperty("name", "cheek_end");
+        endExtras.addProperty("mineassaultRole", RigRole.CHEEK_END.key());
+        end.add("extras", endExtras);
+        JsonArray at = new JsonArray();
+        at.add(0);
+        at.add(0);
+        at.add(z);
+        end.add("translation", at);
+        nodes.add(end);
+        JsonArray stockChildren = new JsonArray(), otherChildren = new JsonArray();
+        (split ? otherChildren : stockChildren).add(2);
+        if (cheek) {
+            JsonObject c = new JsonObject(), extras = new JsonObject();
+            c.addProperty("name", "cheek");
+            extras.addProperty("mineassaultRole", RigRole.CHEEK.key());
+            c.add("extras", extras);
+            nodes.add(c);
+            stockChildren.add(3);
+        }
+        stock.add("children", stockChildren);
+        other.add("children", otherChildren);
+        JsonObject gltf = new JsonObject();
+        gltf.add("nodes", nodes);
+        return RigValidator.gun(gun, SemanticRig.read(gltf, ModelFrames.read(gltf)), false).stream()
+                .filter(e -> e.contains("cheek")).toList();
     }
 
     @Test

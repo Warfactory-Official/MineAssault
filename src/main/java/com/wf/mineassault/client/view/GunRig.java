@@ -72,6 +72,8 @@ public final class GunRig {
     final float[] morphs;
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     private final Map<String, GltfAnimation> clips = new HashMap<>();
+    /** Per clip key: {@link MotionBinding.PoleTrack}[right, left] of a bound motion; set alongside {@link #clips}. */
+    private final Map<String, MotionBinding.PoleTrack[]> poleTracks = new HashMap<>();
     private final Function<String, GltfAnimation> clipOf = this::clip;
     private final Map<String, BlendMask[]> driven = new HashMap<>();
     private final Function<String, BlendMask[]> drivenOf = this::driven;
@@ -83,6 +85,8 @@ public final class GunRig {
     final int front;
     /** Eye depth is projected onto the iron line from this authored cheek contact. */
     final int cheek;
+    /** CHEEK_END; -1 => eye at CHEEK. */
+    final int cheekEnd;
     /** HELD_ROUND slot (hidden unless a sampled clip keys {@code round}); -1 none. */
     private final int heldRound;
     /** {@link #heldSeat} round node slot; -1 none. */
@@ -104,6 +108,9 @@ public final class GunRig {
     private final String[] playerArmTargetSource = {"unresolved", "unresolved"};
     private final boolean[] playerArmExplicitTarget = new boolean[2];
     private final Vector3f[] playerArmHandModel = {new Vector3f(), new Vector3f()};
+    /** Elbow pole direction (weapon base axes) sampled from the active clip's pole channel; valid when set. */
+    private final Vector3f[] playerArmPole = {new Vector3f(), new Vector3f()};
+    private final boolean[] playerArmPoleSet = new boolean[2];
     /** Hand frame rotation in the space of the last {@link #resolveArmTargets} {@code x}; valid when oriented. */
     private final Quaternionf[] playerArmRotationView = {new Quaternionf(), new Quaternionf()};
     private final boolean[] playerArmOriented = new boolean[2];
@@ -171,6 +178,7 @@ public final class GunRig {
         aimTravel = aim < 0 ? -1 : table.parentSlots()[aim];
         front = roleSlot(RigRole.SIGHT_FRONT);
         cheek = roleSlot(RigRole.CHEEK);
+        cheekEnd = roleSlot(RigRole.CHEEK_END);
         heldRound = roleSlot(RigRole.HELD_ROUND);
         grip[0] = roleSlot(RigRole.GRIP_RIGHT);
         grip[1] = roleSlot(RigRole.GRIP_LEFT);
@@ -276,7 +284,17 @@ public final class GunRig {
                         touchRotation);
                 rotation.slerp(touchRotation, touchWeight[side]);
             }
+            playerArmPoleSet[side] = resolvePole(sample, side, playerArmPole[side]);
         }
+    }
+
+    /** {@code sample.clip}'s pole channel at {@code sample.time}; ignores fades (brief, static pole already an
+     * approximation). False, {@code out} untouched => keep the caller's static pole. */
+    private boolean resolvePole(GunAnimator.Sample sample, int side, Vector3f out) {
+        MotionBinding.PoleTrack track = poleTrack(sample.clip, side);
+        if (track == null) return false;
+        track.sample(sample.time, out);
+        return true;
     }
 
     /** Wrist goal through the drawn gun ({@code renderMatrix}); viewmodel rest stays in view space. */
@@ -289,6 +307,16 @@ public final class GunRig {
     }
 
     boolean playerArmOriented(int side) { return playerArmOriented[side]; }
+
+    /** {@link #playerArmPole} rotated into view space through the drawn gun ({@code renderMatrix}); null => no
+     * authored pole this frame, caller keeps its static constant. */
+    @Nullable
+    Vector3f playerArmPoleView(int side, Matrix4fc viewToWorld, Matrix4fc renderMatrix, Vector3f out) {
+        if (!playerArmPoleSet[side]) return null;
+        renderMatrix.transformDirection(playerArmPole[side], out);
+        viewToWorld.transformDirection(out);
+        return out;
+    }
 
     /** Hand frame rotation re-expressed through {@code drawnRotation} (the drawn gun's model -> base rotation). */
     Quaternionf playerArmRotation(int side, Quaternionfc drawnRotation, Quaternionf out) {
@@ -558,12 +586,24 @@ public final class GunRig {
             if (source == null) throw new IllegalArgumentException("motion clip " + motion.clip() + " missing");
             GunAnimator.Sample idle = new GunAnimator.Sample();
             GunAnimator.idle(def, idle);
-            return MotionBinding.bind(motion, sourceRig, motionModel.layout(), source, targetRig, semantic, table,
-                    pose(idle), def.metresPerUnit());
+            MotionBinding.Bound bound = MotionBinding.bind(motion, sourceRig, motionModel.layout(), source, targetRig,
+                    semantic, table, pose(idle), def.metresPerUnit());
+            poleTracks.put(clipKey, new MotionBinding.PoleTrack[]{bound.rightPole(), bound.leftPole()});
+            return bound.animation();
         } catch (IllegalArgumentException error) {
             throw new IllegalStateException(def.id() + ": cannot bind motion " + motion.id() + ": "
                     + error.getMessage(), error);
         }
+    }
+
+    /** {@code side} 0 right, 1 left: {@link MotionBinding.PoleTrack} of the clip bound to {@code clipKey}; null for a
+     * base model clip, or a motion that didn't author that side's pole. */
+    @Nullable
+    private MotionBinding.PoleTrack poleTrack(@Nullable String clipKey, int side) {
+        if (clipKey == null) return null;
+        clip(clipKey); // lazily binds the motion (no-op once cached), the only path that populates poleTracks
+        MotionBinding.PoleTrack[] tracks = poleTracks.get(clipKey);
+        return tracks == null ? null : tracks[side];
     }
 
     /** {nodes {@code clip} drives, the rest}; clip not loaded yet (motion models load lazily) => null, uncached. */

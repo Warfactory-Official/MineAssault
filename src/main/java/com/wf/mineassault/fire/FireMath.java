@@ -39,6 +39,12 @@ public final class FireMath {
         return AimMath.mix(key ^ AimMath.mix(seq));
     }
 
+    /** Pellet {@code i}: pattern > 0 => shot line from the gun cone (pellet 0's draw), pellet within the pattern. */
+    public static Vec3 pellet(Vec3 dir, float coneDeg, float patternDeg, long seed, int i) {
+        return patternDeg > 0 ? spread(spread(dir, coneDeg, seed, 0), patternDeg, AimMath.mix(~seed), i)
+                : spread(dir, coneDeg, seed, i);
+    }
+
     /** {@code dir} (unit) turned by up to {@code halfAngleDeg}, uniform over the cone's disc; pellet {@code i}. */
     public static Vec3 spread(Vec3 dir, float halfAngleDeg, long seed, int i) {
         if (halfAngleDeg <= 0) {

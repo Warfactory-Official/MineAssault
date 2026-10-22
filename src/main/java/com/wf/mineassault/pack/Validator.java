@@ -63,7 +63,8 @@ final class Validator {
     }
 
     /** {@code texture}/{@code glow}: RL of the glTF base / emissive image ({@code glow} falls back). */
-    private record Model(Set<String> nodes, List<String> animations, Map<String, Float> animationDurations,
+    /** {@code fixed}: nodes with a glTF {@code matrix} (not posable => scale hide ignored). */
+    private record Model(Set<String> nodes, Set<String> fixed, List<String> animations, Map<String, Float> animationDurations,
                          @Nullable String texture, @Nullable String glow, List<String> files,
                          @Nullable SemanticRig semantic, @Nullable MotionRig motionRig,
                          @Nullable MotionTargetRig motionTargets, Map<String, String> parents) {
@@ -221,7 +222,7 @@ final class Validator {
             MotionRig sourceRig = motionRigs.get(fallback.id());
             if (sourceRig == null) continue;
             for (MotionChannel channel : sourceRig.channels().keySet()) {
-                if (channel.part() == null && (targets == null || targets.get(channel) == null)) {
+                if (channel.requiresTarget() && (targets == null || targets.get(channel) == null)) {
                     err(raw.get(gun.id()), "model: family inspection motion needs target channel " + channel.key());
                 }
             }
@@ -421,11 +422,14 @@ final class Validator {
         Model m = null;
         try {
             JsonObject g = GlbJson.read(path);
-            Set<String> nodes = new HashSet<>();
+            Set<String> nodes = new HashSet<>(), fixed = new HashSet<>();
             array(g, "nodes").forEach(n -> {
                 String name = str(n, "name");
                 if (name != null) {
                     nodes.add(name);
+                    if (n instanceof JsonObject o && o.has("matrix")) {
+                        fixed.add(name);
+                    }
                 }
             });
             Map<String, String> parents = new HashMap<>();
@@ -498,7 +502,7 @@ final class Validator {
             }
             MotionRig motionRig = hasMotionRig ? MotionRig.read(g, anchors) : null;
             MotionTargetRig motionTargetRig = hasMotionTargets ? MotionTargetRig.read(g, anchors) : null;
-            m = new Model(nodes, anims, animationDurations, base, glow != null ? glow : base, files, semantic,
+            m = new Model(nodes, Set.copyOf(fixed), anims, animationDurations, base, glow != null ? glow : base, files, semantic,
                     motionRig, motionTargetRig, Map.copyOf(parents));
         } catch (Exception e) {
             loader.problem(owner, owner.root.relativize(path).toString(), "invalid glTF: " + e);
@@ -757,7 +761,7 @@ final class Validator {
                 err(d, "magnifier.channel: '" + mag.channel() + "' must be one of >= 2 sight channels");
             }
         }
-        slots(d, a.slots(), m == null ? null : m.nodes, Map.of());
+        slots(d, a.slots(), m, Map.of());
         if (a.weapon() != null) {
             if (a.weapon().feed() instanceof GunDef.Feed.Internal in) {
                 in.calibres().forEach(c -> reachableRound(d, c, "weapon.feed.internal calibre " + c));
@@ -817,7 +821,7 @@ final class Validator {
      * Gun slots or an attachment's own ({@code rails} empty). Rail slots: rail declared, every accepted attachment has
      * a MOUNT -> MOUNT_END footprint no longer than the rail; defaults on one rail fit side by side.
      */
-    private void slots(RawDef d, Map<Slot, GunDef.SlotDef> slots, @Nullable Set<String> nodes,
+    private void slots(RawDef d, Map<Slot, GunDef.SlotDef> slots, @Nullable Model info,
                        Map<String, GunDef.Rail> rails) {
         Map<String, Float> defaultLength = new HashMap<>();
         GunDef gun = defs.get(d.id()) instanceof GunDef g && g.semanticRig() != null ? g : null;
@@ -860,8 +864,8 @@ final class Validator {
                 if (!sd.accepts().contains(a)) {
                     err(d, where + ".placement " + a + ": not in accepts");
                 }
-                pl.hide().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
-                pl.show().forEach(n -> node(d, nodes, n, where + ".placement." + a + " hide/show"));
+                pl.hide().forEach(n -> toggled(d, info, n, where + ".placement." + a + " hide/show"));
+                pl.show().forEach(n -> toggled(d, info, n, where + ".placement." + a + " hide/show"));
             });
         });
         defaultLength.forEach((r, len) -> {
@@ -910,7 +914,7 @@ final class Validator {
         }
         Set<String> nodes = info == null ? null : info.nodes;
         for (String n : g.hide()) {
-            node(d, nodes, n, "hide");
+            toggled(d, info, n, "hide");
         }
         parts(d, g, info);
         ladder(d, g, "ads.ladder");
@@ -922,7 +926,7 @@ final class Validator {
                 }
             }
         }
-        slots(d, g.slots(), nodes, g.rails());
+        slots(d, g.slots(), info, g.rails());
         clips(d, g, info, "animations.");
         unclipped(d, g);
         g.sprint().nodes().forEach(n -> node(d, nodes, n, "animations.sprint.nodes"));
@@ -1012,8 +1016,8 @@ final class Validator {
                 err(d, where + ": not an accepted magazine");
                 return;
             }
-            r.hide().forEach(n -> node(d, nodes, n, where + ".hide"));
-            r.show().forEach(n -> node(d, nodes, n, where + ".show"));
+            r.hide().forEach(n -> toggled(d, info, n, where + ".hide"));
+            r.show().forEach(n -> toggled(d, info, n, where + ".show"));
         });
         if (g.animations().containsKey(GunAction.RELOAD_QUICK) && !coupled) {
             err(d, "animations.reloadQuick: no coupled magazine accepted");
@@ -1049,6 +1053,14 @@ final class Validator {
     private void node(RawDef d, @Nullable Set<String> nodes, String n, String where) {
         if (nodes != null && !nodes.contains(n)) {
             err(d, where + ": node '" + n + "' not in model");
+        }
+    }
+
+    /** Hidden / shown by scale => TRS node. */
+    private void toggled(RawDef d, @Nullable Model info, String n, String where) {
+        node(d, info == null ? null : info.nodes, n, where);
+        if (info != null && info.fixed.contains(n)) {
+            err(d, where + ": node '" + n + "' has a matrix (not posable; hide ignored) => TRS");
         }
     }
 

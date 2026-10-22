@@ -1,0 +1,30 @@
+{
+  "calibre": "wflib:5.56x45",
+  "capacity": 200,
+  "feed": "belt",
+  "massKg": 0.5,
+  "model": "ma_lmgs:models/mag_5.56x45_200_belt.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06348,
+        0.74367,
+        -0.0705
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.012155002283810978,
+        0.012155002283810978,
+        0.012155002283810978
+      ]
+    }
+  },
+  "belt": {
+    "link": "ma_lmgs:models/mag_5.56x45_200_belt_link.glb",
+    "pitch": 0.01218
+  }
+}

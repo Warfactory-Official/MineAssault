@@ -59,6 +59,7 @@ public final class AttachServer {
                     : no(Fit.Refusal.NO_LIGHT);
             case UNDER -> t.a() == 0 || Underbarrel.path(s.attachments()) != null ? ok(s.withUnder(t.a() != 0))
                     : no(Fit.Refusal.NO_WEAPON);
+            case CHEEK -> t.a() >= 0 && t.a() < def.cheekNotches() ? ok(s.withCheek(t.a())) : no(Fit.Refusal.RAIL_RANGE);
         };
         if (r.refusal == null) {
             Guns.set(gun, r.state);

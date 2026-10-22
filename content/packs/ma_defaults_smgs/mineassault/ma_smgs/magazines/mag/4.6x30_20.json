@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:4.6x30",
+  "capacity": 20,
+  "massKg": 0.15,
+  "model": "ma_smgs:models/mag_4.6x30_20.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0471,
+        0.65019,
+        -0.03606
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.6360547488540564,
+        1.6360547488540564,
+        1.6360547488540564
+      ]
+    }
+  }
+}

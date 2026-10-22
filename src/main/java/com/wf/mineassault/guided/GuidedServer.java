@@ -14,6 +14,7 @@ import com.wf.wflib.flight.FlightStageRegistry;
 import com.wf.wflib.item.MissilePresetRegistry;
 import com.wf.wflib.missile.MissileBuilder;
 import com.wf.wflib.recon.SignatureRegistry;
+import com.wf.wflib.sim.SimTargets;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -130,6 +131,9 @@ public final class GuidedServer {
         Vec3 dir = Vec3.directionFromRotation(p.getXRot(), p.getYRot()).normalize();
         Entity held = t.track.target() == LockTrack.NONE ? null : level.getEntity(t.track.target());
         boolean heldValid = held != null && valid(p, g, eye, dir, held);
+        if (heldValid) {
+            SimTargets.keep(held);
+        }
         int best = LockTrack.NONE;
         if (t.track.searching(heldValid, g.graceTicks())) {
             searches++;
@@ -144,9 +148,12 @@ public final class GuidedServer {
     @Nullable
     static Entity best(ServerPlayer p, GuidedDef g, Vec3 eye, Vec3 dir) {
         AABB box = LockGeometry.coneBox(eye, dir, g.lockCone(), g.lockRange());
+        ServerLevel level = p.serverLevel();
+        SimTargets.onloadWhere(level, c -> LockGeometry.inGate(eye, dir, c, g.lockCone(), g.lockRange())
+                && clear(level, p, eye, c));
         Entity best = null;
         double bestDeg = Double.MAX_VALUE;
-        for (Entity e : p.serverLevel().getEntities(p, box, e -> true)) {
+        for (Entity e : level.getEntities(p, box, e -> true)) {
             double deg = LockGeometry.offAxisDeg(eye, dir, e.getBoundingBox().getCenter());
             if (deg < bestDeg && valid(p, g, eye, dir, e)) {
                 best = e;

@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions:ak_rifle",
+  "action": "charge",
+  "model": "ma_motions:models/motions/ak_rifle/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 0.85,
+  "speed": 1.0,
+  "cuts": [
+    0.3
+  ]
+}

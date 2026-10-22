@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:5.45x39",
+  "capacity": 45,
+  "massKg": 0.25,
+  "model": "ma_lmgs:models/mag_5.45x39_45.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05453,
+        0.84829,
+        -0.03859
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.245257943699409,
+        10.245257943699409,
+        10.245257943699409
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Automatic magazine shotgun family motions (TACZ AA-12)"
+  },
+  "mineassault": {
+    "id": "ma_motions_auto"
+  }
+}

@@ -83,7 +83,7 @@ public final class CookOff {
         Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
         long seed = p.getRandom().nextLong();
         for (int k = 0; k < rd.pellets(); k++) {
-            Vec3 v = FireMath.spread(look, cone, seed, k).scale(speed).add(carrier);
+            Vec3 v = FireMath.pellet(look, cone, rd.patternDeg(), seed, k).scale(speed).add(carrier);
             Rounds.launch(p.serverLevel(), preset, origin, v, p, null, damage, 0, Rounds.NO_SEQ);
         }
     }

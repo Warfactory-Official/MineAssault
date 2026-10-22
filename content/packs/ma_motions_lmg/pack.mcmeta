@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Magazine-fed light machine gun family motions (TACZ RPK)"
+  },
+  "mineassault": {
+    "id": "ma_motions_lmg"
+  }
+}

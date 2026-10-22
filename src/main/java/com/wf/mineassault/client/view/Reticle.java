@@ -1,6 +1,7 @@
 package com.wf.mineassault.client.view;
 
 import com.wf.wflib.client.sight.ReticleMath;
+import com.wf.wflib.client.sight.ReticleTextures;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -16,7 +17,6 @@ import com.wf.mineassault.client.SightControl;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
-import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -111,10 +111,6 @@ public final class Reticle {
     public static void onFrame(RenderFrameEvent.Pre e) {
         pending = false;
         CENTRE_PX[2] = 0;
-    }
-
-    public static void onReload(EndClientResourceReloadEvent e) {
-        ReticleTextures.clear();
     }
 
     /**

@@ -11,12 +11,16 @@ import re
 import numpy as np
 
 from grenades import third_person, MW_UNIT
+from malib import policy
 from malib.gltf import Writer
 from malib.rig import ROOT
 from malib.sketchfab import DOVETAIL, SKETCH, flat_materials
 from underbarrel import M203_CLIPS, animations
 
 FLIP = np.diag([-1.0, 1.0, -1.0])  # 180 deg about +Y
+POST_HALF = 0.0008  # m: front post tip search half width
+APERTURE_STEP = 0.0002  # m
+TOP_BAND = 0.15  # of the height
 
 
 class Part:
@@ -191,6 +195,31 @@ class Model:
     def grip(self):
         self.rail(face_top=True)
 
+    def irons(self):
+        """Stock BUIS half (spec `sight`: rear / front): bottom rail clamp; centre line x = top TOP_BAND's bounds
+        centre (ring / post + ears; knobs skew the clamp footprint), mounts moved onto it; rear => `sight_rear` at the aperture centre
+        (first gap below the top on the centre line along z), front => `sight_front` at the post tip."""
+        self.rail(face_top=False)
+        tris = np.concatenate([q.p[q.tri] for g in self.groups.values() for q in g])
+        pts = tris.reshape(-1, 3)
+        upper = pts[pts[:, 1] > pts[:, 1].max() - TOP_BAND * np.ptp(pts[:, 1])]
+        cx = (upper[:, 0].min() + upper[:, 0].max()) / 2
+        for role in ('mount', 'mount_end'):
+            self.frames[role][0, 3] = cx
+        if self.entry['sight'] == 'front':
+            post = pts[np.abs(pts[:, 0] - cx) < POST_HALF]
+            tip = post[post[:, 1].argmax()]
+            self.frame('sight_front', cx, tip[1], tip[2])
+            return
+        along = tris[:, :, [0, 2, 1]]  # ray_up on (x, y) => z hits
+        ys = np.arange(pts[:, 1].max(), pts[:, 1].min(), -APERTURE_STEP)
+        hit = [len(ray_up(along, cx, y)) > 0 for y in ys]
+        top = hit.index(True)
+        hole = top + hit[top:].index(False)
+        floor = hole + hit[hole:].index(True)
+        z = ray_up(along, cx, ys[hole - 1])
+        self.frame('sight_rear', cx, (ys[hole] + ys[floor - 1]) / 2, (z.min() + z.max()) / 2)
+
     def laser(self):
         """Bottom rail clamp; beam frame on the front face, `beamMm` [x, y] off the face centre."""
         self.rail(face_top=False)
@@ -312,7 +341,8 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
             doc.setdefault('animations', []).append({'name': name, 'samplers': [
                 {'input': times, 'output': values, 'interpolation': 'LINEAR'}],
                 'channels': [{'sampler': 0, 'target': {'node': barrel, 'path': 'translation'}}]})
-    flat_materials(doc, ns, model.key, textures)
+    if model.entry['kind'] != 'irons':  # stock parts: factor-only, host gun's colour pass bakes them
+        flat_materials(doc, writer.binary, ns, model.key, textures)
     return writer.encode()
 
 
@@ -341,6 +371,13 @@ def build(spec: dict, out_root: Path) -> tuple[Path, list[dict]]:
     lang, credits, rows = {}, [], []
     for key, entry in spec['attachments'].items():
         model = Model(key, entry)
+        if entry['kind'] == 'irons':
+            (models / 'irons').mkdir(exist_ok=True)
+            (models / 'irons' / f'{key}.glb').write_bytes(build_glb(model, ns, textures))
+            credits.append(f'- `models/irons/{key}.glb`: {model.scene.doc["asset"]["copyright"]}')
+            rows.append({'id': f'{ns}:irons/{key}', 'channelMm': round(model.channel * 1000, 1),
+                         **{r: np.round(f[:3, 3] * 1000, 1).tolist() for r, f in model.frames.items()}})
+            continue
         (models / f'{key}.glb').write_bytes(build_glb(model, ns, textures))
         f = out / 'mineassault' / ns / 'attachments' / f'{key}.json'
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -365,4 +402,5 @@ def command(spec_path: Path) -> Path:
     out, rows = build(spec, ROOT / 'content/incoming' / f'{stamp}-sketchfab-{spec_path.stem}' / 'MAPack' / 'sketchfab')
     for row in rows:
         print(json.dumps(row))
+    policy.register(out, 'T2', f'tools/ma.py sketchfab-attachments {spec_path.stem}')
     return out

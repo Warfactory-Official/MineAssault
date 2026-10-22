@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_rpg:rpg",
+  "action": "draw",
+  "model": "ma_motions_rpg:models/motions/rpg/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.7333,
+  "speed": 1.0,
+  "cuts": [
+    0.3333
+  ]
+}

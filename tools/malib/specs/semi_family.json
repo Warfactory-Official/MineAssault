@@ -1,0 +1,303 @@
+{
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0.0,
+    "end": 0.4
+   }
+  ],
+  "loadStart": [
+   {
+    "clip": "reload_intro",
+    "start": 0.0,
+    "end": 0.0333
+   },
+   {
+    "clip": "reload_intro",
+    "start": 0.0333,
+    "end": 0.5
+   }
+  ],
+  "loadLoop": [
+   {
+    "clip": "reload_loop",
+    "start": 0.0,
+    "end": 0.3333
+   },
+   {
+    "clip": "reload_loop",
+    "start": 0.3333,
+    "end": 0.6667
+   }
+  ],
+  "loadEnd": [
+   {
+    "clip": "reload_end",
+    "start": 0.0,
+    "end": 0.1333
+   },
+   {
+    "clip": "reload_end",
+    "start": 0.1333,
+    "end": 0.3583
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 0.0667
+   },
+   {
+    "clip": "inspect",
+    "start": 0.0667,
+    "end": 2.0333
+   },
+   {
+    "clip": "inspect",
+    "start": 2.0333,
+    "end": 4.075
+   },
+   {
+    "clip": "inspect",
+    "start": 4.075,
+    "end": 4.5333
+   },
+   {
+    "clip": "inspect",
+    "start": 4.5333,
+    "end": 5.3667
+   },
+   {
+    "clip": "inspect",
+    "start": 5.3667,
+    "end": 6.2667
+   },
+   {
+    "clip": "inspect",
+    "start": 6.2667,
+    "end": 9.1333
+   },
+   {
+    "clip": "inspect",
+    "start": 9.1333,
+    "end": 9.5667
+   },
+   {
+    "clip": "inspect",
+    "start": 9.5667,
+    "end": 10.2667
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 0.1
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.1,
+    "end": 1.9667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 1.9667,
+    "end": 4.0083
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.0083,
+    "end": 4.2667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.2667,
+    "end": 4.5667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.5667,
+    "end": 5.2
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 5.2,
+    "end": 6.0667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 6.0667,
+    "end": 8.7333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 8.7333,
+    "end": 9.4
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 9.4,
+    "end": 10.0333
+   }
+  ],
+  "fire": [
+   {
+    "clip": "shoot",
+    "start": 0.0,
+    "end": 0.6667
+   }
+  ],
+  "fireLast": [
+   {
+    "clip": "shoot_last",
+    "start": 0.0,
+    "end": 0.6667
+   }
+  ]
+ },
+ "reversed": {
+  "takedown": "draw"
+ },
+ "realLengthM": 1.01,
+ "motion": {
+  "pack": "content/packs/ma_motions_semi",
+  "family": "ma_motions_semi:semi"
+ },
+ "source": {
+  "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/m1014.glb",
+  "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m1014.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "m1014",
+  "reference": {
+   "clip": "static_idle",
+   "time": 0.0
+  },
+  "hands": {
+   "hand_right": "rightArmModel",
+   "hand_left": "leftArmModel"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "load_socket": {
+    "node": "m1014",
+    "offset": [
+     -0.013,
+     -0.061,
+     0.14
+    ]
+   }
+  },
+  "body": {
+   "meshes": [
+    "m1014"
+   ],
+   "exclude": [
+    "ammoModel",
+    "bullet",
+    "bullet_in_barrel",
+    "sight_illuminated",
+    "rail"
+   ]
+  },
+  "parts": {
+   "bolt": "Bolt",
+   "round": {
+    "node": "bullet3",
+    "origin": "load_socket",
+    "reference": {
+     "clip": "reload_loop",
+     "time": 0.2823
+    },
+    "actions": [
+     "loadLoop"
+    ]
+   },
+   "trigger": {
+    "pull": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "keys": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.1,
+      1.0
+     ],
+     [
+      0.18,
+      0.0
+     ]
+    ],
+    "actions": [
+     "fire",
+     "fireLast"
+    ]
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "namespace": "tz_tacz",
+  "prefix": "m1014/",
+  "events": [
+   "dry_fire",
+   "fire_select"
+  ],
+  "description": "[MA] Semi-automatic tube shotgun family motions (TACZ M1014)",
+  "credits": "# Credit required\n\n- `models/motions/semi/*.glb`, `sounds/m1014/*.ogg`: TACZ default gun pack `tacz_default_gun` M1014 (`gun/m1014`) clips + foley, extracted by `tools/ma.py motion-extract semi_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+ },
+ "sounds": {
+  "draw": "draw",
+  "dryFire": "dryFire",
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "fireSuppressed": "fireSuppressed",
+  "fireSuppressed3p": "fireSuppressed3p",
+  "inspect.1": "inspect.1",
+  "inspect.2": "inspect.2",
+  "inspect.3": "inspect.3",
+  "inspect.4": "inspect.4",
+  "inspect.5": "inspect.5",
+  "inspect.6": "inspect.6",
+  "inspect.7": "inspect.7",
+  "inspect.8": "inspect.8",
+  "inspectEmpty.1": "inspectEmpty.1",
+  "inspectEmpty.2": "inspectEmpty.2",
+  "inspectEmpty.3": "inspectEmpty.3",
+  "inspectEmpty.4": "inspectEmpty.4",
+  "inspectEmpty.5": "inspectEmpty.5",
+  "inspectEmpty.6": "inspectEmpty.6",
+  "inspectEmpty.7": "inspectEmpty.7",
+  "inspectEmpty.8": "inspectEmpty.8",
+  "inspectEmpty.9": "inspectEmpty.9",
+  "loadEnd.1": "loadEnd.1",
+  "loadLoop.1": "loadLoop.1",
+  "loadStart.1": "loadStart.1",
+  "modeSwitch": "modeSwitch",
+  "takedown": "holster"
+ },
+ "tails": {},
+ "partsOnly": {
+  "fire": [
+   "bolt",
+   "trigger"
+  ],
+  "fireLast": [
+   "bolt",
+   "trigger"
+  ]
+ }
+}

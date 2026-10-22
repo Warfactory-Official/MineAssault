@@ -1,0 +1,21 @@
+{
+ "item.ma_rifles.akm": "AKM",
+ "item.ma_rifles.ak_74m": "AK-74M",
+ "item.ma_rifles.aks_74": "AKS-74",
+ "item.ma_rifles.aks_74u": "AKS-74U",
+ "item.ma_rifles.ak_19": "AK-19",
+ "item.ma_rifles.rpk": "RPK",
+ "item.ma_rifles.m4a1": "M4A1",
+ "item.ma_rifles.m16a4": "M16A4",
+ "item.ma_rifles.mk18": "Mk 18 Mod 1",
+ "item.ma_rifles.mk12": "Mk 12 SPR",
+ "item.ma_rifles.c8_iur": "C8 IUR",
+ "item.ma_rifles.ar10a4": "AR-10A4",
+ "item.ma_rifles.mag.7.62x39_30": "7.62x39 magazine (30)",
+ "item.ma_rifles.mag.7.62x39_40": "7.62x39 magazine (40)",
+ "item.ma_rifles.mag.5.45x39_30": "5.45x39 magazine (30)",
+ "item.ma_rifles.mag.5.56x45_30": "5.56x45 STANAG magazine (30)",
+ "item.ma_rifles.mag.5.56x45_30_pmag": "5.56x45 polymer magazine (30)",
+ "item.ma_rifles.mag.5.56x45_30_ak": "5.56x45 AK-19 magazine (30)",
+ "item.ma_rifles.mag.7.62x51_20": "7.62x51 magazine (20)"
+}

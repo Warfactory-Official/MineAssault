@@ -154,8 +154,34 @@ class SemanticAuditTest(unittest.TestCase):
         data = {'feed': {'internal': {'perRound': False}}, 'ads': {},
                 'slots': {'sight': {'accepts': []}, 'barrel': {'rail': 'top', 'accepts': []}},
                 'rails': {'top': {}}}
-        self.assertEqual([], self.inspect('guns', roles, data))
-        self.assertTrue(any("semantic interface 'top'" in e for e in self.inspect('guns', roles[:-1], data)))
+        self.assertEqual([], self.inspect('guns', roles + ['cheek'], data))
+        self.assertTrue(any("semantic interface 'top'" in e for e in self.inspect('guns', roles[:-1] + ['cheek'],
+                                                                                   data)))
+        self.assertIn("cheek: required because rail 'top' without eye (ADS eye pinned at the cheek)",
+                      self.inspect('guns', roles, data))
+        self.assertEqual([], self.inspect('guns', roles, {**data, 'rails': {'top': {'eye': -50}}}))
+
+    def cheek_gun(self, end, split=False, cheek=True):
+        """Gun with `cheek` (origin) and `cheek_end` (z = `end`) under `root`, or `cheek_end` under `other`."""
+        nodes = [self.role('root', 'root', children=[1, 2, 3, 4, 5, 6]),
+                 self.role('breech', 'breech'), self.role('muzzle', 'muzzle', translation=[0, 0, -1]),
+                 self.role('grip', 'grip_right'), self.role('rear', 'sight_rear', translation=[0, 1, 0]),
+                 self.role('front', 'sight_front', translation=[0, 1, -1]), {'name': 'other', 'children': []},
+                 self.role('cheek_end', 'cheek_end', translation=[0, 0, end])]
+        nodes[6 if split else 0]['children'].append(7)
+        if cheek:
+            nodes[0]['children'].append(8)
+            nodes.append(self.role('cheek', 'cheek'))
+        self.write(nodes)
+        return [e for e in self.gun({}) if 'cheek' in e]
+
+    def test_cheek_end_range(self):
+        unit = 1 / (0.09375 * 1000)  # default display: 0.09375 m per unit
+        self.assertEqual([], self.cheek_gun(-50 * unit))
+        self.assertEqual(['cheek_end under 10.0 mm from cheek (one ADS eye notch)'], self.cheek_gun(-5 * unit))
+        self.assertEqual(["cheek_end must share cheek's parent"], self.cheek_gun(-50 * unit, split=True))
+        self.assertEqual(['cheek: required because cheek_end ends the ADS eye range starting there'],
+                         self.cheek_gun(-50 * unit, cheek=False))
 
     def test_operations_drive_mechanism_roles_and_per_round_loading(self):
         common = ['root', 'breech', 'muzzle', 'grip_right', *self.IRONS]

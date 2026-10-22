@@ -77,6 +77,8 @@ final class DefParser {
     private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Range CHANCE = new Range(0, true, 1, false);
     private static final Range CONE = new Range(0, true, 90, false);
+    private static final Range PATTERN = new Range(0, false, 90, true);
+    private static final Range LIGHT = new Range(0, false, 256, false);
     private static final Range FOV = new Range(0, true, 180, false);
 
     private DefParser() {
@@ -146,8 +148,10 @@ final class DefParser {
             s.add("pellets", pellets + " above " + ShotAck.MAX_KEYS + " (keys one shot ack carries)");
             pellets = ShotAck.MAX_KEYS;
         }
+        float pattern = definitionObject.num("patternDeg", 0, PATTERN);
         int tracer = rgb(definitionObject, "tracer", s, true);
         int tip = rgb(definitionObject, "tip", s, false);
+        float light = definitionObject.num("light", 0, LIGHT);
         AmmoVariant.Pierce pierce = null;
         JsonObjectReader pierceObject = definitionObject.obj("pierce");
         if (pierceObject != null) {
@@ -193,7 +197,8 @@ final class DefParser {
         }
         try {
             return new RoundDef(id, id, new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity,
-                    damagePerKJ, pellets, tracer, tip, pierce, explosive, motor, blockPen, armorPen, effects, look, null),
+                    damagePerKJ, pellets, pattern, tracer, tip, light, pierce, explosive, motor, blockPen, armorPen,
+                    effects, look, null),
                     Map.copyOf(sounds), heldModel);
         } catch (IllegalArgumentException x) {
             s.add("", x.getMessage());
@@ -371,9 +376,18 @@ final class DefParser {
                 s.add("hudShape", "polygon needs 3.." + MagazineDef.MAX_HUD_POINTS + " points");
             }
         }
+        JsonObjectReader beltObject = definitionObject.obj("belt");
+        MagazineDef.Belt belt = null;
+        if (beltObject != null) {
+            if (feed != MagazineDef.Feed.BELT) {
+                s.add("belt", "belt link on a box magazine");
+            }
+            belt = new MagazineDef.Belt(beltObject.reqRl("link"), beltObject.reqNum("pitch", Range.POS));
+            beltObject.end();
+        }
         definitionObject.end();
         return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud, coupled, roundNodes,
-                massProperties);
+                massProperties, belt);
     }
 
     static GrenadeDef grenade(ResourceLocation id, JsonElement e, Sink s) {
@@ -944,10 +958,11 @@ final class DefParser {
                 true, true);
         Float commit = definitionObject.has("commit") ? definitionObject.num("commit", 0, Range.POS) : null;
         float tail = definitionObject.num("tail", 0, Range.NONNEG);
+        boolean reverse = definitionObject.bool("reverse", false);
         definitionObject.end();
         try {
             return family == null || action == null || model == null || clip == null ? null
-                    : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail);
+                    : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse);
         } catch (IllegalArgumentException error) {
             s.add("motion", error.getMessage());
             return null;

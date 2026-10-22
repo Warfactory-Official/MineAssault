@@ -4,6 +4,9 @@ clip and definition overview, player reference, check, export back to the pack w
 Frame: Blender local +Y = glTF -Z (MineAssault forward), local +Z = glTF +Y (up). Units = the model's own
 (definition `display.thirdPerson.scale` x 0.09375 m).
 
+Motion preview: the game's motion binding, viewmodel pose and arm solve for the model's gun (headless Gradle via
+`tools/ma.py motion-preview`), keyed onto linked copies + player_arms.glb in view space (m), camera at the eye.
+
 Install: `python3 tools/ma.py blender-addon` -> build/mineassault_tools.zip (extension; shared tools/ modules as
 bundled wheel); Edit > Preferences > Get Extensions > Install from Disk. Panels: 3D view Sidebar (N) > MineAssault;
 Object, Material and Scene properties; File > Import > MineAssault pack model.
@@ -12,6 +15,7 @@ Object, Material and Scene properties; File > Import > MineAssault pack model.
 import datetime
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -21,13 +25,16 @@ import sys
 import tempfile
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, PointerProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, PointerProperty, StringProperty
+from bpy.app.handlers import persistent
 from bpy.types import Operator, Panel, PropertyGroup
 from bpy_extras.io_utils import ImportHelper
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+import numpy as np
 
 import glb_format
-from malib import assetcheck, reference
+from malib import assetcheck, irons, preview, reference
+from malib.gltf import Gltf
 
 ROLE = assetcheck.ROLE
 INTERFACE = assetcheck.INTERFACE
@@ -38,6 +45,7 @@ FRAME_ROLES = assetcheck.FRAME_ROLES
 ROLE_ITEMS = [("NONE", "None", "No semantic role")] + [(r, r, assetcheck.ROLE_HINTS[r]) for r in ROLES]
 COLLECTION = "MineAssault reference"
 REST = ("translation", "rotation", "scale", "matrix")
+HAND_NEAR = 5e-4  # WeaponPose.HAND_NEAR, m
 
 
 def settings_of(obj):
@@ -242,6 +250,8 @@ def plain(value):
         return value.to_dict()
     if hasattr(value, "to_list"):
         return value.to_list()
+    if isinstance(value, (list, tuple)):  # IDP array of groups: Python list of IDPropertyGroup
+        return [plain(v) for v in value]
     return value
 
 
@@ -257,7 +267,10 @@ def apply_extras(obj, extras):
     settings = settings_of(obj)
     settings.raw_extras = json.dumps(extras) if extras else ""
     role = extras.get(ROLE)
-    settings.role = role if role in assetcheck.ROLE_KEYS else "NONE"
+    if role is not None and role not in assetcheck.ROLE_KEYS:
+        # silently dropped => lost on export (stale build dropped feed_cover)
+        raise ValueError(f"{obj.name}: role {role!r} unknown to this add-on build: reinstall `ma.py blender-addon`")
+    settings.role = role if role is not None else "NONE"
     settings.interface = extras.get(INTERFACE, "") if isinstance(extras.get(INTERFACE), str) else ""
 
 
@@ -468,6 +481,8 @@ def import_pack_model(context, path, replace=True):
     if replace:
         for obj in list(context.scene.objects):
             bpy.data.objects.remove(obj, do_unlink=True)
+        # Leftover meshes / materials would push the new ones to `<name>.001`, exported under that name.
+        bpy.data.orphans_purge(do_recursive=True)
     folder = tempfile.mkdtemp(prefix="mineassault-", dir=bpy.app.tempdir or None)
     objects, materials, actions = set(bpy.data.objects), set(bpy.data.materials), set(bpy.data.actions)
     try:
@@ -501,6 +516,7 @@ def import_pack_model(context, path, replace=True):
         action["mineassault_clip"] = action.name
     scene = context.scene.mineassault
     scene.model_file = path
+    scene.model_roots = json.dumps([o.name for o in new_objects if o.parent is None])
     scene.root_extras = json.dumps(gltf.get("extras", {}))
     scene.node_order = json.dumps([n.get("name") for n in gltf.get("nodes", [])])
     scene.node_rest = json.dumps({n["name"]: {k: n[k] for k in REST if k in n} for n in gltf.get("nodes", [])
@@ -517,14 +533,24 @@ def import_pack_model(context, path, replace=True):
 
 
 def export_gltf(context, folder):
-    """Every visible object but references, to <folder>/model.gltf (+ .bin, textures/). Clips at their own key times
-    (no slide to zero: definitions name absolute clip windows)."""
+    """Visible objects of the imported model's hierarchies (leftover scene objects exported as extra roots), no
+    references, to <folder>/model.gltf (+ .bin, textures/). Clips at their own key times (no slide to zero:
+    definitions name absolute clip windows)."""
     gltf_path = os.path.join(folder, "model.gltf")
     selection = list(context.selected_objects)
     active = context.view_layer.objects.active
+    roots = set(json.loads(context.scene.mineassault.model_roots or "[]"))
+    if not roots:
+        raise ValueError("no imported model roots recorded (scene imported by an older add-on): re-import the model")
+
+    def top(obj):
+        while obj.parent is not None:
+            obj = obj.parent
+        return obj.name
+
     try:
         for obj in context.scene.objects:
-            obj.select_set(obj.visible_get() and not is_reference(obj))
+            obj.select_set(obj.visible_get() and not is_reference(obj) and top(obj) in roots)
         bpy.ops.export_scene.gltf(
             filepath=gltf_path,
             export_format="GLTF_SEPARATE",
@@ -594,6 +620,27 @@ def restore_rest(gltf, rest, scene):
             node.update(rest[node["name"]])
 
 
+def keep_unrepresented(gltf, original):
+    """Scene name + extras and orphan meshless nodes (importer hides them; not exported) back from the replaced file."""
+    for scene, before in zip(gltf.get("scenes", []), original.get("scenes", [])):
+        for key in ("name", "extras"):
+            scene.pop(key, None)
+            if key in before:
+                scene[key] = before[key]
+    nodes = original.get("nodes", [])
+    reached = set()
+    stack = [n for scene in original.get("scenes", []) for n in scene.get("nodes", [])]
+    while stack:
+        i = stack.pop()
+        reached.add(i)
+        stack += nodes[i].get("children", [])
+    present = {n.get("name") for n in gltf.get("nodes", [])}
+    gltf.setdefault("nodes", []).extend(
+        {k: v for k, v in n.items() if k in REST + ("name", "extras")} for i, n in enumerate(nodes)
+        if i not in reached and n.get("name") not in present and not n.get("children")
+        and not any(k in n for k in ("mesh", "skin", "camera")))
+
+
 def finish(context, gltf_path, target):
     """Exported glTF -> pack model at target: extras, materials, clip names, image links (in-pack image referenced in
     place, else copied to textures/<model dir>/), GLB when target is .glb. Returns (texture files written)."""
@@ -617,6 +664,8 @@ def finish(context, gltf_path, target):
         if match and match[1] not in names:
             names.add(match[1])
             clip["name"] = match[1]
+    if os.path.isfile(target):
+        keep_unrepresented(gltf, assetcheck.load(target)[0])
     reorder(gltf, json.loads(scene.mineassault.node_order or "[]"), json.loads(scene.mineassault.clip_order or "[]"))
     pack, ns = assetcheck.pack_of(target)
     textures = os.path.join(str(pack), "assets", ns, "textures",
@@ -716,6 +765,7 @@ def backup(target):
 
 def export_model(context, target):
     """check -> export -> pack model; returns (written textures, backup, report)."""
+    clear_preview(context)  # its hidden model objects would not export
     folder = tempfile.mkdtemp(prefix="mineassault-", dir=bpy.app.tempdir or None)
     try:
         gltf_path = export_gltf(context, folder)
@@ -798,11 +848,298 @@ def add_player_reference(context, found):
     return root, placed, mpu
 
 
+# ---------------------------------------------------------------- sight picture
+
+SIGHT_CAMERA = "sight_picture"
+IRON = "IRON"
+_sight_items = []
+
+
+def role_objects(scene, role):
+    return [obj for obj in scene_objects(scene) if settings_of(obj).role == role]
+
+
+def sight_items(self, context):
+    """IRON (sight_rear + sight_front) + every sight_eye interface; module-held (Blender keeps no copy)."""
+    scene = context.scene
+    _sight_items[:] = ([(IRON, "Iron sight", "sight_rear -> sight_front, eye at cheek depth")]
+                       if role_objects(scene, "sight_rear") and role_objects(scene, "sight_front") else [])
+    _sight_items.extend(("EYE:" + i, "Optic " + i, "sight_eye " + i)
+                        for i in sorted(settings_of(o).interface for o in role_objects(scene, "sight_eye")))
+    return _sight_items or [("NONE", "No sight frames", "")]
+
+
+def frame_axes(obj):
+    """(position, forward, up) world; frame forward = local +Y, up = local +Z."""
+    m = obj.matrix_world
+    return m.translation.copy(), (m.to_3x3() @ Vector((0, 1, 0))).normalized(), \
+        (m.to_3x3() @ Vector((0, 0, 1))).normalized()
+
+
+def sight_eye(scene, which):
+    """Camera world matrix of the game's ADS eye (current pose): ModelFrames.lineFrame + cheek projection, or the
+    channel's sight_eye. Camera: view -Z, up +Y."""
+    if which == IRON:
+        rear, _, up = frame_axes(role_objects(scene, "sight_rear")[0])
+        forward = role_objects(scene, "sight_front")[0].matrix_world.translation - rear
+        if forward.length_squared < 1e-8:
+            raise ValueError("sight frames coincide")
+        forward.normalize()
+        cheek = role_objects(scene, "cheek")
+        if cheek:
+            rear = rear + forward * (cheek[0].matrix_world.translation - rear).dot(forward)
+    else:
+        eye = [o for o in role_objects(scene, "sight_eye") if settings_of(o).interface == which[4:]]
+        if not eye:
+            raise ValueError("no sight_eye " + which[4:])
+        rear, forward, up = frame_axes(eye[0])
+    z = -forward
+    y = up - z * up.dot(z)
+    if y.length_squared < 1e-8:
+        raise ValueError("sight up is parallel to its line")
+    y.normalize()
+    x = y.cross(z)
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    m.translation = rear
+    return m
+
+
+def definition_zoom(found, which):
+    """Full-ADS FOV divisor from the definitions using this model: gun `ads.zoom`, attachment channel's first zoom."""
+    for kind, ident, pack, data, field in found:
+        if field != "model":
+            continue
+        if kind == "guns" and which == IRON:
+            return (data.get("ads") or {}).get("zoom", 1.0)
+        if kind == "attachments" and which != IRON:
+            sight = data.get("sight") or {}
+            channel = next((c for c in sight.get("channels", []) if c.get("id") == which[4:]), {})
+            zoom = channel.get("zoom", sight.get("zoom", 1.0))
+            return zoom[0] if isinstance(zoom, list) else zoom
+    return 1.0
+
+
+def sight_camera(scene):
+    obj = scene.objects.get(SIGHT_CAMERA)
+    return obj if obj is not None and obj.type == "CAMERA" and is_reference(obj) else None
+
+
+def update_sight_camera(scene):
+    """Camera onto the selected eye; projection = the game's (vertical FOV / zoom, hand near plane)."""
+    camera = sight_camera(scene)
+    settings = scene.mineassault
+    if camera is None or settings.sight == "NONE":
+        return
+    m = sight_eye(scene, settings.sight)
+    if any(abs(a - b) > 1e-7 for ra, rb in zip(camera.matrix_world, m) for a, b in zip(ra, rb)):
+        camera.matrix_world = m
+    angle = 2 * math.atan(math.tan(math.radians(settings.sight_fov) / 2) / settings.sight_zoom)
+    if abs(camera.data.angle_y - angle) > 1e-7:
+        camera.data.angle_y = angle
+    near = HAND_NEAR / settings.sight_mpu
+    if abs(camera.data.clip_start - near) > 1e-9:
+        camera.data.clip_start = near
+
+
+def add_sight_camera(context):
+    """Reference camera SIGHT_CAMERA (made once) on the selected sight; zoom + units from the definitions."""
+    settings = context.scene.mineassault
+    found = users(context)
+    settings.sight_mpu = metres_per_unit(found)[0]
+    settings.sight_zoom = definition_zoom(found, settings.sight)
+    camera = sight_camera(context.scene)
+    if camera is None:
+        camera = bpy.data.objects.new(SIGHT_CAMERA, bpy.data.cameras.new(SIGHT_CAMERA))
+        camera.mineassault.reference = True
+        camera.hide_select = True
+        camera.data.sensor_fit = "VERTICAL"
+        camera.data.show_composition_center = True
+        camera.data.passepartout_alpha = 0.8
+        camera.data.clip_end = 1e4
+        reference_collection(context.scene).objects.link(camera)
+    update_sight_camera(context.scene)
+    return camera
+
+
+def reference_collection(scene):
+    collection = bpy.data.collections.get(COLLECTION)
+    if collection is None:
+        collection = bpy.data.collections.new(COLLECTION)
+        scene.collection.children.link(collection)
+    return collection
+
+
+# ---------------------------------------------------------------- sight line check
+
+SIGHT_LINE, BORE_LINE = "sight_line", "bore_line"
+BORE_REACH = 500.0  # m drawn past the muzzle: its far end = bore's point in the sight picture
+
+
+def line_frames(scene):
+    """(rear, front, up, breech, muzzle) world positions + rear up; breech/muzzle None when unroled."""
+    rear, _, up = frame_axes(role_objects(scene, "sight_rear")[0])
+    front = role_objects(scene, "sight_front")[0].matrix_world.translation.copy()
+    ends = [role_objects(scene, r) for r in ("breech", "muzzle")]
+    breech, muzzle = (o[0].matrix_world.translation.copy() if o else None for o in ends)
+    return rear, front, up, breech, muzzle
+
+
+def scene_mesh(context):
+    """Visible non-reference meshes, evaluated (current pose, modifiers), world space -> irons.Mesh."""
+    depsgraph = context.evaluated_depsgraph_get()
+    tris, owners = [], []
+    for obj in scene_objects(context.scene):
+        if obj.type != "MESH" or not obj.visible_get():
+            continue
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        try:
+            mesh.calc_loop_triangles()
+            co = np.empty(len(mesh.vertices) * 3)
+            mesh.vertices.foreach_get("co", co)
+            index = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int64)
+            mesh.loop_triangles.foreach_get("vertices", index)
+        finally:
+            evaluated.to_mesh_clear()
+        world = np.array(obj.matrix_world)
+        co = co.reshape(-1, 3) @ world[:3, :3].T + world[:3, 3]
+        tris.append(co[index.reshape(-1, 3)])
+        owners += [obj.name] * (len(index) // 3)
+    return irons.Mesh(np.concatenate(tris) if tris else np.zeros((0, 3, 3)), owners)
+
+
+def iron_inputs(scene):
+    """irons.check / align arguments after the mesh: rear, rear up, front, cheek, breech, muzzle, metres per unit."""
+    rear, front, up, breech, muzzle = line_frames(scene)
+    cheek = role_objects(scene, "cheek")
+    vec = lambda v: None if v is None else np.array(v)  # noqa: E731
+    return (vec(rear), vec(up), vec(front), vec(cheek[0].matrix_world.translation) if cheek else None, vec(breech),
+            vec(muzzle), scene.mineassault.sight_mpu)
+
+
+def has_irons(scene):
+    return bool(role_objects(scene, "sight_rear") and role_objects(scene, "sight_front"))
+
+
+def iron_scene(context):
+    """(mesh, iron_inputs, rear shift): `ads.ladder` gun => sight_rear's subtree slid along its parent's +Y onto the
+    bore-parallel line through sight_front (irons.ladder_level), else shift 0."""
+    scene = context.scene
+    mesh, inputs = scene_mesh(context), list(iron_inputs(scene))
+    shift = np.zeros(3)
+    if any(kind == "guns" and field == "model" and (data.get("ads") or {}).get("ladder")
+           for kind, _, _, data, field in users(context)):
+        rear, up, front, _, breech, muzzle, _ = inputs
+        if breech is None or muzzle is None:
+            raise ValueError("ads.ladder needs breech + muzzle")
+        obj = role_objects(scene, "sight_rear")[0]
+        travel = irons.unit(np.array(obj.parent.matrix_world.to_3x3() @ Vector((0, 0, 1))))
+        _, bore_up, _ = irons.basis(muzzle - breech, up)
+        shift = travel * np.dot(front - rear, bore_up) / np.dot(travel, bore_up)
+        moved = {o.name for o in (obj, *obj.children_recursive)}
+        tris = mesh.tris + np.array([o in moved for o in mesh.owners])[:, None, None] * shift
+        mesh, inputs[0] = irons.Mesh(tris, mesh.owners), rear + shift
+    return mesh, inputs, shift
+
+
+def sight_line_check(context):
+    """(report lines, irons report) on the iron line, current pose (ladder: level slide)."""
+    mesh, inputs, _ = iron_scene(context)
+    report = irons.check(mesh, *inputs)
+    return irons.lines(report), report
+
+
+def iron_problems(context):
+    """(errors, warnings) of irons.problems on the current pose, prefixed; none without an iron line."""
+    if not has_irons(context.scene):
+        return [], []
+    context.scene.mineassault.sight_mpu = metres_per_unit(users(context))[0]
+    try:
+        _, report = sight_line_check(context)
+    except ValueError as e:
+        return ["iron sight: %s" % e], []
+    errors, warnings = irons.problems(report)
+    pack = assetcheck.pack_of(bpy.path.abspath(context.scene.mineassault.model_file))[0]
+    if pack is None or not assetcheck.shipped(pack):
+        errors, warnings = [], errors + warnings
+    return ["iron sight: " + m for m in errors], ["iron sight: " + m for m in warnings]
+
+
+def align_irons(context, move_rear, move_front):
+    """sight_rear / sight_front moved onto aperture centre / post top (world; ladder: judged at the level slide,
+    sight_rear kept on its authored slide); returns (report, passes)."""
+    scene = context.scene
+    mesh, inputs, shift = iron_scene(context)
+    rear, front, report, passes = irons.align(mesh, *inputs, move_rear=move_rear, move_front=move_front)
+    for role, position in (("sight_rear", rear - shift), ("sight_front", front)):
+        obj = role_objects(scene, role)[0]
+        matrix = obj.matrix_world.copy()
+        matrix.translation = Vector(position)
+        obj.matrix_world = matrix
+    context.view_layer.update()
+    return report, passes
+
+
+def set_line(scene, name, points):
+    """Reference edge object through points (world); made once, coordinates rewritten only on change."""
+    obj = scene.objects.get(name)
+    if obj is None:
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([tuple(p) for p in points], [(i, i + 1) for i in range(len(points) - 1)], [])
+        obj = bpy.data.objects.new(name, mesh)
+        obj.mineassault.reference = True
+        obj.hide_select = True
+        obj.show_in_front = True
+        reference_collection(scene).objects.link(obj)
+        return obj
+    if any((v.co - p).length > 1e-7 for v, p in zip(obj.data.vertices, points)):
+        for v, p in zip(obj.data.vertices, points):
+            v.co = p
+        obj.data.update()
+    return obj
+
+
+def update_lines(scene, create=False):
+    """SIGHT_LINE rear -> 2x front; BORE_LINE breech -> BORE_REACH past the muzzle. Existing only unless create."""
+    if not create and scene.objects.get(SIGHT_LINE) is None and scene.objects.get(BORE_LINE) is None:
+        return
+    rear, front, _, breech, muzzle = line_frames(scene)
+    set_line(scene, SIGHT_LINE, [rear, rear + (front - rear) * 2])
+    if breech is not None and muzzle is not None:
+        set_line(scene, BORE_LINE, [breech, muzzle + (muzzle - breech).normalized()
+                                      * (BORE_REACH / scene.mineassault.sight_mpu)])
+
+
+@persistent
+def follow_sight(scene, depsgraph=None):
+    try:
+        update_sight_camera(scene)
+        update_lines(scene)
+    except (ValueError, IndexError):
+        pass
+
+
+def sight_settings_changed(self, context):
+    follow_sight(context.scene)
+
+
 # ---------------------------------------------------------------- properties
 
 
+ROLE_NUMBER = {item[0]: i for i, item in enumerate(ROLE_ITEMS)}
+
+
+def role_get(settings):
+    return ROLE_NUMBER.get(settings.get("role_key", "NONE"), 0)
+
+
+def role_set(settings, value):
+    settings["role_key"] = ROLE_ITEMS[value][0]
+
+
 class MineAssaultObjectSettings(PropertyGroup):
-    role: EnumProperty(name="Role", items=ROLE_ITEMS, default="NONE")
+    # Stored by name: a default enum stores the item index, which the role vocabulary shifts.
+    role: EnumProperty(name="Role", items=ROLE_ITEMS, get=role_get, set=role_set)
     interface: StringProperty(name="Interface", default="",
                               description="Repeatable roles: slot key (mount_socket), rail name (rail_start/end), "
                                           "channel id (sight_eye/lens), beam id (laser, flashlight)")
@@ -829,10 +1166,168 @@ class MineAssaultSceneSettings(PropertyGroup):
     root_extras: StringProperty(name="Root extras", default="", options={"HIDDEN"})
     close_key_clips: StringProperty(name="Clips with sub-frame keys", default="", options={"HIDDEN"})
     node_order: StringProperty(name="Imported node order", default="", options={"HIDDEN"})
+    model_roots: StringProperty(name="Imported root objects", default="", options={"HIDDEN"})
     node_rest: StringProperty(name="Imported rest transforms", default="", options={"HIDDEN"})
     image_order: StringProperty(name="Imported image order", default="", options={"HIDDEN"})
     clip_order: StringProperty(name="Imported clip order", default="", options={"HIDDEN"})
     note: StringProperty(name="Last check", default="", options={"SKIP_SAVE"})
+    sight: EnumProperty(name="Sight", items=sight_items, update=sight_settings_changed)
+    sight_fov: FloatProperty(name="FOV", default=70.0, min=30.0, max=110.0, update=sight_settings_changed,
+                             description="Game FOV setting (vertical, degrees)")
+    sight_zoom: FloatProperty(name="Zoom", default=1.0, min=1.0, update=sight_settings_changed,
+                              description="FOV divisor at full ADS; Sight picture reads it from the definition")
+    sight_mpu: FloatProperty(name="Metres per unit", default=reference.THIRD_PERSON_UNIT, options={"HIDDEN"})
+    sight_report: StringProperty(name="Sight line check", default="", options={"SKIP_SAVE"})
+    preview_action: EnumProperty(name="Action", items=lambda self, context: preview_items(self, context),
+                                 description="Motion of the gun's animationFamily")
+    preview_ads: FloatProperty(name="ADS", default=0.0, min=0.0, max=1.0,
+                               description="0 hip, 1 aimed (eye at the cheek frame)")
+
+
+# ---------------------------------------------------------------- motion preview
+
+PREVIEW = "MineAssault preview"
+# glTF / view space (x, y up, z) -> Blender (x, -z, y)
+GLTF_TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+_preview_items = []
+
+
+def preview_items(self, context):
+    """Actions of the model's gun `animationFamily`; module-held (Blender keeps no copy)."""
+    path = bpy.path.abspath(context.scene.mineassault.model_file)
+    try:
+        _, definition = preview.gun_def(path)
+        actions = sorted(preview.motions(path, definition)) if "animationFamily" in definition else []
+    except (ValueError, OSError):
+        actions = []
+    _preview_items[:] = [(a, a, "") for a in actions] or [
+        ("NONE", "none", "no gun definition with an animationFamily uses this model")]
+    return _preview_items
+
+
+def trace_matrix(values):
+    """JOML column-major 16 floats -> Matrix."""
+    return Matrix([[values[c * 4 + r] for c in range(4)] for r in range(4)])
+
+
+def clear_preview(context):
+    """Preview collection, its objects, keys and imported arm data removed; models it hid shown again."""
+    collection = bpy.data.collections.get(PREVIEW)
+    if collection is None:
+        return
+    for obj in list(collection.all_objects):
+        if obj.animation_data and obj.animation_data.action:
+            bpy.data.actions.remove(obj.animation_data.action)
+        bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.data.collections.remove(collection)
+    for obj in context.scene.objects:
+        hidden = obj.get("mineassault_preview_hidden", 0)
+        if hidden & 1:
+            obj.hide_set(False)
+        if hidden & 2:
+            obj.hide_render = False
+        if hidden:
+            del obj["mineassault_preview_hidden"]
+    bpy.data.orphans_purge(do_recursive=True)
+
+
+def key_transform(target, frame):
+    for path in ("location", "rotation_quaternion", "scale"):
+        target.keyframe_insert(path, frame=frame)
+
+
+def build_preview(context, trace, arms_path):
+    """Trace (`malib.preview`) -> linked copies of the model's meshes / empties + player_arms.glb, keyed per frame in
+    view space (m, glTF -> Blender axes); `preview_eye` camera at the eye at the sight FOV. Model objects hidden."""
+    clear_preview(context)
+    scene = context.scene
+    collection = bpy.data.collections.new(PREVIEW)
+    scene.collection.children.link(collection)
+    convert, inverse = GLTF_TO_BLENDER, GLTF_TO_BLENDER.inverted()
+    base = [trace_matrix(m) for m in trace["base"]]
+    models = {obj.name: obj for obj in scene_objects(scene)}
+    copies = []
+    for slot, name in enumerate(trace["nodeNames"]):
+        source = models.get(name)
+        if source is None or source.type not in ("MESH", "EMPTY"):
+            continue
+        # importer object frame vs its glTF node global (axis conversion of empties / meshes)
+        correction = (convert @ base[slot] @ inverse).inverted() @ source.matrix_world
+        copy = bpy.data.objects.new(name + " (preview)", source.data)
+        if source.type == "EMPTY":
+            copy.empty_display_type, copy.empty_display_size = source.empty_display_type, source.empty_display_size
+        copy.rotation_mode = "QUATERNION"
+        copy.mineassault.reference = True
+        collection.objects.link(copy)
+        copies.append((copy, slot, correction))
+    for obj in models.values():  # bits: 1 viewport, 2 render hidden by the preview
+        hidden = (1 if obj.visible_get() else 0) | (0 if obj.hide_render else 2)
+        if hidden & 1:
+            obj.hide_set(True)
+        if hidden:
+            obj.hide_render = True
+            obj["mineassault_preview_hidden"] = hidden
+
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(arms_path))
+    arms = [obj for obj in bpy.data.objects if obj not in before]
+    armature = next(obj for obj in arms if obj.type == "ARMATURE")
+    for obj in arms:
+        if obj is not armature and obj.parent is not armature:  # importer bone shape (icosphere at the eye)
+            bpy.data.objects.remove(obj, do_unlink=True)
+            continue
+        for owner in list(obj.users_collection):
+            owner.objects.unlink(obj)
+        collection.objects.link(obj)
+        obj.mineassault.reference = True
+    rest = Gltf(arms_path)
+    rest_world = rest.world()
+    frame_world = armature.matrix_world.copy()
+    to_armature = frame_world.inverted()
+    # bone rest (armature space) vs its glTF joint global: importer bone axes
+    bone_fix = {b.name: (convert @ Matrix(rest_world[rest.slot(b.name)].tolist()) @ inverse).inverted()
+                @ frame_world @ b.matrix_local for b in armature.data.bones}
+    for bone in armature.pose.bones:
+        bone.rotation_mode = "QUATERNION"
+
+    for i, frame in enumerate(trace["frames"]):
+        index = i + 1
+        view = trace_matrix(frame["view"])
+        for copy, slot, correction in copies:
+            copy.matrix_world = convert @ view @ trace_matrix(frame["nodes"][slot]) @ inverse @ correction
+            key_transform(copy, index)
+        goal = {name: to_armature @ convert @ trace_matrix(m) @ inverse @ bone_fix[name]
+                for joints in frame["arms"].values() for name, m in joints.items()}
+        posed = {}
+        for bone in sorted(armature.data.bones, key=lambda b: len(b.parent_recursive)):
+            rest_local = bone.matrix_local if bone.parent is None else \
+                bone.parent.matrix_local.inverted() @ bone.matrix_local
+            parent = posed[bone.parent.name] if bone.parent else Matrix.Identity(4)
+            posed[bone.name] = goal.get(bone.name, parent @ rest_local)
+            pb = armature.pose.bones[bone.name]
+            pb.matrix_basis = (parent @ rest_local).inverted() @ posed[bone.name]
+            key_transform(pb, index)
+
+    camera = bpy.data.objects.new("preview_eye", bpy.data.cameras.new("preview_eye"))
+    camera.matrix_world = convert
+    camera.data.sensor_fit = "VERTICAL"
+    camera.data.angle_y = math.radians(scene.mineassault.sight_fov)
+    camera.data.clip_start = HAND_NEAR
+    camera.mineassault.reference = True
+    collection.objects.link(camera)
+    scene.camera = camera
+    scene.frame_start, scene.frame_end = 1, len(trace["frames"])
+    scene.frame_set(1)
+
+
+def preview_box(layout, settings):
+    box = layout.box()
+    box.label(text="Motion preview", icon="ARMATURE_DATA")
+    box.prop(settings, "preview_action")
+    box.prop(settings, "preview_ads", slider=True)
+    row = box.row()
+    row.operator("mineassault.motion_preview", icon="PLAY")
+    row.operator("mineassault.clear_preview", icon="X")
 
 
 # ---------------------------------------------------------------- operators
@@ -943,6 +1438,106 @@ class MINEASSAULT_OT_player_reference(Operator):
         return {"FINISHED"}
 
 
+class MINEASSAULT_OT_sight_picture(Operator):
+    """Look through the selected sight as the game's full ADS does (current pose; zoom from the definition); follows
+    frame edits live. Not applied: ads.ladder turn, canted sights. Again: back to the free view"""
+
+    bl_idname = "mineassault.sight_picture"
+    bl_label = "Sight picture"
+
+    @classmethod
+    def poll(cls, context):
+        return context.space_data is not None and context.space_data.type == "VIEW_3D" \
+            and context.scene.mineassault.sight != "NONE"
+
+    def execute(self, context):
+        space = context.space_data
+        camera = sight_camera(context.scene)
+        if camera is not None and space.use_local_camera and space.camera == camera \
+                and space.region_3d.view_perspective == "CAMERA":
+            space.region_3d.view_perspective = "PERSP"
+            space.use_local_camera = False
+            return {"FINISHED"}
+        try:
+            camera = add_sight_camera(context)
+        except ValueError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        settings = context.scene.mineassault
+        space.use_local_camera = True
+        space.camera = camera
+        space.region_3d.view_perspective = "CAMERA"
+        self.report({"INFO"}, "zoom %.2f, FOV %.0f -> %.1f deg vertical"
+                    % (settings.sight_zoom, settings.sight_fov, math.degrees(camera.data.angle_y)))
+        return {"FINISHED"}
+
+
+def publish_iron_report(op, settings, report, head=()):
+    """Panel + Info log: problems first (error icon), then the measurements."""
+    errors, warnings = irons.problems(report)
+    settings.sight_report = "\n".join(["! " + m for m in errors + warnings] + list(head) + irons.lines(report))
+    for message in errors:
+        op.report({"ERROR"}, message)
+    for message in warnings:
+        op.report({"WARNING"}, message)
+    for line in list(head) + irons.lines(report):
+        op.report({"INFO"}, line)
+
+
+class MINEASSAULT_OT_sight_line_check(Operator):
+    """Iron line sight_rear -> sight_front (current pose): direction vs bore, ray for obstructions, radial probes for
+    aperture centring, front post as seen from the eye; draws sight_line + bore_line (far end = bore point in the
+    sight picture). Never exported"""
+
+    bl_idname = "mineassault.sight_line_check"
+    bl_label = "Check sight line"
+
+    @classmethod
+    def poll(cls, context):
+        return has_irons(context.scene)
+
+    def execute(self, context):
+        settings = context.scene.mineassault
+        settings.sight_mpu = metres_per_unit(users(context))[0]
+        try:
+            update_lines(context.scene, create=True)
+            _, report = sight_line_check(context)
+        except ValueError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        publish_iron_report(self, settings, report)
+        return {"FINISHED"}
+
+
+class MINEASSAULT_OT_align_irons(Operator):
+    """Snap sight_rear to the aperture centre (open notch: across the opening only) and sight_front to the post top
+    seen from the eye; repeated until the frames stop moving. Undo restores"""
+
+    bl_idname = "mineassault.align_irons"
+    bl_label = "Align irons"
+    bl_options = {"REGISTER", "UNDO"}
+
+    which: EnumProperty(name="Frames", items=[("BOTH", "Both", "sight_rear and sight_front"),
+                                              ("REAR", "Rear", "sight_rear only"),
+                                              ("FRONT", "Front", "sight_front only")], default="BOTH")
+
+    @classmethod
+    def poll(cls, context):
+        return has_irons(context.scene)
+
+    def execute(self, context):
+        settings = context.scene.mineassault
+        settings.sight_mpu = metres_per_unit(users(context))[0]
+        try:
+            report, passes = align_irons(context, self.which != "FRONT", self.which != "REAR")
+            update_lines(context.scene, create=True)
+        except ValueError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        publish_iron_report(self, settings, report, ["aligned %s in %d pass(es)" % (self.which.lower(), passes)])
+        return {"FINISHED"}
+
+
 class MINEASSAULT_OT_check(Operator):
     """Check the scene as the export writes it"""
 
@@ -951,6 +1546,8 @@ class MINEASSAULT_OT_check(Operator):
 
     def execute(self, context):
         errors, warnings = check_scene(context.scene)
+        more = iron_problems(context)
+        errors, warnings = errors + more[0], warnings + more[1]
         for message in errors:
             self.report({"ERROR"}, message)
         for message in warnings:
@@ -973,6 +1570,8 @@ class MINEASSAULT_OT_export(Operator):
             self.report({"ERROR"}, "Model file must be <pack>/assets/<ns>/models/**.glb or .gltf")
             return {"CANCELLED"}
         errors, warnings = check_scene(context.scene)
+        more = iron_problems(context)
+        errors, warnings = errors + more[0], warnings + more[1]
         for message in warnings:
             self.report({"WARNING"}, message)
         if errors:
@@ -986,6 +1585,74 @@ class MINEASSAULT_OT_export(Operator):
             os.path.basename(target), len(report.errors), len(report.warnings), len(kept),
             "; previous in " + os.path.dirname(saved) if saved else "")
         self.report({"INFO"}, settings.note)
+        return {"FINISHED"}
+
+
+class MINEASSAULT_OT_motion_preview(Operator):
+    """The game's motion binding, viewmodel pose and arm solve for this model's gun (`tools/ma.py motion-preview`,
+    headless Gradle, ~30 s): gun parts + player arms keyed in view space, camera at the eye. Never exported"""
+
+    bl_idname = "mineassault.motion_preview"
+    bl_label = "Motion preview"
+
+    _process = None
+    _timer = None
+    _out = None
+    _repo = None
+
+    @classmethod
+    def poll(cls, context):
+        settings = context.scene.mineassault
+        return bool(settings.model_file) and repo_of(bpy.path.abspath(settings.model_file)) is not None \
+            and settings.preview_action != "NONE"
+
+    def execute(self, context):
+        settings = context.scene.mineassault
+        path = bpy.path.abspath(settings.model_file)
+        self._repo = repo_of(path)
+        # repo build/: Flatpak Blender's /tmp is private
+        self._out = self._repo / "build" / "motion-preview" / (settings.preview_action + ".json")
+        fps = context.scene.render.fps / context.scene.render.fps_base
+        self._process = subprocess.Popen(
+            [sys.executable, str(self._repo / "tools" / "ma.py"), "motion-preview", path, settings.preview_action,
+             "--ads", str(settings.preview_ads), "--fps", str(fps), "--out", str(self._out)],
+            cwd=str(self._repo), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        settings.note = "motion preview running..."
+        self._timer = context.window_manager.event_timer_add(0.5, window=context.window)
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        if event.type != "TIMER" or self._process.poll() is None:
+            return {"PASS_THROUGH"}
+        context.window_manager.event_timer_remove(self._timer)
+        output = self._process.stdout.read().splitlines()
+        settings = context.scene.mineassault
+        if self._process.returncode != 0:
+            for line in output[-12:]:
+                self.report({"ERROR"}, line)
+            settings.note = "motion preview failed (see Info log)"
+            return {"CANCELLED"}
+        with open(self._out, encoding="utf-8") as f:
+            trace = json.load(f)
+        build_preview(context, trace, self._repo.parent / preview.ARMS)
+        settings.note = "preview %s: %d frames; Numpad 0 = eye" % (settings.preview_action, len(trace["frames"]))
+        self.report({"INFO"}, settings.note)
+        return {"FINISHED"}
+
+
+class MINEASSAULT_OT_clear_preview(Operator):
+    """Remove the motion preview; the model shows again"""
+
+    bl_idname = "mineassault.clear_preview"
+    bl_label = "Clear preview"
+
+    @classmethod
+    def poll(cls, context):
+        return bpy.data.collections.get(PREVIEW) is not None
+
+    def execute(self, context):
+        clear_preview(context)
         return {"FINISHED"}
 
 
@@ -1059,6 +1726,22 @@ def problems_box(layout, errors, warnings):
                 box.label(text=line, icon=icon if i == 0 else "NONE")
         return True
     return False
+
+
+def sight_box(layout, settings):
+    box = layout.box()
+    box.prop(settings, "sight")
+    row = box.row()
+    row.prop(settings, "sight_fov")
+    row.prop(settings, "sight_zoom")
+    box.operator("mineassault.sight_picture", icon="VIEW_CAMERA")
+    box.operator("mineassault.sight_line_check", icon="LIGHT_SUN")
+    row = box.row(align=True)
+    for which, text in (("BOTH", "Align irons"), ("REAR", "Rear"), ("FRONT", "Front")):
+        row.operator("mineassault.align_irons", text=text, icon="SNAP_ON" if which == "BOTH" else "NONE").which = which
+    for line in settings.sight_report.splitlines():
+        for i, part in enumerate(wrap(line, 40)):
+            box.label(text=part, icon=("ERROR" if line.startswith("!") else "DOT") if i == 0 else "BLANK1")
 
 
 class MINEASSAULT_PT_object(Panel):
@@ -1164,6 +1847,8 @@ class MINEASSAULT_PT_scene(Panel):
                 layout.label(text=line)
         layout.operator("mineassault.add_frame", icon="EMPTY_ARROWS")
         layout.operator("mineassault.player_reference", icon="ARMATURE_DATA")
+        sight_box(layout, settings)
+        preview_box(layout, settings)
         row = layout.row()
         row.operator("mineassault.check", icon="CHECKMARK")
         row.operator("mineassault.game_check", icon="CONSOLE")
@@ -1203,6 +1888,8 @@ class MINEASSAULT_PT_sidebar(Panel):
                 problems_box(box, *material_problems(material))
         layout.operator("mineassault.add_frame", icon="EMPTY_ARROWS")
         layout.operator("mineassault.player_reference", icon="ARMATURE_DATA")
+        sight_box(layout, settings)
+        preview_box(layout, settings)
         row = layout.row()
         row.operator("mineassault.check", icon="CHECKMARK")
         row.operator("mineassault.game_check", icon="CONSOLE")
@@ -1220,9 +1907,14 @@ CLASSES = (
     MINEASSAULT_OT_add_frame,
     MINEASSAULT_OT_setup_texture,
     MINEASSAULT_OT_player_reference,
+    MINEASSAULT_OT_sight_picture,
+    MINEASSAULT_OT_sight_line_check,
+    MINEASSAULT_OT_align_irons,
     MINEASSAULT_OT_check,
     MINEASSAULT_OT_export,
     MINEASSAULT_OT_game_check,
+    MINEASSAULT_OT_motion_preview,
+    MINEASSAULT_OT_clear_preview,
     MINEASSAULT_PT_object,
     MINEASSAULT_PT_material,
     MINEASSAULT_PT_scene,
@@ -1237,9 +1929,13 @@ def register():
     bpy.types.Material.mineassault = PointerProperty(type=MineAssaultMaterialSettings)
     bpy.types.Scene.mineassault = PointerProperty(type=MineAssaultSceneSettings)
     bpy.types.TOPBAR_MT_file_import.append(menu_import)
+    bpy.app.handlers.depsgraph_update_post.append(follow_sight)
+    bpy.app.handlers.frame_change_post.append(follow_sight)
 
 
 def unregister():
+    bpy.app.handlers.frame_change_post.remove(follow_sight)
+    bpy.app.handlers.depsgraph_update_post.remove(follow_sight)
     bpy.types.TOPBAR_MT_file_import.remove(menu_import)
     del bpy.types.Scene.mineassault
     del bpy.types.Material.mineassault

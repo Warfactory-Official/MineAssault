@@ -1,0 +1,12 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Attachments"
+  },
+  "mineassault": {
+    "id": "ma_attachments",
+    "requires": [
+      "ma_synth"
+    ]
+  }
+}

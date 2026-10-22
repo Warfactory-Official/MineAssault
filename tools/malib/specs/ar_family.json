@@ -7,13 +7,6 @@
         "end": 0.3
       }
     ],
-    "takedown": [
-      {
-        "clip": "put_away",
-        "start": 0.0,
-        "end": 0.4333
-      }
-    ],
     "idleEmpty": [
       {
         "clip": "static_bolt_caught",
@@ -290,9 +283,12 @@
       }
     ]
   },
+  "reversed": {
+    "takedown": "draw"
+  },
   "realLengthM": 0.838,
   "motion": {
-    "pack": "content/T1/ma_motions_ar",
+    "pack": "content/packs/ma_motions_ar",
     "family": "ma_motions_ar:ar"
   },
   "source": {
@@ -357,7 +353,6 @@
         "node": "m4a1_bolt",
         "actions": [
           "draw",
-          "takedown",
           "idleEmpty",
           "reloadEmpty",
           "charge",
@@ -497,6 +492,8 @@
     "draw": 0.4667,
     "reloadEmpty": 0.4667,
     "charge": 0.4667,
+    "reloadTactical": 1.0667,
+    "loadStart": 1.0667,
     "unload": 0.5
   },
   "partsOnly": {

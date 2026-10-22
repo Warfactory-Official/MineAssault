@@ -428,7 +428,7 @@ public final class LocalGun {
         //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
         long seed = FireMath.shotSeed(spreadKey, shotSeq);
         for (int k = 0; k < (keyed ? rd.pellets() : 1); k++) {
-            Vec3 dir = keyed ? FireMath.spread(z.dir(), cone, seed, k) : z.dir();
+            Vec3 dir = keyed ? FireMath.pellet(z.dir(), cone, rd.patternDeg(), seed, k) : z.dir();
             ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, dir.scale(speed).add(carrier),
                     rttTicks + ADOPT_SLACK_TICKS);
         }
@@ -614,7 +614,7 @@ public final class LocalGun {
         }
     }
 
-    /** Server cook-off of the held gun: nothing predicted => shot clip + local FX now. */
+    /** Server cook-off of the held gun: nothing predicted => recoil + shot clip + local FX now. */
     public static void cookOff(Casing casing) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (held == null || anim == null || p == null) {
@@ -622,7 +622,12 @@ public final class LocalGun {
         }
         GunState s = Guns.state(p.getMainHandItem());
         boolean last = GunLogic.roundsLeft(held.def(), s) == 0;
-        anim.play(GunAnimator.shotAction(last, ads > 0.5F), now(0));
+        float now = now(0);
+        Posture posture = AhfStance.posture(p);
+        recoil.shot(held.def().recoil(), seed, now,
+                Recoil.pitchFactor(held.def().recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1),
+                Recoil.yawFactor(held.def().recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1));
+        anim.play(GunAnimator.shotAction(last, ads > 0.5F), now);
         GunFx.shot(p, held.def(), s, casing, last, true);
     }
 
@@ -1130,7 +1135,7 @@ public final class LocalGun {
             }
             ItemStack st = inv.items.get(slot);
             incoming = new MagDraw.Incoming(Guns.magRef(st).def(), MagFill.contents(st).total());
-            anim.sequence(GunActions.magazineSteps(def, s), now);
+            anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds()), now);
         }
         hudUntil = now + HUD_SHOW_S;
         return true;
@@ -1186,7 +1191,7 @@ public final class LocalGun {
         }
         BipodAnchor.Anchor seated = BipodAnchor.get(p);
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float z = ScopeMath.turnZoom(zoom(pt), PipScope.magnification() * refZoom(), ViewmodelMath.ease(ads(pt)),
+        float z = ScopeMath.turnZoom(zoom(pt), PipScope.magnification(), ViewmodelMath.ease(ads(pt)),
                 PipScope.shown());
         float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
                 ServerConfig.DEADZONE_CAP.get().floatValue());

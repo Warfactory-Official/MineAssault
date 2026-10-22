@@ -1,0 +1,345 @@
+{
+  "pack": "ma_defaults_revolvers",
+  "namespace": "ma_revolvers",
+  "creator": "du1701",
+  "description": "MA defaults: Revolvers",
+  "requires": [
+    "ma_synth"
+  ],
+  "families": {
+    "python": {
+      "spec": "revolver_family",
+      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rhino357.json",
+      "parts": {},
+      "operations": [
+        "single_round_load"
+      ],
+      "action": "open",
+      "flash": "pistol",
+      "eyeBehind": 0.36,
+      "irons": {
+        "window": [
+          0.64,
+          0.7
+        ],
+        "notch": true
+      },
+      "chamber": {
+        "node": "^Cylinder\\.008_5$",
+        "frame": "^Cylinder\\.008_5$",
+        "below": 0.0,
+        "back": 0.015
+      },
+      "round": "round_1",
+      "cylinder": {
+        "node": "^Cylinder\\.001_4$"
+      },
+      "hammer": {
+        "node": "^Cube\\.001_6$"
+      },
+      "stockless": true
+    },
+    "python_gb": {
+      "spec": "revolver_family",
+      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rhino357.json",
+      "parts": {},
+      "operations": [
+        "single_round_load"
+      ],
+      "action": "open",
+      "flash": "pistol",
+      "eyeBehind": 0.36,
+      "irons": {
+        "window": [
+          0.65,
+          0.71
+        ],
+        "notch": true
+      },
+      "chamber": {
+        "node": "^Colt Python 1 Crane 1$",
+        "frame": "^Colt Python 1 Crane 1$",
+        "below": 0.0,
+        "back": 0.015
+      },
+      "round": "round_1",
+      "cylinder": {
+        "node": "^Colt Python 1 Cylinder 1$"
+      },
+      "hammer": {
+        "node": "^Colt Python 1 Hammer 1$"
+      },
+      "stockless": true
+    },
+    "python_nk": {
+      "spec": "revolver_family",
+      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rhino357.json",
+      "parts": {},
+      "operations": [
+        "single_round_load"
+      ],
+      "action": "open",
+      "flash": "pistol",
+      "eyeBehind": 0.36,
+      "irons": {
+        "window": [
+          0.67,
+          0.71
+        ],
+        "front": [
+          0.0,
+          0.05
+        ],
+        "notch": true
+      },
+      "chamber": {
+        "node": "^crane_arm_16$",
+        "frame": "^crane_arm_16$",
+        "below": 0.0,
+        "back": 0.015
+      },
+      "round": "round_1",
+      "cylinder": {
+        "node": "^drum_14$",
+        "with": [
+          "^ratchet_0$"
+        ]
+      },
+      "hammer": {
+        "node": "^hammer_1$"
+      },
+      "stockless": true
+    },
+    "rhino": {
+      "spec": "revolver_family",
+      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rhino357.json",
+      "parts": {},
+      "operations": [
+        "single_round_load"
+      ],
+      "action": "open",
+      "flash": "pistol",
+      "eyeBehind": 0.36,
+      "irons": {
+        "window": [
+          0.7,
+          0.78
+        ],
+        "front": [
+          0.0,
+          0.1
+        ],
+        "notch": true
+      },
+      "chamber": {
+        "node": "^Cylinder\\.004_5$",
+        "frame": "^Cylinder\\.004_5$",
+        "below": 0.0,
+        "back": 0.015,
+        "with": [
+          "^Object_9$",
+          "^Object_16$"
+        ]
+      },
+      "round": "round_1",
+      "cylinder": {
+        "node": "^Cylinder\\.001_4$"
+      },
+      "hammer": {
+        "node": "^Cube\\.001_6$"
+      },
+      "stockless": true
+    },
+    "agl": {
+      "spec": "revolver_family",
+      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rhino357.json",
+      "parts": {},
+      "operations": [
+        "single_round_load"
+      ],
+      "action": "open",
+      "flash": "pistol",
+      "eyeBehind": 0.36,
+      "irons": {
+        "window": [
+          0.7,
+          0.74
+        ],
+        "front": [
+          0.0,
+          0.05
+        ],
+        "align": false
+      },
+      "chamber": {
+        "node": "^Cylinder\\.003_5$",
+        "frame": "^Cylinder\\.003_5$",
+        "with": [
+          "^Cylinder\\.004_0$"
+        ],
+        "below": 0.0,
+        "back": 0.015
+      },
+      "round": "round_1",
+      "cylinder": {
+        "node": "^Cylinder\\.003_5$",
+        "with": [
+          "^Cylinder\\.004_0$"
+        ]
+      },
+      "hammer": {
+        "node": "^Cube\\.004_8$"
+      },
+      "stockless": true
+    }
+  },
+  "calibres": {
+    "9x33r": {
+      "round": null
+    },
+    "11.43x33r": {
+      "round": null
+    }
+  },
+  "guns": {
+    "colt_python": {
+      "family": "python",
+      "model": "low-poly-colt-python-fd7bbefc",
+      "name": "Colt Python",
+      "lengthM": 0.286,
+      "barrelMm": 152,
+      "massKg": 2.0,
+      "calibre": "9x33r",
+      "rpm": 200,
+      "fireModes": [
+        "semi"
+      ],
+      "feed": {
+        "internal": {
+          "capacity": 6,
+          "calibres": [
+            "wflib:9x33r"
+          ],
+          "perRound": false
+        }
+      }
+    },
+    "colt_python_2020": {
+      "family": "python_gb",
+      "creator": "goldbergr",
+      "model": "colt-python-low-poly-0a3a8662",
+      "name": "Colt Python (2020)",
+      "lengthM": 0.286,
+      "barrelMm": 152,
+      "massKg": 2.0,
+      "calibre": "9x33r",
+      "rpm": 200,
+      "fireModes": [
+        "semi"
+      ],
+      "feed": {
+        "internal": {
+          "capacity": 6,
+          "calibres": [
+            "wflib:9x33r"
+          ],
+          "perRound": false
+        }
+      }
+    },
+    "python_nk": {
+      "family": "python_nk",
+      "creator": "notcplkerry",
+      "model": "low-poly-python-revolver-80be2574",
+      "name": "Colt Python (notcplkerry)",
+      "lengthM": 0.286,
+      "barrelMm": 152,
+      "massKg": 1.1,
+      "calibre": "9x33r",
+      "rpm": 200,
+      "fireModes": [
+        "semi"
+      ],
+      "feed": {
+        "internal": {
+          "capacity": 6,
+          "calibres": [
+            "wflib:9x33r"
+          ],
+          "perRound": false
+        }
+      }
+    },
+    "rhino": {
+      "family": "rhino",
+      "model": "low-poly-chiappa-rhino-dd187489",
+      "name": "Chiappa Rhino 60DS",
+      "lengthM": 0.286,
+      "barrelMm": 152,
+      "massKg": 1.0,
+      "calibre": "9x33r",
+      "rpm": 200,
+      "fireModes": [
+        "semi"
+      ],
+      "feed": {
+        "internal": {
+          "capacity": 6,
+          "calibres": [
+            "wflib:9x33r"
+          ],
+          "perRound": false
+        }
+      }
+    },
+    "agl45": {
+      "family": "agl",
+      "model": "low-poly-agl-arms-45-long-colt-e909375f",
+      "name": "AGL Arms .45 Long Colt",
+      "lengthM": 0.33,
+      "barrelMm": 190,
+      "massKg": 1.4,
+      "calibre": "11.43x33r",
+      "rpm": 200,
+      "fireModes": [
+        "semi"
+      ],
+      "feed": {
+        "internal": {
+          "capacity": 6,
+          "calibres": [
+            "wflib:11.43x33r"
+          ],
+          "perRound": false
+        }
+      },
+      "frames": {
+        "grip_left": [
+          11.32,
+          -4.98,
+          55.21
+        ],
+        "grip_right": [
+          -2.92,
+          -4.27,
+          67.13
+        ],
+        "muzzle": [
+          0.0,
+          34.07,
+          -165.0
+        ],
+        "sight_front": [
+          0.0,
+          72.93,
+          -159.55
+        ],
+        "sight_rear": [
+          0.0,
+          72.93,
+          72.5
+        ]
+      }
+    }
+  }
+}
