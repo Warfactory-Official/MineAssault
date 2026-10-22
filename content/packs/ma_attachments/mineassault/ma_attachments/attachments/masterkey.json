@@ -1,0 +1,150 @@
+{
+  "slot": "grip",
+  "model": "ma_attachments:models/masterkey.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 1.1,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 1.1
+    }
+  },
+  "weapon": {
+    "feed": {
+      "internal": {
+        "capacity": 3,
+        "calibres": [
+          "wflib:12ga"
+        ]
+      }
+    },
+    "action": "manual",
+    "rpm": 120,
+    "ballistics": {
+      "barrelLength": 210
+    },
+    "spread": {
+      "stand": 3.6,
+      "kneel": 3.6,
+      "prone": 3.45,
+      "move": 3.65,
+      "ads": 3.45
+    },
+    "recoil": {
+      "pitch": [
+        {
+          "time": 0,
+          "value": [
+            8,
+            10
+          ]
+        }
+      ],
+      "yaw": [
+        {
+          "time": 0,
+          "value": [
+            -1.5,
+            1.5
+          ]
+        }
+      ]
+    },
+    "flash": "shotgun",
+    "sounds": {
+      "fire": {
+        "event": "ma_synth:fire.shotgun",
+        "range": 64
+      },
+      "fireDistant": {
+        "event": "ma_synth:fire_distant.shotgun",
+        "range": 320
+      },
+      "dryFire": {
+        "event": "ma_synth:dry_fire",
+        "range": 16
+      },
+      "casing": {
+        "event": "ma_synth:casing_shotgun",
+        "range": 16
+      },
+      "cycle": {
+        "event": "ma_synth:bolt",
+        "range": 16
+      },
+      "loadLoop": {
+        "event": "ma_synth:round_in",
+        "range": 16
+      },
+      "loadEnd": {
+        "event": "ma_synth:bolt",
+        "range": 16
+      }
+    },
+    "animations": {
+      "cycle": {
+        "clip": "cycle",
+        "start": 0,
+        "end": 0.36
+      },
+      "loadStart": {
+        "clip": "loadStart",
+        "start": 0,
+        "end": 0.3
+      },
+      "loadLoop": {
+        "clip": "loadLoop",
+        "start": 0,
+        "end": 0.55
+      },
+      "loadEnd": {
+        "clip": "loadEnd",
+        "start": 0,
+        "end": 0.36
+      },
+      "unload": {
+        "clip": "unload",
+        "start": 0,
+        "end": 1.2
+      }
+    }
+  }
+}

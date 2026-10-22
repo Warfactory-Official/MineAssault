@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] M14 family motions (TACZ Mk14)"
+  },
+  "mineassault": {
+    "id": "ma_motions_m14"
+  }
+}

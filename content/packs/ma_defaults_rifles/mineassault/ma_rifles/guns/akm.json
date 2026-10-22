@@ -534,7 +534,20 @@
   },
   "ads": {
     "time": 0.2,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000
+    ],
+    "ladder": "wflib:7.62x39/ball"
   },
   "massKg": 3.1,
   "model": "ma_rifles:models/akm.glb",

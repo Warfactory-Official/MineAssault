@@ -16,5 +16,8 @@
  "item.ma_attachments.gp25": "GP-25 Kostyor",
  "item.ma_attachments.peq15": "AN/PEQ-15 ATPIAL",
  "item.ma_attachments.magpul_rvg": "Magpul RVG",
- "item.ma_attachments.surefire_rc2": "SureFire SOCOM556-RC2"
+ "item.ma_attachments.surefire_rc2": "SureFire SOCOM556-RC2",
+ "item.ma_attachments.m203_classic": "M203A1 Grenade Launcher",
+ "item.ma_attachments.masterkey": "KAC Masterkey",
+ "item.ma_attachments.m320": "M320 Grenade Launcher Module"
 }

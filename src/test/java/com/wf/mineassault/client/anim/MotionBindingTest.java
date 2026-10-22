@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class MotionBindingTest {
@@ -172,6 +173,28 @@ class MotionBindingTest {
         assertEquals(0.5, offset[2].angle(), 1e-5);
     }
 
+    /** Held runs two keys apart with a 0.3 m shift change: the ease widens into both runs, peak <= EASE_SPEED. */
+    @Test
+    void largeShiftChangeEasesOverEnoughTime() {
+        int n = 41;
+        float[] times = new float[n];
+        boolean[] held = new boolean[n];
+        Vector3f[] shift = new Vector3f[n];
+        Quaternionf[] offset = new Quaternionf[n];
+        for (int i = 0; i < n; i++) {
+            times[i] = i / 60F;
+            held[i] = i <= 19 || i >= 22;
+            shift[i] = new Vector3f(i <= 20 ? 0 : 0.3F, 0, 0);
+            offset[i] = new Quaternionf();
+        }
+        MotionBinding.easeFree(times, held, shift, offset);
+        float peak = 0;
+        for (int i = 1; i < n; i++) peak = Math.max(peak, shift[i].distance(shift[i - 1]) / (times[i] - times[i - 1]));
+        assertTrue(peak <= MotionBinding.EASE_SPEED * 1.05F, "peak " + peak);
+        assertNear(new Vector3f(), shift[0]);
+        assertNear(new Vector3f(0.3F, 0, 0), shift[n - 1]);
+    }
+
     @Test
     void nonOrientedContactsWeighAsIdentityTurn() {
         Quaternionf[] offsets = {new Quaternionf().rotateY(1), null};
@@ -215,6 +238,62 @@ class MotionBindingTest {
         assertEquals(false, held[0][0]);
         assertEquals(false, held[0][5], "part still => released");
         assertEquals(false, held[1][3], "far hand untouched");
+    }
+
+    /** Spring-return handle: the source hand lets go at key 3 while the part runs on => pin ends there, not at the run end. */
+    @Test
+    void releasedHandleEndsThePin() {
+        float[] times = {0, 0.1F, 0.2F, 0.3F, 0.4F, 0.5F, 0.6F};
+        int n = times.length;
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], riderSource = new Vector3f[n],
+                riderTarget = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n], new Vector3f[n]}, shift = {new Vector3f[n], new Vector3f[n]};
+        boolean[][] held = new boolean[2][n];
+        float[] travel = {0, 0.04F, 0.08F, 0.06F, 0.03F, 0, 0};
+        for (int i = 0; i < n; i++) {
+            partT[i] = new Vector3f(0, 0, travel[i]);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf();
+            riderSource[i] = new Vector3f(0, 0.1F, travel[i]);
+            riderTarget[i] = new Vector3f(riderSource[i]).add(0.01F, 0, 0);
+            hands[0][i] = i <= 3 ? new Vector3f(riderSource[i]).add(0.03F, 0, 0) : new Vector3f(0, -0.1F, 0.1F);
+            hands[1][i] = new Vector3f(0, 0.05F, -0.3F);
+            shift[0][i] = new Vector3f();
+            shift[1][i] = new Vector3f();
+        }
+        MotionBinding.pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held);
+        assertEquals(true, held[0][3]);
+        assertEquals(false, held[0][4], "hand gone => released while the part still moves");
+        assertEquals(0, shift[0][4].length(), 1e-6F);
+    }
+
+    @Test
+    void springReturnSlipEndsThePin() {
+        float[] times = {0, 0.1F, 0.2F, 0.3F, 0.333F, 0.367F, 0.4F};
+        int n = times.length;
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], riderSource = new Vector3f[n],
+                riderTarget = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n], new Vector3f[n]}, shift = {new Vector3f[n], new Vector3f[n]};
+        boolean[][] held = new boolean[2][n];
+        // pulled back 8 cm with the hand, released at 0.3: handle home in 67 ms, hand stays
+        float[] travel = {0, 0.04F, 0.08F, 0.08F, 0.04F, 0, 0};
+        for (int i = 0; i < n; i++) {
+            partT[i] = new Vector3f(0, 0, travel[i]);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf();
+            riderSource[i] = new Vector3f(0, 0.1F, travel[i]);
+            riderTarget[i] = new Vector3f(riderSource[i]).add(0.01F, 0, 0);
+            hands[0][i] = new Vector3f(0.03F, 0.1F, i <= 3 ? travel[i] : 0.08F);
+            hands[1][i] = new Vector3f(0, 0.05F, -0.3F);
+            shift[0][i] = new Vector3f();
+            shift[1][i] = new Vector3f();
+        }
+        MotionBinding.pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held);
+        assertEquals(true, held[0][3]);
+        assertEquals(false, held[0][4], "handle leaves the still hand at 1.2 m/s => released, not dragged");
+        assertEquals(0, shift[0][4].length(), 1e-6F);
     }
 
     /** Hand-local grip offset: the hand turns in the gun frame as authored, starting on the target grip orientation. */

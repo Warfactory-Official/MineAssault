@@ -1,0 +1,684 @@
+{
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0.0,
+    "end": 0.3667
+   },
+   {
+    "clip": "draw",
+    "start": 0.3667,
+    "end": 1.6
+   }
+  ],
+  "reloadTactical": [
+   {
+    "clip": "reload_tactical",
+    "start": 0.0,
+    "end": 0.1
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.1,
+    "end": 0.6333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.6333,
+    "end": 0.6667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.6667,
+    "end": 1.1
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.1,
+    "end": 1.6
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.6,
+    "end": 2.2
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.2,
+    "end": 2.3
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.3,
+    "end": 2.9667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.9667,
+    "end": 3.7
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 3.7,
+    "end": 4.4
+   }
+  ],
+  "reloadEmpty": [
+   {
+    "clip": "reload_empty",
+    "start": 0.0,
+    "end": 0.1
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.1,
+    "end": 0.5
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.5,
+    "end": 0.5333
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.5333,
+    "end": 1.4667
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.4667,
+    "end": 2.2
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.2,
+    "end": 2.2667
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.2667,
+    "end": 2.9667
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.9667,
+    "end": 3.5333
+   },
+   {
+    "clip": "reload_empty",
+    "start": 3.5333,
+    "end": 4.0
+   },
+   {
+    "clip": "reload_empty",
+    "start": 4.0,
+    "end": 4.4667
+   },
+   {
+    "clip": "reload_empty",
+    "start": 4.4667,
+    "end": 5.5333
+   }
+  ],
+  "unload": [
+   {
+    "clip": "reload_tactical",
+    "start": 0.0,
+    "end": 0.1
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.1,
+    "end": 0.6333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.6333,
+    "end": 0.6667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.6667,
+    "end": 1.1
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.1,
+    "end": 1.5
+   }
+  ],
+  "loadStart": [
+   {
+    "clip": "reload_tactical",
+    "start": 1.5,
+    "end": 1.6
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.6,
+    "end": 2.2
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.2,
+    "end": 2.3
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.3,
+    "end": 2.9667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.9667,
+    "end": 3.3
+   }
+  ],
+  "fire": [
+   {
+    "clip": "shoot",
+    "start": 0.0,
+    "end": 0.1333
+   }
+  ],
+  "idleEmpty": [
+   {
+    "clip": "static_bolt_caught",
+    "start": 0.0,
+    "end": 0.0
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 0.3667
+   },
+   {
+    "clip": "inspect",
+    "start": 0.3667,
+    "end": 0.7667
+   },
+   {
+    "clip": "inspect",
+    "start": 0.7667,
+    "end": 0.8
+   },
+   {
+    "clip": "inspect",
+    "start": 0.8,
+    "end": 2.6667
+   },
+   {
+    "clip": "inspect",
+    "start": 2.6667,
+    "end": 2.7083
+   },
+   {
+    "clip": "inspect",
+    "start": 2.7083,
+    "end": 4.2667
+   },
+   {
+    "clip": "inspect",
+    "start": 4.2667,
+    "end": 4.2917
+   },
+   {
+    "clip": "inspect",
+    "start": 4.2917,
+    "end": 4.8
+   },
+   {
+    "clip": "inspect",
+    "start": 4.8,
+    "end": 4.9333
+   },
+   {
+    "clip": "inspect",
+    "start": 4.9333,
+    "end": 5.3
+   },
+   {
+    "clip": "inspect",
+    "start": 5.3,
+    "end": 5.4
+   },
+   {
+    "clip": "inspect",
+    "start": 5.4,
+    "end": 6.0
+   },
+   {
+    "clip": "inspect",
+    "start": 6.0,
+    "end": 7.9917
+   },
+   {
+    "clip": "inspect",
+    "start": 7.9917,
+    "end": 8.1
+   },
+   {
+    "clip": "inspect",
+    "start": 8.1,
+    "end": 11.0333
+   },
+   {
+    "clip": "inspect",
+    "start": 11.0333,
+    "end": 11.9333
+   },
+   {
+    "clip": "inspect",
+    "start": 11.9333,
+    "end": 12.0333
+   },
+   {
+    "clip": "inspect",
+    "start": 12.0333,
+    "end": 12.9
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 0.3667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.3667,
+    "end": 0.7667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.7667,
+    "end": 0.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.8,
+    "end": 2.6667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.6667,
+    "end": 2.7083
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.7083,
+    "end": 4.2667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.2667,
+    "end": 4.2917
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.2917,
+    "end": 4.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.8,
+    "end": 4.9333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.9333,
+    "end": 5.3
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 5.3,
+    "end": 5.4
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 5.4,
+    "end": 6.0
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 6.0,
+    "end": 8.8333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 8.8333,
+    "end": 10.2167
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 10.2167,
+    "end": 10.2667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 10.2667,
+    "end": 10.3
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 10.3,
+    "end": 11.0333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 11.0333,
+    "end": 11.9333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 11.9333,
+    "end": 12.0333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 12.0333,
+    "end": 12.9
+   }
+  ],
+  "inspectUnloaded": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 0.3667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.3667,
+    "end": 0.7667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.7667,
+    "end": 0.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.8,
+    "end": 2.6667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.6667,
+    "end": 2.7083
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.7083,
+    "end": 4.2667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.2667,
+    "end": 4.2917
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.2917,
+    "end": 4.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.8,
+    "end": 4.9333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.9333,
+    "end": 5.3
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 5.3,
+    "end": 5.4
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 5.4,
+    "end": 6.0
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 6.0,
+    "end": 8.8333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 8.8333,
+    "end": 10.2167
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 10.2167,
+    "end": 10.2667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 10.2667,
+    "end": 10.3
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 10.3,
+    "end": 11.0333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 11.0333,
+    "end": 11.9333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 11.9333,
+    "end": 12.0333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 12.0333,
+    "end": 12.9
+   }
+  ]
+ },
+ "reversed": {
+  "takedown": "draw"
+ },
+ "realLengthM": 1.07,
+ "motion": {
+  "pack": "content/packs/ma_motions_topmag",
+  "family": "ma_motions_topmag:topmag"
+ },
+ "source": {
+  "model": "content/T1/tz_ww.ww_enlisted/assets/tz_ww/models/gun/t99.glb",
+  "def": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/t99.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "default_gun",
+  "reference": {
+   "clip": "draw",
+   "time": 1.6
+  },
+  "hands": {
+   "hand_right": "rightArmModel",
+   "hand_left": "leftArmModel"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "mag_socket": {
+    "meshes": [
+     "mag_standard"
+    ],
+    "feature": "top_front"
+   },
+   "charging_grab": {
+    "meshes": [
+     "charging_handle"
+    ],
+    "feature": "right_end"
+   }
+  },
+  "body": {
+   "meshes": [
+    "default_gun"
+   ],
+   "exclude": [
+    "constraint"
+   ]
+  },
+  "parts": {
+   "charging_handle": "charging_handle",
+   "magazine": {
+    "node": "mag_and_bullet",
+    "origin": "mag_socket"
+   },
+   "trigger": {
+    "pull": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "keys": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.1,
+      1.0
+     ],
+     [
+      0.18,
+      0.0
+     ]
+    ],
+    "actions": [
+     "fire"
+    ]
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_ww.ww_enlisted",
+  "namespace": "tz_ww",
+  "prefix": [
+   "t99/"
+  ],
+  "description": "[MA] Top-magazine machine gun family motions (TACZ Enlisted Type 99)",
+  "credits": "# Credit required\n\n- `models/motions/topmag/*.glb`, `sounds/t99/*.ogg`: TACZ gun pack \"Enlisted Gunpack\" (`ww`) Type 99 LMG (`t99`) clips + foley, extracted by `tools/ma.py motion-extract topmag_family`. License: CC BY-NC-ND 4.0."
+ },
+ "sounds": {
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "draw.0": "draw.0",
+  "draw.1": "draw.1",
+  "inspect.0": "inspect.0",
+  "inspect.1": "inspect.1",
+  "inspect.10": "inspect.10",
+  "inspect.11": "inspect.11",
+  "inspect.12": "inspect.12",
+  "inspect.13": "inspect.13",
+  "inspect.14": "inspect.14",
+  "inspect.15": "inspect.15",
+  "inspect.16": "inspect.16",
+  "inspect.17": "inspect.17",
+  "inspect.2": "inspect.2",
+  "inspect.3": "inspect.3",
+  "inspect.4": "inspect.4",
+  "inspect.5": "inspect.5",
+  "inspect.6": "inspect.6",
+  "inspect.7": "inspect.7",
+  "inspect.8": "inspect.8",
+  "inspect.9": "inspect.9",
+  "inspectEmpty.0": "inspectEmpty.0",
+  "inspectUnloaded.0": "inspectEmpty.0",
+  "inspectEmpty.1": "inspectEmpty.1",
+  "inspectUnloaded.1": "inspectEmpty.1",
+  "inspectEmpty.10": "inspectEmpty.10",
+  "inspectUnloaded.10": "inspectEmpty.10",
+  "inspectEmpty.11": "inspectEmpty.11",
+  "inspectUnloaded.11": "inspectEmpty.11",
+  "inspectEmpty.12": "inspectEmpty.12",
+  "inspectUnloaded.12": "inspectEmpty.12",
+  "inspectEmpty.13": "inspectEmpty.13",
+  "inspectUnloaded.13": "inspectEmpty.13",
+  "inspectEmpty.14": "inspectEmpty.14",
+  "inspectUnloaded.14": "inspectEmpty.14",
+  "inspectEmpty.15": "inspectEmpty.15",
+  "inspectUnloaded.15": "inspectEmpty.15",
+  "inspectEmpty.16": "inspectEmpty.16",
+  "inspectUnloaded.16": "inspectEmpty.16",
+  "inspectEmpty.17": "inspectEmpty.17",
+  "inspectUnloaded.17": "inspectEmpty.17",
+  "inspectEmpty.18": "inspectEmpty.18",
+  "inspectUnloaded.18": "inspectEmpty.18",
+  "inspectEmpty.19": "inspectEmpty.19",
+  "inspectUnloaded.19": "inspectEmpty.19",
+  "inspectEmpty.2": "inspectEmpty.2",
+  "inspectUnloaded.2": "inspectEmpty.2",
+  "inspectEmpty.3": "inspectEmpty.3",
+  "inspectUnloaded.3": "inspectEmpty.3",
+  "inspectEmpty.4": "inspectEmpty.4",
+  "inspectUnloaded.4": "inspectEmpty.4",
+  "inspectEmpty.5": "inspectEmpty.5",
+  "inspectUnloaded.5": "inspectEmpty.5",
+  "inspectEmpty.6": "inspectEmpty.6",
+  "inspectUnloaded.6": "inspectEmpty.6",
+  "inspectEmpty.7": "inspectEmpty.7",
+  "inspectUnloaded.7": "inspectEmpty.7",
+  "inspectEmpty.8": "inspectEmpty.8",
+  "inspectUnloaded.8": "inspectEmpty.8",
+  "inspectEmpty.9": "inspectEmpty.9",
+  "inspectUnloaded.9": "inspectEmpty.9",
+  "reloadEmpty.1": "reloadEmpty.1",
+  "reloadEmpty.10": "reloadEmpty.10",
+  "reloadEmpty.2": "reloadEmpty.2",
+  "reloadEmpty.3": "reloadEmpty.3",
+  "reloadEmpty.4": "reloadEmpty.4",
+  "reloadEmpty.5": "reloadEmpty.5",
+  "reloadEmpty.6": "reloadEmpty.6",
+  "reloadEmpty.7": "reloadEmpty.7",
+  "reloadEmpty.8": "reloadEmpty.8",
+  "reloadEmpty.9": "reloadEmpty.9",
+  "reloadTactical.1": "reloadTactical.1",
+  "reloadTactical.2": "reloadTactical.2",
+  "reloadTactical.3": "reloadTactical.3",
+  "reloadTactical.4": "reloadTactical.4",
+  "reloadTactical.5": "reloadTactical.5",
+  "reloadTactical.6": "reloadTactical.6",
+  "reloadTactical.7": "reloadTactical.7",
+  "reloadTactical.8": "reloadTactical.8",
+  "unload.1": "reloadTactical.1",
+  "unload.2": "reloadTactical.2",
+  "unload.3": "reloadTactical.3",
+  "loadStart.1": "reloadTactical.5",
+  "loadStart.2": "reloadTactical.6",
+  "loadStart.3": "reloadTactical.7",
+  "loadStart.4": "reloadTactical.8"
+ },
+ "commits": {
+  "reloadTactical": 2.7,
+  "reloadEmpty": 2.7
+ },
+ "tails": {},
+ "partsOnly": {
+  "fire": [
+   "charging_handle",
+   "trigger"
+  ],
+  "idleEmpty": [
+   "charging_handle"
+  ]
+ }
+}

@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x39",
+  "capacity": 20,
+  "massKg": 0.35,
+  "model": "ma_bullpups:models/mag_9x39_20.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06067,
+        0.44736,
+        -0.0503
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.3265645918707143,
+        1.3265645918707143,
+        1.3265645918707143
+      ]
+    }
+  }
+}

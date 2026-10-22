@@ -180,6 +180,9 @@ class Gltf:
         tracks = self.animation(animation) if animation is not None else {}
         local = []
         for slot, (t, r, s) in enumerate(self.rest):
+            if 'matrix' in self.nodes[slot]:  # not animatable; TRS decompose drops a mirror (det < 0)
+                local.append(np.asarray(self.nodes[slot]['matrix'], dtype=np.float64).reshape((4, 4), order='F'))
+                continue
             t, r, s = t.copy(), r.copy(), s.copy()
             for path, target in (('translation', t), ('rotation', r), ('scale', s)):
                 track = tracks.get((slot, path))

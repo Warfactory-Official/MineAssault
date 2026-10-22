@@ -256,6 +256,7 @@ Per variant: every round def naming it (the variant def + references), load orde
   | each fixed / rail slot | matching `mount_socket` / rail pair |
   | rail without `eye` | `cheek` |
   | `cheek_end` | `cheek`, same parent, >= 10 mm apart |
+  | `sight_leaf` | `ads.ladder`; `sight_rear` its child |
   | magazine, attachment | `root`, `mount` |
   | optic channel | `sight_eye` (meshless) + `sight_lens` (lens mesh) interface |
   | `magnifier.channel` | `magnifier` + `magnifier_up` |
@@ -303,7 +304,7 @@ Canonical optic frames use the semantic role contract. Put `sight_eye` on a mesh
 
 ### zeros
 float[] m (= blocks), strictly ascending, non-empty; `[0]` initial; default `[100, 200, ..., 800]`. Zero: shot direction solved so the WFLib path (drag, gravity, `motor` thrust) from the bore crosses the sight line at the range; bore = `breech` -> `muzzle` (fitted shot exit) seen from the active eye frame. Unreachable step => no correction.
-- `ads.ladder` = calibration round (pack round or WFLib variant; preset speed, stats ignored). Gun irons only: step angle solved once on a level line for that round, fixed in the sight frame (no slope compensation; other rounds miss by their own drop); line turned about `sight_front` until muzzle `-z` = launch direction, `sight_rear` slid along its parent's +Y onto it (first person; leaf slider = its child).
+- `ads.ladder` = calibration round (pack round or WFLib variant; preset speed x the weapon's `velocityFactor` x barrel-length factor, attachments / stats ignored). Gun irons only: step angle solved once on a level line for that round, fixed in the sight frame (no slope compensation; other rounds miss by their own drop); line turned about `sight_front` until muzzle `-z` = launch direction, `sight_rear` slid along its parent's +Y onto it (first person; leaf slider = its child). `sight_leaf` (tangent leaf; origin = hinge, X = hinge axis): leaf turned about its X instead, notch (`sight_rear`) on the line (exact circle / line intersection nearest rest).
 
 ### rail
 `{eye: float mm?, seat: float mm >= 0?}`; geometry = the rail interface (`rail_start` -> `rail_end`); notch k at `10 k` mm from `rail_start`, `floor(length / 10) + 1` notches.
@@ -430,7 +431,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `lockSeeking` | shooter only: every 6 ticks while a `guided` lock seeks; absent => built-in `mineassault:lock.seeking` |
 | `lockLocked` | shooter only: every 3 ticks while LOCKED; absent => built-in `mineassault:lock.locked` |
 | `<action>` | start of action `<action>`, clip or not |
-| `<action>.<i>` | start of segment `i` (0-based) of a segment[] action |
+| `<action>.<i>` | start of segment `i` (0-based) of a segment[] action; `fireLast` too (Garand clip ping) |
 
 ### guided
 | field | type | unit | default | req |

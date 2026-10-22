@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Type 100 family motions (TACZ Enlisted Type 100)"
+  },
+  "mineassault": {
+    "id": "ma_motions_type100"
+  }
+}

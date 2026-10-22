@@ -17,6 +17,8 @@ public enum RigRole {
 
     SIGHT_REAR,
     SIGHT_FRONT,
+    /** Tangent leaf moving node: origin on its hinge, X = hinge axis; {@code sight_rear} (notch) its child. */
+    SIGHT_LEAF,
 
     MAG_SOCKET,
     /** Outgoing magazine of a {@code magazine_drop} motion; rest = the MAG_SOCKET frame (same parent). */

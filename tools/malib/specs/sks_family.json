@@ -1,0 +1,409 @@
+{
+ "reversed": {
+  "takedown": "draw"
+ },
+ "realLengthM": 1.02,
+ "motion": {
+  "pack": "content/packs/ma_motions_sks",
+  "family": "ma_motions_sks:sks"
+ },
+ "source": {
+  "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/sks_tactical.glb",
+  "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/sks_tactical.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "sks_tac",
+  "reference": {
+   "clip": "static_idle",
+   "time": 0.0
+  },
+  "hands": {
+   "hand_right": "rightArmModel",
+   "hand_left": "leftArmModel"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "mag_socket": {
+    "meshes": [
+     "mag_standard"
+    ],
+    "feature": "top_front"
+   },
+   "charging_grab": {
+    "meshes": [
+     "bolt"
+    ],
+    "feature": "right_end"
+   }
+  },
+  "body": {
+   "meshes": [
+    "sks_tac"
+   ],
+   "exclude": [
+    "mount",
+    "mag_extended_1",
+    "mag_extended_2",
+    "mag_extended_3",
+    "oem_stock_tactical",
+    "oem_stock_heavy",
+    "attachment_adapter",
+    "bullet_in_barrel",
+    "sight_illuminated",
+    "sight_front_illuminated",
+    "additional_magazine"
+   ],
+   "parts": {
+    "magazine": {
+     "meshes": [
+      "mag_standard"
+     ]
+    },
+    "trigger": {
+     "meshes": [
+      "trigger"
+     ]
+    }
+   }
+  },
+  "parts": {
+   "charging_handle": "bolt",
+   "magazine": {
+    "node": "mag_standard",
+    "origin": "mag_socket"
+   },
+   "magazine_drop": {
+    "node": "additional_magazine",
+    "origin": "mag_socket",
+    "reference": {
+     "clip": "reload_empty",
+     "time": 0.0
+    },
+    "actions": [
+     "reloadEmpty"
+    ]
+   },
+   "trigger": {
+    "pull": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "keys": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.1,
+      1.0
+     ],
+     [
+      0.18,
+      0.0
+     ]
+    ],
+    "actions": [
+     "fire",
+     "fireLast"
+    ]
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "namespace": "tz_tacz",
+  "prefix": "sks/",
+  "events": [
+   "dry_fire",
+   "fire_select"
+  ],
+  "description": "[MA] SKS family motions (TACZ sks_tactical)",
+  "credits": "# Credit required\n\n- `models/motions/sks/*.glb`, `sounds/sks/*.ogg`: TACZ default gun pack `tacz_default_gun` sks_tactical (`gun/sks_tactical`) clips + foley, extracted by `tools/ma.py motion-extract sks_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+ },
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0,
+    "end": 0.4833
+   }
+  ],
+  "idleEmpty": [
+   {
+    "clip": "static_bolt_caught",
+    "start": 0,
+    "end": 0
+   }
+  ],
+  "reloadTactical": [
+   {
+    "clip": "reload_tactical",
+    "start": 0,
+    "end": 0.3333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.3333,
+    "end": 1.2333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.2333,
+    "end": 1.3417
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.3417,
+    "end": 2.1667
+   }
+  ],
+  "reloadEmpty": [
+   {
+    "clip": "reload_empty",
+    "start": 0,
+    "end": 0.8333
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.8333,
+    "end": 1.2
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.2,
+    "end": 1.9667
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.9667,
+    "end": 2.5
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.5,
+    "end": 2.8333
+   }
+  ],
+  "unload": [
+   {
+    "clip": "reload_tactical",
+    "start": 0,
+    "end": 0.3333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.3333,
+    "end": 0.9084
+   }
+  ],
+  "loadStart": [
+   {
+    "clip": "reload_empty",
+    "start": 0,
+    "end": 0.8333
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.8333,
+    "end": 1.2
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.2,
+    "end": 1.9667
+   }
+  ],
+  "charge": [
+   {
+    "clip": "reload_empty",
+    "start": 1.9667,
+    "end": 2.5
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.5,
+    "end": 2.8333
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0,
+    "end": 0.5333
+   },
+   {
+    "clip": "inspect",
+    "start": 0.5333,
+    "end": 1.7667
+   },
+   {
+    "clip": "inspect",
+    "start": 1.7667,
+    "end": 2.5
+   },
+   {
+    "clip": "inspect",
+    "start": 2.5,
+    "end": 3.9667
+   },
+   {
+    "clip": "inspect",
+    "start": 3.9667,
+    "end": 4.7
+   },
+   {
+    "clip": "inspect",
+    "start": 4.7,
+    "end": 4.9667
+   },
+   {
+    "clip": "inspect",
+    "start": 4.9667,
+    "end": 5.9
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0,
+    "end": 0.5333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.5333,
+    "end": 2.1
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.1,
+    "end": 3.4667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.4667,
+    "end": 3.6
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.6,
+    "end": 4.0667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.0667,
+    "end": 4.7333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.7333,
+    "end": 5.5
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 5.5,
+    "end": 6.7333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 6.7333,
+    "end": 6.899
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 6.899,
+    "end": 7.7667
+   }
+  ],
+  "inspectUnloaded": [
+   {
+    "clip": "inspect_empty",
+    "start": 0,
+    "end": 0.5333
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 6.899,
+    "end": 7.7667,
+    "blend": 0.4
+   }
+  ],
+  "fire": [
+   {
+    "clip": "shoot",
+    "start": 0,
+    "end": 0.2
+   }
+  ],
+  "fireLast": [
+   {
+    "clip": "shoot",
+    "start": 0,
+    "end": 0.0333
+   }
+  ]
+ },
+ "sounds": {
+  "draw": "draw",
+  "dryFire": "dryFire",
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "fireSuppressed": "fireSuppressed",
+  "fireSuppressed3p": "fireSuppressed3p",
+  "takedown": "draw",
+  "inspect.0": "inspect.0",
+  "inspect.1": "inspect.1",
+  "inspect.2": "inspect.2",
+  "inspect.3": "inspect.3",
+  "inspect.4": "inspect.4",
+  "inspect.5": "inspect.5",
+  "inspect.6": "inspect.6",
+  "inspectEmpty.0": "inspectEmpty.0",
+  "inspectEmpty.1": "inspectEmpty.1",
+  "inspectEmpty.2": "inspectEmpty.2",
+  "inspectEmpty.3": "inspectEmpty.3",
+  "inspectEmpty.4": "inspectEmpty.4",
+  "inspectEmpty.5": "inspectEmpty.5",
+  "inspectEmpty.6": "inspectEmpty.6",
+  "inspectEmpty.7": "inspectEmpty.7",
+  "inspectEmpty.8": "inspectEmpty.8",
+  "inspectEmpty.9": "inspectEmpty.9",
+  "reloadEmpty.0": "reloadEmpty.0",
+  "reloadEmpty.1": "reloadEmpty.1",
+  "reloadEmpty.2": "reloadEmpty.2",
+  "reloadEmpty.3": "reloadEmpty.3",
+  "reloadEmpty.4": "reloadEmpty.4",
+  "reloadTactical.0": "reloadTactical.0",
+  "reloadTactical.1": "reloadTactical.1",
+  "reloadTactical.2": "reloadTactical.2",
+  "reloadTactical.3": "reloadTactical.3",
+  "unload.0": "reloadTactical.0",
+  "unload.1": "reloadTactical.1",
+  "loadStart.2": "reloadTactical.3",
+  "charge.0": "reloadEmpty.3",
+  "charge.1": "reloadEmpty.4",
+  "inspectUnloaded.0": "inspectEmpty.0",
+  "inspectUnloaded.1": "inspectEmpty.9"
+ },
+ "commits": {
+  "reloadTactical": 1.5,
+  "reloadEmpty": 1.5
+ },
+ "tails": {},
+ "partsOnly": {
+  "fire": [
+   "charging_handle",
+   "trigger"
+  ],
+  "fireLast": [
+   "charging_handle",
+   "trigger"
+  ]
+ }
+}

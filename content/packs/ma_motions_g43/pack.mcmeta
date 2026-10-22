@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Gewehr 43 family motions (TACZ Enlisted G43)"
+  },
+  "mineassault": {
+    "id": "ma_motions_g43"
+  }
+}

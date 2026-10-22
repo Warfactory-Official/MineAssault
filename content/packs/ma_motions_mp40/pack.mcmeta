@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] MP 40 family motions (TACZ Enlisted MP 40)"
+  },
+  "mineassault": {
+    "id": "ma_motions_mp40"
+  }
+}

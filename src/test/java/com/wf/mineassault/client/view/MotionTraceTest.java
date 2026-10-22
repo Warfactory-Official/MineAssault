@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
  * Request {@code view} {ads, pistol, hipOffset, armsGlb}: per frame model -> view matrix ({@link WeaponPose}, eye =
  * {@code cheek}) and player arm joint globals ({@link ArmViewPose}, {@link PlayerArms} twist), view space, m. Gap: sight
- * alignment tilt, sway, recoil, wall pull, inertia not replayed.
+ * alignment tilt, sway, recoil, wall pull, inertia not replayed. {@code batch: [request...]}: several in one JVM.
  */
 class MotionTraceTest {
     private static final String REQUEST = System.getProperty("mineassault.motionTrace", "");
@@ -82,6 +82,24 @@ class MotionTraceTest {
     void traceBoundMotion() throws IOException {
         assumeFalse(REQUEST.isEmpty(), "set -PmotionTrace=<request.json>");
         JsonObject request = JsonParser.parseString(Files.readString(Path.of(REQUEST))).getAsJsonObject();
+        if (request.has("batch")) {
+            // one bad target must not hide the rest: failures reported together
+            java.util.List<String> failed = new java.util.ArrayList<>();
+            for (var each : request.getAsJsonArray("batch")) {
+                JsonObject one = each.getAsJsonObject();
+                try {
+                    trace(one);
+                } catch (RuntimeException e) {
+                    failed.add(one.get("out").getAsString() + ": " + e);
+                }
+            }
+            if (!failed.isEmpty()) throw new AssertionError(String.join("\n", failed));
+        } else {
+            trace(request);
+        }
+    }
+
+    private static void trace(JsonObject request) throws IOException {
         JsonObject motionJson = request.getAsJsonObject("motion");
         JsonObject targetJson = request.getAsJsonObject("target");
         Loaded motionModel = load(Path.of(motionJson.get("glb").getAsString()));
@@ -104,7 +122,8 @@ class MotionTraceTest {
                 motionModel.clips().get(definition.clip()), targetRig, semantic, table, base, metres);
         GltfAnimation bound = binding.animation();
         JsonObject viewJson = request.getAsJsonObject("view");
-        View view = viewJson == null ? null : new View(viewJson, semantic, table, base, metres, binding);
+        View view = viewJson == null ? null : new View(viewJson, semantic, table, base, metres, binding,
+                definition.speed());
 
         int[] handTarget = {table.slotOfName(targetRig.get(MotionChannel.HAND_RIGHT).gltfNodeName()),
                 table.slotOfName(targetRig.get(MotionChannel.HAND_LEFT).gltfNodeName())};
@@ -144,12 +163,17 @@ class MotionTraceTest {
         private final Matrix4f x = new Matrix4f();
         private final PlayerArms.Lengths lengths;
         private final MotionBinding.Bound binding;
+        /** Clip s per game s: twist rates run on game time, forward also for reversed defs. */
+        private final float speed;
         private final ForearmTwist[] twistState = {new ForearmTwist(), new ForearmTwist()};
+        private final ArmViewPose.Bend[] bend = {new ArmViewPose.Bend(), new ArmViewPose.Bend()};
+        private final float minReach;
         private float last = Float.NaN;
 
         View(JsonObject json, SemanticRig semantic, NodeTable table, Matrix4f[] base, float metres,
-             MotionBinding.Bound binding) throws IOException {
+             MotionBinding.Bound binding, float speed) throws IOException {
             this.binding = binding;
+            this.speed = speed;
             Vector3f cheek = point(semantic, table, base, RigRole.CHEEK);
             Vector3f butt = semantic.get(RigRole.BUTT) != null ? point(semantic, table, base, RigRole.BUTT)
                     : point(semantic, table, base, RigRole.GRIP_RIGHT);
@@ -157,6 +181,7 @@ class MotionTraceTest {
             Vector3f buttAds = new Vector3f();
             WeaponPose.ads(new Matrix4f().translation(cheek.negate(new Vector3f())), metres, butt, pAds, buttAds);
             boolean pistol = json.get("pistol").getAsBoolean();
+            minReach = pistol ? ViewmodelRenderer.PISTOL_REACH : 0;
             JsonArray offset = json.getAsJsonArray("hipOffset");
             Vector3f hip = new Vector3f();
             WeaponPose.clampOffset(new Vector3f(offset.get(0).getAsFloat(), offset.get(1).getAsFloat(),
@@ -190,13 +215,20 @@ class MotionTraceTest {
                         : x.transformDirection(track.sample(time, new Vector3f()));
                 Vector3f shoulder = ArmViewPose.shoulder(side == 1, new Vector3f());
                 Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
-                float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, lengths, upper, lower, new Vector3f());
-                twistState[side].update(raw, Float.isNaN(last) ? 0 : time - last);
+                Vector3f elbowOut = new Vector3f();
+                float dt = Float.isNaN(last) ? 0 : Math.abs(time - last) / speed;
+                float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, lengths, minReach, bend[side], dt, upper, lower,
+                        elbowOut);
+                twistState[side].update(raw, dt);
                 Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
                 Vector3f forearmAxis = lower.transformDirection(new Vector3f(0, 1, 0)).normalize();
                 JsonObject diag = new JsonObject();
                 diag.addProperty("raw", Math.toDegrees(raw));
                 diag.addProperty("swing", Math.toDegrees(handAxis.angle(forearmAxis)));
+                diag.addProperty("roll", Math.toDegrees(twistState[side].roll()));
+                diag.addProperty("base", Math.toDegrees(twistState[side].base()));
+                diag.add("pole", vector(new Vector3f(pole)));
+                diag.add("elbow", vector(elbowOut));
                 arms.add(SIDES[side] + "Twist", diag);
                 JsonObject joints = new JsonObject();
                 String name = "arm_" + SIDES[side] + "_";

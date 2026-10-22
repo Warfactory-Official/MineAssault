@@ -25,7 +25,7 @@ public final class RigValidator {
             RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
             RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
-            RigRole.CHEEK_END);
+            RigRole.CHEEK_END, RigRole.SIGHT_LEAF);
 
     private RigValidator() {
     }
@@ -54,6 +54,15 @@ public final class RigValidator {
         }
         require(rig, errors, RigRole.SIGHT_REAR, "the iron line of sight needs a rear frame");
         require(rig, errors, RigRole.SIGHT_FRONT, "the iron line of sight needs a front frame");
+        if (rig.has(RigRole.SIGHT_LEAF)) {
+            if (gun.ads().ladder() == null) {
+                errors.add("sight_leaf requires ads.ladder (leaf angle per zero step)");
+            }
+            if (rig.has(RigRole.SIGHT_REAR)
+                    && rig.require(RigRole.SIGHT_REAR).parentSlot() != rig.require(RigRole.SIGHT_LEAF).nodeSlot()) {
+                errors.add("sight_rear must be a child of sight_leaf (notch rides the leaf)");
+            }
+        }
         for (var entry : gun.slots().entrySet()) {
             String interfaceId = entry.getValue().rail() == null ? entry.getKey().key() : entry.getValue().rail();
             var mountInterface = rig.interfaceById(interfaceId);

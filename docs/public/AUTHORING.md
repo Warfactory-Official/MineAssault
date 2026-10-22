@@ -12,7 +12,7 @@ Pack schema: [PACK_FORMAT](PACK_FORMAT.md). Rig contract: [ANIMATION_RIG_STANDAR
 - Plain glTF export (`uri` only) => untextured in game.
 - Clip window past clip end => warning (last frame held).
 - `MA_GAME_CHECK=1 python3 -m pytest tools/test_assetcheck.py`: each validator rule vs the loader.
-- Gun with `sight_rear` + `sight_front`: iron sight picture (`malib/irons.py`, reference pose, def `hide` applied; `ads.ladder`: `sight_rear` subtree slid along its parent +Y onto the bore-parallel line through `sight_front`) = Blender Check sight line; ~0.4 s / gun. Error in packs linked from `content/client`, warning elsewhere (converted test content; bead / optic-only guns misread).
+- Gun with `sight_rear` + `sight_front`: iron sight picture (`malib/irons.py`, reference pose, def `hide` applied; `ads.ladder`: `sight_rear` subtree slid along its parent +Y, `sight_leaf` subtree turned about its X, onto the bore-parallel line through `sight_front`) = Blender Check sight line; ~0.4 s / gun. Error in packs linked from `content/client`, warning elsewhere (converted test content; bead / optic-only guns misread).
 
 ## Blender add-on (`tools/blender/mineassault_tools.py`)
 

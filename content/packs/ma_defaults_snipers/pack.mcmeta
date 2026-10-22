@@ -1,0 +1,19 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Sniper and anti-materiel rifles"
+  },
+  "mineassault": {
+    "id": "ma_defaults_snipers",
+    "requires": [
+      "ma_synth",
+      "ma_motions_awp",
+      "ma_motions_bolt",
+      "ma_motions_bullpup",
+      "ma_motions_m107",
+      "ma_motions_m95",
+      "ma_attachments",
+      "ma_sniper_optics"
+    ]
+  }
+}

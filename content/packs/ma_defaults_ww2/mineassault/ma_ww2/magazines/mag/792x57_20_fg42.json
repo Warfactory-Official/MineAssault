@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.92x57",
+  "capacity": 20,
+  "massKg": 0.4,
+  "model": "ma_ww2:models/mag_792x57_20_fg42.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.02056,
+        0.73489,
+        -0.05781
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.070978974152938,
+        10.070978974152938,
+        10.070978974152938
+      ]
+    }
+  }
+}

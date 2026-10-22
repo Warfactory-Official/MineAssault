@@ -23,7 +23,29 @@
       "ma_motions_auto",
       "ma_motions_pistol",
       "ma_motions_smg",
-      "ma_motions_revolver"
+      "ma_motions_revolver",
+      "ma_motions_awp",
+      "ma_motions_bullpup",
+      "ma_motions_carbine",
+      "ma_motions_fal",
+      "ma_motions_g3",
+      "ma_motions_g36",
+      "ma_motions_g43",
+      "ma_motions_garand",
+      "ma_motions_m107",
+      "ma_motions_m14",
+      "ma_motions_m95",
+      "ma_motions_mp40",
+      "ma_motions_p90",
+      "ma_motions_pan",
+      "ma_motions_scar",
+      "ma_motions_sks",
+      "ma_motions_sten",
+      "ma_motions_stg44",
+      "ma_motions_svt",
+      "ma_motions_thompson",
+      "ma_motions_topmag",
+      "ma_motions_type100"
     ],
     "T2": [
       "ma_rails",
@@ -109,7 +131,16 @@
       "ma_defaults_pistols",
       "ma_defaults_revolvers",
       "ma_defaults_smgs",
-      "ma_stock_irons"
+      "ma_stock_irons",
+      "ma_defaults_bullpups",
+      "ma_defaults_gpmg",
+      "ma_defaults_marksman",
+      "ma_defaults_scar",
+      "ma_defaults_ww2",
+      "ma_defaults_snipers",
+      "ma_sniper_optics",
+      "ma_defaults_assault",
+      "ma_defaults_9x39"
     ]
   },
   "packs": {
@@ -791,6 +822,192 @@
       "source": "packs/ma_stock_irons",
       "seededFrom": "tools/ma.py sketchfab-attachments stock_irons",
       "protected": false
+    },
+    "ma_defaults_bullpups": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_bullpups",
+      "seededFrom": "tools/ma.py sketchfab-pack bullpups",
+      "protected": false
+    },
+    "ma_defaults_gpmg": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_gpmg",
+      "seededFrom": "tools/ma.py sketchfab-pack gpmg",
+      "protected": false
+    },
+    "ma_defaults_marksman": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_marksman",
+      "seededFrom": "tools/ma.py sketchfab-pack marksman",
+      "protected": false
+    },
+    "ma_defaults_scar": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_scar",
+      "seededFrom": "tools/ma.py sketchfab-pack scar",
+      "protected": false
+    },
+    "ma_defaults_ww2": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_ww2",
+      "seededFrom": "tools/ma.py sketchfab-pack ww2",
+      "protected": false
+    },
+    "ma_motions_awp": {
+      "tier": "T1",
+      "source": "packs/ma_motions_awp",
+      "seededFrom": "tools/ma.py motion-extract awp_family (T1 tz_tacz gun/ai_awp)",
+      "protected": false
+    },
+    "ma_motions_bullpup": {
+      "tier": "T1",
+      "source": "packs/ma_motions_bullpup",
+      "seededFrom": "tools/ma.py motion-extract bullpup_family (T1 tz_tacz gun/aug)",
+      "protected": false
+    },
+    "ma_motions_carbine": {
+      "tier": "T1",
+      "source": "packs/ma_motions_carbine",
+      "seededFrom": "tools/ma.py motion-extract carbine_family (T1 tz_tacz gun/m1_carbine)",
+      "protected": false
+    },
+    "ma_motions_fal": {
+      "tier": "T1",
+      "source": "packs/ma_motions_fal",
+      "seededFrom": "tools/ma.py motion-extract fal_family (T1 tz_tacz gun/fn_fal)",
+      "protected": false
+    },
+    "ma_motions_g3": {
+      "tier": "T1",
+      "source": "packs/ma_motions_g3",
+      "seededFrom": "tools/ma.py motion-extract g3_family (T1 tz_tacz gun/hk_g3)",
+      "protected": false
+    },
+    "ma_motions_g36": {
+      "tier": "T1",
+      "source": "packs/ma_motions_g36",
+      "seededFrom": "tools/ma.py motion-extract g36_family (T1 tz_tacz gun/g36k)",
+      "protected": false
+    },
+    "ma_motions_g43": {
+      "tier": "T1",
+      "source": "packs/ma_motions_g43",
+      "seededFrom": "tools/ma.py motion-extract g43_family (T1 tz_tacz gun/g43)",
+      "protected": false
+    },
+    "ma_motions_garand": {
+      "tier": "T1",
+      "source": "packs/ma_motions_garand",
+      "seededFrom": "tools/ma.py motion-extract garand_family (T1 tz_tacz gun/m1_garand)",
+      "protected": false
+    },
+    "ma_motions_m107": {
+      "tier": "T1",
+      "source": "packs/ma_motions_m107",
+      "seededFrom": "tools/ma.py motion-extract m107_family (T1 tz_tacz gun/m107)",
+      "protected": false
+    },
+    "ma_motions_m14": {
+      "tier": "T1",
+      "source": "packs/ma_motions_m14",
+      "seededFrom": "tools/ma.py motion-extract m14_family (T1 tz_tacz gun/mk14)",
+      "protected": false
+    },
+    "ma_motions_m95": {
+      "tier": "T1",
+      "source": "packs/ma_motions_m95",
+      "seededFrom": "tools/ma.py motion-extract m95_family (T1 tz_tacz gun/m95)",
+      "protected": false
+    },
+    "ma_motions_mp40": {
+      "tier": "T1",
+      "source": "packs/ma_motions_mp40",
+      "seededFrom": "tools/ma.py motion-extract mp40_family (T1 tz_tacz gun/mp_40)",
+      "protected": false
+    },
+    "ma_motions_p90": {
+      "tier": "T1",
+      "source": "packs/ma_motions_p90",
+      "seededFrom": "tools/ma.py motion-extract p90_family (T1 tz_tacz gun/p90)",
+      "protected": false
+    },
+    "ma_motions_pan": {
+      "tier": "T1",
+      "source": "packs/ma_motions_pan",
+      "seededFrom": "tools/ma.py motion-extract pan_family (T1 tz_tacz gun/dp_28)",
+      "protected": false
+    },
+    "ma_motions_scar": {
+      "tier": "T1",
+      "source": "packs/ma_motions_scar",
+      "seededFrom": "tools/ma.py motion-extract scar_family (T1 tz_tacz gun/scar_h)",
+      "protected": false
+    },
+    "ma_motions_sks": {
+      "tier": "T1",
+      "source": "packs/ma_motions_sks",
+      "seededFrom": "tools/ma.py motion-extract sks_family (T1 tz_tacz gun/sks_tactical)",
+      "protected": false
+    },
+    "ma_motions_sten": {
+      "tier": "T1",
+      "source": "packs/ma_motions_sten",
+      "seededFrom": "tools/ma.py motion-extract sten_family (T1 tz_tacz gun/sten)",
+      "protected": false
+    },
+    "ma_motions_stg44": {
+      "tier": "T1",
+      "source": "packs/ma_motions_stg44",
+      "seededFrom": "tools/ma.py motion-extract stg44_family (T1 tz_tacz gun/stg_44)",
+      "protected": false
+    },
+    "ma_motions_svt": {
+      "tier": "T1",
+      "source": "packs/ma_motions_svt",
+      "seededFrom": "tools/ma.py motion-extract svt_family (T1 tz_tacz gun/svt_40)",
+      "protected": false
+    },
+    "ma_motions_thompson": {
+      "tier": "T1",
+      "source": "packs/ma_motions_thompson",
+      "seededFrom": "tools/ma.py motion-extract thompson_family (T1 tz_tacz gun/m1928a1)",
+      "protected": false
+    },
+    "ma_motions_topmag": {
+      "tier": "T1",
+      "source": "packs/ma_motions_topmag",
+      "seededFrom": "tools/ma.py motion-extract topmag_family (T1 tz_tacz gun/type_99)",
+      "protected": false
+    },
+    "ma_defaults_snipers": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_snipers",
+      "seededFrom": "tools/ma.py sketchfab-pack snipers",
+      "protected": false
+    },
+    "ma_sniper_optics": {
+      "tier": "T2",
+      "source": "packs/ma_sniper_optics",
+      "seededFrom": "tools/ma.py sketchfab-attachments sniper_optics",
+      "protected": false
+    },
+    "ma_defaults_assault": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_assault",
+      "seededFrom": "tools/ma.py sketchfab-pack assault",
+      "protected": false
+    },
+    "ma_defaults_9x39": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_9x39",
+      "seededFrom": "tools/ma.py sketchfab-pack 9x39",
+      "protected": false
+    },
+    "ma_motions_type100": {
+      "tier": "T1",
+      "source": "packs/ma_motions_type100",
+      "seededFrom": "tools/ma.py motion-extract type100_family",
+      "protected": false
     }
   },
   "views": {
@@ -821,7 +1038,38 @@
       "ma_motions_revolver",
       "ma_defaults_revolvers",
       "ma_defaults_smgs",
-      "ma_stock_irons"
+      "ma_stock_irons",
+      "ma_defaults_bullpups",
+      "ma_defaults_gpmg",
+      "ma_defaults_marksman",
+      "ma_defaults_scar",
+      "ma_defaults_ww2",
+      "ma_motions_awp",
+      "ma_motions_bullpup",
+      "ma_motions_carbine",
+      "ma_motions_fal",
+      "ma_motions_g3",
+      "ma_motions_g36",
+      "ma_motions_g43",
+      "ma_motions_garand",
+      "ma_motions_m107",
+      "ma_motions_m14",
+      "ma_motions_m95",
+      "ma_motions_mp40",
+      "ma_motions_p90",
+      "ma_motions_pan",
+      "ma_motions_scar",
+      "ma_motions_sks",
+      "ma_motions_sten",
+      "ma_motions_stg44",
+      "ma_motions_svt",
+      "ma_motions_thompson",
+      "ma_motions_topmag",
+      "ma_defaults_snipers",
+      "ma_sniper_optics",
+      "ma_defaults_assault",
+      "ma_defaults_9x39",
+      "ma_motions_type100"
     ],
     "testing": [
       "ma_motions",

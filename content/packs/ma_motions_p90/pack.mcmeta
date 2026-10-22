@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] P90 family motions (TACZ P90)"
+  },
+  "mineassault": {
+    "id": "ma_motions_p90"
+  }
+}

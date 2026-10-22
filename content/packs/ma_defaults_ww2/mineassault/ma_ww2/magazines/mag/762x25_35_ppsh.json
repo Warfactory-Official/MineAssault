@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x25",
+  "capacity": 35,
+  "massKg": 0.45,
+  "model": "ma_ww2:models/mag_762x25_35_ppsh.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06213,
+        0.902,
+        -0.06179
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.8777821163607965,
+        0.8777821163607965,
+        0.8777821163607965
+      ]
+    }
+  }
+}

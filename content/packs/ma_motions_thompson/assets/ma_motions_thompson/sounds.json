@@ -1,0 +1,324 @@
+{
+ "ump45/ump45_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_draw"
+   }
+  ]
+ },
+ "ump45/ump45_inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect"
+   }
+  ]
+ },
+ "ump45/ump45_inspect_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect_empty"
+   }
+  ]
+ },
+ "ump45/ump45_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_put_away"
+   }
+  ]
+ },
+ "ump45/ump45_reload_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_reload_empty"
+   }
+  ]
+ },
+ "ump45/ump45_reload_tactical": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_reload_tactical"
+   }
+  ]
+ },
+ "ump45/ump45_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_shoot"
+   }
+  ]
+ },
+ "ump45/ump45_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_shoot_3p"
+   }
+  ]
+ },
+ "ump45/ump45_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "ump45/ump45_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_silence"
+   }
+  ]
+ },
+ "ump45/ump45_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_silence_3p"
+   }
+  ]
+ },
+ "victor45/vector_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/vector_shoot"
+   }
+  ]
+ },
+ "victor45/vector_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/vector_shoot_3p"
+   }
+  ]
+ },
+ "victor45/vector_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/vector_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "victor45/vector_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/vector_silence"
+   }
+  ]
+ },
+ "victor45/vector_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/vector_silence_3p"
+   }
+  ]
+ },
+ "victor45/victor_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_draw"
+   }
+  ]
+ },
+ "victor45/victor_inspect_boltpull": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_boltpull"
+   }
+  ]
+ },
+ "victor45/victor_inspect_boltrelease": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_boltrelease"
+   }
+  ]
+ },
+ "victor45/victor_inspect_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_end"
+   }
+  ]
+ },
+ "victor45/victor_inspect_lower": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_lower"
+   }
+  ]
+ },
+ "victor45/victor_inspect_maghit": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_maghit"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_magin"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_magout"
+   }
+  ]
+ },
+ "victor45/victor_inspect_moveclose": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_moveclose"
+   }
+  ]
+ },
+ "victor45/victor_inspect_mvmnt": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_mvmnt"
+   }
+  ]
+ },
+ "victor45/victor_inspect_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_raise"
+   }
+  ]
+ },
+ "victor45/victor_inspect_rotate": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_rotate"
+   }
+  ]
+ },
+ "victor45/victor_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_put_away"
+   }
+  ]
+ },
+ "victor45/victor_reload_drum_rattle": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_drum_rattle"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_charge": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_charge"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_end"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_fast_drum_boltrelease": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_fast_drum_boltrelease"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_fast_drum_hit": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_fast_drum_hit"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_lift": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_lift"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_maghit": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_maghit"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_magin"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_magout"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_raise"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_rattle": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_rattle"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_shake": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_empty_shake"
+   }
+  ]
+ },
+ "victor45/victor_reload_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_end"
+   }
+  ]
+ },
+ "victor45/victor_reload_maghit": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_maghit"
+   }
+  ]
+ },
+ "victor45/victor_reload_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_magin"
+   }
+  ]
+ },
+ "victor45/victor_reload_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_magout"
+   }
+  ]
+ },
+ "victor45/victor_reload_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_reload_raise"
+   }
+  ]
+ }
+}

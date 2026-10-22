@@ -1,0 +1,20 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Marksman rifles"
+  },
+  "mineassault": {
+    "id": "ma_defaults_marksman",
+    "requires": [
+      "ma_synth",
+      "ma_motions_ak",
+      "ma_motions_ar",
+      "ma_motions_fal",
+      "ma_motions_g3",
+      "ma_motions_m14",
+      "ma_motions_scar",
+      "ma_motions_sks",
+      "ma_attachments"
+    ]
+  }
+}

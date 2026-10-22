@@ -1,0 +1,12 @@
+{
+ "item.ma_gpmg.m240b": "M240B",
+ "item.ma_gpmg.mg3": "MG 3",
+ "item.ma_gpmg.hk21e": "HK21E",
+ "item.ma_gpmg.rpd": "RPD",
+ "item.ma_gpmg.mag.7.62x51_100_belt": "7.62x51 belt box (100)",
+ "item.ma_gpmg.mag.7.62x51_50_drum": "7.62x51 belt drum (50)",
+ "item.ma_gpmg.mag.7.62x51_100_hk": "7.62x51 HK belt box (100)",
+ "item.ma_gpmg.mag.7.62x51_50_loose": "7.62x51 belt (50, links)",
+ "item.ma_gpmg.mag.7.62x39_100_drum": "7.62x39 RPD drum (100)",
+ "item.ma_gpmg.mag.7.62x39_50_loose": "7.62x39 belt (50, links)"
+}

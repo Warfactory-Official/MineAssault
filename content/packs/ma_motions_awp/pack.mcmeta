@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Bolt-action magazine rifle family motions (TACZ AI AWP)"
+  },
+  "mineassault": {
+    "id": "ma_motions_awp"
+  }
+}

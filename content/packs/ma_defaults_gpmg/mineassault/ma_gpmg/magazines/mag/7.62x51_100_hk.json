@@ -1,0 +1,30 @@
+{
+  "calibre": "wflib:7.62x51",
+  "capacity": 100,
+  "feed": "belt",
+  "massKg": 0.5,
+  "model": "ma_gpmg:models/mag_7.62x51_100_hk.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06962,
+        0.81032,
+        -0.06011
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.645189529895822,
+        10.645189529895822,
+        10.645189529895822
+      ]
+    }
+  },
+  "belt": {
+    "link": "ma_gpmg:models/mag_7.62x51_100_hk_link.glb",
+    "pitch": 0.01481
+  }
+}

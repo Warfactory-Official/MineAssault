@@ -2,6 +2,7 @@ package com.wf.mineassault.fire;
 
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.SightGeometry;
+import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.round.Round;
@@ -72,14 +73,19 @@ public final class Zeroing {
     private static Solution zeroed(SightGeometry geometry, Vec3 aim, Vec3 o, Flight f, float sightYaw,
                                    float sightPitch) {
         return geometry.ladder() != null
-                ? ladder(aim, o, geometry.zeroRange(), ladderFlight(geometry.ladder()), sightYaw, sightPitch)
+                ? ladder(aim, o, geometry.zeroRange(), ladderFlight(geometry.ladder(), geometry.ladderWeapon()),
+                        sightYaw, sightPitch)
                 : solveWithSightError(aim, o, geometry.zeroRange(), f, sightYaw, sightPitch);
     }
 
-    /** Calibration round {@code id} at its preset speed (stats ignored: the ladder is fixed geometry). */
-    public static Flight ladderFlight(ResourceLocation id) {
+    /**
+     * Calibration round {@code id} from {@code weapon}'s own barrel ({@code velocityFactor} x {@link BarrelVelocity#factor};
+     * attachments, stats ignored: the marks are fixed geometry).
+     */
+    public static Flight ladderFlight(ResourceLocation id, GunDef weapon) {
         KineticPreset p = Objects.requireNonNull(KineticPresetRegistry.get(id), () -> "ladder round " + id);
-        return Flight.of(p, p.muzzleSpeed());
+        return Flight.of(p, p.muzzleSpeed() * weapon.velocityFactor()
+                * BarrelVelocity.factor(Round.of(id).calibre(), weapon.barrelMm()));
     }
 
     /** Full angular correction includes both the chosen zero and current sight flex. */

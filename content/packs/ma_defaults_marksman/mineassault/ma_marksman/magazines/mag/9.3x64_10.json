@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9.3x64",
+  "capacity": 10,
+  "massKg": 0.25,
+  "model": "ma_marksman:models/mag_9.3x64_10.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0805,
+        0.864,
+        -0.055
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.014342310874624132,
+        0.014342310874624132,
+        0.014342310874624132
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Bullpups"
+  },
+  "mineassault": {
+    "id": "ma_defaults_bullpups",
+    "requires": [
+      "ma_synth",
+      "ma_motions_bullpup",
+      "ma_motions_p90",
+      "ma_attachments"
+    ]
+  }
+}

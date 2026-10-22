@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] FAL family motions (TACZ fn_fal)"
+  },
+  "mineassault": {
+    "id": "ma_motions_fal"
+  }
+}

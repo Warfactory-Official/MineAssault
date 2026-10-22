@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x54r",
+  "capacity": 47,
+  "massKg": 2.8,
+  "model": "ma_ww2:models/mag_762x54r_pan_47.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06357,
+        1.042,
+        -0.04354
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.9305243587189721,
+        0.9305243587189721,
+        0.9305243587189721
+      ]
+    }
+  }
+}

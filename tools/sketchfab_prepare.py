@@ -8,9 +8,13 @@ prepare <creator>: ../skech-models/sketchfab_<creator>/<model>/gltf/ -> ../skech
   preview.png        side + top view, parts coloured, frames dotted
   run: report.jsonl, sheets/sheet_NN.png; hand-edited outputs kept unless --force
   overrides.json (optional, hand-written): {"<model>": {"kind", "forward", "up", "names": {"<node>": "<name>"},
-                     "categories": {"<node>": "<cat>"}}}
+                     "categories": {"<node>": "<cat>"}, "regions": [{node, box, category, with}], "bake", "pitch",
+                     "merge"}}
     forward/up: source axes "+X".."-Z"; names: source node renamed first (`Object_9` -> part name); cat: body
-    magazine round optic prop
+    magazine round optic prop; regions: node triangles inside a source-world box joined to node `with`'s item; bake:
+    blended skin -> static mesh per dominant joint (rigid skins always); merge: categories whose items join one object
+    (welded pan pieces, floorplate)
+    pitch: deg about canonical +X after forward/up (source modelled tilted)
 verify <file>...: credit carriers present; --restore rewrites them from the uid in the root node name.
 variants: every prepared_* report -> ../skech-models/VARIANTS.md (same model across creators, families, calibres).
 """
@@ -1100,6 +1104,7 @@ class Model:
                     self.meshes.append(Mesh(scene, slot, i, prim, categories))
                 else:
                     self.notes.append(f'dropped mode {prim["mode"]} primitive on {scene.nodes[slot].get("name")!r}')
+        self.regions(categories)
         if self.kind == 'gun':
             split_geometry(scene, self.meshes, self.notes)
         body = [m.tris(m.category == BODY) for m in self.meshes]
@@ -1116,6 +1121,29 @@ class Model:
                 'parts': [{k: v for k, v in item.items() if k not in ('meshes', 'frame')} for item in self.items],
                 'frames': {name: method for name, (_, method, _, _) in self.frames.items()},
                 'notes': self.notes}
+
+    def regions(self, categories):
+        """Override `regions` [{node, box: source world [[x, y, z], [x, y, z]], category, with}]: `node`'s triangles
+        inside the box -> `category`, one item with node `with` (per-material bakes: AUG floorplate in the body); no
+        `with` => own item (magazine welded into the receiver mesh)."""
+        for k, region in enumerate(self.override.get('regions', [])):
+            lo, hi = np.asarray(region['box'], float)
+            cat = CATEGORIES.index(region['category'])
+            if 'with' in region:
+                key = next(s for s, n in enumerate(self.scene.nodes) if n.get('name') == region['with'])
+                if categories[key][0] != cat:
+                    raise ValueError(f'region with {region["with"]!r}: not {region["category"]}')
+                item = categories[key][1]
+            else:
+                item = -2 - k
+            hits = 0
+            for m in self.meshes:
+                if self.scene.nodes[m.slot].get('name') == region['node']:
+                    inside = np.all((m.tris() >= lo) & (m.tris() <= hi), axis=(1, 2))
+                    m.category[inside], m.item[inside] = cat, item
+                    hits += int(inside.sum())
+            if not hits:
+                raise ValueError(f'region {region}: no triangles')
 
     def orient(self, samples, categories):
         origin = (samples.min(0) + samples.max(0)) / 2
@@ -1138,6 +1166,11 @@ class Model:
         if abs(forward @ up) > 1e-9:
             raise ValueError(f'forward {axis_text(forward)} and up {axis_text(up)} not perpendicular')
         self.matrix = canonical_matrix(forward, up, origin)
+        if 'pitch' in self.override:  # source modelled tilted: deg about canonical +X
+            t = np.radians(self.override['pitch'])
+            turn = np.eye(4)
+            turn[1:3, 1:3] = [[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]
+            self.matrix = turn @ self.matrix
         self.orientation = {'forward': axis_text(forward), 'up': axis_text(up), 'method': method,
                             'confidence': None if confidence is None else round(float(confidence), 3),
                             'votes': votes}
@@ -1156,12 +1189,17 @@ class Model:
                     name = self.scene.nodes[m.slot].get('name', '')
                     if name not in item['nodes']:
                         item['nodes'].append(name)
+        merge = {CATEGORIES.index(c) for c in self.override.get('merge', [])}
+        for cat in merge:
+            groups = [k for k in sorted(items) if k[0] == cat]
+            for k in groups[1:]:
+                items[groups[0]]['meshes'] += items.pop(k)['meshes']
         out = []
         counters = {}
         cell = contact_cell(self.meshes) if items else 1.0
         body = voxels(np.concatenate([m.tris(m.category == BODY) for m in self.meshes]), cell)
         for (cat, key), group in sorted(items.items()):
-            for meshes in separate(group['meshes'], cell, cat == ROUND):
+            for meshes in [group['meshes']] if cat in merge else separate(group['meshes'], cell, cat == ROUND):
                 n = counters[cat] = counters.get(cat, 0) + 1
                 item = {**group, 'nodes': [], 'meshes': meshes, 'name': f'{CATEGORIES[cat]}_{n}'}
                 for m, _ in meshes:
@@ -1306,8 +1344,10 @@ class Model:
                 prims = src.doc['meshes'][node['mesh']]['primitives']
                 masks = [body_masks.get((slot, i), np.zeros(0, bool)) for i in range(len(prims))]
                 key = (node['mesh'], tuple(hashlib.sha1(np.packbits(m).tobytes()).hexdigest() for m in masks))
-                if 'skin' in node and all(self.scene.skin_weights(p)[1].max(1).min() == 1.0 for p, m in zip(prims, masks)
-                                          if m.any() and 'JOINTS_0' in p['attributes']):
+                # override `bake`: blended skin baked per dominant joint as well (rest pose, joints never animated)
+                if 'skin' in node and (self.override.get('bake') or all(
+                        self.scene.skin_weights(p)[1].max(1).min() == 1.0 for p, m in zip(prims, masks)
+                        if m.any() and 'JOINTS_0' in p['attributes'])):
                     rigid.append((slot, prims, masks))
                 elif any(m.any() for m in masks):
                     if key not in mesh_cache:

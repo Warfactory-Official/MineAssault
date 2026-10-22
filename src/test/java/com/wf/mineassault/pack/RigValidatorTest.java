@@ -258,6 +258,39 @@ class RigValidatorTest {
                 RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT)), "needs a parent"));
     }
 
+    /** SIGHT_LEAF: needs ads.ladder; SIGHT_REAR its direct child. */
+    @Test
+    void sightLeafNeedsLadderAndNotchChild() {
+        var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
+        GunDef.Ads a = rifle.ads();
+        GunDef laddered = withAds(rifle, new GunDef.Ads(a.time(), a.zoom(), a.zeros(),
+                PackLoaderTest.rl("wflib:7.62x39/ball")));
+        assertTrue(leafErrors(laddered, true).isEmpty(), () -> String.join("; ", leafErrors(laddered, true)));
+        assertTrue(mentions(leafErrors(rifle, true), "sight_leaf requires ads.ladder"));
+        assertTrue(mentions(leafErrors(laddered, false), "sight_rear must be a child of sight_leaf"));
+    }
+
+    private static List<String> leafErrors(GunDef gun, boolean child) {
+        JsonObject gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"leaf","translation":[0,0.9,-0.8],"extras":{"mineassaultRole":"sight_leaf"}%s},
+                  {"name":"notch","translation":[0,0.05,0.55],"extras":{"mineassaultRole":"sight_rear"}},
+                  {"name":"post","translation":[0,0.95,-4],"extras":{"mineassaultRole":"sight_front"}}]}
+                """.formatted(child ? ",\"children\":[1]" : "")).getAsJsonObject();
+        return RigValidator.gun(gun, SemanticRig.read(gltf, ModelFrames.read(gltf)), false).stream()
+                .filter(e -> e.contains("sight_")).toList();
+    }
+
+    private static GunDef withAds(GunDef gun, GunDef.Ads ads) {
+        return new GunDef(gun.id(), gun.display(), gun.feed(), gun.action(), gun.fireModes(), gun.burst(), gun.rpm(),
+                gun.velocityFactor(), gun.damageFactor(), gun.barrelMm(), gun.spread(), gun.recoil(), ads,
+                gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
+                gun.bipod(), gun.poseSet(), gun.flash(), gun.parts(), gun.effects(), gun.crosshair(), gun.magazines(),
+                gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
+                gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily(), gun.commits(), gun.tails(),
+                gun.barrel());
+    }
+
     @Test
     void rigidInterfacesRejectNonuniformScaleAndShear() {
         JsonObject gltf = JsonParser.parseString("""

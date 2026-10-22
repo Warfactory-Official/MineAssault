@@ -183,6 +183,21 @@ class SemanticAuditTest(unittest.TestCase):
         self.assertEqual(['cheek: required because cheek_end ends the ADS eye range starting there'],
                          self.cheek_gun(-50 * unit, cheek=False))
 
+    def test_sight_leaf_needs_ladder_and_notch_child(self):
+        def errors(ads, child=True):
+            nodes = [self.role('root', 'root', children=[1, 2, 3, 4, 5]),
+                     self.role('breech', 'breech'), self.role('muzzle', 'muzzle', translation=[0, 0, -1]),
+                     self.role('grip', 'grip_right'), self.role('front', 'sight_front', translation=[0, 1, -1]),
+                     self.role('leaf', 'sight_leaf', translation=[0, 0.9, -0.2]),
+                     self.role('rear', 'sight_rear', translation=[0, 0.1, 0.2])]
+            nodes[5 if child else 0].setdefault('children', []).append(6)
+            self.write(nodes)
+            return [e for e in self.gun({'ads': ads}) if e.startswith('sight_')]
+        self.assertEqual([], errors({'ladder': 'wflib:7.62x39/ball'}))
+        self.assertEqual(['sight_leaf requires ads.ladder (leaf angle per zero step)'], errors({}))
+        self.assertEqual(['sight_rear must be a child of sight_leaf (notch rides the leaf)'],
+                         errors({'ladder': 'wflib:7.62x39/ball'}, child=False))
+
     def test_operations_drive_mechanism_roles_and_per_round_loading(self):
         common = ['root', 'breech', 'muzzle', 'grip_right', *self.IRONS]
         data = {'feed': {'internal': {'perRound': False}}, 'ads': {}, 'operations': ['pump']}

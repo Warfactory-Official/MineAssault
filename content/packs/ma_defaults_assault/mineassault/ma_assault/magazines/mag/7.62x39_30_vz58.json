@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x39",
+  "capacity": 30,
+  "massKg": 0.16,
+  "model": "ma_assault:models/mag_7.62x39_30_vz58.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.07049,
+        0.75155,
+        -0.07348
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.10674271295447564,
+        0.10674271295447564,
+        0.10674271295447564
+      ]
+    }
+  }
+}

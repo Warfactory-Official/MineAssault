@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] SCAR family motions (TACZ scar_h)"
+  },
+  "mineassault": {
+    "id": "ma_motions_scar"
+  }
+}

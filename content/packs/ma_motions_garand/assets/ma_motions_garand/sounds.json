@@ -1,0 +1,107 @@
+{
+ "m1/m1_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1/m1_shoot"
+   }
+  ]
+ },
+ "m1/m1_shoot.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1/m1_shoot.gen_distant"
+   }
+  ]
+ },
+ "m1/m1_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1/m1_shoot_3p"
+   }
+  ]
+ },
+ "m1garand/m1garand_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_draw"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect"
+   }
+  ]
+ },
+ "m1garand/m1garand_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_put_away"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_empty"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_tactical": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_tactical"
+   }
+  ]
+ },
+ "m1garand/m1garand_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_shoot"
+   }
+  ]
+ },
+ "m1garand/m1garand_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_shoot_3p"
+   }
+  ]
+ },
+ "m1garand/m1garand_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "m1garand/m1garandping": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garandping"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_tactical.unload": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_tactical.unload"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_empty.load_start": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_empty.load_start"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_empty.charge": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_empty.charge"
+   }
+  ]
+ }
+}

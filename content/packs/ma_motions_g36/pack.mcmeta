@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] G36 family motions (TACZ G36K)"
+  },
+  "mineassault": {
+    "id": "ma_motions_g36"
+  }
+}

@@ -106,6 +106,10 @@ public final class GunFx {
                 Minecraft.getInstance().getSoundManager().stop(prev);
             }
         }
+        if (last) {
+            int id = shooter.getId();
+            GunSoundKeys.segments(def, GunAction.FIRE_LAST, now(0), (at, s) -> CUES.add(new Cue(id, at, s)));
+        }
         MuzzleFx.shot(shooter, def, state, casing);
         ThirdPersonAnim.once(shooter, GunAction.FIRE);
     }

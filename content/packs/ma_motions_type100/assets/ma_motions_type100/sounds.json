@@ -1,0 +1,58 @@
+{
+ "sten/sten9_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_draw"
+   }
+  ]
+ },
+ "sten/sten9_empty_reload": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_empty_reload"
+   }
+  ]
+ },
+ "sten/sten9_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_fire"
+   }
+  ]
+ },
+ "sten/sten9_fire_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_fire_3p"
+   }
+  ]
+ },
+ "sten/sten9_inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_inspect"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_inspect_empty"
+   }
+  ]
+ },
+ "sten/sten9_normal_reload": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_normal_reload"
+   }
+  ]
+ },
+ "sten/sten9_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_put_away"
+   }
+  ]
+ }
+}

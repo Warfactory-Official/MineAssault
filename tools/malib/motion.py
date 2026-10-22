@@ -273,6 +273,9 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             hands[channel].append((d * metres, np.array([0.0, 0.0, 0.0, 1.0]), np.ones(3)))
         for channel in parts:
             offsets[channel], scale = source.part_offset(pose, channel, frame @ pivot_inverse, offsets[channel])
+            hide = source.part(channel).get('hide')  # [a, b] source s: scale 0 (part stowed, single-mesh source)
+            if hide and hide[0] <= pose.time <= hide[1]:
+                scale = np.zeros(3)
             t, r, _ = decompose(offsets[channel])
             hands[channel].append((t * metres, r, scale))
 

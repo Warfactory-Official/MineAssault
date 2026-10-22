@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Semi-auto anti-materiel rifle family motions (TACZ M107)"
+  },
+  "mineassault": {
+    "id": "ma_motions_m107"
+  }
+}

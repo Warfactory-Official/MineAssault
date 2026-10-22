@@ -403,10 +403,12 @@
    "slot": "grip",
    "name": "M203 Grenade Launcher",
    "flip": true,
-   "drop": "Leaf Sight|Round",
+   "drop": "Round",
    "groups": {
     "barrel": "Barrel 1",
-    "trigger": "Trigger 1"
+    "trigger": "Trigger 1",
+    "leaf": "Leaf Sight Part",
+    "sightbase": "Leaf Sight 1"
    },
    "clips": "m203",
    "bandMm": 8,
@@ -469,11 +471,9 @@
        100,
        150,
        200,
-       250,
-       300,
-       350,
-       400
-      ]
+       250
+      ],
+      "ladder": "wflib:40x46/he"
      },
      "sounds": {
       "fire": {
@@ -503,7 +503,31 @@
      }
     }
    },
-   "span": true
+   "span": true,
+   "frames": {
+    "muzzle": [
+     9.36,
+     -75.55,
+     -197.4
+    ],
+    "sight_rear": [
+     9.5,
+     83.5,
+     84.1
+    ],
+    "sight_front": [
+     9.5,
+     79.0,
+     -12.0
+    ]
+   },
+   "slides": {
+    "sight_rear": [
+     0,
+     0.987,
+     -0.16
+    ]
+   }
   },
   "gp25": {
    "source": "prepared_du1701/low-poly-gp-25-8dbdec74",
@@ -512,8 +536,7 @@
    "fixed": true,
    "name": "GP-25 Kostyor",
    "flip": true,
-   "lengthMm": 323,
-   "drop": "Cylinder\\.004",
+   "scale": 0.0994535,
    "def": {
     "massKg": 1.5,
     "modifiers": {
@@ -577,7 +600,8 @@
        300,
        350,
        400
-      ]
+      ],
+      "ladder": "wflib:vog25/he"
      },
      "sounds": {
       "fire": {
@@ -627,9 +651,26 @@
      8.5,
      -25,
      95
+    ],
+    "sight_rear": [
+     -29.5,
+     51.0,
+     -31.5
+    ],
+    "sight_front": [
+     -28.6,
+     53.0,
+     -167.0
     ]
    },
-   "clips": "gp25"
+   "clips": "gp25",
+   "slides": {
+    "sight_rear": [
+     0,
+     1,
+     0
+    ]
+   }
   },
   "peq15": {
    "source": "prepared_du1701/low-poly-urg-i-socom-3533ef82",
@@ -687,6 +728,516 @@
     "suppressor": true,
     "hideFlash": true
    }
+  },
+  "m203_classic": {
+   "source": "prepared_du1701/low-poly-m203-894134d7",
+   "kind": "launcher",
+   "slot": "grip",
+   "name": "M203A1 Grenade Launcher",
+   "lengthMm": 380,
+   "groups": {
+    "barrel": "Object_1[27] ",
+    "trigger": "Object_2[02] "
+   },
+   "clips": "m203",
+   "bandMm": 4,
+   "span": true,
+   "def": {
+    "massKg": 1.36,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.15
+     },
+     "recoilPitch": {
+      "multiplier": 0.9
+     }
+    },
+    "weapon": {
+     "feed": {
+      "internal": {
+       "capacity": 1,
+       "calibres": [
+        "wflib:40x46"
+       ],
+       "perRound": false
+      }
+     },
+     "action": "open",
+     "rpm": 60,
+     "ballistics": {
+      "barrelLength": 305
+     },
+     "spread": {
+      "stand": 1.5,
+      "kneel": 1.0,
+      "prone": 0.5,
+      "move": 2.5,
+      "ads": 0.2
+     },
+     "recoil": {
+      "pitch": [
+       {
+        "time": 0,
+        "value": [
+         6,
+         8
+        ]
+       }
+      ],
+      "yaw": [
+       {
+        "time": 0,
+        "value": [
+         -1,
+         1
+        ]
+       }
+      ]
+     },
+     "flash": "launcher",
+     "ads": {
+      "zeros": [
+       50,
+       100,
+       150,
+       200,
+       250
+      ],
+      "ladder": "wflib:40x46/he"
+     },
+     "sounds": {
+      "fire": {
+       "event": "ma_synth:fire.launcher",
+       "range": 64
+      },
+      "fireDistant": {
+       "event": "ma_synth:fire_distant.launcher",
+       "range": 400
+      },
+      "dryFire": {
+       "event": "ma_synth:dry_fire",
+       "range": 16
+      },
+      "casing": {
+       "event": "ma_synth:casing_shotgun",
+       "range": 16
+      },
+      "loadStart": {
+       "event": "ma_synth:bolt",
+       "range": 16
+      },
+      "loadEnd": {
+       "event": "ma_synth:round_in",
+       "range": 16
+      }
+     }
+    }
+   },
+   "graft": [
+    {
+     "source": "prepared_goldbergr/m203-grenade-launcher-rail-mounted-low-poly-782a36ec",
+     "keep": "Leaf Sight",
+     "group": "leaf",
+     "flip": true,
+     "shift": [
+      -9.24,
+      83.5,
+      -25.2
+     ],
+     "color": [
+      0.06,
+      0.06,
+      0.06,
+      1.0
+     ]
+    }
+   ],
+   "frames": {
+    "mount": [
+     0.12,
+     50.5,
+     113.0
+    ],
+    "mount_end": [
+     0.12,
+     50.5,
+     -66.3
+    ],
+    "muzzle": [
+     0.12,
+     0.62,
+     -190.0
+    ],
+    "sight_rear": [
+     0.26,
+     167.0,
+     58.9
+    ],
+    "sight_front": [
+     0.26,
+     162.5,
+     -37.2
+    ]
+   },
+   "slides": {
+    "sight_rear": [
+     0,
+     0.987,
+     -0.16
+    ]
+   }
+  },
+  "masterkey": {
+   "source": "prepared_goldbergr/kac-masterkey-low-poly-d7302bdd",
+   "kind": "launcher",
+   "slot": "grip",
+   "fixed": true,
+   "name": "KAC Masterkey",
+   "flip": true,
+   "drop": "Material_7$",
+   "groups": {
+    "pump": "Material_3$"
+   },
+   "cut": [
+    [
+     [
+      -16,
+      28,
+      -115
+     ],
+     [
+      16,
+      82,
+      -70
+     ]
+    ]
+   ],
+   "frames": {
+    "mount": [
+     0,
+     30,
+     100
+    ],
+    "mount_end": [
+     0,
+     30,
+     -100
+    ],
+    "muzzle": [
+     0,
+     10.5,
+     -269
+    ],
+    "pump_grab": [
+     0,
+     -53,
+     -157
+    ],
+    "grip_left": [
+     0,
+     -50,
+     -150
+    ],
+    "grip_right": [
+     0,
+     -55,
+     225
+    ],
+    "grab": [
+     0,
+     -45,
+     140
+    ],
+    "eject": [
+     14,
+     12,
+     90
+    ]
+   },
+   "parents": {
+    "pump_grab": "pump",
+    "grip_left": "pump"
+   },
+   "clips": "shotgun",
+   "clipGroup": "pump",
+   "def": {
+    "massKg": 1.1,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.1
+     }
+    },
+    "weapon": {
+     "feed": {
+      "internal": {
+       "capacity": 3,
+       "calibres": [
+        "wflib:12ga"
+       ]
+      }
+     },
+     "action": "manual",
+     "rpm": 120,
+     "ballistics": {
+      "barrelLength": 210
+     },
+     "spread": {
+      "stand": 3.6,
+      "kneel": 3.6,
+      "prone": 3.45,
+      "move": 3.65,
+      "ads": 3.45
+     },
+     "recoil": {
+      "pitch": [
+       {
+        "time": 0,
+        "value": [
+         8,
+         10
+        ]
+       }
+      ],
+      "yaw": [
+       {
+        "time": 0,
+        "value": [
+         -1.5,
+         1.5
+        ]
+       }
+      ]
+     },
+     "flash": "shotgun",
+     "sounds": {
+      "fire": {
+       "event": "ma_synth:fire.shotgun",
+       "range": 64
+      },
+      "fireDistant": {
+       "event": "ma_synth:fire_distant.shotgun",
+       "range": 320
+      },
+      "dryFire": {
+       "event": "ma_synth:dry_fire",
+       "range": 16
+      },
+      "casing": {
+       "event": "ma_synth:casing_shotgun",
+       "range": 16
+      },
+      "cycle": {
+       "event": "ma_synth:bolt",
+       "range": 16
+      },
+      "loadLoop": {
+       "event": "ma_synth:round_in",
+       "range": 16
+      },
+      "loadEnd": {
+       "event": "ma_synth:bolt",
+       "range": 16
+      }
+     }
+    }
+   }
+  },
+  "m320": {
+   "source": "prepared_goldbergr/m320-grenade-launcher-low-poly-7516454a",
+   "kind": "launcher",
+   "slot": "grip",
+   "fixed": true,
+   "name": "M320 Grenade Launcher Module",
+   "drop": "Material_7$|40mm_Grenade",
+   "cut": [
+    [
+     [
+      -60,
+      -999,
+      -250
+     ],
+     [
+      60,
+      -40,
+      150
+     ]
+    ]
+   ],
+   "pieces": {
+    "barrel": [
+     [
+      [
+       -26,
+       -37,
+       -200
+      ],
+      [
+       32,
+       15,
+       58
+      ]
+     ]
+    ]
+   },
+   "hinge": {
+    "group": "barrel",
+    "at": [
+     -25,
+     -11,
+     -190
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "frames": {
+    "mount": [
+     5.9,
+     30,
+     10
+    ],
+    "mount_end": [
+     5.9,
+     30,
+     -146
+    ],
+    "muzzle": [
+     5.9,
+     -10.9,
+     -198
+    ],
+    "grab": [
+     5.9,
+     -36,
+     -120
+    ],
+    "eject": [
+     5.9,
+     -10.9,
+     35
+    ],
+    "grip_right": [
+     5.9,
+     -55,
+     -110
+    ],
+    "sight_rear": [
+     -39.5,
+     106,
+     -12
+    ],
+    "sight_front": [
+     -39.5,
+     104,
+     -175
+    ]
+   },
+   "parents": {
+    "eject": "barrel"
+   },
+   "slides": {
+    "sight_rear": [
+     0,
+     1,
+     0
+    ]
+   },
+   "clips": "m320",
+   "def": {
+    "massKg": 1.5,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.15
+     },
+     "recoilPitch": {
+      "multiplier": 0.9
+     }
+    },
+    "weapon": {
+     "feed": {
+      "internal": {
+       "capacity": 1,
+       "calibres": [
+        "wflib:40x46"
+       ],
+       "perRound": false
+      }
+     },
+     "action": "open",
+     "rpm": 60,
+     "ballistics": {
+      "barrelLength": 279
+     },
+     "spread": {
+      "stand": 1.5,
+      "kneel": 1.0,
+      "prone": 0.5,
+      "move": 2.5,
+      "ads": 0.2
+     },
+     "recoil": {
+      "pitch": [
+       {
+        "time": 0,
+        "value": [
+         6,
+         8
+        ]
+       }
+      ],
+      "yaw": [
+       {
+        "time": 0,
+        "value": [
+         -1,
+         1
+        ]
+       }
+      ]
+     },
+     "flash": "launcher",
+     "ads": {
+      "zeros": [
+       50,
+       100,
+       150,
+       200,
+       250,
+       300
+      ],
+      "ladder": "wflib:40x46/he"
+     },
+     "sounds": {
+      "fire": {
+       "event": "ma_synth:fire.launcher",
+       "range": 64
+      },
+      "fireDistant": {
+       "event": "ma_synth:fire_distant.launcher",
+       "range": 400
+      },
+      "dryFire": {
+       "event": "ma_synth:dry_fire",
+       "range": 16
+      },
+      "casing": {
+       "event": "ma_synth:casing_shotgun",
+       "range": 16
+      },
+      "loadStart": {
+       "event": "ma_synth:bolt",
+       "range": 16
+      },
+      "loadEnd": {
+       "event": "ma_synth:round_in",
+       "range": 16
+      }
+     }
+    }
+   },
+   "cutExact": true
   }
  }
 }

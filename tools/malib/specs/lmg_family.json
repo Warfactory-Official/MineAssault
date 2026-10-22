@@ -286,6 +286,11 @@
   "charge": [
    {
     "clip": "reload_empty",
+    "start": 2.35,
+    "end": 2.6667
+   },
+   {
+    "clip": "reload_empty",
     "start": 2.6667,
     "end": 2.8333
    },
@@ -421,7 +426,7 @@
    },
    "charge": {
     "sound": "reloadEmpty",
-    "start": 2.6667,
+    "start": 2.35,
     "end": 3.6917
    }
   }

@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Sten family motions (TACZ Enlisted Sten)"
+  },
+  "mineassault": {
+    "id": "ma_motions_sten"
+  }
+}

@@ -1,0 +1,302 @@
+{
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0.0,
+    "end": 0.95
+   }
+  ],
+  "reloadTactical": [
+   {
+    "clip": "reload_tactical",
+    "start": 0.0,
+    "end": 0.45
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.45,
+    "end": 3.25
+   }
+  ],
+  "reloadEmpty": [
+   {
+    "clip": "reload_empty",
+    "start": 0.0,
+    "end": 0.65
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.65,
+    "end": 2.0
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.0,
+    "end": 2.7
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.7,
+    "end": 2.75
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.75,
+    "end": 4.05
+   }
+  ],
+  "unload": [
+   {
+    "clip": "reload_tactical",
+    "start": 0.0,
+    "end": 0.45
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.45,
+    "end": 1.5
+   }
+  ],
+  "loadStart": [
+   {
+    "clip": "reload_tactical",
+    "start": 1.5,
+    "end": 2.25
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.25,
+    "end": 3.25
+   }
+  ],
+  "fire": [
+   {
+    "clip": "shoot",
+    "start": 0.0,
+    "end": 0.0667
+   }
+  ],
+  "idleEmpty": [
+   {
+    "clip": "static_bolt_caught",
+    "start": 0.0,
+    "end": 0.0
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 0.45
+   },
+   {
+    "clip": "inspect",
+    "start": 0.45,
+    "end": 2.05
+   },
+   {
+    "clip": "inspect",
+    "start": 2.05,
+    "end": 2.55
+   },
+   {
+    "clip": "inspect",
+    "start": 2.55,
+    "end": 4.6
+   },
+   {
+    "clip": "inspect",
+    "start": 4.6,
+    "end": 5.55
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 0.45
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.45,
+    "end": 2.05
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.05,
+    "end": 2.55
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.55,
+    "end": 4.6
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.6,
+    "end": 5.55
+   }
+  ],
+  "inspectUnloaded": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 0.45
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.45,
+    "end": 2.05
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.05,
+    "end": 2.55
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.55,
+    "end": 4.6
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.6,
+    "end": 5.55
+   }
+  ]
+ },
+ "reversed": {
+  "takedown": "draw"
+ },
+ "realLengthM": 0.852,
+ "motion": {
+  "pack": "content/packs/ma_motions_thompson",
+  "family": "ma_motions_thompson:thompson"
+ },
+ "source": {
+  "model": "content/T1/tz_ww.ww_enlisted/assets/tz_ww/models/gun/m1928a1.glb",
+  "def": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/m1928a1.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "gun",
+  "reference": {
+   "clip": "static_idle",
+   "time": 0.0
+  },
+  "hands": {
+   "hand_right": "rightArmModel",
+   "hand_left": "leftArmModel"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "mag_socket": {
+    "meshes": [
+     "magazine_and_bullet"
+    ],
+    "feature": "top_front"
+   },
+   "charging_grab": {
+    "meshes": [
+     "bolt"
+    ],
+    "feature": "rear_end"
+   }
+  },
+  "body": {
+   "meshes": [
+    "gun"
+   ],
+   "exclude": [
+    "constraint"
+   ]
+  },
+  "parts": {
+   "charging_handle": "bolt",
+   "magazine": {
+    "node": "magazine_and_bullet",
+    "origin": "mag_socket"
+   },
+   "trigger": {
+    "pull": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "keys": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.1,
+      1.0
+     ],
+     [
+      0.18,
+      0.0
+     ]
+    ],
+    "actions": [
+     "fire"
+    ]
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "namespace": "tz_tacz",
+  "prefix": [
+   "ump45/",
+   "victor45/"
+  ],
+  "description": "[MA] Thompson family motions (TACZ Enlisted M1928A1)",
+  "credits": "# Credit required\n\n- `models/motions/thompson/*.glb`: TACZ gun pack \"Enlisted Gunpack\" (`ww`) Thompson M1928A1 (`m1928a1`) clips, extracted by `tools/ma.py motion-extract thompson_family`. License: CC BY-NC-ND 4.0.\n- `sounds/**/*.ogg`: TACZ default gun pack `tacz_default_gun` foley (cues as the Enlisted pack places them). Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+ },
+ "sounds": {
+  "fire": "fire",
+  "inspect.0": "inspect.0",
+  "inspectEmpty.0": "inspectEmpty.0",
+  "inspectUnloaded.0": "inspectEmpty.0",
+  "inspect.1": "inspect.1",
+  "inspectEmpty.1": "inspectEmpty.1",
+  "inspectUnloaded.1": "inspectEmpty.1",
+  "inspect.2": "inspect.2",
+  "inspectEmpty.2": "inspectEmpty.2",
+  "inspectUnloaded.2": "inspectEmpty.2",
+  "inspect.3": "inspect.3",
+  "inspectEmpty.3": "inspectEmpty.3",
+  "inspectUnloaded.3": "inspectEmpty.3",
+  "inspect.4": "inspect.4",
+  "inspectEmpty.4": "inspectEmpty.4",
+  "inspectUnloaded.4": "inspectEmpty.4",
+  "reloadEmpty.0": "reloadEmpty.0",
+  "reloadEmpty.1": "reloadEmpty.1",
+  "reloadEmpty.2": "reloadEmpty.2",
+  "reloadEmpty.3": "reloadEmpty.3",
+  "reloadTactical.0": "reloadTactical.0",
+  "reloadTactical.1": "reloadTactical.1",
+  "unload.0": "reloadTactical.0",
+  "unload.1": "reloadTactical.1",
+  "loadStart.1": "reloadEmpty.2"
+ },
+ "commits": {
+  "reloadTactical": 2.5,
+  "reloadEmpty": 2.0
+ },
+ "tails": {},
+ "partsOnly": {
+  "fire": [
+   "charging_handle",
+   "trigger"
+  ],
+  "idleEmpty": [
+   "charging_handle"
+  ]
+ }
+}

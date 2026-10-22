@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x63",
+  "capacity": 20,
+  "massKg": 0.8,
+  "model": "ma_ww2:models/mag_3006_20_bar.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.04441,
+        1.02401,
+        -0.03491
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.044040065252504,
+        1.044040065252504,
+        1.044040065252504
+      ]
+    }
+  }
+}

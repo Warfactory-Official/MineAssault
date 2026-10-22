@@ -1,0 +1,1174 @@
+{
+ "pack": "ma_defaults_ww2",
+ "namespace": "ma_ww2",
+ "creator": "du1701",
+ "description": "MA defaults: Second World War",
+ "requires": [
+  "ma_synth"
+ ],
+ "families": {
+  "garand": {
+   "spec": "garand_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/m1g.json",
+   "parts": {
+    "charging_handle": "\\boperating rod$",
+    "bolt": "^m1 garand 1 bolt$",
+    "trigger": "^m1 garand 1 trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "rifle",
+   "grips": {
+    "trigger": "trigger2",
+    "muzzle": "socket_muzzle"
+   }
+  },
+  "stg44": {
+   "spec": "stg44_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/stg44.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "rifle"
+  },
+  "g43": {
+   "spec": "g43_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/g43.json",
+   "parts": {
+    "charging_handle": "^ma charge",
+    "trigger": "^ma trig$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "rifle"
+  },
+  "svt": {
+   "spec": "svt_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/svt_40.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^ma trig$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "rifle"
+  },
+  "mp40": {
+   "spec": "mp40_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/mp40.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "mp38": {
+   "spec": "mp40_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/mp40.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^ma trig$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "sten": {
+   "spec": "sten_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/sten.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^ma trig$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "dp27": {
+   "spec": "pan_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/dp28.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "mg"
+  },
+  "thompson": {
+   "spec": "thompson_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/m1928a1.json",
+   "parts": {
+    "charging_handle": "bolt$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "carbine": {
+   "spec": "carbine_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/m1.json",
+   "parts": {
+    "charging_handle": "charginghandle",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "rifle"
+  },
+  "type100": {
+   "spec": "type100_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/t100.json",
+   "parts": {
+    "charging_handle": "^ma charge",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "ppsh": {
+   "spec": "mp40_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/mp40.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "pps43": {
+   "spec": "mp40_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/mp40.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^ma trig$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "m3": {
+   "spec": "mp40_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/mp40.json",
+   "parts": {
+    "charging_handle": "charging handle",
+    "trigger": "trigger 1"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "bar": {
+   "spec": "lmg_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpk.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "mg"
+  },
+  "g41": {
+   "spec": "g43_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/g43.json",
+   "parts": {
+    "charging_handle": "bolt carrier",
+    "trigger": "trigger 1"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "rifle"
+  },
+  "fg42": {
+   "spec": "stg44_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/stg44.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "rifle"
+  },
+  "bren": {
+   "spec": "lmg_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpk.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "mg"
+  },
+  "owen": {
+   "spec": "sten_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/sten.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  },
+  "lewis": {
+   "spec": "pan_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/dp28.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "mg"
+  },
+  "mas38": {
+   "spec": "mp40_family",
+   "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/mp40.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "pistol"
+  }
+ },
+ "calibres": {
+  "7.62x63": {
+   "round": null
+  },
+  "7.92x33": {
+   "round": null
+  },
+  "7.92x57": {
+   "round": null
+  },
+  "7.62x54r": {
+   "round": null
+  },
+  "9x19": {
+   "round": null
+  },
+  "11.43x23": {
+   "round": null
+  },
+  "7.62x33": {
+   "round": null
+  },
+  "8x22": {
+   "round": null
+  },
+  "7.62x25": {
+   "round": null
+  },
+  "7.7x56r": {
+   "round": null
+  },
+  "7.65x20": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "3006_8_enbloc": {
+   "model": "m1_garand",
+   "capacity": 8,
+   "massKg": 0.23,
+   "name": ".30-06 en-bloc clip (8)"
+  },
+  "792x33_30": {
+   "model": "stg44",
+   "capacity": 30,
+   "massKg": 0.83,
+   "name": "7.92x33 box (30)"
+  },
+  "792x57_10": {
+   "model": "g43",
+   "capacity": 10,
+   "massKg": 0.52,
+   "name": "7.92x57 box (10)"
+  },
+  "762x54r_10": {
+   "model": "svt_40",
+   "capacity": 10,
+   "massKg": 0.5,
+   "name": "7.62x54R box (10)"
+  },
+  "9x19_32_mp40": {
+   "model": "mp40",
+   "capacity": 32,
+   "massKg": 0.5,
+   "name": "9x19 stick (32)"
+  },
+  "9x19_32_sten": {
+   "model": "sten",
+   "capacity": 32,
+   "massKg": 0.5,
+   "name": "9x19 Sten mag (32)"
+  },
+  "762x54r_pan_47": {
+   "model": "dp27",
+   "capacity": 47,
+   "massKg": 2.8,
+   "name": "7.62x54R pan (47)"
+  },
+  "4523_20": {
+   "model": "thompson",
+   "capacity": 20,
+   "massKg": 0.9,
+   "name": ".45 ACP box (20)"
+  },
+  "762x33_15": {
+   "model": "m1_carbine",
+   "capacity": 15,
+   "massKg": 0.32,
+   "name": ".30 Carbine box (15)"
+  },
+  "8x22_30": {
+   "model": "type100",
+   "capacity": 30,
+   "massKg": 0.54,
+   "name": "8x22 box (30)"
+  },
+  "762x25_35_ppsh": {
+   "model": "ppsh41",
+   "capacity": 35,
+   "massKg": 0.45,
+   "name": "7.62x25 box (35)"
+  },
+  "762x25_71_drum": {
+   "model": "ppsh41",
+   "capacity": 71,
+   "massKg": 1.8,
+   "name": "7.62x25 drum (71)"
+  },
+  "4523_30_m3": {
+   "model": "m3",
+   "capacity": 30,
+   "massKg": 1.0,
+   "name": ".45 ACP box (30)"
+  },
+  "3006_20_bar": {
+   "model": "bar",
+   "capacity": 20,
+   "massKg": 0.8,
+   "name": ".30-06 box (20)"
+  },
+  "792x57_10_g41": {
+   "model": "g41",
+   "capacity": 10,
+   "massKg": 0.52,
+   "name": "7.92x57 box (10)"
+  },
+  "762x25_35_pps": {
+   "model": "pps43",
+   "capacity": 35,
+   "massKg": 0.5,
+   "name": "7.62x25 PPS box (35)"
+  },
+  "792x57_20_fg42": {
+   "model": "fg42",
+   "capacity": 20,
+   "massKg": 0.4,
+   "name": "7.92x57 FG42 box (20)"
+  },
+  "9x19_33_owen": {
+   "model": "owen",
+   "capacity": 33,
+   "massKg": 0.5,
+   "name": "9x19 Owen box (33)"
+  },
+  "77x56r_30_bren": {
+   "model": "bren",
+   "capacity": 30,
+   "massKg": 1.1,
+   "name": ".303 British curved box (30)"
+  },
+  "77x56r_47_lewis_pan": {
+   "model": "lewis",
+   "capacity": 47,
+   "massKg": 2.0,
+   "name": ".303 British pan (47)"
+  },
+  "765x20_32_mas38": {
+   "model": "mas38",
+   "capacity": 32,
+   "massKg": 0.4,
+   "name": "7.65x20 box (32)"
+  }
+ },
+ "guns": {
+  "m1_garand": {
+   "family": "garand",
+   "creator": "goldbergr",
+   "model": "m1-garand-low-poly-c8d2483d",
+   "name": "M1 Garand",
+   "lengthM": 1.107,
+   "barrelMm": 610,
+   "massKg": 4.37,
+   "calibre": "7.62x63",
+   "rpm": 400,
+   "fireModes": [
+    "semi"
+   ]
+  },
+  "stg44": {
+   "family": "stg44",
+   "creator": "du1701",
+   "model": "low-poly-stg44-c343d353",
+   "name": "StG 44",
+   "lengthM": 0.94,
+   "barrelMm": 419,
+   "massKg": 5.22,
+   "calibre": "7.92x33",
+   "rpm": 500,
+   "fireModes": [
+    "auto",
+    "semi"
+   ],
+   "triggerAt": [
+    0,
+    -30,
+    192
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -460,
+     "rear": 250
+    },
+    "align": false
+   }
+  },
+  "g43": {
+   "family": "g43",
+   "creator": "tastytony",
+   "model": "low-poly-gewehr-43-9d802e02",
+   "name": "Gewehr 43",
+   "lengthM": 1.13,
+   "barrelMm": 546,
+   "massKg": 4.4,
+   "calibre": "7.92x57",
+   "rpm": 400,
+   "fireModes": [
+    "semi"
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -500,
+     "rear": -350
+    },
+    "align": false
+   }
+  },
+  "svt_40": {
+   "family": "svt",
+   "creator": "du1701",
+   "model": "low-poly-svt-40-6d7310ad",
+   "name": "SVT-40",
+   "lengthM": 1.226,
+   "barrelMm": 610,
+   "massKg": 3.85,
+   "calibre": "7.62x54r",
+   "rpm": 400,
+   "fireModes": [
+    "semi"
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -565,
+     "rear": 100
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/762x54r_10"
+     ]
+    }
+   }
+  },
+  "mp40": {
+   "family": "mp40",
+   "creator": "du1701",
+   "model": "low-poly-mp-40-1c1debb3",
+   "name": "MP40",
+   "lengthM": 0.833,
+   "barrelMm": 251,
+   "massKg": 3.97,
+   "calibre": "9x19",
+   "rpm": 500,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    0,
+    -5,
+    75
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -370,
+     "rear": -250
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/9x19_32_mp40"
+     ]
+    }
+   }
+  },
+  "mp38": {
+   "family": "mp38",
+   "creator": "du1701",
+   "model": "low-poly-mp-38-b041ab3d",
+   "name": "MP38",
+   "lengthM": 0.833,
+   "barrelMm": 251,
+   "massKg": 4.1,
+   "calibre": "9x19",
+   "rpm": 500,
+   "fireModes": [
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/9x19_32_mp40"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -370,
+     "rear": -280
+    },
+    "align": false
+   }
+  },
+  "sten": {
+   "family": "sten",
+   "creator": "du1701",
+   "model": "low-poly-sten-mk-ii-4e21835e",
+   "name": "Sten Mk II",
+   "lengthM": 0.762,
+   "barrelMm": 196,
+   "massKg": 3.0,
+   "calibre": "9x19",
+   "rpm": 550,
+   "fireModes": [
+    "auto"
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -250,
+     "rear": -150
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/9x19_32_sten"
+     ]
+    }
+   }
+  },
+  "dp27": {
+   "family": "dp27",
+   "creator": "du1701",
+   "model": "low-poly-dp-27-6151a3f8",
+   "name": "DP-27",
+   "lengthM": 1.27,
+   "barrelMm": 605,
+   "massKg": 9.12,
+   "calibre": "7.62x54r",
+   "rpm": 550,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    0,
+    -15,
+    285
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -650,
+     "rear": -150
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/762x54r_pan_47"
+     ]
+    }
+   }
+  },
+  "thompson": {
+   "family": "thompson",
+   "creator": "tastytony",
+   "model": "low-poly-thompson-m1928-1e0f50d7",
+   "name": "Thompson M1928A1",
+   "lengthM": 0.857,
+   "barrelMm": 267,
+   "massKg": 4.9,
+   "calibre": "11.43x23",
+   "rpm": 700,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    0,
+    30,
+    0
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -390,
+     "rear": -150
+    },
+    "align": false
+   }
+  },
+  "m1_carbine": {
+   "family": "carbine",
+   "creator": "tastytony",
+   "model": "low-poly-m1-carbine-4d3315a1",
+   "name": "M1 Carbine",
+   "lengthM": 0.904,
+   "barrelMm": 458,
+   "massKg": 2.36,
+   "calibre": "7.62x33",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    0,
+    10,
+    65
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -390,
+     "rear": -280
+    },
+    "align": false
+   }
+  },
+  "type100": {
+   "family": "type100",
+   "creator": "du1701",
+   "model": "low-poly-type-100-049f3980",
+   "name": "Type 100",
+   "lengthM": 0.868,
+   "barrelMm": 228,
+   "massKg": 3.3,
+   "calibre": "8x22",
+   "rpm": 450,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    0,
+    -10,
+    118
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -350,
+     "rear": -180
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/8x22_30"
+     ]
+    }
+   }
+  },
+  "ppsh41": {
+   "family": "ppsh",
+   "creator": "du1701",
+   "model": "low-poly-ppsh-41-d610bf73",
+   "name": "PPSh-41",
+   "lengthM": 0.843,
+   "barrelMm": 269,
+   "massKg": 3.63,
+   "calibre": "7.62x25",
+   "rpm": 900,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    -7,
+    -2,
+    42
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/762x25_35_ppsh",
+      "ma_ww2:mag/762x25_71_drum"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -340,
+     "rear": -200
+    },
+    "align": false
+   }
+  },
+  "m3": {
+   "family": "m3",
+   "creator": "goldbergr",
+   "model": "m3-submachine-gun-low-poly-80ba0060",
+   "name": "M3 Grease Gun",
+   "lengthM": 0.757,
+   "barrelMm": 203,
+   "massKg": 3.7,
+   "calibre": "11.43x23",
+   "rpm": 450,
+   "fireModes": [
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/4523_30_m3"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -340,
+     "rear": -220
+    },
+    "align": false
+   }
+  },
+  "bar": {
+   "family": "bar",
+   "creator": "du1701",
+   "model": "low-poly-m1918-bar-3b73a938",
+   "name": "M1918 BAR",
+   "lengthM": 1.214,
+   "barrelMm": 610,
+   "massKg": 7.25,
+   "calibre": "7.62x63",
+   "rpm": 500,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    8,
+    -10,
+    265
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/3006_20_bar"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -570,
+     "rear": -350
+    },
+    "align": false
+   }
+  },
+  "g41": {
+   "family": "g41",
+   "creator": "goldbergr",
+   "model": "gewehr-41-w-low-poly-64fb1373",
+   "name": "Gewehr 41 (W)",
+   "lengthM": 1.13,
+   "barrelMm": 546,
+   "massKg": 4.9,
+   "calibre": "7.92x57",
+   "rpm": 400,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/792x57_10_g41"
+     ]
+    }
+   },
+   "leaf": {
+    "window": [
+     0.43,
+     0.53
+    ],
+    "above": [
+     0.02,
+     0.042
+    ],
+    "node": "Rear Sight 1",
+    "notch": true
+   },
+   "ads": {
+    "ladder": "wflib:7.92x57/ball"
+   }
+  },
+  "pps43": {
+   "family": "pps43",
+   "creator": "du1701",
+   "model": "low-poly-pps-43-7ecc60d2",
+   "name": "PPS-43",
+   "lengthM": 0.82,
+   "barrelMm": 251,
+   "massKg": 3.0,
+   "calibre": "7.62x25",
+   "rpm": 700,
+   "fireModes": [
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/762x25_35_pps"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -360,
+     "rear": -240
+    },
+    "align": false
+   }
+  },
+  "fg42": {
+   "family": "fg42",
+   "creator": "goldbergr",
+   "model": "fg-42-low-poly-4d829b03",
+   "name": "FG 42",
+   "lengthM": 0.94,
+   "barrelMm": 502,
+   "massKg": 4.4,
+   "calibre": "7.92x57",
+   "rpm": 750,
+   "fireModes": [
+    "auto",
+    "semi"
+   ],
+   "triggerAt": [
+    44,
+    -35,
+    95
+   ],
+   "nodes": {
+    "ma_charge": [
+     55,
+     35,
+     -150
+    ]
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/792x57_20_fg42"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -419,
+     "rear": 128
+    },
+    "align": false
+   }
+  },
+  "bren": {
+   "family": "bren",
+   "creator": "tastytony",
+   "model": "low-poly-bren-gun-035555d6",
+   "name": "Bren Gun",
+   "lengthM": 1.156,
+   "barrelMm": 635,
+   "massKg": 10.15,
+   "calibre": "7.7x56r",
+   "rpm": 500,
+   "fireModes": [
+    "auto",
+    "semi"
+   ],
+   "triggerAt": [
+    19,
+    -45,
+    150
+   ],
+   "nodes": {
+    "ma_charge": [
+     45,
+     45,
+     230
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -500,
+     "rear": 260
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/77x56r_30_bren"
+     ]
+    }
+   }
+  },
+  "owen": {
+   "family": "owen",
+   "creator": "tastytony",
+   "model": "low-poly-owen-gun-eb04dd26",
+   "name": "Owen Gun",
+   "lengthM": 0.806,
+   "barrelMm": 247,
+   "massKg": 4.24,
+   "calibre": "9x19",
+   "rpm": 700,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    -4,
+    -5,
+    -50
+   ],
+   "nodes": {
+    "ma_charge": [
+     -25,
+     65,
+     -95
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -160,
+     "rear": 95
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/9x19_33_owen"
+     ]
+    }
+   }
+  },
+  "lewis": {
+   "family": "lewis",
+   "creator": "tastytony",
+   "model": "low-poly-lewis-gun-cb057971",
+   "name": "Lewis Gun",
+   "lengthM": 1.28,
+   "barrelMm": 665,
+   "massKg": 12.7,
+   "calibre": "7.7x56r",
+   "rpm": 500,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    19,
+    -45,
+    195
+   ],
+   "nodes": {
+    "ma_charge": [
+     45,
+     40,
+     250
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -430,
+     "rear": 155
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/77x56r_47_lewis_pan"
+     ]
+    }
+   }
+  },
+  "mas38": {
+   "family": "mas38",
+   "creator": "tastytony",
+   "model": "low-poly-mas-38-e78d7b0d",
+   "name": "MAS-38",
+   "lengthM": 0.624,
+   "barrelMm": 224,
+   "massKg": 2.8,
+   "calibre": "7.65x20",
+   "rpm": 600,
+   "fireModes": [
+    "auto"
+   ],
+   "triggerAt": [
+    -16,
+    15,
+    70
+   ],
+   "nodes": {
+    "ma_charge": [
+     -30,
+     70,
+     120
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "front": -300,
+     "rear": 110
+    },
+    "align": false
+   },
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/765x20_32_mas38"
+     ]
+    }
+   }
+  }
+ }
+}

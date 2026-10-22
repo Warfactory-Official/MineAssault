@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x51",
+  "capacity": 20,
+  "massKg": 0.3,
+  "model": "ma_marksman:models/mag_7.62x51_20_hk417.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06304,
+        0.77915,
+        -0.04257
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.016483601392177503,
+        0.016483601392177503,
+        0.016483601392177503
+      ]
+    }
+  }
+}

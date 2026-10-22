@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:12.7x99",
+  "capacity": 7,
+  "massKg": 0.9,
+  "model": "ma_snipers:models/mag_12.7x99_7_hecate.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.07888,
+        0.92244,
+        -0.02255
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.041231935828423,
+        1.041231935828423,
+        1.041231935828423
+      ]
+    }
+  }
+}

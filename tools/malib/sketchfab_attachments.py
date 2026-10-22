@@ -15,7 +15,7 @@ from malib import policy
 from malib.gltf import Writer
 from malib.rig import ROOT
 from malib.sketchfab import DOVETAIL, SKETCH, flat_materials
-from underbarrel import M203_CLIPS, animations
+from underbarrel import M203_CLIPS, SHOTGUN_CLIPS, animations
 
 FLIP = np.diag([-1.0, 1.0, -1.0])  # 180 deg about +Y
 POST_HALF = 0.0008  # m: front post tip search half width
@@ -94,6 +94,25 @@ def points(parts) -> np.ndarray:
     return np.concatenate([q.p[np.unique(q.tri)] for q in parts])
 
 
+EYEPIECE_SLAB = 0.003  # m: rear-end slab whose bounds give the eyepiece ring
+EYEPIECE_FILL = 0.85  # lens radius / ring radius
+EYEPIECE_SIDES = 24
+EYEPIECE = 'eyepiece'  # disc material key: dark glass (flat_materials => translucent)
+
+
+def eyepiece(pts: np.ndarray) -> Part:
+    """Lens disc in the rear end ring (no glass modelled): centre = rear EYEPIECE_SLAB bounds centre, facing +Z."""
+    ring = pts[pts[:, 2] > pts[:, 2].max() - EYEPIECE_SLAB]
+    c = (ring.min(0) + ring.max(0)) / 2
+    r = EYEPIECE_FILL * np.ptp(ring[:, :2], axis=0).min() / 2
+    a = np.linspace(0, 2 * np.pi, EYEPIECE_SIDES, endpoint=False)
+    p = np.vstack([[c[0], c[1], ring[:, 2].max() - EYEPIECE_SLAB / 3],
+                   np.column_stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a), np.full(len(a), ring[:, 2].max()
+                                                                                         - EYEPIECE_SLAB / 3)])])
+    tri = np.array([[0, 1 + k, 1 + (k + 1) % EYEPIECE_SIDES] for k in range(EYEPIECE_SIDES)])
+    return Part('eyepiece', EYEPIECE, p, np.tile([0.0, 0.0, 1.0], (len(p), 1)), np.zeros((len(p), 2)), tri)
+
+
 class Model:
     """Spec entry -> grouped metric geometry + role frames."""
 
@@ -101,12 +120,14 @@ class Model:
         self.key, self.entry = key, entry
         source = SKETCH / entry['source']
         self.source = source
-        self.scene, parts = gather(source / f'{source.name}.glb')
+        # `part`: prepared part file of that gun (optic split off its scene)
+        self.scene, parts = gather(source / 'parts' / f'{entry["part"]}.glb' if 'part' in entry
+                                   else source / f'{source.name}.glb')
         names = [m.get('name', '') for m in self.scene.doc.get('materials', [])]
         drop = re.compile(entry['drop'], re.I) if 'drop' in entry else None
         keep = re.compile(entry['keep'], re.I) if 'keep' in entry else None
         groups = [(g, re.compile(rx, re.I)) for g, rx in entry.get('groups', {}).items()]
-        lens = re.compile(entry['lens']['material'], re.I) if 'lens' in entry else None
+        lens = re.compile(entry['lens']['material'], re.I) if 'material' in entry.get('lens', {}) else None
         turn = FLIP if entry.get('flip') else np.eye(3)
         self.groups, lens_parts = {}, []
         for q in parts:
@@ -124,6 +145,10 @@ class Model:
         scale = entry['lengthMm'] / 1000 / np.ptp(everything[:, 2]) if 'lengthMm' in entry else entry.get('scale', 1.0)
         for q in [q for g in self.groups.values() for q in g] + lens_parts:
             q.p = q.p * scale
+        self.graft(entry.get('graft', []))
+        self.boxes(entry.get('cut', []), entry.get('pieces', {}), entry.get('cutExact', False))
+        # `hinge` {group, at mm, axis}: that group's node origin (swing clips turn about it)
+        self.hinge = np.asarray(entry['hinge']['at'], float) / 1000 if 'hinge' in entry else None
         self.lens = None
         self.channel = None
         if lens_parts:
@@ -133,6 +158,8 @@ class Model:
             self.lens = pieces[-1] if entry['lens'].get('pick', 'rear') == 'rear' else pieces[0]
             if not entry['lens'].get('dropOthers'):  # opaque source glass => would draw as a solid disc
                 self.groups.setdefault('glass', []).extend(q for q in pieces if q is not self.lens)
+        elif entry.get('lens', {}).get('disc'):
+            self.lens = eyepiece(self.all())
         self.frames = {}
         getattr(self, entry['kind'])()
         for role, mm in entry.get('frames', {}).items():
@@ -142,6 +169,8 @@ class Model:
             q.p = q.p - origin
         for f in self.frames.values():
             f[:3, 3] -= origin
+        if self.hinge is not None:
+            self.hinge -= origin
         self.body = points([q for g in self.groups.values() for q in g])
 
     def frame(self, role, x, y, z):
@@ -151,6 +180,46 @@ class Model:
 
     def all(self):
         return points([q for g in self.groups.values() for q in g])
+
+    def graft(self, grafts):
+        """`graft` [{source, keep (regex), group, flip, lengthMm (of that model) | scale, shift mm, color rgba}]: another
+        prepared model's parts (kit piece this one lacks), flat `color` (its materials stay in its scene)."""
+        for g in grafts:
+            d = SKETCH / g['source']
+            scene, parts = gather(d / f'{d.name}.glb')
+            names = [m.get('name', '') for m in scene.doc.get('materials', [])]
+            turn = FLIP if g.get('flip') else np.eye(3)
+            scale = g['lengthMm'] / 1000 / np.ptp((points(parts) @ turn.T)[:, 2]) if 'lengthMm' in g \
+                else g.get('scale', 1.0)
+            keep = re.compile(g['keep'], re.I)
+            for q in parts:
+                if keep.search(f'{q.path} | {names[q.material] if q.material is not None else ""}'):
+                    q.p = q.p @ turn.T * scale + np.asarray(g.get('shift', (0, 0, 0))) / 1000
+                    q.n = q.n @ turn.T
+                    q.material = ('graft', tuple(g['color']))
+                    self.groups.setdefault(g['group'], []).append(q)
+
+    def boxes(self, cut, pieces, exact=False):
+        """`cut` [box] / `pieces` {group: [box]} (box [[x, y, z], [x, y, z]] mm, this frame before the mount shift): welded
+        components wholly inside dropped / moved to that group (standalone stock off; barrel / leaf / pump off a fused
+        mesh). First matching box wins. `cutExact`: per-triangle instead of per-connected-component (single-mesh source
+        where stock/grip/barrel share one island; leaves a raw edge at the box boundary)."""
+        rules = [(None, b) for b in cut] + [(g, b) for g, bs in pieces.items() for b in bs]
+        if not rules:
+            return
+        out = {}
+        for group, parts in self.groups.items():
+            for q in parts:
+                faces = {}
+                tri_groups = [np.array([i]) for i in range(len(q.tri))] if exact else components(q.tri, q.p)
+                for f in tri_groups:
+                    p = q.p[np.unique(q.tri[f])] * 1000
+                    target = next((g for g, (lo, hi) in rules if np.all(p >= lo) and np.all(p <= hi)), group)
+                    faces.setdefault(target, []).append(f)
+                for target, fs in faces.items():
+                    if target is not None:
+                        out.setdefault(target, []).append(sub(q, np.concatenate(fs)))
+        self.groups = out
 
     def rail(self, face_top: bool):
         """Clamp footprint: longest z run of faces within `bandMm` of the clamp face (bottom: sight, top: grip /
@@ -258,11 +327,18 @@ class Model:
             if 'mount_end' in self.frames else 0.0
 
 
-# frames parented to the moving barrel (launcher clips slide it)
+# frames parented to the moving barrel (launcher clips slide it); spec `parents` {role: group} adds / overrides
 ON_BARREL = ('muzzle', 'grab')
 # muzzle loader: no moving part, clips time the right hand's load path
 GP25_CLIPS = {'loadStart': [(0, 0), (1.6, 0)], 'unload': [(0, 0), (1.2, 0)]}
-CLIPS = {'m203': M203_CLIPS, 'gp25': GP25_CLIPS}
+# side-opening breech: deg about the spec `hinge` axis
+M320_OPEN = 25
+M320_CLIPS = {'loadStart': [(0, 0), (0.45, M320_OPEN), (1.8, M320_OPEN)],
+              'loadEnd': [(0, M320_OPEN), (0.4, 0), (0.6, 0)],
+              'unload': [(0, 0), (0.45, M320_OPEN), (1.2, M320_OPEN), (1.6, 0)]}
+# clips -> (table, channel): translation = z slide m, rotation = deg about `hinge` axis; spec `clipGroup` (default barrel)
+CLIPS = {'m203': (M203_CLIPS, 'translation'), 'gp25': (GP25_CLIPS, 'translation'),
+         'shotgun': (SHOTGUN_CLIPS, 'translation'), 'm320': (M320_CLIPS, 'rotation')}
 
 
 def build_glb(model: Model, ns: str, textures: Path) -> bytes:
@@ -276,7 +352,10 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
 
     def material(index):
         if index not in material_map:
-            m = dict(src['materials'][index]) if index is not None else {'name': 'default'}
+            m = {'name': 'eyepiece glass', 'pbrMetallicRoughness': {'baseColorFactor': [0.05, 0.07, 0.08, 1.0]}} \
+                if index == EYEPIECE else dict(src['materials'][index]) if isinstance(index, int) else {'name': 'default'}
+            if isinstance(index, tuple):  # graft: flat colour
+                m = {'name': f'{index[0]} {len(material_map)}', 'pbrMetallicRoughness': {'baseColorFactor': list(index[1])}}
             pbr = dict(m.get('pbrMetallicRoughness', {}))
             texture = pbr.pop('baseColorTexture', None)
             pbr.pop('metallicRoughnessTexture', None)
@@ -317,30 +396,52 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
         doc['nodes'][parent].setdefault('children', []).append(len(doc['nodes']) - 1)
         return len(doc['nodes']) - 1
 
-    parents = {}
+    parents, offsets = {}, {}
+    hinge = model.entry.get('hinge', {}).get('group')
     for group, parts in model.groups.items():
-        parents[group] = node(0, group, mesh=mesh(group, parts))
+        offsets[group] = model.hinge if group == hinge else np.zeros(3)
+        fields = {'translation': [float(v) for v in offsets[group]]} if group == hinge else {}
+        parents[group] = node(0, group, mesh=mesh(group, parts, offsets[group]), **fields)
+    role_groups = {**{r: 'barrel' for r in ON_BARREL}, **model.entry.get('parents', {})}
+    slides = model.entry.get('slides', {})
     for role, f in model.frames.items():
         fields = {'extras': {'mineassaultRole': role}}
         if role in ('sight_eye', 'sight_lens', 'laser'):
             fields['extras']['mineassaultInterface'] = 'main'
         if role == 'sight_lens':
             fields['mesh'] = mesh('lens', [model.lens], f[:3, 3])
-        parent = parents['barrel'] if role in ON_BARREL and 'barrel' in parents else 0
-        t = f[:3, 3]
+        group = role_groups.get(role)
+        parent = parents[group] if group in parents else 0
+        t = f[:3, 3] - (offsets[group] if group in parents else 0)
+        if role in slides:  # ladder aperture: slides along its parent's +Y => axis frame along the leaf
+            up = np.asarray(slides[role], float)
+            up /= np.linalg.norm(up)
+            axis = np.cross([0.0, 1.0, 0.0], up)
+            angle = np.arccos(np.clip(up[1], -1, 1))
+            q = [0.0, 0.0, 0.0, 1.0] if np.linalg.norm(axis) < 1e-9 else \
+                [*(axis / np.linalg.norm(axis) * np.sin(angle / 2)), np.cos(angle / 2)]
+            parent = node(parent, f'{role}_axis', translation=[float(v) for v in t], rotation=[float(v) for v in q])
+            t = np.zeros(3)
         if np.linalg.norm(t) > 0:
             fields['translation'] = [float(v) for v in t]
         node(parent, role, **fields)
     if model.entry.get('clips'):
-        clip_table = CLIPS[model.entry['clips']]
-        barrel = parents.get('barrel', next(iter(parents.values())))
-        samplers, channels = [], []
+        clip_table, path = CLIPS[model.entry['clips']]
+        group = model.entry.get('clipGroup', 'barrel')
+        target = parents.get(group, next(iter(parents.values())))
+        rest = offsets.get(group, np.zeros(3))
+        axis = np.asarray(model.entry.get('hinge', {}).get('axis', (0, 0, 1)), float)
+        axis /= np.linalg.norm(axis)
         for name, keys in clip_table.items():
             times = writer.accessor(np.array([[t] for t, _ in keys]), 'SCALAR', [keys[0][0]], [keys[-1][0]])
-            values = writer.accessor(np.array([[0, 0, z] for _, z in keys]), 'VEC3')
+            if path == 'rotation':
+                values = writer.accessor(np.array([[*(axis * np.sin(np.radians(a) / 2)), np.cos(np.radians(a) / 2)]
+                                                   for _, a in keys]), 'VEC4')
+            else:
+                values = writer.accessor(np.array([rest + [0, 0, z] for _, z in keys]), 'VEC3')
             doc.setdefault('animations', []).append({'name': name, 'samplers': [
                 {'input': times, 'output': values, 'interpolation': 'LINEAR'}],
-                'channels': [{'sampler': 0, 'target': {'node': barrel, 'path': 'translation'}}]})
+                'channels': [{'sampler': 0, 'target': {'node': target, 'path': path}}]})
     if model.entry['kind'] != 'irons':  # stock parts: factor-only, host gun's colour pass bakes them
         flat_materials(doc, writer.binary, ns, model.key, textures)
     return writer.encode()
@@ -358,7 +459,7 @@ def definition(model: Model, ns: str) -> dict:
     if e['kind'] in ('sight', 'grip', 'laser') and model.rear_mm() > 0:
         d['rear'] = model.rear_mm()
     if 'weapon' in d and e.get('clips'):
-        d['weapon']['animations'] = animations(CLIPS[e['clips']])
+        d['weapon']['animations'] = animations(CLIPS[e['clips']][0])
     return d
 
 

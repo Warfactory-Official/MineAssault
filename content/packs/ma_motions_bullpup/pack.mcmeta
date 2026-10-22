@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Bullpup family motions (TACZ AUG)"
+  },
+  "mineassault": {
+    "id": "ma_motions_bullpup"
+  }
+}

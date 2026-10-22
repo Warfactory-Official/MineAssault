@@ -1,0 +1,184 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:dry_fire"
+   }
+  ]
+ },
+ "fire_select": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fire_select"
+   }
+  ]
+ },
+ "fn_fal/cloth_move_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/cloth_move_1"
+   }
+  ]
+ },
+ "fn_fal/cloth_move_2": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/cloth_move_2"
+   }
+  ]
+ },
+ "fn_fal/cloth_move_3": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/cloth_move_3"
+   }
+  ]
+ },
+ "fn_fal/cloth_move_4": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/cloth_move_4"
+   }
+  ]
+ },
+ "fn_fal/draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/draw"
+   }
+  ]
+ },
+ "fn_fal/fal_bolt": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_bolt"
+   }
+  ]
+ },
+ "fn_fal/fal_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_magin"
+   }
+  ]
+ },
+ "fn_fal/fal_magin_light": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_magin_light"
+   }
+  ]
+ },
+ "fn_fal/fal_magoff": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_magoff"
+   }
+  ]
+ },
+ "fn_fal/fal_magoff_light": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_magoff_light"
+   }
+  ]
+ },
+ "fn_fal/fal_move_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_move_1"
+   }
+  ]
+ },
+ "fn_fal/fal_move_2": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_move_2"
+   }
+  ]
+ },
+ "fn_fal/fal_move_3": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_move_3"
+   }
+  ]
+ },
+ "fn_fal/fal_move_4": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_move_4"
+   }
+  ]
+ },
+ "fn_fal/fal_move_5": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_move_5"
+   }
+  ]
+ },
+ "fn_fal/fal_reset": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_reset"
+   }
+  ]
+ },
+ "fn_fal/fal_rift": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fal_rift"
+   }
+  ]
+ },
+ "fn_fal/fn_fal_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fn_fal_shoot"
+   }
+  ]
+ },
+ "fn_fal/fn_fal_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fn_fal_shoot_3p"
+   }
+  ]
+ },
+ "fn_fal/fn_fal_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fn_fal_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "fn_fal/fn_fal_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fn_fal_silence"
+   }
+  ]
+ },
+ "fn_fal/fn_fal_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/fn_fal_silence_3p"
+   }
+  ]
+ },
+ "fn_fal/put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:fn_fal/put_away"
+   }
+  ]
+ },
+ "mag_drop_sound/mag_drop_ar_poly_dirt": {
+  "sounds": [
+   {
+    "name": "ma_motions_fal:mag_drop_sound/mag_drop_ar_poly_dirt"
+   }
+  ]
+ }
+}

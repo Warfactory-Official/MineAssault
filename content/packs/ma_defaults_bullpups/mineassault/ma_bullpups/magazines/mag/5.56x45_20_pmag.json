@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:5.56x45",
+  "capacity": 20,
+  "massKg": 0.2,
+  "model": "ma_bullpups:models/mag_5.56x45_20_pmag.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.04647,
+        0.52583,
+        -0.0538
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.2123861566484517,
+        1.2123861566484517,
+        1.2123861566484517
+      ]
+    }
+  }
+}

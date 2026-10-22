@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Bullpup bolt-action rifle family motions (TACZ M95)"
+  },
+  "mineassault": {
+    "id": "ma_motions_m95"
+  }
+}

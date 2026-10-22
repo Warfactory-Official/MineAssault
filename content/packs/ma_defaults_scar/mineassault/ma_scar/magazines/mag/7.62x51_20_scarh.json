@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x51",
+  "capacity": 20,
+  "massKg": 0.23,
+  "model": "ma_scar:models/mag_7.62x51_20_scarh.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05697,
+        0.79981,
+        -0.07445
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.1674259472711637,
+        1.1674259472711637,
+        1.1674259472711637
+      ]
+    }
+  }
+}

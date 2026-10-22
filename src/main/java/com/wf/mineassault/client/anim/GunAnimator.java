@@ -19,8 +19,9 @@ import java.util.Map;
  * both, never faded: bipod (scrubbed by deploy progress), selector (scrubbed by fire mode). Masked sprint
  * ({@link GunDef.Sprint#masked}): override layer weighted by sprint, faded out over {@link #FADE_S} while an action runs.
  * Fire (cycle) = overlay on the nodes its clip drives, base live under it: never a pose switch (kick = procedural).
- * Every switch crossfades: outgoing poses stacked, newest first {@code w = remaining * smooth(progress)}, oldest
- * takes the rest (GemRender {@code Crossfade} rule). Outgoing clip time runs on, held at its segment end; scrubbed
+ * Every switch crossfades, step boundaries inside a sequence too (windows of different clips, or bound separately, end
+ * and start apart: hard switch => one-frame hand teleport): outgoing poses stacked, newest first
+ * {@code w = remaining * smooth(progress)}, oldest takes the rest (GemRender {@code Crossfade} rule). Outgoing clip time runs on, held at its segment end; scrubbed
  * and static poses held.
  */
 public final class GunAnimator {
@@ -109,6 +110,8 @@ public final class GunAnimator {
     private float fireEnd;
     private float actionStart;
     private float actionEnd;
+    /** Step of {@link #steps} last sampled; crossing into a later one pushes the previous step's end. */
+    private int shownStep;
     private Base base = Base.IDLE;
     private float baseStart;
     /** Top's own fade in. */
@@ -337,6 +340,7 @@ public final class GunAnimator {
         gateFrom = 1;
         gateDown = false;
         GunAction a = pick(empty ? GunAction.DRAW_EMPTY : GunAction.DRAW, GunAction.DRAW);
+        shownStep = 0;
         if (a != null) {
             steps.add(step(a));
             actionStart = now;
@@ -514,6 +518,16 @@ public final class GunAnimator {
                 gate(false, fireEnd);
             }
         }
+        if (!steps.isEmpty() && now < actionEnd) {
+            float boundary = actionStart;
+            for (int k = 0; k < steps.size() - 1 && boundary + steps.get(k).duration <= now; k++) {
+                boundary += steps.get(k).duration;
+                if (k + 1 <= shownStep) continue;
+                shownStep = k + 1;
+                resolve(boundary - 1e-4F, ads, layer);
+                push(layer, boundary, FADE_S);
+            }
+        }
         resolve(now, ads, out);
         fires(now, out);
         prune(now);
@@ -615,6 +629,7 @@ public final class GunAnimator {
     private void start(float now, float fade) {
         freeze(now, fade);
         steps.clear();
+        shownStep = 0;
         actionStart = now;
         gate(true, now);
     }

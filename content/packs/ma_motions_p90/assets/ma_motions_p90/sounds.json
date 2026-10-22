@@ -1,0 +1,247 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:dry_fire"
+   }
+  ]
+ },
+ "fire_select": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:fire_select"
+   }
+  ]
+ },
+ "p90/p90_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_draw"
+   }
+  ]
+ },
+ "p90/p90_inspect_armdown": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_inspect_armdown"
+   }
+  ]
+ },
+ "p90/p90_inspect_armup": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_inspect_armup"
+   }
+  ]
+ },
+ "p90/p90_inspect_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_inspect_end"
+   }
+  ]
+ },
+ "p90/p90_inspect_grabgrip": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_inspect_grabgrip"
+   }
+  ]
+ },
+ "p90/p90_inspect_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_inspect_raise"
+   }
+  ]
+ },
+ "p90/p90_inspect_rattle": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_inspect_rattle"
+   }
+  ]
+ },
+ "p90/p90_inspect_tilt": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_inspect_tilt"
+   }
+  ]
+ },
+ "p90/p90_mag_drop": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_mag_drop"
+   }
+  ]
+ },
+ "p90/p90_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_put_away"
+   }
+  ]
+ },
+ "p90/p90_reload_empty_armmvmnt": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_empty_armmvmnt"
+   }
+  ]
+ },
+ "p90/p90_reload_empty_boltcharge": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_empty_boltcharge"
+   }
+  ]
+ },
+ "p90/p90_reload_empty_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_empty_end"
+   }
+  ]
+ },
+ "p90/p90_reload_empty_handlegrab": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_empty_handlegrab"
+   }
+  ]
+ },
+ "p90/p90_reload_empty_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_empty_magin"
+   }
+  ]
+ },
+ "p90/p90_reload_empty_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_empty_magout"
+   }
+  ]
+ },
+ "p90/p90_reload_empty_rattlearm2": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_empty_rattlearm2"
+   }
+  ]
+ },
+ "p90/p90_reload_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_end"
+   }
+  ]
+ },
+ "p90/p90_reload_fast_empty_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_fast_empty_magin"
+   }
+  ]
+ },
+ "p90/p90_reload_magbangdown": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_magbangdown"
+   }
+  ]
+ },
+ "p90/p90_reload_maggrab": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_maggrab"
+   }
+  ]
+ },
+ "p90/p90_reload_maghitwell": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_maghitwell"
+   }
+  ]
+ },
+ "p90/p90_reload_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_magin"
+   }
+  ]
+ },
+ "p90/p90_reload_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_magout"
+   }
+  ]
+ },
+ "p90/p90_reload_magrelease": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_magrelease"
+   }
+  ]
+ },
+ "p90/p90_reload_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_raise"
+   }
+  ]
+ },
+ "p90/p90_reload_rattlearm1": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_rattlearm1"
+   }
+  ]
+ },
+ "p90/p90_reload_rattlearm2": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_reload_rattlearm2"
+   }
+  ]
+ },
+ "p90/p90_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_shoot"
+   }
+  ]
+ },
+ "p90/p90_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_shoot_3p"
+   }
+  ]
+ },
+ "p90/p90_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "p90/p90_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_silence"
+   }
+  ]
+ },
+ "p90/p90_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_p90:p90/p90_silence_3p"
+   }
+  ]
+ }
+}

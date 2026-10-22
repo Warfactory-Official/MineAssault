@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:20x82",
+  "capacity": 3,
+  "massKg": 1.5,
+  "model": "ma_snipers:models/mag_20x82_3_ntw20.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0605,
+        1.09674,
+        -0.11467
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        8.943279306210785,
+        8.943279306210785,
+        8.943279306210785
+      ]
+    }
+  }
+}
