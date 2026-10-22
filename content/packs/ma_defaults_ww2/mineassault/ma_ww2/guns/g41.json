@@ -883,14 +883,6 @@
       "event": "ma_motions_stg44:scar_h/p05_ar_schotel_inspect_boltback",
       "range": 16
     },
-    "inspect.6": {
-      "event": "ma_motions_stg44:scar_h/p05_ar_schotel_inspect_boltclose",
-      "range": 16
-    },
-    "inspect.7": {
-      "event": "ma_motions_stg44:scar_h/p05_ar_schotel_inspect_end",
-      "range": 16
-    },
     "reloadEmpty.0": {
       "event": "ma_motions_stg44:scar_h/p05_ar_schotel_reload_empty_raise",
       "range": 16
@@ -933,6 +925,10 @@
     },
     "charge.2": {
       "event": "ma_motions_stg44:scar_h/p05_ar_schotel_reload_empty_end",
+      "range": 16
+    },
+    "inspect.6": {
+      "event": "ma_motions_stg44:scar_h/p05_ar_schotel_inspect_end",
       "range": 16
     },
     "casing": {
