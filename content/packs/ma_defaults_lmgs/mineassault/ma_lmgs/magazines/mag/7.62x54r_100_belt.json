@@ -1,0 +1,30 @@
+{
+  "calibre": "wflib:7.62x54r",
+  "capacity": 100,
+  "feed": "belt",
+  "massKg": 0.9,
+  "model": "ma_lmgs:models/mag_7.62x54r_100_belt.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06818,
+        0.81687,
+        -0.06822
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        9.954330749758604,
+        9.954330749758604,
+        9.954330749758604
+      ]
+    }
+  },
+  "belt": {
+    "link": "ma_lmgs:models/mag_7.62x54r_100_belt_link.glb",
+    "pitch": 0.01632
+  }
+}

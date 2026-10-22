@@ -24,7 +24,7 @@ import java.util.Map;
  * and static poses held.
  */
 public final class GunAnimator {
-    public static final float FADE_S = 0.15F;
+    public static final float FADE_S = GunDef.DEFAULT_FADE_S;
     /**
      * Fire overlay fade-out over the end of its clip. No fade-in: frame 0 = closed bolt = rest, a shot fires from it;
      * a 0.03 s fade-in ate ~40% of bolt travel (cycles peak 0.017..0.033 s).
@@ -300,7 +300,8 @@ public final class GunAnimator {
 
     public static boolean reloading(GunAction a) {
         return switch (a) {
-            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, CHARGE ->
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED,
+                 CHARGE ->
                     true;
             default -> false;
         };
@@ -492,7 +493,7 @@ public final class GunAnimator {
 
     /** {@code ads}: eased progress [0, 1] scrubbing the aim base. Layers untouched ({@link #layers}). */
     public Sample sample(float now, float ads, Sample out) {
-        if (!steps.isEmpty() && now >= actionEnd) {
+        if (!steps.isEmpty() && now >= actionEnd && !takedown(steps.getLast().action)) {
             resolve(actionEnd, ads, out);
             // tail: the clip plays on past the action end while the base fades in over it
             Step last = steps.getLast();
@@ -551,6 +552,11 @@ public final class GunAnimator {
             out.fireTime = layer.time;
             out.fireWeight = cover(fireEnd, now);
         }
+    }
+
+    /** Takedown end frame held until the item swap ({@link ActionTimes#takedownSeconds}). */
+    private static boolean takedown(GunAction a) {
+        return a == GunAction.TAKEDOWN || a == GunAction.TAKEDOWN_EMPTY;
     }
 
     private float progress(float now) {
@@ -785,9 +791,9 @@ public final class GunAnimator {
         return aimed ? last ? GunAction.FIRE_LAST_ADS : GunAction.FIRE_ADS : last ? GunAction.FIRE_LAST : GunAction.FIRE;
     }
 
-    /** Takedown clip length (empty variant by {@code empty}); 0 => none authored. */
+    /** Takedown clip length + fade (empty variant by {@code empty}); 0 => none authored. */
     public float takedown(boolean empty) {
-        return ActionTimes.takedownSeconds(animations, empty);
+        return ActionTimes.takedownSeconds(def, empty);
     }
 
     private Step step(GunAction a) {

@@ -77,18 +77,14 @@
         "start": 4.4,
         "end": 5.8667
       }
-    ],
-    "takedown": [
-      {
-        "clip": "put_away",
-        "start": 0.0,
-        "end": 0.7333
-      }
     ]
+  },
+  "reversed": {
+    "takedown": "draw"
   },
   "realLengthM": 0.95,
   "motion": {
-    "pack": "content/T1/ma_motions_rpg",
+    "pack": "content/packs/ma_motions_rpg",
     "family": "ma_motions_rpg:rpg"
   },
   "source": {

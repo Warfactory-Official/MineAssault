@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_smg:smg",
+  "action": "charge",
+  "model": "ma_motions_smg:models/motions/smg/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 0.6333,
+  "speed": 1.0,
+  "cuts": [
+    0.3
+  ]
+}

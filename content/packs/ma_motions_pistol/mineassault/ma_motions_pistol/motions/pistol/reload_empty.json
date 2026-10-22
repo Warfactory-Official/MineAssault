@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_pistol:pistol",
+  "action": "reloadEmpty",
+  "model": "ma_motions_pistol:models/motions/pistol/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 1.8833,
+  "speed": 1.0,
+  "commit": 1.14,
+  "cuts": [
+    0.8667,
+    1.5
+  ]
+}

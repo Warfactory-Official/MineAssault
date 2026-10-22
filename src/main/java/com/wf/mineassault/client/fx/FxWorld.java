@@ -29,8 +29,8 @@ import java.util.List;
  */
 public final class FxWorld implements Effect {
     static final int RECENTRE = 512;
-    /** Spawns further than this from the origin on any axis are dropped. */
-    static final int REACH = 1024;
+    /** Spawns further than this from the origin on any axis are dropped; camera reach >= REACH - RECENTRE. */
+    static final int REACH = ParticleEmitter.DECAL_REACH;
 
     private static final FxKind[] KINDS = FxKind.values();
     @Nullable

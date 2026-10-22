@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_pump:pump",
+  "action": "cycle",
+  "model": "ma_motions_pump:models/motions/pump/cycle.glb",
+  "clip": "cycle",
+  "start": 0.0,
+  "end": 0.5,
+  "speed": 1.0,
+  "cuts": [
+    0.0667,
+    0.3
+  ]
+}

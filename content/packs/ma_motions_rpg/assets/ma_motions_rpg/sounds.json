@@ -1,0 +1,58 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:dry_fire"
+   }
+  ]
+ },
+ "rpg7/rpg7_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:rpg7/rpg7_draw"
+   }
+  ]
+ },
+ "rpg7/rpg7_inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:rpg7/rpg7_inspect"
+   }
+  ]
+ },
+ "rpg7/rpg7_inspect_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:rpg7/rpg7_inspect_empty"
+   }
+  ]
+ },
+ "rpg7/rpg7_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:rpg7/rpg7_put_away"
+   }
+  ]
+ },
+ "rpg7/rpg7_reload": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:rpg7/rpg7_reload"
+   }
+  ]
+ },
+ "rpg7/rpg7_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:rpg7/rpg7_shoot"
+   }
+  ]
+ },
+ "rpg7/rpg7_shoot.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_rpg:rpg7/rpg7_shoot.gen_distant"
+   }
+  ]
+ }
+}

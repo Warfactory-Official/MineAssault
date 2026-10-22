@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Shared Audio"
+  },
+  "mineassault": {
+    "id": "ma_synth"
+  }
+}

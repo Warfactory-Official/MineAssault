@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Stock low-poly folding iron sights (BUIS pairs) for gun authors"
+  },
+  "mineassault": {
+    "id": "ma_stock_irons",
+    "requires": []
+  }
+}

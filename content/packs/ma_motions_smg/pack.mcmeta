@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Submachine gun family motions (TACZ MP5A5)"
+  },
+  "mineassault": {
+    "id": "ma_motions_smg"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_pistol:pistol",
+  "action": "fire",
+  "model": "ma_motions_pistol:models/motions/pistol/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.5833,
+  "speed": 1.0
+}

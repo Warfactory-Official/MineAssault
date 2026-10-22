@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Belt-fed machine gun family motions (TACZ M249)"
+  },
+  "mineassault": {
+    "id": "ma_motions_belt"
+  }
+}

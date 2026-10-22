@@ -1,0 +1,18 @@
+{
+ "item.ma_lmgs.m249": "M249 SAW",
+ "item.ma_lmgs.m60": "M60",
+ "item.ma_lmgs.pkm": "PKM",
+ "item.ma_lmgs.mg42": "MG 42",
+ "item.ma_lmgs.rpk74m": "RPK-74M",
+ "item.ma_lmgs.ultimax": "Ultimax 100 Mk II",
+ "item.ma_lmgs.mag.5.56x45_200_belt": "5.56x45 belt box (200)",
+ "item.ma_lmgs.mag.5.56x45_50_loose": "5.56x45 belt (50, links)",
+ "item.ma_lmgs.mag.7.62x51_100_belt": "7.62x51 belt pouch (100)",
+ "item.ma_lmgs.mag.7.62x51_50_loose": "7.62x51 belt (50, links)",
+ "item.ma_lmgs.mag.7.62x54r_100_belt": "7.62x54R belt box (100)",
+ "item.ma_lmgs.mag.7.62x54r_50_loose": "7.62x54R belt (50, links)",
+ "item.ma_lmgs.mag.7.92x57_50_belt": "7.92x57 belt drum (50)",
+ "item.ma_lmgs.mag.7.92x57_50_loose": "7.92x57 belt (50, links)",
+ "item.ma_lmgs.mag.5.45x39_45": "5.45x39 magazine (45)",
+ "item.ma_lmgs.mag.5.56x45_100_drum": "5.56x45 Ultimax drum (100)"
+}

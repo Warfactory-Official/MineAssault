@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x19",
+  "capacity": 16,
+  "massKg": 0.1,
+  "model": "ma_pistols:models/mag_9x19_16_cz75b.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05291,
+        0.62679,
+        -0.00874
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.0620267439987112,
+        1.0620267439987112,
+        1.0620267439987112
+      ]
+    }
+  }
+}

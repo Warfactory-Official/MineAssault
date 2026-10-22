@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Bolt-action rifle family motions (TACZ Kar98k)"
+  },
+  "mineassault": {
+    "id": "ma_motions_bolt"
+  }
+}

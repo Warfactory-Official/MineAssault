@@ -148,7 +148,7 @@ public final class GunActions {
             case BARREL -> GunAction.BARREL_CHANGE;
             case RELOAD -> r.phase != Phase.MAIN ? GunAction.LOAD_START
                     : r.quick ? GunAction.RELOAD_QUICK
-                    : magazineSteps(def, s).getFirst();
+                    : r.steps.getFirst();
         };
     }
 
@@ -177,7 +177,7 @@ public final class GunActions {
         if (slot < 0) {
             return null;
         }
-        List<GunAction> steps = magazineSteps(def, s);
+        List<GunAction> steps = magazineSteps(def, s, MagFill.contents(inv.items.get(slot)).total());
         int[] ends = new int[steps.size()];
         int ticks = 0;
         for (int i = 0; i < ends.length; i++) {
@@ -200,25 +200,29 @@ public final class GunActions {
     }
 
     /**
-     * Magazine-feed reload (not quick) from {@code s}: played in order, server timer = sum of {@link #stepTicks}.
-     * Chamber left empty + {@code charge} authored => {@code charge} after the load / swap, unless {@code reloadEmpty}
-     * is authored.
+     * Magazine-feed reload (not quick) from {@code s} with a magazine of {@code incoming} rounds: played in order,
+     * server timer = sum of {@link #stepTicks}. {@code beltFeed} authored + {@code incoming > 0} => after the load /
+     * swap. Chamber left empty + {@code charge} authored => {@code charge} last, unless {@code reloadEmpty} is.
      */
-    public static List<GunAction> magazineSteps(GunDef def, GunState s) {
+    public static List<GunAction> magazineSteps(GunDef def, GunState s, int incoming) {
         boolean charge = ActionTimes.has(def, GunAction.CHARGE) && def.action() != GunDef.Action.OPEN
                 && s.chamber().isEmpty();
+        List<GunAction> steps = new ArrayList<>(4);
         if (s.mag().isEmpty() && ActionTimes.has(def, GunAction.LOAD_START)) {
-            List<GunAction> steps = new ArrayList<>(3);
             steps.add(GunAction.LOAD_START);
             if (ActionTimes.has(def, GunAction.LOAD_END)) steps.add(GunAction.LOAD_END);
-            if (charge) steps.add(GunAction.CHARGE);
-            return steps;
+        } else if (s.mag().isPresent() && GunLogic.tactical(def, s)) {
+            steps.add(GunAction.RELOAD_TACTICAL);
+            charge = false;
+        } else if (charge && !ActionTimes.has(def, GunAction.RELOAD_EMPTY)) {
+            steps.add(GunAction.RELOAD_TACTICAL);
+        } else {
+            steps.add(GunAction.RELOAD_EMPTY);
+            charge = false;
         }
-        if (s.mag().isPresent() && GunLogic.tactical(def, s)) return List.of(GunAction.RELOAD_TACTICAL);
-        if (charge && !ActionTimes.has(def, GunAction.RELOAD_EMPTY)) {
-            return List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE);
-        }
-        return List.of(GunAction.RELOAD_EMPTY);
+        if (incoming > 0 && ActionTimes.has(def, GunAction.BELT_FEED)) steps.add(GunAction.BELT_FEED);
+        if (charge) steps.add(GunAction.CHARGE);
+        return steps;
     }
 
     /** Ticks left at the commit of the first animated of {@code chain}; none authored => -1. */

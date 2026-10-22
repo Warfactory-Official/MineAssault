@@ -12,19 +12,20 @@ import pathlib
 
 import numpy as np
 from glb_format import read_doc
+from malib.reference import metres_per_unit
 from malib.axes import AXIS_VECTORS, source_to_canonical_basis
 
 
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
-                      'mag_socket mag_drop load_socket held_round pump chamber pump_grab charging_handle charging_grab '
+                      'mag_socket mag_drop load_socket held_round pump chamber cylinder hammer pump_grab charging_handle charging_grab '
                       'bolt slide trigger '
-                      'selector mount grab sight_eye sight_lens belt_feed belt_box_socket rail_start rail_end '
+                      'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser flashlight '
-                      'magnifier magnifier_up pin spoon spoon_released'.split())
+                      'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
-                        'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket '
+                        'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
-                        'bipod_right_contact magnifier magnifier_up spoon_released'.split())
+                        'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
                               'flashlight'))
 GUN_OPERATIONS = {
@@ -40,9 +41,11 @@ GUN_OPERATIONS = {
 # Read from the posed palette; under a node scaled to 0 they collapse onto its origin (Java Validator.POSED_ROLES).
 POSED_ROLES = ('grip_right', 'grip_left', 'mag_socket', 'muzzle', 'eject')
 MOTION_CHANNELS = frozenset(('weapon', 'hand_left', 'hand_right'))
+# Motion-asset only; elbow bend direction, bound to no node (Java MotionChannel.requiresTarget).
+POLE_CHANNELS = frozenset(('pole_left', 'pole_right'))
 # Motion-asset only; target = node with the same semantic role.
-PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'round', 'magazine', 'magazine_drop'))
-POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'held_round', 'mag_socket', 'mag_drop'))
+PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'cover', 'slide'))
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'mag_socket', 'mag_drop', 'feed_cover', 'slide'))
 
 
 def frames(nodes):
@@ -264,6 +267,22 @@ def inspect(kind, ident, pack, data):
         for rail_id in data.get('rails', {}):
             if not {'rail_start', 'rail_end'} <= interfaces.get(rail_id, {}).keys():
                 errors.append(f'rails.{rail_id}: needs rail_start/rail_end interface {rail_id!r}')
+        rails = data.get('rails', {})
+        for spec in data.get('slots', {}).values():
+            if spec.get('rail') in rails and rails[spec['rail']].get('eye') is None:
+                require('cheek', f"rail {spec['rail']!r} without eye (ADS eye pinned at the cheek)")
+        if 'cheek_end' in roles:
+            require('cheek', 'cheek_end ends the ADS eye range starting there')
+            if 'cheek' in roles:
+                parent = {child: i for i, n in enumerate(nodes) for child in n.get('children', [])}
+                if parent.get(roles['cheek']) != parent.get(roles['cheek_end']):
+                    errors.append("cheek_end must share cheek's parent")
+                else:
+                    world = frames(nodes)
+                    mm = np.linalg.norm(world[roles['cheek_end']][:3, 3] - world[roles['cheek']][:3, 3]) \
+                        * metres_per_unit(data) * 1000
+                    if mm < 10:
+                        errors.append('cheek_end under 10.0 mm from cheek (one ADS eye notch)')
         for role, why in (('muzzle', 'projectile origin'), ('breech', 'physical bore'),
                           ('grip_right', 'primary hand contact'), ('sight_rear', 'the iron line of sight'),
                           ('sight_front', 'the iron line of sight')):
@@ -417,7 +436,7 @@ def inspect_motion_metadata(kind, ident, pack, data):
         if key not in extras:
             continue
         channel = extras[key]
-        if channel not in MOTION_CHANNELS | (PART_CHANNELS if kind == 'motions' else frozenset()):
+        if channel not in MOTION_CHANNELS | (POLE_CHANNELS | PART_CHANNELS if kind == 'motions' else frozenset()):
             errors.append(f'{key}: unknown channel {channel!r}')
             continue
         if channel in assignments:

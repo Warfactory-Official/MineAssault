@@ -115,19 +115,17 @@ public final class PipScope {
         camPt = e.getPartialTick().getGameTimeDeltaPartialTick(true);
         boolean active = p != null && mc.options.getCameraType().isFirstPerson()
                 && LocalGun.ads(e.getPartialTick().getGameTimeDeltaPartialTick(false)) >= MIN_ADS;
-        LENS.frame(e.getPartialTick(), active, mc.options.fov().get() / LocalGun.refZoom(),
-                ClientConfig.SCOPE_RESOLUTION.get(), p, POSE);
+        LENS.frame(e.getPartialTick(), active, ClientConfig.SCOPE_RESOLUTION.get(), p, POSE);
     }
 
     /**
      * Hand pass, after the gun and its mounts: lens of the active sight when PiP, from {@code m} (gun model -> pose
-     * space) and {@code aims} (this frame's mount frames), and draws last pass's picture on it. {@code hFov}: this
-     * frame's hand FOV.
+     * space) and {@code aims} (this frame's mount frames), and draws last pass's picture on it.
      */
-    static void hand(GunDef def, GunState s, GunRig rig, Matrix4f m, float hFov, float time,
+    static void hand(GunDef def, GunState s, GunRig rig, Matrix4f m, float time,
                      MountRender.Aims aims) {
         List<Sights.Sight> list = SightControl.list(def, s);
-        int at = Math.min(Math.max(SightControl.active(), 0), list.size() - 1);
+        int at = Math.clamp(SightControl.active(), 0, list.size() - 1);
         Sights.Sight active = list.get(at);
         int k = active.path() == null || active.weapon() ? -1 : at - (list.getFirst().path() == null ? 1 : 0);
         AttachmentDef a = active.pip() && k >= 0 && k < aims.count
@@ -154,7 +152,7 @@ public final class PipScope {
         G.set(RenderSystem.getModelViewMatrix()).mul(m).mul(VMF.invertAffine());
         LV.set(RenderSystem.getModelViewMatrix()).mul(m).mul(aims.frames[k]);
         LocalGun.sightFlex(active, time, FLEX);
-        LENS.draw(model, lens, FL, G, LV, RenderSystem.getProjectionMatrix(), hFov, FLEX);
+        LENS.draw(model, lens, FL, G, LV, RenderSystem.getProjectionMatrix(), FLEX);
     }
 
     /** {@code cpu ms/frame, gpu ms/frame, samples} since the last call; resets; first call starts GPU timing. */

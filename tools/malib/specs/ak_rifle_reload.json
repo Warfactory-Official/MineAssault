@@ -84,7 +84,7 @@
   ],
   "realLengthM": 0.88,
   "motion": {
-    "pack": "content/T1/ma_motions",
+    "pack": "content/packs/ma_motions",
     "family": "ma_motions:ak_rifle"
   },
   "source": {

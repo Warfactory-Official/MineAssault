@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_pump:pump",
+  "action": "fire",
+  "model": "ma_motions_pump:models/motions/pump/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.2,
+  "speed": 1.0
+}

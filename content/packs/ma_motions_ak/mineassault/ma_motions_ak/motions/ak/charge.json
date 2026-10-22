@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_ak:ak",
+  "action": "charge",
+  "model": "ma_motions_ak:models/motions/ak/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 0.85,
+  "speed": 1.0,
+  "tail": 0.45,
+  "cuts": [
+    0.3
+  ]
+}

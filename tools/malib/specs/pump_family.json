@@ -164,13 +164,6 @@
         "end": 6.9333
       }
     ],
-    "takedown": [
-      {
-        "clip": "put_away",
-        "start": 0.0,
-        "end": 0.6
-      }
-    ],
     "fire": [
       {
         "clip": "shoot",
@@ -179,9 +172,12 @@
       }
     ]
   },
+  "reversed": {
+    "takedown": "draw"
+  },
   "realLengthM": 1.07,
   "motion": {
-    "pack": "content/T1/ma_motions_pump",
+    "pack": "content/packs/ma_motions_pump",
     "family": "ma_motions_pump:pump"
   },
   "source": {
@@ -230,7 +226,7 @@
         "origin": "load_socket",
         "reference": {
           "clip": "reload_loop",
-          "time": 0.2667
+          "time": 0.341667
         },
         "actions": [
           "loadLoop"

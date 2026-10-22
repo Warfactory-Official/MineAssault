@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions:ak_rifle",
+  "action": "inspect",
+  "model": "ma_motions:models/motions/ak_rifle/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 6.416667,
+  "speed": 1.2
+}

@@ -1,0 +1,19 @@
+{
+  "family": "ma_motions_semi:semi",
+  "action": "inspect",
+  "model": "ma_motions_semi:models/motions/semi/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 10.2667,
+  "speed": 1.0,
+  "cuts": [
+    0.0667,
+    2.0333,
+    4.075,
+    4.5333,
+    5.3667,
+    6.2667,
+    9.1333,
+    9.5667
+  ]
+}

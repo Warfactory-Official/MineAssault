@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_semi:semi",
+  "action": "loadEnd",
+  "model": "ma_motions_semi:models/motions/semi/load_end.glb",
+  "clip": "loadEnd",
+  "start": 0.0,
+  "end": 0.358333,
+  "speed": 1.0,
+  "cuts": [
+    0.1333
+  ]
+}

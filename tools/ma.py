@@ -19,7 +19,8 @@ def spec_arg(value):
 
 
 ADDON_LIB = ('glb_format.py', 'verify_baked_assets.py', 'malib/__init__.py', 'malib/axes.py', 'malib/assetcheck.py',
-             'malib/reference.py', 'malib/arms.py', 'malib/rig.py', 'malib/gltf.py')
+             'malib/reference.py', 'malib/arms.py', 'malib/rig.py', 'malib/gltf.py', 'malib/irons.py',
+             'malib/preview.py')
 
 
 def blender_addon():
@@ -64,7 +65,8 @@ def check_command(assetcheck, args):
         for level, message in lines:
             print(f'  {level}: {message}')
     if args.game:
-        packs = {assetcheck.pack_of(p)[0] if not (p / 'pack.mcmeta').is_file() else p.resolve() for p in args.paths}
+        # unresolved: a view's symlink keeps its siblings (requires closure) => `check --game content/client/<pack>`
+        packs = {assetcheck.pack_of(p)[0] if not (p / 'pack.mcmeta').is_file() else p.absolute() for p in args.paths}
         for pack in sorted(p for p in packs if p is not None):
             problems = assetcheck.game_check(pack, ROOT)
             clean &= not problems
@@ -108,8 +110,17 @@ def main():
     check.add_argument('--trace', type=Path, help='existing Java trace JSONL (default: run gradle)')
     check.add_argument('--out', type=Path, default=ROOT / 'build/motion-check')
 
+    preview = commands.add_parser('motion-preview', help='pack gun model + family action -> game-bound trace JSON '
+                                  '(gun nodes, view, arm joints; Blender Motion preview input)')
+    preview.add_argument('model', type=Path, help='<pack>/assets/<ns>/models/<gun>.glb')
+    preview.add_argument('action', help='motion def action, e.g. cycle, loadLoop')
+    preview.add_argument('--ads', type=float, default=0.0)
+    preview.add_argument('--fps', type=float, default=60.0)
+    preview.add_argument('--out', type=Path, default=ROOT / 'build/motion-preview/trace.json')
+
     sketch = commands.add_parser('sketchfab-pack', help='prepared Sketchfab guns (spec) -> incoming MAPack candidate')
     sketch.add_argument('spec', help='spec name under malib/specs or a JSON path')
+    sketch.add_argument('--drop-edits', action='store_true', help='replace Blender-saved models of the current pack')
     attach = commands.add_parser('sketchfab-attachments', help='prepared Sketchfab attachments (spec) -> incoming '
                                  'MAPack candidate')
     attach.add_argument('spec', help='spec name under malib/specs or a JSON path')
@@ -170,7 +181,7 @@ def main():
     elif args.command == 'sketchfab-pack':
         from malib import sketchfab
         path = Path(args.spec)
-        print(sketchfab.command(path if path.suffix else SPECS / f'{args.spec}.json'))
+        print(sketchfab.command(path if path.suffix else SPECS / f'{args.spec}.json', args.drop_edits))
     elif args.command == 'sketchfab-attachments':
         from malib import sketchfab_attachments
         path = Path(args.spec)
@@ -218,6 +229,9 @@ def main():
                 print(f'{glb_path}: {verb} {len(dropped)}: {", ".join(dropped)}')
         if not args.apply and any_dropped:
             print('dry run: pass --apply to write changes')
+    elif args.command == 'motion-preview':
+        from malib import preview
+        print(preview.run(ROOT, args.model, args.action, args.ads, args.fps, args.out.resolve()))
     elif args.command == 'motion-check':
         from malib import check as checks
         sys.exit(0 if checks.run(args.spec, args.trace, args.out.resolve()) else 1)

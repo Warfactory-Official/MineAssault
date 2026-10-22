@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Bolt-action rifles"
+  },
+  "mineassault": {
+    "id": "ma_defaults_bolt",
+    "requires": [
+      "ma_synth",
+      "ma_motions_bolt"
+    ]
+  }
+}

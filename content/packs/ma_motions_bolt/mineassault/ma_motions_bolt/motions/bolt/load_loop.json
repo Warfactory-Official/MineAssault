@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_bolt:bolt",
+  "action": "loadLoop",
+  "model": "ma_motions_bolt:models/motions/bolt/load_loop.glb",
+  "clip": "loadLoop",
+  "start": 0.0,
+  "end": 0.6833,
+  "speed": 1.0,
+  "cuts": [
+    0.3667,
+    0.55
+  ]
+}

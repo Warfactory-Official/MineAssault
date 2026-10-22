@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x18",
+  "capacity": 8,
+  "massKg": 0.1,
+  "model": "ma_pistols:models/mag_9x18_8_pm.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05146,
+        0.61296,
+        -0.00365
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        9.178692321396758,
+        9.178692321396758,
+        9.178692321396758
+      ]
+    }
+  }
+}

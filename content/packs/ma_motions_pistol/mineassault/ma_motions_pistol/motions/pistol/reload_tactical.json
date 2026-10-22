@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_pistol:pistol",
+  "action": "reloadTactical",
+  "model": "ma_motions_pistol:models/motions/pistol/reload_tactical.glb",
+  "clip": "reloadTactical",
+  "start": 0.0,
+  "end": 1.5,
+  "speed": 1.0,
+  "commit": 1.08,
+  "cuts": [
+    0.4833,
+    0.8667,
+    1.3167
+  ]
+}

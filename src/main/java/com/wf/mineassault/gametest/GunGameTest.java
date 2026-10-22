@@ -133,7 +133,7 @@ public final class GunGameTest {
                 MagContents.EMPTY, Optional.of(ap()), Bolt.SPENT, GunDef.FireMode.AUTO,
                 Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 3, 2, 0, 0, Map.of(Slot.SIGHT,
                         Mount.of(item("matest:red_dot"), 0)), new MagContents(List.of(new Run(ball(), 1)), 1),
-                        Optional.of(ap()), Bolt.SPENT)), 1, 2, true, true, true);
+                        Optional.of(ap()), Bolt.SPENT)), 1, 2, true, true, true).withLaserOff(true).withCheek(3);
         DynamicOps<Tag> ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         Tag tag = GunState.CODEC.encodeStart(ops, s).getOrThrow();
         h.assertTrue(GunState.CODEC.parse(ops, tag).getOrThrow().equals(s), "codec round trip");
@@ -299,7 +299,7 @@ public final class GunGameTest {
                 .thenSucceed();
     }
 
-    /** Takedown 0.3 s = 6 t - slack 3 t: hotbar off the gun locks use / gun actions; back to the gun lifts it. */
+    /** Takedown 0.3 s = 6 t - slack 3 t: hotbar off the gun locks use; back to the gun lifts it. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void takedownLocksNewItem(GameTestHelper h) {
         FakePlayer p = player(h, DUAL_GUN);

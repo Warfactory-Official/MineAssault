@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:5.56x45",
+  "capacity": 100,
+  "massKg": 0.9,
+  "model": "ma_lmgs:models/mag_5.56x45_100_drum.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.03886,
+        0.78537,
+        -0.0635
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.011018733384562421,
+        0.011018733384562421,
+        0.011018733384562421
+      ]
+    }
+  }
+}

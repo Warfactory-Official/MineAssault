@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_belt:belt",
+  "action": "draw",
+  "model": "ma_motions_belt:models/motions/belt/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.0,
+  "speed": 1.0,
+  "tail": 0.3
+}

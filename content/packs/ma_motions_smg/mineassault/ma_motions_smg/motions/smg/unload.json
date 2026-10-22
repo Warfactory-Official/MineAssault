@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_smg:smg",
+  "action": "unload",
+  "model": "ma_motions_smg:models/motions/smg/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 0.4,
+  "speed": 1.0
+}

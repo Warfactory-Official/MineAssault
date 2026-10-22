@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_semi:semi",
+  "action": "fire",
+  "model": "ma_motions_semi:models/motions/semi/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.6667,
+  "speed": 1.0
+}

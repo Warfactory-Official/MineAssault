@@ -43,6 +43,19 @@ class MotionResolverTest {
     }
 
     @Test
+    void reversePlaysTheWindowsLastFirstBackward() {
+        ResourceLocation family = ResourceLocation.parse("test:ak");
+        var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
+                .withAnimations(Map.of());
+        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_takedown"), family, GunAction.TAKEDOWN,
+                ResourceLocation.parse("test:models/draw.glb"), "draw", 0, 0.35F, 1, List.of(0.05F), null, 0, true);
+        assertEquals(List.of(new GunDef.Segment(motion.clipKey(), 0.05F, 0.35F, 1, true),
+                        new GunDef.Segment(motion.clipKey(), 0, 0.05F, 1, true)),
+                MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member).animations()
+                        .get(GunAction.TAKEDOWN));
+    }
+
+    @Test
     void cutsSplitTheFamilyWindowIntoSegments() {
         ResourceLocation family = ResourceLocation.parse("test:ak");
         var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)

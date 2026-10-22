@@ -77,6 +77,11 @@ public final class StanceGameTest {
             h.assertTrue(RestLogic.rested(p), "1.5-high wall edge under the forend");
             h.assertTrue(RestLogic.target(p, false, Posture.STAND, 0) == Rest.RESTED, "rested");
             h.assertTrue(RestLogic.target(p, true, Posture.STAND, 0) == Rest.BIPOD, "standing: bipod on the 1.5 wall");
+            h.setBlock(top, Blocks.AIR);
+            h.setBlock(wall, Blocks.COBBLESTONE_WALL);
+            h.assertTrue(RestLogic.target(p, true, Posture.STAND, 0) == Rest.BIPOD, "standing: bipod on a wall post");
+            h.setBlock(wall, Blocks.STONE);
+            h.setBlock(top, Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
             p.setXRot(-60);
             h.assertFalse(RestLogic.rested(p), "looking 60 up");
             p.setXRot(0);

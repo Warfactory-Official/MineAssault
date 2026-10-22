@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_lmg:lmg",
+  "action": "takedown",
+  "model": "ma_motions_lmg:models/motions/lmg/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.6657,
+  "speed": 1.0,
+  "cuts": [
+    0.0667
+  ],
+  "reverse": true
+}

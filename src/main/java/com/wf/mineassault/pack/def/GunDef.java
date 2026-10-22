@@ -3,9 +3,12 @@ package com.wf.mineassault.pack.def;
 import com.wf.wflib.audio.SoundSpec;
 import com.wf.wflib.barrel.BarrelSpec;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.anim.SemanticInterface;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.SemanticMount;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.List;
@@ -82,6 +85,9 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     /** MW model unit (0.1 block) in the first-person player arm frame (0.9375). */
     public static final float MODEL_METRES_PER_UNIT = 0.09375F;
 
+    /** Default end-of-action fade length, s; {@code tails} overrides per action. */
+    public static final float DEFAULT_FADE_S = 0.15F;
+
     public float metresPerUnit() {
         return MODEL_METRES_PER_UNIT * (display.thirdPerson() == null ? 1 : display.thirdPerson().scale().x());
     }
@@ -92,6 +98,47 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
     public int railNotches(String id) {
         return (int) Math.floor(railLengthMm(id) / Rail.PITCH_MM + 1e-4) + 1;
+    }
+
+    /** CHEEK -> CHEEK_END, mm; 0 without CHEEK_END. */
+    public float cheekLengthMm() {
+        if (semanticRig == null || !semanticRig.has(RigRole.CHEEK_END)) {
+            return 0;
+        }
+        return at(RigRole.CHEEK).distance(at(RigRole.CHEEK_END)) * metresPerUnit() * 1000;
+    }
+
+    /** ADS eye positions CHEEK -> CHEEK_END, {@link Rail#PITCH_MM} apart; 1 => CHEEK only. */
+    public int cheekNotches() {
+        return (int) Math.floor(cheekLengthMm() / Rail.PITCH_MM + 1e-4) + 1;
+    }
+
+    /**
+     * Face limit on gun rail {@code id}, mm from {@code rail_start}: its {@code eye}, else the frontmost of CHEEK /
+     * CHEEK_END on the rail axis; null => unchecked (no cheek).
+     */
+    @Nullable
+    public Float railEyeMm(String id) {
+        Rail r = rails.get(id);
+        if (r != null && r.eye() != null) {
+            return r.eye();
+        }
+        if (semanticRig == null || !semanticRig.has(RigRole.CHEEK)) {
+            return null;
+        }
+        SemanticInterface rail = semanticRig.interfaceById(id);
+        Vector3f start = rail.require(RigRole.RAIL_START).referenceTransform().getTranslation(new Vector3f());
+        Vector3f axis = rail.require(RigRole.RAIL_END).referenceTransform().getTranslation(new Vector3f()).sub(start)
+                .normalize();
+        float eye = at(RigRole.CHEEK).sub(start).dot(axis);
+        if (semanticRig.has(RigRole.CHEEK_END)) {
+            eye = Math.max(eye, at(RigRole.CHEEK_END).sub(start).dot(axis));
+        }
+        return eye * metresPerUnit() * 1000;
+    }
+
+    private Vector3f at(RigRole role) {
+        return semanticRig.require(role).referenceTransform().getTranslation(new Vector3f());
     }
 
     public GunDef resolved(List<ResourceLocation> magazines, boolean coopReload) {
@@ -237,9 +284,9 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     }
 
     /**
-     * Gameplay on the model rail interface of the same id. {@code eye}: ADS eye along the rail, mm from
-     * {@code rail_start} (null: no face limit, eye at the sight's own frame); {@code seat}: default fit position, mm
-     * from {@code rail_start}.
+     * Gameplay on the model rail interface of the same id. {@code eye}: ADS eye plane along the rail, mm from
+     * {@code rail_start} (null: the picked cheek point; face limit {@link GunDef#railEyeMm}); {@code seat}: default fit
+     * position, mm from {@code rail_start}.
      */
     public record Rail(@Nullable Float eye, @Nullable Float seat) {
         public static final float PITCH_MM = 10;

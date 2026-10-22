@@ -49,10 +49,15 @@ public final class ActionTimes {
         return Math.round(fallbackSeconds(def, chain[0]) * 20);
     }
 
-    /** Authored takedown (empty: {@code takedownEmpty}, else {@code takedown}) seconds; none => 0. */
-    public static float takedownSeconds(Map<GunAction, List<GunDef.Segment>> animations, boolean empty) {
-        List<GunDef.Segment> s = empty && animations.containsKey(GunAction.TAKEDOWN_EMPTY)
-                ? animations.get(GunAction.TAKEDOWN_EMPTY) : animations.get(GunAction.TAKEDOWN);
+    /**
+     * Authored takedown (empty: {@code takedownEmpty}, else {@code takedown}) seconds; none => 0. No end fade: last
+     * frame (gun off screen) held to the swap; a fade to the base brought the gun back up first.
+     */
+    public static float takedownSeconds(GunDef def, boolean empty) {
+        Map<GunAction, List<GunDef.Segment>> animations = def.animations();
+        GunAction a = empty && animations.containsKey(GunAction.TAKEDOWN_EMPTY)
+                ? GunAction.TAKEDOWN_EMPTY : GunAction.TAKEDOWN;
+        List<GunDef.Segment> s = animations.get(a);
         return s == null ? 0 : GunDef.Segment.seconds(s);
     }
 }

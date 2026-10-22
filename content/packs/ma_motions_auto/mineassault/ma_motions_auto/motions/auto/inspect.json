@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_auto:auto",
+  "action": "inspect",
+  "model": "ma_motions_auto:models/motions/auto/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 5.55,
+  "speed": 1.0,
+  "cuts": [
+    0.55,
+    1.15,
+    1.85,
+    2.45,
+    4.1
+  ]
+}

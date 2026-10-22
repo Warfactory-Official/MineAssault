@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 
 from malib.gltf import Gltf, Writer, quaternion_matrix
-from malib.motion import extract
+from malib.motion import ease_splices, extract
 
 
 def source_glb(path):
@@ -99,6 +99,18 @@ class MotionExtractTest(unittest.TestCase):
         # window opens 45 deg into the source yaw: offset from the reference kept
         np.testing.assert_allclose(start[:3, :3], quaternion_matrix([0, np.sin(np.pi / 8), 0, np.cos(np.pi / 8)]),
                                    atol=1e-6)
+
+    def test_splice_gap_eased(self):
+        rest, turned = np.array([0, 0, 0, 1.0]), np.array([0, np.sin(np.pi / 4), 0, np.cos(np.pi / 4)])
+        samples = [(np.zeros(3), rest, np.ones(3)), (np.zeros(3), rest, np.ones(3)),
+                   (np.array([3.0, 0, 0]), turned, np.ones(3)), (np.array([3.0, 0, 0]), turned, np.ones(3))]
+        times, (out,) = ease_splices(np.array([0, 0.1, 0.5, 0.6]), [samples], [2])
+        np.testing.assert_allclose(times[:3], [0, 0.1, 0.1 + 0.4 / 12])
+        self.assertEqual(15, len(out))
+        steps = np.diff([s[0][0] for s in out[1:14]])
+        self.assertTrue(steps[0] < steps[5] > steps[-1])
+        np.testing.assert_allclose(out[7][0], [1.5, 0, 0], atol=1e-9)
+        np.testing.assert_allclose(out[7][1], [0, np.sin(np.pi / 8), 0, np.cos(np.pi / 8)], atol=1e-9)
 
 
 if __name__ == '__main__':

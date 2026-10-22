@@ -1,0 +1,19 @@
+{
+  "family": "ma_motions_revolver:revolver",
+  "action": "loadStart",
+  "model": "ma_motions_revolver:models/motions/revolver/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 3.7,
+  "speed": 1.0,
+  "cuts": [
+    0.033333,
+    0.3667,
+    1.0333,
+    1.3667,
+    1.991667,
+    2.8333,
+    3.3,
+    3.5667
+  ]
+}

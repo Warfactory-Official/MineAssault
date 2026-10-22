@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_belt:belt",
+  "action": "reloadTactical",
+  "model": "ma_motions_belt:models/motions/belt/reload_tactical.glb",
+  "clip": "reloadTactical",
+  "start": 0.0,
+  "end": 3.233333,
+  "speed": 1.0,
+  "commit": 2.4666,
+  "cuts": [
+    0.0666,
+    0.1333,
+    0.5333,
+    1.0,
+    1.8333,
+    2.499933
+  ]
+}

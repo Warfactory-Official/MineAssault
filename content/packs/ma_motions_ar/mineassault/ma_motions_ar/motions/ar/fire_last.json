@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_ar:ar",
+  "action": "fireLast",
+  "model": "ma_motions_ar:models/motions/ar/fire_last.glb",
+  "clip": "fireLast",
+  "start": 0.0,
+  "end": 0.0333,
+  "speed": 1.0
+}

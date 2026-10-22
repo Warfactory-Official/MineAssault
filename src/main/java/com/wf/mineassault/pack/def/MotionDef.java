@@ -9,7 +9,7 @@ import java.util.List;
 /** One reusable authored action clip, attached to an animation family and stored in a separate glTF asset. */
 public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                         String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
-                        float tail) {
+                        float tail, boolean reverse) {
     public MotionDef {
         if (start < 0 || end <= start || speed <= 0 || !Float.isFinite(start) || !Float.isFinite(end)
                 || !Float.isFinite(speed)) {
@@ -29,6 +29,15 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
                     .toList() + " action and 0 < commit <= duration");
         }
         if (!(tail >= 0) || !Float.isFinite(tail)) throw new IllegalArgumentException("motion tail needs finite >= 0");
+        if (reverse && (tail > 0 || commit != null)) {
+            throw new IllegalArgumentException("motion reverse excludes tail and commit");
+        }
+    }
+
+    public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
+                     String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
+                     float tail) {
+        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, false);
     }
 
     public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
@@ -46,7 +55,8 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
         return "@motion/" + id;
     }
 
-    /** {@code start -> cuts... -> end}: one segment per window between neighbours ({@code <action>.<i>} sounds). */
+    /** {@code start -> cuts... -> end}: one segment per window between neighbours ({@code <action>.<i>} sounds);
+     * {@code reverse}: last window first, each played backward. */
     public List<GunDef.Segment> segments() {
         List<GunDef.Segment> out = new ArrayList<>(cuts.size() + 1);
         float from = start;
@@ -55,6 +65,10 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
             from = cut;
         }
         out.add(new GunDef.Segment(clipKey(), from, end, speed));
+        if (reverse) {
+            out = out.reversed().stream().map(g -> new GunDef.Segment(g.clip(), g.start(), g.end(), g.speed(), true))
+                    .toList();
+        }
         return List.copyOf(out);
     }
 

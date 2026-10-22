@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:12.7x33",
+  "capacity": 7,
+  "massKg": 0.1,
+  "model": "ma_pistols:models/mag_12.7x33_7_deagle.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05045,
+        0.64774,
+        -0.01166
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.055563700337194,
+        1.055563700337194,
+        1.055563700337194
+      ]
+    }
+  }
+}

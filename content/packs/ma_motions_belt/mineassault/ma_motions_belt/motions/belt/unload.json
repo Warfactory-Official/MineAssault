@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_belt:belt",
+  "action": "unload",
+  "model": "ma_motions_belt:models/motions/belt/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 3.033333,
+  "speed": 1.0,
+  "cuts": [
+    0.4,
+    0.7667,
+    1.1,
+    1.4667,
+    1.633333,
+    2.333333
+  ]
+}

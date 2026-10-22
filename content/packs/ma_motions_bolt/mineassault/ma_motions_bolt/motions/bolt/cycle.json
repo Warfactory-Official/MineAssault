@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_bolt:bolt",
+  "action": "cycle",
+  "model": "ma_motions_bolt:models/motions/bolt/cycle.glb",
+  "clip": "cycle",
+  "start": 0.0,
+  "end": 0.8667,
+  "speed": 1.0,
+  "cuts": [
+    0.0833,
+    0.5333
+  ]
+}

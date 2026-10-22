@@ -65,6 +65,23 @@ class Pose:
             raise ValueError(f'{gltf.path}: no meshes under {roots}')
         return np.concatenate(result)
 
+    def triangles(self, roots, exclude=()) -> np.ndarray:
+        """(T, 3, 3) triangles of {@link #mesh_points}' meshes."""
+        gltf = self.gltf
+        hidden = {s for name in exclude for s in gltf.by_name.get(name, [])}
+        result = []
+        for root in roots:
+            for slot in gltf.descendants(gltf.slot(root)):
+                if 'mesh' not in gltf.nodes[slot] or any(a in hidden for a in gltf.ancestors(slot)):
+                    continue
+                for prim in gltf.doc['meshes'][gltf.nodes[slot]['mesh']]['primitives']:
+                    points = gltf.accessor(prim['attributes']['POSITION'])
+                    points = (np.c_[points, np.ones(len(points))] @ self.world[slot].T)[:, :3]
+                    index = gltf.accessor(prim['indices'])[:, 0].astype(np.int64) if 'indices' in prim \
+                        else np.arange(len(points) - len(points) % 3)
+                    result.append(points[index.reshape(-1, 3)])
+        return np.concatenate(result)
+
     def hand(self, arm):
         """Hand frame of arm-model node {@code arm}: orthonormal (+Y exact, sheared arm nodes), origin at the fist end."""
         node = self.node(arm)
@@ -106,6 +123,82 @@ def rear_end(points: np.ndarray) -> np.ndarray:
     lo, hi = points.min(0), points.max(0)
     latch = points[points[:, 2] >= hi[2] - 0.2 * (hi[2] - lo[2])]
     return (latch.min(0) + latch.max(0)) / 2
+
+
+# stock probes, metres: bottom = lowest section y within BORE_BAND of the bore; faces = section x extent within
+# FACE_BAND of the height, FACE_REACH of the bore (bolt knob, sling excluded)
+BORE_BAND = 0.01
+FACE_BAND = 0.015
+FACE_REACH = 0.06
+
+
+def section(tris: np.ndarray, z: float) -> np.ndarray:
+    """(S, 2, 3) segments of {@code tris} cut by the plane at {@code z}."""
+    d = tris[:, :, 2] - z
+    segments = []
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        cross = (d[:, a] < 0) != (d[:, b] < 0)
+        f = d[cross, a] / (d[cross, a] - d[cross, b])
+        segments.append((np.flatnonzero(cross), tris[cross, a] + (tris[cross, b] - tris[cross, a]) * f[:, None]))
+    by_tri = {}
+    for rows, points in segments:
+        for row, point in zip(rows, points):
+            by_tri.setdefault(row, []).append(point)
+    return np.array([p for p in by_tri.values() if len(p) == 2]).reshape(-1, 2, 3)
+
+
+def band_extent(segments: np.ndarray, axis: int, lo: float, hi: float, measure: int):
+    """(min, max) of coordinate {@code measure} over the segment parts with coordinate {@code axis} in [lo, hi];
+    none => None."""
+    a, b = segments[:, 0], segments[:, 1]
+    da = b[:, axis] - a[:, axis]
+    flat = np.abs(da) < 1e-12
+    safe = np.where(flat, 1, da)
+    t0 = np.where(flat, 0, (lo - a[:, axis]) / safe)
+    t1 = np.where(flat, 1, (hi - a[:, axis]) / safe)
+    t_lo, t_hi = np.clip(np.minimum(t0, t1), 0, 1), np.clip(np.maximum(t0, t1), 0, 1)
+    inside = np.where(flat, (a[:, axis] >= lo) & (a[:, axis] <= hi), t_hi > t_lo)
+    if not inside.any():
+        return None
+    values = np.concatenate([(a + (b - a) * t[:, None])[inside, measure] for t in (t_lo, t_hi)])
+    return float(values.min()), float(values.max())
+
+
+def stock_probe(tris: np.ndarray, bore_x: float, z: float, y: float | None = None):
+    """Stock section at {@code z}: bottom y, and at height {@code y} (default: bottom) the (left, right) faces."""
+    segments = section(tris, z)
+    if not len(segments):
+        raise ValueError(f'no stock section at z {z:.3f}')
+    bottom = band_extent(segments, 0, bore_x - BORE_BAND, bore_x + BORE_BAND, 1)
+    if bottom is None:
+        raise ValueError(f'no stock under the bore at z {z:.3f}')
+    y = bottom[0] if y is None else y
+    near = segments[np.all(np.abs(segments[:, :, 0] - bore_x) < FACE_REACH, axis=1)]
+    faces = band_extent(near, 1, y - FACE_BAND, y + FACE_BAND, 0) if len(near) else None
+    if faces is None:
+        raise ValueError(f'no stock faces at z {z:.3f} y {y:.3f}')
+    return bottom[0], faces
+
+
+def loops(segments: np.ndarray, snap: float) -> list[np.ndarray]:
+    """Section segments joined at endpoints within {@code snap} -> (points) per connected outline."""
+    keys = [tuple(np.round(p / snap).astype(np.int64)) for p in segments.reshape(-1, 3)]
+    parent = list(range(len(keys)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    first = {}
+    for i, key in enumerate(keys):
+        parent[root(i)] = root(first.setdefault(key, i))
+        if i % 2:
+            parent[root(i)] = root(i - 1)
+    groups = {}
+    for i, p in enumerate(segments.reshape(-1, 3)):
+        groups.setdefault(root(i), []).append(p)
+    return [np.array(g) for g in groups.values()]
 
 
 def proportions(pose: Pose, metres: float, body: dict, contacts: dict) -> dict:

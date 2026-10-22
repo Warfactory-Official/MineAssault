@@ -1,0 +1,21 @@
+{
+  "family": "ma_motions_ar:ar",
+  "action": "inspectEmpty",
+  "model": "ma_motions_ar:models/motions/ar/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 10.2,
+  "speed": 1.0,
+  "cuts": [
+    1.2333,
+    3.2333,
+    4.1333,
+    5.0,
+    5.7,
+    6.9,
+    7.4333,
+    8.0,
+    8.6333,
+    9.2667
+  ]
+}

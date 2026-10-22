@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_ak:ak",
+  "action": "fire",
+  "model": "ma_motions_ak:models/motions/ak/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.2,
+  "speed": 1.0
+}

@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_ar:ar",
+  "action": "reloadEmpty",
+  "model": "ma_motions_ar:models/motions/ar/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.2,
+  "speed": 1.0,
+  "tail": 0.4667,
+  "commit": 1.5,
+  "cuts": [
+    0.5,
+    0.9,
+    1.2333,
+    1.8333,
+    2.0667
+  ]
+}

@@ -11,7 +11,7 @@ const ROLE_KEYS = ['root', 'muzzle', 'breech', 'eject', 'butt', 'cheek', 'grip_r
 	'sight_front', 'mag_socket', 'load_socket', 'pump', 'pump_grab', 'charging_handle', 'charging_grab', 'bolt', 'slide',
 	'trigger', 'selector', 'mount', 'mount_socket', 'grab', 'sight_eye', 'sight_lens', 'belt_feed', 'belt_box_socket',
 	'rail_start', 'rail_end', 'mount_end', 'bolt_grab', 'stock', 'bipod', 'bipod_left_contact', 'bipod_right_contact',
-	'laser', 'flashlight', 'magnifier', 'magnifier_up', 'pin', 'spoon', 'spoon_released'];
+	'laser', 'flashlight', 'magnifier', 'magnifier_up', 'pin', 'spoon', 'spoon_released', 'cheek_end'];
 // verify_baked_assets.py: meshless frames; one per interface id.
 const MESH_ROLES = ['root', 'pump', 'charging_handle', 'bolt', 'slide', 'trigger', 'selector', 'sight_lens', 'stock', 'bipod',
 	'pin', 'spoon'];
@@ -22,7 +22,7 @@ const ROLE_HINTS = {
 	breech: 'rear of the bore; -Z toward the muzzle',
 	eject: 'case spawn; -Z = ejection direction',
 	butt: 'shoulder contact (pose.hold: shoulder)',
-	cheek: 'cheek weld; eye = cheek projected on the iron line',
+	cheek: 'cheek weld; ADS eye = cheek (or picked cheek_end notch) projected on the sight line',
 	grip_right: 'right fist end; +Y forearm -> fist',
 	grip_left: 'left fist end; absent => viewmodel rest',
 	sight_rear: 'rear iron; -Z toward sight_front',
@@ -59,6 +59,7 @@ const ROLE_HINTS = {
 	pin: 'grenade safety pin (ring); off hand grips here, hidden once pulled',
 	spoon: 'grenade spoon (lever) moving node at its hinge',
 	spoon_released: 'released pose of spoon, same parent',
+	cheek_end: 'front of the ADS eye range from cheek (same parent); player picks the notch',
 };
 // GltfMaterial.CUTOUTS
 const CUTOUTS = [0.0, 0.1, 0.5];

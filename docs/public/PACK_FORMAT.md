@@ -40,7 +40,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 - Refused, old content kept (ops told, log lists all): restart required on item id added / removed, creative tab (pack title, items, added rounds), calibre, round-adding variant, pose set, item model presence, gun default state (slot defaults, first fire mode, disposable load) changes.
 - New / removed / updated mod jar => restart. F3+T never rereads defs.
 
-The local source of truth is `content/T1/<pack-id>/` or `content/T2/<pack-id>/`. Current client and GameTest pack folders are symlink views configured by `content/pack-policy.json`; they are not pack copies. T1 contains Warzone 0.1, TACZ Default, Nakara 1.7, and Levka 0.3.0. All other current packs default to T2. Converters write only under `content/incoming/` and never replace either tier.
+Source of truth: `content/packs/<pack-id>/` (tracked: `ma_defaults_*`, `ma_motions*`, `ma_attachments`, `ma_stock_irons`, `ma_synth`), else local-only `content/T1/<pack-id>/` / `content/T2/<pack-id>/`. Client / GameTest pack folders = symlink views per `content/pack-policy.json`. T1: Warzone 0.1, TACZ Default, Nakara 1.7, Levka 0.3.0; rest T2. Converters write only under `content/incoming/`; Sketchfab generators then copy over `content/packs/<id>`; motion specs write `content/packs/ma_motions_*` directly.
 
 ### pack.mcmeta
 | field | type | req | rule |
@@ -111,7 +111,9 @@ Exactly one form:
 | `gravity` | float >= 0 | m/s^2 | 9.8 | n |
 | `damagePerKJ` | float >= 0 | HP per kJ at impact | | y |
 | `pellets` | int 1..256 | projectiles per round | 1 | n |
+| `patternDeg` | float [0,90) | pellet cone half-angle about the shot line (shot line = gun cone draw); 0 => each pellet draws the gun cone | 0 | n |
 | `tracer` | string `#rrggbb`, not `#000000` (WFLib 0 = none) | | none | n |
+| `light` | float [0,256] | point light carried in flight, range blocks (tracer colour, else warm white) | 0 | n |
 | `tip` | string `#rrggbb` | cartridge + projectile tip paint | none | n |
 | `pierce` | `{dt: float >= 0 HP, dr: float [0,1]}` | armour pierce | none | n |
 | `explosive` | `{warhead: RL, size: float blocks}` | `size <= 0` => warhead's own | none | n |
@@ -133,7 +135,7 @@ look = `{visible: bool, shape: bullet|shell|grenade|dart|finned|rocket, model: R
 | `wflib:damage` | `type` damage type RL, `amount` float > 0 | `hit` |
 | `wflib:explode` | `warhead` RL, `size` float = warhead's, `breaksBlocks` bool = true | any |
 | `wflib:thermal` | `pen` mm = 0 (vehicle armour), `wear` x >= 1 = 1 (WFLib plate/insert wear) | `hit` |
-| `mineassault:potion` | `effect` mob effect RL (unregistered => server start refused), `seconds` float = 5, `amplifier` int 0..255 = 0 | `hit` |
+| `wflib:mob_effect` | `effect` mob effect RL (unregistered => server start refused), `seconds` float = 5, `amplifier` int 0..255 = 0 | `hit` |
 
 - Damage `= 0.5 * projectileMassKg * v^2 / 1000 * damagePerKJ * gun.ballistics.damageFactor`, v m/s at impact, per pellet.
 - WFLib units: speed / 20 blocks/tick; gravity / 400 blocks/tick^2; `quadraticDrag` 1 block = 1 m => unchanged.
@@ -181,6 +183,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `hudShape` | vec2[3..32] | closed polygon in [0,1]^2, y up; filled bottom -> top | from `feed` | n |
 | `coupled` | int 1..8 | magazines taped together, `capacity` each; not with `feed: belt` | 1 | n |
 | `roundNodes` | map node -> int >= 0 | own model; node `n` drawn while its half (`n / capacity`, fed order) holds more than `n % capacity`; uncoupled: while rounds > `n` | {} | n |
+| `belt` | `{link: RL, pitch: m}` | `feed: belt` only; `link` = model of one link + round (origin on the cartridge axis, X along the belt away from the feed, Z = cartridge axis, metres); drawn per loaded round from the gun's `belt_feed` (X = belt leaving, Z = cartridge axis) to own `belt_spawn` (box mouth), none => hanging, cut at the screen bottom | | n |
 
 - Accepts every variant of `calibre` (WFLib catalogue, packs, other mods); runs of different variants mix.
 - Coupled: half `h` (fed order) = bottom-up positions `(capacity (c-1-h), capacity (c-h)]`; seating feeds the top half holding rounds; the fed half dry, rounds left => `reloadQuick` flips to the next (no swap).
@@ -244,13 +247,15 @@ Per variant: every round def naming it (the variant def + references), load orde
   |---|---|
   | gun | `root`, `muzzle`, `breech`, `grip_right` |
   | magazine feed | `mag_socket` |
-  | belt feed | `belt_feed`, `belt_box_socket` |
-  | gun | `sight_rear`, `sight_front` (iron line; eye = `cheek` projected on it) |
+  | belt feed | `belt_feed` (oriented when a magazine has `belt`), `belt_box_socket` |
+  | gun | `sight_rear`, `sight_front` (iron line; eye = cheek point projected on it) |
   | `pose.hold: shoulder` | `butt` |
   | `bipod: true` | `bipod`, `bipod_left_contact`, `bipod_right_contact` |
   | internal `perRound` | `load_socket` + operation `single_round_load` |
   | accepted calibre has a spent case (link) | `eject` |
   | each fixed / rail slot | matching `mount_socket` / rail pair |
+  | rail without `eye` | `cheek` |
+  | `cheek_end` | `cheek`, same parent, >= 10 mm apart |
   | magazine, attachment | `root`, `mount` |
   | optic channel | `sight_eye` (meshless) + `sight_lens` (lens mesh) interface |
   | `magnifier.channel` | `magnifier` + `magnifier_up` |
@@ -258,7 +263,8 @@ Per variant: every round def naming it (the variant def + references), load orde
 - Frames: every role finite, invertible, uniform scale, orthogonal, non-mirrored (`sight_lens` exempt from uniform / orthogonal). `-Z` follows: `breech -> muzzle`, `sight_rear -> sight_front`, `sight_eye -> sight_lens`, `rail_start -> rail_end`, `mount -> mount_end`, `mount -> muzzle`.
 - Posed roles (`grip_right`, `grip_left`, `mag_socket`, `muzzle`, `eject`, `mount_socket`, `rail_start`, `rail_end`) under a hideable node (`hide`, round / shell nodes, `magazineRender` / placement `hide`) => error: scale 0 collapses them onto that node.
 - Validated in the rest pose, used in the reference pose (`aim` end, else `idle` start): keep frames that relate to each other (bore, irons, cheek, sockets) on one rigid parent.
-- ADS: eye frame (iron: line at `cheek`; optic: `sight_eye`) at the camera, upright.
+- ADS: eye frame (iron: line at the cheek point; optic: `sight_eye`, on a rail at the rail `eye` plane, else the cheek point) at the camera, upright.
+- Cheek point: `cheek`; + `cheek_end` => `cheek` + `GunState.cheek` x 10 mm toward `cheek_end`, `floor(length / 10) + 1` notches; per gun item, attachment screen cheek marker (tune op `CHEEK`).
 - `laser` (gun or attachment) => >= 1 `laser` interface frame (beam -Z); frames without `laser` => error.
 - `flashlight`: gun => >= 1 `flashlight` interface frame (beam -Z, cookie up +Y); attachment => those frames, none => `mount`. Frames without `flashlight` => error.
 - Retired fields are unknown fields (load error): `viewmodel`, `ads.aimNode` / `heightOverBore`, `pose.ads`, `pose.hip.gripNode`, slot `node` / `transform` / `height` / `cant`, placement `node` / `transform` / `aimNode` / `aimOffset` / `aimRotate`, rail `start` / `end` / `length` / `height`, `magazineRender.transforms`, sight `aimNode` / `lensNode` / `height`, attachment `mount`; pack `mineassault.anchors`.
@@ -300,8 +306,12 @@ float[] m (= blocks), strictly ascending, non-empty; `[0]` initial; default `[10
 - `ads.ladder` = calibration round (pack round or WFLib variant; preset speed, stats ignored). Gun irons only: step angle solved once on a level line for that round, fixed in the sight frame (no slope compensation; other rounds miss by their own drop); line turned about `sight_front` until muzzle `-z` = launch direction, `sight_rear` slid along its parent's +Y onto it (first person; leaf slider = its child).
 
 ### rail
-`{eye: float mm?, seat: float mm >= 0?}`; geometry = the rail interface (`rail_start` -> `rail_end`); notch k at `10 k` mm from `rail_start`, `floor(length / 10) + 1` notches. Gun-level only:
-- `eye`: ADS eye along the rail from `start` (behind => < 0). Set => sight body rear `>= eye + 30` mm (`RAIL_FACE`); ADS eye of a sight on the rail := eye plane (optic slides, gun stays at the face).
+`{eye: float mm?, seat: float mm >= 0?}`; geometry = the rail interface (`rail_start` -> `rail_end`); notch k at `10 k` mm from `rail_start`, `floor(length / 10) + 1` notches.
+
+Section REQUIRED (not validated): MIL-STD-1913, dovetail depth 5.6 mm, crest width 21.2 mm; `rail_start` / `rail_end` at mid depth (2.8 mm below crest). Rail attachment: clamp channel depth 5.6 mm, `mount` at its mid depth. Other depths => fitted part floats / sinks by half the difference. Gap: shipped Sketchfab rails 6.25-7.0 mm, clamps 5.8-8.6 mm.
+
+Gun-level only:
+- `eye`: ADS eye plane along the rail from `start` (behind => < 0); pins the eye of a sight on the rail (optic slides, gun stays at the face). Absent => cheek point (`cheek` required). Face limit: sight body rear `>= eye + 30` mm (`RAIL_FACE`); `eye` absent => frontmost of `cheek` / `cheek_end` on the rail axis.
 - `seat`: default fit position (nearest fitting notch); absent => first fitting notch.
 
 ### slotDef
@@ -336,6 +346,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `reloadTactical` | magazine swap, round chambered |
 | `reloadEmpty` | magazine swap, nothing chambered; absent + `charge` => `reloadTactical` then `charge`; else fallback `reloadTactical` |
 | `loadStart`, `loadLoop`, `loadEnd` | internal: per round (`loadLoop` x n; absent => every round at end of `loadStart`); magazine feed: insert into empty gun, then `charge` if the chamber is empty |
+| `beltFeed` | magazine feed: after the load / swap (before `charge`) when the incoming magazine holds rounds; swap / load clips then stop short of the belt (cover shut) |
 | `charge` | charging handle after a load / swap leaving the chamber empty (`action` != open); reload timer = sum of the steps, state at the end |
 | `unload` | remove magazine / rounds |
 | `cycle` | bolt / pump after shot (`action: manual`) |
@@ -347,7 +358,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `sprint` | sprint loop; layer with `nodes` |
 | `beltLink` | co-op link, gunner side |
 | `bipod` | additive over base + actions (delta from its first frame), scrubbed by deploy progress, stow reversed; one clip |
-| `takedown` | unequip: plays before the next item draws; new item inert until it ends (both sides); TACZ conversion reverses `draw` |
+| `takedown` | unequip: plays before the next item draws; last frame held to the swap (no end fade); new item inert until it ends (both sides); TACZ conversion reverses `draw` |
 | `takedownEmpty` | nothing chambered; fallback `takedown` |
 | `reloadQuick` | coupled magazine flip; fallback `reloadEmpty` > `reloadTactical`; needs an accepted `coupled` magazine |
 | `fireAds` | shot at ADS > 0.5; fallback `fire` |
@@ -371,28 +382,32 @@ The activation transition plays `enter`, then `loop`; release plays `exit`, then
 
 ### reusable motion assets
 
-- Def `motions/<path>.json`: `{family: RL, action, model: RL, clip, start >= 0, end > start, speed > 0, cuts: float[]?, commit: s?, tail: s >= 0?}`; `cuts` strictly ascending in `(start, end)` => segment[] `start -> cuts -> end` (`<action>.<i>` sounds). `commit` (gun `commit` actions only, `0 < commit <= duration`) => gun `commit` for that action unless the gun authors one. `tail`: clip keyed to `end + tail * speed`; action ends at `end`, then the clip plays on while the base fades in over `tail` s (default fade 0.15 s) => a window cut before the source settles ends without a snap. Gun `animationFamily` -> family fallback, merged into the gun's animations at link (server timing included); exact gun clip wins. Generated with the asset: `tools/ma.py motion-extract <spec>`.
+- Def `motions/<path>.json`: `{family: RL, action, model: RL, clip, start >= 0, end > start, speed > 0, cuts: float[]?, commit: s?, tail: s >= 0?, reverse: bool?}`; `cuts` strictly ascending in `(start, end)` => segment[] `start -> cuts -> end` (`<action>.<i>` sounds); `reverse` => last segment first, each backward; excludes `commit`/`tail`. `commit` (gun `commit` actions only, `0 < commit <= duration`) => gun `commit` for that action unless the gun authors one. `tail`: clip keyed to `end + tail * speed`; action ends at `end`, then the clip plays on while the base fades in over `tail` s (default fade 0.15 s) => a window cut before the source settles ends without a snap. Gun `animationFamily` -> family fallback, merged into the gun's animations at link (server timing included); exact gun clip wins. Generated with the asset: `tools/ma.py motion-extract <spec>`; spec `reversed: {action: source}` => def on the source's GLB with `reverse` (takedown = draw backward, as TACZ conversion).
 - Motion GLB (`canonicalFrame: "mineassault-v2"`; `extras.mineassaultMotionNormalization` = source forward/up + row-major `sourceToCanonicalMatrix`; translations metres):
   | node | contract |
   |---|---|
   | `mineassaultMotionChannel: weapon` | top-level identity; posed = pivot (`grip_right`) frame relative to the reference pose (source idle; default first frame) => a window starting mid-action starts offset; unkeyed => parts-only motion (hands optional): gun + hands left to the base (fire overlays the parts only) |
   | `mineassaultMotionChannel: hand_right` / `hand_left` | identity weapon children; posed = hand goal in the moving pivot frame |
-  | `mineassaultMotionChannel: <part>` | identity weapon child; posed = source part offset from its rest (translation m in weapon axes = rest-origin displacement, rotation about it; scale absolute, 0 = hidden) => target node with the part role, rest = origin role frame |
+  | `mineassaultMotionChannel: <part>` | identity weapon child; posed = source part offset from its rest (translation m in weapon axes = rest-origin displacement, rotation about it; scale absolute, 0 = hidden) => target node with the part role, rest = origin role frame; `extras.mineassaultMotionOrigin` `[x, y, z]` = source rotation centre (pivot frame, m), required when the motion has the part's grab contact |
   | `mineassaultMotionContact: <role>` | weapon children at rest = contact at the reference pose relative to its pivot; `grip_right` at origin |
 
-  | part channel | target role | origin role |
-  |---|---|---|
-  | `charging_handle` | `charging_handle` | `charging_handle` |
-  | `bolt` | `bolt` | `bolt` |
-  | `trigger` | `trigger` | `trigger` |
-  | `pump` | `pump` | `pump` |
-  | `chamber` | `chamber` (origin at its hinge) | `chamber` |
-  | `round` | `held_round` (hidden unless a sampled clip keys `round`) | `load_socket` |
-  | `magazine` | `mag_socket` | `mag_socket` |
-  | `magazine_drop` | `mag_drop` | `mag_socket` |
+  | part channel | target role | origin role | grab contact |
+  |---|---|---|---|
+  | `charging_handle` | `charging_handle` | `charging_handle` | `charging_grab` |
+  | `bolt` | `bolt` | `bolt` | `bolt_grab` |
+  | `trigger` | `trigger` | `trigger` | |
+  | `pump` | `pump` | `pump` | `pump_grab` |
+  | `chamber` | `chamber` (origin at its hinge) | `chamber` | |
+  | `cover` | `feed_cover` (origin at its hinge) | `feed_cover` | |
+  | `cylinder` | `cylinder` (origin on its axis) | `cylinder` | |
+  | `hammer` | `hammer` (origin at its pin) | `hammer` | |
+  | `slide` | `slide` | `slide` | |
+  | `round` | `held_round` (hidden unless a sampled clip keys `round`) | `load_socket` | `load_socket` (carried) |
+  | `magazine` | `mag_socket` | `mag_socket` | |
+  | `magazine_drop` | `mag_drop` | `mag_socket` | |
 - Part target node: TRS, never `matrix` (GemRender: matrix node = fixed => bind error).
 - Target: `mineassaultMotionTarget: weapon` (node the motion poses) + `hand_right` / `hand_left` as its direct children; contacts = semantic roles (`mineassaultMotionContact` only in motion assets). Every source contact needed. Canonical model basis.
-- Bind (`MotionBinding`, source keys, no resampling): gun = `P' W P'^-1 base`, `P'` = target pivot at the idle pose. Hand position = source goal + `sum w_k (K'_k - K_k)`, `w_k ~ 1/d_k^4` over source contacts => a hand on a contact stays on the target's contact; hands follow the gun. Hand rotation = `q_src * nlerp(w_g, q_g^-1 q'_g)` over grip contacts: hand-local offset => same turn in the gun frame, starting on the target grip's orientation.
+- Bind (`MotionBinding`, source keys, no resampling): gun = `P' W P'^-1 base`, `P'` = target pivot at the idle pose. Hand position = source goal + `sum w_k (K'_k - K_k)`, `w_k ~ 1/d_k^4` over source contacts => a hand on a contact stays on the target's contact; hands follow the gun. Hand rotation = `q_src * nlerp_k(w_k, q_k^-1 q'_k)`, grip contacts (hand frames) else identity: hand-local offset => same turn in the gun frame, starting on the target grip's orientation; a hand on a bolt keeps its authored turn. Grab contacts ride their part's offset on both sides (part hidden => rest). Pin: part moving (+-1 key; still gaps <= 0.25 s merged) => nearest hand (mean < 0.12 m) keeps its nearest-key offset to the target grab contact, held (TACZ kar98 hand trails its bolt up to 86 mm); carried part (grab == origin) rides that hand before the pin.
 - Hand frame (hand channels, `grip_right` / `grip_left` roles and contacts): origin = player-arm wrist goal = fist end (`arm_{side}_fist`); `+Y` forearm -> fist; `X` / `Z` = vanilla arm cube axes. From MW / TACZ arm models: `ArmModel x rot(ARM_MAP)` at arm-model local `(10, 0, 0)` px, orthonormalized `+Y` exact (TACZ arm nodes sheared 4.7 deg). MW / CoD `j_wrist` sits ~10 cm behind: never a hand channel. First-person forearm takes the frame's roll (axis swung onto the solved forearm). Grip node, else arm models' hand frames (pack clips move them; motion contacts only bind motions), else motion contacts, else viewmodel rest. Active channel overrides the grip goal by clip weight (slerped); gun pose untouched. Magazine ownership: operation events.
 
 ### sounds
@@ -466,7 +481,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 |---|---|---|---|---|
 | `slot` | slot name | | | y |
 | `modifiers` | map stat -> `{addend: float = 0, percent: float = 0, multiplier: float = 1}` | | {} | n |
-| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, reticle: RL .png?, reticleSize: float MOA > 0 = 60 (PiP: fill), reticleZoom: float >= 1?, reticleColor: #rrggbb = #ffffff, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?, sensors: (nvg \| thermal) [] unique = [], nvgCompatible: bool = false, rangefinder: {mode: passive \| active, maxRange: m > 0 = 1500}?, channels: [{id, zoom, pip?, reticle?, reticleSize?, reticleZoom?, reticleColor?, misalignment?}] non-empty}` | `channels`: one per model optic interface (`id`); per-channel settings override these defaults. PiP `zoom`: key `O` steps the list, Ctrl + wheel adjusts continuously within its min..max. PiP: `reticle` fills the picture square unless `reticleSize` (MOA, image width in the world: first focal plane; + `reticleZoom` => second focal plane, true at that magnification); `reticleColor` = load error; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow. `sensors` (`pip` only): PiP picture modes cycled off -> listed (key `sight_sensor`), per fitted mount (`Mount.sensor`), WFLib sight chains. `nvg` = WFLib intensifier. Worn night vision down (WFLib NVG) => PiP refuses ADS (client + server) unless `nvgCompatible`; non-PiP unaffected. `rangefinder`: key `rangefind` => camera ray along the aim (first block / pickable entity) shown 5 s in the sight (PiP picture; non-PiP: window plane, needs `reticle`); `active` => mount zero := reading (whole m) until a zero step key (=> step 0) | none | n |
+| `sight` | `{zoom: float >= 1 [] non-empty, pip: bool = false, reticle: RL .png?, reticleSize: float MOA > 0 = 60 (PiP: fill), reticleZoom: float >= 1?, reticleColor: #rrggbb = #ffffff, zeros: zeros, eyeRelief: float > 0?, mask: RL .png?, sensors: (nvg \| thermal) [] unique = [], nvgCompatible: bool = false, rangefinder: {mode: passive \| active, maxRange: m > 0 = 1500}?, channels: [{id, zoom, pip?, reticle?, reticleSize?, reticleZoom?, reticleColor?, misalignment?}] non-empty}` | `channels`: one per model optic interface (`id`); per-channel settings override these defaults. PiP `zoom`: vs the surrounding view (world ADS / hold zoom included; 1 => seamless); key `O` steps the list, Ctrl + wheel adjusts continuously within its min..max. PiP field stop = lens radius / `eyeRelief` (absent: eye -> lens): eye nearer => same image + black ring, farther => lens rim cuts it. PiP: `reticle` fills the picture square unless `reticleSize` (MOA, image width in the world: first focal plane; + `reticleZoom` => second focal plane, true at that magnification; narrower than the picture => fills it, outside the image transparent); `reticleColor` = load error; `mask` (`pip` only) fills the picture square over the reticle, under the eye-box shadow. `sensors` (`pip` only): PiP picture modes cycled off -> listed (key `sight_sensor`), per fitted mount (`Mount.sensor`), WFLib sight chains. `nvg` = WFLib intensifier. Worn night vision down (WFLib NVG) => PiP refuses ADS (client + server) unless `nvgCompatible`; non-PiP unaffected. `rangefinder`: key `rangefind` => camera ray along the aim (first block / pickable entity) shown 5 s in the sight (PiP picture; non-PiP: window plane, needs `reticle`); `active` => mount zero := reading (whole m) until a zero step key (=> step 0) | none | n |
 | `magnifier` | `{zoom: float >= 1, folded: transform}` \| `{channel: id}` | `magnifier` slot: flipped up => x `zoom` on an upright gun-level non-PiP `sight`; down => `folded` after the placement. `channel` (sight attachment, integrated): that channel listed only while up, the others only while down; roles `magnifier` (moving node, rest = folded) + `magnifier_up` (its raised pose, same parent); channel `sight_eye` / `sight_lens` children of `magnifier`. Flip = hinge `identity -> folded` / `rest -> magnifier_up` (screw about its own axis) under the left hand | none | n |
 | `rear` | float | body reach behind `mount` (rail face limit); mm, `hostUnits` => model units | 0 | n |
 | `hostUnits` | bool | model authored in the parent's model space (TACZ): model unit = parent's | false | n |

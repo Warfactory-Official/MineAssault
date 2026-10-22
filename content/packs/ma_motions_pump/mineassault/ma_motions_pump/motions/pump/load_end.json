@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_pump:pump",
+  "action": "loadEnd",
+  "model": "ma_motions_pump:models/motions/pump/load_end.glb",
+  "clip": "loadEnd",
+  "start": 0.0,
+  "end": 0.599,
+  "speed": 1.0,
+  "cuts": [
+    0.0667
+  ]
+}

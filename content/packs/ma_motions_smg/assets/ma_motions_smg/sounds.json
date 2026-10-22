@@ -1,0 +1,205 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:dry_fire"
+   }
+  ]
+ },
+ "fire_select": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:fire_select"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_draw"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_boltback": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltback"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_boltrelease": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltrelease"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_cloth": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_cloth"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_empty_fast_pin": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_empty_fast_pin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_end"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_raise"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_turn": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_turn"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_put_away"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_cloth": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_boltclose": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_boltclose"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_boltopen": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_boltopen"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_end"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_fast_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_fast_magin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_fast_rotate": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_fast_rotate"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_mag_drop": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_mag_drop"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_magin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_magout"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_end"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magout"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_raise"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_shoot"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_shoot_3p"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_silence"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_smg:hk_mp5a5/hk_mp5a5_silence_3p"
+   }
+  ]
+ }
+}

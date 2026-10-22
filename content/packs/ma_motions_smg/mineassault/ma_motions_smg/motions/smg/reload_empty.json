@@ -1,0 +1,21 @@
+{
+  "family": "ma_motions_smg:smg",
+  "action": "reloadEmpty",
+  "model": "ma_motions_smg:models/motions/smg/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 3.0333,
+  "speed": 1.0,
+  "commit": 2.4,
+  "cuts": [
+    0.1333,
+    0.6333,
+    1.3333,
+    1.4667,
+    1.8333,
+    2.0,
+    2.3,
+    2.4,
+    2.7
+  ]
+}

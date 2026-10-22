@@ -1,0 +1,23 @@
+{
+  "family": "ma_motions_belt:belt",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_belt:models/motions/belt/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 9.0,
+  "speed": 1.0,
+  "cuts": [
+    0.0667,
+    0.4667,
+    1.3,
+    2.3,
+    2.6,
+    4.3667,
+    4.7,
+    5.3667,
+    5.8667,
+    7.1667,
+    7.5667,
+    8.1
+  ]
+}

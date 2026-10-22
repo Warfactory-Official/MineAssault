@@ -77,12 +77,6 @@ class PackLoaderTest {
     static final String DISPOSABLE = GUNS + "mineassault/matestg/guns/disposable.json";
     static final String MCMETA = "{\"pack\":{\"pack_format\":34,\"description\":\"d\"},\"mineassault\":{\"id\":\"%s\"%s}}";
 
-    static {
-        if (!com.wf.wflib.round.effect.ImpactEffects.exists(com.wf.mineassault.round.PotionEffect.ID)) {
-            com.wf.mineassault.round.PotionEffect.register();
-        }
-    }
-
     @TempDir
     Path tmp;
 
@@ -788,8 +782,8 @@ class PackLoaderTest {
                         .get(0).getAsJsonObject().add("extras", obj("{\"textureSlot\":\"player_tail\"}"))),
                         GUNS + "assets/matestg/models/rifle.gltf", "textureSlot: arms are not weapon assets"),
                 new Case("potion trigger", edit(FX_DAMAGE, o -> o.add("effects", JsonParser.parseString(
-                        "[{\"id\":\"mineassault:potion\",\"on\":\"block\",\"effect\":\"minecraft:slowness\"}]"))),
-                        FX_DAMAGE, "on hit only"),
+                        "[{\"id\":\"wflib:mob_effect\",\"on\":\"block\",\"effect\":\"minecraft:slowness\"}]"))),
+                        FX_DAMAGE, "needs on: hit, got block"),
                 new Case("crosshair shape", edit(RIFLE, o -> o.addProperty("crosshair", "dot")), RIFLE,
                         "crosshair: \"dot\" not in [plus, circle, none]"),
                 new Case("flash preset", edit(RIFLE, o -> o.addProperty("flash", "laser")), RIFLE,

@@ -71,11 +71,14 @@ def translation(x, y, z):
 class Gltf:
     """One GLB document plus its binary chunk; node slots are glTF indices."""
 
-    def __init__(self, path):
+    def __init__(self, path, doc=None, binary=b''):
+        """doc + binary given (a .gltf's resolved buffer): path only names it."""
         self.path = Path(path)
-        parts = chunks(self.path)
-        self.doc = json.loads(parts[0][1].decode('utf-8'))
-        self.binary = next((data for kind, data in parts if kind == BIN), b'')
+        if doc is None:
+            parts = chunks(self.path)
+            doc = json.loads(parts[0][1].decode('utf-8'))
+            binary = next((data for kind, data in parts if kind == BIN), b'')
+        self.doc, self.binary = doc, binary
         self.nodes = self.doc.get('nodes', [])
         self.parents = [-1] * len(self.nodes)
         for slot, node in enumerate(self.nodes):

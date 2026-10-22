@@ -50,8 +50,9 @@ import java.util.Map;
 
 /**
  * Held gun's mount tree: rotatable gun over an inventory-style attachment grid. Slot markers on the gun select a slot;
- * a rail marker drags its attachment along the rail (fitting notches only). Grid click fits or removes. Every change
- * is a {@link GunTune}; the server's verdict shows in the status line.
+ * a rail marker drags its attachment along the rail (fitting notches only); the cheek marker drags the ADS eye along
+ * CHEEK -> CHEEK_END. Grid click fits or removes. Every change is a {@link GunTune}; the server's verdict shows in the
+ * status line.
  */
 public final class AttachScreen extends Screen {
     private static final int CELL = 20, COLS = 9, TAB_H = 14, MARKER = 4;
@@ -75,6 +76,10 @@ public final class AttachScreen extends Screen {
     @Nullable
     private List<Slot> dragging;
     private int dragNotch;
+    /** CHEEK -> CHEEK_END, GUI px: start xy, end xy; cheek marker xy ({@link #NO_MARKER} = none). */
+    private final float[] cheekLine = new float[4], cheekMarker = {NO_MARKER, NO_MARKER};
+    private boolean draggingCheek;
+    private int cheekNotch;
     private boolean rotating;
     private final Map<PackItemAppearance, GemRenderItemRenderer> renderers = new HashMap<>();
     private final Vector3f p = new Vector3f(), q = new Vector3f();
@@ -221,6 +226,11 @@ public final class AttachScreen extends Screen {
             click(entries.get(e));
             return true;
         }
+        if (onCheek(mx, my)) {
+            draggingCheek = true;
+            cheekNotch = shown.cheek();
+            return true;
+        }
         List<Slot> marker = markerAt(mx, my);
         if (marker != null) {
             selected = paths.indexOf(marker);
@@ -270,6 +280,11 @@ public final class AttachScreen extends Screen {
             dragNotch = nearestNotch(dragging, mx, my);
             return true;
         }
+        if (draggingCheek) {
+            cheekNotch = Math.clamp(Math.round(along(cheekLine, mx, my) * def.cheekLengthMm() / GunDef.Rail.PITCH_MM),
+                    0, def.cheekNotches() - 1);
+            return true;
+        }
         if (rotating) {
             yaw += (float) dx * DRAG_DEG_PER_PX;
             pitch = Math.clamp(pitch + (float) dy * DRAG_DEG_PER_PX, -85, 85);
@@ -287,6 +302,10 @@ public final class AttachScreen extends Screen {
             }
             dragging = null;
         }
+        if (draggingCheek && cheekNotch != shown.cheek()) {
+            send(GunTune.Op.CHEEK, List.of(), cheekNotch, 0);
+        }
+        draggingCheek = false;
         rotating = false;
         return super.mouseReleased(mx, my, button);
     }
@@ -303,12 +322,10 @@ public final class AttachScreen extends Screen {
     /** Fitting notch of the mount at {@code path} nearest the cursor's projection on the drawn rail; kept if none. */
     private int nearestNotch(List<Slot> path, double mx, double my) {
         GunDef.SlotDef sd = Tree.slot(def, shown.attachments(), path);
-        float ax = rail[0], ay = rail[1], bx = rail[2] - ax, by = rail[3] - ay;
-        float len = bx * bx + by * by;
-        if (len < 1) {
+        float t = along(rail, mx, my);
+        if (Float.isNaN(t)) {
             return dragNotch;
         }
-        float t = (float) (((mx - ax) * bx + (my - ay) * by) / len);
         float want = t * def.railLengthMm(sd.rail()) / GunDef.Rail.PITCH_MM;
         Mount m = Tree.mount(shown.attachments(), path);
         int best = dragNotch;
@@ -319,6 +336,17 @@ public final class AttachScreen extends Screen {
             }
         }
         return best;
+    }
+
+    /** Cursor projected on {@code line} (start xy, end xy), 0 at start, 1 at end; NaN when it is under 1 px. */
+    private static float along(float[] line, double mx, double my) {
+        float bx = line[2] - line[0], by = line[3] - line[1];
+        float len = bx * bx + by * by;
+        return len < 1 ? Float.NaN : (float) (((mx - line[0]) * bx + (my - line[1]) * by) / len);
+    }
+
+    private boolean onCheek(double mx, double my) {
+        return Math.abs(mx - cheekMarker[0]) <= MARKER + 2 && Math.abs(my - cheekMarker[1]) <= MARKER + 2;
     }
 
     private int tabAt(double mx, double my) {
@@ -439,6 +467,7 @@ public final class AttachScreen extends Screen {
         }
         GunState s = Guns.state(gun);
         Matrix4fc placed = app.placed();
+        drawCheek(g, palette, placed, s, mx, my);
         for (int i = 0; i < paths.size(); i++) {
             List<Slot> path = paths.get(i);
             if (path.size() != 1) {
@@ -474,6 +503,39 @@ public final class AttachScreen extends Screen {
                 }
                 g.renderComponentTooltip(font, lines, mx, my);
             }
+        }
+    }
+
+    /** Cheek marker at the picked ADS eye notch; notch ticks while dragged. None without CHEEK_END. */
+    private void drawCheek(GuiGraphics g, Matrix4f[] palette, Matrix4fc placed, GunState s, int mx, int my) {
+        cheekMarker[0] = cheekMarker[1] = NO_MARKER;
+        int n = def.cheekNotches();
+        if (n < 2) {
+            return;
+        }
+        placed.transformPosition(palette[def.semanticRig().require(RigRole.CHEEK).nodeSlot()].getTranslation(p));
+        placed.transformPosition(palette[def.semanticRig().require(RigRole.CHEEK_END).nodeSlot()].getTranslation(q));
+        cheekLine[0] = p.x;
+        cheekLine[1] = p.y;
+        cheekLine[2] = q.x;
+        cheekLine[3] = q.y;
+        float len = def.cheekLengthMm();
+        if (draggingCheek) {
+            for (int k = 0; k < n; k++) {
+                float t = k * GunDef.Rail.PITCH_MM / len;
+                int x = Math.round(p.x + (q.x - p.x) * t), y = Math.round(p.y + (q.y - p.y) * t);
+                g.fill(x - 1, y - 1, x + 1, y + 1, 0xFF60C0FF);
+            }
+        }
+        float t = Math.min(draggingCheek ? cheekNotch : s.cheek(), n - 1) * GunDef.Rail.PITCH_MM / len;
+        cheekMarker[0] = p.x + (q.x - p.x) * t;
+        cheekMarker[1] = p.y + (q.y - p.y) * t;
+        int x = Math.round(cheekMarker[0]), y = Math.round(cheekMarker[1]);
+        g.fill(x - MARKER - 1, y - MARKER - 1, x + MARKER + 1, y + MARKER + 1, 0xFF000000);
+        g.fill(x - MARKER, y - MARKER, x + MARKER, y + MARKER, 0xFF60C0FF);
+        if (!draggingCheek && onCheek(mx, my)) {
+            g.renderComponentTooltip(font, List.of(Component.translatable("mineassault.attach.cheek"),
+                    Component.translatable("mineassault.attach.cheek_drag")), mx, my);
         }
     }
 

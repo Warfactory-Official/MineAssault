@@ -1,0 +1,54 @@
+{
+  "actions": {
+    "fire": [
+      {
+        "clip": "Rig|SRifle_Shot_nosight",
+        "start": 0.0,
+        "end": 1.6666666269302368
+      }
+    ],
+    "reloadTactical": [
+      {
+        "clip": "Rig|SRifle_Reload",
+        "start": 0.0,
+        "end": 3.1666667461395264
+      }
+    ],
+    "reloadEmpty": [
+      {
+        "clip": "Rig|SRifle_Reload_Full",
+        "start": 0.0,
+        "end": 4.75
+      }
+    ]
+  },
+  "motion": {
+    "pack": "content/incoming/20261021T045417Z-sketchfab-motion-experiment/ma_motions_sketchfab_experiment",
+    "family": "ma_motions_sketchfab_experiment:sniper"
+  },
+  "source": {
+    "model": "../skech-models/sketchfab_ccransh/fps-animations-sniper-rifle-c15ae839/gltf/scene.glb",
+    "def": "tools/malib/specs/experiments/sketchfab_sniper_def.json",
+    "forward": "+Z",
+    "up": "+Y",
+    "weapon": "Body_057",
+    "hands": {},
+    "reference": {
+      "clip": "Rig|SRifle_Idle",
+      "time": 0.0
+    },
+    "contacts": {
+      "grip_right": {
+        "node": "Body_057"
+      },
+      "grip_left": {
+        "node": "Hand_L_015"
+      }
+    },
+    "parts": {
+      "trigger": "Trigger_058",
+      "charging_handle": "Bolt_059",
+      "magazine": "Mag_060"
+    }
+  }
+}

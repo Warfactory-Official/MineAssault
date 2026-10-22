@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x19",
+  "capacity": 15,
+  "massKg": 0.1,
+  "model": "ma_pistols:models/mag_9x19_15_m9.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.04845,
+        0.63028,
+        -0.01229
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.632368703108252,
+        10.632368703108252,
+        10.632368703108252
+      ]
+    }
+  }
+}

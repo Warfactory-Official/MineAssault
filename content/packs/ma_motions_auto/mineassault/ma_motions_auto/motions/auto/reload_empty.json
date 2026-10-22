@@ -1,0 +1,19 @@
+{
+  "family": "ma_motions_auto:auto",
+  "action": "reloadEmpty",
+  "model": "ma_motions_auto:models/motions/auto/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 3.65,
+  "speed": 1.0,
+  "commit": 2.15,
+  "cuts": [
+    0.75,
+    1.35,
+    1.6,
+    1.9,
+    2.5,
+    2.9,
+    3.15
+  ]
+}

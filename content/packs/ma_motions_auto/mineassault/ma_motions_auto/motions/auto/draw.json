@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_auto:auto",
+  "action": "draw",
+  "model": "ma_motions_auto:models/motions/auto/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.55,
+  "speed": 1.0,
+  "cuts": [
+    0.1
+  ]
+}

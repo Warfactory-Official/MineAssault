@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_pistol:pistol",
+  "action": "charge",
+  "model": "ma_motions_pistol:models/motions/pistol/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 0.3833,
+  "speed": 1.0
+}

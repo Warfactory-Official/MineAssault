@@ -56,18 +56,32 @@ class GunLogicTest {
         GunDef d = rifle.withAnimations(a);
         GunState dry = withMag(d, mag(1, BALL, 5));
         GunState chambered = GunLogic.chamberIfEmpty(d, dry);
-        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), GunActions.magazineSteps(d, dry));
-        assertEquals(50, GunActions.magazineSteps(d, dry).stream().mapToInt(x -> GunActions.stepTicks(d, x)).sum());
-        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered));
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), GunActions.magazineSteps(d, dry, 30));
+        assertEquals(50, GunActions.magazineSteps(d, dry, 30).stream().mapToInt(x -> GunActions.stepTicks(d, x)).sum());
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 30));
         GunState unloaded = GunLogic.unloadMag(dry).after();
-        assertEquals(List.of(GunAction.LOAD_START, GunAction.CHARGE), GunActions.magazineSteps(d, unloaded));
-        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, GunLogic.unloadMag(chambered).after()),
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.CHARGE), GunActions.magazineSteps(d, unloaded, 30));
+        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, GunLogic.unloadMag(chambered).after(), 30),
                 "round kept in the chamber");
         a.put(GunAction.RELOAD_EMPTY, List.of(new GunDef.Segment("empty", 0, 3, 1)));
-        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle.withAnimations(a), dry),
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle.withAnimations(a), dry, 30),
                 "authored reloadEmpty wins");
-        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle, withMag(rifle, mag(1, BALL, 5))),
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle, withMag(rifle, mag(1, BALL, 5)), 30),
                 "no charge clip");
+    }
+
+    @Test
+    void beltFeedOnlyForALoadedBox() {
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.RELOAD_TACTICAL, List.of(new GunDef.Segment("swap", 0, 2, 1)));
+        a.put(GunAction.LOAD_START, List.of(new GunDef.Segment("in", 0, 1, 1)));
+        a.put(GunAction.BELT_FEED, List.of(new GunDef.Segment("feed", 0, 1.5F, 1)));
+        GunDef d = gun("matestg:rifle").withAnimations(a);
+        GunState unloaded = GunLogic.unloadMag(withMag(d, mag(1, BALL, 5))).after();
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.BELT_FEED), GunActions.magazineSteps(d, unloaded, 50));
+        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, unloaded, 0), "empty box: no belt");
+        GunState chambered = GunLogic.chamberIfEmpty(d, withMag(d, mag(1, BALL, 5)));
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 0));
     }
 
     @Test

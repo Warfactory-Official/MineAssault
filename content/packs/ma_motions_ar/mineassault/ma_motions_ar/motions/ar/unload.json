@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_ar:ar",
+  "action": "unload",
+  "model": "ma_motions_ar:models/motions/ar/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.8667,
+  "speed": 1.0,
+  "tail": 0.5,
+  "cuts": [
+    0.8667,
+    1.2667,
+    1.7667
+  ]
+}

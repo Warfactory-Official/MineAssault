@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x18",
+  "capacity": 64,
+  "massKg": 0.6,
+  "model": "ma_smgs:models/mag_9x18_64.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06422,
+        0.65242,
+        -0.02599
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.0118722511282952,
+        1.0118722511282952,
+        1.0118722511282952
+      ]
+    }
+  }
+}

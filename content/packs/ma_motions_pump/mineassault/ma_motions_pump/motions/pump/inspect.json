@@ -1,0 +1,21 @@
+{
+  "family": "ma_motions_pump:pump",
+  "action": "inspect",
+  "model": "ma_motions_pump:models/motions/pump/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 9.4667,
+  "speed": 1.0,
+  "cuts": [
+    0.0333,
+    2.6333,
+    4.2667,
+    4.9667,
+    5.2,
+    5.8667,
+    6.7334,
+    7.3667,
+    7.9333,
+    8.7333
+  ]
+}

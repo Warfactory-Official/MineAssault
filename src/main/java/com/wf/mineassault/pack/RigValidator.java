@@ -22,9 +22,10 @@ public final class RigValidator {
             RigRole.BUTT, RigRole.CHEEK, RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT, RigRole.SIGHT_REAR,
             RigRole.SIGHT_FRONT, RigRole.MAG_SOCKET, RigRole.MAG_DROP, RigRole.LOAD_SOCKET, RigRole.PUMP_GRAB,
             RigRole.CHARGING_GRAB, RigRole.MOUNT, RigRole.GRAB, RigRole.SIGHT_EYE, RigRole.BELT_FEED,
-            RigRole.BELT_BOX_SOCKET, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
+            RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
-            RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED);
+            RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
+            RigRole.CHEEK_END);
 
     private RigValidator() {
     }
@@ -64,6 +65,23 @@ public final class RigValidator {
             } else if (mountInterface == null || !mountInterface.nodes().containsKey(RigRole.RAIL_START)
                     || !mountInterface.nodes().containsKey(RigRole.RAIL_END)) {
                 errors.add("rail '" + interfaceId + "' needs rail_start and rail_end interface frames");
+            }
+            if (entry.getValue().rail() != null && gun.rails().containsKey(interfaceId)
+                    && gun.rails().get(interfaceId).eye() == null) {
+                require(rig, errors, RigRole.CHEEK, "rail '" + interfaceId + "' without eye (ADS eye pinned at the cheek)");
+            }
+        }
+        if (rig.has(RigRole.CHEEK_END)) {
+            require(rig, errors, RigRole.CHEEK, "cheek_end ends the ADS eye range starting there");
+            if (rig.has(RigRole.CHEEK)) {
+                RigNode start = rig.require(RigRole.CHEEK), end = rig.require(RigRole.CHEEK_END);
+                if (start.parentSlot() != end.parentSlot()) {
+                    errors.add("cheek_end must share cheek's parent");
+                } else if (start.referenceTransform().getTranslation(new Vector3f())
+                        .distance(end.referenceTransform().getTranslation(new Vector3f()))
+                        * gun.metresPerUnit() * 1000 < GunDef.Rail.PITCH_MM) {
+                    errors.add("cheek_end under " + GunDef.Rail.PITCH_MM + " mm from cheek (one ADS eye notch)");
+                }
             }
         }
         if (gun.pose().hold() == GunDef.Hold.SHOULDER) {

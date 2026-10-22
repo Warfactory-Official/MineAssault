@@ -1,0 +1,20 @@
+{
+  "family": "ma_motions_auto:auto",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_auto:models/motions/auto/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 6.2,
+  "speed": 1.0,
+  "cuts": [
+    0.55,
+    1.15,
+    1.85,
+    2.45,
+    3.25,
+    3.75,
+    4.7,
+    4.75,
+    4.8
+  ]
+}

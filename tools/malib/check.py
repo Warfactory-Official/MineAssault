@@ -81,7 +81,7 @@ def round_trip(report, source: Source, motion_glb: Path):
     pivot0 = source.pivot()
     pivot0[:3, 3] *= metres
     worst = 0.0
-    for time, frame, hand_frames, _ in source.frames():
+    for time, frame, hand_frames, _, _ in source.frames():
         world = glb.world(clip, time - source.times[0])
         rebuilt = pivot0 @ world[weapon]
         expected = frame.copy()

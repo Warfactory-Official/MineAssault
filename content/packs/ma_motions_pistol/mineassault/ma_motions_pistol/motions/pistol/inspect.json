@@ -1,0 +1,21 @@
+{
+  "family": "ma_motions_pistol:pistol",
+  "action": "inspect",
+  "model": "ma_motions_pistol:models/motions/pistol/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 11.25,
+  "speed": 1.0,
+  "cuts": [
+    2.4333,
+    4.1167,
+    5.5833,
+    5.9,
+    6.9167,
+    8.2333,
+    9.0333,
+    9.6667,
+    10.2,
+    10.5167
+  ]
+}

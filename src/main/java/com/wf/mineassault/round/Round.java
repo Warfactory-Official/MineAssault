@@ -61,6 +61,10 @@ public record Round(AmmoVariant variant, Calibre calibre, Map<String, SoundSpec>
         return variant.pellets();
     }
 
+    public float patternDeg() {
+        return variant.patternDeg();
+    }
+
     @Nullable
     public AmmoVariant.Motor motor() {
         return variant.motor();

@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_smg:smg",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_smg:models/motions/smg/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 7.0333,
+  "speed": 1.0,
+  "cuts": [
+    1.4667,
+    2.8667,
+    4.2333,
+    4.6333,
+    5.2,
+    5.8333,
+    6.2
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_ak:ak",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_ak:models/motions/ak/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 5.2,
+  "speed": 1.0,
+  "cuts": [
+    1.75,
+    2.3,
+    3.85,
+    4.35
+  ]
+}

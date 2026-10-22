@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:11.43x23",
+  "capacity": 7,
+  "massKg": 0.1,
+  "model": "ma_pistols:models/mag_11.43x23_7_m1911a1.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.04766,
+        0.65008,
+        -0.00468
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.194690265486726,
+        10.194690265486726,
+        10.194690265486726
+      ]
+    }
+  }
+}

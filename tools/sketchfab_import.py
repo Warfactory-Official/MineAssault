@@ -234,6 +234,42 @@ def run_import(args):
         print(f"skipped {already_present} already in manifest.jsonl")
 
 
+def run_download_one(args):
+    tokens_raw = args.token_file.read_text() if args.token_file else os.environ.get("SKETCHFAB_API_TOKEN")
+    if not tokens_raw:
+        sys.exit("no tokens: pass --token-file or set SKETCHFAB_API_TOKEN")
+    pool = TokenPool([t.strip() for t in tokens_raw.split(",") if t.strip()])
+
+    model = _get(f"{API}/models/{args.uid}", pool).json()
+    name, license_label = model["name"], (model.get("license") or {}).get("label", "")
+    allowed = args.allow_license or [DEFAULT_ALLOWED_LICENSE]
+    if license_label not in allowed:
+        sys.exit(f"license [{license_label}] not in allowed {allowed}")
+
+    out_dir = args.out or (IMPORTS / f"sketchfab_{model['user']['username'].lower()}" / f"{slugify(name)}-{args.uid[:8]}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    urls = get_download_urls(args.uid, pool)
+    for fmt in [f.strip() for f in args.formats.split(",") if f.strip()]:
+        info = urls.get(fmt)
+        if not info:
+            print(f"SKIP format {fmt}: not offered", file=sys.stderr)
+            continue
+        fmt_dir = out_dir / fmt
+        fmt_dir.mkdir(exist_ok=True)
+        zip_path = out_dir / f"{fmt}.zip"
+        download_file(info["url"], zip_path)
+        extract_zip(zip_path, fmt_dir)
+        print(f"OK    {fmt} -> {fmt_dir}")
+
+    (out_dir / "ATTRIBUTION.txt").write_text(
+        f"{name}\n"
+        f"by {model['user']['username']} ({model['user'].get('profileUrl')})\n"
+        f"License: {license_label}\n"
+        f"Source: {model.get('viewerUrl')}\n"
+    )
+    print(f"ATTRIBUTION.txt -> {out_dir}")
+
+
 def run_credits(args):
     count = build_credits(args.folders, args.out)
     print(f"wrote {count} credit(s) -> {args.out}")
@@ -255,6 +291,16 @@ def main():
     imp.add_argument("--token-file", type=Path, default=None,
                       help="file of comma-separated API tokens (overrides SKETCHFAB_API_TOKEN)")
     imp.set_defaults(func=run_import)
+
+    one = sub.add_parser("download-one", help="fetch a single model by uid (ad-hoc candidate, not a whole profile)")
+    one.add_argument("uid", help="Sketchfab model uid")
+    one.add_argument("--formats", default="gltf,source", help="comma list: gltf,source")
+    one.add_argument("--out", type=Path, default=None)
+    one.add_argument("--allow-license", action="append", default=None,
+                      help="license string to permit (repeatable); default: CC Attribution")
+    one.add_argument("--token-file", type=Path, default=None,
+                      help="file of comma-separated API tokens (overrides SKETCHFAB_API_TOKEN)")
+    one.set_defaults(func=run_download_one)
 
     cred = sub.add_parser("credits", help="aggregate ATTRIBUTION.txt under folders into one credits file")
     cred.add_argument("folders", nargs="+", type=Path, help="folders to search, recursively, for ATTRIBUTION.txt")

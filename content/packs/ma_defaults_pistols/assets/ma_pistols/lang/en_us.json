@@ -1,0 +1,20 @@
+{
+ "item.ma_pistols.g17": "Glock 17",
+ "item.ma_pistols.m1911a1": "Colt M1911A1",
+ "item.ma_pistols.cz75b": "CZ 75 B",
+ "item.ma_pistols.usp": "HK USP",
+ "item.ma_pistols.pm": "Makarov PM",
+ "item.ma_pistols.tt33": "TT-33",
+ "item.ma_pistols.p226": "SIG Sauer P226",
+ "item.ma_pistols.deagle": "Desert Eagle Mark XIX",
+ "item.ma_pistols.m9": "Beretta M9",
+ "item.ma_pistols.mag.9x19_17_g17": "Glock 17 Gen 5 magazine (17)",
+ "item.ma_pistols.mag.11.43x23_7_m1911a1": "Colt M1911A1 magazine (7)",
+ "item.ma_pistols.mag.9x19_15_m9": "Beretta M9 magazine (15)",
+ "item.ma_pistols.mag.9x19_16_cz75b": "CZ 75 B magazine (16)",
+ "item.ma_pistols.mag.9x19_15_usp": "HK USP magazine (15)",
+ "item.ma_pistols.mag.9x18_8_pm": "Makarov PM magazine (8)",
+ "item.ma_pistols.mag.7.62x25_8_tt33": "TT-33 magazine (8)",
+ "item.ma_pistols.mag.9x19_15_p226": "SIG Sauer P226 magazine (15)",
+ "item.ma_pistols.mag.12.7x33_7_deagle": "Desert Eagle Mark XIX magazine (7)"
+}

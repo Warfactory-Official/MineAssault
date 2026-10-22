@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_ak:ak",
+  "action": "modeSwitch",
+  "model": "ma_motions_ak:models/motions/ak/mode_switch.glb",
+  "clip": "modeSwitch",
+  "start": 0.0,
+  "end": 0.65,
+  "speed": 1.0
+}

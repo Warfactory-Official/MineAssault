@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_pistol:pistol",
+  "action": "draw",
+  "model": "ma_motions_pistol:models/motions/pistol/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.3333,
+  "speed": 1.0
+}

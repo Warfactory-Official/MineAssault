@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:12ga",
+  "capacity": 8,
+  "massKg": 0.25,
+  "model": "ma_shotguns:models/mag_12ga_8.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.08117,
+        0.74222,
+        -0.02168
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.9550233836426009,
+        0.9550233836426009,
+        0.9550233836426009
+      ]
+    }
+  }
+}

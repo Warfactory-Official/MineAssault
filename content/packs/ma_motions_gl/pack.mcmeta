@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Break-open grenade launcher family motions (TACZ double barrel)"
+  },
+  "mineassault": {
+    "id": "ma_motions_gl"
+  }
+}

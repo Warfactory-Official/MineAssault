@@ -19,6 +19,7 @@ import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -86,6 +87,43 @@ class FitTest {
         assertEquals(Fit.Refusal.RAIL_RANGE, Fit.check(gun, Map.of(), sight, optic, 15, false), "past end");
         assertEquals(5, Fit.firstNotch(gun, Map.of(), sight, optic));
         assertEquals(10, Fit.seatNotch(gun, Map.of(), sight, optic), "nearest the 100 mm seat");
+    }
+
+    /** Rail 200 mm, no {@code eye}: face limit = frontmost cheek point on the rail axis; notches over the range. */
+    @Test
+    void faceLimitFromCheek() {
+        float mpu = CARBINE.metresPerUnit();
+        GunDef cheekOnly = CARBINE.withSemanticRig(cheekRig(50, null, mpu));
+        GunDef range = CARBINE.withSemanticRig(cheekRig(50, -20F, mpu));
+        assertEquals(-50, cheekOnly.railEyeMm("top"), 1e-3F, "cheek 50 mm behind rail_start");
+        assertEquals(20, range.railEyeMm("top"), 1e-3F, "cheek_end 20 mm ahead of rail_start");
+        assertEquals(1, cheekOnly.cheekNotches());
+        assertEquals(70, range.cheekLengthMm(), 1e-3F);
+        assertEquals(8, range.cheekNotches());
+        AttachmentDef optic = def("optic").withSemanticRig(mountRig(60, def("optic").metresPerUnit(0)));
+        float rear = optic.mountRearMm(mpu);
+        int first = (int) Math.ceil((20 + Fit.FACE_CLEARANCE_MM + rear) / GunDef.Rail.PITCH_MM - 1e-4);
+        List<Slot> sight = List.of(Slot.SIGHT);
+        assertEquals(Fit.Refusal.RAIL_FACE, Fit.check(range, Map.of(), sight, optic, first - 1, false));
+        assertNull(Fit.check(range, Map.of(), sight, optic, first, false));
+        assertEquals(-50, C.guns().get(ResourceLocation.parse("matestg:railgun")).railEyeMm("top"), 1e-3F,
+                "authored eye wins");
+    }
+
+    /** Rail "top" 200 mm from the origin along -Z; cheek at {@code +cheekMm} Z, cheek_end at {@code endMm} Z. */
+    private static SemanticRig cheekRig(float cheekMm, @Nullable Float endMm, float metresPerUnit) {
+        float u = 1 / (metresPerUnit * 1000);
+        var gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"rail_start","extras":{"mineassaultRole":"rail_start","mineassaultInterface":"top"}},
+                  {"name":"rail_end","translation":[0,0,%s],
+                   "extras":{"mineassaultRole":"rail_end","mineassaultInterface":"top"}},
+                  {"name":"stock","children":[3%s]},
+                  {"name":"cheek","translation":[0,0,%s],"extras":{"mineassaultRole":"cheek"}}%s]}
+                """.formatted(-200 * u, endMm == null ? "" : ",4", cheekMm * u, endMm == null ? ""
+                : ",{\"name\":\"cheek_end\",\"translation\":[0,0,%s],\"extras\":{\"mineassaultRole\":\"cheek_end\"}}"
+                .formatted(endMm * u))).getAsJsonObject();
+        return SemanticRig.read(gltf, ModelFrames.read(gltf));
     }
 
     @Test

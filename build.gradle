@@ -157,14 +157,16 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-def gemRenderJar = configurations.gemRenderRuntimeJar.singleFile
+// gemRenderRuntimeJar resolved lazily (inside doLast): a configuration-time .singleFile here runs before
+// the mavenLocal-first init script's afterEvaluate reorder, so it always resolves the remote snapshot.
 def clientRunDirs = [file('run/client')]
 def installClientMods = tasks.register('installClientMods') {
     group = 'mineassault'
     description = 'Puts GemRender in every client run mods/ directory.'
-    inputs.file(gemRenderJar)
-    outputs.files(clientRunDirs.collect { new File(it, "mods/${gemRenderJar.name}") })
+    inputs.files(configurations.gemRenderRuntimeJar)
+    outputs.files(provider { clientRunDirs.collect { new File(it, "mods/${configurations.gemRenderRuntimeJar.singleFile.name}") } })
     doLast {
+        File gemRenderJar = configurations.gemRenderRuntimeJar.singleFile
         clientRunDirs.each { runDir ->
             File mods = new File(runDir, 'mods')
             mods.mkdirs()
@@ -282,7 +284,7 @@ def linkContentViews = tasks.register('linkContentViews') {
             Set<String> desiredIds = ((views[viewName] ?: []) as List).collect { it.toString() } as Set
             Set<String> desiredNames = new HashSet<>(desiredIds)
             if (viewName == 'testing') desiredNames.addAll(['matest_base', 'matest_guns'])
-            view.listFiles()?.each { existing ->
+            view.listFiles()?.findAll { !it.name.startsWith('.') }?.each { existing ->
                 if (java.nio.file.Files.isSymbolicLink(existing.toPath()) && !desiredNames.contains(existing.name)) {
                     java.nio.file.Files.delete(existing.toPath())
                 } else if (existing.exists() && !java.nio.file.Files.isSymbolicLink(existing.toPath())

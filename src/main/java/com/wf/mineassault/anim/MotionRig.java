@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.wf.mineassault.pack.ModelFrames;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.Collections;
 import java.util.EnumMap;
@@ -13,23 +14,30 @@ import java.util.Map;
 /**
  * Reusable motion: {@code weapon} = top-level identity frame posed as the gun's pivot ({@code grip_right} contact) relative
  * to its first-frame pose; hand channels = its children, posed as hand goals in the moving pivot frame; reference
- * contacts = its children at rest. Canonical axes, metres.
+ * contacts = its children at rest. Canonical axes, metres. Part channel {@code mineassaultMotionOrigin}: source rotation
+ * centre (pivot frame); required when the motion has the channel's {@link MotionChannel#grab()} contact.
  */
 public final class MotionRig {
     public static final String CANONICAL_FRAME = "mineassault-v2";
     public static final RigRole PIVOT = RigRole.GRIP_RIGHT;
     private final Map<MotionChannel, RigNode> channels;
     private final Map<RigRole, RigNode> contacts;
+    private final Map<MotionChannel, Vector3f> origins;
 
-    private MotionRig(Map<MotionChannel, RigNode> channels, Map<RigRole, RigNode> contacts) {
+    private MotionRig(Map<MotionChannel, RigNode> channels, Map<RigRole, RigNode> contacts,
+                      Map<MotionChannel, Vector3f> origins) {
         this.channels = Collections.unmodifiableMap(new EnumMap<>(channels));
         this.contacts = Collections.unmodifiableMap(new EnumMap<>(contacts));
+        this.origins = origins.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(origins));
     }
 
     public Map<MotionChannel, RigNode> channels() { return channels; }
 
     /** Reference contact frames relative to the first-frame pivot, metres. */
     public Map<RigRole, RigNode> contacts() { return contacts; }
+
+    /** Source part rotation centres, pivot frame, metres. */
+    public Map<MotionChannel, Vector3f> origins() { return origins; }
 
     public RigNode require(MotionChannel channel) {
         RigNode node = channels.get(channel);
@@ -77,6 +85,7 @@ public final class MotionRig {
         }
         EnumMap<MotionChannel, RigNode> channels = new EnumMap<>(MotionChannel.class);
         EnumMap<RigRole, RigNode> contacts = new EnumMap<>(RigRole.class);
+        EnumMap<MotionChannel, Vector3f> origins = new EnumMap<>(MotionChannel.class);
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonObject node = nodes.get(slot).getAsJsonObject();
             JsonObject extras = node.getAsJsonObject("extras");
@@ -97,6 +106,13 @@ public final class MotionRig {
                         source.reference(), false);
                 if (channels.putIfAbsent(key, value) != null) {
                     throw new IllegalArgumentException("duplicate motion channel " + key.key());
+                }
+                if (extras.has("mineassaultMotionOrigin")) {
+                    if (key.part() == null) throw new IllegalArgumentException(label + " is no part, has an origin");
+                    JsonArray origin = extras.getAsJsonArray("mineassaultMotionOrigin");
+                    if (origin.size() != 3) throw new IllegalArgumentException(label + " origin needs 3 values");
+                    origins.put(key, new Vector3f(origin.get(0).getAsFloat(), origin.get(1).getAsFloat(),
+                            origin.get(2).getAsFloat()));
                 }
             } else {
                 RigRole role = RigRole.fromKey(string(extras, "mineassaultMotionContact"));
@@ -125,10 +141,16 @@ public final class MotionRig {
             }
         });
         RigNode pivot = contacts.get(PIVOT);
-        if (pivot == null || pivot.localTransform().getTranslation(new org.joml.Vector3f()).length() > 1e-5F) {
+        if (pivot == null || pivot.localTransform().getTranslation(new Vector3f()).length() > 1e-5F) {
             throw new IllegalArgumentException("motion needs contact " + PIVOT.key() + " at the weapon pivot");
         }
-        return new MotionRig(channels, contacts);
+        channels.keySet().forEach(key -> {
+            if (key.grab() != null && contacts.containsKey(key.grab()) && !origins.containsKey(key)) {
+                throw new IllegalArgumentException("motion channel " + key.key() + " with contact " + key.grab().key()
+                        + " needs mineassaultMotionOrigin");
+            }
+        });
+        return new MotionRig(channels, contacts, origins);
     }
 
     static void validateRigid(Matrix4f frame, String label) {

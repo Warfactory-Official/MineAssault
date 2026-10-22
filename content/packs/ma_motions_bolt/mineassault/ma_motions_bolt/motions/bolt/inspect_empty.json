@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_bolt:bolt",
+  "action": "inspectEmpty",
+  "model": "ma_motions_bolt:models/motions/bolt/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 5.5667,
+  "speed": 1.0,
+  "cuts": [
+    0.0167,
+    2.0833,
+    2.9167,
+    4.5,
+    4.9417
+  ]
+}

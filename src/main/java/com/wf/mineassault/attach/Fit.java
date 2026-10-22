@@ -20,7 +20,7 @@ public final class Fit {
         RAIL_OVERLAP, NO_SIGHT, NO_ZERO, NO_MAGNIFIER, NO_INTERFACE, NO_SENSOR, NO_RANGEFINDER, NO_LIGHT, NO_WEAPON
     }
 
-    /** Sight body rear ahead of the rail {@code eye}, mm. */
+    /** Sight body rear ahead of {@link GunDef#railEyeMm}, mm. */
     public static final float FACE_CLEARANCE_MM = 30;
 
     private Fit() {
@@ -63,7 +63,7 @@ public final class Fit {
         if (notch < 0 || from + footprint > railLength + 1e-3F) {
             return Refusal.RAIL_RANGE;
         }
-        Float eye = path.size() == 1 && gun.rails().containsKey(sd.rail()) ? gun.rails().get(sd.rail()).eye() : null;
+        Float eye = path.size() == 1 ? gun.railEyeMm(sd.rail()) : null;
         if (eye != null && a.sight() != null && from - a.mountRearMm(host) < eye + FACE_CLEARANCE_MM - 1e-3F) {
             return Refusal.RAIL_FACE;
         }

@@ -1,0 +1,367 @@
+{
+ "pack": "ma_defaults_lmgs",
+ "namespace": "ma_lmgs",
+ "creator": "du1701",
+ "description": "MA defaults: Light machine guns",
+ "requires": [
+  "ma_synth"
+ ],
+ "families": {
+  "belt": {
+   "spec": "belt_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m249.json",
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "mg",
+   "feed": "belt",
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle"
+   }
+  },
+  "lmg": {
+   "spec": "lmg_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpk.json",
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "mg",
+   "grips": {
+    "trigger": "trigger2",
+    "muzzle": "socket_muzzle",
+    "left": "mag_socket"
+   }
+  }
+ },
+ "calibres": {
+  "5.56x45": {
+   "round": null
+  },
+  "7.62x51": {
+   "round": null
+  },
+  "7.62x54r": {
+   "round": null
+  },
+  "7.92x57": {
+   "round": null
+  },
+  "5.45x39": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "5.56x45_200_belt": {
+   "model": "m249",
+   "capacity": 200,
+   "feed": "belt",
+   "massKg": 0.5,
+   "name": "5.56x45 belt box (200)",
+   "link": {
+    "gun": "m249"
+   }
+  },
+  "5.56x45_50_loose": {
+   "gun": "m249",
+   "capacity": 50,
+   "feed": "belt",
+   "maxLinks": 4,
+   "massKg": 0.16,
+   "name": "5.56x45 belt (50, links)",
+   "link": {
+    "gun": "m249"
+   }
+  },
+  "7.62x51_100_belt": {
+   "model": "m60",
+   "capacity": 100,
+   "feed": "belt",
+   "massKg": 0.4,
+   "name": "7.62x51 belt pouch (100)",
+   "link": {
+    "gun": "m249",
+    "scale": 1.24
+   }
+  },
+  "7.62x51_50_loose": {
+   "gun": "m60",
+   "capacity": 50,
+   "feed": "belt",
+   "maxLinks": 4,
+   "massKg": 0.18,
+   "name": "7.62x51 belt (50, links)",
+   "link": {
+    "gun": "m249",
+    "scale": 1.24
+   }
+  },
+  "7.62x54r_100_belt": {
+   "model": "pkm",
+   "capacity": 100,
+   "feed": "belt",
+   "massKg": 0.9,
+   "name": "7.62x54R belt box (100)",
+   "link": {
+    "gun": "m249",
+    "scale": 1.34
+   }
+  },
+  "7.62x54r_50_loose": {
+   "gun": "pkm",
+   "capacity": 50,
+   "feed": "belt",
+   "maxLinks": 4,
+   "massKg": 0.2,
+   "name": "7.62x54R belt (50, links)",
+   "link": {
+    "gun": "m249",
+    "scale": 1.34
+   }
+  },
+  "7.92x57_50_belt": {
+   "model": "mg42",
+   "capacity": 50,
+   "feed": "belt",
+   "massKg": 0.6,
+   "name": "7.92x57 belt drum (50)",
+   "link": {
+    "gun": "m249",
+    "scale": 1.41
+   }
+  },
+  "7.92x57_50_loose": {
+   "gun": "mg42",
+   "capacity": 50,
+   "feed": "belt",
+   "maxLinks": 4,
+   "massKg": 0.2,
+   "name": "7.92x57 belt (50, links)",
+   "link": {
+    "gun": "m249",
+    "scale": 1.41
+   }
+  },
+  "5.45x39_45": {
+   "model": "rpk74m",
+   "capacity": 45,
+   "massKg": 0.25,
+   "name": "5.45x39 magazine (45)"
+  },
+  "5.56x45_100_drum": {
+   "model": "ultimax",
+   "capacity": 100,
+   "massKg": 0.9,
+   "name": "5.56x45 Ultimax drum (100)"
+  }
+ },
+ "guns": {
+  "m249": {
+   "family": "belt",
+   "creator": "tastytony",
+   "model": "low-poly-m249-saw-76011c36",
+   "name": "M249 SAW",
+   "lengthM": 1.04,
+   "barrelMm": 465,
+   "massKg": 7.5,
+   "calibre": "5.56x45",
+   "rpm": 800,
+   "fireModes": [
+    "auto"
+   ],
+   "parts": {
+    "charging_handle": "^charginghandle$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    0,
+    -40,
+    121
+   ],
+   "cover": "^topcover$",
+   "irons": {
+    "window": [
+     0.68,
+     0.76
+    ]
+   },
+   "frames": {
+    "sight_rear": [
+     -6.4,
+     93.6,
+     249.2
+    ],
+    "sight_front": [
+     -6.4,
+     94.0,
+     -307.7
+    ],
+    "cheek": [
+     -6.4,
+     93.5,
+     346.8
+    ]
+   },
+   "belt": "^bullet$"
+  },
+  "m60": {
+   "family": "belt",
+   "model": "low-poly-m60-machine-gun-9defc353",
+   "name": "M60",
+   "lengthM": 1.105,
+   "barrelMm": 560,
+   "massKg": 10.5,
+   "calibre": "7.62x51",
+   "rpm": 550,
+   "fireModes": [
+    "auto"
+   ],
+   "parts": {
+    "charging_handle": "^m60 charging handle$",
+    "trigger": "^m60 trigga$"
+   },
+   "cover": "^m60 cover$",
+   "irons": {
+    "window": [
+     0.56,
+     0.6
+    ]
+   },
+   "bipod": {
+    "hinge": "(?i)bipod base$",
+    "left": "(?i)bipod l leg$",
+    "right": "(?i)bipod r leg$",
+    "deg": 90,
+    "splayDeg": 12,
+    "seconds": 0.5
+   }
+  },
+  "pkm": {
+   "family": "belt",
+   "model": "low-poly-pkm-85ad17c6",
+   "name": "PKM",
+   "lengthM": 1.192,
+   "barrelMm": 605,
+   "massKg": 7.5,
+   "calibre": "7.62x54r",
+   "rpm": 700,
+   "fireModes": [
+    "auto"
+   ],
+   "parts": {
+    "charging_handle": "^handle$",
+    "trigger": "^trigger$"
+   },
+   "cover": "^upper$",
+   "irons": {
+    "window": [
+     0.42,
+     0.46
+    ],
+    "level": true
+   },
+   "beltSide": "right",
+   "frames": {
+    "sight_front": [
+     -9.65,
+     92.1,
+     -525.81
+    ]
+   }
+  },
+  "mg42": {
+   "family": "belt",
+   "model": "low-poly-mg42-0bd5519f",
+   "name": "MG 42",
+   "lengthM": 1.22,
+   "barrelMm": 533,
+   "massKg": 11.6,
+   "calibre": "7.92x57",
+   "rpm": 1200,
+   "fireModes": [
+    "auto"
+   ],
+   "parts": {
+    "charging_handle": "^mg42 charging handle$",
+    "trigger": "^mg42 trigga$"
+   },
+   "cover": "^mg42 cover$",
+   "irons": {
+    "window": [
+     0.48,
+     0.52
+    ]
+   }
+  },
+  "rpk74m": {
+   "family": "lmg",
+   "creator": "notcplkerry",
+   "model": "low-poly-rpk-74m-b8759f23",
+   "name": "RPK-74M",
+   "lengthM": 1.06,
+   "barrelMm": 590,
+   "massKg": 5.46,
+   "calibre": "5.45x39",
+   "rpm": 600,
+   "fireModes": [
+    "auto",
+    "semi"
+   ],
+   "parts": {
+    "charging_handle": "^bolt carrier$",
+    "trigger": "^trigger$"
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.54
+    ]
+   },
+   "bipod": {
+    "hinge": "(?i)bipods[ _]base$",
+    "left": "(?i)bipod[ _]l$",
+    "right": "(?i)bipod[ _]r$",
+    "deg": 90,
+    "splayDeg": 12,
+    "seconds": 0.5
+   }
+  },
+  "ultimax": {
+   "family": "lmg",
+   "creator": "tastytony",
+   "model": "low-poly-ultimax-100-mk-ii-0d4aab1c",
+   "name": "Ultimax 100 Mk II",
+   "lengthM": 1.03,
+   "barrelMm": 508,
+   "massKg": 4.9,
+   "calibre": "5.56x45",
+   "rpm": 500,
+   "fireModes": [
+    "auto",
+    "semi"
+   ],
+   "action": "open",
+   "parts": {
+    "charging_handle": "^charginghandle$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    5.9,
+    -23,
+    160
+   ],
+   "irons": {
+    "window": [
+     0.7,
+     0.76
+    ]
+   }
+  }
+ }
+}

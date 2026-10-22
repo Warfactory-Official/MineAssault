@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] AK family motions (TACZ AKM)"
+  },
+  "mineassault": {
+    "id": "ma_motions_ak"
+  }
+}
