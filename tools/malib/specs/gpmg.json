@@ -1,0 +1,286 @@
+{
+ "pack": "ma_defaults_gpmg",
+ "namespace": "ma_gpmg",
+ "creator": "tastytony",
+ "description": "MA defaults: General-purpose machine guns",
+ "requires": [
+  "ma_synth"
+ ],
+ "families": {
+  "belt": {
+   "spec": "belt_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m249.json",
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "open",
+   "flash": "mg",
+   "feed": "belt",
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle"
+   }
+  }
+ },
+ "calibres": {
+  "7.62x51": {
+   "round": null
+  },
+  "7.62x39": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "7.62x51_100_belt": {
+   "model": "m240b",
+   "capacity": 100,
+   "feed": "belt",
+   "massKg": 0.5,
+   "name": "7.62x51 belt box (100)",
+   "link": {
+    "gun": "m240b"
+   }
+  },
+  "7.62x51_50_drum": {
+   "model": "mg3",
+   "capacity": 50,
+   "feed": "belt",
+   "massKg": 0.4,
+   "name": "7.62x51 belt drum (50)",
+   "link": {
+    "gun": "mg3"
+   }
+  },
+  "7.62x51_100_hk": {
+   "model": "hk21e",
+   "capacity": 100,
+   "feed": "belt",
+   "massKg": 0.5,
+   "name": "7.62x51 HK belt box (100)",
+   "link": {
+    "gun": "hk21e"
+   }
+  },
+  "7.62x51_50_loose": {
+   "gun": "m240b",
+   "capacity": 50,
+   "feed": "belt",
+   "maxLinks": 4,
+   "massKg": 0.18,
+   "name": "7.62x51 belt (50, links)",
+   "link": {
+    "gun": "m240b"
+   }
+  },
+  "7.62x39_100_drum": {
+   "model": "rpd",
+   "capacity": 100,
+   "feed": "belt",
+   "massKg": 0.6,
+   "name": "7.62x39 RPD drum (100)",
+   "link": {
+    "gun": "m240b",
+    "scale": 0.79
+   }
+  },
+  "7.62x39_50_loose": {
+   "gun": "rpd",
+   "capacity": 50,
+   "feed": "belt",
+   "maxLinks": 4,
+   "massKg": 0.14,
+   "name": "7.62x39 belt (50, links)",
+   "link": {
+    "gun": "m240b",
+    "scale": 0.79
+   }
+  }
+ },
+ "guns": {
+  "m240b": {
+   "family": "belt",
+   "model": "low-poly-m240b-657a3b8c",
+   "name": "M240B",
+   "lengthM": 1.263,
+   "barrelMm": 630,
+   "massKg": 12.5,
+   "calibre": "7.62x51",
+   "rpm": 750,
+   "fireModes": [
+    "auto"
+   ],
+   "parts": {
+    "charging_handle": "^charginghandle$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    16,
+    -25,
+    252
+   ],
+   "cover": "^topcover$",
+   "belt": "^bullet$",
+   "irons": {
+    "window": [
+     0.75,
+     0.79
+    ],
+    "front": [
+     0.05,
+     0.09
+    ],
+    "level": true
+   }
+  },
+  "mg3": {
+   "family": "belt",
+   "creator": "goldbergr",
+   "model": "mg-3-low-poly-0c49e4b8",
+   "name": "MG 3",
+   "lengthM": 1.225,
+   "barrelMm": 565,
+   "massKg": 11.5,
+   "calibre": "7.62x51",
+   "rpm": 1100,
+   "fireModes": [
+    "auto"
+   ],
+   "belt": "^mg3 beltlinks",
+   "irons": {
+    "window": [
+     0.47,
+     0.51
+    ],
+    "front": [
+     0.1,
+     0.14
+    ]
+   },
+   "pieces": {
+    "mg3 cover": {
+     "node": "^mg3 hull$",
+     "box": [
+      [
+       -50,
+       60,
+       55
+      ],
+      [
+       50,
+       100,
+       295
+      ]
+     ]
+    },
+    "mg3 handle": {
+     "node": "^mg3 hull$",
+     "box": [
+      [
+       40,
+       15,
+       -30
+      ],
+      [
+       75,
+       75,
+       75
+      ]
+     ]
+    },
+    "mg3 trigger": {
+     "node": "^mg3 trim$",
+     "box": [
+      [
+       0,
+       -46,
+       190
+      ],
+      [
+       18,
+       3,
+       235
+      ]
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "^mg3 handle$",
+    "trigger": "^mg3 trigger$"
+   },
+   "cover": "^mg3 cover$"
+  },
+  "hk21e": {
+   "family": "belt",
+   "creator": "notcplkerry",
+   "model": "hk21e-ec3211a7",
+   "name": "HK21E",
+   "lengthM": 1.14,
+   "barrelMm": 560,
+   "massKg": 9.3,
+   "calibre": "7.62x51",
+   "rpm": 800,
+   "fireModes": [
+    "auto",
+    "semi"
+   ],
+   "parts": {
+    "charging_handle": "^cocking lever$",
+    "trigger": "^trigger$"
+   },
+   "cover": "^feed mech top plate$",
+   "belt": "^cartridge$",
+   "bipod": {
+    "hinge": "^bipod base$",
+    "left": "^bipod\\.l$",
+    "right": "^bipod\\.r$",
+    "deg": 90,
+    "splayDeg": 12,
+    "seconds": 0.5
+   },
+   "irons": {
+    "window": [
+     0.69,
+     0.75
+    ],
+    "front": [
+     0.12,
+     0.16
+    ],
+    "hood": true,
+    "level": true
+   }
+  },
+  "rpd": {
+   "family": "belt",
+   "creator": "du1701",
+   "model": "low-poly-rpd-44-afc30415",
+   "name": "RPD",
+   "lengthM": 1.037,
+   "barrelMm": 520,
+   "massKg": 7.4,
+   "calibre": "7.62x39",
+   "rpm": 700,
+   "fireModes": [
+    "auto"
+   ],
+   "parts": {
+    "charging_handle": "rpd reload handle$",
+    "trigger": "rpd trigga$"
+   },
+   "cover": "rpd top cover$",
+   "irons": {
+    "window": [
+     0.58,
+     0.62
+    ],
+    "front": [
+     0.0,
+     0.03
+    ],
+    "notch": true
+   }
+  }
+ }
+}

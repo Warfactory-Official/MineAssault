@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_awp:awp",
+  "action": "loadStart",
+  "model": "ma_motions_awp:models/motions/awp/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 2.3,
+  "speed": 1.0,
+  "cuts": [
+    0.5833,
+    1.3167,
+    1.55,
+    1.6667,
+    2.0
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_garand:garand",
+  "action": "fireLast",
+  "model": "ma_motions_garand:models/motions/garand/fire_last.glb",
+  "clip": "fireLast",
+  "start": 0.0,
+  "end": 0.8333,
+  "speed": 1.0,
+  "cuts": [
+    0.0333
+  ]
+}

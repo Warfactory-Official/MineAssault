@@ -1,0 +1,58 @@
+{
+ "dp28/dp28_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_draw"
+   }
+  ]
+ },
+ "dp28/dp28_inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_inspect"
+   }
+  ]
+ },
+ "dp28/dp28_reload_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_empty"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical"
+   }
+  ]
+ },
+ "mosin/mosin_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:mosin/mosin_shoot"
+   }
+  ]
+ },
+ "mosin/mosin_shoot.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:mosin/mosin_shoot.gen_distant"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.unload": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.unload"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.load_start": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.load_start"
+   }
+  ]
+ }
+}

@@ -1,0 +1,1226 @@
+{
+ "pack": "ma_defaults_marksman",
+ "namespace": "ma_marksman",
+ "creator": "du1701",
+ "description": "MA defaults: Marksman rifles",
+ "requires": [
+  "ma_synth"
+ ],
+ "families": {
+  "ak": {
+   "spec": "ak_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\bbolt( carrier)?$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.5
+  },
+  "vss": {
+   "spec": "ak_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
+   "parts": {
+    "charging_handle": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "flash": "suppressed",
+   "handguard": "handguard"
+  },
+  "m14": {
+   "spec": "m14_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\boprod$",
+    "bolt": "(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigger$"
+   },
+   "grab": "right_end",
+   "grips": {
+    "trigger": "trigger2",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "irons": "rear sight aperture",
+   "handguard": "\\bhandguard$",
+   "gripAt": 0.5
+  },
+  "ar": {
+   "spec": "ar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m4a1.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\bcharging handle$",
+    "bolt": "(?<!ma )\\bbolt( carrier)?$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grab": "rear_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "irons": "carry handle|iron sights?$|back iron sight|rear iron sight|rear sight$",
+   "rail": "\\bupper|receiver rsass",
+   "optic_hides": "carry handle|iron sights?$|back iron sight|rear iron sight|rear sight$|front sight$",
+   "handguard": "handguard",
+   "gripAt": 0.3,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*",
+    "grip": [
+     "magpul_afg",
+     "magpul_rvg"
+    ]
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "mk14": {
+   "spec": "m14_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\boprod$",
+    "bolt": "(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigger$"
+   },
+   "grab": "right_end",
+   "grips": {
+    "trigger": "trigger2",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "handguard": "\\bhandguard$",
+   "gripAt": 0.5,
+   "rail": "sight mount",
+   "optic_hides": "mbus3 (rear|front) sight",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "barrel": "*",
+    "grip": [
+     "magpul_afg",
+     "magpul_rvg"
+    ]
+   },
+   "railSlots": [
+    "sight"
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 220,
+     "front": 76
+    }
+   }
+  },
+  "hk417": {
+   "spec": "ar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m4a1.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\bcharging handle$",
+    "bolt": "(?<!ma )\\bbolt( carrier)?$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grab": "rear_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "slots": {
+    "barrel": "*"
+   }
+  },
+  "ar_nogrip": {
+   "spec": "ar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m4a1.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\bcharging handle$",
+    "bolt": "(?<!ma )\\bbolt( carrier)?$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grab": "rear_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "irons": "carry handle|iron sights?$|back iron sight|rear iron sight|rear sight$",
+   "rail": "\\bupper|receiver rsass",
+   "optic_hides": "carry handle|iron sights?$|back iron sight|rear iron sight|rear sight$|front sight$",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "sks": {
+   "spec": "sks_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/sks_tactical.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grab": "right_end",
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.5
+  },
+  "g3": {
+   "spec": "g3_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/hk_g3.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\breload handle$",
+    "bolt": "^bolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grab": "rear_end",
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.5
+  },
+  "fal": {
+   "spec": "fal_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/fn_fal.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\bcharging handle$",
+    "bolt": "(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grab": "rear_end",
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.5
+  },
+  "scar": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "(?<!ma )\\bbolt carrier( group)?$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "rail": "\\blower$",
+   "optic_hides": "mbus3 (rear|front) sight",
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 230,
+     "front": -260
+    }
+   },
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "m14du": {
+   "spec": "m14_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\boprod$",
+    "bolt": "(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigger$"
+   },
+   "grab": "right_end",
+   "grips": {
+    "trigger": "trigger2",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "irons": "rear sight aperture",
+   "handguard": "\\bhandguard$",
+   "gripAt": 0.5
+  },
+  "m21": {
+   "spec": "m14_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
+   "parts": {
+    "charging_handle": "(?<!ma )\\boprod$",
+    "bolt": "(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigger$"
+   },
+   "grab": "right_end",
+   "grips": {
+    "trigger": "trigger2",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "handguard": "\\bhandguard$",
+   "gripAt": 0.5,
+   "rail": "m21 rail",
+   "optic_hides": "mbus3 (rear|front) sight",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "barrel": "*",
+    "grip": [
+     "magpul_afg",
+     "magpul_rvg"
+    ]
+   },
+   "railSlots": [
+    "sight"
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 125,
+     "front": 30
+    }
+   },
+   "railGap": 0.025
+  }
+ },
+ "calibres": {
+  "7.62x54r": {
+   "round": null
+  },
+  "7.62x51": {
+   "round": null
+  },
+  "9x39": {
+   "round": null
+  },
+  "7.62x39": {
+   "round": null
+  },
+  "9.3x64": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "7.62x54r_10": {
+   "model": "svd",
+   "capacity": 10,
+   "name": "7.62x54R SVD magazine (10)",
+   "massKg": 0.21
+  },
+  "7.62x51_20_m14": {
+   "model": "m14",
+   "capacity": 20,
+   "name": "7.62x51 M14 magazine (20)",
+   "massKg": 0.24
+  },
+  "7.62x51_20_sr25": {
+   "model": "m110",
+   "capacity": 20,
+   "name": "7.62x51 SR-25 magazine (20)",
+   "massKg": 0.4
+  },
+  "7.62x51_20_hk417": {
+   "model": "hk417",
+   "capacity": 20,
+   "name": "7.62x51 HK417 magazine (20)",
+   "massKg": 0.3
+  },
+  "9x39_20": {
+   "model": "vss",
+   "capacity": 20,
+   "name": "9x39 VSS magazine (20)",
+   "massKg": 0.25
+  },
+  "7.62x39_10_sks": {
+   "model": "sks",
+   "capacity": 10,
+   "name": "7.62x39 SKS magazine (10)",
+   "massKg": 0.15
+  },
+  "7.62x51_20_g3": {
+   "model": "g3",
+   "capacity": 20,
+   "name": "7.62x51 G3 magazine (20)",
+   "massKg": 0.25
+  },
+  "7.62x51_20_fal": {
+   "model": "fal",
+   "capacity": 20,
+   "name": "7.62x51 FAL magazine (20)",
+   "massKg": 0.25
+  },
+  "7.62x51_20_scarh": {
+   "model": "scar_h_pr",
+   "capacity": 20,
+   "name": "7.62x51 SCAR-H magazine (20)",
+   "massKg": 0.23
+  },
+  "9.3x64_10": {
+   "model": "svdk",
+   "capacity": 10,
+   "name": "9.3x64 SVDK magazine (10)",
+   "massKg": 0.25
+  }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
+ },
+ "guns": {
+  "svd": {
+   "family": "ak",
+   "model": "low-poly-svd-dragunov-9e766a8e",
+   "name": "SVD Dragunov",
+   "lengthM": 1.225,
+   "barrelMm": 620,
+   "massKg": 4.3,
+   "calibre": "7.62x54r",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "handguard": null,
+   "irons": {
+    "window": [
+     0.245,
+     0.275
+    ],
+    "front": [
+     0.05,
+     0.12
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_right": [
+     -11,
+     -54,
+     281
+    ],
+    "sight_rear": [
+     -9.25,
+     79.05,
+     -286
+    ],
+    "sight_front": [
+     -9.28,
+     78.55,
+     -506
+    ]
+   },
+   "pieces": {
+    "ma_rear_leaf": {
+     "node": "^svd body$",
+     "box": [
+      [
+       -20,
+       43,
+       -308
+      ],
+      [
+       0,
+       66,
+       -279
+      ]
+     ],
+     "about": [
+      -9.2,
+      44.2,
+      -293
+     ],
+     "scale": [
+      1,
+      1.77,
+      1
+     ]
+    }
+   },
+   "leaf": {
+    "window": [
+     0.2487,
+     0.2729
+    ],
+    "above": [
+     0.0064,
+     0.0437
+    ],
+    "node": "^ma_rear_leaf$",
+    "slide": true
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000,
+     1100,
+     1200
+    ],
+    "ladder": "wflib:7.62x54r/ball"
+   }
+  },
+  "vss": {
+   "family": "vss",
+   "model": "low-poly-vss-vintorez-a1c9e3c8",
+   "name": "VSS Vintorez",
+   "lengthM": 0.894,
+   "barrelMm": 200,
+   "massKg": 2.6,
+   "calibre": "9x39",
+   "rpm": 900,
+   "handguard": null,
+   "irons": {
+    "window": [
+     0.27,
+     0.3
+    ],
+    "front": [
+     0,
+     0.04
+    ]
+   },
+   "frames": {
+    "grip_right": [
+     -11,
+     -22,
+     74
+    ]
+   },
+   "leaf": {
+    "window": [
+     0.2857,
+     0.3533
+    ],
+    "above": [
+     0.0166,
+     0.0299
+    ],
+    "node": "^Object_19$",
+    "notch": true
+   },
+   "ads": {
+    "zeros": [
+     50,
+     100,
+     150,
+     200,
+     250,
+     300,
+     350,
+     400
+    ],
+    "ladder": "wflib:9x39/ball"
+   }
+  },
+  "m14": {
+   "family": "m14",
+   "creator": "notcplkerry",
+   "model": "low-poly-m14-97d26ba9",
+   "name": "M14",
+   "lengthM": 1.118,
+   "barrelMm": 559,
+   "massKg": 4.5,
+   "calibre": "7.62x51",
+   "rpm": 725,
+   "fireModes": [
+    "semi",
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_m14"
+     ]
+    }
+   },
+   "irons": {
+    "window": [
+     0.64,
+     0.7
+    ],
+    "front": [
+     0,
+     0.1
+    ],
+    "onDevice": true,
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     -8.46,
+     94.39,
+     204.61
+    ],
+    "sight_front": [
+     -8.46,
+     92.31,
+     -484.6
+    ]
+   }
+  },
+  "mk14": {
+   "family": "mk14",
+   "creator": "notcplkerry",
+   "model": "low-poly-mk14-ebr-3a20a47c",
+   "name": "Mk 14 EBR",
+   "lengthM": 0.978,
+   "barrelMm": 457,
+   "massKg": 5.1,
+   "calibre": "7.62x51",
+   "rpm": 725,
+   "fireModes": [
+    "semi",
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_m14"
+     ]
+    }
+   }
+  },
+  "m110": {
+   "family": "ar",
+   "model": "low-poly-m110-sass-3253ae4c",
+   "name": "M110 SASS",
+   "lengthM": 1.029,
+   "barrelMm": 508,
+   "massKg": 4.9,
+   "calibre": "7.62x51",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_sr25"
+     ]
+    }
+   },
+   "railExtension": "handguard"
+  },
+  "sr25": {
+   "family": "ar_nogrip",
+   "creator": "notcplkerry",
+   "model": "low-poly-kac-sr-25-delta-force-carbine-7c163b2e",
+   "name": "SR-25 Carbine",
+   "lengthM": 0.935,
+   "barrelMm": 406,
+   "massKg": 4.4,
+   "calibre": "7.62x51",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_sr25"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "(?<!ma )\\bcharging handle$",
+    "bolt": "(?<!ma )\\bbolt group$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    0.1,
+    -25,
+    127
+   ],
+   "handguard": null
+  },
+  "hk417": {
+   "family": "hk417",
+   "creator": "tastytony",
+   "model": "low-poly-hk417-36acd0c8",
+   "name": "HK417 (20 in)",
+   "lengthM": 1.08,
+   "barrelMm": 508,
+   "massKg": 4.4,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "fireModes": [
+    "semi",
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_hk417"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "\\.charginghandle$",
+    "bolt": "\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -4,
+    -22,
+    190
+   ],
+   "irons": {
+    "window": [
+     0.66,
+     0.7
+    ],
+    "front": [
+     0.22,
+     0.28
+    ],
+    "hood": true
+   },
+   "handguard": null,
+   "pieces": {
+    "hk_drum": {
+     "node": "^object 33\\.body$",
+     "box": [
+      [
+       -16,
+       95,
+       178
+      ],
+      [
+       8,
+       122,
+       206
+      ]
+     ]
+    }
+   },
+   "unfold": {
+    "node": "^hk drum$",
+    "pivot": [
+     -4.1,
+     108.4,
+     191.9
+    ],
+    "deg": 26.6,
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "sks": {
+   "family": "sks",
+   "model": "low-poly-sks-0a0de833",
+   "name": "SKS",
+   "lengthM": 1.02,
+   "barrelMm": 520,
+   "massKg": 3.85,
+   "calibre": "7.62x39",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x39_10_sks"
+     ]
+    }
+   },
+   "handguard": null,
+   "irons": {
+    "window": [
+     0.42,
+     0.48
+    ],
+    "front": [
+     0,
+     0.06
+    ],
+    "hood": true
+   }
+  },
+  "g3": {
+   "family": "g3",
+   "model": "low-poly-hk-g3-86ff0182",
+   "name": "G3",
+   "lengthM": 1.026,
+   "barrelMm": 450,
+   "massKg": 4.4,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "fireModes": [
+    "semi",
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_g3"
+     ]
+    }
+   },
+   "handguard": null,
+   "irons": {
+    "window": [
+     0.63,
+     0.71
+    ],
+    "front": [
+     0.1,
+     0.16
+    ],
+    "hood": true
+   },
+   "pieces": {
+    "g3_drum": {
+     "node": "^g3 body$",
+     "box": [
+      [
+       -10,
+       77,
+       172
+      ],
+      [
+       12,
+       107,
+       201
+      ]
+     ]
+    }
+   },
+   "unfold": {
+    "node": "^g3 drum$",
+    "pivot": [
+     1.3,
+     97.5,
+     184.1
+    ],
+    "deg": 27.1,
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "fal": {
+   "family": "fal",
+   "model": "low-poly-fn-fal-b525447a",
+   "name": "FN FAL",
+   "lengthM": 1.09,
+   "barrelMm": 533,
+   "massKg": 4.3,
+   "calibre": "7.62x51",
+   "rpm": 650,
+   "fireModes": [
+    "semi",
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_fal"
+     ]
+    }
+   },
+   "irons": {
+    "window": [
+     0.71,
+     0.77
+    ],
+    "front": [
+     0.2,
+     0.28
+    ],
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     11.18,
+     89.72,
+     280.81
+    ],
+    "sight_front": [
+     11.18,
+     88.71,
+     -270.51
+    ]
+   }
+  },
+  "scar_h_pr": {
+   "family": "scar",
+   "creator": "notcplkerry",
+   "model": "low-poly-fn-scar-h-pr-336291d4",
+   "name": "SCAR-H PR",
+   "lengthM": 1.06,
+   "barrelMm": 508,
+   "massKg": 4.9,
+   "calibre": "7.62x51",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_scarh"
+     ]
+    }
+   }
+  },
+  "svds": {
+   "family": "ak",
+   "creator": "veightyfive",
+   "model": "low-poly-svds-37f73f1b",
+   "name": "SVDS",
+   "lengthM": 1.135,
+   "barrelMm": 565,
+   "massKg": 4.7,
+   "calibre": "7.62x54r",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x54r_10"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "(?<!ma )\\bboltcarrier$",
+    "trigger": "^trigger$"
+   },
+   "irons": {
+    "window": [
+     0.45,
+     0.53
+    ],
+    "front": [
+     0,
+     0.06
+    ],
+    "hood": true,
+    "align": false
+   },
+   "triggerAt": [
+    -8,
+    -15,
+    222
+   ],
+   "frames": {
+    "grip_right": [
+     -10,
+     -52,
+     216
+    ],
+    "sight_rear": [
+     -8.1,
+     85.4,
+     16
+    ],
+    "sight_front": [
+     -8.1,
+     84.65,
+     -528
+    ]
+   },
+   "leaf": {
+    "window": [
+     0.455,
+     0.522
+    ],
+    "above": [
+     0.026,
+     0.046
+    ],
+    "node": "^Object_14$",
+    "slide": true
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000,
+     1100,
+     1200
+    ],
+    "ladder": "wflib:7.62x54r/ball"
+   }
+  },
+  "svdk": {
+   "family": "ak",
+   "creator": "tastytony",
+   "model": "low-poly-svdk-ad62a7c8",
+   "name": "SVDK",
+   "lengthM": 1.335,
+   "barrelMm": 620,
+   "massKg": 6.5,
+   "calibre": "9.3x64",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/9.3x64_10"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "handguard": null,
+   "irons": {
+    "window": [
+     0.47,
+     0.56
+    ],
+    "front": [
+     0.05,
+     0.11
+    ],
+    "hood": true,
+    "align": false
+   },
+   "triggerAt": [
+    -16,
+    -18,
+    245
+   ],
+   "frames": {
+    "grip_right": [
+     -18,
+     -55,
+     239
+    ],
+    "sight_rear": [
+     -16.5,
+     59.5,
+     5
+    ],
+    "sight_front": [
+     -16.2,
+     59.6,
+     -563
+    ]
+   }
+  },
+  "m14_du": {
+   "family": "m14du",
+   "model": "low-poly-m14-d294b56f",
+   "name": "M14 (wood)",
+   "lengthM": 1.118,
+   "barrelMm": 559,
+   "massKg": 4.5,
+   "calibre": "7.62x51",
+   "rpm": 725,
+   "fireModes": [
+    "semi",
+    "auto"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_m14"
+     ]
+    }
+   },
+   "handguard": null,
+   "irons": {
+    "window": [
+     0.64,
+     0.7
+    ],
+    "front": [
+     0,
+     0.1
+    ],
+    "onDevice": true,
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     -10.1,
+     95.39,
+     205.5
+    ],
+    "sight_front": [
+     -10.1,
+     95.31,
+     -475.0
+    ]
+   }
+  },
+  "m21": {
+   "family": "m21",
+   "model": "low-poly-m21-4df712e1",
+   "name": "M21",
+   "lengthM": 1.118,
+   "barrelMm": 559,
+   "massKg": 5.3,
+   "calibre": "7.62x51",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_marksman:mag/7.62x51_20_m14"
+     ]
+    }
+   },
+   "handguard": null,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "barrel": "*"
+   }
+  }
+ }
+}

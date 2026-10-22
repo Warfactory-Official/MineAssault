@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_m14:m14",
+  "action": "loadStart",
+  "model": "ma_motions_m14:models/motions/m14/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.4333,
+  "speed": 1.0,
+  "cuts": [
+    0.5333,
+    0.9667,
+    1.2667
+  ]
+}

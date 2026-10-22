@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_g43:g43",
+  "action": "fire",
+  "model": "ma_motions_g43:models/motions/g43/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.3667,
+  "speed": 1.0
+}

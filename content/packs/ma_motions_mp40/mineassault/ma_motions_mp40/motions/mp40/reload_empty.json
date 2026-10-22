@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_mp40:mp40",
+  "action": "reloadEmpty",
+  "model": "ma_motions_mp40:models/motions/mp40/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.5333,
+  "speed": 1.0,
+  "commit": 1.8083,
+  "cuts": [
+    0.1667,
+    0.4667,
+    1.5333,
+    1.6333,
+    1.9
+  ]
+}

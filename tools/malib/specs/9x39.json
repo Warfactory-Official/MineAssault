@@ -1,0 +1,204 @@
+{
+ "pack": "ma_defaults_9x39",
+ "namespace": "ma_9x39",
+ "creator": "du1701",
+ "description": "MA defaults: 9x39 rifles",
+ "requires": [
+  "ma_synth"
+ ],
+ "families": {
+  "ak": {
+   "spec": "ak_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
+   "parts": {
+    "charging_handle": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.3,
+   "slots": {
+    "barrel": "*"
+   }
+  }
+ },
+ "calibres": {
+  "9x39": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "9x39_20_9a91": {
+   "model": "9a91",
+   "capacity": 20,
+   "name": "9x39 9A-91 magazine (20)",
+   "massKg": 0.2
+  },
+  "9x39_30_sr2": {
+   "model": "sr2m",
+   "capacity": 30,
+   "name": "9x39 SR-2 magazine (30)",
+   "massKg": 0.25
+  }
+ },
+ "guns": {
+  "9a91": {
+   "family": "ak",
+   "model": "low-poly-9a91-35c86cb3",
+   "name": "9A-91",
+   "lengthM": 0.594,
+   "barrelMm": 200,
+   "massKg": 2.1,
+   "calibre": "9x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_9x39:mag/9x39_20_9a91"
+     ]
+    }
+   },
+   "creator": "veightyfive",
+   "parts": {
+    "charging_handle": "boltcarrier$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -0.6,
+    1.6,
+    8.4
+   ]
+  },
+  "vsk_94": {
+   "family": "ak",
+   "model": "low-poly-vsk-94-48dedb13",
+   "name": "VSK-94",
+   "lengthM": 0.932,
+   "barrelMm": 200,
+   "massKg": 2.8,
+   "calibre": "9x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_9x39:mag/9x39_20_9a91"
+     ]
+    }
+   },
+   "creator": "veightyfive",
+   "parts": {
+    "charging_handle": "boltcarrier$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    0.1,
+    5.1,
+    140.1
+   ]
+  },
+  "sr2": {
+   "family": "ak",
+   "model": "low-poly-sr-2-veresk-0d534510",
+   "name": "SR-2 Veresk",
+   "lengthM": 0.603,
+   "barrelMm": 169,
+   "massKg": 1.65,
+   "calibre": "9x39",
+   "rpm": 900,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_9x39:mag/9x39_30_sr2"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "parts": {
+    "charging_handle": "\\.charginghandle$|\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "handguard": null,
+   "triggerAt": [
+    -1.1,
+    -12.2,
+    -8.0
+   ],
+   "irons": {
+    "align": false,
+    "window": [
+     0.55,
+     0.65
+    ],
+    "front": [
+     0.0,
+     0.18
+    ]
+   },
+   "frames": {
+    "sight_rear": [
+     -1.132,
+     79.517,
+     66.763
+    ],
+    "sight_front": [
+     -1.1322015661101852,
+     72.1594031780354,
+     -270.309
+    ]
+   }
+  },
+  "sr2m": {
+   "family": "ak",
+   "model": "low-poly-sr-2m-c2baeaee",
+   "name": "SR-2M Veresk",
+   "lengthM": 0.603,
+   "barrelMm": 169,
+   "massKg": 1.7,
+   "calibre": "9x39",
+   "rpm": 900,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_9x39:mag/9x39_30_sr2"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "sr2 bolt carrier$|sr2 bolt handle$",
+    "trigger": "\\btrigga$"
+   },
+   "handguard": null,
+   "irons": {
+    "align": false,
+    "window": [
+     0.55,
+     0.65
+    ],
+    "front": [
+     0.0,
+     0.18
+    ]
+   },
+   "frames": {
+    "sight_rear": [
+     -1.606,
+     88.553,
+     30.235
+    ],
+    "sight_front": [
+     -1.605884462604741,
+     85.72395682252447,
+     -268.681
+    ]
+   }
+  }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
+ }
+}

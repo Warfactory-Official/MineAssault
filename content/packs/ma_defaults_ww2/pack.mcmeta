@@ -1,0 +1,23 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Second World War"
+  },
+  "mineassault": {
+    "id": "ma_defaults_ww2",
+    "requires": [
+      "ma_synth",
+      "ma_motions_carbine",
+      "ma_motions_g43",
+      "ma_motions_garand",
+      "ma_motions_lmg",
+      "ma_motions_mp40",
+      "ma_motions_pan",
+      "ma_motions_sten",
+      "ma_motions_stg44",
+      "ma_motions_svt",
+      "ma_motions_thompson",
+      "ma_motions_type100"
+    ]
+  }
+}

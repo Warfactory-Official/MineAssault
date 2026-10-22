@@ -13,12 +13,12 @@ from grenades import third_person, MW_UNIT
 from malib import irons, policy
 from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation
 from malib.motion import HANDS, canonical_matrix, cut_sound, foley_event, load_spec
-from malib.rig import ROOT, Pose, load_def, loops, metres_per_unit, rear_end, right_end, section, stock_probe
+from malib.rig import ROOT, Pose, front_end, load_def, loops, metres_per_unit, rear_end, right_end, section, stock_probe
 
 SKETCH = ROOT.parent / 'skech-models'
 SPECS = Path(__file__).resolve().parent / 'specs'
 TACZ = ROOT / 'content/T1/tz_tacz.tacz_default_gun'
-FEATURES = {'right_end': right_end, 'rear_end': rear_end}
+FEATURES = {'right_end': right_end, 'rear_end': rear_end, 'front_end': front_end}
 # metres
 RAIL_TOLERANCE = 0.003
 RAIL_GAP = 0.015
@@ -33,6 +33,9 @@ POST_FLOOR = 0.05
 POST_PIECE = 0.08
 # ladder slider: line clearance over its top edge; post shows > 2 grid rows, < NOTCH_NEAR
 SLIDER_CLEAR = 5e-4
+# tangent leaf: hinge this far (m) behind the pieces' front end; notch searched in this rear fraction of their length
+LEAF_HINGE = 0.004
+LEAF_NOTCH = 0.25
 COVER_HINGE = 0.3
 # tube probe: section this far ahead of the pump; outline endpoints joined within TUBE_SNAP
 TUBE_CLEAR = 0.02
@@ -42,7 +45,8 @@ FEED_SLAB = 0.02
 # bipod clip keys (smoothstep swing about the hinge)
 BIPOD_KEYS = 9
 # family keys a gun entry may override (model-specific)
-GUN_FAMILY_KEYS = ('boltGroup', 'irons', 'parts', 'round', 'action', 'loadSocket')
+GUN_FAMILY_KEYS = ('boltGroup', 'irons', 'parts', 'round', 'action', 'loadSocket', 'grab', 'leaf', 'rail',
+                    'optic_hides', 'slots', 'railSlots')
 # prepare guesses replaced here
 GUESSED = ('sight_rear', 'sight_front', 'mount_socket')
 
@@ -58,8 +62,21 @@ def flat_materials(doc: dict, binary: bytes, ns: str, key: str, textures: Path):
     (GemRender loads textures by resource location only)."""
     import io
     from PIL import Image
+    gloss = 'KHR_materials_pbrSpecularGlossiness'
+    for key_ in ('extensionsUsed', 'extensionsRequired'):
+        if gloss in doc.get(key_, []):
+            doc[key_].remove(gloss)
+            if not doc[key_]:
+                del doc[key_]
     for i, material in enumerate(doc.get('materials', [])):
         pbr = material.setdefault('pbrMetallicRoughness', {})
+        spec = (material.get('extensions') or {}).pop(gloss, None)  # GemRender: metallic-roughness only
+        if spec is not None:
+            pbr.setdefault('baseColorFactor', spec.get('diffuseFactor', [1, 1, 1, 1]))
+            if 'diffuseTexture' in spec:
+                pbr.setdefault('baseColorTexture', spec['diffuseTexture'])
+            if not material['extensions']:
+                del material['extensions']
         if 'baseColorTexture' in pbr:
             image = doc['images'][doc['textures'][pbr['baseColorTexture']['index']]['source']]
             if 'bufferView' in image and 'resourceLocation' not in image.get('extras', {}):
@@ -92,6 +109,7 @@ def flat_materials(doc: dict, binary: bytes, ns: str, key: str, textures: Path):
     for material in doc.get('materials', []):
         for key in ('normalTexture', 'occlusionTexture', 'emissiveTexture'):
             material.pop(key, None)
+        material.get('pbrMetallicRoughness', {}).pop('metallicRoughnessTexture', None)  # unbaked, never packed
     prune_textures(doc)
     for mesh in doc.get('meshes', []):
         for prim in mesh['primitives']:
@@ -292,35 +310,59 @@ class Body:
 
 
 def pieces(body: Body, spec: dict):
-    """Gun `pieces` {name: {node: regex, box: [[x, y, z], [x, y, z]] mm, root frame}}: welded pieces of `node`'s mesh
-    wholly inside the box -> own node `name` beside it (same local transform)."""
+    """Gun `pieces` {name: {node: regex, box: [[x, y, z], [x, y, z]] mm, root frame, scale: [x, y, z] about `about`
+    mm, shift: [x, y, z] mm, exact: per-triangle instead of per-connected-component}}: welded pieces of each `node`
+    match's mesh wholly inside the box -> own node `name` beside it (same local transform, then scaled + shifted in
+    the root frame: misplaced / undersized sight piece); `drop` => removed. `exact`: single-mesh source where the
+    piece shares one weld island with the rest (no component wholly inside the box) -> drop per triangle instead,
+    raw edge at the box boundary. `node` matching several (per-material merged mesh) => 2nd+ node named `name` + ' N'
+    (norm_name strips it, regex matching unaffected; raw glTF name stays unique)."""
     from malib.sketchfab_attachments import components
-    s, doc = body.scene, body.doc
+    doc = body.doc
     for name, piece in spec.items():
-        slot = body.one(piece['node'])
         lo, hi = (np.asarray(piece['box'], float) / 1000 / body.metres)
-        mesh = doc['meshes'][s.nodes[slot]['mesh']]
-        if sum(n.get('mesh') == s.nodes[slot]['mesh'] for n in doc['nodes']) > 1:
-            raise ValueError(f'{s.path.name}: {name}: mesh of {body.names[slot]} shared')
-        split = []
-        for k, prim in enumerate(s.doc['meshes'][s.nodes[slot]['mesh']]['primitives']):
-            p, tri = s.positions(slot, prim), s.triangles(prim)
-            inside = [c for c in components(tri, p) if np.all(p[tri[c]] >= lo) and np.all(p[tri[c]] <= hi)]
-            if inside:
-                c = np.concatenate(inside)
-                split.append({**mesh['primitives'][k], 'indices': body.indices(tri[c])})
-                mesh['primitives'][k] = {**mesh['primitives'][k],
-                                         'indices': body.indices(tri[np.setdiff1d(np.arange(len(tri)), c)])}
-        if not split:
-            raise ValueError(f'{s.path.name}: {name}: nothing of {body.names[slot]} inside {piece["box"]} mm')
-        doc['meshes'].append({'name': name, 'primitives': split})
-        node = {'name': name, 'mesh': len(doc['meshes']) - 1,
-                **{k: doc['nodes'][slot][k] for k in ('matrix', 'translation', 'rotation', 'scale')
-                   if k in doc['nodes'][slot]}}
-        doc['nodes'].append(node)
-        doc['nodes'][s.parents[slot]]['children'].append(len(doc['nodes']) - 1)
-        body.rescan()
-        s = body.scene
+        found = False
+        dupe = 1  # node regex matching several per-material nodes => same `name` reused; norm_name strips " N"
+        for slot in body.find(piece['node']):
+            s = body.scene
+            mesh = doc['meshes'][s.nodes[slot]['mesh']]
+            if sum(n.get('mesh') == s.nodes[slot]['mesh'] for n in doc['nodes']) > 1:
+                raise ValueError(f'{s.path.name}: {name}: mesh of {body.names[slot]} shared')
+            split = []
+            for k, prim in enumerate(s.doc['meshes'][s.nodes[slot]['mesh']]['primitives']):
+                p, tri = s.positions(slot, prim), s.triangles(prim)
+                groups = [np.array([i]) for i in range(len(tri))] if piece.get('exact') else components(tri, p)
+                inside = [c for c in groups if np.all(p[tri[c]] >= lo) and np.all(p[tri[c]] <= hi)]
+                if inside:
+                    c = np.concatenate(inside)
+                    split.append({**mesh['primitives'][k], 'indices': body.indices(tri[c])})
+                    mesh['primitives'][k] = {**mesh['primitives'][k],
+                                             'indices': body.indices(tri[np.setdiff1d(np.arange(len(tri)), c)])}
+            if not split:
+                continue
+            found = True
+            dupe += 1
+            if not piece.get('drop'):  # drop: welded magazine of a merged mesh, the gun's magazine item draws it
+                node_name = name if dupe == 2 else f'{name} {dupe - 1}'
+                doc['meshes'].append({'name': node_name, 'primitives': split})
+                node = {'name': node_name, 'mesh': len(doc['meshes']) - 1,
+                        **{k: doc['nodes'][slot][k] for k in ('matrix', 'translation', 'rotation', 'scale')
+                           if k in doc['nodes'][slot]}}
+                if 'shift' in piece or 'scale' in piece:
+                    parent = np.linalg.inv(s.world[body.root]) @ s.world[s.parents[slot]]
+                    local = np.asarray(node.pop('matrix'), float).reshape(4, 4).T if 'matrix' in node else compose(
+                        node.pop('translation', [0, 0, 0]), node.pop('rotation', [0, 0, 0, 1]),
+                        node.pop('scale', [1, 1, 1]))
+                    about = np.asarray(piece.get('about', [0, 0, 0]), float) / 1000 / body.metres
+                    move = np.diag([*piece.get('scale', [1, 1, 1]), 1.0])
+                    shift = np.asarray(piece.get('shift', [0, 0, 0]), float) / 1000 / body.metres
+                    move[:3, 3] = about - move[:3, :3] @ about + shift
+                    node['matrix'] = (np.linalg.inv(parent) @ move @ parent @ local).T.reshape(-1).tolist()
+                doc['nodes'].append(node)
+                doc['nodes'][s.parents[slot]]['children'].append(len(doc['nodes']) - 1)
+            body.rescan()
+        if not found:
+            raise ValueError(f'{body.scene.path.name}: {name}: nothing of /{piece["node"]}/ inside {piece["box"]} mm')
 
 
 def unfold(body: Body, spec: dict):
@@ -350,12 +392,24 @@ def unfold(body: Body, spec: dict):
 
 
 def moving_parts(body: Body, family: dict):
-    """Family part roles on the matching nodes; charging_grab at the handle's grab feature."""
+    """Family part roles on the matching nodes (several: per-material bakes => re-parented, world kept, under
+    `ma_<role>` at their bounds centre); charging_grab at the handle's grab feature."""
     for role, pattern in family['parts'].items():
-        slot = body.one(pattern)
-        body.posable(slot, role)
+        found = body.find(pattern)
+        scale = np.linalg.norm((np.linalg.inv(body.scene.world[body.root]) @ body.scene.world[found[0]])[:3, :3], axis=0) \
+            if found else np.ones(3)
+        if len(found) > 1 or np.ptp(scale) > 1e-6 * scale.max():  # non-uniform parent scale: role frame needs uniform
+            pts = body.points(found)
+            centre = (pts.min(0) + pts.max(0)) / 2
+            pivot = body.frame(f'ma_{role}', role, centre)
+            for slot in found:
+                reparent(body, slot, pivot, centre)
+            body.rescan()
+        else:
+            body.posable(body.one(pattern), role)
+            pts = body.points(found)
         if role == 'charging_handle':
-            body.frame('ma_charging_grab', 'charging_grab', FEATURES[family['grab']](body.points([slot])),
+            body.frame('ma_charging_grab', 'charging_grab', FEATURES[family['grab']](pts),
                        sketchfabGuess=f'charging handle {family["grab"]}')
 
 
@@ -382,7 +436,7 @@ def bolt_group(body: Body, family: dict):
             doc['nodes'][slot].pop(key, None)
         doc['nodes'][slot]['matrix'] = local.T.reshape(-1).tolist()
         node['children'].append(slot)
-    if 'grab' in family:
+    if 'grab' in family and 'bolt_manipulation' in family['operations']:  # bolt_grab requires the operation
         body.frame('ma_bolt_grab', 'bolt_grab', FEATURES[family['grab']](pts))
 
 
@@ -395,7 +449,9 @@ def stock_grips(body: Body, family: dict, motion: dict):
     reference, sm = source_reference(motion)
     tris = reference.triangles(source['body']['meshes'], source['body'].get('exclude', ())) * sm
     bore = reference.point(family['grips']['muzzle']) * sm
-    trigger = reference.mesh_points([family['grips']['trigger']]).mean(0) * sm
+    at = family['grips'].get('triggerAt')  # donor weapon frame m (rig without a trigger node)
+    trigger = ((reference.node(source['weapon']) @ np.r_[np.asarray(at) / sm, 1])[:3] if at
+               else reference.mesh_points([family['grips']['trigger']]).mean(0)) * sm
     m = body.metres
     roles = body.roles()
     target_tris = body.triangles().tris * m
@@ -416,6 +472,10 @@ def stock_grips(body: Body, family: dict, motion: dict):
             roles[role].update(translation=(np.asarray(roles['mag_socket']['translation']) + (p - top) / m).tolist(),
                                rotation=rotation)
             continue
+        if family['grips'].get('offset'):  # bullpup: source hands off the stock section => trigger z, bore x / y
+            at = (target_bore[0] + p[0] - bore[0], target_bore[1] + p[1] - bore[1], target_trigger[2] + p[2] - trigger[2])
+            roles[role].update(translation=[v / m for v in at], rotation=rotation)
+            continue
         bottom, faces = stock_probe(tris, bore[0], p[2], p[1])
         side = 1 if p[0] > bore[0] else 0
         z = target_trigger[2] + p[2] - trigger[2] if role == 'grip_right' else right_z + p[2] - right_p[2]
@@ -432,14 +492,15 @@ def iron_line(body: Body, rear: str | dict | None) -> np.ndarray:
     excluded); rear = `rear` sight nodes' top-cluster rear end at the tip height (AR, line parallel to the bore),
     `{window: [a, b], front: [a, b]}` => highest point a..b of the length behind the muzzle (receiver-top aperture;
     `front`: post window, default 0..0.33; `level`: notch at the post height; `notch`: floor of a notch cut on the
-    bore column through that point; `hood`: post under a hood; `align`
+    bore column through that point; `hood`: post under a hood; `onDevice`: post on the muzzle device (M14); `align`
     false: no notch / aperture modelled => line kept, irons.align skipped), else highest
     point within 15 % of the length ahead of `mag_socket` (AK leaf). -> post tip vertex."""
     roles = body.roles()
     muzzle = np.asarray(roles['muzzle']['translation'])
     every = body.points([body.root])
     length = every[:, 2].max() - every[:, 2].min()
-    devices = body.find(r'flash hider|muzzle device|compensator|muzzle nut')
+    on_device = isinstance(rear, dict) and rear.get('onDevice')
+    devices = [] if on_device else body.find(r'flash hider|muzzle device|compensator|muzzle nut')
     behind = body.points(devices)[:, 2].max() if devices else muzzle[2]
     window = rear.get('front', (0, 0.33)) if isinstance(rear, dict) else (0, 0.33)
     front = every[(every[:, 2] > max(behind + 1e-6, muzzle[2] + window[0] * length))
@@ -483,23 +544,56 @@ STOCK_IRONS = 'ma_stock_irons'
 """Pack of `tools/malib/specs/stock_irons.json` (BUIS halves: origin = clamp rear at channel mid height)."""
 
 
-def buis_irons(body: Body, spec: dict) -> np.ndarray:
+def rail_top_line(body: Body, rail: str, x: float, z0: float, z1: float):
+    """Least-squares `y = m*z + c` through the rail's top band (within `RAIL_TOLERANCE` of its own max height)
+    over `z0..z1` (raw units, either order; padded 10 %), over the rail's full width (`x` unused; a narrow
+    column can land entirely on one isolated boss/screw and fit a degenerate zero-length line). None if the
+    rail can't be found or the band is too thin to fit (caller falls back to a single-ray height). Seats BUIS
+    bases on this line instead of two independent single-ray heights, which land on different tooth/slot faces
+    of a picatinny rail and fake a pitch the rail doesn't have."""
+    found = body.find(rail)
+    if not found:
+        return None
+    pts = body.points(found)
+    if not len(pts):
+        return None
+    lo, hi = sorted((z0, z1))
+    margin = max((hi - lo) * 0.1, 1e-6)
+    band = pts[(pts[:, 2] >= lo - margin) & (pts[:, 2] <= hi + margin)]
+    if len(band) < 2:
+        return None
+    top = band[band[:, 1] > band[:, 1].max() - RAIL_TOLERANCE / body.metres]
+    if len(top) < 2 or np.ptp(top[:, 2]) < 1e-6 / body.metres:
+        return None
+    m, c = np.polyfit(top[:, 2], top[:, 1], 1)
+    return float(m), float(c)
+
+
+def buis_irons(body: Body, spec: dict, rail: str | None = None) -> np.ndarray:
     """Irons `buis` {set, rear, front: mm root z of the sight point}: no sights modelled (bare rail) => stock
     `<set>_rear` / `<set>_front` grafted on the rail top over the bore (mount at DOVETAIL mid depth) + sight frames
-    from theirs. -> post tip."""
+    from theirs. -> (post tip, grafted node names: optic-hidden). `rail` (family's rail pattern, when it has one): bases seated on `rail_top_line`'s
+    fit instead of each side's own single-ray `column_hits` height, so both sides land on the rail's real
+    (near-flat) top plane rather than on whichever tooth or slot face a single ray happens to hit."""
     from sketchfab_prepare import Scene
     source = json.loads((policy.CONTENT / 'pack-policy.json').read_text())['packs'][STOCK_IRONS]['source']
     parts = policy.CONTENT / source / 'assets' / STOCK_IRONS / 'models' / 'irons'
     muzzle = np.asarray(body.roles()['muzzle']['translation'])
     tris = body.triangles().tris
-    frames = {}
+    sights, zs = {}, {}
+    for side in ('rear', 'front'):
+        sight = next(np.asarray(n['translation']) for n in Scene(parts / f'{spec["set"]}_{side}.glb').nodes
+                     if (n.get('extras') or {}).get('mineassaultRole') == f'sight_{side}')
+        sights[side] = sight
+        zs[side] = spec[side] / 1000 / body.metres - sight[2] / body.metres
+    line = rail_top_line(body, rail, muzzle[0], zs['rear'], zs['front']) if rail else None
+    frames, grafted = {}, []
     for side in ('rear', 'front'):
         path = parts / f'{spec["set"]}_{side}.glb'
         role = f'sight_{side}'
-        sight = next(np.asarray(n['translation']) for n in Scene(path).nodes
-                     if (n.get('extras') or {}).get('mineassaultRole') == role)
-        z = spec[side] / 1000 / body.metres - sight[2] / body.metres
-        base = np.array((muzzle[0], column_hits(tris, muzzle[0], z)[-1] - DOVETAIL / 2 / body.metres, z))
+        sight, z = sights[side], zs[side]
+        top_y = line[0] * z + line[1] if line else column_hits(tris, muzzle[0], z)[-1]
+        base = np.array((muzzle[0], top_y - DOVETAIL / 2 / body.metres, z))
         place = np.eye(4)
         place[:3, :3] /= body.metres
         place[:3, 3] = base
@@ -508,11 +602,13 @@ def buis_irons(body: Body, spec: dict) -> np.ndarray:
             body.doc['nodes'].append({'name': f'{spec["set"]} {side} sight {k}', 'mesh': mesh,
                                       'matrix': m.T.reshape(-1).tolist()})
             body.doc['nodes'][body.root]['children'].append(len(body.doc['nodes']) - 1)
+            body.trs(len(body.doc['nodes']) - 1)
+            grafted.append(body.doc['nodes'][-1]['name'])
         frames[role] = base + sight / body.metres
     body.rescan()
     for role, at in frames.items():
         body.frame(f'ma_{role}', role, at, sketchfabGuess=f'stock irons {spec["set"]}')
-    return frames['sight_front']
+    return frames['sight_front'], grafted
 
 
 def column_hits(tris: np.ndarray, x: float, z: float) -> np.ndarray:
@@ -544,13 +640,14 @@ def hooded_post(body: Body, x: float, z0: float, z1: float, tip: np.ndarray) -> 
     return best
 
 
-def align_irons(body: Body):
+def align_irons(body: Body, move_front: bool = True):
     """Guessed irons -> irons.align (aperture centre, post top seen from the cheek eye); remaining problem => error."""
     roles = body.roles()
     at = {k: np.asarray(n['translation'], float) for k, n in roles.items()
           if k in ('sight_rear', 'sight_front', 'cheek', 'breech', 'muzzle')}
     rear, front, report, _ = irons.align(body.triangles(), at['sight_rear'], (0, 1, 0), at['sight_front'],
-                                         at.get('cheek'), at.get('breech'), at.get('muzzle'), body.metres)
+                                         at.get('cheek'), at.get('breech'), at.get('muzzle'), body.metres,
+                                         move_front=move_front)
     errors, _ = irons.problems(report)
     if errors:
         raise ValueError(f'{body.scene.path.name}: irons after align: {errors}')
@@ -586,8 +683,8 @@ def rail_section(tris: np.ndarray, height: float, x: float, rear: float, front: 
     return float(depths[under]) if widths[under] < 0.95 * widths[widest] else DOVETAIL
 
 
-def top_rail(body: Body, receiver: str, extension: str | None) -> tuple[float, float, float]:
-    """Picatinny top: z span of triangles touching the receiver's top height, merged across gaps < RAIL_GAP,
+def top_rail(body: Body, receiver: str, extension: str | None, gap: float = RAIL_GAP) -> tuple[float, float, float]:
+    """Picatinny top: z span of triangles touching the receiver's top height, merged across gaps < `gap` (family `railGap` m, default RAIL_GAP),
     over receiver + `extension` meshes; span holding the receiver's top; x = top band centre. Frames at the rail
     section's mid depth (attachments seat their clamp channel's middle there). -> (length m, section depth m, cheek
     depth along the rail mm = game face limit, `GunDef.railEyeMm`; no `eye` written: it would pin the ADS eye)."""
@@ -600,7 +697,7 @@ def top_rail(body: Body, receiver: str, extension: str | None) -> tuple[float, f
     spans = sorted(zip(top[:, :, 2].min(1), top[:, :, 2].max(1)), reverse=True, key=lambda span: span[1])
     rear, front = spans[0][1], spans[0][0]
     for lo, hi in spans[1:]:
-        if hi < front - RAIL_GAP / body.metres:
+        if hi < front - gap / body.metres:
             break
         front = min(front, lo)
     band = top[(top[:, :, 2].min(1) >= front) & (top[:, :, 2].max(1) <= rear)][:, :, 0]
@@ -623,6 +720,7 @@ def front_post(body: Body, tip: np.ndarray, hidden: str) -> str | None:
         for k, prim in enumerate(doc['meshes'][s.nodes[slot]['mesh']]['primitives']):
             p = s.positions(slot, prim)
             hit = np.nonzero(np.linalg.norm(p - tip, axis=1) < 1e-6 / body.metres)[0]
+            hit = hit[np.isin(hit, s.triangles(prim))]  # split-off pieces keep their vertices in the buffer
             if not len(hit):
                 continue
             chain, a = [], slot
@@ -679,7 +777,9 @@ def sockets(body: Body, family: dict, gun: dict):
 
 def booster(spec: dict) -> float:
     """`rocket` {model (WFLib round glTF: metres, base at origin, nose +Z), boreM}: booster length (m) = base to the
-    first section wider than the bore => seated depth inside the tube."""
+    first section wider than the bore => seated depth inside the tube; `{depthM}` (no model: round wholly inside)."""
+    if 'depthM' in spec:
+        return spec['depthM']
     path = ROOT / spec['model']
     doc = json.loads(path.read_text())
     blob = (path.parent / doc['buffers'][0]['uri']).read_bytes()
@@ -805,8 +905,8 @@ def hanging_belt(body: Body, pattern: str) -> dict:
     from malib.sketchfab_attachments import components
     body.rescan()  # flat_uvs added accessors
     s, doc = body.scene, body.doc
-    prims = []
-    for slot in {n for top in body.find(pattern) for n in s.subtree(top) if 'mesh' in s.nodes[n]}:
+    merged = {}  # material -> pieces: one node per round (joint bakes, per-round nodes) => one primitive
+    for slot in sorted({n for top in body.find(pattern) for n in s.subtree(top) if 'mesh' in s.nodes[n]}):
         to_root = np.linalg.inv(s.world[body.root]) @ s.world[slot]
         for prim in doc['meshes'][s.nodes[slot]['mesh']]['primitives']:
             p = s.positions(slot, prim)  # root frame (Body.points)
@@ -814,9 +914,13 @@ def hanging_belt(body: Body, pattern: str) -> dict:
             n = s.floats(a['NORMAL']) @ np.linalg.inv(to_root[:3, :3]) if 'NORMAL' in a \
                 else np.tile((0.0, 1, 0), (len(p), 1))
             uv = s.floats(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else np.zeros((len(p), 2))
-            tri = s.triangles(prim)
-            prims.append((prim.get('material'), p, n / np.linalg.norm(n, axis=1, keepdims=True), uv, tri,
-                          components(tri, p)))
+            merged.setdefault(prim.get('material'), []).append((p, n, uv, s.triangles(prim)))
+    prims = []
+    for material, pieces in merged.items():
+        offsets = np.cumsum([0] + [len(q[0]) for q in pieces[:-1]])
+        p, n, uv = (np.concatenate([q[k] for q in pieces]) for k in range(3))
+        tri = np.concatenate([q[3] + o for q, o in zip(pieces, offsets)])
+        prims.append((material, p, n / np.linalg.norm(n, axis=1, keepdims=True), uv, tri, components(tri, p)))
     if not prims:
         raise ValueError(f'belt /{pattern}/: no meshes')
     cases = max(prims, key=lambda q: np.median([np.ptp(q[1][q[4][c]].reshape(-1, 3)[:, 2]) for c in q[5]]))
@@ -867,15 +971,22 @@ def reparent(body: Body, slot: int, pivot: dict, at: np.ndarray):
 
 
 def break_open(body: Body, family: dict, prepared: Path):
-    """`chamber` {node, frame (raw node-name regexes), with (regexes riding along), below, back m}: barrel `node` re-parented under `ma_chamber` (role chamber) at the hinge
-    (bore x, `below` the bore, `back` behind the `frame` node's front); `ma_round` (gun `roundNodes`) = the prepared
-    `round` part seated in the chamber (base at the barrel's rear face), load_socket at its centre."""
+    """`chamber` {node, frame (raw node-name regexes), with (regexes riding along), below | hinge, back m}: barrel `node`
+    re-parented under `ma_chamber` (role chamber) at the hinge (x, y: bore x `below` the bore, or `hinge` (x, y) cylinder
+    radii off the family `cylinder` axis; z: `back` behind the `frame` node's front); `ma_round` (gun `roundNodes`) =
+    the prepared `round` part seated in the chamber (base at the barrel's rear face), load_socket at its centre."""
     spec, doc, s = family['chamber'], body.doc, body.scene
     bore = np.asarray(body.roles()['muzzle']['translation'])
     raw = lambda rx: next(i for i, n in enumerate(doc['nodes']) if re.search(rx, n.get('name') or ''))
     slot = raw(spec['node'])
     frame = body.points([raw(spec['frame'])])
-    hinge = np.array([bore[0], bore[1] - spec['below'] / body.metres, frame[:, 2].min() + spec['back'] / body.metres])
+    if 'hinge' in spec:
+        drum = body.points([raw(family['cylinder']['node'])])
+        lo, hi = drum.min(0), drum.max(0)
+        xy = (lo[:2] + hi[:2]) / 2 + (hi[1] - lo[1]) / 2 * np.asarray(spec['hinge'])
+    else:
+        xy = np.array([bore[0], bore[1] - spec['below'] / body.metres])
+    hinge = np.r_[xy, frame[:, 2].min() + spec['back'] / body.metres]
     pivot = body.frame('ma_chamber', 'chamber', hinge)
     reparent(body, slot, pivot, hinge)
     for rx in spec.get('with', []):
@@ -997,6 +1108,132 @@ def leaf_slider(body: Body, spec: dict):
           np.round((aperture - muzzle) * body.metres * 1000).astype(int), 'mm from the muzzle')
 
 
+def tangent_leaf(body: Body, spec: dict):
+    """Gun `leaf` {window: [a, b] of the length behind the muzzle, above: [lo, hi] m over the bore; node: mesh node
+    raw name regex; cut: triangles (else welded pieces) wholly inside; slide: pieces ride sight_rear (aperture on a drum, +Y
+    of its parent = travel); notch: sight_rear onto the notch (mid floor..top) in their rear LEAF_NOTCH, rear-only
+    irons.align}. Else
+    pieces + sight_rear -> `ma_sight_leaf` (role sight_leaf) at the hinge: pieces' front end, LEAF_HINGE behind it,
+    mid height of that slab; X = root X. Whole mesh node inside => re-parented, else its pieces split off."""
+    from malib.sketchfab_attachments import components
+    body.rescan()
+    s, doc = body.scene, body.doc
+    roles = body.roles()
+    if 'sight_leaf' in roles:
+        raise ValueError(f'{s.path.name}: sight_leaf exists')
+    muzzle = np.asarray(roles['muzzle']['translation'])
+    every = body.points([body.root])
+    z = muzzle[2] + np.asarray(spec['window']) * (every[:, 2].max() - every[:, 2].min())
+    y = muzzle[1] + np.asarray(spec['above']) / body.metres
+    to_root = np.linalg.inv(s.world[body.root])
+    nodes = [i for i, n in enumerate(doc['nodes']) if re.search(spec.get('node', ''), n.get('name') or '')]
+    hits = {}
+    for slot in s.mesh_slots():
+        if slot not in nodes:
+            continue
+        for k, prim in enumerate(doc['meshes'][s.nodes[slot]['mesh']]['primitives']):
+            p, tri = s.positions(slot, prim) @ to_root[:3, :3].T + to_root[:3, 3], s.triangles(prim)
+            t = p[tri]
+            box = ((t[..., 2].min(1) > z[0]) & (t[..., 2].max(1) < z[1]) & (t[..., 1].min(1) > y[0])
+                   & (t[..., 1].max(1) < y[1]))
+            inside = np.nonzero(box)[0] if spec.get('cut') else np.concatenate(
+                [c for c in components(tri, p) if box[c].all()] or [np.zeros(0, int)])
+            if len(inside):
+                hits.setdefault(slot, []).append((k, tri, inside, p))
+    if not hits:
+        raise ValueError(f'{s.path.name}: no leaf pieces in {spec}')
+    pts = np.concatenate([p[np.unique(tri[c])] for h in hits.values() for _, tri, c, p in h])
+    rear = next(i for i, n in enumerate(doc['nodes']) if n is roles['sight_rear'])
+    if spec.get('notch'):
+        tail = pts[pts[:, 2] > pts[:, 2].max() - LEAF_NOTCH * np.ptp(pts[:, 2])]
+        top = tail[np.argmax(tail[:, 1])]
+        x = roles['sight_rear']['translation'][0]
+        column = column_hits(np.concatenate([p[tri[c]] for h in hits.values() for _, tri, c, p in h]), x, top[2])
+        floor = column[column < top[1] - 1e-4 / body.metres]
+        y = (top[1] + floor.max()) / 2 if len(floor) else top[1]
+        roles['sight_rear']['translation'] = [x, float(y), float(top[2])]
+        roles['sight_rear']['extras']['sketchfabGuess'] = 'leaf notch: mid floor..top of its rear end'
+        align_irons(body, False)
+    if spec.get('slide'):
+        if s.parents[rear] != body.root or doc['nodes'][rear].get('children'):
+            raise ValueError(f'{s.path.name}: slide leaf needs a childless sight_rear under the root')
+        carrier, name = rear, 'ma_sight_slider'
+    else:
+        front = pts[pts[:, 2] < pts[:, 2].min() + LEAF_HINGE / body.metres]
+        hinge = np.array((muzzle[0], (front[:, 1].min() + front[:, 1].max()) / 2,
+                          pts[:, 2].min() + LEAF_HINGE / 2 / body.metres))
+        body.frame('ma_sight_leaf', 'sight_leaf', hinge, sketchfabGuess='leaf front end')
+        carrier, name = len(doc['nodes']) - 1, 'ma_sight_leaf_mesh'
+    wrappers = {}
+    for slot, pieces in hits.items():
+        node = doc['nodes'][slot]
+        parent = s.parents[slot]
+        if parent not in wrappers:
+            wrappers[parent] = chain_copy(body, carrier, parent, name, wrappers)
+        mesh = doc['meshes'][node['mesh']]
+        if all(len(c) == len(tri) for _, tri, c, _ in pieces) and len(pieces) == len(mesh['primitives']):
+            doc['nodes'][parent]['children'].remove(slot)
+            doc['nodes'][wrappers[parent]].setdefault('children', []).append(slot)
+            continue
+        if sum(n.get('mesh') == node['mesh'] for n in doc['nodes']) > 1:
+            raise ValueError(f'{s.path.name}: leaf mesh of {node.get("name")} shared')
+        split = []
+        for k, tri, c, _ in pieces:
+            prim = mesh['primitives'][k]
+            split.append({**prim, 'indices': body.indices(tri[c])})
+            mesh['primitives'][k] = {**prim, 'indices': body.indices(tri[np.setdiff1d(np.arange(len(tri)), c)])}
+        doc['meshes'].append({'name': f'{name}_{node.get("name", slot)}', 'primitives': split})
+        doc['nodes'].append({'name': f'{name}_{node.get("name", slot)}', 'mesh': len(doc['meshes']) - 1,
+                             **{k: node[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in node}})
+        doc['nodes'][wrappers[parent]].setdefault('children', []).append(len(doc['nodes']) - 1)
+    if carrier != rear:
+        doc['nodes'][body.root]['children'].remove(rear)
+        sight = doc['nodes'][rear]
+        t = np.linalg.inv(local_of(doc['nodes'][carrier])) @ local_of(sight)
+        for key in ('matrix', 'translation', 'rotation', 'scale'):
+            sight.pop(key, None)
+        tt, r, _ = decompose(t)
+        sight.update(translation=tt.tolist(), rotation=r.tolist())
+        doc['nodes'][carrier].setdefault('children', []).append(rear)
+    body.rescan()
+    print(f'{s.path.name}: leaf {"slide" if carrier == rear else "hinge"}: {len(pts)} vertices of',
+          [doc['nodes'][i].get('name') for i in hits])
+
+
+def chain_copy(body: Body, carrier: int, slot: int, prefix: str, cache: dict | None = None) -> int:
+    """`slot`'s root-to-`slot` ancestor chain copied under `carrier` (a root child), locals verbatim except the top
+    (carrier offset folded in): the source's matrix / TRS evaluation (mirrored matrices) stays as authored. `cache`
+    (source slot -> its copy): shared across calls so chains with a common ancestor beyond their immediate parent
+    (e.g. two pieces under siblings of the same grandparent) don't each re-copy it (duplicate glTF node names). ->
+    copy of `slot`."""
+    doc, s = body.doc, body.scene
+    cache = {} if cache is None else cache
+    chain = []
+    while slot != body.root and slot not in cache:
+        chain.append(slot)
+        slot = s.parents[slot]
+    at = cache.get(slot, carrier)
+    for source in reversed(chain):
+        node = {'name': f'{prefix}_{doc["nodes"][source].get("name", source)}'}
+        if at == carrier:
+            top = np.linalg.inv(local_of(doc['nodes'][carrier])) @ local_of(doc['nodes'][source])
+            node['matrix'] = top.T.reshape(-1).tolist()
+        else:
+            node.update({key: doc['nodes'][source][key] for key in ('matrix', 'translation', 'rotation', 'scale')
+                         if key in doc['nodes'][source]})
+        doc['nodes'].append(node)
+        doc['nodes'][at].setdefault('children', []).append(len(doc['nodes']) - 1)
+        at = len(doc['nodes']) - 1
+        cache[source] = at
+    return at
+
+
+def local_of(node: dict) -> np.ndarray:
+    if 'matrix' in node:
+        return np.asarray(node['matrix'], float).reshape(4, 4).T
+    return compose(node.get('translation', [0, 0, 0]), node.get('rotation', [0, 0, 0, 1]), node.get('scale', [1, 1, 1]))
+
+
 def level_irons(body: Body):
     """Ladder irons judged as the game draws them (irons.ladder_level); remaining problem => error."""
     from malib.gltf import Gltf
@@ -1072,6 +1309,10 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
         doc['nodes'].append({'name': 'trigger', 'translation': [v / 1000 / metres for v in gun['triggerAt']]})
         root['children'].append(len(doc['nodes']) - 1)
         body.rescan()
+    for name, at in gun.get('nodes', {}).items():  # family part with no own mesh (handle on the bolt): empty node
+        doc['nodes'].append({'name': name, 'translation': [v / 1000 / metres for v in at]})
+        root['children'].append(len(doc['nodes']) - 1)
+        body.rescan()
     if 'breech' not in body.roles():  # prepare found none: bore axis at the barrel's (else slide's) rear end
         muzzle = body.roles()['muzzle']['translation']
         tube = body.find(r'\bbarrel') or body.find(family['parts']['slide'])
@@ -1083,7 +1324,8 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
         stock_grips(body, family, motion)
     place(body, gun, False)
     buis = isinstance(family.get('irons'), dict) and 'buis' in family['irons']
-    tip = buis_irons(body, family['irons']['buis']) if buis else iron_line(body, family.get('irons'))
+    tip, grafted = buis_irons(body, family['irons']['buis'], family.get('rail')) if buis \
+        else (iron_line(body, family.get('irons')), [])
     if 'eyeBehind' in family and 'cheek' not in gun.get('frames', {}):  # pistol: eye on the line, arm's length back
         rear, front = (np.asarray(body.roles()[k]['translation']) for k in ('sight_rear', 'sight_front'))
         eye = rear - (front - rear) / np.linalg.norm(front - rear) * family['eyeBehind'] / metres
@@ -1091,10 +1333,11 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
             body.roles()['cheek']['translation'] = eye.tolist()
         else:
             body.frame('ma_cheek', 'cheek', eye)
-    if not isinstance(family.get('irons'), dict) or family['irons'].get('align', True):
+    if not buis and (not isinstance(family.get('irons'), dict) or family['irons'].get('align', True)):
         align_irons(body)
-    rail = top_rail(body, family['rail'], gun.get('railExtension')) if 'rail' in family else None
-    post = front_post(body, tip, family['optic_hides']) if 'optic_hides' in family else None
+    rail = top_rail(body, family['rail'], gun.get('railExtension'), family.get('railGap', RAIL_GAP)) \
+        if 'rail' in family else None
+    post = front_post(body, tip, family['optic_hides']) if 'optic_hides' in family and not buis else None
     if 'optic_hides' in family:
         from sketchfab_prepare import norm_name
         for slot, node in enumerate(doc['nodes']):
@@ -1119,24 +1362,31 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
         root['children'].append(len(doc['nodes']) - 1)
     flat_uvs(doc, body.binary)
     colour(doc, body.binary)
+    if 'magSocket' in gun:  # merged mesh, welded magazine dropped: feed lips point, mm root frame
+        body.frame('ma_mag_socket', 'mag_socket', [v / 1000 / metres for v in gun['magSocket']])
     if 'mag_socket' in body.roles():
         socket = body.roles()['mag_socket']
-        socket['translation'] = (np.asarray(socket['translation']) + feed_lips(
-            seated_magazine(path.parent, report_row(path.parent)), metres)).tolist()
+        if any(q['category'] == 'magazine' and q['placement'] == 'attached' for q in report_row(path.parent)['parts']):
+            socket['translation'] = (np.asarray(socket['translation']) + feed_lips(
+                seated_magazine(path.parent, report_row(path.parent)), metres)).tolist()
         body.frame('ma_mag_drop', 'mag_drop', socket['translation'])['rotation'] = socket.get('rotation', [0, 0, 0, 1])
     belt = None
     if family.get('feed') == 'belt':
         belt_frames(body, cover, gun.get('beltSide', 'left'))
         belt = hanging_belt(body, gun['belt']) if 'belt' in gun else None
     place(body, gun, True)
-    return body.encode(), body.roles(), rail, [post] if post else [], belt
+    if 'leaf' in family:  # after `frames`: sight_rear becomes leaf-local
+        tangent_leaf(body, family['leaf'])
+        level_irons(body)
+    return body.encode(), body.roles(), rail, ([post] if post else []) + grafted, belt
 
 
 def place(body: Body, gun: dict, final: bool):
     """Gun `frames` role -> mm [x, y, z] | {at, rotation [x, y, z, w]} (root frame) over generated frames; applied
     before derived frames (eye, pump grab) and again last over late ones (sights, align). Unknown role at the end
     raises."""
-    roles = body.roles()
+    roles = body.roles() | {body.role(n): n for n in body.doc['nodes']
+                            if (n.get('extras') or {}).get('mineassaultInterface') == 'top'}
     for role, f in gun.get('frames', {}).items():
         if role not in roles and not final:
             continue
@@ -1176,15 +1426,19 @@ def rl_def(rl: str) -> dict:
     return json.loads((TACZ / 'mineassault' / ns / 'magazines' / f'{path}.json').read_text())
 
 
+def attachment_packs(spec: dict) -> list[dict]:
+    """Spec `attachments`: {id, pack} or a list of them."""
+    entry = spec.get('attachments', [])
+    return entry if isinstance(entry, list) else [entry]
+
+
 def attachments(spec: dict) -> dict:
-    """slot -> [(RL, def)] of the spec's attachment pack."""
-    if 'attachments' not in spec:
-        return {}
-    pack = ROOT / spec['attachments']['pack']
+    """slot -> [(RL, def)] of the spec's attachment packs."""
     out = {}
-    for f in sorted(pack.glob('mineassault/*/attachments/*.json')):
-        d = json.loads(f.read_text())
-        out.setdefault(d['slot'], []).append((f'{f.parts[-3]}:{f.stem}', d))
+    for entry in attachment_packs(spec):
+        for f in sorted((ROOT / entry['pack']).glob('mineassault/*/attachments/*.json')):
+            d = json.loads(f.read_text())
+            out.setdefault(d['slot'], []).append((f'{f.parts[-3]}:{f.stem}', d))
     return out
 
 
@@ -1308,10 +1562,13 @@ def build(spec: dict, out_root: Path) -> Path:
             gun['roundNodes'] = {'ma_rocket' if 'rocket' in family else 'ma_round': 0}
         if rail is not None:
             gun['rails'] = {'top': {}}
-        names = [n.get('name') for n in glb_doc(prepared / f'{g["model"]}.glb')['nodes'] if n.get('name')]
+        names = [n.get('name') for n in glb_doc(models / f'{gun_id}.glb')['nodes'] if n.get('name')]
         gun_slots = slots(spec, g['family'], family, names, fitted, irons)
+        for slot, rl in g.get('defaults', {}).items():  # fitted when crafted
+            gun_slots[slot]['default'] = rl
         if gun_slots:
             gun['slots'] = gun_slots
+        gun.update(g.get('def', {}))
         defs[f'guns/{gun_id}'] = gun
         credit = glb_doc(prepared / f'{g["model"]}.glb')['asset']['copyright']
         credits.append(f'- `models/{gun_id}.glb`: {credit}')
@@ -1367,7 +1624,7 @@ def build(spec: dict, out_root: Path) -> Path:
     (out / 'assets' / ns / 'lang' / 'en_us.json').write_text(json.dumps(lang, indent=1) + '\n')
     (out / 'CREDITS.md').write_text('# Credit required\n\n' + '\n'.join(credits) + '\n')
     family_packs = sorted({m['motion']['family'].split(':')[0] for _, m, _, _ in families.values()})
-    requires = [*spec['requires'], *family_packs, *([spec['attachments']['id']] if fitted else [])]
+    requires = [*spec['requires'], *family_packs, *([a['id'] for a in attachment_packs(spec)] if fitted else [])]
     (out / 'pack.mcmeta').write_text(json.dumps({
         'pack': {'pack_format': 34, 'description': spec['description']},
         'mineassault': {'id': spec['pack'], 'requires': requires}}, indent=2) + '\n')
@@ -1428,6 +1685,37 @@ def hand_edits(pack_id: str) -> list[Path]:
         return []
     return sorted(m for m in (policy.CONTENT / entry['source']).glob('assets/*/models/*.glb')
                   if 'mineassaultEditedBy' in read_doc(m).get('extras', {}))
+
+
+def leaf_command(spec_path: Path, guns: list[str], out: Path | None = None) -> list[Path]:
+    """Spec guns' `frames` + `leaf` (tangent_leaf, level_irons) applied in place to the client view's pack models
+    (regen-free path for packs carrying Blender edits; previous file -> `.mineassault_backups`); `out`: written there
+    instead."""
+    import shutil
+    from malib.rig import metres_per_unit
+    spec = json.loads(spec_path.read_text())
+    view = policy.CONTENT / 'client' / spec['pack']
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    written = []
+    for gun_id, g in spec['guns'].items():
+        leaf = g.get('leaf', spec['families'][g['family']].get('leaf'))
+        if leaf is None or (guns and gun_id not in guns):
+            continue
+        definition = json.loads((view / 'mineassault' / spec['namespace'] / 'guns' / f'{gun_id}.json').read_text())
+        ns, rel = definition['model'].split(':', 1)
+        model = (view / 'assets' / ns / rel).resolve()
+        body = Body(model, metres_per_unit(definition))
+        place(body, g, True)
+        tangent_leaf(body, leaf)
+        level_irons(body)
+        target = model if out is None else out / model.name
+        if out is None:
+            backup = policy.CONTENT / 'client' / '.mineassault_backups' / spec['pack'] / 'assets' / ns / f'{rel}.{stamp}'
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(model, backup)
+        target.write_bytes(body.encode())
+        written.append(target)
+    return written
 
 
 def command(spec_path: Path, drop_edits: bool = False) -> Path:

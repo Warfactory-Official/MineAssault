@@ -1,0 +1,940 @@
+{
+ "pack": "ma_defaults_scar",
+ "namespace": "ma_scar",
+ "creator": "du1701",
+ "description": "MA defaults: SCAR family",
+ "requires": [
+  "ma_synth",
+  "ma_defaults_rifles"
+ ],
+ "families": {
+  "scar_h": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": "rear iron sight$|rearsight$|rear sight$",
+   "rail": "upper receiver$|\\bupper$",
+   "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "scar_l": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_l.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": "rear iron sight$|rearsight$|rear sight$",
+   "rail": "upper receiver$|\\bupper$",
+   "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "scar_l_hg": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_l.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": "rear iron sight$|rearsight$|rear sight$",
+   "rail": "upper receiver$|\\bupper$",
+   "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
+   "handguard": "handguard",
+   "gripAt": 0.4,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*",
+    "grip": [
+     "magpul_afg",
+     "magpul_rvg"
+    ]
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "scar_h_tt": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": "rear iron sight$|rearsight$|rear sight$",
+   "rail": "object 29\\.body$",
+   "optic_hides": "frontsight$|rear sight$",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "scar_l_tt": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_l.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": "rear iron sight$|rearsight$|rear sight$",
+   "rail": "object 31\\.body$",
+   "optic_hides": "frontsight$|rear sight$",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "scar_h_sf": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 270,
+     "front": -250
+    }
+   },
+   "rail": "\\bmain$",
+   "optic_hides": "mbus3 (rear|front) sight",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight"
+   ],
+   "flash": "suppressed"
+  },
+  "scar_h_gb": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "gb bolt$",
+    "trigger": "^trigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": "gb rsight$",
+   "rail": "^object$",
+   "optic_hides": "gb (r|f)sight$",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "scar_l_gb": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_l.json",
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "gb bolt$",
+    "trigger": "^trigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "irons": "gb rsight$",
+   "rail": "^object$",
+   "optic_hides": "gb (r|f)sight$",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  }
+ },
+ "calibres": {
+  "7.62x51": {
+   "round": null
+  },
+  "5.56x45": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "7.62x51_20_scarh": {
+   "model": "mk17",
+   "capacity": 20,
+   "name": "7.62x51 SCAR-H magazine (20)",
+   "massKg": 0.23
+  }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
+ },
+ "guns": {
+  "mk17": {
+   "family": "scar_h",
+   "model": "low-poly-fn-scar-h-std-9b282cde",
+   "name": "Mk 17 (SCAR-H STD)",
+   "lengthM": 0.997,
+   "barrelMm": 400,
+   "massKg": 3.6,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_scar:mag/7.62x51_20_scarh"
+     ]
+    }
+   },
+   "irons": {
+    "window": [
+     0.7,
+     0.77
+    ],
+    "front": [
+     0.26,
+     0.29
+    ]
+   },
+   "frames": {
+    "sight_rear": [
+     -11,
+     130,
+     244.9
+    ]
+   }
+  },
+  "mk16": {
+   "family": "scar_l",
+   "model": "low-poly-fn-scar-l-0206ca31",
+   "name": "Mk 16 (SCAR-L STD)",
+   "lengthM": 0.889,
+   "barrelMm": 351,
+   "massKg": 3.3,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "irons": {
+    "window": [
+     0.68,
+     0.75
+    ],
+    "front": [
+     0.23,
+     0.27
+    ]
+   },
+   "frames": {
+    "sight_rear": [
+     -10.4,
+     123,
+     202.5
+    ]
+   }
+  },
+  "scar16s": {
+   "family": "scar_l_hg",
+   "model": "low-poly-scar-16s-fb8ff34a",
+   "name": "SCAR 16S",
+   "lengthM": 0.95,
+   "barrelMm": 406,
+   "massKg": 3.3,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   }
+  },
+  "scar_sc": {
+   "family": "scar_l",
+   "model": "low-poly-scar-sc-936511da",
+   "name": "SCAR-SC",
+   "lengthM": 0.632,
+   "barrelMm": 190,
+   "massKg": 2.9,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "irons": {
+    "window": [
+     0.71,
+     0.8
+    ],
+    "front": [
+     0.11,
+     0.17
+    ],
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     -9.34,
+     143.41,
+     174.0
+    ],
+    "sight_front": [
+     -9.34,
+     142.57,
+     -228.0
+    ],
+    "cheek": [
+     -9.3,
+     144.4,
+     280
+    ]
+   }
+  },
+  "scar_l_nk": {
+   "family": "scar_l",
+   "creator": "notcplkerry",
+   "model": "low-poly-fn-scar-l-d4054099",
+   "name": "SCAR-L (AFG)",
+   "lengthM": 0.946,
+   "barrelMm": 351,
+   "massKg": 3.4,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "irons": {
+    "window": [
+     0.69,
+     0.75
+    ],
+    "front": [
+     0.27,
+     0.31
+    ]
+   },
+   "slots": {
+    "barrel": "*"
+   }
+  },
+  "scar_h_tt": {
+   "family": "scar_h_tt",
+   "creator": "tastytony",
+   "model": "low-poly-fn-scar-h-c52bc2a8",
+   "name": "SCAR-H",
+   "lengthM": 0.997,
+   "barrelMm": 400,
+   "massKg": 3.6,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_scar:mag/7.62x51_20_scarh"
+     ]
+    }
+   },
+   "triggerAt": [
+    8,
+    -28,
+    125
+   ],
+   "pieces": {
+    "rear sight": {
+     "node": "^object 23\\.body$",
+     "box": [
+      [
+       -20,
+       95,
+       195
+      ],
+      [
+       30,
+       135,
+       220
+      ]
+     ],
+     "exact": true
+    }
+   },
+   "irons": {
+    "window": [
+     0.68,
+     0.72
+    ],
+    "front": [
+     0.22,
+     0.27
+    ]
+   }
+  },
+  "scar_l_tt": {
+   "family": "scar_l_tt",
+   "creator": "tastytony",
+   "model": "low-poly-fn-scar-l-b1e821e1",
+   "name": "SCAR-L",
+   "lengthM": 0.889,
+   "barrelMm": 351,
+   "massKg": 3.3,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "triggerAt": [
+    7.6,
+    -25,
+    78
+   ],
+   "pieces": {
+    "rear sight": {
+     "node": "^object 28\\.body$",
+     "box": [
+      [
+       -20,
+       95,
+       145
+      ],
+      [
+       30,
+       135,
+       190
+      ]
+     ],
+     "exact": true
+    }
+   },
+   "irons": {
+    "window": [
+     0.66,
+     0.7
+    ],
+    "front": [
+     0.2,
+     0.25
+    ]
+   }
+  },
+  "scar_h_sf": {
+   "family": "scar_h_sf",
+   "creator": "notcplkerry",
+   "model": "low-poly-fn-scar-h-sf-inspired-attachments-6687ac94",
+   "name": "SCAR-H (SF kit)",
+   "lengthM": 1.148,
+   "barrelMm": 330,
+   "massKg": 4.4,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_scar:mag/7.62x51_20_scarh"
+     ]
+    }
+   }
+  },
+  "scar_h_gb": {
+   "family": "scar_h_gb",
+   "creator": "goldbergr",
+   "model": "fn-scar-h-low-poly-5429d05d",
+   "name": "SCAR-H (GoldbergR)",
+   "lengthM": 1.0364,
+   "barrelMm": 400,
+   "massKg": 3.6,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_scar:mag/7.62x51_20_scarh"
+     ]
+    }
+   },
+   "triggerAt": [
+    6,
+    -30,
+    110
+   ],
+   "pieces": {
+    "gb_mag": {
+     "node": "^object$",
+     "box": [
+      [
+       -30,
+       -145,
+       -25
+      ],
+      [
+       30,
+       37,
+       70
+      ]
+     ],
+     "drop": true
+    },
+    "gb_fsight": {
+     "node": "^object$",
+     "box": [
+      [
+       -25,
+       60,
+       -295
+      ],
+      [
+       25,
+       145,
+       -240
+      ]
+     ]
+    },
+    "gb_rsight": {
+     "node": "^object$",
+     "box": [
+      [
+       -25,
+       83,
+       160
+      ],
+      [
+       30,
+       140,
+       206
+      ]
+     ]
+    },
+    "gb_bolt": {
+     "node": "^object$",
+     "box": [
+      [
+       18,
+       28,
+       80
+      ],
+      [
+       45,
+       52,
+       106
+      ]
+     ]
+    }
+   },
+   "magSocket": [
+    6,
+    31,
+    24
+   ]
+  },
+  "scar_l_gb": {
+   "family": "scar_l_gb",
+   "creator": "goldbergr",
+   "model": "fn-scar-l-low-poly-3eef0e19",
+   "name": "SCAR-L (GoldbergR)",
+   "lengthM": 0.9616,
+   "barrelMm": 351,
+   "massKg": 3.3,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "triggerAt": [
+    6,
+    -19,
+    77
+   ],
+   "magSocket": [
+    6,
+    41,
+    -9
+   ],
+   "pieces": {
+    "gb_mag": {
+     "node": "^object$",
+     "box": [
+      [
+       -10,
+       -155,
+       -52
+      ],
+      [
+       25,
+       43,
+       38
+      ]
+     ],
+     "drop": true
+    },
+    "gb_fsight": {
+     "node": "^object$",
+     "box": [
+      [
+       -10,
+       88,
+       -300
+      ],
+      [
+       25,
+       155,
+       -260
+      ]
+     ]
+    },
+    "gb_rsight": {
+     "node": "^object$",
+     "box": [
+      [
+       -15,
+       93,
+       125
+      ],
+      [
+       30,
+       146,
+       175
+      ]
+     ]
+    },
+    "gb_bolt": {
+     "node": "^object$",
+     "box": [
+      [
+       18,
+       38,
+       45
+      ],
+      [
+       45,
+       62,
+       72
+      ]
+     ]
+    }
+   }
+  },
+  "mk20_gb": {
+   "family": "scar_h_gb",
+   "creator": "goldbergr",
+   "model": "fn-scar-ssr-low-poly-9cffc5c1",
+   "name": "Mk 20 SSR",
+   "lengthM": 1.1422,
+   "barrelMm": 508,
+   "massKg": 4.8,
+   "calibre": "7.62x51",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_scar:mag/7.62x51_20_scarh"
+     ]
+    }
+   },
+   "triggerAt": [
+    5,
+    -25,
+    182
+   ],
+   "magSocket": [
+    6,
+    31,
+    95
+   ],
+   "pieces": {
+    "gb_mag": {
+     "node": "^object$",
+     "box": [
+      [
+       -12,
+       -140,
+       50
+      ],
+      [
+       25,
+       33,
+       140
+      ]
+     ],
+     "drop": true
+    },
+    "gb_fsight": {
+     "node": "^object$",
+     "box": [
+      [
+       -8,
+       85,
+       -345
+      ],
+      [
+       20,
+       135,
+       -312
+      ]
+     ]
+    },
+    "gb_rsight": {
+     "node": "^object$",
+     "box": [
+      [
+       -15,
+       86,
+       232
+      ],
+      [
+       28,
+       142,
+       280
+      ]
+     ]
+    },
+    "gb_bolt": {
+     "node": "^object$",
+     "box": [
+      [
+       17,
+       33,
+       152
+      ],
+      [
+       42,
+       56,
+       188
+      ]
+     ]
+    }
+   },
+   "slots": {
+    "barrel": "*"
+   }
+  }
+ }
+}

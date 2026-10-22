@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x63",
+  "capacity": 8,
+  "massKg": 0.23,
+  "model": "ma_ww2:models/mag_3006_8_enbloc.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05988,
+        0.8388,
+        -0.02103
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        8.986301369863012,
+        8.986301369863012,
+        8.986301369863012
+      ]
+    }
+  }
+}

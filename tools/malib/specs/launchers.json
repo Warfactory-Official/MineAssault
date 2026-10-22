@@ -74,6 +74,159 @@
    },
    "round": "round_1",
    "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/db_long.json"
+  },
+  "rpg_rail": {
+   "spec": "rpg_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
+   "parts": {},
+   "operations": [
+    "single_round_load"
+   ],
+   "action": "open",
+   "flash": "launcher",
+   "irons": {
+    "atTip": true,
+    "front": [
+     0,
+     0.08
+    ],
+    "window": [
+     0.1,
+     0.25
+    ],
+    "level": true,
+    "align": false
+   },
+   "loadSocket": {
+    "at": "muzzle"
+   },
+   "rocket": {
+    "model": "../WF-Ballistics/src/main/resources/assets/wflib/models/ammo/rpg7/pg7v.gltf",
+    "boreM": 0.04
+   }
+  },
+  "rpg_noiron": {
+   "spec": "rpg_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
+   "parts": {},
+   "operations": [
+    "single_round_load"
+   ],
+   "action": "open",
+   "flash": "launcher",
+   "loadSocket": {
+    "at": "muzzle"
+   },
+   "rocket": {
+    "model": "../WF-Ballistics/src/main/resources/assets/wflib/models/ammo/rpg7/pg7v.gltf",
+    "boreM": 0.04
+   }
+  },
+  "strela": {
+   "spec": "rpg_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
+   "parts": {},
+   "operations": [
+    "single_round_load"
+   ],
+   "action": "open",
+   "flash": "launcher",
+   "irons": {
+    "atTip": true,
+    "front": [
+     0,
+     0.08
+    ],
+    "window": [
+     0.82,
+     0.95
+    ],
+    "level": true,
+    "align": false
+   },
+   "loadSocket": {
+    "at": "muzzle"
+   },
+   "rocket": {
+    "model": "../WF-Ballistics/src/main/resources/assets/wflib/models/ammo/rpg7/pg7v.gltf",
+    "boreM": 0.04
+   }
+  },
+  "mgl_cylinder": {
+   "spec": "gl_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m320.json",
+   "parts": {},
+   "operations": [
+    "single_round_load"
+   ],
+   "action": "open",
+   "flash": "launcher",
+   "irons": {
+    "atTip": true,
+    "front": [
+     0,
+     0.08
+    ],
+    "window": [
+     0.1,
+     0.25
+    ],
+    "level": true,
+    "align": false
+   },
+   "cylinder": {
+    "node": "Cylinder\\.004_5$",
+    "with": [
+     "Cylinder\\.005_2$"
+    ]
+   },
+   "chamber": {
+    "node": "Cylinder\\.005_2$",
+    "frame": "Cylinder\\.005_2$",
+    "with": [
+     "Cylinder\\.004_5$"
+    ],
+    "hinge": [
+     -0.6,
+     0.0
+    ],
+    "back": 0.02
+   },
+   "round": "round_1"
+  },
+  "m320_break": {
+   "spec": "gl_family",
+   "parts": {},
+   "operations": [
+    "single_round_load"
+   ],
+   "action": "open",
+   "flash": "launcher",
+   "irons": {
+    "front": [
+     0,
+     0.1
+    ],
+    "window": [
+     0.25,
+     0.45
+    ],
+    "level": true,
+    "align": false
+   },
+   "chamber": {
+    "node": "barrel$",
+    "frame": "barrel$",
+    "below": 0.02,
+    "back": 0.01
+   },
+   "round": {
+    "gun": "m79",
+    "part": "round_1",
+    "scale": 1.0
+   },
+   "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/db_long.json",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m320.json"
   }
  },
  "calibres": {
@@ -157,6 +310,315 @@
      375
     ],
     "ladder": "wflib:40x46/he"
+   },
+   "frames": {
+    "muzzle": [
+     3.74,
+     -38.91,
+     -365.0
+    ],
+    "breech": [
+     3.74,
+     -38.91,
+     172.03
+    ],
+    "eject": [
+     13.18,
+     -38.91,
+     57.09
+    ]
+   }
+  },
+  "smaw": {
+   "family": "rpg",
+   "model": "mk-153-smaw-low-poly-80934549",
+   "creator": "goldbergr",
+   "name": "Mk 153 SMAW",
+   "lengthM": 1.5467,
+   "barrelMm": 1346,
+   "massKg": 7.0,
+   "calibre": "83mm_smaw",
+   "rpm": 30,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "internal": {
+     "capacity": 1,
+     "calibres": [
+      "wflib:83mm_smaw"
+     ],
+     "perRound": false
+    }
+   },
+   "frames": {
+    "grip_right": [
+     10,
+     -160,
+     230
+    ],
+    "grip_left": [
+     0,
+     60,
+     -200
+    ]
+   }
+  },
+  "c90": {
+   "family": "rpg",
+   "model": "instalaza-c90-cr-low-poly-d18779dc",
+   "creator": "goldbergr",
+   "name": "Instalaza C90-CR",
+   "lengthM": 0.985,
+   "barrelMm": 985,
+   "massKg": 3.9,
+   "calibre": "90mm_c90",
+   "rpm": 30,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "internal": {
+     "capacity": 1,
+     "calibres": [
+      "wflib:90mm_c90"
+     ],
+     "perRound": false
+    }
+   },
+   "frames": {
+    "grip_right": [
+     0,
+     -70,
+     -150
+    ],
+    "grip_left": [
+     0,
+     60,
+     -400
+    ]
+   }
+  },
+  "strela2m": {
+   "family": "strela",
+   "model": "9k32m-strela-2m-low-poly-4844268f",
+   "creator": "goldbergr",
+   "name": "9K32M Strela-2M",
+   "lengthM": 1.6736,
+   "barrelMm": 1420,
+   "massKg": 9.15,
+   "calibre": "9m32m",
+   "rpm": 20,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "internal": {
+     "capacity": 1,
+     "calibres": [
+      "wflib:9m32m"
+     ],
+     "perRound": false
+    }
+   },
+   "frames": {
+    "grip_right": [
+     -14,
+     -100,
+     200
+    ],
+    "grip_left": [
+     0,
+     35,
+     -250
+    ]
+   },
+   "def": {
+    "massKg": 9.15,
+    "smoke": 3,
+    "guided": {
+     "seeker": "infrared",
+     "missile": "wflib:9m32m",
+     "lockTime": 2.0,
+     "lockCone": 4,
+     "lockRange": 1000,
+     "targets": "air",
+     "seekerFov": 25,
+     "launchSpeed": 28
+    }
+   }
+  },
+  "javelin": {
+   "family": "rpg",
+   "model": "fgm-148-javelin-low-poly-140a6ed5",
+   "creator": "goldbergr",
+   "name": "FGM-148 Javelin",
+   "lengthM": 1.558,
+   "barrelMm": 1200,
+   "massKg": 11.8,
+   "calibre": "fgm_148",
+   "rpm": 10,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "internal": {
+     "capacity": 1,
+     "calibres": [
+      "wflib:fgm_148"
+     ],
+     "perRound": false
+    }
+   },
+   "frames": {
+    "grip_right": [
+     0,
+     -70,
+     -380
+    ],
+    "grip_left": [
+     0,
+     120,
+     -650
+    ]
+   },
+   "def": {
+    "massKg": 11.8,
+    "smoke": 3,
+    "guided": {
+     "seeker": "infrared",
+     "missile": "wflib:fgm_148",
+     "lockTime": 3.0,
+     "lockCone": 3,
+     "lockRange": 2500,
+     "targets": "vehicles",
+     "seekerFov": 15,
+     "launchSpeed": 28
+    }
+   }
+  },
+  "mgl": {
+   "family": "mgl_cylinder",
+   "model": "low-poly-milkor-mgl-0e35ba04",
+   "creator": "du1701",
+   "name": "Milkor MGL Mk1",
+   "lengthM": 0.778,
+   "irons": {
+    "buis": {
+     "set": "kac_micro",
+     "rear": 160,
+     "front": -200
+    }
+   },
+   "barrelMm": 300,
+   "massKg": 5.3,
+   "calibre": "40x46",
+   "rpm": 18,
+   "fireModes": [
+    "semi"
+   ],
+   "feed": {
+    "internal": {
+     "capacity": 6,
+     "calibres": [
+      "wflib:40x46"
+     ],
+     "perRound": true
+    }
+   },
+   "ads": {
+    "zeros": [
+     50,
+     100,
+     150,
+     200,
+     250,
+     300,
+     350,
+     400
+    ],
+    "ladder": "wflib:40x46/he"
+   },
+   "frames": {
+    "grip_right": [
+     0,
+     -80,
+     100
+    ],
+    "grip_left": [
+     0,
+     50,
+     -150
+    ],
+    "cheek": [
+     0,
+     160,
+     280
+    ]
+   }
+  },
+  "m320_standalone": {
+   "family": "m320_break",
+   "model": "m320-grenade-launcher-low-poly-7516454a",
+   "creator": "goldbergr",
+   "name": "M320 Grenade Launcher Module",
+   "massKg": 1.6,
+   "calibre": "40x46",
+   "rpm": 30,
+   "fireModes": [
+    "semi"
+   ],
+   "barrelMm": 279,
+   "feed": {
+    "internal": {
+     "capacity": 1,
+     "calibres": [
+      "wflib:40x46"
+     ],
+     "perRound": false
+    }
+   },
+   "ads": {
+    "zeros": [
+     50,
+     100,
+     150,
+     200,
+     250,
+     300
+    ],
+    "ladder": "wflib:40x46/he"
+   },
+   "frames": {
+    "grip_right": [
+     6,
+     -120,
+     -147
+    ],
+    "grip_left": [
+     0,
+     40,
+     50
+    ]
+   },
+   "lengthM": 0.775,
+   "pieces": {
+    "barrel": {
+     "node": "object",
+     "box": [
+      [
+       -26,
+       -37,
+       -200
+      ],
+      [
+       32,
+       15,
+       58
+      ]
+     ],
+     "exact": true
+    }
    }
   }
  }

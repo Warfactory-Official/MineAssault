@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_garand:garand",
+  "action": "unload",
+  "model": "ma_motions_garand:models/motions/garand/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.0833,
+  "speed": 1.0,
+  "cuts": [
+    0.5417
+  ]
+}

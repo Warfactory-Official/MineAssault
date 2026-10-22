@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_scar:scar",
+  "action": "modeSwitch",
+  "model": "ma_motions_scar:models/motions/scar/mode_switch.glb",
+  "clip": "modeSwitch",
+  "start": 0.0,
+  "end": 0.4333,
+  "speed": 1.0
+}

@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_pan:pan",
+  "action": "unload",
+  "model": "ma_motions_pan:models/motions/pan/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 2.1,
+  "speed": 1.0
+}

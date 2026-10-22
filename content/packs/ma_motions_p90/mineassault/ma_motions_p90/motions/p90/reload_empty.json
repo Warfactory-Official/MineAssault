@@ -1,0 +1,25 @@
+{
+  "family": "ma_motions_p90:p90",
+  "action": "reloadEmpty",
+  "model": "ma_motions_p90:models/motions/p90/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 3.0417,
+  "speed": 1.0,
+  "commit": 1.6667,
+  "cuts": [
+    0.125,
+    0.25,
+    0.2917,
+    0.375,
+    0.9167,
+    0.9583,
+    1.3333,
+    1.4167,
+    1.7083,
+    1.875,
+    2.3333,
+    2.5417,
+    2.6667
+  ]
+}

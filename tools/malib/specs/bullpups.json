@@ -1,0 +1,1492 @@
+{
+ "pack": "ma_defaults_bullpups",
+ "namespace": "ma_bullpups",
+ "creator": "du1701",
+ "description": "MA defaults: Bullpups",
+ "requires": [
+  "ma_synth"
+ ],
+ "families": {
+  "bullpup": {
+   "spec": "bullpup_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/aug.json",
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "action": "closed",
+   "parts": {
+    "charging_handle": "charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "eyeBehind": 0.07,
+   "slots": {
+    "barrel": "*"
+   }
+  },
+  "bullpup_rail": {
+   "spec": "bullpup_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/aug.json",
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "action": "closed",
+   "parts": {
+    "charging_handle": "charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "grips": {
+    "trigger": "trigger",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "eyeBehind": 0.07,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   },
+   "rail": "\\bupper( rail| receiver)?$",
+   "optic_hides": "iron sight|rear sight|ma stock irons|mbus3",
+   "railSlots": [
+    "sight",
+    "laser"
+   ]
+  },
+  "p90": {
+   "spec": "p90_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/p90.json",
+   "grab": "front_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "pistol",
+   "parts": {
+    "charging_handle": "reload handle$",
+    "trigger": "trigga$"
+   },
+   "grips": {
+    "trigger": "Trigger2",
+    "muzzle": "socket_muzzle",
+    "offset": true
+   },
+   "eyeBehind": 0.07,
+   "rail": "^p90$",
+   "optic_hides": "mbus3",
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "elcan_specterdr",
+     "xm157"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [
+    "sight"
+   ]
+  }
+ },
+ "calibres": {
+  "9x39": {
+   "round": null
+  },
+  "5.56x45": {
+   "round": null
+  },
+  "5.8x42": {
+   "round": null
+  },
+  "5.45x39": {
+   "round": null
+  },
+  "5.7x28": {
+   "round": null
+  },
+  "7.62x39": {
+   "round": null
+  },
+  "6.8x51": {
+   "round": null
+  },
+  "7.62x51": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "9x39_20": {
+   "model": "groza",
+   "capacity": 20,
+   "massKg": 0.35,
+   "name": "9x39 magazine (20)"
+  },
+  "5.56x45_25_famas": {
+   "model": "famas",
+   "capacity": 25,
+   "massKg": 0.3,
+   "name": "5.56x45 FAMAS magazine (25)"
+  },
+  "5.56x45_30_pmag": {
+   "model": "l85a2",
+   "capacity": 30,
+   "massKg": 0.25,
+   "name": "5.56x45 polymer magazine (30)"
+  },
+  "5.8x42_30": {
+   "model": "qbz95",
+   "capacity": 30,
+   "massKg": 0.3,
+   "name": "5.8x42 magazine (30)"
+  },
+  "5.45x39_30_polymer": {
+   "model": "malyuk",
+   "capacity": 30,
+   "massKg": 0.25,
+   "name": "5.45x39 polymer magazine (30)"
+  },
+  "5.7x28_50": {
+   "model": "p90",
+   "capacity": 50,
+   "massKg": 0.5,
+   "name": "5.7x28 P90 magazine (50)"
+  },
+  "5.56x45_20_pmag": {
+   "model": "pdr_c",
+   "capacity": 20,
+   "massKg": 0.2,
+   "name": "5.56x45 polymer magazine (20)"
+  },
+  "5.56x45_30_aug": {
+   "model": "aug",
+   "capacity": 30,
+   "massKg": 0.25,
+   "name": "5.56x45 AUG magazine (30)"
+  },
+  "7.62x39_30": {
+   "model": "tkb408",
+   "capacity": 30,
+   "massKg": 0.33,
+   "name": "7.62x39 magazine (30)"
+  },
+  "6.8x51_20": {
+   "model": "rm277",
+   "capacity": 20,
+   "massKg": 0.35,
+   "name": "6.8x51 magazine (20)"
+  },
+  "7.62x51_20": {
+   "model": "rfb",
+   "capacity": 20,
+   "massKg": 0.4,
+   "name": "7.62x51 FAL magazine (20)"
+  }
+ },
+ "guns": {
+  "groza": {
+   "family": "bullpup",
+   "model": "low-poly-ots-14-groza-4-a9f14c8e",
+   "name": "OTs-14 Groza",
+   "lengthM": 0.61,
+   "barrelMm": 240,
+   "massKg": 2.7,
+   "calibre": "9x39",
+   "rpm": 700,
+   "parts": {
+    "charging_handle": "^groza charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "nodes": {
+    "groza charging handle": [
+     38,
+     46,
+     -20
+    ]
+   },
+   "irons": {
+    "window": [
+     0.44,
+     0.47
+    ],
+    "front": [
+     0.11,
+     0.15
+    ],
+    "hood": true
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -58,
+      -8,
+      -245
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "famas": {
+   "family": "bullpup",
+   "model": "low-poly-famas-f1-9626ed97",
+   "name": "FAMAS F1",
+   "lengthM": 0.757,
+   "barrelMm": 488,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 1000,
+   "fireModes": [
+    "auto",
+    "burst",
+    "semi"
+   ],
+   "burst": 3,
+   "parts": {
+    "charging_handle": "^famas charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "nodes": {
+    "famas charging handle": [
+     0,
+     59,
+     -81
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -44,
+      -20,
+      -207
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    },
+    "sight_rear": [
+     -0.18,
+     114.38,
+     94.78
+    ],
+    "sight_front": [
+     -0.2,
+     97.29,
+     -226.4
+    ],
+    "cheek": [
+     -0.18,
+     118.1,
+     164.7
+    ]
+   }
+  },
+  "l85a2": {
+   "family": "bullpup_rail",
+   "model": "low-poly-l85a2-20efdd44",
+   "name": "L85A2",
+   "lengthM": 0.785,
+   "barrelMm": 518,
+   "massKg": 3.8,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "railExtension": "handguard",
+   "parts": {
+    "charging_handle": "^l85 charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "nodes": {
+    "l85 charging handle": [
+     26,
+     75,
+     157
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 180,
+     "front": -120
+    }
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -48,
+      15,
+      -190
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "l85a3": {
+   "family": "bullpup_rail",
+   "model": "low-poly-l85a3-0cbb13d3",
+   "name": "L85A3",
+   "lengthM": 0.785,
+   "barrelMm": 518,
+   "massKg": 4.3,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "railExtension": "handguard",
+   "parts": {
+    "charging_handle": "^l85 charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "nodes": {
+    "l85 charging handle": [
+     26,
+     75,
+     157
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 180,
+     "front": -140
+    }
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -48,
+      15,
+      -190
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "qbz95": {
+   "family": "bullpup",
+   "model": "low-poly-qbz-95-39ed2920",
+   "name": "QBZ-95",
+   "lengthM": 0.745,
+   "barrelMm": 463,
+   "massKg": 3.25,
+   "calibre": "5.8x42",
+   "rpm": 650,
+   "parts": {
+    "charging_handle": "^qbz charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "nodes": {
+    "qbz charging handle": [
+     1,
+     54,
+     -61
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -43,
+      -20,
+      -210
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    },
+    "sight_rear": [
+     0.78,
+     108.02,
+     110.0
+    ],
+    "sight_front": [
+     0.78,
+     107.14,
+     -219.0
+    ],
+    "cheek": [
+     0.78,
+     108.21,
+     180
+    ]
+   }
+  },
+  "vhs2": {
+   "family": "bullpup",
+   "model": "low-poly-vhs2-ct-596c60a1",
+   "name": "VHS-2",
+   "lengthM": 0.765,
+   "barrelMm": 500,
+   "massKg": 3.4,
+   "calibre": "5.56x45",
+   "rpm": 850,
+   "grab": "front_end",
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -44,
+      -39,
+      -200
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    },
+    "sight_rear": [
+     -0.01,
+     112.4,
+     95.0
+    ],
+    "sight_front": [
+     0,
+     113.7,
+     -43.0
+    ],
+    "cheek": [
+     0,
+     111.74,
+     165
+    ]
+   }
+  },
+  "malyuk": {
+   "family": "bullpup_rail",
+   "model": "low-poly-as-vulcan-malyuk-d29eb953",
+   "name": "Malyuk",
+   "lengthM": 0.71,
+   "barrelMm": 415,
+   "massKg": 3.8,
+   "calibre": "5.45x39",
+   "rpm": 650,
+   "grab": "front_end",
+   "irons": "troy micro front rear sight",
+   "frames": {
+    "grip_left": {
+     "at": [
+      -34,
+      -15,
+      -200
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "p90": {
+   "family": "p90",
+   "model": "low-poly-fn-p90-15010175",
+   "name": "FN P90",
+   "lengthM": 0.5,
+   "barrelMm": 263,
+   "massKg": 2.6,
+   "calibre": "5.7x28",
+   "rpm": 900,
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": -70,
+     "front": -200
+    }
+   },
+   "frames": {
+    "charging_grab": [
+     -23.5,
+     6.5,
+     -152.4
+    ]
+   }
+  },
+  "mdr": {
+   "family": "bullpup_rail",
+   "model": "low-poly-desert-tech-mdr-9e69123b",
+   "name": "Desert Tech MDR",
+   "lengthM": 0.7,
+   "barrelMm": 406,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "fireModes": [
+    "semi"
+   ],
+   "rail": "^mdr receiver$",
+   "parts": {
+    "charging_handle": "^mdr charging handle$",
+    "trigger": "^mdr trigga$"
+   },
+   "boltGroup": "^mdr bolt carrier$",
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 100,
+     "front": -220
+    }
+   },
+   "frames": {
+    "charging_grab": [
+     -28,
+     69,
+     -88
+    ],
+    "grip_left": {
+     "at": [
+      -44,
+      16,
+      -210
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "pdr_c": {
+   "family": "bullpup_rail",
+   "model": "low-poly-pdr-c-ae945745",
+   "name": "Magpul PDR-C",
+   "lengthM": 0.52,
+   "barrelMm": 240,
+   "massKg": 2.9,
+   "calibre": "5.56x45",
+   "rpm": 800,
+   "rail": "^pdr receiver$",
+   "parts": {
+    "charging_handle": "pdr charging handle$",
+    "bolt": "^pdr bolt$",
+    "trigger": "pdr trigga$"
+   },
+   "nodes": {
+    "pdr bolt": [
+     0,
+     29,
+     60
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 0,
+     "front": -220
+    }
+   },
+   "frames": {
+    "charging_grab": [
+     -28,
+     40,
+     -190
+    ],
+    "grip_left": {
+     "at": [
+      -43,
+      -8,
+      -200
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "aug": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-aug-a1-eaccd7c2",
+   "name": "Steyr AUG A1",
+   "lengthM": 0.79,
+   "barrelMm": 508,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 680,
+   "grab": "front_end",
+   "pieces": {
+    "aug charging handle": {
+     "node": "^aug body$",
+     "box": [
+      [
+       -32,
+       47,
+       -130
+      ],
+      [
+       -8,
+       84,
+       -100
+      ]
+     ]
+    },
+    "aug charging rod": {
+     "node": "^aug barrel parts$",
+     "box": [
+      [
+       -15,
+       37,
+       -132
+      ],
+      [
+       -3,
+       50,
+       79
+      ]
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "^aug charging (handle|rod)$",
+    "bolt": "^aug bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    8,
+    7,
+    5
+   ],
+   "nodes": {
+    "aug bolt": [
+     7,
+     55,
+     120
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 115,
+     "front": -50
+    }
+   }
+  },
+  "tavor": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-tavor-tar-21-42ce28f1",
+   "name": "IWI Tavor TAR-21",
+   "lengthM": 0.72,
+   "barrelMm": 460,
+   "massKg": 3.27,
+   "calibre": "5.56x45",
+   "rpm": 850,
+   "grab": "front_end",
+   "pieces": {
+    "tavor charging handle": {
+     "node": "^tavor brown$",
+     "box": [
+      [
+       -41,
+       48,
+       -230
+      ],
+      [
+       12,
+       71,
+       -209
+      ]
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "^tavor charging handle$",
+    "bolt": "^tavor bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    11,
+    -15,
+    -15
+   ],
+   "nodes": {
+    "tavor bolt": [
+     11,
+     30,
+     150
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     11.08,
+     128.98,
+     117.0
+    ],
+    "sight_front": [
+     11.08,
+     129.2,
+     -224.0
+    ],
+    "cheek": [
+     11.08,
+     128.94,
+     187
+    ],
+    "grip_left": {
+     "at": [
+      -33,
+      -7,
+      -200
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "f2000": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-fn-f2000-6848de46",
+   "name": "FN F2000",
+   "lengthM": 0.694,
+   "barrelMm": 400,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 850,
+   "grab": "front_end",
+   "parts": {
+    "charging_handle": "^object \\d+\\.charger(rot)?$",
+    "bolt": "^f2000 bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    4,
+    -20,
+    -52
+   ],
+   "nodes": {
+    "f2000 bolt": [
+     4,
+     46,
+     100
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     4.24,
+     125.37,
+     55.02
+    ],
+    "sight_front": [
+     4.24,
+     121.6,
+     -219.6
+    ],
+    "cheek": [
+     4.24,
+     126.3,
+     125
+    ],
+    "grip_left": {
+     "at": [
+      -40,
+      9,
+      -230
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "tkb0146": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-tkb-0146-616661e4",
+   "name": "TKB-0146",
+   "lengthM": 0.75,
+   "barrelMm": 415,
+   "massKg": 3.4,
+   "calibre": "5.45x39",
+   "rpm": 650,
+   "parts": {
+    "charging_handle": "^object \\d+\\.charger(handle|move)$",
+    "bolt": "^tkb bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -1,
+    -20,
+    -5
+   ],
+   "nodes": {
+    "tkb bolt": [
+     -1,
+     20,
+     100
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -45,
+      -17,
+      -190
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    },
+    "sight_rear": [
+     -0.6,
+     75.6,
+     152
+    ],
+    "sight_front": [
+     -0.6,
+     73.4,
+     -172
+    ],
+    "cheek": [
+     -0.6,
+     76.1,
+     222
+    ]
+   }
+  },
+  "rm277": {
+   "family": "bullpup_rail",
+   "creator": "tastytony",
+   "model": "low-poly-gd-rm277-0e5994a3",
+   "name": "GD RM277",
+   "lengthM": 0.79,
+   "barrelMm": 457,
+   "massKg": 3.6,
+   "calibre": "6.8x51",
+   "rpm": 600,
+   "grab": "front_end",
+   "rail": "^object 8\\.body$",
+   "parts": {
+    "charging_handle": "^object \\d+\\.charginghandle(fold)?$",
+    "bolt": "^object \\d+\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    0,
+    -30,
+    45
+   ],
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 80,
+     "front": -260
+    }
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -45,
+      -21,
+      -150
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "mkr": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-interdynamics-mkr-7f8b3a2c",
+   "name": "Interdynamics MKR",
+   "lengthM": 0.71,
+   "barrelMm": 450,
+   "massKg": 3.4,
+   "calibre": "5.56x45",
+   "rpm": 750,
+   "grab": "front_end",
+   "parts": {
+    "charging_handle": "^object \\d+\\.charginghandle$",
+    "bolt": "^mkr bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    0,
+    -10,
+    30
+   ],
+   "nodes": {
+    "mkr bolt": [
+     0,
+     24,
+     100
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -44,
+      -13,
+      -160
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    },
+    "sight_rear": [
+     0,
+     76.16,
+     92.6
+    ],
+    "sight_front": [
+     0,
+     76.52,
+     -231.0
+    ],
+    "cheek": [
+     0,
+     76.1,
+     162.6
+    ]
+   }
+  },
+  "em2": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-jansen-em2-64434f78",
+   "name": "EM-2",
+   "lengthM": 0.889,
+   "barrelMm": 623,
+   "massKg": 3.4,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "parts": {
+    "charging_handle": "^object \\d+\\.charginghandle$",
+    "bolt": "^em2 bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -12,
+    -20,
+    10
+   ],
+   "nodes": {
+    "em2 bolt": [
+     -12,
+     28,
+     150
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -56,
+      -9,
+      -180
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    },
+    "sight_rear": [
+     -25.21,
+     100.55,
+     172.0
+    ],
+    "sight_front": [
+     -26.73,
+     99.72,
+     -122.0
+    ],
+    "cheek": [
+     -25.5,
+     100.8,
+     242
+    ]
+   }
+  },
+  "sks": {
+   "family": "bullpup_rail",
+   "creator": "tastytony",
+   "model": "low-poly-sks-bullpup-319081d5",
+   "name": "SKS bullpup",
+   "lengthM": 0.76,
+   "barrelMm": 520,
+   "massKg": 3.9,
+   "calibre": "7.62x39",
+   "rpm": 600,
+   "fireModes": [
+    "semi"
+   ],
+   "rail": "^object 17\\.body$",
+   "parts": {
+    "charging_handle": "^sks charging handle$",
+    "bolt": "^object \\d+\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -6,
+    -15,
+    -105
+   ],
+   "nodes": {
+    "sks charging handle": [
+     33,
+     81,
+     102
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": -30,
+     "front": -260
+    }
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -50,
+      22,
+      -270
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "tkb408": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-tkb-408-3a43594c",
+   "name": "TKB-408",
+   "lengthM": 0.802,
+   "barrelMm": 518,
+   "massKg": 4.8,
+   "calibre": "7.62x39",
+   "rpm": 650,
+   "grab": "front_end",
+   "parts": {
+    "charging_handle": "^object \\d+\\.charginghandle$",
+    "bolt": "^object \\d+\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    0,
+    -10,
+    -40
+   ],
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -44,
+      -11,
+      -220
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    },
+    "sight_rear": [
+     0.19,
+     97.5,
+     13.0
+    ],
+    "sight_front": [
+     0.19,
+     94.09,
+     -361.6
+    ],
+    "cheek": [
+     0,
+     97.9,
+     83
+    ]
+   }
+  },
+  "kochevnik": {
+   "family": "bullpup_rail",
+   "creator": "notcplkerry",
+   "model": "low-poly-ak-105-kochevnik-bullpup-d651e797",
+   "name": "AK-105 Kochevnik",
+   "lengthM": 0.643,
+   "barrelMm": 314,
+   "massKg": 3.3,
+   "calibre": "5.45x39",
+   "rpm": 650,
+   "parts": {
+    "charging_handle": "^kochevnik charging handle$",
+    "trigger": "^trigger$"
+   },
+   "boltGroup": "^bolt( carrier)?$",
+   "nodes": {
+    "kochevnik charging handle": [
+     36,
+     85,
+     48
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": -30,
+     "front": -200
+    }
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -55,
+      40,
+      -220
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   },
+   "rail": "^cube$"
+  },
+  "rfb": {
+   "family": "bullpup_rail",
+   "creator": "goldbergr",
+   "model": "keltec-rfb-low-poly-ca40d0be",
+   "name": "KelTec RFB",
+   "lengthM": 0.667,
+   "barrelMm": 457,
+   "massKg": 3.6,
+   "calibre": "7.62x51",
+   "rpm": 600,
+   "fireModes": [
+    "semi"
+   ],
+   "rail": "^keltec rfb$",
+   "parts": {
+    "charging_handle": "^keltec rfb 1 charging handle$",
+    "bolt": "^keltec rfb 1 bolt$",
+    "trigger": "^keltec rfb 1 trigger$"
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 100,
+     "front": -250
+    }
+   },
+   "frames": {
+    "charging_grab": [
+     -25,
+     70,
+     -112
+    ],
+    "grip_left": {
+     "at": [
+      -39,
+      8,
+      -190
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "sar21": {
+   "family": "bullpup",
+   "creator": "tastytony",
+   "model": "low-poly-sar-21-1d216639",
+   "name": "ST Kinetics SAR 21",
+   "lengthM": 0.805,
+   "barrelMm": 508,
+   "massKg": 3.82,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "parts": {
+    "charging_handle": "^sar charging handle$",
+    "bolt": "^sar bolt$",
+    "trigger": "^sar trigga$"
+   },
+   "nodes": {
+    "sar bolt": [
+     0,
+     13,
+     120
+    ]
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 100,
+     "front": -50
+    }
+   },
+   "frames": {
+    "grip_left": {
+     "at": [
+      -44,
+      -24,
+      -170
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  },
+  "l86a2": {
+   "family": "bullpup",
+   "creator": "goldbergr",
+   "model": "l86a2-lsw-low-poly-483281b2",
+   "name": "L86A2 LSW",
+   "lengthM": 0.9,
+   "barrelMm": 646,
+   "massKg": 5.4,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "parts": {
+    "charging_handle": "^l86 charging handle$",
+    "bolt": "^l86 bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    4,
+    -15,
+    15
+   ],
+   "nodes": {
+    "l86 charging handle": [
+     25,
+     50,
+     180
+    ],
+    "l86 bolt": [
+     4,
+     34,
+     200
+    ]
+   },
+   "irons": {
+    "window": [
+     0.5,
+     0.7
+    ],
+    "front": [
+     0.05,
+     0.45
+    ],
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     3.81,
+     120.36,
+     202.0
+    ],
+    "sight_front": [
+     3.81,
+     119.34,
+     -115.0
+    ],
+    "cheek": [
+     3.81,
+     120.6,
+     340
+    ],
+    "grip_left": {
+     "at": [
+      -40,
+      -3,
+      -190
+     ],
+     "rotation": [
+      -0.07158,
+      0.74013,
+      -0.57302,
+      0.34458
+     ]
+    }
+   }
+  }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
+ }
+}

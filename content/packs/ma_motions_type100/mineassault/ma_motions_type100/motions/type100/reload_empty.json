@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_type100:type100",
+  "action": "reloadEmpty",
+  "model": "ma_motions_type100:models/motions/type100/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.56,
+  "speed": 1.0,
+  "commit": 1.0
+}

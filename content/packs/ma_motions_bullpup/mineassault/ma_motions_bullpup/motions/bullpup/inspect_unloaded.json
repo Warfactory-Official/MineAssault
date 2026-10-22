@@ -1,0 +1,19 @@
+{
+  "family": "ma_motions_bullpup:bullpup",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_bullpup:models/motions/bullpup/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 2.4833,
+  "speed": 1.0,
+  "cuts": [
+    0.2333,
+    0.3333,
+    0.6,
+    0.7333,
+    0.7667,
+    1.3333,
+    1.7167,
+    1.8833
+  ]
+}

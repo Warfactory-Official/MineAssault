@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:25x59b",
+  "capacity": 5,
+  "massKg": 1.2,
+  "model": "ma_snipers:models/mag_25x59b_5_xm109.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.05555,
+        0.84147,
+        0.00614
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        8.606429031960946,
+        8.606429031960946,
+        8.606429031960946
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "family": "ma_motions_p90:p90",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_p90:models/motions/p90/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 7.7083,
+  "speed": 1.0,
+  "cuts": [
+    0.875,
+    2.2083,
+    2.375,
+    2.625,
+    3.7083,
+    5.25,
+    5.4583,
+    6.9583
+  ]
+}

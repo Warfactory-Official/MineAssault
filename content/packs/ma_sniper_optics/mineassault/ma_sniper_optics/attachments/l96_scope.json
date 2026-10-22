@@ -1,0 +1,67 @@
+{
+  "slot": "sight",
+  "model": "ma_sniper_optics:models/l96_scope.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 0.7,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 1.25
+    }
+  },
+  "sight": {
+    "zoom": [
+      6.0
+    ],
+    "pip": true,
+    "reticle": "mineassault:textures/reticle/mil_hash.png",
+    "reticleSize": 412.5,
+    "channels": [
+      {
+        "id": "main",
+        "zoom": [
+          6.0
+        ]
+      }
+    ]
+  },
+  "rear": 101.2
+}

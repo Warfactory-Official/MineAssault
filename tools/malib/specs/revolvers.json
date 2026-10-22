@@ -27,7 +27,7 @@
       "chamber": {
         "node": "^Cylinder\\.008_5$",
         "frame": "^Cylinder\\.008_5$",
-        "below": 0.0,
+        "hinge": [-0.29, -1.58],
         "back": 0.015
       },
       "round": "round_1",
@@ -59,7 +59,7 @@
       "chamber": {
         "node": "^Colt Python 1 Crane 1$",
         "frame": "^Colt Python 1 Crane 1$",
-        "below": 0.0,
+        "hinge": [-0.29, -1.58],
         "back": 0.015
       },
       "round": "round_1",
@@ -95,7 +95,7 @@
       "chamber": {
         "node": "^crane_arm_16$",
         "frame": "^crane_arm_16$",
-        "below": 0.0,
+        "hinge": [-0.29, -1.58],
         "back": 0.015
       },
       "round": "round_1",
@@ -134,7 +134,7 @@
       "chamber": {
         "node": "^Cylinder\\.004_5$",
         "frame": "^Cylinder\\.004_5$",
-        "below": 0.0,
+        "hinge": [-0.29, -1.58],
         "back": 0.015,
         "with": [
           "^Object_9$",
@@ -177,7 +177,7 @@
         "with": [
           "^Cylinder\\.004_0$"
         ],
-        "below": 0.0,
+        "hinge": [-0.29, -1.58],
         "back": 0.015
       },
       "round": "round_1",

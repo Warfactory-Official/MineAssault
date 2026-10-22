@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_stg44:stg44",
+  "action": "loadStart",
+  "model": "ma_motions_stg44:models/motions/stg44/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.008333,
+  "speed": 1.0,
+  "cuts": [
+    0.5
+  ]
+}

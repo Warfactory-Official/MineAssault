@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_carbine:carbine",
+  "action": "fire",
+  "model": "ma_motions_carbine:models/motions/carbine/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.1333,
+  "speed": 1.0
+}

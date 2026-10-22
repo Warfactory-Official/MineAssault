@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_g3:g3",
+  "action": "charge",
+  "model": "ma_motions_g3:models/motions/g3/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 1.7,
+  "speed": 1.0,
+  "cuts": [
+    0.85,
+    1.45
+  ]
+}

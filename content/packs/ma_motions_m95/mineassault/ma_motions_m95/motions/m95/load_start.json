@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m95:m95",
+  "action": "loadStart",
+  "model": "ma_motions_m95:models/motions/m95/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 4.0667,
+  "speed": 1.0,
+  "cuts": [
+    0.8,
+    1.0667,
+    1.8,
+    2.6,
+    3.0,
+    3.4667
+  ]
+}

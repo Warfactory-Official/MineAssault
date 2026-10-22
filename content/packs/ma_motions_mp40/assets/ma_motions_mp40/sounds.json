@@ -1,0 +1,576 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:dry_fire"
+   }
+  ]
+ },
+ "fire_select": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:fire_select"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_draw"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_boltback": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_inspect_boltback"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_boltrelease": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_inspect_boltrelease"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_cloth": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_inspect_cloth"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_empty_fast_pin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_inspect_empty_fast_pin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_inspect_end"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_inspect_raise"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_inspect_turn": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_inspect_turn"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_put_away"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_cloth": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_cloth"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_boltclose": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_boltclose"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_boltopen": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_boltopen"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_end"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_fast_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_fast_magin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_fast_rotate": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_fast_rotate"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_mag_drop": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_mag_drop"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_magin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_empty_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_empty_magout"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_end"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_magin"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_magout"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_reload_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_reload_raise"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_shoot"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_shoot_3p"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_silence"
+   }
+  ]
+ },
+ "hk_mp5a5/hk_mp5a5_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_silence_3p"
+   }
+  ]
+ },
+ "m700/m700_bolt_in": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_bolt_in"
+   }
+  ]
+ },
+ "m700/m700_bolt_out": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_bolt_out"
+   }
+  ]
+ },
+ "m700/m700_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_draw"
+   }
+  ]
+ },
+ "m700/m700_inspect_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_inspect_end"
+   }
+  ]
+ },
+ "m700/m700_inspect_rotate": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_inspect_rotate"
+   }
+  ]
+ },
+ "m700/m700_inspect_up": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_inspect_up"
+   }
+  ]
+ },
+ "m700/m700_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_put_away"
+   }
+  ]
+ },
+ "m700/m700_reload_empty_rotate": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_reload_empty_rotate"
+   }
+  ]
+ },
+ "m700/m700_reload_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_reload_end"
+   }
+  ]
+ },
+ "m700/m700_reload_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_reload_magin"
+   }
+  ]
+ },
+ "m700/m700_reload_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_reload_magout"
+   }
+  ]
+ },
+ "m700/m700_reload_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_reload_raise"
+   }
+  ]
+ },
+ "m700/m700_shell_drop": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_shell_drop"
+   }
+  ]
+ },
+ "m700/m700_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_shoot"
+   }
+  ]
+ },
+ "m700/m700_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_shoot_3p"
+   }
+  ]
+ },
+ "m700/m700_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "m700/m700_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_silence"
+   }
+  ]
+ },
+ "m700/m700_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:m700/m700_silence_3p"
+   }
+  ]
+ },
+ "victor45/vector_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/vector_shoot"
+   }
+  ]
+ },
+ "victor45/vector_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/vector_shoot_3p"
+   }
+  ]
+ },
+ "victor45/vector_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/vector_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "victor45/vector_silence": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/vector_silence"
+   }
+  ]
+ },
+ "victor45/vector_silence_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/vector_silence_3p"
+   }
+  ]
+ },
+ "victor45/victor_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_draw"
+   }
+  ]
+ },
+ "victor45/victor_inspect_boltpull": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_boltpull"
+   }
+  ]
+ },
+ "victor45/victor_inspect_boltrelease": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_boltrelease"
+   }
+  ]
+ },
+ "victor45/victor_inspect_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_end"
+   }
+  ]
+ },
+ "victor45/victor_inspect_lower": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_lower"
+   }
+  ]
+ },
+ "victor45/victor_inspect_maghit": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_maghit"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_magin"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_magout"
+   }
+  ]
+ },
+ "victor45/victor_inspect_moveclose": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_moveclose"
+   }
+  ]
+ },
+ "victor45/victor_inspect_mvmnt": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_mvmnt"
+   }
+  ]
+ },
+ "victor45/victor_inspect_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_raise"
+   }
+  ]
+ },
+ "victor45/victor_inspect_rotate": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_rotate"
+   }
+  ]
+ },
+ "victor45/victor_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_put_away"
+   }
+  ]
+ },
+ "victor45/victor_reload_drum_rattle": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_drum_rattle"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_charge": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_charge"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_end"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_fast_drum_boltrelease": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_fast_drum_boltrelease"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_fast_drum_hit": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_fast_drum_hit"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_lift": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_lift"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_maghit": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_maghit"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_magin"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_magout"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_raise"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_rattle": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_rattle"
+   }
+  ]
+ },
+ "victor45/victor_reload_empty_shake": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_empty_shake"
+   }
+  ]
+ },
+ "victor45/victor_reload_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_end"
+   }
+  ]
+ },
+ "victor45/victor_reload_maghit": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_maghit"
+   }
+  ]
+ },
+ "victor45/victor_reload_magin": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_magin"
+   }
+  ]
+ },
+ "victor45/victor_reload_magout": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_magout"
+   }
+  ]
+ },
+ "victor45/victor_reload_raise": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_reload_raise"
+   }
+  ]
+ }
+}

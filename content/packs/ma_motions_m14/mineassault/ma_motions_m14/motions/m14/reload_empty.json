@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m14:m14",
+  "action": "reloadEmpty",
+  "model": "ma_motions_m14:models/motions/m14/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.4,
+  "speed": 1.0,
+  "commit": 1.3333,
+  "cuts": [
+    0.5333,
+    0.9667,
+    1.2667,
+    1.7333,
+    2.0
+  ]
+}

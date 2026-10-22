@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_g43:g43",
+  "action": "takedown",
+  "model": "ma_motions_g43:models/motions/g43/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.7333,
+  "speed": 1.0,
+  "cuts": [
+    0.0667
+  ],
+  "reverse": true
+}

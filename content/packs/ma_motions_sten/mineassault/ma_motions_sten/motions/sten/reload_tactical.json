@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_sten:sten",
+  "action": "reloadTactical",
+  "model": "ma_motions_sten:models/motions/sten/reload_tactical.glb",
+  "clip": "reloadTactical",
+  "start": 0.0,
+  "end": 2.16,
+  "speed": 1.0,
+  "commit": 1.42
+}

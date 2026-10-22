@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_bullpup:bullpup",
+  "action": "loadStart",
+  "model": "ma_motions_bullpup:models/motions/bullpup/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.5,
+  "speed": 1.0,
+  "tail": 0.2917,
+  "cuts": [
+    0.125,
+    0.2917,
+    0.4583,
+    0.875,
+    1.25
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_mp40:mp40",
+  "action": "loadStart",
+  "model": "ma_motions_mp40:models/motions/mp40/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.474967,
+  "speed": 1.0,
+  "cuts": [
+    0.475,
+    0.575
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "slot": "grip",
+  "model": "ma_attachments:models/m203_classic.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 1.36,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 1.15
+    },
+    "recoilPitch": {
+      "multiplier": 0.9
+    }
+  },
+  "weapon": {
+    "feed": {
+      "internal": {
+        "capacity": 1,
+        "calibres": [
+          "wflib:40x46"
+        ],
+        "perRound": false
+      }
+    },
+    "action": "open",
+    "rpm": 60,
+    "ballistics": {
+      "barrelLength": 305
+    },
+    "spread": {
+      "stand": 1.5,
+      "kneel": 1.0,
+      "prone": 0.5,
+      "move": 2.5,
+      "ads": 0.2
+    },
+    "recoil": {
+      "pitch": [
+        {
+          "time": 0,
+          "value": [
+            6,
+            8
+          ]
+        }
+      ],
+      "yaw": [
+        {
+          "time": 0,
+          "value": [
+            -1,
+            1
+          ]
+        }
+      ]
+    },
+    "flash": "launcher",
+    "ads": {
+      "zeros": [
+        50,
+        100,
+        150,
+        200,
+        250
+      ],
+      "ladder": "wflib:40x46/he"
+    },
+    "sounds": {
+      "fire": {
+        "event": "ma_synth:fire.launcher",
+        "range": 64
+      },
+      "fireDistant": {
+        "event": "ma_synth:fire_distant.launcher",
+        "range": 400
+      },
+      "dryFire": {
+        "event": "ma_synth:dry_fire",
+        "range": 16
+      },
+      "casing": {
+        "event": "ma_synth:casing_shotgun",
+        "range": 16
+      },
+      "loadStart": {
+        "event": "ma_synth:bolt",
+        "range": 16
+      },
+      "loadEnd": {
+        "event": "ma_synth:round_in",
+        "range": 16
+      }
+    },
+    "animations": {
+      "loadStart": {
+        "clip": "loadStart",
+        "start": 0,
+        "end": 1.8
+      },
+      "loadEnd": {
+        "clip": "loadEnd",
+        "start": 0,
+        "end": 0.6
+      },
+      "unload": {
+        "clip": "unload",
+        "start": 0,
+        "end": 1.6
+      }
+    }
+  }
+}

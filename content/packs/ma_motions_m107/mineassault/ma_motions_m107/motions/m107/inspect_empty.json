@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m107:m107",
+  "action": "inspectEmpty",
+  "model": "ma_motions_m107:models/motions/m107/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 6.3,
+  "speed": 1.0,
+  "cuts": [
+    1.1,
+    2.4,
+    2.55,
+    3.8,
+    5.0,
+    5.45
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] G3 family motions (TACZ hk_g3)"
+  },
+  "mineassault": {
+    "id": "ma_motions_g3"
+  }
+}

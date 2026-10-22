@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_topmag:topmag",
+  "action": "idleEmpty",
+  "model": "ma_motions_topmag:models/motions/topmag/idle_empty.glb",
+  "clip": "idleEmpty",
+  "start": 0.0,
+  "end": 0.033333,
+  "speed": 1.0
+}

@@ -760,23 +760,55 @@ def model_frames(model, world):
     return out
 
 
-def ladder_level(model, world, frames):
-    """`ads.ladder`: sight_rear subtree (aperture + slider) slid along its parent's +Y onto the bore-parallel line
-    through sight_front (the level line the game's ladder angles turn from). -> world."""
-    slot = next(i for i, n in enumerate(model.nodes) if (n.get('extras') or {}).get('mineassaultRole') == 'sight_rear'
-                and 'mineassaultInterface' not in n['extras'])
-    travel = unit(world[model.parents[slot]][:3, 1])
+def ladder_level(model, world, frames, lift=0.0):
+    """`ads.ladder` irons on the bore-parallel line through sight_front turned `lift` rad (notch up) about the post:
+    `sight_leaf` subtree turned about its X through its origin (leaf_turn), else sight_rear subtree slid along its
+    parent's +Y onto it. -> world."""
+    role = lambda r: next((i for i, n in enumerate(model.nodes) if (n.get('extras') or {}).get('mineassaultRole') == r
+                           and 'mineassaultInterface' not in n['extras']), None)  # noqa: E731
     rear, rear_up = frames['sight_rear']
-    _, bore_up, _ = basis(frames['muzzle'][0] - frames['breech'][0], rear_up)
-    shift = travel * np.dot(frames['sight_front'][0] - rear, bore_up) / np.dot(travel, bore_up)
+    forward, bore_up, _ = basis(frames['muzzle'][0] - frames['breech'][0], rear_up)
+    post = frames['sight_front'][0]
+    back = -forward * np.cos(lift) + bore_up * np.sin(lift)
     out = [m.copy() for m in world]
+    leaf = role('sight_leaf')
+    if leaf is not None:
+        turn = leaf_turn(world[leaf], rear, post, back)
+        for d in model.descendants(leaf):
+            out[d] = turn @ out[d]
+        return out
+    slot = role('sight_rear')
+    travel = unit(world[model.parents[slot]][:3, 1])
+    b = np.dot(travel, back)
+    w = rear - post
+    shift = travel * (b * np.dot(back, w) - np.dot(travel, w)) / (1 - b * b)
     for d in model.descendants(slot):
         out[d][:3, 3] += shift
     return out
 
 
-def check_model(model, definition, mpu):
-    """(report, mesh, frames, pose) for a gun model with an iron line; None without sight_rear + sight_front."""
+def leaf_turn(leaf, notch, at, direction):
+    """Model-space turn of a tangent leaf (`leaf` world: origin = hinge, X = axis) putting `notch` on the line `at` +
+    s `direction`, both projected along the axis; root nearest the rest (game ViewmodelMath.leafAngle). -> 4x4."""
+    axis = unit(leaf[:3, 0])
+    hinge = leaf[:3, 3]
+    flat = lambda v: v - np.dot(v, axis) * axis  # noqa: E731
+    r0, p, f = flat(notch - hinge), flat(at - hinge), flat(direction)
+    a, b, c = np.dot(f, f), np.dot(p, f), np.dot(p, p) - np.dot(r0, r0)
+    root = np.sqrt(max(b * b - a * c, 0))
+    angles = [np.arctan2(np.dot(np.cross(r0, p + t * f), axis), np.dot(r0, p + t * f))
+              for t in ((-b - root) / a, (-b + root) / a)]
+    angle = min(angles, key=abs)
+    k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    turn = np.eye(4)
+    turn[:3, :3] = np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k
+    turn[:3, 3] = hinge - turn[:3, :3] @ hinge
+    return turn
+
+
+def check_model(model, definition, mpu, lift=0.0):
+    """(report, mesh, frames, pose) for a gun model with an iron line; None without sight_rear + sight_front.
+    `lift`: ladder line turn (ladder_level)."""
     pose = reference_time(definition)
     try:
         world = model.world(*pose) if pose else model.world()
@@ -786,7 +818,7 @@ def check_model(model, definition, mpu):
     if 'sight_rear' not in frames or 'sight_front' not in frames:
         return None
     if (definition.get('ads') or {}).get('ladder'):
-        world = ladder_level(model, world, frames)
+        world = ladder_level(model, world, frames, lift)
         frames = model_frames(model, world)
     mesh = model_mesh(model, world, definition.get('hide', ()))
     get = lambda role: frames[role][0] if role in frames else None  # noqa: E731

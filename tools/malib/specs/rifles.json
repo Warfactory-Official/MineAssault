@@ -65,7 +65,10 @@
         "grip": [
           "magpul_afg",
           "magpul_rvg",
-          "m203"
+          "m203",
+          "m203_classic",
+          "m320",
+          "masterkey"
         ]
       },
       "railSlots": [
@@ -139,7 +142,32 @@
       "massKg": 3.1,
       "calibre": "7.62x39",
       "rpm": 600,
-      "family": "ak"
+      "family": "ak",
+      "leaf": {
+        "window": [
+          0.408,
+          0.4746
+        ],
+        "above": [
+          0.0396,
+          0.0527
+        ]
+      },
+      "ads": {
+        "zeros": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000
+        ],
+        "ladder": "wflib:7.62x39/ball"
+      }
     },
     "ak_74m": {
       "model": "low-poly-ak-74m-5aec5caf",
@@ -149,7 +177,32 @@
       "massKg": 3.4,
       "calibre": "5.45x39",
       "rpm": 650,
-      "family": "ak"
+      "family": "ak",
+      "leaf": {
+        "window": [
+          0.4381,
+          0.5015
+        ],
+        "above": [
+          0.0385,
+          0.0517
+        ]
+      },
+      "ads": {
+        "zeros": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000
+        ],
+        "ladder": "wflib:5.45x39/ball"
+      }
     },
     "aks_74": {
       "model": "low-poly-aks-74-0ef0540b",
@@ -159,7 +212,32 @@
       "massKg": 3.0,
       "calibre": "5.45x39",
       "rpm": 650,
-      "family": "ak"
+      "family": "ak",
+      "leaf": {
+        "window": [
+          0.4489,
+          0.5137
+        ],
+        "above": [
+          0.0391,
+          0.0524
+        ]
+      },
+      "ads": {
+        "zeros": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000
+        ],
+        "ladder": "wflib:5.45x39/ball"
+      }
     },
     "aks_74u": {
       "model": "low-poly-aks-74u-25c9702f",
@@ -169,7 +247,13 @@
       "massKg": 2.7,
       "calibre": "5.45x39",
       "rpm": 700,
-      "family": "ak"
+      "family": "ak",
+      "ads": {
+        "zeros": [
+          350,
+          500
+        ]
+      }
     },
     "ak_19": {
       "model": "low-poly-ak-19-ab301629",
@@ -197,6 +281,32 @@
         "deg": 90,
         "splayDeg": 12,
         "seconds": 0.5
+      },
+      "leaf": {
+        "window": [
+          0.5013,
+          0.5631
+        ],
+        "above": [
+          0.0287,
+          0.0432
+        ],
+        "notch": true
+      },
+      "ads": {
+        "zeros": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000
+        ],
+        "ladder": "wflib:7.62x39/ball"
       }
     },
     "m4a1": {

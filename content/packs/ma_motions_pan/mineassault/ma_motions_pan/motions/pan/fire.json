@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_pan:pan",
+  "action": "fire",
+  "model": "ma_motions_pan:models/motions/pan/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.0667,
+  "speed": 1.0
+}

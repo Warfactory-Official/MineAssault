@@ -1217,7 +1217,7 @@
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_gl:dry_fire",
+      "event": "ma_motions_rpg:dry_fire",
       "range": 16
     },
     "fire": {

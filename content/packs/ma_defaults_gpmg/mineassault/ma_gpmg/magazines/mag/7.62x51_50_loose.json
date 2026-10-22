@@ -1,0 +1,11 @@
+{
+  "calibre": "wflib:7.62x51",
+  "capacity": 50,
+  "feed": "belt",
+  "maxLinks": 4,
+  "massKg": 0.18,
+  "belt": {
+    "link": "ma_gpmg:models/mag_7.62x51_50_loose_link.glb",
+    "pitch": 0.01156
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x19",
+  "capacity": 33,
+  "massKg": 0.5,
+  "model": "ma_ww2:models/mag_9x19_33_owen.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06517,
+        0.57885,
+        -0.0222
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.590457419725714,
+        10.590457419725714,
+        10.590457419725714
+      ]
+    }
+  }
+}

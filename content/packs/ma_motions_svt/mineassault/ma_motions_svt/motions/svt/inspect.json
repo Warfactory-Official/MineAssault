@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_svt:svt",
+  "action": "inspect",
+  "model": "ma_motions_svt:models/motions/svt/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 5.9,
+  "speed": 1.0,
+  "cuts": [
+    0.5333,
+    1.7667,
+    2.5,
+    3.9667,
+    4.7,
+    4.9667
+  ]
+}

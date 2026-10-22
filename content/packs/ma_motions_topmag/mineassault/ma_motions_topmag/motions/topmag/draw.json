@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_topmag:topmag",
+  "action": "draw",
+  "model": "ma_motions_topmag:models/motions/topmag/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.6,
+  "speed": 1.0,
+  "cuts": [
+    0.3667
+  ]
+}

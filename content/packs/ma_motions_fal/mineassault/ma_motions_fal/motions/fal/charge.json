@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_fal:fal",
+  "action": "charge",
+  "model": "ma_motions_fal:models/motions/fal/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 0.766667,
+  "speed": 1.0,
+  "cuts": [
+    0.4
+  ]
+}

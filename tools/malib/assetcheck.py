@@ -43,6 +43,7 @@ ROLE_HINTS = {
     'grip_left': 'left fist end; absent => viewmodel rest',
     'sight_rear': 'rear iron; -Z toward sight_front',
     'sight_front': 'front iron',
+    'sight_leaf': 'tangent leaf moving node; origin = hinge, X = hinge axis; sight_rear (notch) its child; needs ads.ladder',
     'mag_socket': 'where the magazine mount seats',
     'mag_drop': 'outgoing magazine of a magazine_drop motion; rest = mag_socket frame',
     'chamber': 'break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed',

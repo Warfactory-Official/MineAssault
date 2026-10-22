@@ -17,13 +17,13 @@ import java.util.List;
 
 /**
  * Common-side physical geometry for the selected sight and the gun's bore/contact frames. {@code ladder}: gun irons'
- * {@code ads.ladder} round, else null. Selected {@link Underbarrel}: its {@code ads} zeros ({@link Mount#zero}) +
- * ladder on the host's sight line.
+ * {@code ads.ladder} round, else null; {@code ladderWeapon}: its barrel. Selected {@link Underbarrel}: its {@code ads}
+ * zeros ({@link Mount#zero}) + ladder on the host's sight line.
  */
 public record SightGeometry(Sights.Sight selection, Matrix4f eye, @Nullable Matrix4f lens,
                             Matrix4f breech, Matrix4f muzzle,
                             @Nullable Matrix4f cheek, @Nullable Matrix4f butt,
-                            @Nullable ResourceLocation ladder) {
+                            @Nullable ResourceLocation ladder, @Nullable GunDef ladderWeapon) {
     public SightGeometry {
         eye = copy(eye);
         lens = copy(lens);
@@ -46,10 +46,12 @@ public record SightGeometry(Sights.Sight selection, Matrix4f eye, @Nullable Matr
     public static SightGeometry active(GunDef gun, GunState state) {
         Sights.Sight selected = Sights.selected(gun, state);
         ResourceLocation ladder = selected.path() == null ? gun.ads().ladder() : null;
+        GunDef ladderWeapon = gun;
         List<Slot> under = Underbarrel.selected(state);
         if (under != null) {
             Mount m = Tree.mount(state.attachments(), under);
-            GunDef.Ads ads = m.def().weapon().ads();
+            ladderWeapon = m.def().weapon();
+            GunDef.Ads ads = ladderWeapon.ads();
             selected = selected.rezeroed(ads.zeros(), m.zero());
             ladder = ads.ladder();
         }
@@ -57,7 +59,7 @@ public record SightGeometry(Sights.Sight selection, Matrix4f eye, @Nullable Matr
         Matrix4f muzzle = SemanticMount.effectiveMuzzle(gun, state.attachments(), new Matrix4f());
         return new SightGeometry(selected, selected.eyeFrame(), selected.lensFrame(), role(rig, RigRole.BREECH),
                 muzzle != null ? muzzle : role(rig, RigRole.MUZZLE), role(rig, RigRole.CHEEK), role(rig, RigRole.BUTT),
-                ladder);
+                ladder, ladder == null ? null : ladderWeapon);
     }
 
     public Vector3f boreDirection() {

@@ -1,0 +1,19 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Assault rifles"
+  },
+  "mineassault": {
+    "id": "ma_defaults_assault",
+    "requires": [
+      "ma_synth",
+      "ma_defaults_rifles",
+      "ma_motions_ak",
+      "ma_motions_ar",
+      "ma_motions_g3",
+      "ma_motions_g36",
+      "ma_motions_scar",
+      "ma_attachments"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "family": "ma_motions_awp:awp",
+  "action": "inspect",
+  "model": "ma_motions_awp:models/motions/awp/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 12.7167,
+  "speed": 1.0,
+  "cuts": [
+    2.5833,
+    2.8833,
+    4.25,
+    4.8333,
+    5.3833,
+    5.5833,
+    5.8333,
+    5.9833,
+    8.0333,
+    8.35,
+    8.4833,
+    8.6833,
+    9.1833,
+    9.75,
+    10.55,
+    10.8833,
+    11.2333,
+    11.2833,
+    11.4833
+  ]
+}

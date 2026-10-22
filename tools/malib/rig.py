@@ -108,6 +108,8 @@ class Pose:
             return right_end(points)
         if spec['feature'] == 'rear_end':
             return rear_end(points)
+        if spec['feature'] == 'front_end':
+            return front_end(points)
         raise ValueError(f'unknown feature {spec["feature"]!r}')
 
 
@@ -123,6 +125,13 @@ def rear_end(points: np.ndarray) -> np.ndarray:
     lo, hi = points.min(0), points.max(0)
     latch = points[points[:, 2] >= hi[2] - 0.2 * (hi[2] - lo[2])]
     return (latch.min(0) + latch.max(0)) / 2
+
+
+def front_end(points: np.ndarray) -> np.ndarray:
+    """Centre of the frontmost (-Z, canonical) fifth of {@code points} (AUG charging-handle knob)."""
+    lo, hi = points.min(0), points.max(0)
+    knob = points[points[:, 2] <= lo[2] + 0.2 * (hi[2] - lo[2])]
+    return (knob.min(0) + knob.max(0)) / 2
 
 
 # stock probes, metres: bottom = lowest section y within BORE_BAND of the bore; faces = section x extent within
@@ -175,6 +184,8 @@ def stock_probe(tris: np.ndarray, bore_x: float, z: float, y: float | None = Non
     y = bottom[0] if y is None else y
     near = segments[np.all(np.abs(segments[:, :, 0] - bore_x) < FACE_REACH, axis=1)]
     faces = band_extent(near, 1, y - FACE_BAND, y + FACE_BAND, 0) if len(near) else None
+    if faces is None and len(near) and y < bottom[0] + FACE_BAND:  # hand at the section floor (TACZ Enlisted Garand)
+        faces = band_extent(near, 1, bottom[0], bottom[0] + 2 * FACE_BAND, 0)
     if faces is None:
         raise ValueError(f'no stock faces at z {z:.3f} y {y:.3f}')
     return bottom[0], faces

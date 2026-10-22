@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_g36:g36",
+  "action": "inspect",
+  "model": "ma_motions_g36:models/motions/g36/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 5.9333,
+  "speed": 1.0,
+  "cuts": [
+    1.5,
+    1.9,
+    2.8333,
+    3.0,
+    3.4333,
+    3.5,
+    3.9333,
+    4.4333,
+    4.4667,
+    4.5333,
+    5.0333
+  ]
+}

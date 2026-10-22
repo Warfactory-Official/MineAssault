@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x19",
+  "capacity": 32,
+  "massKg": 0.5,
+  "model": "ma_ww2:models/mag_9x19_32_sten.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.03887,
+        0.87243,
+        -0.02059
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.1069799114742935,
+        1.1069799114742935,
+        1.1069799114742935
+      ]
+    }
+  }
+}

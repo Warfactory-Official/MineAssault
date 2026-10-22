@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] StG 44 family motions (TACZ Enlisted StG 44)"
+  },
+  "mineassault": {
+    "id": "ma_motions_stg44"
+  }
+}

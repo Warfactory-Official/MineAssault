@@ -1,0 +1,28 @@
+{
+  "family": "ma_motions_topmag:topmag",
+  "action": "inspect",
+  "model": "ma_motions_topmag:models/motions/topmag/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 12.9,
+  "speed": 1.0,
+  "cuts": [
+    0.3667,
+    0.7667,
+    0.8,
+    2.6667,
+    2.7083,
+    4.2667,
+    4.2917,
+    4.8,
+    4.9333,
+    5.3,
+    5.4,
+    6.0,
+    7.9917,
+    8.1,
+    11.0333,
+    11.9333,
+    12.0333
+  ]
+}

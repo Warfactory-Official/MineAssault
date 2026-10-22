@@ -1,0 +1,20 @@
+{
+  "family": "ma_motions_awp:awp",
+  "action": "reloadEmpty",
+  "model": "ma_motions_awp:models/motions/awp/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 3.25,
+  "speed": 1.0,
+  "commit": 1.6667,
+  "cuts": [
+    0.5833,
+    1.3167,
+    1.55,
+    1.6667,
+    2.0333,
+    2.45,
+    2.6167,
+    3.05
+  ]
+}

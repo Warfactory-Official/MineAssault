@@ -1,0 +1,23 @@
+{
+  "family": "ma_motions_m95:m95",
+  "action": "reloadEmpty",
+  "model": "ma_motions_m95:models/motions/m95/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 5.233333,
+  "speed": 1.0,
+  "commit": 3.0,
+  "cuts": [
+    0.0667,
+    0.8667,
+    1.1333,
+    1.7333,
+    1.9,
+    3.0,
+    3.2333,
+    3.7,
+    3.7667,
+    4.5,
+    5.0
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Pan-magazine machine gun family motions (TACZ Enlisted DP-28)"
+  },
+  "mineassault": {
+    "id": "ma_motions_pan"
+  }
+}

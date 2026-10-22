@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_garand:garand",
+  "action": "reloadEmpty",
+  "model": "ma_motions_garand:models/motions/garand/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.625,
+  "speed": 1.0,
+  "commit": 1.625,
+  "cuts": [
+    0.5,
+    1.625
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_g3:g3",
+  "action": "unload",
+  "model": "ma_motions_g3:models/motions/g3/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.0,
+  "speed": 1.0,
+  "cuts": [
+    0.1,
+    0.25
+  ]
+}

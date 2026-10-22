@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_sten:sten",
+  "action": "inspect",
+  "model": "ma_motions_sten:models/motions/sten/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 8.1333,
+  "speed": 1.0
+}

@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_garand:garand",
+  "action": "reloadTactical",
+  "model": "ma_motions_garand:models/motions/garand/reload_tactical.glb",
+  "clip": "reloadTactical",
+  "start": 0.0,
+  "end": 2.9583,
+  "speed": 1.0,
+  "commit": 2.25,
+  "cuts": [
+    0.5417,
+    1.0833,
+    2.25
+  ]
+}

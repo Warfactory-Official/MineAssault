@@ -1,0 +1,329 @@
+{
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0.0,
+    "end": 0.8
+   }
+  ],
+  "reloadTactical": [
+   {
+    "clip": "reload_tactical",
+    "start": 0.0,
+    "end": 0.1667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.1667,
+    "end": 0.4667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.4667,
+    "end": 1.5333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.5333,
+    "end": 1.6333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.6333,
+    "end": 2.5333
+   }
+  ],
+  "reloadEmpty": [
+   {
+    "clip": "reload_empty",
+    "start": 0.0,
+    "end": 0.1667
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.1667,
+    "end": 0.4667
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.4667,
+    "end": 1.5333
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.5333,
+    "end": 1.6333
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.6333,
+    "end": 1.9
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.9,
+    "end": 2.5333
+   }
+  ],
+  "unload": [
+   {
+    "clip": "reload_tactical",
+    "start": 0.0,
+    "end": 0.1667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.1667,
+    "end": 0.4667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.4667,
+    "end": 1.0583
+   }
+  ],
+  "loadStart": [
+   {
+    "clip": "reload_tactical",
+    "start": 1.0583,
+    "end": 1.5333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.5333,
+    "end": 1.6333
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.6333,
+    "end": 2.5333
+   }
+  ],
+  "fire": [
+   {
+    "clip": "shoot",
+    "start": 0.0,
+    "end": 0.0667
+   }
+  ],
+  "idleEmpty": [
+   {
+    "clip": "static_bolt_caught",
+    "start": 0.0,
+    "end": 0.0
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 2.0
+   },
+   {
+    "clip": "inspect",
+    "start": 2.0,
+    "end": 3.0583
+   },
+   {
+    "clip": "inspect",
+    "start": 3.0583,
+    "end": 3.8
+   },
+   {
+    "clip": "inspect",
+    "start": 3.8,
+    "end": 4.6
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 2.0
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.0,
+    "end": 3.0583
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.0583,
+    "end": 3.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.8,
+    "end": 4.6
+   }
+  ],
+  "inspectUnloaded": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 2.0
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.0,
+    "end": 3.0583
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.0583,
+    "end": 3.8
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.8,
+    "end": 4.6
+   }
+  ]
+ },
+ "reversed": {
+  "takedown": "draw"
+ },
+ "realLengthM": 0.833,
+ "motion": {
+  "pack": "content/packs/ma_motions_mp40",
+  "family": "ma_motions_mp40:mp40"
+ },
+ "source": {
+  "model": "content/T1/tz_ww.ww_enlisted/assets/tz_ww/models/gun/mp40.glb",
+  "def": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/mp40.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "Victor45",
+  "reference": {
+   "clip": "static_idle",
+   "time": 0.0
+  },
+  "hands": {
+   "hand_right": "rightArmModel",
+   "hand_left": "leftArmModel"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "mag_socket": {
+    "meshes": [
+     "mag_standard"
+    ],
+    "feature": "top_front"
+   },
+   "charging_grab": {
+    "meshes": [
+     "vector45_bolt"
+    ],
+    "feature": "rear_end"
+   }
+  },
+  "body": {
+   "meshes": [
+    "Victor45"
+   ],
+   "exclude": [
+    "constraint"
+   ]
+  },
+  "parts": {
+   "charging_handle": "vector45_bolt",
+   "magazine": {
+    "node": "mag_and_bullet",
+    "origin": "mag_socket"
+   },
+   "trigger": {
+    "pull": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "keys": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.1,
+      1.0
+     ],
+     [
+      0.18,
+      0.0
+     ]
+    ],
+    "actions": [
+     "fire"
+    ]
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "namespace": "tz_tacz",
+  "prefix": [
+   "victor45/",
+   "hk_mp5a5/",
+   "m700/"
+  ],
+  "events": [
+   "dry_fire",
+   "fire_select"
+  ],
+  "description": "[MA] MP 40 family motions (TACZ Enlisted MP 40)",
+  "credits": "# Credit required\n\n- `models/motions/mp40/*.glb`: TACZ gun pack \"Enlisted Gunpack\" (`ww`) MP 40 (`mp40`) clips, extracted by `tools/ma.py motion-extract mp40_family`. License: CC BY-NC-ND 4.0.\n- `sounds/**/*.ogg`: TACZ default gun pack `tacz_default_gun` foley (cues as the Enlisted pack places them). Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+ },
+ "sounds": {
+  "draw": "draw",
+  "dryFire": "dryFire",
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "fireSuppressed": "fireSuppressed",
+  "fireSuppressed3p": "fireSuppressed3p",
+  "inspect.0": "inspect.0",
+  "inspectEmpty.0": "inspectEmpty.0",
+  "inspectUnloaded.0": "inspectEmpty.0",
+  "inspect.1": "inspect.1",
+  "inspectEmpty.1": "inspectEmpty.1",
+  "inspectUnloaded.1": "inspectEmpty.1",
+  "inspect.2": "inspect.2",
+  "inspectEmpty.2": "inspectEmpty.2",
+  "inspectUnloaded.2": "inspectEmpty.2",
+  "inspect.3": "inspect.3",
+  "inspectEmpty.3": "inspectEmpty.3",
+  "inspectUnloaded.3": "inspectEmpty.3",
+  "reloadEmpty.1": "loadStart.1",
+  "reloadEmpty.2": "loadStart.2",
+  "reloadEmpty.3": "loadStart.3",
+  "reloadEmpty.4": "loadStart.4",
+  "reloadEmpty.5": "loadStart.5",
+  "reloadTactical.1": "loadStart.1",
+  "reloadTactical.2": "loadStart.2",
+  "reloadTactical.3": "loadStart.3",
+  "reloadTactical.4": "loadStart.4",
+  "unload.1": "loadStart.1",
+  "unload.2": "loadStart.2",
+  "loadStart.1": "loadStart.3",
+  "loadStart.2": "loadStart.4"
+ },
+ "commits": {
+  "reloadTactical": 1.8083,
+  "reloadEmpty": 1.8083
+ },
+ "tails": {},
+ "partsOnly": {
+  "fire": [
+   "charging_handle",
+   "trigger"
+  ],
+  "idleEmpty": [
+   "charging_handle"
+  ]
+ }
+}

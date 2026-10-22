@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_pan:pan",
+  "action": "reloadTactical",
+  "model": "ma_motions_pan:models/motions/pan/reload_tactical.glb",
+  "clip": "reloadTactical",
+  "start": 0.0,
+  "end": 4.9,
+  "speed": 1.0,
+  "commit": 3.0
+}

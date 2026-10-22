@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_carbine:carbine",
+  "action": "charge",
+  "model": "ma_motions_carbine:models/motions/carbine/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 1.4,
+  "speed": 1.0,
+  "cuts": [
+    0.3,
+    0.9
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: 9x39 rifles"
+  },
+  "mineassault": {
+    "id": "ma_defaults_9x39",
+    "requires": [
+      "ma_synth",
+      "ma_motions_ak",
+      "ma_attachments"
+    ]
+  }
+}

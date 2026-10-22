@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] SVT-40 family motions (TACZ Enlisted SVT-40)"
+  },
+  "mineassault": {
+    "id": "ma_motions_svt"
+  }
+}

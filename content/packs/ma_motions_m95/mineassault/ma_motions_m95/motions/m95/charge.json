@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_m95:m95",
+  "action": "charge",
+  "model": "ma_motions_m95:models/motions/m95/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 1.4323,
+  "speed": 1.0,
+  "cuts": [
+    0.2667,
+    0.8333,
+    1.2667
+  ]
+}

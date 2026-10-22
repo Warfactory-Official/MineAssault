@@ -1,0 +1,20 @@
+{
+  "family": "ma_motions_fal:fal",
+  "action": "reloadEmpty",
+  "model": "ma_motions_fal:models/motions/fal/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.8,
+  "speed": 1.0,
+  "commit": 1.7,
+  "cuts": [
+    0.0333,
+    0.4333,
+    0.5333,
+    0.8,
+    0.9333,
+    1.4667,
+    2.0333,
+    2.4333
+  ]
+}

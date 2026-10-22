@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_g36:g36",
+  "action": "idleEmpty",
+  "model": "ma_motions_g36:models/motions/g36/idle_empty.glb",
+  "clip": "idleEmpty",
+  "start": 0.0,
+  "end": 0.033333,
+  "speed": 1.0
+}

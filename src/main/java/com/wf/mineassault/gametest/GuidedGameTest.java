@@ -37,6 +37,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -63,6 +64,7 @@ import static com.wf.mineassault.gametest.GunGameTest.runs;
 @PrefixGameTestTemplate(false)
 public final class GuidedGameTest {
     static final ResourceLocation STINGER = rl("matestg:stinger_placeholder");
+    static final ResourceLocation STINGER_AIR = rl("matestg:stinger_air");
     static final ResourceLocation FREE = rl("matestg:guided_free");
     static final ResourceLocation DISPOSABLE = rl("matestg:disposable");
     static final ResourceLocation DISPOSABLE_SPENT = rl("matestg:disposable_spent");
@@ -111,6 +113,19 @@ public final class GuidedGameTest {
             husk.addTag(HOT);
         }
         return husk;
+    }
+
+    /** NoGravity, never moved after spawn: {@link Entity#onGround()} reads its vanilla-default true. */
+    static ArmorStand airTarget(GameTestHelper h, Vec3 at, boolean hot) {
+        ArmorStand a = new ArmorStand(EntityType.ARMOR_STAND, h.getLevel());
+        a.moveTo(at.x, at.y, at.z, 0, 0);
+        a.setNoGravity(true);
+        a.setInvisible(true);
+        if (hot) {
+            a.addTag(HOT);
+        }
+        h.getLevel().addFreshEntity(a);
+        return a;
     }
 
     static Shooter shooter(GameTestHelper h, ResourceLocation gun) {
@@ -187,6 +202,46 @@ public final class GuidedGameTest {
                                 && l.target() == hot.getId()), "LOCKED not synced");
                     } finally {
                         done(h, s, cold, hot);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * {@code targets: air}: a NoGravity target spawned once and never moved, nothing below it, locks despite
+     * {@link Entity#onGround()} reading its vanilla-default true (the live collision probe, not the stale flag,
+     * gates the classification). Grounded target (husk standing on the arena floor) with the same gun: never locked.
+     */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void airTargetLocksDespiteStaleOnGroundFlag(GameTestHelper h) {
+        Shooter s = shooter(h, STINGER_AIR);
+        GuidedDef g = guided(STINGER_AIR);
+        Vec3 eye = s.p().getEyePosition();
+        ArmorStand hot = airTarget(h, eye.add(0, 30, 0), true);
+        BlockPos floor = new BlockPos(4, 1, 1);
+        h.setBlock(floor, Blocks.STONE.defaultBlockState());
+        Husk grounded = husk(h, Vec3.atBottomCenterOf(h.absolutePos(floor.above())), true);
+        face(s.p(), hot.getBoundingBox().getCenter());
+        boolean[] lockedGrounded = {false};
+        h.startSequence()
+                .thenExecute(() -> h.assertTrue(ads(s, true), "ads"))
+                .thenIdle(g.lockTicks() + 5)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(locked(s, g), "air target never locked; onGround=" + hot.onGround());
+                        face(s.p(), grounded.getBoundingBox().getCenter());
+                    } finally {
+                        hot.discard();
+                    }
+                })
+                .thenIdle(g.lockTicks() + 5)
+                .thenExecute(() -> {
+                    try {
+                        lockedGrounded[0] = GuidedServer.track(s.p()) != null && GuidedServer.track(s.p())
+                                .locked(g.lockTicks());
+                        h.assertFalse(lockedGrounded[0], "grounded target locked by an air-only gun");
+                    } finally {
+                        done(h, s, grounded);
                     }
                 })
                 .thenSucceed();

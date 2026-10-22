@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_scar:scar",
+  "action": "takedown",
+  "model": "ma_motions_scar:models/motions/scar/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.4323,
+  "speed": 1.0,
+  "cuts": [
+    0.0667
+  ],
+  "reverse": true
+}

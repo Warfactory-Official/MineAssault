@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_stg44:stg44",
+  "action": "draw",
+  "model": "ma_motions_stg44:models/motions/stg44/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.7333,
+  "speed": 1.0,
+  "cuts": [
+    0.0667
+  ]
+}

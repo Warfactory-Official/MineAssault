@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_mp40:mp40",
+  "action": "takedown",
+  "model": "ma_motions_mp40:models/motions/mp40/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.8,
+  "speed": 1.0,
+  "reverse": true
+}

@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_sten:sten",
+  "action": "loadStart",
+  "model": "ma_motions_sten:models/motions/sten/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.22,
+  "speed": 1.0
+}

@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_bullpup:bullpup",
+  "action": "draw",
+  "model": "ma_motions_bullpup:models/motions/bullpup/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.4167,
+  "speed": 1.0,
+  "tail": 0.125
+}

@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_sten:sten",
+  "action": "reloadEmpty",
+  "model": "ma_motions_sten:models/motions/sten/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.66,
+  "speed": 1.0,
+  "commit": 1.42
+}

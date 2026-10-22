@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_m107:m107",
+  "action": "draw",
+  "model": "ma_motions_m107:models/motions/m107/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.25,
+  "speed": 1.0
+}

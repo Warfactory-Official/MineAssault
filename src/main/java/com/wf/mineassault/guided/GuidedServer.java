@@ -52,6 +52,8 @@ import java.util.UUID;
 public final class GuidedServer {
     /** {@code targets: air}: blocks above the motion-blocking heightmap. */
     static final double AIR_CLEARANCE = 3;
+    /** {@link #supported} probe depth below the bounding box. */
+    private static final double SUPPORT_EPS = 0.05;
     /** Seeking resync cadence, ticks; target / locked changes sent at once. */
     static final int SYNC_TICKS = 5;
     /** Per-chunk clip trimmed by this many blocks at each end: a clip touching an unloaded neighbour loads it. */
@@ -175,9 +177,19 @@ public final class GuidedServer {
         return switch (t) {
             case ANY -> true;
             case VEHICLES -> !(e instanceof LivingEntity);
-            case AIR -> !e.onGround() && !e.isInWater() && e.getY() - e.level().getHeight(
+            case AIR -> !supported(e) && !e.isInWater() && e.getY() - e.level().getHeight(
                     Heightmap.Types.MOTION_BLOCKING, e.getBlockX(), e.getBlockZ()) >= AIR_CLEARANCE;
         };
+    }
+
+    /**
+     * Live collision probe just under {@code e}'s bounding box, not {@link Entity#onGround()} (stale true on a
+     * NoAI/NoGravity entity that was teleported or spawned resting but never ran fall physics since).
+     */
+    private static boolean supported(Entity e) {
+        AABB bb = e.getBoundingBox();
+        AABB feet = new AABB(bb.minX, bb.minY - SUPPORT_EPS, bb.minZ, bb.maxX, bb.minY, bb.maxZ);
+        return !e.level().noCollision(e, feet);
     }
 
     /**

@@ -1,0 +1,30 @@
+{
+  "calibre": "wflib:7.62x39",
+  "capacity": 100,
+  "feed": "belt",
+  "massKg": 0.6,
+  "model": "ma_gpmg:models/mag_7.62x39_100_drum.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06039,
+        0.84477,
+        -0.03583
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.0311001736936465,
+        1.0311001736936465,
+        1.0311001736936465
+      ]
+    }
+  },
+  "belt": {
+    "link": "ma_gpmg:models/mag_7.62x39_100_drum_link.glb",
+    "pitch": 0.00913
+  }
+}

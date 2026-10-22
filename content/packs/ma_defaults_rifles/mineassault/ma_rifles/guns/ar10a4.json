@@ -664,11 +664,16 @@
   "flash": "rifle",
   "animationFamily": "ma_motions_ar:ar",
   "sounds": {
-    "charge.0": {
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "charge.1": {
       "event": "ma_motions_ar:m4a1/m4a1_reload_empty_charge",
       "range": 16
     },
-    "charge.1": {
+    "charge.2": {
       "event": "ma_motions_ar:m4a1/m4a1_reload_empty_end",
       "range": 16
     },
@@ -883,11 +888,6 @@
     "unload.3": {
       "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_end",
       "range": 16
-    },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
     }
   },
   "rails": {
@@ -974,8 +974,11 @@
     "grip": {
       "accepts": [
         "ma_attachments:m203",
+        "ma_attachments:m203_classic",
+        "ma_attachments:m320",
         "ma_attachments:magpul_afg",
-        "ma_attachments:magpul_rvg"
+        "ma_attachments:magpul_rvg",
+        "ma_attachments:masterkey"
       ]
     }
   }

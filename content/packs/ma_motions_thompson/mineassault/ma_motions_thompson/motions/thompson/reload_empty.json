@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_thompson:thompson",
+  "action": "reloadEmpty",
+  "model": "ma_motions_thompson:models/motions/thompson/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 4.05,
+  "speed": 1.0,
+  "commit": 2.0,
+  "cuts": [
+    0.65,
+    2.0,
+    2.7,
+    2.75
+  ]
+}

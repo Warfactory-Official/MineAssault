@@ -4,9 +4,10 @@
   "model": "ma_motions_lmg:models/motions/lmg/charge.glb",
   "clip": "charge",
   "start": 0.0,
-  "end": 1.025,
+  "end": 1.341667,
   "speed": 1.0,
   "cuts": [
-    0.1666
+    0.3167,
+    0.4833
   ]
 }

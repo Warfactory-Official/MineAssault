@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] M1 Carbine family motions (TACZ Enlisted M1 Carbine)"
+  },
+  "mineassault": {
+    "id": "ma_motions_carbine"
+  }
+}

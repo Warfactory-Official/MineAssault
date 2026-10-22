@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_bullpup:bullpup",
+  "action": "inspect",
+  "model": "ma_motions_bullpup:models/motions/bullpup/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 5.0,
+  "speed": 1.0,
+  "cuts": [
+    0.0333,
+    0.3667,
+    0.5333,
+    0.6667,
+    1.2667,
+    2.2,
+    2.5333,
+    2.6333,
+    3.4,
+    3.7667,
+    4.2
+  ]
+}

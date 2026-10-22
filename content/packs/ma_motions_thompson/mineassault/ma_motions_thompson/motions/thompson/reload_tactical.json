@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_thompson:thompson",
+  "action": "reloadTactical",
+  "model": "ma_motions_thompson:models/motions/thompson/reload_tactical.glb",
+  "clip": "reloadTactical",
+  "start": 0.0,
+  "end": 3.25,
+  "speed": 1.0,
+  "commit": 2.5,
+  "cuts": [
+    0.45
+  ]
+}

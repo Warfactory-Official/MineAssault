@@ -203,6 +203,24 @@ class GunAnimatorTest {
         assertFalse(a.busy(7.51F));
     }
 
+    /** Step boundary: the ended step's last pose goes under a FADE_S crossfade, not a hard switch. */
+    @Test
+    void stepBoundaryCrossfades() {
+        Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.CHARGE, List.of(seg(20, 20.5F)));
+        GunAnimator a = new GunAnimator(with(m));
+        a.equip(false, 0);
+        a.sequence(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), 5);
+        at(a, 6.9F);
+        GunAnimator.Sample s = at(a, 7.05F);
+        assertEquals(GunAction.CHARGE, s.action);
+        assertEquals(20.05F, s.time, E);
+        assertTrue(s.weight > 0 && s.weight < 1, "charge fading in: " + s.weight);
+        assertEquals("clip", s.fromClip[0]);
+        assertEquals(6, s.fromTime[0], 1e-3F, "reload held at its end");
+        assertEquals(1, at(a, 7 + GunAnimator.FADE_S + 0.01F).weight, E);
+    }
+
     @Test
     void clipLessActionKeepsBasePoseForFallbackTime() {
         Map<GunAction, List<Segment>> m = anims();

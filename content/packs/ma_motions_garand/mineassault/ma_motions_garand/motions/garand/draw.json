@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_garand:garand",
+  "action": "draw",
+  "model": "ma_motions_garand:models/motions/garand/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.7,
+  "speed": 1.0
+}

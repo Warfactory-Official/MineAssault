@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.62x51",
+  "capacity": 10,
+  "massKg": 0.25,
+  "model": "ma_snipers:models/mag_7.62x51_10_m24.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06567,
+        0.82044,
+        -0.02172
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.705882352941176,
+        10.705882352941176,
+        10.705882352941176
+      ]
+    }
+  }
+}

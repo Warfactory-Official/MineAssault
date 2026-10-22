@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_topmag:topmag",
+  "action": "reloadEmpty",
+  "model": "ma_motions_topmag:models/motions/topmag/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 5.5333,
+  "speed": 1.0,
+  "commit": 2.7,
+  "cuts": [
+    0.1,
+    0.5,
+    0.5333,
+    1.4667,
+    2.2,
+    2.2667,
+    2.9667,
+    3.5333,
+    4.0,
+    4.4667
+  ]
+}

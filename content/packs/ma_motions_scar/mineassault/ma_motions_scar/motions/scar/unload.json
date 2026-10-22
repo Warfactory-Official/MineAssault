@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_scar:scar",
+  "action": "unload",
+  "model": "ma_motions_scar:models/motions/scar/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.5667,
+  "speed": 1.0,
+  "cuts": [
+    0.5333,
+    1.0667
+  ]
+}

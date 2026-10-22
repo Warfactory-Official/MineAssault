@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_m14:m14",
+  "action": "takedown",
+  "model": "ma_motions_m14:models/motions/m14/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.475,
+  "speed": 1.0,
+  "reverse": true
+}

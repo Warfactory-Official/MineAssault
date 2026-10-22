@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_scar:scar",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_scar:models/motions/scar/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 4.0667,
+  "speed": 1.0,
+  "cuts": [
+    1.4333,
+    3.1
+  ]
+}

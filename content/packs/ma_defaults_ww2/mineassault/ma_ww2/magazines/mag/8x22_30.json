@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:8x22",
+  "capacity": 30,
+  "massKg": 0.54,
+  "model": "ma_ww2:models/mag_8x22_30.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.03375,
+        0.90754,
+        -0.04969
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.3294277563992112,
+        1.3294277563992112,
+        1.3294277563992112
+      ]
+    }
+  }
+}

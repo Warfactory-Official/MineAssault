@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_scar:scar",
+  "action": "reloadEmpty",
+  "model": "ma_motions_scar:models/motions/scar/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.533333,
+  "speed": 1.0,
+  "commit": 1.4,
+  "cuts": [
+    0.0333,
+    0.8667,
+    1.0,
+    1.7667,
+    2.2
+  ]
+}

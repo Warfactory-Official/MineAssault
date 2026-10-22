@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_svt:svt",
+  "action": "takedown",
+  "model": "ma_motions_svt:models/motions/svt/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.7333,
+  "speed": 1.0,
+  "reverse": true
+}

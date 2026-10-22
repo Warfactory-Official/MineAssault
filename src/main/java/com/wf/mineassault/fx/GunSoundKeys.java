@@ -81,6 +81,11 @@ public final class GunSoundKeys {
         if (whole != null) {
             out.accept(start + whole.delay(), whole);
         }
+        segments(def, action, start, out);
+    }
+
+    /** {@code <action>.<i>} at segment {@code i}'s start ({@code fireLast}: shot sounds stay {@link #fire}). */
+    public static void segments(GunDef def, GunAction action, float start, BiConsumer<Float, SoundSpec> out) {
         List<GunDef.Segment> segs = def.animations().get(action);
         if (segs == null) {
             return;

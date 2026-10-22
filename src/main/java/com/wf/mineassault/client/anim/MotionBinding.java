@@ -47,6 +47,10 @@ public final class MotionBinding {
     static final float PIN_GAP = 0.25F;
     /** Mean hand-rider distance (m) of a hand working the part. */
     static final float PIN_REACH = 0.12F;
+    /** m/s: hand-rider offset change past which the hand has let go (spring-return handle flies on). */
+    static final float PIN_SLIP = 0.6F;
+    /** m/s: retarget shift change peak between held runs. */
+    static final float EASE_SPEED = 1.5F;
     /** Contacts whose frames are hand frames (+Y forearm -> fist, vanilla arm cube axes). */
     public static final java.util.Set<RigRole> HAND_ORIENTED = java.util.EnumSet.of(RigRole.GRIP_RIGHT,
             RigRole.GRIP_LEFT);
@@ -384,21 +388,50 @@ public final class MotionBinding {
 
     /**
      * Free keys (not {@code held}) between held runs: shift / offset smoothstep in time from the last held key's to the
-     * next one's; before the first / after the last held key: that key's. No held key => unchanged.
+     * next one's, over at least {@code 1.5 |dShift| / }{@link #EASE_SPEED} (eats into both runs, up to half of each;
+     * pin end -> grip held 2 keys later moved the hand 0.16 m in 67 ms); before the first / after the last held key:
+     * that key's. No held key => unchanged.
      */
     static void easeFree(float[] times, boolean[] held, Vector3f[] shift, Quaternionf[] offset) {
-        int last = -1;
-        for (int i = 0; i <= times.length; i++) {
-            if (i < times.length && !held[i]) continue;
-            if (last < 0 && i == times.length) return;
-            for (int j = last + 1; j < i; j++) {
-                int from = last >= 0 ? last : i, to = i < times.length ? i : last;
-                float f = from == to ? 0 : (times[j] - times[from]) / (times[to] - times[from]);
-                f = f * f * (3 - 2 * f);
-                shift[j].set(shift[from]).lerp(shift[to], f);
-                offset[from].slerp(offset[to], f, offset[j]);
+        int n = times.length;
+        List<int[]> runs = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            if (!held[i]) continue;
+            if (runs.isEmpty() || runs.getLast()[1] != i - 1) runs.add(new int[]{i, i});
+            else runs.getLast()[1] = i;
+        }
+        if (runs.isEmpty()) return;
+        ease(times, shift, offset, -1, runs.getFirst()[0], runs.getFirst()[0]);
+        for (int r = 1; r < runs.size(); r++) {
+            int[] a = runs.get(r - 1), b = runs.get(r);
+            int from = a[1], to = b[0];
+            float need = 1.5F * shift[from].distance(shift[to]) / EASE_SPEED;
+            while (times[to] - times[from] < need) {
+                boolean grew = false;
+                if (from > (a[0] + a[1] + 1) / 2) {
+                    from--;
+                    grew = true;
+                }
+                if (times[to] - times[from] < need && to < (b[0] + b[1]) / 2) {
+                    to++;
+                    grew = true;
+                }
+                if (!grew) break;
             }
-            last = i;
+            ease(times, shift, offset, from, to, to);
+        }
+        int last = runs.getLast()[1];
+        ease(times, shift, offset, last, n, last);
+    }
+
+    /** Keys strictly between {@code from} and {@code to}: smoothstep key {@code from}'s -> {@code at}'s; from < 0 => at's. */
+    private static void ease(float[] times, Vector3f[] shift, Quaternionf[] offset, int from, int to, int at) {
+        int a = from < 0 ? at : from;
+        for (int j = from + 1; j < to; j++) {
+            float f = a == at ? 0 : (times[j] - times[a]) / (times[at] - times[a]);
+            f = f * f * (3 - 2 * f);
+            shift[j].set(shift[a]).lerp(shift[at], f);
+            offset[a].slerp(offset[at], f, offset[j]);
         }
     }
 
@@ -437,9 +470,10 @@ public final class MotionBinding {
 
     /**
      * Rider runs (visible keys of a part move +-1 key, gaps {@code <= }{@link #PIN_GAP} merged): the hand nearest the source
-     * rider (mean, {@code < }{@link #PIN_REACH}) keeps its offset at its nearest key to the target rider from that key to
-     * the run end, held. Source hands trail their bolt by up to 86 mm (TACZ kar98 cycle). -> {hand, run start, pin
-     * start} per pinned run.
+     * rider (mean, {@code < }{@link #PIN_REACH}) keeps its offset at its nearest key to the target rider from that key
+     * until the run end or the source hand's release (rider farther than {@link #PIN_REACH}, or their offset changing
+     * faster than {@link #PIN_SLIP}), held. Source hands trail their bolt by up to 86 mm (TACZ kar98 cycle). -> {hand,
+     * run start, pin start} per pinned run.
      */
     static int[][] pin(float[] times, Vector3f[] partT, Quaternionf[] partR, Vector3f[] partS, Vector3f[] riderSource,
                        Vector3f[] riderTarget, Vector3f[][] hands, Vector3f[][] shift, boolean[][] held) {
@@ -460,7 +494,7 @@ public final class MotionBinding {
                 continue;
             }
             if (a >= 0) {
-                int[] run = pinRun(a, b, riderSource, riderTarget, hands, shift, held);
+                int[] run = pinRun(times, a, b, riderSource, riderTarget, hands, shift, held);
                 if (run != null) pinned.add(run);
             }
             a = b = i < n ? i : -1;
@@ -468,7 +502,7 @@ public final class MotionBinding {
         return pinned.toArray(new int[0][]);
     }
 
-    private static int @Nullable [] pinRun(int a, int b, Vector3f[] riderSource, Vector3f[] riderTarget,
+    private static int @Nullable [] pinRun(float[] times, int a, int b, Vector3f[] riderSource, Vector3f[] riderTarget,
                                           Vector3f[][] hands, Vector3f[][] shift, boolean[][] held) {
         int best = -1;
         float nearest = PIN_REACH;
@@ -485,8 +519,15 @@ public final class MotionBinding {
         for (int i = a; i <= b; i++) {
             if (hands[best][i].distance(riderSource[i]) < hands[best][start].distance(riderSource[start])) start = i;
         }
+        // spring-return handle runs on after the hand leaves: held past the release => hand dragged at handle speed
+        int end = start;
+        Vector3f was = new Vector3f(), now = new Vector3f();
+        while (end < b && hands[best][end + 1].distance(riderSource[end + 1]) < PIN_REACH
+                && now.set(hands[best][end + 1]).sub(riderSource[end + 1])
+                .distance(was.set(hands[best][end]).sub(riderSource[end]))
+                <= PIN_SLIP * (times[end + 1] - times[end])) end++;
         Vector3f offset = new Vector3f(hands[best][start]).sub(riderSource[start]);
-        for (int i = start; i <= b; i++) {
+        for (int i = start; i <= end; i++) {
             shift[best][i].set(riderTarget[i]).add(offset).sub(hands[best][i]);
             held[best][i] = true;
         }

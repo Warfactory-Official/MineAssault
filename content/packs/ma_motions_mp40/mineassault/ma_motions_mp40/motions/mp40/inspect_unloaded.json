@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_mp40:mp40",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_mp40:models/motions/mp40/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 4.6,
+  "speed": 1.0,
+  "cuts": [
+    2.0,
+    3.0583,
+    3.8
+  ]
+}

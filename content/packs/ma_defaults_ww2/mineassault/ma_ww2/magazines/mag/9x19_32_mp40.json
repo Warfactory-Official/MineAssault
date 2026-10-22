@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:9x19",
+  "capacity": 32,
+  "massKg": 0.5,
+  "model": "ma_ww2:models/mag_9x19_32_mp40.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.04254,
+        0.89618,
+        -0.04253
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.2609748713290947,
+        1.2609748713290947,
+        1.2609748713290947
+      ]
+    }
+  }
+}

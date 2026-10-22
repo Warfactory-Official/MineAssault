@@ -1,0 +1,15 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: SCAR family"
+  },
+  "mineassault": {
+    "id": "ma_defaults_scar",
+    "requires": [
+      "ma_synth",
+      "ma_defaults_rifles",
+      "ma_motions_scar",
+      "ma_attachments"
+    ]
+  }
+}

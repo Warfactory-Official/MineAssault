@@ -21,11 +21,11 @@ ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left 
                       'bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser flashlight '
-                      'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover'.split())
+                      'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
-                        'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover'.split())
+                        'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
                               'flashlight'))
 GUN_OPERATIONS = {
@@ -283,6 +283,11 @@ def inspect(kind, ident, pack, data):
                         * metres_per_unit(data) * 1000
                     if mm < 10:
                         errors.append('cheek_end under 10.0 mm from cheek (one ADS eye notch)')
+        if 'sight_leaf' in roles:
+            if not (data.get('ads') or {}).get('ladder'):
+                errors.append('sight_leaf requires ads.ladder (leaf angle per zero step)')
+            if 'sight_rear' in roles and roles['sight_rear'] not in nodes[roles['sight_leaf']].get('children', []):
+                errors.append('sight_rear must be a child of sight_leaf (notch rides the leaf)')
         for role, why in (('muzzle', 'projectile origin'), ('breech', 'physical bore'),
                           ('grip_right', 'primary hand contact'), ('sight_rear', 'the iron line of sight'),
                           ('sight_front', 'the iron line of sight')):

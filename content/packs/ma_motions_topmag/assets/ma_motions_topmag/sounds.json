@@ -1,0 +1,107 @@
+{
+ "t99/gun_click_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/gun_click_1"
+   }
+  ]
+ },
+ "t99/hand_rise_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/hand_rise_1"
+   }
+  ]
+ },
+ "t99/hand_rise_2": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/hand_rise_2"
+   }
+  ]
+ },
+ "t99/hand_rise_3": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/hand_rise_3"
+   }
+  ]
+ },
+ "t99/light_cartridges_drop_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/light_cartridges_drop_1"
+   }
+  ]
+ },
+ "t99/mag_click_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/mag_click_1"
+   }
+  ]
+ },
+ "t99/mag_click_2": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/mag_click_2"
+   }
+  ]
+ },
+ "t99/mag_click_3": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/mag_click_3"
+   }
+  ]
+ },
+ "t99/mag_click_4": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/mag_click_4"
+   }
+  ]
+ },
+ "t99/mag_click_5": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/mag_click_5"
+   }
+  ]
+ },
+ "t99/mag_drop_light_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/mag_drop_light_1"
+   }
+  ]
+ },
+ "t99/t99_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/t99_shoot"
+   }
+  ]
+ },
+ "t99/t99_shoot_3p": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/t99_shoot_3p"
+   }
+  ]
+ },
+ "t99/t99_shoot_3p.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/t99_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "t99/zipper_1": {
+  "sounds": [
+   {
+    "name": "ma_motions_topmag:t99/zipper_1"
+   }
+  ]
+ }
+}

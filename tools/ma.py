@@ -118,12 +118,25 @@ def main():
     preview.add_argument('--fps', type=float, default=60.0)
     preview.add_argument('--out', type=Path, default=ROOT / 'build/motion-preview/trace.json')
 
+    audit = commands.add_parser('motion-audit', help='default guns x family actions, game-bound: elbow jumps, '
+                                'retarget speed, step gaps, corkscrew (worst first)')
+    audit.add_argument('only', nargs='*', help='gun def path fragments (default: all)')
+    audit.add_argument('--top', type=int, default=20)
+    audit.add_argument('--reuse', action='store_true', help='analyse the traces already in --out')
+    audit.add_argument('--out', type=Path, default=ROOT / 'build/motion-audit')
+
     sketch = commands.add_parser('sketchfab-pack', help='prepared Sketchfab guns (spec) -> incoming MAPack candidate')
     sketch.add_argument('spec', help='spec name under malib/specs or a JSON path')
     sketch.add_argument('--drop-edits', action='store_true', help='replace Blender-saved models of the current pack')
     attach = commands.add_parser('sketchfab-attachments', help='prepared Sketchfab attachments (spec) -> incoming '
                                  'MAPack candidate')
     attach.add_argument('spec', help='spec name under malib/specs or a JSON path')
+
+    leaf = commands.add_parser('sketchfab-leaf', help='spec guns\' tangent leaf / sight drum applied in place to the '
+                               'client view pack models')
+    leaf.add_argument('spec', help='spec name under malib/specs or a JSON path')
+    leaf.add_argument('guns', nargs='*', help='gun ids (default: every gun with a leaf)')
+    leaf.add_argument('--out', type=Path, help='write the models here instead (dry run)')
 
     commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots)')
     commands.add_parser('pda-placeholder', help='placeholder WFLib PDA GLB (screen texture slot, grip nodes)')
@@ -186,6 +199,12 @@ def main():
         from malib import sketchfab_attachments
         path = Path(args.spec)
         print(sketchfab_attachments.command(path if path.suffix else SPECS / f'{args.spec}.json'))
+    elif args.command == 'sketchfab-leaf':
+        from malib import sketchfab
+        path = Path(args.spec)
+        for model in sketchfab.leaf_command(path if path.suffix else SPECS / f'{args.spec}.json', args.guns,
+                                            args.out):
+            print(model)
     elif args.command == 'tp-pose':
         from malib import tp_pose
         print(json.dumps(tp_pose.write()))
@@ -232,6 +251,9 @@ def main():
     elif args.command == 'motion-preview':
         from malib import preview
         print(preview.run(ROOT, args.model, args.action, args.ads, args.fps, args.out.resolve()))
+    elif args.command == 'motion-audit':
+        from malib import motion_audit
+        motion_audit.command(ROOT, args.out.resolve(), args.only, args.top, args.reuse)
     elif args.command == 'motion-check':
         from malib import check as checks
         sys.exit(0 if checks.run(args.spec, args.trace, args.out.resolve()) else 1)

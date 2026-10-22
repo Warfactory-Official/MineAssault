@@ -533,7 +533,11 @@
   },
   "ads": {
     "time": 0.2,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      350,
+      500
+    ]
   },
   "massKg": 2.7,
   "model": "ma_rifles:models/aks_74u.glb",

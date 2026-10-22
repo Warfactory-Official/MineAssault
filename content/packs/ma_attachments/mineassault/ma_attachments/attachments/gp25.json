@@ -103,7 +103,8 @@
         300,
         350,
         400
-      ]
+      ],
+      "ladder": "wflib:vog25/he"
     },
     "sounds": {
       "fire": {

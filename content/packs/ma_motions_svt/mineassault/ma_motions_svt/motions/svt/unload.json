@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_svt:svt",
+  "action": "unload",
+  "model": "ma_motions_svt:models/motions/svt/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.0667,
+  "speed": 1.0,
+  "cuts": [
+    0.3333
+  ]
+}

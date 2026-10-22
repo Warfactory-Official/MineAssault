@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_garand:garand",
+  "action": "inspect",
+  "model": "ma_motions_garand:models/motions/garand/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 7.35,
+  "speed": 1.0
+}

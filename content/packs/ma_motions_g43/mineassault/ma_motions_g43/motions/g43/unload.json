@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_g43:g43",
+  "action": "unload",
+  "model": "ma_motions_g43:models/motions/g43/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.5,
+  "speed": 1.0,
+  "cuts": [
+    0.5333,
+    0.8667
+  ]
+}

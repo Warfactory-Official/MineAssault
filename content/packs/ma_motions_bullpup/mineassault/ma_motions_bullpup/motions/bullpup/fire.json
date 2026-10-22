@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_bullpup:bullpup",
+  "action": "fire",
+  "model": "ma_motions_bullpup:models/motions/bullpup/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.2083,
+  "speed": 1.0
+}

@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_type100:type100",
+  "action": "unload",
+  "model": "ma_motions_type100:models/motions/type100/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.0,
+  "speed": 1.0
+}

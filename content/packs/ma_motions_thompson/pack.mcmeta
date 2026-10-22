@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Thompson family motions (TACZ Enlisted M1928A1)"
+  },
+  "mineassault": {
+    "id": "ma_motions_thompson"
+  }
+}

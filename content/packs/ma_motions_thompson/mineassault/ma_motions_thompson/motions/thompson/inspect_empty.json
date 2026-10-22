@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_thompson:thompson",
+  "action": "inspectEmpty",
+  "model": "ma_motions_thompson:models/motions/thompson/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 5.55,
+  "speed": 1.0,
+  "cuts": [
+    0.45,
+    2.05,
+    2.55,
+    4.6
+  ]
+}

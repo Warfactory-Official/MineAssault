@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_m14:m14",
+  "action": "unload",
+  "model": "ma_motions_m14:models/motions/m14/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 0.8333,
+  "speed": 1.0,
+  "cuts": [
+    0.2
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] M1 Garand en-bloc family motions (TACZ Enlisted M1 Garand)"
+  },
+  "mineassault": {
+    "id": "ma_motions_garand"
+  }
+}

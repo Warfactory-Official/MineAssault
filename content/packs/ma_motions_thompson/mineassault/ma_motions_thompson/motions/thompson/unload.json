@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_thompson:thompson",
+  "action": "unload",
+  "model": "ma_motions_thompson:models/motions/thompson/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.5,
+  "speed": 1.0,
+  "cuts": [
+    0.45
+  ]
+}

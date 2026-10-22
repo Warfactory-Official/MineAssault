@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_g36:g36",
+  "action": "reloadEmpty",
+  "model": "ma_motions_g36:models/motions/g36/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 2.9667,
+  "speed": 1.0,
+  "tail": 0.2666,
+  "commit": 1.8,
+  "cuts": [
+    0.0333,
+    0.9,
+    1.1333,
+    1.4,
+    1.7,
+    2.0333,
+    2.3667,
+    2.5667,
+    2.6667
+  ]
+}

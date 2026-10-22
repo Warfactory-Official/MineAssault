@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_pan:pan",
+  "action": "reloadEmpty",
+  "model": "ma_motions_pan:models/motions/pan/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 6.2,
+  "speed": 1.0,
+  "commit": 4.5
+}

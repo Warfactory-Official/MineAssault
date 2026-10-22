@@ -1,0 +1,19 @@
+{
+  "family": "ma_motions_m95:m95",
+  "action": "inspectEmpty",
+  "model": "ma_motions_m95:models/motions/m95/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 7.2,
+  "speed": 1.0,
+  "cuts": [
+    0.0667,
+    1.8417,
+    2.8,
+    3.2667,
+    4.0333,
+    5.025,
+    5.4667,
+    6.3
+  ]
+}

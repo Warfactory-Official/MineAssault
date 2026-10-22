@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:8.6x70",
+  "capacity": 5,
+  "massKg": 0.2,
+  "model": "ma_snipers:models/mag_8.6x70_5_awm.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06801,
+        0.88219,
+        -0.02479
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        9.397254239776814,
+        9.397254239776814,
+        9.397254239776814
+      ]
+    }
+  }
+}

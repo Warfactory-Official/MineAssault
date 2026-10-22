@@ -1,0 +1,12 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Sniper optics"
+  },
+  "mineassault": {
+    "id": "ma_sniper_optics",
+    "requires": [
+      "ma_synth"
+    ]
+  }
+}

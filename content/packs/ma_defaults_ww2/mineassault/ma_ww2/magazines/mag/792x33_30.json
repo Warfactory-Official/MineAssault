@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:7.92x33",
+  "capacity": 30,
+  "massKg": 0.83,
+  "model": "ma_ww2:models/mag_792x33_30.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0574,
+        0.38525,
+        0.0081
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.0914804291898443,
+        1.0914804291898443,
+        1.0914804291898443
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "family": "ma_motions_scar:scar",
+  "action": "inspectEmpty",
+  "model": "ma_motions_scar:models/motions/scar/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 9.9,
+  "speed": 1.0,
+  "cuts": [
+    1.4333,
+    2.7,
+    3.6667,
+    4.4,
+    4.7667,
+    4.9333,
+    5.675,
+    6.5333,
+    7.0333,
+    7.3,
+    7.5,
+    8.9333
+  ]
+}

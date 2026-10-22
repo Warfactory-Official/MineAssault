@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_p90:p90",
+  "action": "fire",
+  "model": "ma_motions_p90:models/motions/p90/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.2,
+  "speed": 1.0
+}

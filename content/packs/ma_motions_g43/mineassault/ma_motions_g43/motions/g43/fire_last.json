@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_g43:g43",
+  "action": "fireLast",
+  "model": "ma_motions_g43:models/motions/g43/fire_last.glb",
+  "clip": "fireLast",
+  "start": 0.0,
+  "end": 0.1,
+  "speed": 1.0
+}

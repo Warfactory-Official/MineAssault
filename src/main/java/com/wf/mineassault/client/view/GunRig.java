@@ -82,6 +82,11 @@ public final class GunRig {
     final int aimTravel;
     /** Ladder irons' aperture along {@link #aimTravel} +Y, its units; set by the last sight solve. */
     float aperture;
+    /** SIGHT_LEAF; -1 => ladder slides {@link #aim}. */
+    final int leaf;
+    /** {@link #leaf} turn about its X, rad; set by the last sight solve. */
+    float leafAngle;
+    private final Quaternionf leafTurn = new Quaternionf();
     final int front;
     /** Eye depth is projected onto the iron line from this authored cheek contact. */
     final int cheek;
@@ -177,6 +182,7 @@ public final class GunRig {
         aim = roleSlot(RigRole.SIGHT_REAR);
         aimTravel = aim < 0 ? -1 : table.parentSlots()[aim];
         front = roleSlot(RigRole.SIGHT_FRONT);
+        leaf = roleSlot(RigRole.SIGHT_LEAF);
         cheek = roleSlot(RigRole.CHEEK);
         cheekEnd = roleSlot(RigRole.CHEEK_END);
         heldRound = roleSlot(RigRole.HELD_ROUND);
@@ -763,7 +769,14 @@ public final class GunRig {
         if (heldRound >= 0 && !keys(s, MotionChannel.ROUND)) {
             table.setScale(a, heldRound, 0, 0, 0);
         }
-        if (aim >= 0) {
+        if (leaf >= 0) {
+            int q = leaf * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
+            leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateX(leafAngle);
+            a[q] = leafTurn.x;
+            a[q + 1] = leafTurn.y;
+            a[q + 2] = leafTurn.z;
+            a[q + 3] = leafTurn.w;
+        } else if (aim >= 0) {
             a[aim * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION + 1] += aperture;
         }
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);

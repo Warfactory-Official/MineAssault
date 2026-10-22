@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:12.7x108",
+  "capacity": 5,
+  "massKg": 0.8,
+  "model": "ma_snipers:models/mag_12.7x108_5_lynx.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0472,
+        0.73833,
+        -0.01256
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.861518056309158,
+        10.861518056309158,
+        10.861518056309158
+      ]
+    }
+  }
+}

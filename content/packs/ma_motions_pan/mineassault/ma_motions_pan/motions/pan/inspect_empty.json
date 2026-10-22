@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_pan:pan",
+  "action": "inspectEmpty",
+  "model": "ma_motions_pan:models/motions/pan/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 6.8,
+  "speed": 1.0
+}

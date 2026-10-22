@@ -1,0 +1,1965 @@
+{
+ "pack": "ma_defaults_assault",
+ "namespace": "ma_assault",
+ "creator": "du1701",
+ "description": "MA defaults: Assault rifles",
+ "requires": [
+  "ma_synth",
+  "ma_defaults_rifles"
+ ],
+ "families": {
+  "ak": {
+   "spec": "ak_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
+   "parts": {
+    "charging_handle": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.3,
+   "slots": {
+    "barrel": "*"
+   }
+  },
+  "ar": {
+   "spec": "ar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m4a1.json",
+   "parts": {
+    "charging_handle": "charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "grab": "rear_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.3,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*",
+    "grip": [
+     "magpul_afg",
+     "magpul_rvg"
+    ]
+   },
+   "railSlots": [
+    "sight",
+    "laser"
+   ],
+   "irons": "carry handle|iron sights?$|back iron sight|rear iron sight|rear sight$",
+   "rail": "\\bupper|\\bbody$",
+   "optic_hides": "carry handle|iron sights?$|back iron sight|rear iron sight|rear sight$|front ?sight$"
+  },
+  "g36": {
+   "spec": "g36_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/g36k.json",
+   "parts": {
+    "charging_handle": "charging handle$|bolt carrier$|bolt head$",
+    "trigger": "\\btrigga$|\\btrigger$"
+   },
+   "grab": "rear_end",
+   "operations": [
+    "charging_handle",
+    "trigger"
+   ],
+   "handguard": "handguard",
+   "gripAt": 0.3,
+   "slots": {
+    "barrel": "*"
+   }
+  },
+  "g3": {
+   "spec": "g3_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/hk_g3.json",
+   "parts": {
+    "charging_handle": "charginghandle",
+    "bolt": "\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "grab": "rear_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "handguard": null,
+   "gripAt": 0.3,
+   "slots": {
+    "barrel": "*"
+   }
+  },
+  "scar": {
+   "spec": "scar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
+   "parts": {
+    "bolt": "charging handle|\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "grab": "rear_end",
+   "operations": [
+    "bolt",
+    "trigger"
+   ],
+   "handguard": null,
+   "gripAt": 0.3,
+   "slots": {
+    "barrel": "*"
+   }
+  }
+ },
+ "calibres": {
+  "5.45x39": {
+   "round": null
+  },
+  "5.56x45": {
+   "round": null
+  },
+  "6.8x51": {
+   "round": null
+  },
+  "7.62x39": {
+   "round": null
+  }
+ },
+ "magazines": {
+  "5.56x45_30_sig": {
+   "model": "sg_550",
+   "capacity": 30,
+   "name": "5.56x45 SIG 550 magazine (30)",
+   "massKg": 0.14
+  },
+  "5.56x45_30_hk": {
+   "model": "g95",
+   "capacity": 30,
+   "name": "5.56x45 HK steel magazine (30)",
+   "massKg": 0.23
+  },
+  "5.56x45_30_g36": {
+   "model": "g36",
+   "capacity": 30,
+   "name": "5.56x45 G36 magazine (30)",
+   "massKg": 0.13
+  },
+  "5.56x45_30_hk33": {
+   "model": "hk33",
+   "capacity": 30,
+   "name": "5.56x45 HK33 magazine (30)",
+   "massKg": 0.22
+  },
+  "5.56x45_35_galil": {
+   "model": "galil",
+   "capacity": 35,
+   "name": "5.56x45 Galil magazine (35)",
+   "massKg": 0.3
+  },
+  "5.56x45_30_aai": {
+   "model": "aai_acr",
+   "capacity": 30,
+   "name": "5.56x45 AAI ACR magazine (30)",
+   "massKg": 0.2
+  },
+  "7.62x39_30_vz58": {
+   "model": "vz_58",
+   "capacity": 30,
+   "name": "7.62x39 vz. 58 magazine (30)",
+   "massKg": 0.16
+  },
+  "6.8x51_20": {
+   "model": "mcx_spear",
+   "capacity": 20,
+   "name": "6.8x51 SIG magazine (20)",
+   "massKg": 0.2
+  }
+ },
+ "guns": {
+  "ak_12": {
+   "family": "ak",
+   "model": "low-poly-ak-12-c4a69e36",
+   "name": "AK-12",
+   "lengthM": 0.945,
+   "barrelMm": 415,
+   "massKg": 3.3,
+   "calibre": "5.45x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -12.53,
+     108.31,
+     232.3
+    ],
+    "sight_front": [
+     -12.53,
+     107.55,
+     -269.69
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_101": {
+   "family": "ak",
+   "model": "low-poly-ak-101-398b65a9",
+   "name": "AK-101",
+   "lengthM": 0.943,
+   "barrelMm": 415,
+   "massKg": 3.4,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30_ak"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -11.08,
+     93.43,
+     -6.54
+    ],
+    "sight_front": [
+     -11.11,
+     86.18,
+     -381.06
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_102": {
+   "family": "ak",
+   "model": "low-poly-ak-102-bb1f3e1f",
+   "name": "AK-102",
+   "lengthM": 0.824,
+   "barrelMm": 314,
+   "massKg": 3.0,
+   "calibre": "5.56x45",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30_ak"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -10.33,
+     90.93,
+     -55.46
+    ],
+    "sight_front": [
+     -10.3,
+     89.24,
+     -331.33
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_104": {
+   "family": "ak",
+   "model": "low-poly-ak-104-1d5053a3",
+   "name": "AK-104",
+   "lengthM": 0.824,
+   "barrelMm": 314,
+   "massKg": 3.0,
+   "calibre": "7.62x39",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/7.62x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -10.66,
+     90.88,
+     -55.74
+    ],
+    "sight_front": [
+     -10.717769216074288,
+     89.16352357809522,
+     -331.35
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_105": {
+   "family": "ak",
+   "model": "low-poly-ak-105-3875c1f8",
+   "name": "AK-105",
+   "lengthM": 0.824,
+   "barrelMm": 314,
+   "massKg": 3.2,
+   "calibre": "5.45x39",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -10.89,
+     90.65,
+     -55.32
+    ],
+    "sight_front": [
+     -10.87,
+     88.96,
+     -331.28
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_107": {
+   "family": "ak",
+   "model": "low-poly-ak-107-dec8ad82",
+   "name": "AK-107",
+   "lengthM": 0.943,
+   "barrelMm": 415,
+   "massKg": 3.8,
+   "calibre": "5.45x39",
+   "rpm": 850,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -10.9,
+     84.83,
+     165.61
+    ],
+    "sight_front": [
+     -10.91,
+     84.51,
+     -382.49
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_108": {
+   "family": "ak",
+   "model": "low-poly-ak-108-5fcbbebf",
+   "name": "AK-108",
+   "lengthM": 0.943,
+   "barrelMm": 415,
+   "massKg": 3.8,
+   "calibre": "5.56x45",
+   "rpm": 900,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30_ak"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -11.18,
+     85.18,
+     165.3
+    ],
+    "sight_front": [
+     -11.17,
+     84.86,
+     -382.53
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_109": {
+   "family": "ak",
+   "model": "low-poly-ak-109-8c4a878f",
+   "name": "AK-109",
+   "lengthM": 0.943,
+   "barrelMm": 415,
+   "massKg": 3.8,
+   "calibre": "7.62x39",
+   "rpm": 850,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/7.62x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -10.73,
+     94.8,
+     19.33
+    ],
+    "sight_front": [
+     -10.74,
+     88.13,
+     -382.56
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_200": {
+   "family": "ak",
+   "model": "low-poly-ak-200-5998219b",
+   "name": "AK-200",
+   "lengthM": 0.943,
+   "barrelMm": 415,
+   "massKg": 3.6,
+   "calibre": "5.45x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -9.69,
+     102.6,
+     8.47
+    ],
+    "sight_front": [
+     -9.68,
+     93.92,
+     -374.73
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_201": {
+   "family": "ak",
+   "model": "low-poly-ak-201-65b508e0",
+   "name": "AK-201",
+   "lengthM": 0.943,
+   "barrelMm": 415,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30_ak"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -9.25,
+     103.81,
+     5.92
+    ],
+    "sight_front": [
+     -9.26,
+     94.86,
+     -373.76
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_202": {
+   "family": "ak",
+   "model": "low-poly-ak-202-4374a736",
+   "name": "AK-202",
+   "lengthM": 0.835,
+   "barrelMm": 314,
+   "massKg": 3.3,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30_ak"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -9.4,
+     101.26,
+     -40.38
+    ],
+    "sight_front": [
+     -9.4,
+     98.08,
+     -322.18
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_203": {
+   "family": "ak",
+   "model": "low-poly-ak-203-83bfd0e2",
+   "name": "AK-203",
+   "lengthM": 0.957,
+   "barrelMm": 415,
+   "massKg": 3.8,
+   "calibre": "7.62x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/7.62x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -9.76,
+     102.13,
+     -1.4
+    ],
+    "sight_front": [
+     -9.77,
+     93.18,
+     -382.49
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "ak_205": {
+   "family": "ak",
+   "model": "low-poly-ak-205-6886a1dc",
+   "name": "AK-205",
+   "lengthM": 0.835,
+   "barrelMm": 314,
+   "massKg": 3.3,
+   "calibre": "5.45x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "creator": "notcplkerry",
+   "frames": {
+    "sight_rear": [
+     -9.33,
+     101.32,
+     -40.5
+    ],
+    "sight_front": [
+     -9.3,
+     98.14,
+     -322.2
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "an_94": {
+   "family": "ak",
+   "model": "low-poly-an-94-abakan-dba1b3e2",
+   "name": "AN-94 Abakan",
+   "lengthM": 0.943,
+   "barrelMm": 405,
+   "massKg": 3.85,
+   "calibre": "5.45x39",
+   "rpm": 600,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "fireModes": [
+    "auto",
+    "burst",
+    "semi"
+   ],
+   "burst": 2,
+   "irons": {
+    "align": false,
+    "window": [
+     0.63,
+     0.76
+    ],
+    "front": [
+     0.08,
+     0.15
+    ],
+    "hood": true
+   },
+   "handguard": null,
+   "frames": {
+    "sight_rear": [
+     -8.463103010162978,
+     78.95160197388961,
+     158.36
+    ],
+    "sight_front": [
+     -8.0285920387281,
+     90.01176647805963,
+     -356.9
+    ]
+   }
+  },
+  "aek_971": {
+   "family": "ak",
+   "model": "low-poly-aek-971-40a3419e",
+   "name": "AEK-971",
+   "lengthM": 0.965,
+   "barrelMm": 420,
+   "massKg": 3.3,
+   "calibre": "5.45x39",
+   "rpm": 900,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "frames": {
+    "sight_rear": [
+     -4.22,
+     105.48,
+     6.12
+    ],
+    "sight_front": [
+     -4.2,
+     105.49,
+     -358.79
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "rk_62": {
+   "family": "ak",
+   "model": "low-poly-rk-62-fc3f9974",
+   "name": "RK 62",
+   "lengthM": 0.914,
+   "barrelMm": 420,
+   "massKg": 4.1,
+   "calibre": "7.62x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/7.62x39_30"
+     ]
+    }
+   },
+   "frames": {
+    "sight_rear": [
+     -11.33,
+     93.09,
+     188.14
+    ],
+    "sight_front": [
+     -16.73,
+     96.47,
+     -287.27
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": "handgueard"
+  },
+  "m70": {
+   "family": "ak",
+   "model": "low-poly-zastava-m70-7bddad0f",
+   "name": "Zastava M70",
+   "lengthM": 0.9,
+   "barrelMm": 415,
+   "massKg": 3.7,
+   "calibre": "7.62x39",
+   "rpm": 650,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/7.62x39_30"
+     ]
+    }
+   },
+   "frames": {
+    "sight_rear": [
+     -10.12,
+     95.84,
+     -29.84
+    ],
+    "sight_front": [
+     -10.12,
+     92.19,
+     -427.59
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "sg_550": {
+   "family": "ak",
+   "model": "low-poly-sig-sg-550-b3d1a008",
+   "name": "SIG SG 550",
+   "lengthM": 0.998,
+   "barrelMm": 528,
+   "massKg": 4.1,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_sig"
+     ]
+    }
+   },
+   "fireModes": [
+    "auto",
+    "burst",
+    "semi"
+   ],
+   "burst": 3,
+   "handguard": null,
+   "irons": {
+    "align": false,
+    "window": [0.0, 1.0]
+   },
+   "frames": {
+    "sight_rear": [0.75, 90.25, 197.0],
+    "sight_front": [-4.59, 99.0, -337.0]
+   }
+  },
+  "sg_551": {
+   "family": "ak",
+   "model": "low-poly-sig-sg-551-d34e24fc",
+   "name": "SIG SG 551",
+   "lengthM": 0.833,
+   "barrelMm": 363,
+   "massKg": 3.4,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_sig"
+     ]
+    }
+   },
+   "fireModes": [
+    "auto",
+    "burst",
+    "semi"
+   ],
+   "burst": 3,
+   "frames": {
+    "sight_rear": [
+     -10.74,
+     94.07,
+     124.61
+    ],
+    "sight_front": [
+     -10.74,
+     93.52,
+     -347.72
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "sg_552": {
+   "family": "ak",
+   "model": "low-poly-sig-sg-552-2cfb1d27",
+   "name": "SIG SG 552",
+   "lengthM": 0.73,
+   "barrelMm": 226,
+   "massKg": 3.2,
+   "calibre": "5.56x45",
+   "rpm": 780,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_sig"
+     ]
+    }
+   },
+   "fireModes": [
+    "auto",
+    "burst",
+    "semi"
+   ],
+   "burst": 3,
+   "frames": {
+    "sight_rear": [
+     -9.97,
+     94.29,
+     71.4
+    ],
+    "sight_front": [
+     -9.962,
+     93.77,
+     -288.0
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "sg_553": {
+   "family": "ak",
+   "model": "low-poly-sig-sg-553-2e9ebf6e",
+   "name": "SIG SG 553",
+   "lengthM": 0.73,
+   "barrelMm": 226,
+   "massKg": 3.2,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_sig"
+     ]
+    }
+   },
+   "frames": {
+    "sight_rear": [
+     -12.98,
+     95.23,
+     70.89
+    ],
+    "sight_front": [
+     -12.97,
+     96.57,
+     -288.58
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "g95": {
+   "family": "ar",
+   "model": "low-poly-g95-a1-6e66f2cb",
+   "name": "HK G95A1",
+   "lengthM": 0.92,
+   "barrelMm": 419,
+   "massKg": 3.7,
+   "calibre": "5.56x45",
+   "rpm": 850,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag",
+      "ma_assault:mag/5.56x45_30_hk"
+     ]
+    }
+   },
+   "railExtension": "handguard",
+   "frames": {
+    "sight_rear": [
+     -1.31,
+     111.66,
+     174.64
+    ],
+    "sight_front": [
+     -1.1453178955034256,
+     111.8047277075794,
+     -310.89
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "hk416": {
+   "family": "ar",
+   "model": "low-poly-hk416-059e968f",
+   "name": "HK416",
+   "lengthM": 0.86,
+   "barrelMm": 368,
+   "massKg": 3.5,
+   "calibre": "5.56x45",
+   "rpm": 850,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag",
+      "ma_assault:mag/5.56x45_30_hk"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "parts": {
+    "charging_handle": "\\.charginghandle$",
+    "bolt": "\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -5.6,
+    2.6,
+    116.4
+   ],
+   "frames": {
+    "rail_start": [
+     -6.77,
+     78.98,
+     141.0
+    ],
+    "rail_end": [
+     -6.77,
+     78.98,
+     -252.0
+    ],
+    "sight_rear": [
+     -5.8246909684222405,
+     116.61314528890055,
+     118.59
+    ],
+    "sight_front": [
+     -5.914407841336213,
+     110.75826743716651,
+     -265.96
+    ]
+   },
+   "pieces": {
+    "rear sight": {
+     "node": "^object 7\\.body$",
+     "box": [[-25, 95, 95], [25, 122, 140]],
+     "exact": true
+    }
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   }
+  },
+  "mcx_spear": {
+   "family": "ar",
+   "model": "low-poly-sig-mcx-spear-36ac1597",
+   "name": "SIG MCX Spear",
+   "lengthM": 0.94,
+   "barrelMm": 330,
+   "massKg": 3.8,
+   "calibre": "6.8x51",
+   "rpm": 750,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/6.8x51_20"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 150,
+     "front": -250
+    }
+   },
+   "rail": "sig mcx spear$",
+   "handguard": null,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   }
+  },
+  "mcx_spear_assaulter": {
+   "family": "ar",
+   "model": "low-poly-sig-mcx-spear-assaulter-81cc4bee",
+   "name": "SIG MCX Spear Assaulter",
+   "lengthM": 0.84,
+   "barrelMm": 292,
+   "massKg": 3.6,
+   "calibre": "6.8x51",
+   "rpm": 750,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/6.8x51_20"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 100,
+     "front": -200
+    }
+   },
+   "rail": "sig mcx spear assaulter$",
+   "handguard": null,
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157"
+    ],
+    "laser": [
+     "peq15"
+    ],
+    "barrel": "*"
+   }
+  },
+  "g36": {
+   "family": "g36",
+   "model": "low-poly-hk-g36-402e5944",
+   "name": "HK G36",
+   "lengthM": 0.999,
+   "barrelMm": 480,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 750,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_g36"
+     ]
+    }
+   },
+   "irons": {
+    "buis": {"set": "mbus3", "rear": 70, "front": -60}
+   }
+  },
+  "g36c": {
+   "family": "g36",
+   "model": "low-poly-hk-g36c-bed5e5d5",
+   "name": "HK G36C",
+   "lengthM": 0.72,
+   "barrelMm": 228,
+   "massKg": 2.8,
+   "calibre": "5.56x45",
+   "rpm": 750,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_g36"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "parts": {
+    "charging_handle": "\\.boltarm$|\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    0.0,
+    7.4,
+    33.7
+   ],
+   "frames": {
+    "sight_rear": [
+     0.03,
+     153.18,
+     104.64
+    ],
+    "sight_front": [
+     0.03,
+     163.97,
+     -213.71
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "xm8": {
+   "family": "g36",
+   "model": "low-poly-hk-xm8-67812c3d",
+   "name": "XM8",
+   "lengthM": 0.84,
+   "barrelMm": 318,
+   "massKg": 2.6,
+   "calibre": "5.56x45",
+   "rpm": 750,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_g36"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "parts": {
+    "charging_handle": "\\.boltarm$|\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -2.0,
+    -22.0,
+    86.1
+   ],
+   "irons": {
+    "buis": {"set": "mbus3", "rear": 120, "front": 60}
+   },
+   "handguard": null
+  },
+  "hk33": {
+   "family": "g3",
+   "model": "low-poly-hk33-e55aface",
+   "name": "HK33",
+   "lengthM": 0.92,
+   "barrelMm": 390,
+   "massKg": 3.65,
+   "calibre": "5.56x45",
+   "rpm": 750,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_hk33"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "triggerAt": [
+    0.5,
+    3.3,
+    102.0
+   ],
+   "frames": {
+    "sight_rear": [
+     0.48,
+     90.27,
+     198.01
+    ],
+    "sight_front": [
+     0.47,
+     95.27,
+     -306.88
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "galil": {
+   "family": "ak",
+   "model": "low-poly-imi-galil-4bc3146c",
+   "name": "IMI Galil ARM",
+   "lengthM": 0.979,
+   "barrelMm": 460,
+   "massKg": 3.95,
+   "calibre": "5.56x45",
+   "rpm": 650,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_35_galil"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "triggerAt": [
+    -4.6,
+    -14.8,
+    136.3
+   ],
+   "frames": {
+    "sight_rear": [
+     -4.550578530275261,
+     62.7418841441189,
+     224.17
+    ],
+    "sight_front": [
+     -4.646991369349345,
+     61.230853942881694,
+     -280.0
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "aek_972": {
+   "family": "ak",
+   "model": "low-poly-aek-972-fa5d523f",
+   "name": "AEK-972",
+   "lengthM": 0.96,
+   "barrelMm": 420,
+   "massKg": 3.3,
+   "calibre": "5.56x45",
+   "rpm": 900,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30_ak"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "triggerAt": [
+    -10.0,
+    18.9,
+    149.1
+   ],
+   "handguard": null
+  },
+  "type_81": {
+   "family": "ak",
+   "model": "low-poly-norinco-type-81-4eed439b",
+   "name": "Type 81",
+   "lengthM": 0.955,
+   "barrelMm": 445,
+   "massKg": 3.5,
+   "calibre": "7.62x39",
+   "rpm": 720,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/7.62x39_30"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "triggerAt": [
+    -19.5,
+    -28.9,
+    123.6
+   ],
+   "irons": {
+    "align": false,
+    "window": [
+     0.4,
+     0.5
+    ],
+    "front": [
+     0,
+     0.33
+    ],
+    "hood": true
+   },
+   "handguard": null,
+   "frames": {
+    "sight_rear": [
+     -19.5,
+     35.5,
+     -39.9
+    ],
+    "sight_front": [
+     -19.5,
+     28.4,
+     -322.0
+    ]
+   }
+  },
+  "vz_58": {
+   "family": "ak",
+   "model": "low-poly-vz-58-ae3ef836",
+   "name": "Sa vz. 58",
+   "lengthM": 0.845,
+   "barrelMm": 390,
+   "massKg": 2.9,
+   "calibre": "7.62x39",
+   "rpm": 800,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/7.62x39_30_vz58"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "triggerAt": [
+    -9.7,
+    -0.4,
+    103.4
+   ],
+   "irons": {
+    "align": false,
+    "window": [
+     0.6,
+     0.72
+    ],
+    "front": [
+     0.0,
+     0.05
+    ],
+    "hood": true
+   },
+   "handguard": null,
+   "frames": {
+    "sight_rear": [
+     -9.73,
+     88.7,
+     87.91
+    ],
+    "sight_front": [
+     -9.73,
+     80.45,
+     -408.31
+    ]
+   }
+  },
+  "arx160": {
+   "family": "ak",
+   "model": "beretta-arx160-low-poly-dd39083d",
+   "name": "Beretta ARX160",
+   "lengthM": 0.92,
+   "barrelMm": 406,
+   "massKg": 3.1,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "creator": "goldbergr",
+   "parts": {
+    "charging_handle": "charging handle|bolt carrier",
+    "trigger": "trigger"
+   },
+   "frames": {
+    "sight_rear": [
+     -4.44,
+     134.35,
+     219.45
+    ],
+    "sight_front": [
+     -4.44,
+     133.74,
+     -151.69
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "bren_2": {
+   "family": "scar",
+   "model": "low-poly-cz-bren-2-90b2de2d",
+   "name": "CZ Bren 2",
+   "lengthM": 0.79,
+   "barrelMm": 279,
+   "massKg": 2.9,
+   "calibre": "5.56x45",
+   "rpm": 850,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "parts": {
+    "bolt": "bolt carrier$|reload handle$",
+    "trigger": "\\btrigga$"
+   },
+   "frames": {
+    "sight_rear": [
+     3.66,
+     117.03,
+     149.98
+    ],
+    "sight_front": [
+     3.66,
+     114.35,
+     -180.83
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "acr": {
+   "family": "scar",
+   "model": "low-poly-bushmaster-acr-222ddc61",
+   "name": "Bushmaster ACR",
+   "lengthM": 0.93,
+   "barrelMm": 419,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 800,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "triggerAt": [
+    0.0,
+    -8.4,
+    142.1
+   ],
+   "frames": {
+    "sight_rear": [
+     0.0,
+     99.62,
+     201.24
+    ],
+    "sight_front": [
+     -0.01,
+     99.74,
+     -207.96
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "aai_acr": {
+   "family": "ak",
+   "model": "low-poly-aai-acr-9decf41e",
+   "name": "AAI ACR",
+   "lengthM": 1.02,
+   "barrelMm": 508,
+   "massKg": 3.5,
+   "calibre": "5.56x45",
+   "rpm": 650,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_assault:mag/5.56x45_30_aai"
+     ]
+    }
+   },
+   "creator": "tastytony",
+   "parts": {
+    "charging_handle": "charginghandle|\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    6.5,
+    4.9,
+    144.5
+   ],
+   "frames": {
+    "sight_rear": [
+     7.19,
+     103.28,
+     193.82
+    ],
+    "sight_front": [
+     7.17,
+     100.48,
+     -348.54
+    ]
+   },
+   "irons": {
+    "align": false,
+    "window": [
+     0.0,
+     1.0
+    ],
+    "front": [
+     0.0,
+     1.0
+    ]
+   },
+   "handguard": null
+  },
+  "ak_12_2012": {
+   "family": "ak",
+   "model": "low-poly-ak-12-2012-7c080ed0",
+   "name": "AK-12 (2012)",
+   "lengthM": 0.945,
+   "barrelMm": 415,
+   "massKg": 3.3,
+   "calibre": "5.45x39",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.45x39_30"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "ak12 bolt carrier$",
+    "trigger": "^trigger$"
+   },
+   "triggerAt": [
+    -7.7,
+    2.4,
+    156.7
+   ],
+   "handguard": null,
+   "irons": {
+    "buis": {"set": "mbus3", "rear": 180, "front": -100}
+   }
+  },
+  "grot": {
+   "family": "scar",
+   "model": "low-poly-msbs-grot-a2-46690772",
+   "name": "MSBS Grot A2",
+   "lengthM": 0.9,
+   "barrelMm": 406,
+   "massKg": 3.4,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "parts": {
+    "bolt": "grot charging handle$",
+    "trigger": "grot trigga$"
+   },
+   "irons": {
+    "buis": {"set": "mbus3", "rear": -110, "front": -310}
+   },
+   "handguard": null
+  },
+  "type_89": {
+   "family": "ak",
+   "model": "low-poly-howa-type-89-cb4f0fb9",
+   "name": "Howa Type 89",
+   "lengthM": 0.916,
+   "barrelMm": 420,
+   "massKg": 3.5,
+   "calibre": "5.56x45",
+   "rpm": 750,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "type89 bolt carrier$",
+    "trigger": "^trigger$"
+   },
+   "fireModes": [
+    "auto",
+    "burst",
+    "semi"
+   ],
+   "burst": 3,
+   "triggerAt": [
+    3.5,
+    4.2,
+    137.2
+   ],
+   "irons": {
+    "align": false,
+    "window": [
+     0.65,
+     0.73
+    ],
+    "front": [
+     0.22,
+     0.3
+    ]
+   },
+   "handguard": null,
+   "frames": {
+    "sight_rear": [
+     4.20533981705616,
+     102.47464184521041,
+     172
+    ],
+    "sight_front": [
+     3.55,
+     73.24,
+     -208.64
+    ]
+   }
+  },
+  "beryl": {
+   "family": "ak",
+   "model": "low-poly-wz-96-beryl-b95483d5",
+   "name": "Wz. 96 Beryl",
+   "lengthM": 0.943,
+   "barrelMm": 457,
+   "massKg": 3.35,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "beryl bolt carrier$",
+    "trigger": "^trigger$"
+   },
+   "fireModes": [
+    "auto",
+    "burst",
+    "semi"
+   ],
+   "burst": 3,
+   "triggerAt": [
+    -6.0,
+    3.0,
+    151.5
+   ],
+   "handguard": null
+  },
+  "hk433": {
+   "family": "g36",
+   "model": "low-poly-hk433-4baf030e",
+   "name": "HK433",
+   "lengthM": 0.88,
+   "barrelMm": 368,
+   "massKg": 3.6,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_rifles:mag/5.56x45_30",
+      "ma_rifles:mag/5.56x45_30_pmag",
+      "ma_assault:mag/5.56x45_30_hk"
+     ]
+    }
+   },
+   "parts": {
+    "charging_handle": "hk433 charging handle(\\.\\d+)?$|hk433 bolt carrier$",
+    "trigger": "hk433 trigga$"
+   },
+   "handguard": null,
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 120,
+     "front": -220
+    }
+   }
+  }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
+ }
+}

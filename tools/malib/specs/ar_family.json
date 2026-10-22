@@ -115,6 +115,11 @@
     "charge": [
       {
         "clip": "reload_empty",
+        "start": 1.6,
+        "end": 1.8333
+      },
+      {
+        "clip": "reload_empty",
         "start": 1.8333,
         "end": 2.0667
       },
@@ -428,8 +433,8 @@
     "credits": "# Credit required\n\n- `models/motions/ar/*.glb`, `sounds/m4a1/*.ogg`: TACZ default gun pack `tacz_default_gun` M4A1 (`gun/m4a1`) clips + foley, extracted by `tools/ma.py motion-extract ar_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
   },
   "sounds": {
-    "charge.0": "reloadEmpty.4",
-    "charge.1": "reloadEmpty.5",
+    "charge.1": "reloadEmpty.4",
+    "charge.2": "reloadEmpty.5",
     "draw": "draw",
     "dryFire": "dryFire",
     "fire": "fire",

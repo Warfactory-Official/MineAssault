@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_p90:p90",
+  "action": "unload",
+  "model": "ma_motions_p90:models/motions/p90/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.500033,
+  "speed": 1.0,
+  "cuts": [
+    0.125,
+    0.3333,
+    0.4167,
+    0.75,
+    1.1667
+  ]
+}

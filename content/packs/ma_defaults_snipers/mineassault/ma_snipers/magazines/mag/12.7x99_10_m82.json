@@ -1,0 +1,25 @@
+{
+  "calibre": "wflib:12.7x99",
+  "capacity": 10,
+  "massKg": 1.0,
+  "model": "ma_snipers:models/mag_12.7x99_10_m82.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.07928,
+        0.94642,
+        -0.02363
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.9991676478072048,
+        0.9991676478072048,
+        0.9991676478072048
+      ]
+    }
+  }
+}

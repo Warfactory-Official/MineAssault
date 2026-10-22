@@ -105,7 +105,7 @@ public final class ViewmodelRenderer {
      * Pistol hold: no palm to wrap the grip => folded elbows read broken; arm kept this near straight (fraction of its
      * length), shoulder moved back instead. Not anatomical; reads right in view.
      */
-    private static final float PISTOL_REACH = 0.92F;
+    static final float PISTOL_REACH = 0.92F;
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
     private static final GunAnimator.Sample UNDER_SAMPLE = new GunAnimator.Sample();
     @Nullable
@@ -127,6 +127,8 @@ public final class ViewmodelRenderer {
     static final Vector3f[] ARM_WRIST = {new Vector3f(), new Vector3f()};
     private static final Matrix4f ARM_UPPER = new Matrix4f(), ARM_LOWER = new Matrix4f();
     private static final Vector3f[] ARM_POLE = {new Vector3f(), new Vector3f()};
+    private static final ArmViewPose.Bend[] ARM_BEND = {new ArmViewPose.Bend(), new ArmViewPose.Bend()};
+    private static long armSolvedAt;
     // Sprint carry pivot ({@link #runPivot}) + scratch.
     private static final Vector3f RUN_PIVOT_VIEW = new Vector3f();
     private static final WeaponPose PIVOT_POSE = new WeaponPose();
@@ -160,6 +162,8 @@ public final class ViewmodelRenderer {
      */
     private static final int BELT_HANG = 96, BELT_STUB = 4;
     private static final float BELT_SEATED = 0.003F;
+    /** Feed stroke / fire interval; pending advance cap, pitches. */
+    private static final float BELT_STROKE = 0.5F, BELT_LAG = 2;
     private static final Matrix4f BELT_FRAME = new Matrix4f();
     private static final Vector3f BELT_FEED_AT = new Vector3f(), BELT_OUT = new Vector3f(), BELT_AXIS = new Vector3f(),
             BELT_END = new Vector3f(), BELT_INTO = new Vector3f(), BELT_G = new Vector3f();
@@ -167,7 +171,8 @@ public final class ViewmodelRenderer {
     private static BeltChain beltChain;
     @Nullable
     private static MagazineDef beltMag;
-    private static float beltAt;
+    private static float beltAt, beltShift;
+    private static int beltRounds;
     private static boolean beltSeated;
     private static final Quaternionf R = new Quaternionf();
     private static final Quaternionf IDENTITY = new Quaternionf();
@@ -353,7 +358,7 @@ public final class ViewmodelRenderer {
      * the box's {@code belt_spawn}; no {@code belt_spawn} => hanging from the feed.
      */
     private static void belt(@Nullable MagRef mag, GunRig rig, @Nullable MagRig magRig, Matrix4f m, int rounds,
-                             Camera cam, float now, int light) {
+                             float rpm, Camera cam, float now, int light) {
         MagazineDef.Belt b = mag == null ? null : mag.def().belt();
         int feed = rig.roleSlot(RigRole.BELT_FEED);
         GemRenderGltfModel link = b == null || feed < 0 || rounds == 0 ? null : GunModels.model(b.link());
@@ -370,7 +375,13 @@ public final class ViewmodelRenderer {
             beltMag = mag.def();
             beltSeated = seated;
             beltAt = now;
+            beltShift = 0;
+            beltRounds = rounds;
         }
+        float dt = now - beltAt;
+        beltShift = rounds < beltRounds && seated ? Math.min(beltShift + beltRounds - rounds, BELT_LAG)
+                : rounds > beltRounds ? 0 : Math.max(beltShift - dt * rpm / (60 * BELT_STROKE), 0);
+        beltRounds = rounds;
         if (spawn != null) {
             BELT_FRAME.set(m).mul(MAG_POSE).mul(magRig.palette[spawn.nodeSlot()]).getTranslation(BELT_END);
             BELT_FRAME.getColumn(0, BELT_INTO).normalize().negate();
@@ -385,9 +396,9 @@ public final class ViewmodelRenderer {
         cam.rotation().conjugate(Q).transform(BELT_G.set(0, -9.81F, 0));
         boolean boxed = seated && spawn != null;
         beltChain.update(BELT_FEED_AT, BELT_OUT, BELT_AXIS, boxed ? BELT_END : null, boxed ? BELT_INTO : null, count,
-                BELT_G, now - beltAt);
+                BELT_G, dt);
         beltAt = now;
-        BeltRenderer.submit(link, beltChain, beltChain.links(), BELT_FRAME.identity(), boxed ? null : HAND_PROJ, light,
+        BeltRenderer.submit(link, beltChain, beltChain.links(), beltShift, BELT_FRAME.identity(), boxed ? null : HAND_PROJ, light,
                 OverlayTexture.NO_OVERLAY, DirectPass.HAND);
     }
 
@@ -625,7 +636,7 @@ public final class ViewmodelRenderer {
             NodePoints.capture("mag", magRig.model.layout().nodeTable(), magRig.palette, DRAW);
             NodePoints.captureSemantic("mag", magRig.semantic, magRig.palette, DRAW);
         }
-        belt(mag, rig, magRig, m, rounds, cam, now, light);
+        belt(mag, rig, magRig, m, rounds, def.rpm(), cam, now, light);
         camera(rig, m);
         partsNanos += parts + System.nanoTime() - p0;
         MountRender.draw(def, s, hinge, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
@@ -1136,9 +1147,9 @@ public final class ViewmodelRenderer {
 
     /**
      * Eye frame of sight {@code i} on the reference pose, gun model space. Iron: SIGHT_REAR -> SIGHT_FRONT line, eye
-     * depth at {@link #cheekPoint}; {@code ads.ladder} (no armed underbarrel, uncanted) => {@link #slidLine} -> {@link GunRig#aperture}.
-     * Mounted: its {@link #REF_AIMS} eye frame. {@link Sights#WEAPON}: {@link #weaponAim}. Armed underbarrel => its
-     * ladder turn. False => mounted model not loaded.
+     * depth at {@link #cheekPoint}; {@code ads.ladder} (no armed underbarrel, uncanted) => {@link #ladderLine} ->
+     * {@link GunRig#leafAngle} (SIGHT_LEAF) / {@link GunRig#aperture}. Mounted: its {@link #REF_AIMS} eye frame.
+     * {@link Sights#WEAPON}: {@link #weaponAim}. Armed underbarrel => its ladder turn. False => mounted model not loaded.
      */
     private static boolean aim(GunDef def, GunState s, GunRig rig, List<Sights.Sight> list, int i, Matrix4f frame) {
         Sights.Sight sight = list.get(i);
@@ -1148,10 +1159,15 @@ public final class ViewmodelRenderer {
         List<Slot> under = Underbarrel.selected(s);
         if (sight.path() == null) {
             if (under == null && def.ads().ladder() != null && !sight.canted()) {
-                rig.aperture = slidLine(def, s, rig, reference[rig.aim].getTranslation(WEAPON_A0),
-                        reference[rig.front].getTranslation(WEAPON_POST),
-                        reference[rig.aimTravel].transformDirection(WEAPON_TRAVEL.set(0, 1, 0)),
-                        def.ads().ladder(), sight.zeroRange(), frame);
+                Vector3f a0 = reference[rig.aim].getTranslation(WEAPON_A0);
+                Vector3f travel = reference[rig.aimTravel].transformDirection(WEAPON_TRAVEL.set(0, 1, 0));
+                ladderLine(def, s, rig, a0, reference[rig.front].getTranslation(WEAPON_POST), travel, def,
+                        sight.zeroRange(), frame);
+                if (rig.leaf >= 0) {
+                    rig.leafAngle = ViewmodelMath.leafAngle(reference[rig.leaf], a0, frame);
+                } else {
+                    rig.aperture = slide(a0, travel, frame);
+                }
                 return true;
             }
             ModelFrames.lineFrame(reference[rig.aim], reference[rig.front], frame);
@@ -1178,17 +1194,18 @@ public final class ViewmodelRenderer {
         }
         if (under != null) {
             Mount m = Tree.mount(s.attachments(), under);
-            GunDef.Ads ads = m.def().weapon().ads();
+            GunDef weapon = m.def().weapon();
+            GunDef.Ads ads = weapon.ads();
             if (ads.ladder() != null) {
-                ladder(def, s, rig, ads.ladder(), ads.zeros().get(Math.min(m.zero(), ads.zeros().size() - 1)), frame);
+                ladder(def, s, rig, weapon, ads.zeros().get(Math.min(m.zero(), ads.zeros().size() - 1)), frame);
             }
         }
         return true;
     }
 
     /**
-     * {@link Sights#WEAPON}: {@link #slidLine} of its {@code sight_rear} (travel = parent +Y) -> {@code sight_front},
-     * host CHEEK -> {@link #aperture}. False => model not loaded.
+     * {@link Sights#WEAPON}: {@link #ladderLine} + {@link #slide} of its {@code sight_rear} (travel = parent +Y) ->
+     * {@code sight_front}, host CHEEK -> {@link #aperture}. False => model not loaded.
      */
     private static boolean weaponAim(GunDef def, GunState s, GunRig rig, Sights.Sight sight, Matrix4f frame) {
         GemRenderGltfModel model = MountRender.underFrame(def, s, reference, WEAPON_MOUNT);
@@ -1203,18 +1220,18 @@ public final class ViewmodelRenderer {
                 .getTranslation(WEAPON_POST);
         Vector3f travel = WEAPON_M.set(WEAPON_MOUNT).mul(rest[rear.parentSlot()])
                 .transformDirection(WEAPON_TRAVEL.set(0, 1, 0));
-        aperture = slidLine(def, s, rig, a0, post, travel, a.weapon().ads().ladder(), sight.zeroRange(), frame);
+        ladderLine(def, s, rig, a0, post, travel, a.weapon(), sight.zeroRange(), frame);
+        aperture = slide(a0, travel, frame);
         return true;
     }
 
     /**
      * Aperture {@code a0} -> {@code post}, eye at {@link #cheekPoint} depth (no CHEEK => aperture), turned about the post until the
-     * muzzle's {@code -z} = {@code round}'s ladder launch ({@link #WEAPON_TURNS} passes of {@link #ladder}; last
-     * residual about the eye) -> {@code frame}. Returns that line's height on {@code travel} from {@code a0}, travel
-     * units.
+     * muzzle's {@code -z} = {@code weapon}'s ladder launch ({@link #WEAPON_TURNS} passes of {@link #ladder}; last
+     * residual about the eye) -> {@code frame} (+Y toward {@code travel}).
      */
-    private static float slidLine(GunDef def, GunState s, GunRig rig, Vector3f a0, Vector3f post, Vector3f travel,
-                                  ResourceLocation round, float range, Matrix4f frame) {
+    private static void ladderLine(GunDef def, GunState s, GunRig rig, Vector3f a0, Vector3f post, Vector3f travel,
+                                   GunDef weapon, float range, Matrix4f frame) {
         Vector3f forward = WEAPON_F.set(post).sub(a0).normalize();
         float depth = rig.cheek < 0 ? post.distance(a0)
                 : WEAPON_E.set(post).sub(cheekPoint(s, rig, WEAPON_E2)).dot(forward);
@@ -1224,15 +1241,20 @@ public final class ViewmodelRenderer {
             Vector3f y = WEAPON_Y.set(travel).fma(-WEAPON_Y.dot(z), z).normalize();
             Vector3f x = WEAPON_X.set(y).cross(z).normalize();
             frame.set(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, eye.x, eye.y, eye.z, 1);
-            ladder(def, s, rig, round, range, frame);
+            ladder(def, s, rig, weapon, range, frame);
             frame.transformDirection(forward.set(0, 0, -1)).normalize();
         }
+    }
+
+    /** {@link #ladderLine} {@code frame}'s height on {@code travel} from {@code a0}, travel units. */
+    private static float slide(Vector3f a0, Vector3f travel, Matrix4f frame) {
+        Vector3f forward = frame.transformDirection(WEAPON_F.set(0, 0, -1)).normalize();
         Vector3f w0 = WEAPON_E2.set(a0).sub(frame.getTranslation(WEAPON_E));
         float b = travel.dot(forward), d = travel.dot(w0), e = forward.dot(w0);
         return (b * e - d) / (travel.lengthSquared() - b * b);
     }
 
-    /** {@link #slidLine} passes; residual turn {@link #LADDER_RESIDUAL_DEG} after the last. */
+    /** {@link #ladderLine} passes; residual turn {@link #LADDER_RESIDUAL_DEG} after the last. */
     static final int WEAPON_TURNS = 4;
     /** Last {@link #weaponAim} aperture height, model units. */
     static float aperture;
@@ -1243,15 +1265,15 @@ public final class ViewmodelRenderer {
 
     /**
      * Ladder: {@code frame} turned about the eye so the muzzle's {@code -z} = {@link Zeroing#ladderLocal}'s launch
-     * direction for {@code round} at {@code range} (frame: x right, y up, -z forward). Turn = mark error
-     * ({@link #LADDER_RESIDUAL_DEG}).
+     * direction for {@code weapon}'s {@code ads.ladder} at {@code range} (frame: x right, y up, -z forward). Turn =
+     * mark error ({@link #LADDER_RESIDUAL_DEG}).
      */
-    private static void ladder(GunDef def, GunState s, GunRig rig, ResourceLocation round, float range,
-                               Matrix4f frame) {
+    private static void ladder(GunDef def, GunState s, GunRig rig, GunDef weapon, float range, Matrix4f frame) {
         muzzleFrame(def, s, reference, LADDER_MUZZLE);
         frame.invertAffine(LADDER_INV).mul(LADDER_MUZZLE, LADDER_MUZZLE);
         Vector3f o = LADDER_MUZZLE.getTranslation(LADDER_O).mul(rig.metres);
-        Vec3 l = Zeroing.ladderLocal(new Vec3(o.x, o.y, -o.z), range, Zeroing.ladderFlight(round));
+        Vec3 l = Zeroing.ladderLocal(new Vec3(o.x, o.y, -o.z), range,
+                Zeroing.ladderFlight(weapon.ads().ladder(), weapon));
         Vector3f bore = LADDER_MUZZLE.transformDirection(LADDER_O.set(0, 0, -1)).normalize();
         LADDER_Q.rotationTo(bore, LADDER_L.set((float) l.x, (float) l.y, (float) -l.z));
         LADDER_RESIDUAL_DEG = (float) Math.toDegrees(2 * Math.atan2(Math.sqrt(LADDER_Q.x * LADDER_Q.x
@@ -1318,6 +1340,9 @@ public final class ViewmodelRenderer {
         PlayerArms arms = PlayerArms.get();
         if (model == null || arms == null) return;
         ARM_VIEW.set(BASE_INVERSE).mul(renderMatrix).getUnnormalizedRotation(ARM_DRAWN_ROTATION).normalize();
+        long now = System.nanoTime();
+        float dt = armSolvedAt == 0 ? 0 : Math.min((now - armSolvedAt) * 1e-9F, 0.1F);
+        armSolvedAt = now;
         for (int side = 0; side < 2; side++) {
             ModelPart part = side == 0 ? model.rightArm : model.leftArm;
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, ARM_WRIST[side]);
@@ -1327,7 +1352,7 @@ public final class ViewmodelRenderer {
             Vector3fc pole = rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, ARM_POLE[side]) != null
                     ? ARM_POLE[side] : side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE;
             float twist = ArmViewPose.solve(ARM_WRIST[side], hand, ARM_SHOULDER[side], pole, arms.lengths,
-                    pistolHold ? PISTOL_REACH : 0, ARM_UPPER, ARM_LOWER, ARM_ELBOW[side]);
+                    pistolHold ? PISTOL_REACH : 0, ARM_BEND[side], dt, ARM_UPPER, ARM_LOWER, ARM_ELBOW[side]);
             arms.pose(side, ARM_UPPER, ARM_LOWER, twist);
         }
         NodePoints.captureArmBones(BASE, ARM_SHOULDER[0], ARM_ELBOW[0], ARM_WRIST[0], ARM_SHOULDER[1], ARM_ELBOW[1],

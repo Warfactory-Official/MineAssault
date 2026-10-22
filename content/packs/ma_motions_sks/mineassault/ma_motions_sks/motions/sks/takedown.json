@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_sks:sks",
+  "action": "takedown",
+  "model": "ma_motions_sks:models/motions/sks/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.483333,
+  "speed": 1.0,
+  "reverse": true
+}

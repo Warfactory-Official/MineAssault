@@ -1,0 +1,1059 @@
+{
+  "feed": {
+    "magazine": {
+      "accepts": [
+        "ma_marksman:mag/7.62x51_20_fal"
+      ]
+    }
+  },
+  "action": "closed",
+  "fireModes": [
+    "semi",
+    "auto"
+  ],
+  "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+  ],
+  "rpm": 650,
+  "ballistics": {
+    "barrelLength": 533
+  },
+  "spread": {
+    "stand": 5.922378,
+    "kneel": 2.467658,
+    "prone": 1.480595,
+    "move": 6.41591,
+    "ads": 0.0987063
+  },
+  "recoil": {
+    "pitch": [
+      {
+        "time": 0.0,
+        "value": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "time": 0.005,
+        "value": [
+          0.3034032,
+          0.3470433
+        ]
+      },
+      {
+        "time": 0.01,
+        "value": [
+          0.5990802,
+          0.6845934
+        ]
+      },
+      {
+        "time": 0.015,
+        "value": [
+          0.8793046,
+          1.003157
+        ]
+      },
+      {
+        "time": 0.02,
+        "value": [
+          1.13635,
+          1.293242
+        ]
+      },
+      {
+        "time": 0.025,
+        "value": [
+          1.362491,
+          1.545354
+        ]
+      },
+      {
+        "time": 0.03,
+        "value": [
+          1.55,
+          1.75
+        ]
+      },
+      {
+        "time": 0.035,
+        "value": [
+          1.693301,
+          1.90039
+        ]
+      },
+      {
+        "time": 0.04,
+        "value": [
+          1.795415,
+          2.000544
+        ]
+      },
+      {
+        "time": 0.045,
+        "value": [
+          1.861511,
+          2.057185
+        ]
+      },
+      {
+        "time": 0.05,
+        "value": [
+          1.89676,
+          2.077035
+        ]
+      },
+      {
+        "time": 0.055,
+        "value": [
+          1.906333,
+          2.066817
+        ]
+      },
+      {
+        "time": 0.06,
+        "value": [
+          1.895399,
+          2.033253
+        ]
+      },
+      {
+        "time": 0.065,
+        "value": [
+          1.869128,
+          1.983067
+        ]
+      },
+      {
+        "time": 0.07,
+        "value": [
+          1.832691,
+          1.922981
+        ]
+      },
+      {
+        "time": 0.08,
+        "value": [
+          1.75,
+          1.8
+        ]
+      },
+      {
+        "time": 0.085,
+        "value": [
+          1.713107,
+          1.749238
+        ]
+      },
+      {
+        "time": 0.09,
+        "value": [
+          1.680855,
+          1.707593
+        ]
+      },
+      {
+        "time": 0.095,
+        "value": [
+          1.652542,
+          1.673914
+        ]
+      },
+      {
+        "time": 0.1,
+        "value": [
+          1.627464,
+          1.64705
+        ]
+      },
+      {
+        "time": 0.105,
+        "value": [
+          1.604919,
+          1.62585
+        ]
+      },
+      {
+        "time": 0.11,
+        "value": [
+          1.584204,
+          1.609163
+        ]
+      },
+      {
+        "time": 0.115,
+        "value": [
+          1.564615,
+          1.595838
+        ]
+      },
+      {
+        "time": 0.13,
+        "value": [
+          1.505581,
+          1.564521
+        ]
+      },
+      {
+        "time": 0.14,
+        "value": [
+          1.458972,
+          1.53935
+        ]
+      },
+      {
+        "time": 0.145,
+        "value": [
+          1.431383,
+          1.522023
+        ]
+      },
+      {
+        "time": 0.15,
+        "value": [
+          1.4,
+          1.5
+        ]
+      },
+      {
+        "time": 0.155,
+        "value": [
+          1.364288,
+          1.472383
+        ]
+      },
+      {
+        "time": 0.16,
+        "value": [
+          1.324384,
+          1.439285
+        ]
+      },
+      {
+        "time": 0.165,
+        "value": [
+          1.280592,
+          1.40107
+        ]
+      },
+      {
+        "time": 0.17,
+        "value": [
+          1.233216,
+          1.358105
+        ]
+      },
+      {
+        "time": 0.175,
+        "value": [
+          1.182561,
+          1.310753
+        ]
+      },
+      {
+        "time": 0.18,
+        "value": [
+          1.12893,
+          1.259381
+        ]
+      },
+      {
+        "time": 0.185,
+        "value": [
+          1.072627,
+          1.204353
+        ]
+      },
+      {
+        "time": 0.195,
+        "value": [
+          0.9532262,
+          1.084791
+        ]
+      },
+      {
+        "time": 0.205,
+        "value": [
+          0.8267914,
+          0.9549906
+        ]
+      },
+      {
+        "time": 0.215,
+        "value": [
+          0.6957566,
+          0.8178718
+        ]
+      },
+      {
+        "time": 0.235,
+        "value": [
+          0.429623,
+          0.5333669
+        ]
+      },
+      {
+        "time": 0.25,
+        "value": [
+          0.2360503,
+          0.3225082
+        ]
+      },
+      {
+        "time": 0.26,
+        "value": [
+          0.1144356,
+          0.1886139
+        ]
+      },
+      {
+        "time": 0.265,
+        "value": [
+          0.05677112,
+          0.1247658
+        ]
+      },
+      {
+        "time": 0.275,
+        "value": [
+          -0.05075092,
+          0.005093628
+        ]
+      },
+      {
+        "time": 0.28,
+        "value": [
+          -0.1,
+          -0.05
+        ]
+      },
+      {
+        "time": 0.285,
+        "value": [
+          -0.1459005,
+          -0.1015207
+        ]
+      },
+      {
+        "time": 0.295,
+        "value": [
+          -0.2278038,
+          -0.1939704
+        ]
+      },
+      {
+        "time": 0.305,
+        "value": [
+          -0.2970822,
+          -0.2728881
+        ]
+      },
+      {
+        "time": 0.315,
+        "value": [
+          -0.354422,
+          -0.3389819
+        ]
+      },
+      {
+        "time": 0.32,
+        "value": [
+          -0.3788294,
+          -0.3674412
+        ]
+      },
+      {
+        "time": 0.33,
+        "value": [
+          -0.4195483,
+          -0.4156271
+        ]
+      },
+      {
+        "time": 0.34,
+        "value": [
+          -0.4500444,
+          -0.4527595
+        ]
+      },
+      {
+        "time": 0.35,
+        "value": [
+          -0.4710042,
+          -0.4795468
+        ]
+      },
+      {
+        "time": 0.355,
+        "value": [
+          -0.4781225,
+          -0.4892822
+        ]
+      },
+      {
+        "time": 0.365,
+        "value": [
+          -0.4860646,
+          -0.5018794
+        ]
+      },
+      {
+        "time": 0.37,
+        "value": [
+          -0.4870601,
+          -0.5049182
+        ]
+      },
+      {
+        "time": 0.38,
+        "value": [
+          -0.4835289,
+          -0.5049187
+        ]
+      },
+      {
+        "time": 0.395,
+        "value": [
+          -0.4657136,
+          -0.4910548
+        ]
+      },
+      {
+        "time": 0.41,
+        "value": [
+          -0.434935,
+          -0.4626778
+        ]
+      },
+      {
+        "time": 0.425,
+        "value": [
+          -0.3935096,
+          -0.4221777
+        ]
+      },
+      {
+        "time": 0.445,
+        "value": [
+          -0.3257176,
+          -0.3534506
+        ]
+      },
+      {
+        "time": 0.465,
+        "value": [
+          -0.2486069,
+          -0.2730859
+        ]
+      },
+      {
+        "time": 0.51,
+        "value": [
+          -0.06947625,
+          -0.07906028
+        ]
+      },
+      {
+        "time": 0.53,
+        "value": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "time": 0.545,
+        "value": [
+          0.04368644,
+          0.05189601
+        ]
+      },
+      {
+        "time": 0.555,
+        "value": [
+          0.0687017,
+          0.08277346
+        ]
+      },
+      {
+        "time": 0.57,
+        "value": [
+          0.100468,
+          0.1237614
+        ]
+      },
+      {
+        "time": 0.595,
+        "value": [
+          0.1394171,
+          0.1787045
+        ]
+      },
+      {
+        "time": 0.62,
+        "value": [
+          0.163077,
+          0.2182976
+        ]
+      },
+      {
+        "time": 0.645,
+        "value": [
+          0.1739909,
+          0.2441132
+        ]
+      },
+      {
+        "time": 0.67,
+        "value": [
+          0.174702,
+          0.2577236
+        ]
+      },
+      {
+        "time": 0.7,
+        "value": [
+          0.1656686,
+          0.2601589
+        ]
+      },
+      {
+        "time": 0.73,
+        "value": [
+          0.15,
+          0.25
+        ]
+      },
+      {
+        "time": 0.765,
+        "value": [
+          0.1281228,
+          0.2255279
+        ]
+      },
+      {
+        "time": 0.8,
+        "value": [
+          0.1037297,
+          0.1899644
+        ]
+      },
+      {
+        "time": 0.835,
+        "value": [
+          0.07735443,
+          0.1456622
+        ]
+      },
+      {
+        "time": 0.875,
+        "value": [
+          0.04546873,
+          0.08734883
+        ]
+      },
+      {
+        "time": 0.93,
+        "value": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "yaw": [
+      {
+        "time": 0.0,
+        "value": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "time": 0.015,
+        "value": [
+          0.26125,
+          -0.26125
+        ]
+      },
+      {
+        "time": 0.025,
+        "value": [
+          0.4243056,
+          -0.4243056
+        ]
+      },
+      {
+        "time": 0.03,
+        "value": [
+          0.5,
+          -0.5
+        ]
+      },
+      {
+        "time": 0.035,
+        "value": [
+          0.57085,
+          -0.57085
+        ]
+      },
+      {
+        "time": 0.04,
+        "value": [
+          0.6368,
+          -0.6368
+        ]
+      },
+      {
+        "time": 0.045,
+        "value": [
+          0.69795,
+          -0.69795
+        ]
+      },
+      {
+        "time": 0.05,
+        "value": [
+          0.7544,
+          -0.7544
+        ]
+      },
+      {
+        "time": 0.055,
+        "value": [
+          0.80625,
+          -0.80625
+        ]
+      },
+      {
+        "time": 0.06,
+        "value": [
+          0.8536,
+          -0.8536
+        ]
+      },
+      {
+        "time": 0.065,
+        "value": [
+          0.89655,
+          -0.89655
+        ]
+      },
+      {
+        "time": 0.07,
+        "value": [
+          0.9352,
+          -0.9352
+        ]
+      },
+      {
+        "time": 0.075,
+        "value": [
+          0.96965,
+          -0.96965
+        ]
+      },
+      {
+        "time": 0.08,
+        "value": [
+          1.0,
+          -1.0
+        ]
+      },
+      {
+        "time": 0.09,
+        "value": [
+          1.0488,
+          -1.0488
+        ]
+      },
+      {
+        "time": 0.095,
+        "value": [
+          1.06745,
+          -1.06745
+        ]
+      },
+      {
+        "time": 0.105,
+        "value": [
+          1.09375,
+          -1.09375
+        ]
+      },
+      {
+        "time": 0.11,
+        "value": [
+          1.1016,
+          -1.1016
+        ]
+      },
+      {
+        "time": 0.12,
+        "value": [
+          1.1072,
+          -1.1072
+        ]
+      },
+      {
+        "time": 0.125,
+        "value": [
+          1.10515,
+          -1.10515
+        ]
+      },
+      {
+        "time": 0.135,
+        "value": [
+          1.09185,
+          -1.09185
+        ]
+      },
+      {
+        "time": 0.145,
+        "value": [
+          1.06695,
+          -1.06695
+        ]
+      },
+      {
+        "time": 0.155,
+        "value": [
+          1.03125,
+          -1.03125
+        ]
+      },
+      {
+        "time": 0.16,
+        "value": [
+          1.0096,
+          -1.0096
+        ]
+      },
+      {
+        "time": 0.17,
+        "value": [
+          0.9592,
+          -0.9592
+        ]
+      },
+      {
+        "time": 0.18,
+        "value": [
+          0.9,
+          -0.9
+        ]
+      },
+      {
+        "time": 0.19,
+        "value": [
+          0.8328,
+          -0.8328
+        ]
+      },
+      {
+        "time": 0.2,
+        "value": [
+          0.7584,
+          -0.7584
+        ]
+      },
+      {
+        "time": 0.21,
+        "value": [
+          0.6776,
+          -0.6776
+        ]
+      },
+      {
+        "time": 0.22,
+        "value": [
+          0.5912,
+          -0.5912
+        ]
+      },
+      {
+        "time": 0.23,
+        "value": [
+          0.5,
+          -0.5
+        ]
+      },
+      {
+        "time": 0.25,
+        "value": [
+          0.3064,
+          -0.3064
+        ]
+      },
+      {
+        "time": 0.28,
+        "value": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "ads": 0.86711,
+    "prone": {
+      "pitch": 0.5,
+      "yaw": 0.5
+    },
+    "recovery": {
+      "delay": 0.0,
+      "rate": 0.0
+    }
+  },
+  "ads": {
+    "time": 0.2,
+    "zoom": 1.33
+  },
+  "massKg": 4.3,
+  "model": "ma_marksman:models/fal.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.04007,
+        0.80129,
+        -0.03454
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        1.0634276027756437,
+        1.0634276027756437,
+        1.0634276027756437
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.996963377602166,
+        0.996963377602166,
+        0.996963377602166
+      ]
+    },
+    "frame": {
+      "scale": [
+        1.993926755204332,
+        1.993926755204332,
+        1.993926755204332
+      ]
+    }
+  },
+  "flash": "rifle",
+  "animationFamily": "ma_motions_fal:fal",
+  "sounds": {
+    "draw": {
+      "event": "ma_motions_fal:fn_fal/draw",
+      "range": 16
+    },
+    "dryFire": {
+      "event": "ma_motions_ak:dry_fire",
+      "range": 16
+    },
+    "fire": {
+      "event": "ma_motions_fal:fn_fal/fn_fal_shoot",
+      "range": 64.0
+    },
+    "fire3p": {
+      "event": "ma_motions_fal:fn_fal/fn_fal_shoot_3p",
+      "range": 64.0
+    },
+    "fireDistant": {
+      "event": "ma_motions_fal:fn_fal/fn_fal_shoot_3p.gen_distant",
+      "range": 96.0
+    },
+    "fireSuppressed": {
+      "event": "ma_motions_fal:fn_fal/fn_fal_silence",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_motions_fal:fn_fal/fn_fal_silence_3p",
+      "range": 16.0
+    },
+    "modeSwitch": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_fal:fn_fal/put_away",
+      "range": 16
+    },
+    "inspect.1": {
+      "event": "ma_motions_fal:fn_fal/fal_move_1",
+      "range": 16
+    },
+    "inspect.2": {
+      "event": "ma_motions_fal:fn_fal/fal_rift",
+      "range": 16
+    },
+    "inspect.3": {
+      "event": "ma_motions_fal:fn_fal/fal_move_4",
+      "range": 16
+    },
+    "inspect.4": {
+      "event": "ma_motions_fal:fn_fal/fal_move_5",
+      "range": 16
+    },
+    "inspect.5": {
+      "event": "ma_motions_fal:fn_fal/fal_magoff_light",
+      "range": 16
+    },
+    "inspect.6": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_4",
+      "range": 16
+    },
+    "inspect.7": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_3",
+      "range": 16
+    },
+    "inspect.8": {
+      "event": "ma_motions_fal:fn_fal/fal_magin_light",
+      "range": 16
+    },
+    "inspect.9": {
+      "event": "ma_motions_fal:fn_fal/fal_reset",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_fal:fn_fal/fal_move_1",
+      "range": 16
+    },
+    "inspectEmpty.2": {
+      "event": "ma_motions_fal:fn_fal/fal_rift",
+      "range": 16
+    },
+    "inspectEmpty.3": {
+      "event": "ma_motions_fal:fn_fal/fal_move_4",
+      "range": 16
+    },
+    "inspectEmpty.4": {
+      "event": "ma_motions_fal:fn_fal/fal_move_5",
+      "range": 16
+    },
+    "inspectEmpty.5": {
+      "event": "ma_motions_fal:fn_fal/fal_magoff_light",
+      "range": 16
+    },
+    "inspectEmpty.6": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_4",
+      "range": 16
+    },
+    "inspectEmpty.7": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_3",
+      "range": 16
+    },
+    "inspectEmpty.8": {
+      "event": "ma_motions_fal:fn_fal/fal_magin_light",
+      "range": 16
+    },
+    "inspectEmpty.9": {
+      "event": "ma_motions_fal:fn_fal/fal_reset",
+      "range": 16
+    },
+    "reloadEmpty.1": {
+      "event": "ma_motions_fal:fn_fal/fal_rift",
+      "range": 16
+    },
+    "reloadEmpty.2": {
+      "event": "ma_motions_fal:fn_fal/fal_magoff",
+      "range": 16
+    },
+    "reloadEmpty.3": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_1",
+      "range": 16
+    },
+    "reloadEmpty.4": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_3",
+      "range": 16
+    },
+    "reloadEmpty.5": {
+      "event": "ma_motions_fal:mag_drop_sound/mag_drop_ar_poly_dirt",
+      "range": 16
+    },
+    "reloadEmpty.6": {
+      "event": "ma_motions_fal:fn_fal/fal_magin_light",
+      "range": 16
+    },
+    "reloadEmpty.7": {
+      "event": "ma_motions_fal:fn_fal/fal_bolt",
+      "range": 16
+    },
+    "reloadEmpty.8": {
+      "event": "ma_motions_fal:fn_fal/fal_reset",
+      "range": 16
+    },
+    "reloadTactical.1": {
+      "event": "ma_motions_fal:fn_fal/fal_rift",
+      "range": 16
+    },
+    "reloadTactical.2": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_3",
+      "range": 16
+    },
+    "reloadTactical.3": {
+      "event": "ma_motions_fal:fn_fal/fal_magoff",
+      "range": 16
+    },
+    "reloadTactical.4": {
+      "event": "ma_motions_fal:fn_fal/fal_magin_light",
+      "range": 16
+    },
+    "reloadTactical.5": {
+      "event": "ma_motions_fal:fn_fal/fal_reset",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_fal:fn_fal/fal_rift",
+      "range": 16
+    },
+    "unload.2": {
+      "event": "ma_motions_fal:fn_fal/fal_magoff",
+      "range": 16
+    },
+    "unload.3": {
+      "event": "ma_motions_fal:fn_fal/cloth_move_1",
+      "range": 16
+    },
+    "loadStart.1": {
+      "event": "ma_motions_fal:fn_fal/fal_magin_light",
+      "range": 16
+    },
+    "charge.0": {
+      "event": "ma_motions_fal:fn_fal/fal_bolt",
+      "range": 16
+    },
+    "charge.1": {
+      "event": "ma_motions_fal:fn_fal/fal_reset",
+      "range": 16
+    },
+    "inspectUnloaded.1": {
+      "event": "ma_motions_fal:fn_fal/fal_move_1",
+      "range": 16
+    },
+    "inspectUnloaded.2": {
+      "event": "ma_motions_fal:fn_fal/fal_rift",
+      "range": 16
+    },
+    "inspectUnloaded.3": {
+      "event": "ma_motions_fal:fn_fal/fal_reset",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    }
+  }
+}
