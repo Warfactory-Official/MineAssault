@@ -4,9 +4,8 @@
   "model": "ma_motions_belt:models/motions/belt/reload_empty.glb",
   "clip": "reloadEmpty",
   "start": 0.0,
-  "end": 4.899967,
+  "end": 2.666633,
   "speed": 1.0,
-  "commit": 4.133233,
   "cuts": [
     0.1333,
     0.8333,
@@ -15,9 +14,6 @@
     1.666633,
     1.733233,
     1.799933,
-    2.199933,
-    2.666633,
-    3.499933,
-    4.166567
+    2.199933
   ]
 }

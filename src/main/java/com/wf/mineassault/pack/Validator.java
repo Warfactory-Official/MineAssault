@@ -35,6 +35,8 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import com.wf.gemrender.gltf.GltfSkeleton;
+import com.wf.gemrender.gltf.GltfSkeletonReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -89,6 +91,7 @@ final class Validator {
     private final Map<ResourceLocation, SemanticRig> semanticRigs = new HashMap<>();
     private final Map<ResourceLocation, MotionRig> motionRigs = new HashMap<>();
     private final Map<ResourceLocation, MotionTargetRig> motionTargets = new HashMap<>();
+    private final Map<ResourceLocation, GltfSkeleton> skeletons = new HashMap<>();
     private final Map<Pack, Set<String>> closures = new HashMap<>();
     private final List<Content.WflibRef> wflibRefs = new ArrayList<>();
 
@@ -119,6 +122,22 @@ final class Validator {
     Map<ResourceLocation, MotionRig> motionRigs() { return Map.copyOf(motionRigs); }
 
     Map<ResourceLocation, MotionTargetRig> motionTargets() { return Map.copyOf(motionTargets); }
+
+    Map<ResourceLocation, GltfSkeleton> skeletons() { return Map.copyOf(skeletons); }
+
+    /** Server gun posing ({@code GunPoser}) reads pack bytes here: zip packs close after the load. */
+    private void skeleton(RawDef d, Pack owner, ResourceLocation model) {
+        if (skeletons.containsKey(model)) return;
+        try (InputStream in = Files.newInputStream(owner.asset(model, ""))) {
+            skeletons.put(model, GltfSkeletonReader.read(in, rl -> {
+                Pack o = ownerOfAsset(owner, rl, "");
+                if (o == null) throw new IOException(rl + " missing");
+                return Files.readAllBytes(o.asset(rl, ""));
+            }));
+        } catch (IOException | RuntimeException e) {
+            err(d, "model: " + model + " skeleton: " + e);
+        }
+    }
 
     private void wflib(RawDef d, ResourceLocation id, boolean calibre, String msg) {
         wflibRefs.add(new Content.WflibRef(d.pack().id + ": " + d.file() + ": " + msg, id, calibre));
@@ -170,6 +189,7 @@ final class Validator {
             return;
         }
         motionRigs.put(motion.id(), info.motionRig);
+        skeleton(d, owner, motion.model());
     }
 
     private void validateMotionFamilies() {
@@ -882,6 +902,7 @@ final class Validator {
         }
         if (requireModel(d, g.display(), info)) {
             semanticRigs.put(d.id(), info.semantic);
+            skeleton(d, ownerOfAsset(d.pack(), g.display().model(), ""), g.display().model());
             String modelPath = g.display().model().toString();
             RigValidator.gun(g, info.semantic, false).forEach(message ->
                     err(d, "model " + modelPath + ": semantic rig: " + message));

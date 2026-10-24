@@ -9,8 +9,10 @@ import shutil
 import tempfile
 import unittest
 
+import numpy as np
+
 import glb_format
-from malib import assetcheck
+from malib import assetcheck, rig
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKS = ROOT / 'src/test/packs'
@@ -124,6 +126,23 @@ class AssetCheckTest(unittest.TestCase):
         found = assetcheck.users(self.temp / RIFLE)
         self.assertEqual({'matestg:rifle', 'matestg:dual'}, {ident for _, ident, _, _, _ in found})
         self.assertIsNone(assetcheck.pack_of(self.temp / 'elsewhere.glb')[0])
+
+
+
+class GripRollTest(unittest.TestCase):
+    def test_roll_about_the_hand_axis_only(self):
+        def turn(axis, deg):
+            k = np.asarray(axis, float) / np.linalg.norm(axis)
+            k = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+            a = np.radians(deg)
+            return np.eye(3) + np.sin(a) * k + (1 - np.cos(a)) * k @ k
+        source = turn((0.3, 0.2, 1), 70)
+        swing = rig.swing(source[:, 1], turn((1, 0.4, 0), 12) @ source[:, 1])
+        target = swing @ source @ turn((0, 1, 0), -23)
+        self.assertAlmostEqual(-23, rig.grip_roll(source, target), places=4)
+        standard = rig.standard_grip(source, target)
+        np.testing.assert_allclose(swing @ source, standard, atol=1e-9)
+        self.assertAlmostEqual(0, rig.grip_roll(source, standard), places=6)
 
 
 if __name__ == '__main__':

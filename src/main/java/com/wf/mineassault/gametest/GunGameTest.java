@@ -278,6 +278,45 @@ public final class GunGameTest {
                 .thenSucceed();
     }
 
+    /** lmg loadStart(8t)+loadEnd(8t)+beltFeed(12t), no authored commit: grab at beltFeed's start (t16), not the chain's end (t28). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void beltGrabsAtFeedStartOnFreshLoad(GameTestHelper h) {
+        FakePlayer p = player(h, LMG);
+        p.getInventory().items.set(1, magazine(BELT, runs(1, ball(), 100)));
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.STARTED, "started");
+        h.startSequence()
+                .thenIdle(14)
+                .thenExecute(() -> h.assertTrue(state(p).mag().isEmpty(), "not before beltFeed starts"))
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    h.assertTrue(state(p).mag().isPresent(), "grabbed at beltFeed's start");
+                    h.assertTrue(GunActions.busy(p), "beltFeed still playing");
+                })
+                .thenIdle(10)
+                .thenExecute(() -> h.assertFalse(GunActions.busy(p), "chain over"))
+                .thenSucceed();
+    }
+
+    /** lmg reloadTactical(24t, commit t16)+beltFeed(12t): swap commits at reloadTactical's own point, well before beltFeed starts (t24). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void beltSwapCommitsBeforeBeltFeedAnimation(GameTestHelper h) {
+        FakePlayer p = player(h, LMG);
+        Guns.set(p.getMainHandItem(), state(p).withMag(Optional.of(new MagRef(item(BELT.toString()), runs(1, ball(), 5)))));
+        p.getInventory().items.set(1, magazine(BELT, runs(1, ball(), 100)));
+        h.assertTrue(GunActions.start(p, Kind.RELOAD, 1) == Result.STARTED, "started");
+        h.startSequence()
+                .thenIdle(14)
+                .thenExecute(() -> h.assertTrue(state(p).mag().orElseThrow().contents().total() == 5, "not before the commit"))
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    h.assertTrue(state(p).mag().orElseThrow().contents().total() == 100, "swapped at reloadTactical's commit");
+                    h.assertTrue(GunActions.busy(p), "beltFeed still to play");
+                })
+                .thenIdle(18)
+                .thenExecute(() -> h.assertFalse(GunActions.busy(p), "chain over"))
+                .thenSucceed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void switchingItemCancels(GameTestHelper h) {
         FakePlayer p = player(h, RIFLE);

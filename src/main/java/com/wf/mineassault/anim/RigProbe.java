@@ -72,7 +72,11 @@ public final class RigProbe {
 
     /** Latest recorded tick for {@link #target} (dedicated server: {@code server.eval}). */
     public static String latest() {
-        long best = BY_TICK.keySet().stream().mapToLong(Long::longValue).max().orElse(-1);
+        return at(BY_TICK.keySet().stream().mapToLong(Long::longValue).max().orElse(-1));
+    }
+
+    /** Recorded tick {@code best} of {@link #target}, as {@link #latest}. */
+    public static String at(long best) {
         double[] v = BY_TICK.get(best);
         if (v == null) {
             return "none";

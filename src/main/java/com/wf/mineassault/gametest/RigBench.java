@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import com.norwood.ahf.pose.GunPoses;
 import com.norwood.ahf.rig.HumanoidRig;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -30,7 +32,7 @@ public final class RigBench {
     public static void serverRigCost(GameTestHelper h) {
         FakePlayer p = stander(h, GunGameTest.RIFLE);
         Vec3 start = p.position();
-        long[] ns = new long[3];
+        long[] ns = new long[5];
         GameTestSequence seq = h.startSequence();
         seq.thenExecute(() -> ns[0] = time(p));
         for (int i = 1; i <= 10; i++) {
@@ -39,9 +41,14 @@ public final class RigBench {
         }
         seq.thenExecute(() -> {
             ns[1] = time(p);
-            GunPoses.playOnce(p, GunPoses.Once.RELOAD);
+            GunPoses.playOnce(p, GunPoses.Once.FIRE);
             ns[2] = time(p);
-            LOG.info("MA bench server rig ns/call: hold {} walk {} walk+reload {}", ns[0], ns[1], ns[2]);
+            ServerGunFx.action(p, GunAction.RELOAD_TACTICAL);
+            ns[3] = time(p);
+            p.setInvisible(true);
+            ns[4] = time(p);
+            LOG.info("MA bench server rig ns/call: hold {} walk {} walk+fire {} reload {} no hand targets {}", ns[0],
+                    ns[1], ns[2], ns[3], ns[4]);
         }).thenExecute(p::discard).thenSucceed();
     }
 

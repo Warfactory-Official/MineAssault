@@ -1,7 +1,7 @@
 package com.wf.mineassault.client;
 
-import com.wf.mineassault.client.anim.GunAnimator;
-import com.wf.mineassault.client.anim.GunAnimator.Base;
+import com.wf.mineassault.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator.Base;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;

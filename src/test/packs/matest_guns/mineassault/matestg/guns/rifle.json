@@ -50,6 +50,20 @@
   "time": 0.25
  },
  "massKg": 3.1,
+ "display": {
+  "thirdPerson": {
+   "translate": [
+    -0.07293,
+    0.73295,
+    -0.04455
+   ],
+   "rotate": [
+    -90,
+    0,
+    180
+   ]
+  }
+ },
  "model": "matestg:models/rifle.gltf",
  "skins": [
   {

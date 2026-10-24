@@ -15,6 +15,7 @@ import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.ammo.Calibre;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.gemrender.gltf.GltfSkeleton;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -29,6 +30,7 @@ import java.util.Set;
  * (guns, attachments, modelled magazines). {@code poseSets}:
  * {@code assets/<ns>/player_animator/<path>.json} player-animator files, validated. {@code unlinked}: non-null
  * until {@link PackLoader#link} (WFLib ammo final); unlinked guns' default {@code coopReload} is false.
+ * {@code skeletons}: gun + motion model nodes and clips by model id (server gun posing).
  */
 public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> calibres,
                       Map<ResourceLocation, RoundDef> rounds,
@@ -40,11 +42,12 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
                       Map<ResourceLocation, JsonObject> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,
                       Map<ResourceLocation, MotionDef> motions, Map<ResourceLocation, MotionRig> motionRigs,
                       Map<ResourceLocation, MotionTargetRig> motionTargets,
+                      Map<ResourceLocation, GltfSkeleton> skeletons,
                       @Nullable Unlinked unlinked) {
 
     public static final Content EMPTY = new Content(List.of(),
             Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            Map.of(), Map.of(), Map.of(),
+            Map.of(), Map.of(), Map.of(), Map.of(),
             new Unlinked(List.of(), Set.of()));
 
     /** Reference to WFLib ammo registered outside the packs; {@code problem}: load error text if absent. */

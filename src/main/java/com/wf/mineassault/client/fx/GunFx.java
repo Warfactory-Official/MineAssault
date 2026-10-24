@@ -6,6 +6,7 @@ import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.client.ReplayContext;
 import com.wf.wflib.client.fx.WFLights;
 import com.wf.mineassault.client.third.ThirdPersonAnim;
+import com.wf.mineassault.client.view.ThirdPersonGuns;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
@@ -112,6 +113,7 @@ public final class GunFx {
         }
         MuzzleFx.shot(shooter, def, state, casing);
         ThirdPersonAnim.once(shooter, GunAction.FIRE);
+        ThirdPersonGuns.shot(shooter, last);
     }
 
     /** Local predicted shot at {@link LocalGun#now} second {@code at}: its {@link #shot} once a frame's clock reaches it. */
@@ -169,6 +171,7 @@ public final class GunFx {
         if (e instanceof Player p && delay == 0) {
             ThirdPersonAnim.once(p, a);
         }
+        ThirdPersonGuns.play(e, a, t);
     }
 
     /** Local action cancelled (server refusal / slot change): its pending sounds dropped. */

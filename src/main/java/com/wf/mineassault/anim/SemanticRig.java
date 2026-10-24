@@ -9,6 +9,7 @@ import org.joml.Matrix4f;
 
 import java.util.EnumMap;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -150,11 +151,16 @@ public final class SemanticRig {
             boolean mountSocket = members.containsKey(RigRole.MOUNT_SOCKET);
             boolean laser = members.containsKey(RigRole.LASER);
             boolean light = members.containsKey(RigRole.FLASHLIGHT);
+            boolean guide = members.containsKey(RigRole.BELT_GUIDE);
             int interfaceKinds = (eye ? 1 : 0) + (start ? 1 : 0) + (mountSocket ? 1 : 0) + (laser ? 1 : 0)
-                    + (light ? 1 : 0);
-            if (interfaceKinds != 1 || (mountSocket || laser || light) && members.size() != 1) {
+                    + (light ? 1 : 0) + (guide ? 1 : 0);
+            if (interfaceKinds != 1 || (mountSocket || laser || light || guide) && members.size() != 1) {
                 throw new IllegalArgumentException("interface '" + semanticInterface.id()
-                        + "' must describe exactly one optic pair, rail pair, mount_socket, laser, or flashlight");
+                        + "' must describe exactly one optic pair, rail pair, mount_socket, laser, flashlight, or belt_guide");
+            }
+            if (guide && guideIndex(semanticInterface.id()) < 0) {
+                throw new IllegalArgumentException("belt_guide interface '" + semanticInterface.id()
+                        + "' must be belt_guide_<n>");
             }
         }
         return new SemanticRig(roles, interfaces);
@@ -163,7 +169,24 @@ public final class SemanticRig {
     private static boolean repeatable(RigRole role) {
         return role == RigRole.SIGHT_EYE || role == RigRole.SIGHT_LENS || role == RigRole.RAIL_START
                 || role == RigRole.RAIL_END || role == RigRole.MOUNT_SOCKET || role == RigRole.LASER
-                || role == RigRole.FLASHLIGHT;
+                || role == RigRole.FLASHLIGHT || role == RigRole.BELT_GUIDE;
+    }
+
+    /** {@code belt_guide_<n>} -> n; else -1. */
+    public static int guideIndex(String id) {
+        if (!id.startsWith("belt_guide_")) return -1;
+        try {
+            return Integer.parseInt(id.substring("belt_guide_".length()));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Belt guides in path order. */
+    public List<RigNode> beltGuides() {
+        return interfaces(RigRole.BELT_GUIDE).stream()
+                .sorted(Comparator.comparingInt(i -> guideIndex(i.id())))
+                .map(i -> i.require(RigRole.BELT_GUIDE)).toList();
     }
 
     private static boolean finite(Matrix4f m) {

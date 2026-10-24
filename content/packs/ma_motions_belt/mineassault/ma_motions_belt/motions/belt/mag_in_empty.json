@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_belt:belt",
+  "action": "magInEmpty",
+  "model": "ma_motions_belt:models/motions/belt/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 2.666633,
+  "end": 4.899967,
+  "speed": 1.0,
+  "commit": 1.4666,
+  "cuts": [
+    3.499933,
+    4.166567
+  ]
+}

@@ -4,10 +4,13 @@
     blender -b --factory-startup --python "$PWD/tools/blender/test_mineassault_tools.py" -- --sweep [pack prefix]
                                                                                     edits + every model
 
-Flatpak Blender: absolute script path; build/ is used for scratch (its /tmp is private). Clip fidelity of the copies:
+Flatpak Blender: absolute script path; build/ is used for scratch (its /tmp is private). Scratch BLENDER_USER_CONFIG +
+BLENDER_USER_EXTENSIONS required: `-b` saves userprefs; --factory-startup wheel sync deletes the libs of the installed
+add-on in the shared extensions dir (live session then fails to import). Clip fidelity of the copies:
 `./gradlew test --tests '*ClipSplitCheckTest' -PcheckClips="$PWD/build/bltest/old|$PWD/build/bltest/new"`.
 """
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -21,7 +24,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent)]
 import bpy  # noqa: E402
 
 import mineassault_tools as tools  # noqa: E402
-from malib import assetcheck  # noqa: E402
+from malib import assetcheck, preview  # noqa: E402
 
 SCRATCH = ROOT / "build/bltest"
 PACKS = SCRATCH / "packs"
@@ -35,6 +38,7 @@ WARZONE = "mwwarzone.warzone0.1/assets/mwwarzone/models/"
 TACZ = "tz_tacz.tacz_default_gun/assets/tz_tacz/models/"
 RIFLES = "ma_defaults_rifles/assets/ma_rifles/models"
 LAUNCHERS = "ma_defaults_launchers/assets/ma_launch/models"
+ASSAULT = "ma_defaults_assault/assets/ma_assault/models"
 # One model per distinct feature of the shipped + test packs.
 CASES = {
     "mw gun": NAKARA + "nakara.tokarev.glb",
@@ -327,6 +331,70 @@ def ladder_irons():
     assert bpy.ops.mineassault.export() == {"FINISHED"}
 
 
+@case("second scene import: names held by the first scene's objects export unsuffixed, rest kept")
+def second_scene():
+    path = PACKS / CASES["motion target, roundNodes"]
+    before, _ = assetcheck.load(path)
+    fresh()
+    tools.import_pack_model(bpy.context, str(path))
+    other = bpy.data.scenes.new("second")
+    with bpy.context.temp_override(scene=other, view_layer=other.view_layers[0]):
+        tools.import_pack_model(bpy.context, str(path))
+        assert any(o.name.endswith(".001") for o in other.objects)
+        _, _, _, report = tools.export_model(bpy.context, str(path))
+    after, _ = assetcheck.load(path)
+    assert not report.errors, report.errors
+    for key in ("nodes", "meshes", "materials"):
+        assert sorted(str(n.get("name")) for n in before.get(key, [])) == \
+            sorted(str(n.get("name")) for n in after.get(key, [])), (key, [n.get("name") for n in after[key]])
+    assert roles_of(before) == roles_of(after)
+    moved = [n["name"] for n in before["nodes"] if n.get("name") and not same_rest(n, node_named(after, n["name"]))]
+    assert not moved, moved
+
+
+@case("motion preview: game trace keyed on scene frames, arm joints + gun parts at the trace, ADS FOV; clear restores")
+def motion_preview():
+    path = PACKS / ASSAULT / "aai_acr.glb"
+    fresh()
+    tools.import_pack_model(bpy.context, str(path))
+    scene = bpy.context.scene
+    scene.mineassault.model_file = str(path)
+    assert "charge" in [i[0] for i in tools.preview_items(None, bpy.context)]
+    step = 5
+    trace = json.loads(preview.run(ROOT, path, "charge", 1.0, 24 * step, SCRATCH / "preview/charge.json").read_text())
+    hidden = {o.name for o in scene.objects if not o.visible_get()}
+    tools.build_preview(bpy.context, trace, ROOT.parent / preview.ARMS, 1.0, step)
+    frames = trace["frames"]
+    assert (scene.frame_start, scene.frame_end) == (1, -(-(len(frames) - 1) // step) + 1), scene.frame_end
+    zoom = tools.definition_zoom(tools.users(bpy.context), tools.IRON)
+    assert zoom > 1 and abs(math.tan(scene.camera.data.angle_y / 2) * zoom - math.tan(math.radians(35))) < 1e-6
+    collection = bpy.data.collections[tools.PREVIEW]
+    arm = next(o for o in collection.objects if o.type == "ARMATURE")
+    slot = next(i for i, n in enumerate(trace["nodeNames"]) if n.startswith("mineassault_hand_right_target"))
+    target = bpy.data.objects[trace["nodeNames"][slot] + " (preview)"]
+    convert = tools.GLTF_TO_BLENDER
+    for index in sorted(set(range(0, len(frames), step)) | {len(frames) - 1}):
+        scene.frame_set(int(index / step) + 1, subframe=index / step % 1)
+        frame = frames[index]
+        for side in ("right", "left"):
+            for name, m in frame["arms"][side].items():
+                got = arm.matrix_world @ arm.pose.bones[name].head
+                assert (got - convert @ tools.trace_matrix(m).translation).length < 1e-5, (index, name)
+        view = tools.trace_matrix(frame["view"])
+        want = convert @ (view @ tools.trace_matrix(frame["nodes"][slot])).translation
+        assert (want - convert @ (view @ tools.Vector(frame["hands"][0] + [1])).xyz).length < 1e-6
+        assert (target.matrix_world.translation - want).length < 1e-5, (index, target.matrix_world.translation)
+        fist = arm.matrix_world @ arm.pose.bones["arm_right_fist"].head
+        assert (fist - want).length < 1e-4, (index, fist, want)
+    lines = tools.preview_lines(SCRATCH / "preview/charge.json", trace, step)
+    print("\n".join(lines))
+    assert len([l for l in lines if "corkscrew" in l]) == 2, lines
+    tools.clear_preview(bpy.context)
+    assert bpy.data.collections.get(tools.PREVIEW) is None
+    assert {o.name for o in scene.objects if not o.visible_get()} == hidden
+    assert not [o for o in scene.objects if "mineassault_preview_hidden" in o]
+
+
 def sweep(prefix=""):
     """Every model of every scratch pack (name starting with prefix): import -> export in place -> check."""
     stats = {"models": 0, "errors": 0, "kept": 0, "clips": 0}
@@ -367,6 +435,8 @@ def main():
     player_reference()
     sight_picture()
     ladder_irons()
+    second_scene()
+    motion_preview()
     stage()
     if "--sweep" in sys.argv:
         at = sys.argv.index("--sweep") + 1

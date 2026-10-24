@@ -16,6 +16,42 @@ FIST_LOCAL = (10.0, 0.0, 0.0)
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def swing(a, b) -> np.ndarray:
+    """Minimal rotation unit `a` -> unit `b`."""
+    axis, c = np.cross(a, b), float(np.clip(a @ b, -1, 1))
+    if np.linalg.norm(axis) < 1e-9:
+        if c > 0:
+            return np.eye(3)
+        axis = np.cross(a, (1, 0, 0) if abs(a[0]) < 0.9 else (0, 1, 0))
+    k = axis / np.linalg.norm(axis)
+    k = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sqrt(1 - c * c) * k + (1 - c) * k @ k
+
+
+def standard_grip(source, target) -> np.ndarray:
+    """Grip hand frame `target` (3x3, orthonormal) at the roll of motion contact `source`: `source` swung minimally
+    onto `target` +Y."""
+    return swing(source[:, 1], target[:, 1]) @ source
+
+
+def grip_frames(gltf: Gltf, key: str) -> dict:
+    """grip_right / grip_left -> rest global rotation (3x3, columns normalized); `key`: role extras key (gun
+    `mineassaultRole`, motion `mineassaultMotionContact`)."""
+    world, out = gltf.world(), {}
+    for slot, node in enumerate(gltf.nodes):
+        role = (node.get('extras') or {}).get(key)
+        if role in ('grip_right', 'grip_left'):
+            out[role] = world[slot][:3, :3] / np.linalg.norm(world[slot][:3, :3], axis=0)
+    return out
+
+
+def grip_roll(source, target) -> float:
+    """deg: `target` about its +Y from {@link #standard_grip}. Grip standard 0: binding turns every authored hand by
+    it (MotionBinding gripOffset) => forearm corkscrew at rest, past ForearmTwist.REST => whole-arm turn."""
+    x = standard_grip(source, target)[:, 0]
+    return float(np.degrees(np.arctan2(np.cross(x, target[:, 0]) @ target[:, 1], x @ target[:, 0])))
+
+
 def metres_per_unit(definition: dict) -> float:
     scale = definition['display']['thirdPerson']['scale']
     if len(set(scale)) != 1:

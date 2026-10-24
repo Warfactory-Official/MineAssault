@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 from glb_format import chunks, read_doc
-from malib import gltf as gltf_model, irons, reference
+from malib import gltf as gltf_model, irons, reference, rig
 from verify_baked_assets import (FRAME_ROLES, REPEATABLE_ROLES, ROLE_KEYS, inspect, inspect_motion_metadata,
                                  pack_id, requires)
 
@@ -31,6 +31,8 @@ SUFFIX = re.compile(r'^(.*)\.\d{3}$')
 DEF_KINDS = ('guns', 'attachments', 'magazines', 'motions', 'rounds', 'grenades')
 # PoseSets.REQUIRED.
 POSE_REQUIRED = ('hold_upper', 'hold_lower')
+# deg: |rig.grip_roll| allowed
+GRIP_ROLL = 1.0
 # Role -> (where it goes, hint). Frame roles: meshless empty, -Z forward, +Y up.
 ROLE_HINTS = {
     'root': 'gun / attachment / magazine root frame',
@@ -82,6 +84,7 @@ ROLE_HINTS = {
     'cheek_end': 'front of the ADS eye range from cheek (same parent); player picks the notch',
     'feed_cover': 'belt top cover; origin = hinge; driven by motion channel cover',
     'belt_spawn': 'belt box mouth (magazine model): drawn belt ends here',
+    'belt_guide': 'drawn belt path point after belt_feed; interface belt_guide_<n> = path order',
     'cylinder': 'revolver cylinder; origin = axis; driven by motion channel cylinder',
     'hammer': 'hammer; origin = pin; driven by motion channel hammer',
 }
@@ -447,6 +450,7 @@ def check_model(path, stamp=None):
             # Shipped (content/client) guns gate on it; converted test content only reports.
             (report.errors if shipped(owner) else report.warnings).extend(where + 'iron sight: ' + m for m in errors)
             report.warnings += [where + 'iron sight: ' + m for m in warnings]
+            (report.errors if shipped(owner) else report.warnings).extend(where + m for m in grip_rolls(path, data))
         for skin in data.get('skins', []):
             for key, ref in (('texture', base), ('glow', glow or base)):
                 if key not in skin:
@@ -472,6 +476,24 @@ def iron_sight(path, data):
     """irons.problems of the gun's iron line at its reference pose; none without sight_rear + sight_front."""
     found = irons.check_model(gltf_model.Gltf(path, *buffer_bytes(path)), data, reference.metres_per_unit(data))
     return ([], []) if found is None else irons.problems(found[0])
+
+
+def grip_rolls(path, data):
+    """Grip frames vs the contacts of every `animationFamily` motion bound: `rig.grip_roll` past GRIP_ROLL."""
+    from malib import preview
+    if 'animationFamily' not in data:
+        return []
+    grips = rig.grip_frames(gltf_model.Gltf(path, *buffer_bytes(path)), ROLE)
+    bound = preview.motions(path, data)
+    off = {}
+    for pack, _, motion in bound.values():
+        contacts = rig.grip_frames(gltf_model.Gltf(resolve(pack, motion['model'])), 'mineassaultMotionContact')
+        for role in sorted(grips.keys() & contacts.keys()):
+            roll = rig.grip_roll(contacts[role], grips[role])
+            if abs(roll) > GRIP_ROLL:
+                off.setdefault((role, round(roll)), []).append(motion['action'])
+    return [f'{role} rolled {roll:+d} deg about +Y off the motion contact ({len(actions)} of {len(bound)} actions) '
+            f'=> `ma.py grip-roll`' for (role, roll), actions in off.items()]
 
 
 def check_pose_set(path):

@@ -1,0 +1,12 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Launcher optics"
+  },
+  "mineassault": {
+    "id": "ma_launcher_optics",
+    "requires": [
+      "ma_synth"
+    ]
+  }
+}

@@ -140,7 +140,8 @@
       "ma_defaults_snipers",
       "ma_sniper_optics",
       "ma_defaults_assault",
-      "ma_defaults_9x39"
+      "ma_defaults_9x39",
+      "ma_launcher_optics"
     ]
   },
   "packs": {
@@ -1008,6 +1009,12 @@
       "source": "packs/ma_motions_type100",
       "seededFrom": "tools/ma.py motion-extract type100_family",
       "protected": false
+    },
+    "ma_launcher_optics": {
+      "tier": "T2",
+      "source": "packs/ma_launcher_optics",
+      "seededFrom": "tools/ma.py sketchfab-attachments launcher_optics",
+      "protected": false
     }
   },
   "views": {
@@ -1069,7 +1076,8 @@
       "ma_sniper_optics",
       "ma_defaults_assault",
       "ma_defaults_9x39",
-      "ma_motions_type100"
+      "ma_motions_type100",
+      "ma_launcher_optics"
     ],
     "testing": [
       "ma_motions",

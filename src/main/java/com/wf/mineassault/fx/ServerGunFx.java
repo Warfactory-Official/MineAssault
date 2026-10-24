@@ -4,6 +4,7 @@ import com.wf.wflib.audio.SoundSpec;
 import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.pose.GunPoses;
 import com.wf.mineassault.anim.PoseSets;
+import com.wf.mineassault.anim.ServerGunMotion;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.net.GunEvent;
 import com.wf.mineassault.net.GunSound;
@@ -50,19 +51,18 @@ public final class ServerGunFx {
             }
         }
         GunPoses.playOnce(p, GunPoses.Once.FIRE);
+        ServerGunMotion.event(p, event, stamp);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), event, stamp, round.casing()));
     }
 
     /** Co-op belt link started on {@code gunner}: its own client plays {@code beltLink} too (it never sent a command). */
     public static void coopLink(ServerPlayer gunner) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(gunner, new GunEvent(gunner.getId(), GunAction.BELT_LINK,
-                EntityHistory.broadcastTick(gunner.serverLevel()), Casing.NONE));
+        send(gunner, GunAction.BELT_LINK);
     }
 
     /** Co-op barrel change started on {@code gunner}: its own client plays {@code barrelAssist} (fire blocked). */
     public static void coopBarrel(ServerPlayer gunner) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(gunner, new GunEvent(gunner.getId(),
-                GunAction.BARREL_ASSIST, EntityHistory.broadcastTick(gunner.serverLevel()), Casing.NONE));
+        send(gunner, GunAction.BARREL_ASSIST);
     }
 
     /** A timed-action step started (reload, load phase, unload, cycle, mode switch). */
@@ -71,7 +71,13 @@ public final class ServerGunFx {
         if (once != null) {
             GunPoses.playOnce(p, once);
         }
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), action,
-                EntityHistory.broadcastTick(p.serverLevel()), Casing.NONE));
+        send(p, action);
+    }
+
+    /** Non-shot {@link GunEvent} to trackers + self, and to the server rig's motion. */
+    private static void send(ServerPlayer p, GunAction action) {
+        long stamp = EntityHistory.broadcastTick(p.serverLevel());
+        ServerGunMotion.event(p, action, stamp);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), action, stamp, Casing.NONE));
     }
 }

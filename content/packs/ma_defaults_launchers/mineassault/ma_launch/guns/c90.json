@@ -1156,9 +1156,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.0625,
-        0.475,
-        -0.07
+        -0.04554,
+        0.2065,
+        -0.19359
       ],
       "rotate": [
         -90,
@@ -1235,5 +1235,22 @@
   },
   "roundNodes": {
     "ma_rocket": 0
+  },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_launcher_optics:c90_sight"
+      ],
+      "default": "ma_launcher_optics:c90_sight"
+    }
+  },
+  "pose": {
+    "hip": {
+      "offset": [
+        0.03,
+        -0.06,
+        -0.08
+      ]
+    }
   }
 }

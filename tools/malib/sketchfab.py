@@ -9,11 +9,12 @@ import re
 import numpy as np
 
 from glb_format import chunks, encode
-from grenades import third_person, MW_UNIT
+from grenades import third_person, MW_UNIT, SHOULDER
 from malib import irons, policy
-from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation
+from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation, quaternion_matrix
 from malib.motion import HANDS, canonical_matrix, cut_sound, foley_event, load_spec
-from malib.rig import ROOT, Pose, front_end, load_def, loops, metres_per_unit, rear_end, right_end, section, stock_probe
+from malib.rig import (ROOT, Pose, front_end, load_def, loops, metres_per_unit, rear_end, right_end, section,
+                       standard_grip, stock_probe)
 
 SKETCH = ROOT.parent / 'skech-models'
 SPECS = Path(__file__).resolve().parent / 'specs'
@@ -46,7 +47,9 @@ FEED_SLAB = 0.02
 BIPOD_KEYS = 9
 # family keys a gun entry may override (model-specific)
 GUN_FAMILY_KEYS = ('boltGroup', 'irons', 'parts', 'round', 'action', 'loadSocket', 'grab', 'leaf', 'rail',
-                    'optic_hides', 'slots', 'railSlots')
+                    'optic_hides', 'slots', 'railSlots', 'rocket')
+# gun `frames` roles created when prepare predicted none (M320 standalone: no stocked-gun cheek / butt prior)
+PLACED_NEW = ('cheek', 'butt')
 # prepare guesses replaced here
 GUESSED = ('sight_rear', 'sight_front', 'mount_socket')
 
@@ -316,14 +319,16 @@ def pieces(body: Body, spec: dict):
     the root frame: misplaced / undersized sight piece); `drop` => removed. `exact`: single-mesh source where the
     piece shares one weld island with the rest (no component wholly inside the box) -> drop per triangle instead,
     raw edge at the box boundary. `node` matching several (per-material merged mesh) => 2nd+ node named `name` + ' N'
-    (norm_name strips it, regex matching unaffected; raw glTF name stays unique)."""
+    (norm_name strips it, regex matching unaffected; raw glTF name stays unique). `rawNode`: regex on raw glTF names
+    instead (norm_name folds `Object_12` / `Object_5` into one)."""
     from malib.sketchfab_attachments import components
     doc = body.doc
     for name, piece in spec.items():
         lo, hi = (np.asarray(piece['box'], float) / 1000 / body.metres)
         found = False
         dupe = 1  # node regex matching several per-material nodes => same `name` reused; norm_name strips " N"
-        for slot in body.find(piece['node']):
+        for slot in ([i for i, n in enumerate(doc['nodes']) if re.search(piece['rawNode'], n.get('name') or '')]
+                     if 'rawNode' in piece else body.find(piece['node'])):
             s = body.scene
             mesh = doc['meshes'][s.nodes[slot]['mesh']]
             if sum(n.get('mesh') == s.nodes[slot]['mesh'] for n in doc['nodes']) > 1:
@@ -362,7 +367,8 @@ def pieces(body: Body, spec: dict):
                 doc['nodes'][s.parents[slot]]['children'].append(len(doc['nodes']) - 1)
             body.rescan()
         if not found:
-            raise ValueError(f'{body.scene.path.name}: {name}: nothing of /{piece["node"]}/ inside {piece["box"]} mm')
+            raise ValueError(f'{body.scene.path.name}: {name}: nothing of /{piece.get("rawNode", piece.get("node"))}/ '
+                             f'inside {piece["box"]} mm')
 
 
 def unfold(body: Body, spec: dict):
@@ -570,7 +576,7 @@ def rail_top_line(body: Body, rail: str, x: float, z0: float, z1: float):
 
 
 def buis_irons(body: Body, spec: dict, rail: str | None = None) -> np.ndarray:
-    """Irons `buis` {set, rear, front: mm root z of the sight point}: no sights modelled (bare rail) => stock
+    """Irons `buis` {set, rear, front: mm root z of the sight point, level}: no sights modelled (bare rail) => stock
     `<set>_rear` / `<set>_front` grafted on the rail top over the bore (mount at DOVETAIL mid depth) + sight frames
     from theirs. -> (post tip, grafted node names: optic-hidden). `rail` (family's rail pattern, when it has one): bases seated on `rail_top_line`'s
     fit instead of each side's own single-ray `column_hits` height, so both sides land on the rail's real
@@ -588,12 +594,17 @@ def buis_irons(body: Body, spec: dict, rail: str | None = None) -> np.ndarray:
         zs[side] = spec[side] / 1000 / body.metres - sight[2] / body.metres
     line = rail_top_line(body, rail, muzzle[0], zs['rear'], zs['front']) if rail else None
     frames, grafted = {}, []
+    bases = {}
+    for side in ('rear', 'front'):
+        z = zs[side]
+        top_y = line[0] * z + line[1] if line else column_hits(tris, muzzle[0], z)[-1]
+        bases[side] = np.array((muzzle[0], top_y - DOVETAIL / 2 / body.metres, z))
+    if spec.get('level'):  # `ads.ladder`: rear shimmed to the post height => bore-parallel line (rail tilt out)
+        bases['rear'][1] = bases['front'][1] + (sights['front'][1] - sights['rear'][1]) / body.metres
     for side in ('rear', 'front'):
         path = parts / f'{spec["set"]}_{side}.glb'
         role = f'sight_{side}'
-        sight, z = sights[side], zs[side]
-        top_y = line[0] * z + line[1] if line else column_hits(tris, muzzle[0], z)[-1]
-        base = np.array((muzzle[0], top_y - DOVETAIL / 2 / body.metres, z))
+        sight, base = sights[side], bases[side]
         place = np.eye(4)
         place[:3, :3] /= body.metres
         place[:3, 3] = base
@@ -1111,10 +1122,11 @@ def leaf_slider(body: Body, spec: dict):
 def tangent_leaf(body: Body, spec: dict):
     """Gun `leaf` {window: [a, b] of the length behind the muzzle, above: [lo, hi] m over the bore; node: mesh node
     raw name regex; cut: triangles (else welded pieces) wholly inside; slide: pieces ride sight_rear (aperture on a drum, +Y
-    of its parent = travel); notch: sight_rear onto the notch (mid floor..top) in their rear LEAF_NOTCH, rear-only
-    irons.align}. Else
-    pieces + sight_rear -> `ma_sight_leaf` (role sight_leaf) at the hinge: pieces' front end, LEAF_HINGE behind it,
-    mid height of that slab; X = root X. Whole mesh node inside => re-parented, else its pieces split off."""
+    of its parent = travel); notch True: sight_rear onto the notch (mid floor..top) in their rear LEAF_NOTCH,
+    rear-only irons.align; notch [x, y, z] mm: that position verbatim, no align (aperture ring, no notch floor)}. Else
+    pieces + sight_rear -> `ma_sight_leaf` (role sight_leaf) at the hinge: `hinge` [x, y, z] mm verbatim, else pieces'
+    front end, LEAF_HINGE behind it, mid height of that slab; X = root X. Whole mesh node inside => re-parented, else
+    its pieces split off."""
     from malib.sketchfab_attachments import components
     body.rescan()
     s, doc = body.scene, body.doc
@@ -1144,7 +1156,10 @@ def tangent_leaf(body: Body, spec: dict):
         raise ValueError(f'{s.path.name}: no leaf pieces in {spec}')
     pts = np.concatenate([p[np.unique(tri[c])] for h in hits.values() for _, tri, c, p in h])
     rear = next(i for i, n in enumerate(doc['nodes']) if n is roles['sight_rear'])
-    if spec.get('notch'):
+    if isinstance(spec.get('notch'), list):  # explicit mm [x, y, z] (aperture ring: floor/top heuristic assumes
+        roles['sight_rear']['translation'] = [v / 1000 / body.metres for v in spec['notch']]  # an open notch)
+        roles['sight_rear']['extras']['sketchfabGuess'] = 'leaf notch: explicit'
+    elif spec.get('notch'):
         tail = pts[pts[:, 2] > pts[:, 2].max() - LEAF_NOTCH * np.ptp(pts[:, 2])]
         top = tail[np.argmax(tail[:, 1])]
         x = roles['sight_rear']['translation'][0]
@@ -1159,10 +1174,15 @@ def tangent_leaf(body: Body, spec: dict):
             raise ValueError(f'{s.path.name}: slide leaf needs a childless sight_rear under the root')
         carrier, name = rear, 'ma_sight_slider'
     else:
-        front = pts[pts[:, 2] < pts[:, 2].min() + LEAF_HINGE / body.metres]
-        hinge = np.array((muzzle[0], (front[:, 1].min() + front[:, 1].max()) / 2,
-                          pts[:, 2].min() + LEAF_HINGE / 2 / body.metres))
-        body.frame('ma_sight_leaf', 'sight_leaf', hinge, sketchfabGuess='leaf front end')
+        if isinstance(spec.get('hinge'), list):  # explicit mm [x, y, z]: off the leaf-piece front-edge midpoint
+            hinge = np.asarray(spec['hinge'], float) / 1000 / body.metres
+            guess = 'leaf hinge: explicit'
+        else:
+            front = pts[pts[:, 2] < pts[:, 2].min() + LEAF_HINGE / body.metres]
+            hinge = np.array((muzzle[0], (front[:, 1].min() + front[:, 1].max()) / 2,
+                              pts[:, 2].min() + LEAF_HINGE / 2 / body.metres))
+            guess = 'leaf front end'
+        body.frame('ma_sight_leaf', 'sight_leaf', hinge, sketchfabGuess=guess)
         carrier, name = len(doc['nodes']) - 1, 'ma_sight_leaf_mesh'
     wrappers = {}
     for slot, pieces in hits.items():
@@ -1378,16 +1398,42 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
     if 'leaf' in family:  # after `frames`: sight_rear becomes leaf-local
         tangent_leaf(body, family['leaf'])
         level_irons(body)
+    standard_grips(body, motion)
     return body.encode(), body.roles(), rail, ([post] if post else []) + grafted, belt
+
+
+def standard_grips(body: Body, motion: dict):
+    """grip_right / grip_left (root frame) -> `rig.standard_grip` of the motion source hand: priors (canonical MW grips)
+    and `frames` rotations keep only their +Y."""
+    reference, _ = source_reference(motion)
+    source = motion['source']
+    for role, node in body.roles().items():
+        if role in ('grip_right', 'grip_left'):
+            hand = reference.hand(source['hands'][source['contacts'][role]['hand']])[:3, :3]
+            node['rotation'] = [float(v) for v in quaternion_from_rotation(
+                standard_grip(hand, quaternion_matrix(node.get('rotation', [0, 0, 0, 1]))))]
 
 
 def place(body: Body, gun: dict, final: bool):
     """Gun `frames` role -> mm [x, y, z] | {at, rotation [x, y, z, w]} (root frame) over generated frames; applied
-    before derived frames (eye, pump grab) and again last over late ones (sights, align). Unknown role at the end
+    before derived frames (eye, pump grab) and again last over late ones (sights, align). `belt_guide_<n>` = new
+    belt_guide frame, interface of that name; `<role>:<interface>` = that interface's frame, new if missing (fixed
+    `mount_socket:sight` of a welded optic); PLACED_NEW roles without a prepare prior created. Unknown role at the end
     raises."""
     roles = body.roles() | {body.role(n): n for n in body.doc['nodes']
-                            if (n.get('extras') or {}).get('mineassaultInterface') == 'top'}
+                            if (n.get('extras') or {}).get('mineassaultInterface') == 'top'} \
+        | {n['extras']['mineassaultInterface']: n for n in body.doc['nodes']
+           if body.role(n) == 'belt_guide'} \
+        | {f'{body.role(n)}:{n["extras"]["mineassaultInterface"]}': n for n in body.doc['nodes']
+           if (n.get('extras') or {}).get('mineassaultInterface')}
     for role, f in gun.get('frames', {}).items():
+        if re.fullmatch(r'belt_guide_\d+', role) and role not in roles:
+            roles[role] = body.frame(f'ma_{role}', 'belt_guide', (0, 0, 0), interface=role)
+        if ':' in role and role not in roles:
+            base, interface = role.split(':')
+            roles[role] = body.frame(f'ma_{base}_{interface}', base, (0, 0, 0), interface=interface)
+        if role in PLACED_NEW and role not in roles:
+            roles[role] = body.frame(f'ma_{role}', role, (0, 0, 0))
         if role not in roles and not final:
             continue
         at, rotation = (f['at'], f.get('rotation')) if isinstance(f, dict) else (f, None)
@@ -1477,10 +1523,11 @@ def build(spec: dict, out_root: Path) -> Path:
         defs[f'rounds/{entry["round"]}'] = {**json.loads(source.read_text()), **({'variant': variant} if variant else {})}
     foleys = [load_spec(SPECS / f'{f["spec"]}.json') for f in spec['families'].values()]
 
-    def owner(event: str) -> dict:
-        """Family motion spec whose foley pack copies `event` (fire sounds of another gun's reference)."""
+    def owner(event: str, own: dict) -> dict:
+        """Family motion spec whose foley pack copies `event` (fire sounds of another gun's reference); `own` (the
+        family's motion) first, else spec order decides a shared event (`dry_fire`)."""
         path = event.split(':', 1)[1]
-        for m in foleys:
+        for m in (own, *foleys):
             prefix = m['foley']['prefix']
             if path.startswith(tuple(prefix) if isinstance(prefix, list) else prefix) or path in m['foley'].get('events', []):
                 return m
@@ -1498,7 +1545,7 @@ def build(spec: dict, out_root: Path) -> Path:
                 sounds[sound_key] = cut_sound(motion, source_key)[0]
                 continue
             sound = dict((reference if sound_key.startswith(('fire', 'dryFire')) else handling)['sounds'][source_key])
-            sound['event'] = foley_event(owner(sound['event']), sound['event'])
+            sound['event'] = foley_event(owner(sound['event'], motion), sound['event'])
             sounds[sound_key] = sound
         if 'casing' in reference['sounds']:
             sounds['casing'] = reference['sounds']['casing']
@@ -1527,7 +1574,8 @@ def build(spec: dict, out_root: Path) -> Path:
         (models / f'{gun_id}.glb').write_bytes(body)
         if belt is not None:
             belts[gun_id] = (models / f'{gun_id}.glb', belt, np.asarray(roles['mag_socket']['translation']))
-        third = third_person(roles['grip_right']['translation'], metres / MW_UNIT)
+        third = third_person(roles['butt']['translation'], metres / MW_UNIT, SHOULDER) if family.get('shoulder') \
+            else third_person(roles['grip_right']['translation'], metres / MW_UNIT)
         seats[gun_id] = (prepared, row, third)
         rails[gun_id] = rail
         display = {'thirdPerson': third, 'gui': {'rotate': [0, -90, 0]}, 'ground': {'scale': [10 * metres] * 3},

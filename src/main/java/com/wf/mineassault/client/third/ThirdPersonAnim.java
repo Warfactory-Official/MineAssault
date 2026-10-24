@@ -112,22 +112,6 @@ public final class ThirdPersonAnim {
         loop(p, LOOP, sel.set(), sel.upper());
     }
 
-    /**
-     * Grip IK weight: 1, faded to 0 over {@link PoseClip#FADE_TICKS} into a playing reload one-shot and back out of it (its
-     * authored hands leave the gun).
-     */
-    public static float armIkWeight(Player player) {
-        if (!(player instanceof AbstractClientPlayer p)
-                || !(layer(p, ONCE) instanceof ModifierLayer<IAnimation> l)
-                || !(l.getAnimation() instanceof KeyframeAnimationPlayer a) || !a.isActive()
-                || !(a.getData().extraData.get("name") instanceof String name) || !name.contains("reload")) {
-            return 1;
-        }
-        float t = a.getTick() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float in = Math.clamp(Math.min(t, a.getStopTick() - t) / PoseClip.FADE_TICKS, 0, 1);
-        return 1 - PoseClip.fadeIn(in, 1);
-    }
-
     /** {@code walkAnimation.speed(pt)} clamped to 1, as {@code LivingEntityRenderer} passes it. */
     public static float limbSwing(Player p, float pt) {
         return Math.min(p.walkAnimation.speed(pt), 1.0F);
@@ -225,6 +209,8 @@ public final class ThirdPersonAnim {
     static final class RotationLayer implements IAnimation {
         private final AbstractClientPlayer player;
         private final double[] v = new double[PoseClip.CHANNELS];
+        /** This frame's incoming {@code torso} channels (PA asks the parts before the waist bend). */
+        private final double[] torso = new double[PoseClip.CHANNELS];
         @Nullable
         GunPoses.Selection sel;
         private double lie;
@@ -263,7 +249,10 @@ public final class ThirdPersonAnim {
                     v[o + 2] = value.getZ();
                 }
             }
-            GunPoses.adjust(player, tickDelta, lie, bone, v);
+            if (bone == PoseClip.TORSO && type == TransformType.ROTATION) {
+                System.arraycopy(v, 3, torso, 3, 3);
+            }
+            GunPoses.adjust(player, tickDelta, lie, bone, v, torso);
             return new Vec3f((float) v[o], (float) v[o + 1], o == PoseClip.BEND_AXIS ? value.getZ() : (float) v[o + 2]);
         }
     }

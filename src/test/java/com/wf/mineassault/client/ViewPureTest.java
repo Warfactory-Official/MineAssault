@@ -1,6 +1,6 @@
 package com.wf.mineassault.client;
 
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.client.hud.MagShape;
 import com.wf.mineassault.pack.def.GunAction;
 import org.junit.jupiter.api.Test;

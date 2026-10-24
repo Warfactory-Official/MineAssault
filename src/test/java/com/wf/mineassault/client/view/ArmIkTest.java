@@ -1,5 +1,6 @@
 package com.wf.mineassault.client.view;
 
+import com.norwood.ahf.rig.ArmSolver;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class ArmIkTest {
         Vector3f elbowLocal = new Matrix4f(c[0]).invert().transformPosition(c[1].getTranslation(new Vector3f()));
         Vector3f restHand = c[2].getTranslation(new Vector3f());
         Vector3f handLocal = new Matrix4f(c[1]).invert().transformPosition(new Vector3f(restHand));
-        Vector3f hand = new ArmIk().solve(c[0], c[1], restHand, requestedHand, shoulder,
+        Vector3f hand = new ArmSolver().twoBone(c[0], c[1], restHand, requestedHand, shoulder,
                 new Vector3f(0, -1, 0));
         assertTrue(c[0].getTranslation(new Vector3f()).distance(shoulder) < 1e-5F, "upper at the shoulder");
         Vector3f elbow = c[1].getTranslation(new Vector3f());
@@ -58,7 +59,7 @@ class ArmIkTest {
         Vector3f restHand = new Vector3f(7, 0, 0);
         Vector3f targetHand = new Vector3f(5, 2, 0);
 
-        new ArmIk().solve(upper, lower, restHand, targetHand, new Vector3f(), new Vector3f(0, -1, 0));
+        new ArmSolver().twoBone(upper, lower, restHand, targetHand, new Vector3f(), new Vector3f(0, -1, 0));
 
         Vector3f elbow = lower.getTranslation(new Vector3f());
         assertEquals(3, elbow.distance(upper.getTranslation(new Vector3f())), 1e-5F);
@@ -71,7 +72,7 @@ class ArmIkTest {
     void secondBoneMuchShorterThanTheFirstStillSolves() {
         Matrix4f upper = new Matrix4f();
         Matrix4f lower = new Matrix4f().translation(1, 0, 0);
-        Vector3f hand = new ArmIk().solve(upper, lower, new Vector3f(1.01F, 0, 0), new Vector3f(0.5F, 0.5F, 0),
+        Vector3f hand = new ArmSolver().twoBone(upper, lower, new Vector3f(1.01F, 0, 0), new Vector3f(0.5F, 0.5F, 0),
                 new Vector3f(), new Vector3f(0, -1, 0));
         assertTrue(Float.isFinite(hand.x) && Float.isFinite(hand.y) && Float.isFinite(hand.z));
     }
@@ -87,7 +88,7 @@ class ArmIkTest {
             Vector3f rest = c[2].getTranslation(new Vector3f());
             Vector3f shoulder = new Vector3f(rest).add(-5, 1, 0.5F);
             Vector3f target = new Vector3f(rest).add(-1.5F * t, 1.2F * (float) Math.sin(3 * t), 0.8F * t);
-            new ArmIk().solve(c[0], c[1], rest, target, shoulder, new Vector3f(0, -1, 0));
+            new ArmSolver().twoBone(c[0], c[1], rest, target, shoulder, new Vector3f(0, -1, 0));
             Vector3f elbow = c[1].getTranslation(new Vector3f());
             Vector3f side = c[1].transformDirection(new Vector3f(1, 0, 0)).normalize();
             if (prevElbow != null) {

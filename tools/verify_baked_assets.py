@@ -7,6 +7,7 @@ usage: verify_baked_assets.py <packs> --out <report.json> [--gate]
 """
 import argparse
 import collections
+import re
 import json
 import pathlib
 
@@ -21,13 +22,13 @@ ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left 
                       'bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser flashlight '
-                      'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf'.split())
+                      'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
-                        'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf'.split())
+                        'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
-                              'flashlight'))
+                              'flashlight', 'belt_guide'))
 GUN_OPERATIONS = {
     'pump': {'pump', 'pump_grab'},
     'charging_handle': {'charging_handle', 'charging_grab'},
@@ -205,10 +206,13 @@ def inspect(kind, ident, pack, data):
         socket = set(members) == {'mount_socket'}
         laser = set(members) == {'laser'}
         light = set(members) == {'flashlight'}
-        if sum((optic, rail, socket, laser, light)) != 1 or optic and set(members) != {'sight_eye', 'sight_lens'} \
+        guide = set(members) == {'belt_guide'}
+        if sum((optic, rail, socket, laser, light, guide)) != 1 or optic and set(members) != {'sight_eye', 'sight_lens'} \
                 or rail and set(members) != {'rail_start', 'rail_end'}:
             errors.append(f'{ident}: interface must be one optic pair, one rail pair, one mount_socket, one laser, '
-                          'or one flashlight')
+                          'one flashlight or one belt_guide')
+        if guide and not re.fullmatch(r'belt_guide_\d+', ident):
+            errors.append(f'{ident}: belt_guide interface must be belt_guide_<n>')
     lasers = any('laser' in members for members in interfaces.values())
     if 'laser' in data and not lasers:
         errors.append('laser: needs at least one laser interface frame')

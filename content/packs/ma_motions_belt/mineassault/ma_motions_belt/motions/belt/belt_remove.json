@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_belt:belt",
+  "action": "beltRemove",
+  "model": "ma_motions_belt:models/motions/belt/belt_feed.glb",
+  "clip": "beltFeed",
+  "start": 0.0,
+  "end": 3.500133,
+  "speed": 1.0,
+  "reverse": true,
+  "cuts": [
+    1.266733,
+    1.466733,
+    2.133433,
+    2.766733
+  ]
+}

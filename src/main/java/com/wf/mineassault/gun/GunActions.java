@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MagazineDef;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,6 +60,8 @@ public final class GunActions {
         boolean perRound;
         @Nullable
         ResourceLocation round;
+        /** UNLOAD: the played action; {@link GunAction#BELT_REMOVE} for a boxless seated belt. */
+        GunAction unloadAction = GunAction.UNLOAD;
         /** MAIN magazine reload: steps after the first, broadcast when {@link #left} reaches {@link #stepLeft}. */
         List<GunAction> steps = List.of();
         int[] stepLeft = {};
@@ -119,8 +122,16 @@ public final class GunActions {
                     : main(kind, p, g, ActionTimes.ticks(def, GunAction.MODE_SWITCH));
             case CYCLE -> def.action() != GunDef.Action.MANUAL ? null
                     : main(kind, p, g, ActionTimes.ticks(def, GunAction.CYCLE));
-            case UNLOAD -> (GunLogic.internalFeed(def) ? s.internal().isEmpty() : s.mag().isEmpty()) ? null
-                    : main(kind, p, g, ActionTimes.ticks(def, GunAction.UNLOAD));
+            case UNLOAD -> {
+                if (GunLogic.internalFeed(def) ? s.internal().isEmpty() : s.mag().isEmpty()) {
+                    yield null;
+                }
+                GunAction a = !GunLogic.internalFeed(def) && !seatedBoxed(s) && ActionTimes.has(def, GunAction.BELT_REMOVE)
+                        ? GunAction.BELT_REMOVE : GunAction.UNLOAD;
+                Running run = main(kind, p, g, ActionTimes.ticks(def, a));
+                run.unloadAction = a;
+                yield run;
+            }
             case RELOAD -> GunLogic.internalFeed(def) ? startLoad(p, g, def, s) : startSwap(p, g, def, s, magSlot);
             case UNJAM -> s.bolt() != Bolt.JAMMED ? null : main(kind, p, g, ActionTimes.ticks(def, UNJAM));
             case BARREL -> armed.under() || spare(p, def) == null ? null
@@ -143,7 +154,7 @@ public final class GunActions {
         return switch (r.kind) {
             case MODE -> GunAction.MODE_SWITCH;
             case CYCLE -> GunAction.CYCLE;
-            case UNLOAD -> GunAction.UNLOAD;
+            case UNLOAD -> r.unloadAction;
             case UNJAM -> GunAction.UNJAM;
             case BARREL -> GunAction.BARREL_CHANGE;
             case RELOAD -> r.phase != Phase.MAIN ? GunAction.LOAD_START
@@ -177,7 +188,9 @@ public final class GunActions {
         if (slot < 0) {
             return null;
         }
-        List<GunAction> steps = magazineSteps(def, s, MagFill.contents(inv.items.get(slot)).total());
+        MagazineDef incomingDef = Guns.magRef(inv.items.get(slot)).def();
+        List<GunAction> steps = magazineSteps(def, s, MagFill.contents(inv.items.get(slot)).total(),
+                seatedBoxed(s), incomingDef.display().model() != null);
         int[] ends = new int[steps.size()];
         int ticks = 0;
         for (int i = 0; i < ends.length; i++) {
@@ -190,37 +203,72 @@ public final class GunActions {
             r.stepLeft[i] = ticks - ends[i - 1];
         }
         r.nextStep = 1;
-        if (steps.size() == 1) {
-            r.commitLeft = commitLeft(def, ticks, steps.getFirst() == GunAction.RELOAD_EMPTY
-                    ? new GunAction[]{GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL} : new GunAction[]{steps.getFirst()});
+        r.commitLeft = commitLeft(def, ticks, steps.getFirst() == GunAction.RELOAD_EMPTY
+                ? new GunAction[]{GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL} : new GunAction[]{steps.getFirst()});
+        if (r.commitLeft < 0 && steps.size() > 1) {
+            // RELOAD_TACTICAL/RELOAD_EMPTY split off its box-in half (magInTactical/magInEmpty): the commit lives there.
+            GunAction second = steps.get(1);
+            if ((second == GunAction.MAG_IN_TACTICAL || second == GunAction.MAG_IN_EMPTY)
+                    && ActionTimes.has(def, second)) {
+                Float t = def.commits().get(second);
+                if (t != null) {
+                    r.commitLeft = Math.max(0, ticks - ends[0] - Math.round(t * 20));
+                }
+            }
+        }
+        int beltFeed = steps.indexOf(GunAction.BELT_FEED);
+        if (beltFeed >= 0 && r.commitLeft < 0) {
+            r.commitLeft = r.stepLeft[beltFeed];
         }
         r.magSlot = slot;
         r.magSnapshot = inv.items.get(slot).copy();
         return r;
     }
 
+    /** Seated magazine has a {@link MagazineDef.Display#model}, i.e. a box to show coming out; none seated => false. */
+    public static boolean seatedBoxed(GunState s) {
+        return s.mag().map(m -> m.def().display().model() != null).orElse(false);
+    }
+
     /**
      * Magazine-feed reload (not quick) from {@code s} with a magazine of {@code incoming} rounds: played in order,
      * server timer = sum of {@link #stepTicks}. {@code beltFeed} authored + {@code incoming > 0} => after the load /
      * swap. Chamber left empty + {@code charge} authored => {@code charge} last, unless {@code reloadEmpty} is.
+     * {@code seatedBoxed}/{@code incomingBoxed}: {@link #seatedBoxed} of the currently seated / swap-target
+     * magazine, i.e. a box to show coming out / going in. Both false (boxless belt both ends) => nothing to show
+     * removing or inserting, straight to {@code beltFeed}. A loose belt seated (not boxed, but present) swapped for
+     * a box => {@code beltRemove} first, if authored, so the belt is seen leaving before the box goes in.
+     * {@link #RELOAD_TACTICAL}/{@link #RELOAD_EMPTY}: box-out only once its matching {@code magInTactical}/
+     * {@code magInEmpty} is authored and {@code incomingBoxed}; unsplit family => box-out + box-in in one clip, as
+     * before.
      */
-    public static List<GunAction> magazineSteps(GunDef def, GunState s, int incoming) {
+    public static List<GunAction> magazineSteps(GunDef def, GunState s, int incoming, boolean seatedBoxed,
+                                                 boolean incomingBoxed) {
         boolean charge = ActionTimes.has(def, GunAction.CHARGE) && def.action() != GunDef.Action.OPEN
                 && s.chamber().isEmpty();
+        boolean feed = incoming > 0 && ActionTimes.has(def, GunAction.BELT_FEED);
         List<GunAction> steps = new ArrayList<>(4);
-        if (s.mag().isEmpty() && ActionTimes.has(def, GunAction.LOAD_START)) {
+        if (!seatedBoxed && !incomingBoxed && feed) {
+            // boxless belt both ends: nothing to remove or insert, beltFeed alone drapes the belt
+        } else if (!seatedBoxed && ActionTimes.has(def, GunAction.LOAD_START)) {
+            if (s.mag().isPresent() && ActionTimes.has(def, GunAction.BELT_REMOVE)) {
+                steps.add(GunAction.BELT_REMOVE);
+            }
             steps.add(GunAction.LOAD_START);
             if (ActionTimes.has(def, GunAction.LOAD_END)) steps.add(GunAction.LOAD_END);
-        } else if (s.mag().isPresent() && GunLogic.tactical(def, s)) {
+        } else if (seatedBoxed && GunLogic.tactical(def, s)) {
             steps.add(GunAction.RELOAD_TACTICAL);
+            if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);
             charge = false;
         } else if (charge && !ActionTimes.has(def, GunAction.RELOAD_EMPTY)) {
             steps.add(GunAction.RELOAD_TACTICAL);
+            if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);
         } else {
             steps.add(GunAction.RELOAD_EMPTY);
+            if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_EMPTY)) steps.add(GunAction.MAG_IN_EMPTY);
             charge = false;
         }
-        if (incoming > 0 && ActionTimes.has(def, GunAction.BELT_FEED)) steps.add(GunAction.BELT_FEED);
+        if (feed) steps.add(GunAction.BELT_FEED);
         if (charge) steps.add(GunAction.CHARGE);
         return steps;
     }

@@ -1,6 +1,7 @@
 """Iron sight picture from the game's eye, ray cast against the drawn mesh (numpy): line of sight through the rear
-sight (aperture centre / notch at shoulder height) onto the front post top; alignment of the sight_rear ->
-sight_front line onto both, each frame kept at its own depth (frame conventions differ per source).
+sight (aperture centre / notch at shoulder height) onto the front post top (sight_front extras `frontSight: ring`:
+front ring centre); alignment of the sight_rear -> sight_front line onto both, each frame kept at its own depth (frame
+conventions differ per source).
 
 Model space: any right-handed frame, model units; up = sight_rear's up axis, right = forward x up. Eye = the game's
 iron eye (ModelFrames.lineFrame at cheek depth); near plane = ViewmodelRenderer clearance cut. Picture offsets are
@@ -44,6 +45,8 @@ POST_TOL = 5e-4  # rad post top / centre vs line
 ALIGN_PASSES = 8
 ALIGN_DONE = 2e-6  # m largest frame move that ends alignment
 CHUNK = 1 << 21  # ray x triangle pairs per batch
+FRONT_KEY = 'frontSight'  # sight_front node extras: FRONT_KINDS item, default post (tools only; game ignores it)
+FRONT_KINDS = ('post', 'ring')
 
 
 def unit(v):
@@ -228,7 +231,8 @@ def rear_sight(view):
     pairs = [i for i in range(half) if found[i] and found[i + half]]
     if not out['open']:
         mids = np.array([(edge[i] - edge[i + half]) / 2 * np.array([ca[i, 0], sa[i, 0]]) for i in pairs])
-        out['kind'], out['x'], out['z'] = 'aperture', float(mids[:, 0].mean()), float(mids[:, 1].mean())
+        # mean over directions of (c . d) d = c / 2
+        out['kind'], out['x'], out['z'] = 'aperture', 2 * float(mids[:, 0].mean()), 2 * float(mids[:, 1].mean())
         return out
     out['kind'] = 'notch'
     out.update(notch(view))
@@ -442,6 +446,36 @@ def front_post(view):
     return min((m for m in pool if abs(m['x'] - nearest['x']) <= cluster), key=lambda m: abs(m['z']))
 
 
+def front_ring(view):
+    """Front ring beyond the rear sight: radial walks from the line, first edge each way bisected; centre = mean of
+    opposite edges' midpoints (aperture rule). A way open or meeting the rear sight first, or the line on the ring =>
+    None. Tangents."""
+    angles = 2 * np.pi * np.arange(WALK_ANGLES) / WALK_ANGLES
+    radii = np.tan(np.linspace(0, WINDOW, WALK_SAMPLES + 1)[1:])
+    ca, sa = np.cos(angles)[:, None], np.sin(angles)[:, None]
+    depth, _ = view.depth((ca * radii).ravel(), (sa * radii).ravel())
+    depth = depth.reshape(len(angles), len(radii))
+    hit = np.isfinite(depth)
+    k = np.argmax(hit, axis=1)
+    if not hit.any(axis=1).all() or (k == 0).any():
+        return None
+    first = depth[np.arange(len(angles)), k]
+    if (first < view.rear_depth + REAR_DEPTH / view.mpu).any():
+        return None
+    edge = bisect(lambda rho: np.isfinite(view.depth(np.cos(angles) * rho, np.sin(angles) * rho)[0]), radii[k - 1],
+                  radii[k])
+    half = WALK_ANGLES // 2
+    mids = np.array([(edge[i] - edge[i + half]) / 2 * np.array([ca[i, 0], sa[i, 0]]) for i in range(half)])
+    return {'kind': 'ring', 'x': 2 * float(mids[:, 0].mean()), 'z': 2 * float(mids[:, 1].mean()),
+            'radius': float(edge.mean()), 'depth': float(np.median(first)), 'part': None}
+
+
+def front_sight(view, kind):
+    if kind not in FRONT_KINDS:
+        raise ValueError('%s %r: one of %s' % (FRONT_KEY, kind, FRONT_KINDS))
+    return front_ring(view) if kind == 'ring' else front_post(view)
+
+
 def measure(view, heights, steps, columns):
     """One peak's top (bisected), centre / width under it, depth; None = slanted edge or unmeasurable."""
     n = len(steps)
@@ -479,12 +513,13 @@ def measure(view, heights, steps, columns):
     if upper - lower > 0.5 * (POST_SLANT_AT[1] - POST_SLANT_AT[0]) / view.mpu / distance \
             and abs((lower_l + lower_r) - (upper_l + upper_r)) / 2 > POST_SLANT * (upper - lower):
         return None
-    return {'x': float((left + right) / 2), 'z': top, 'width': float(wide_r - wide_l), 'depth': distance,
-            'part': view.mesh.owners[int(tri[0])] if tri[0] >= 0 else None}
+    return {'kind': 'post', 'x': float((left + right) / 2), 'z': top, 'width': float(wide_r - wide_l),
+            'depth': distance, 'part': view.mesh.owners[int(tri[0])] if tri[0] >= 0 else None}
 
 
-def check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, post_hint=None):
-    """Report: line, bore comparison, rear sight + post as seen from the eye (tangents x / z; mm / mrad keys)."""
+def check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, post_hint=None, front_kind='post'):
+    """Report: line, bore comparison, rear sight + front sight (`post`: post / ring by `front_kind`) as seen from the
+    eye (tangents x / z; mm / mrad keys)."""
     rear, front = np.asarray(rear, dtype=np.float64), np.asarray(front, dtype=np.float64)
     length = float(np.linalg.norm(front - rear))
     if length < 1e-6:
@@ -511,12 +546,12 @@ def check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, post_hint=None
             if rs.get(axis) is not None:
                 rs[axis + '_mrad'] = math.atan(rs[axis]) * 1e3
     out['rear'] = rs
-    fp = front_post(view) if rs['status'] != 'none' else None
+    fp = front_sight(view, front_kind) if rs['status'] != 'none' else None
     if fp is not None:
         fp.update(x_mrad=math.atan(fp['x']) * 1e3, z_mrad=math.atan(fp['z']) * 1e3, depth_mm=fp['depth'] * mm,
-                  width_mm=fp['width'] * fp['depth'] * mm, x_mm=fp['x'] * fp['depth'] * mm,
-                  z_mm=fp['z'] * fp['depth'] * mm)
-    out['post'] = fp
+                  x_mm=fp['x'] * fp['depth'] * mm, z_mm=fp['z'] * fp['depth'] * mm)
+        fp.update({k + '_mm': fp[k] * fp['depth'] * mm for k in ('width', 'radius') if k in fp})
+    out['post'], out['front_kind'] = fp, front_kind
     return out
 
 
@@ -541,10 +576,13 @@ def problems(report):
     elif max(abs(rs.get(a + '_mrad') or 0.0) for a in axes) > REAR_TOL * 1e3:
         errors.append('%s centre %s mrad off the line (Align irons)'
                       % (rs['kind'], fmt_xz({a + '_mrad': rs.get(a + '_mrad') for a in axes})))
-    if fp is None:
+    if fp is None and report['front_kind'] == 'ring':
+        errors.append('no front ring closed round the line within %.0f mrad' % (WINDOW * 1e3))
+    elif fp is None:
         warnings.append('no front post seen within %.0f mrad of the line' % (POST_WINDOW * 1e3))
     elif max(abs(fp['x_mrad']), abs(fp['z_mrad'])) > POST_TOL * 1e3:
-        errors.append('front post top %s mrad off the line (Align irons)' % fmt_xz(fp))
+        errors.append('front %s %s mrad off the line (Align irons)'
+                      % ('ring centre' if fp['kind'] == 'ring' else 'post top', fmt_xz(fp)))
     return errors, warnings
 
 
@@ -578,38 +616,42 @@ def lines(report):
             fmt_xz(rs) or '-', ', clear %.1f mrad' % (math.atan(rs['clear']) * 1e3)
             if rs['clear'] else '', ', open ' + '/'.join(rs['open']) if rs['open'] else ''))
     if fp is None:
-        out.append('post: none seen within %.0f mrad' % (POST_WINDOW * 1e3))
+        out.append('%s: none seen within %.0f mrad' % (('ring', WINDOW * 1e3) if report['front_kind'] == 'ring'
+                                                        else ('post', POST_WINDOW * 1e3)))
+    elif fp['kind'] == 'ring':
+        out.append('ring %.0f mm out: centre %+.2f right, %+.2f up mrad (%+.2f, %+.2f mm), radius %.1f mm'
+                   % (fp['depth_mm'], fp['x_mrad'], fp['z_mrad'], fp['x_mm'], fp['z_mm'], fp['radius_mm']))
     else:
         out.append('post %.0f mm out: top %+.2f mrad (%+.2f mm), centre %+.2f mrad (%+.2f mm), width %.2f mm'
                    % (fp['depth_mm'], fp['z_mrad'], fp['z_mm'], fp['x_mrad'], fp['x_mm'], fp['width_mm']))
     return out
 
 
-def align(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, move_rear=True, move_front=True):
-    """Line onto rear sight centre (notch: lateral + shoulder height when open up) and post top, each frame kept at its
-    own depth along f; repeated (the eye follows the line). move_rear False => line pivots about sight_rear, front
+def align(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, move_rear=True, move_front=True, front_kind='post'):
+    """Line onto rear sight centre (notch: lateral + shoulder height when open up) and post top (ring: its centre), each
+    frame kept at its own depth along f; repeated (the eye follows the line). move_rear False => line pivots about sight_rear, front
     False => about sight_front. Returns (rear, front, report, passes); ValueError when a feature is missing."""
     rear, front = np.array(rear, dtype=np.float64), np.array(front, dtype=np.float64)
     report = hint = None
     for passes in range(1, ALIGN_PASSES + 1):
-        report = check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, hint)
+        report = check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, hint, front_kind)
         rs, fp = report['rear'], report['post']
         if rs['status'] == 'none':
             raise ValueError('no rear sight around the line')
         f, u, r = basis(front - rear, rear_up)
         at = np.asarray(report['eye'])
         if rs['status'] in ('blocked', 'over'):
-            rear = through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r)
+            rear = through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r, front_kind)
             continue
         if fp is None and move_rear:
             # Rear centred first (front kept); the post may come into view.
             new = rear_centred(rear, front, rs, at, f, u, r)
             if np.linalg.norm(new - rear) * mpu < ALIGN_DONE:
-                raise ValueError('no front post seen around the line')
+                raise ValueError('no front %s seen around the line' % front_kind)
             rear = new
             continue
         if fp is None:
-            raise ValueError('no front post seen around the line')
+            raise ValueError('no front %s seen around the line' % front_kind)
         p = hint = at + (f + fp['x'] * r + fp['z'] * u) * fp['depth']
         a = rear_point(rs, at, f, u, r)
         if not move_rear:
@@ -621,7 +663,7 @@ def align(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, move_rear=True
         rear, front = new
         if moved * mpu < ALIGN_DONE:
             break
-    return rear, front, check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, hint), passes
+    return rear, front, check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, hint, front_kind), passes
 
 
 def rear_point(rs, at, f, u, r):
@@ -640,13 +682,13 @@ def rear_centred(rear, front, rs, at, f, u, r):
     return along(rear_point(rs, at, f, u, r), front, (rear,), at, f)[0]
 
 
-def through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r):
+def through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r, front_kind):
     """Blocked line: sight_rear moved (at its depth, front kept) through the nearest opening that, once centred on,
-    shows a front post."""
+    shows the front sight (post: plausible width)."""
     for x, z, depth in rs['openings']:
         trial = along(at + (f + x * r + z * u) * depth, front, (rear,), at, f)[0]
         for _ in range(ALIGN_PASSES):
-            report = check(mesh, trial, rear_up, front, cheek, breech, muzzle, mpu)
+            report = check(mesh, trial, rear_up, front, cheek, breech, muzzle, mpu, front_kind=front_kind)
             if report['rear']['status'] != 'ok':
                 break
             tf, tu, tr = basis(front - trial, rear_up)
@@ -655,14 +697,14 @@ def through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, 
                 break
             trial = new
         post = report['post']
-        if report['rear']['status'] == 'ok' and post is not None and abs(post['x']) < 0.8 * math.tan(POST_WINDOW) \
-                and POST_MIN <= post['width_mm'] / 1000 <= POST_MAX:
+        if report['rear']['status'] == 'ok' and post is not None and (post['kind'] == 'ring' or (
+                abs(post['x']) < 0.8 * math.tan(POST_WINDOW) and POST_MIN <= post['width_mm'] / 1000 <= POST_MAX)):
             return trial
-    raise ValueError('line of sight hits the rear sight; no opening within %.0f mrad shows a front post'
-                     % (SEARCH * 1e3))
+    raise ValueError('line of sight hits the rear sight; no opening within %.0f mrad shows a front %s'
+                     % (SEARCH * 1e3, front_kind))
 
 
-def picture(mesh, rear, rear_up, front, cheek, mpu, half=0.04, size=161):
+def picture(mesh, rear, rear_up, front, cheek, mpu, half=0.04, size=161, front_kind='post'):
     """Sight picture from the eye (near cut applied), +-half rad: RGB uint8 (size, size, 3). Rear sight dark, beyond
     grey (nearer = darker), nothing white, line of sight red cross."""
     f, u, r = basis(np.subtract(front, rear), rear_up)
@@ -683,7 +725,7 @@ def picture(mesh, rear, rear_up, front, cheek, mpu, half=0.04, size=161):
     image[hit & ~far] = 45
     c = size // 2
     image[c, :] = image[:, c] = (220, 30, 30)
-    fp = front_post(view) if rs['status'] == 'ok' else None
+    fp = front_sight(view, front_kind) if rs['status'] == 'ok' else None
     scale = (size - 1) / 2 / math.tan(half)
     for feature, colour in ((rs if rs['status'] == 'ok' else None, (40, 90, 255)), (fp, (20, 200, 40))):
         if feature is None:
@@ -748,6 +790,12 @@ def model_mesh(model, world, hide=()):
             tris.append(placed[index])
             owners += [node.get('name') or 'node %d' % slot] * len(index)
     return Mesh(np.concatenate(tris) if tris else np.zeros((0, 3, 3)), owners)
+
+
+def model_front_kind(model):
+    """sight_front node's FRONT_KEY extra, default post."""
+    return next(((n.get('extras') or {}).get(FRONT_KEY, 'post') for n in model.nodes
+                 if (n.get('extras') or {}).get('mineassaultRole') == 'sight_front'), 'post')
 
 
 def model_frames(model, world):
@@ -823,5 +871,6 @@ def check_model(model, definition, mpu, lift=0.0):
     mesh = model_mesh(model, world, definition.get('hide', ()))
     get = lambda role: frames[role][0] if role in frames else None  # noqa: E731
     rear, rear_up = frames['sight_rear']
-    report = check(mesh, rear, rear_up, get('sight_front'), get('cheek'), get('breech'), get('muzzle'), mpu)
+    report = check(mesh, rear, rear_up, get('sight_front'), get('cheek'), get('breech'), get('muzzle'), mpu,
+                   front_kind=model_front_kind(model))
     return report, mesh, frames, pose

@@ -9,7 +9,7 @@ import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.gemrender.gltf.blend.BlendMask;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;

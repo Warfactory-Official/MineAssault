@@ -1,6 +1,5 @@
 package com.wf.mineassault.client.view;
 
-import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -50,8 +49,8 @@ public final class WeaponPose {
      * (user 2026-10-06).
      */
     static final Carry PISTOL_RUN = new Carry(-20, 0, 0, new Vector3f(-0.03F, 0, -0.1F));
-    /** Carry pivot without a right grip: right shoulder. */
-    static final Vector3fc RUN_PIVOT = ArmViewPose.shoulder(false, new Vector3f());
+    /** Carry pivot without a right grip: vanilla right arm pivot from the eye ({@link #PISTOL_RUN} tuned about it). */
+    static final Vector3fc RUN_PIVOT = new Vector3f(0.29296875F, -0.33F, 0);
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
     public static final float OFF_AIM_DEG = 0.05F;
     /** Wall tilt keeps the muzzle at NDC y >= -{@code VISIBLE} (low ready, gun on screen). */

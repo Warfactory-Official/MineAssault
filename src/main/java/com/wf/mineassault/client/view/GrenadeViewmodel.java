@@ -17,10 +17,7 @@ import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.wflib.client.view.PlayerArms;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
@@ -151,18 +148,16 @@ public final class GrenadeViewmodel {
         }
         float pt = e.getPartialTick();
         GrenadePose.frame(pt, FRAME);
-        PlayerModel<AbstractClientPlayer> body = mc.getEntityRenderDispatcher().getRenderer(p)
-                instanceof PlayerRenderer r ? r.getModel() : null;
         PlayerArms arms = PlayerArms.get();
         Rig rig = rig(item.def());
-        if (body == null || arms == null) {
+        if (arms == null) {
             return;
         }
         VIEW.set(e.getPoseStack().last().pose());
         ViewmodelRenderer.counterVanilla(p, pt, VIEW);
         int light = e.getPackedLight();
-        ArmViewPose.shoulder(body.rightArm, SHOULDER[0]);
-        ArmViewPose.shoulder(body.leftArm, SHOULDER[1]);
+        ArmViewPose.shoulder(false, SHOULDER[0]);
+        ArmViewPose.shoulder(true, SHOULDER[1]);
         WRIST[0].set(FRAME.hand);
         WRIST[1].set(FRAME.offHand);
         Quaternionf hand = null;
@@ -190,6 +185,6 @@ public final class GrenadeViewmodel {
                     side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE, arms.lengths, UPPER, LOWER, ELBOW);
             arms.pose(side, UPPER, LOWER, twist);
         }
-        arms.submit(VIEW, light, p);
+        arms.submit(VIEW, light, 0xFFFFFFFF, p);
     }
 }

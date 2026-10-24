@@ -1172,9 +1172,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.065,
-        0.71903,
-        -0.11038
+        -0.06517,
+        0.7253,
+        -0.11774
       ],
       "rotate": [
         -90,
@@ -1217,7 +1217,7 @@
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_rpg:dry_fire",
+      "event": "ma_motions_gl:dry_fire",
       "range": 16
     },
     "fire": {

@@ -132,6 +132,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(LocalGun::onFrame);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.SpectateView::onTick);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.ThirdPersonGuns::onTick);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.Reticle::onFrame);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.PipScope::onScroll);
@@ -155,6 +156,9 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(PoseTuner::onTick);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onCommands);
         NeoForge.EVENT_BUS.addListener(ViewmodelTrace::onCommands);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.BeltDebug::onCommands);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.BeltDebug::onGui);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.ClipCheck::onCommands);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.PoseTrace::onCommands);
         if (com.wf.mineassault.client.third.PoseAutoRun.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.third.PoseAutoRun::onTick);
@@ -280,6 +284,10 @@ public final class MineAssaultClient {
                                              MultiBufferSource buffers, int light, int overlay) {
                         if (ctx == ItemDisplayContext.GUI && iconPresent()) {
                             renderIcon(pose, buffers, icon, light, overlay);
+                            return;
+                        }
+                        if (com.wf.mineassault.client.view.ThirdPersonGuns.draw(appearance, stack, ctx, pose, light,
+                                overlay)) {
                             return;
                         }
                         super.renderByItem(stack, ctx, pose, buffers, light, overlay);

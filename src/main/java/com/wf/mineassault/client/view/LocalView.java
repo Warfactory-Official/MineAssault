@@ -1,7 +1,7 @@
 package com.wf.mineassault.client.view;
 
 import com.wf.mineassault.client.LocalGun;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.GunItem;
 import net.minecraft.client.Minecraft;
@@ -89,6 +89,11 @@ final class LocalView implements ViewSource {
     @Override
     public MagDraw.Incoming incoming() {
         return LocalGun.incoming();
+    }
+
+    @Override
+    public boolean unloadPending() {
+        return LocalGun.unloadPending();
     }
 
     @Override

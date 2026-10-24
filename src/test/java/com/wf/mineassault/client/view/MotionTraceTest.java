@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.stream.JsonWriter;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPaletteLayout;
 import com.wf.gemrender.gltf.GltfPose;
@@ -17,7 +18,7 @@ import com.wf.mineassault.anim.MotionRig;
 import com.wf.mineassault.anim.MotionTargetRig;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
-import com.wf.mineassault.client.anim.MotionBinding;
+import com.wf.mineassault.anim.MotionBinding;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MotionDef;
@@ -36,6 +37,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -129,32 +131,38 @@ class MotionTraceTest {
                 table.slotOfName(targetRig.get(MotionChannel.HAND_LEFT).gltfNodeName())};
         Matrix4f[] posed = palette(targetModel.layout().size());
         Vector3f hand = new Vector3f();
-        JsonArray frames = new JsonArray();
-        for (var time : request.getAsJsonArray("clipTimes")) {
-            float t = time.getAsFloat();
-            GltfPose.evaluate(targetModel.layout(), bound, t, posed);
-            JsonObject frame = new JsonObject();
-            frame.addProperty("clipTime", t);
-            JsonArray nodes = new JsonArray();
-            for (Matrix4f node : posed) nodes.add(matrix(node));
-            frame.add("nodes", nodes);
-            JsonArray hands = new JsonArray();
-            for (int side = 0; side < 2; side++) {
-                hands.add(vector(posed[handTarget[side]].getTranslation(hand)));
+        Gson gson = new Gson();
+        // streamed: whole-trace tree / string = heap OOM at long clips x fine rates; .part => no torn trace on failure
+        Path target = Path.of(request.get("out").getAsString());
+        Path part = target.resolveSibling(target.getFileName() + ".part");
+        try (JsonWriter out = gson.newJsonWriter(Files.newBufferedWriter(part))) {
+            out.beginObject();
+            JsonArray names = new JsonArray();
+            for (int slot = 0; slot < table.nodeCount(); slot++) names.add(table.nodeName(slot));
+            gson.toJson(names, out.name("nodeNames"));
+            JsonArray baseOut = new JsonArray();
+            for (Matrix4f node : base) baseOut.add(matrix(node));
+            gson.toJson(baseOut, out.name("base"));
+            out.name("frames").beginArray();
+            for (var time : request.getAsJsonArray("clipTimes")) {
+                float t = time.getAsFloat();
+                GltfPose.evaluate(targetModel.layout(), bound, t, posed);
+                JsonObject frame = new JsonObject();
+                frame.addProperty("clipTime", t);
+                JsonArray nodes = new JsonArray();
+                for (Matrix4f node : posed) nodes.add(matrix(node));
+                frame.add("nodes", nodes);
+                JsonArray hands = new JsonArray();
+                for (int side = 0; side < 2; side++) {
+                    hands.add(vector(posed[handTarget[side]].getTranslation(hand)));
+                }
+                frame.add("hands", hands);
+                if (view != null) view.frame(t, posed, handTarget, frame);
+                gson.toJson(frame, out);
             }
-            frame.add("hands", hands);
-            if (view != null) view.frame(t, posed, handTarget, frame);
-            frames.add(frame);
+            out.endArray().endObject();
         }
-        JsonObject out = new JsonObject();
-        JsonArray names = new JsonArray();
-        for (int slot = 0; slot < table.nodeCount(); slot++) names.add(table.nodeName(slot));
-        out.add("nodeNames", names);
-        JsonArray baseOut = new JsonArray();
-        for (Matrix4f node : base) baseOut.add(matrix(node));
-        out.add("base", baseOut);
-        out.add("frames", frames);
-        Files.writeString(Path.of(request.get("out").getAsString()), new Gson().toJson(out));
+        Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
     }
 
     /** Viewmodel placement + arm solve of {@link ViewmodelRenderer} at rest (no sway / recoil / pull / inertia). */
@@ -229,6 +237,10 @@ class MotionTraceTest {
                 diag.addProperty("base", Math.toDegrees(twistState[side].base()));
                 diag.add("pole", vector(new Vector3f(pole)));
                 diag.add("elbow", vector(elbowOut));
+                diag.add("wrist", vector(wrist));
+                JsonArray handOut = new JsonArray();
+                for (float c : new float[]{hand.x, hand.y, hand.z, hand.w}) handOut.add(c);
+                diag.add("hand", handOut);
                 arms.add(SIDES[side] + "Twist", diag);
                 JsonObject joints = new JsonObject();
                 String name = "arm_" + SIDES[side] + "_";

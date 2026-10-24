@@ -1,4 +1,4 @@
-package com.wf.mineassault.client.view;
+package com.wf.mineassault.anim.constraint;
 
 import com.google.gson.JsonParser;
 import com.wf.mineassault.anim.MotionTargetRig;

@@ -132,6 +132,18 @@
      0.09
     ],
     "level": true
+   },
+   "frames": {
+    "belt_guide_1": [
+     -43.33,
+     53.31,
+     79.2
+    ],
+    "belt_guide_2": [
+     -54.71,
+     -35.03,
+     79.2
+    ]
    }
   },
   "mg3": {
@@ -209,7 +221,19 @@
     "charging_handle": "^mg3 handle$",
     "trigger": "^mg3 trigger$"
    },
-   "cover": "^mg3 cover$"
+   "cover": "^mg3 cover$",
+   "frames": {
+    "belt_guide_1": [
+     -53.55,
+     55.3,
+     121.62
+    ],
+    "belt_guide_2": [
+     -53.55,
+     -11.07,
+     121.62
+    ]
+   }
   },
   "hk21e": {
    "family": "belt",
@@ -280,6 +304,18 @@
      0.03
     ],
     "notch": true
+   },
+   "frames": {
+    "belt_guide_1": [
+     -39.81,
+     56.8,
+     152.51
+    ],
+    "belt_guide_2": [
+     -39.81,
+     24.8,
+     152.51
+    ]
    }
   }
  }
