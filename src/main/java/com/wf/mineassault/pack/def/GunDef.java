@@ -44,7 +44,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
     /** Reload actions with an authored {@code commit}: state applies this far into their clip, s. */
     public static final java.util.Set<GunAction> COMMITS = java.util.EnumSet.of(GunAction.RELOAD_TACTICAL,
-            GunAction.RELOAD_EMPTY, GunAction.RELOAD_QUICK);
+            GunAction.RELOAD_EMPTY, GunAction.RELOAD_QUICK, GunAction.MAG_IN_TACTICAL, GunAction.MAG_IN_EMPTY);
 
     public static final int MAX_ANIMATION_LAYERS = 8;
 

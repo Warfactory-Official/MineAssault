@@ -23,6 +23,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+import traceback
 
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, PointerProperty, StringProperty
@@ -33,7 +35,7 @@ from mathutils import Matrix, Vector
 import numpy as np
 
 import glb_format
-from malib import assetcheck, irons, preview, reference
+from malib import assetcheck, irons, motion_audit, preview, reference
 from malib.gltf import Gltf
 
 ROLE = assetcheck.ROLE
@@ -500,7 +502,8 @@ def import_pack_model(context, path, replace=True):
     by_name = {m.get("name"): m for m in gltf.get("materials", [])}
     for material in new_materials:
         take_extras(material)
-        source = by_name.get(material.name, {})
+        match = assetcheck.SUFFIX.match(material.name)
+        source = by_name.get(material.name) or (by_name.get(match[1]) if match else None) or {}
         settings = material.mineassault
         settings.alpha = source.get("alphaMode", "OPAQUE")
         cutoff = source.get("alphaCutoff", 0.5)
@@ -522,6 +525,7 @@ def import_pack_model(context, path, replace=True):
     scene.node_rest = json.dumps({n["name"]: {k: n[k] for k in REST if k in n} for n in gltf.get("nodes", [])
                                   if n.get("name")})
     scene.clip_order = json.dumps([a.get("name") for a in gltf.get("animations", [])])
+    scene.data_names = json.dumps({key: [m.get("name") for m in gltf.get(key, [])] for key in ("meshes", "materials")})
     scene.image_order = json.dumps([(i.get("extras") or {}).get(RESOURCE) for i in gltf.get("images", [])])
     _, binary = assetcheck.buffer_bytes(path)
     scene.close_key_clips = json.dumps(close_keys(gltf, binary, context.scene.render.fps
@@ -606,14 +610,14 @@ def unmoved(obj):
                                       zip(stored, [v for row in obj.matrix_basis for v in row]))
 
 
-def restore_rest(gltf, rest, scene):
+def restore_rest(gltf, rest, objects):
     """Imported rest transform back on animated nodes (Blender writes the pose at the current frame: motion `weapon`
     must stay identity, undriven clips show the rest) and on unmoved objects (importer garbage under a parent scaled
     to 0, float drift)."""
     animated = {c["target"]["node"] for a in gltf.get("animations", []) for c in a.get("channels", [])
                 if "node" in c.get("target", {})}
     for index, node in enumerate(gltf.get("nodes", [])):
-        obj = scene.objects.get(node.get("name", ""))
+        obj = objects.get(node.get("name"))
         if node.get("name") in rest and (index in animated or obj is not None and unmoved(obj)):
             for key in REST:
                 node.pop(key, None)
@@ -641,6 +645,21 @@ def keep_unrepresented(gltf, original):
         and not any(k in n for k in ("mesh", "skin", "camera")))
 
 
+def unsuffix(entries, imported):
+    """Blender `<name>.NNN` (name held by another scene's datablock at import) -> imported `<name>` when no other
+    entry has it. Returns {imported name: Blender name} of the renamed."""
+    imported, taken = set(imported), {e.get("name") for e in entries}
+    renamed = {}
+    for entry in entries:
+        name = entry.get("name") or ""
+        match = assetcheck.SUFFIX.match(name)
+        if name not in imported and match and match[1] in imported and match[1] not in taken:
+            entry["name"] = renamed_to = match[1]
+            taken.add(renamed_to)
+            renamed[renamed_to] = name
+    return renamed
+
+
 def finish(context, gltf_path, target):
     """Exported glTF -> pack model at target: extras, materials, clip names, image links (in-pack image referenced in
     place, else copied to textures/<model dir>/), GLB when target is .glb. Returns (texture files written)."""
@@ -648,14 +667,20 @@ def finish(context, gltf_path, target):
     with open(gltf_path, encoding="utf-8") as source:
         gltf = json.load(source)
     here = os.path.dirname(gltf_path)
+    data_names = json.loads(scene.mineassault.data_names or "{}")
+    renamed = unsuffix(gltf.get("nodes", []), json.loads(scene.mineassault.node_order or "[]"))
+    objects = {n.get("name"): scene.objects.get(renamed.get(n.get("name"), n.get("name", ""))) for n in
+               gltf.get("nodes", [])}
+    unsuffix(gltf.get("meshes", []), data_names.get("meshes", []))
+    materials = unsuffix(gltf.get("materials", []), data_names.get("materials", []))
     for node in gltf.get("nodes", []):
-        obj = scene.objects.get(node.get("name", ""))
+        obj = objects[node.get("name")]
         extras = merged_extras(obj) if obj is not None else {}
         node.pop("extras", None)
         if extras:
             node["extras"] = extras
     for material in gltf.get("materials", []):
-        source = bpy.data.materials.get(material.get("name", ""))
+        source = bpy.data.materials.get(materials.get(material.get("name"), material.get("name", "")))
         if source is not None:
             material_out(source, material)
     names = {a.get("name") for a in gltf.get("animations", [])}
@@ -718,7 +743,7 @@ def finish(context, gltf_path, target):
     if os.path.isfile(target):
         original, original_binary = assetcheck.buffer_bytes(target)
         binary, kept = keep_clips(gltf, binary, original, original_binary, unedited_clips(scene))
-    restore_rest(gltf, json.loads(scene.mineassault.node_rest or "{}"), scene)
+    restore_rest(gltf, json.loads(scene.mineassault.node_rest or "{}"), objects)
     buffer = gltf["buffers"][0]
     buffer.pop("uri", None)
     if not binary:
@@ -787,11 +812,16 @@ def repo_of(path):
 # ---------------------------------------------------------------- definitions
 
 
-def users(context):
+def users(context, stamp=None):
     path = context.scene.mineassault.model_file
     if not path or not os.path.isfile(path) or assetcheck.pack_of(path)[0] is None:
         return []
-    return assetcheck.users(path)
+    return assetcheck.users(path, stamp)
+
+
+def redraw_stamp():
+    """`assetcheck.users` stamp for draw / enum callbacks: definitions re-read at most every 2 s (~60 ms a read)."""
+    return int(time.monotonic() / 2)
 
 
 def metres_per_unit(found):
@@ -1017,6 +1047,11 @@ def iron_inputs(scene):
             vec(muzzle), scene.mineassault.sight_mpu)
 
 
+def front_kind(scene):
+    """sight_front's irons.FRONT_KEY extra (panel-less: imported extras), default post."""
+    return merged_extras(role_objects(scene, "sight_front")[0]).get(irons.FRONT_KEY, "post")
+
+
 def has_irons(scene):
     return bool(role_objects(scene, "sight_rear") and role_objects(scene, "sight_front"))
 
@@ -1045,7 +1080,7 @@ def iron_scene(context):
 def sight_line_check(context):
     """(report lines, irons report) on the iron line, current pose (ladder: level slide)."""
     mesh, inputs, _ = iron_scene(context)
-    report = irons.check(mesh, *inputs)
+    report = irons.check(mesh, *inputs, front_kind=front_kind(context.scene))
     return irons.lines(report), report
 
 
@@ -1070,7 +1105,8 @@ def align_irons(context, move_rear, move_front):
     sight_rear kept on its authored slide); returns (report, passes)."""
     scene = context.scene
     mesh, inputs, shift = iron_scene(context)
-    rear, front, report, passes = irons.align(mesh, *inputs, move_rear=move_rear, move_front=move_front)
+    rear, front, report, passes = irons.align(mesh, *inputs, move_rear=move_rear, move_front=move_front,
+                                              front_kind=front_kind(scene))
     for role, position in (("sight_rear", rear - shift), ("sight_front", front)):
         obj = role_objects(scene, role)[0]
         matrix = obj.matrix_world.copy()
@@ -1166,6 +1202,7 @@ class MineAssaultSceneSettings(PropertyGroup):
     root_extras: StringProperty(name="Root extras", default="", options={"HIDDEN"})
     close_key_clips: StringProperty(name="Clips with sub-frame keys", default="", options={"HIDDEN"})
     node_order: StringProperty(name="Imported node order", default="", options={"HIDDEN"})
+    data_names: StringProperty(name="Imported mesh / material names", default="", options={"HIDDEN"})
     model_roots: StringProperty(name="Imported root objects", default="", options={"HIDDEN"})
     node_rest: StringProperty(name="Imported rest transforms", default="", options={"HIDDEN"})
     image_order: StringProperty(name="Imported image order", default="", options={"HIDDEN"})
@@ -1182,11 +1219,14 @@ class MineAssaultSceneSettings(PropertyGroup):
                                  description="Motion of the gun's animationFamily")
     preview_ads: FloatProperty(name="ADS", default=0.0, min=0.0, max=1.0,
                                description="0 hip, 1 aimed (eye at the cheek frame)")
+    preview_report: StringProperty(name="Motion preview check", default="", options={"SKIP_SAVE"})
 
 
 # ---------------------------------------------------------------- motion preview
 
 PREVIEW = "MineAssault preview"
+# Hz, minimum trace rate (game: render frames)
+PREVIEW_RATE = 120
 # glTF / view space (x, y up, z) -> Blender (x, -z, y)
 GLTF_TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 _preview_items = []
@@ -1196,7 +1236,7 @@ def preview_items(self, context):
     """Actions of the model's gun `animationFamily`; module-held (Blender keeps no copy)."""
     path = bpy.path.abspath(context.scene.mineassault.model_file)
     try:
-        _, definition = preview.gun_def(path)
+        _, definition = preview.gun_def(path, redraw_stamp())
         actions = sorted(preview.motions(path, definition)) if "animationFamily" in definition else []
     except (ValueError, OSError):
         actions = []
@@ -1236,9 +1276,10 @@ def key_transform(target, frame):
         target.keyframe_insert(path, frame=frame)
 
 
-def build_preview(context, trace, arms_path):
-    """Trace (`malib.preview`) -> linked copies of the model's meshes / empties + player_arms.glb, keyed per frame in
-    view space (m, glTF -> Blender axes); `preview_eye` camera at the eye at the sight FOV. Model objects hidden."""
+def build_preview(context, trace, arms_path, ads=0.0, step=1):
+    """Trace (`malib.preview`) -> linked copies of the model's meshes / empties + player_arms.glb, keyed in view space
+    (m, glTF -> Blender axes) on every {@code step}-th trace frame (+ the last) = one scene frame; `preview_eye` camera
+    at the eye, game FOV at {@code ads} (eased). Model objects hidden."""
     clear_preview(context)
     scene = context.scene
     collection = bpy.data.collections.new(PREVIEW)
@@ -1290,14 +1331,15 @@ def build_preview(context, trace, arms_path):
     for bone in armature.pose.bones:
         bone.rotation_mode = "QUATERNION"
 
-    for i, frame in enumerate(trace["frames"]):
-        index = i + 1
+    frames = trace["frames"]
+    for i in sorted(set(range(0, len(frames), step)) | {len(frames) - 1}):
+        frame, index = frames[i], i / step + 1
         view = trace_matrix(frame["view"])
         for copy, slot, correction in copies:
             copy.matrix_world = convert @ view @ trace_matrix(frame["nodes"][slot]) @ inverse @ correction
             key_transform(copy, index)
         goal = {name: to_armature @ convert @ trace_matrix(m) @ inverse @ bone_fix[name]
-                for joints in frame["arms"].values() for name, m in joints.items()}
+                for side in ("right", "left") for name, m in frame["arms"][side].items()}
         posed = {}
         for bone in sorted(armature.data.bones, key=lambda b: len(b.parent_recursive)):
             rest_local = bone.matrix_local if bone.parent is None else \
@@ -1311,13 +1353,44 @@ def build_preview(context, trace, arms_path):
     camera = bpy.data.objects.new("preview_eye", bpy.data.cameras.new("preview_eye"))
     camera.matrix_world = convert
     camera.data.sensor_fit = "VERTICAL"
-    camera.data.angle_y = math.radians(scene.mineassault.sight_fov)
+    # LocalGun.zoom: ScopeMath.worldDivisor with the gun's ads.zoom (eye = cheek), no refZoom / hold
+    divisor = 1 + (definition_zoom(users(context), IRON) - 1) * ads
+    camera.data.angle_y = 2 * math.atan(math.tan(math.radians(scene.mineassault.sight_fov) / 2) / divisor)
     camera.data.clip_start = HAND_NEAR
     camera.mineassault.reference = True
     collection.objects.link(camera)
     scene.camera = camera
-    scene.frame_start, scene.frame_end = 1, len(trace["frames"])
+    for space in (s for w in context.window_manager.windows for a in w.screen.areas for s in a.spaces
+                  if s.type == "VIEW_3D" and s.use_local_camera):  # Numpad 0 there = the local camera
+        space.camera = camera
+    scene.frame_start, scene.frame_end = 1, math.ceil((len(frames) - 1) / step) + 1
     scene.frame_set(1)
+
+
+def preview_lines(trace_path, trace, step):
+    """`motion_audit.analyse` of one preview trace -> panel lines ("!" = elbow flip), times as scene frames."""
+    request = json.loads(Path(trace_path).with_suffix(".request.json").read_text())
+    row = motion_audit.analyse({"gun": "", "action": "", "out": str(trace_path), "motion": request["motion"],
+                                "mpu": request["target"]["metresPerUnit"]})
+    times = np.array([f["clipTime"] for f in trace["frames"]])
+
+    def frame(t):
+        return int(round(int(np.argmin(np.abs(times - t))) / step)) + 1
+
+    lines = []
+    for side in ("right", "left"):
+        jumps = row[side + "_jumps"]
+        if jumps:
+            lines.append("! %s elbow flips %d, max %.0f mm: frame %s" % (
+                side, len(jumps), 1000 * max(d for _, d in jumps),
+                ", ".join(str(frame(t)) for t, _ in jumps[:6]) + (" ..." if len(jumps) > 6 else "")))
+        share, at = row[side + "_tuck"]
+        if share:
+            lines.append("! %s elbow across the chest %.0f%% of frames, from frame %d" % (side, 100 * share, frame(at)))
+        speed, at = row[side + "_retarget"]
+        lines.append("%s hand %.2f m/s past the source @ frame %d" % (side, speed, frame(at)))
+        lines.append("%s corkscrew %.0f deg @ frame %d" % (side, row[side + "_cork"], frame(row[side + "_cork_t"])))
+    return lines
 
 
 def preview_box(layout, settings):
@@ -1328,6 +1401,10 @@ def preview_box(layout, settings):
     row = box.row()
     row.operator("mineassault.motion_preview", icon="PLAY")
     row.operator("mineassault.clear_preview", icon="X")
+    if bpy.data.collections.get(PREVIEW) is not None:
+        for line in settings.preview_report.splitlines():
+            for i, part in enumerate(wrap(line, 40)):
+                box.label(text=part, icon=("ERROR" if line.startswith("!") else "DOT") if i == 0 else "BLANK1")
 
 
 # ---------------------------------------------------------------- operators
@@ -1511,7 +1588,7 @@ class MINEASSAULT_OT_sight_line_check(Operator):
 
 class MINEASSAULT_OT_align_irons(Operator):
     """Snap sight_rear to the aperture centre (open notch: across the opening only) and sight_front to the post top
-    seen from the eye; repeated until the frames stop moving. Undo restores"""
+    (front ring: its centre) seen from the eye; repeated until the frames stop moving. Undo restores"""
 
     bl_idname = "mineassault.align_irons"
     bl_label = "Align irons"
@@ -1599,6 +1676,8 @@ class MINEASSAULT_OT_motion_preview(Operator):
     _timer = None
     _out = None
     _repo = None
+    _step = 1
+    _ads = 0.0
 
     @classmethod
     def poll(cls, context):
@@ -1613,9 +1692,12 @@ class MINEASSAULT_OT_motion_preview(Operator):
         # repo build/: Flatpak Blender's /tmp is private
         self._out = self._repo / "build" / "motion-preview" / (settings.preview_action + ".json")
         fps = context.scene.render.fps / context.scene.render.fps_base
+        # ForearmTwist is sample-rate dependent: arm turn vs 480 Hz, G17 inspect: 24 Hz 18 deg, 120 Hz 3
+        self._step = max(1, math.ceil(PREVIEW_RATE / fps))
+        self._ads = settings.preview_ads
         self._process = subprocess.Popen(
             [sys.executable, str(self._repo / "tools" / "ma.py"), "motion-preview", path, settings.preview_action,
-             "--ads", str(settings.preview_ads), "--fps", str(fps), "--out", str(self._out)],
+             "--ads", str(self._ads), "--fps", str(fps * self._step), "--out", str(self._out)],
             cwd=str(self._repo), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         settings.note = "motion preview running..."
         self._timer = context.window_manager.event_timer_add(0.5, window=context.window)
@@ -1635,8 +1717,17 @@ class MINEASSAULT_OT_motion_preview(Operator):
             return {"CANCELLED"}
         with open(self._out, encoding="utf-8") as f:
             trace = json.load(f)
-        build_preview(context, trace, self._repo.parent / preview.ARMS)
-        settings.note = "preview %s: %d frames; Numpad 0 = eye" % (settings.preview_action, len(trace["frames"]))
+        try:
+            build_preview(context, trace, self._repo.parent / preview.ARMS, self._ads, self._step)
+            settings.preview_report = "\n".join(preview_lines(self._out, trace, self._step))
+        except Exception as exc:  # modal exceptions reach only stderr (invisible from the Flatpak GUI)
+            traceback.print_exc()
+            clear_preview(context)
+            settings.note = "motion preview failed: %s" % exc
+            self.report({"ERROR"}, settings.note)
+            return {"CANCELLED"}
+        settings.note = "preview %s: %d frames; Numpad 0 = eye" % (settings.preview_action,
+                                                                    context.scene.frame_end)
         self.report({"INFO"}, settings.note)
         return {"FINISHED"}
 
@@ -1818,7 +1909,7 @@ class MINEASSAULT_PT_scene(Panel):
         settings = context.scene.mineassault
         layout.operator("mineassault.import_model", icon="IMPORT")
         layout.prop(settings, "model_file")
-        found = users(context)
+        found = users(context, redraw_stamp())
         mpu, source = metres_per_unit(found)
         layout.label(text="1 unit = %.4f m (%s)" % (mpu, source))
         clips = {a.name for a in bpy.data.actions}

@@ -1,4 +1,4 @@
-package com.wf.mineassault.client.anim;
+package com.wf.mineassault.anim;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -6,9 +6,6 @@ import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPaletteLayout;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
-import com.wf.mineassault.anim.MotionRig;
-import com.wf.mineassault.anim.MotionTargetRig;
-import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MotionDef;

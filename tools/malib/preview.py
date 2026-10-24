@@ -17,9 +17,9 @@ ARMS = 'WF-Ballistics/src/main/resources/assets/wflib/models/arms/player_arms.gl
 STOCKED_M = 0.4
 
 
-def gun_def(model) -> tuple[str, dict]:
-    """(id, definition) of the gun using {@code model}."""
-    found = [(ident, data) for kind, ident, _, data, field in assetcheck.users(model) if kind == 'guns'
+def gun_def(model, stamp=None) -> tuple[str, dict]:
+    """(id, definition) of the gun using {@code model}; `stamp`: `assetcheck.users`."""
+    found = [(ident, data) for kind, ident, _, data, field in assetcheck.users(model, stamp) if kind == 'guns'
              and field == 'model']
     if not found:
         raise ValueError(f'no gun definition uses {model}')
@@ -52,9 +52,9 @@ def model_length(model, mpu: float) -> float:
     return (max(z) - min(z)) * mpu
 
 
-def request(repo: Path, model, action: str, ads: float, fps: float, out: Path) -> Path:
+def request(repo: Path, model, action: str, ads: float, fps: float, out: Path, stamp=None) -> Path:
     """MotionTraceTest request for {@code action} of the gun using {@code model}; reversed defs sampled backward."""
-    _, definition = gun_def(model)
+    _, definition = gun_def(model, stamp)
     pack, file, motion = motions(model, definition)[action]
     glb = assetcheck.resolve(pack, motion['model'])
     mpu = reference.metres_per_unit(definition)

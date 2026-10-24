@@ -255,7 +255,7 @@ public final class MountRender {
             if (model != null && pose != null) {
                 DirectRenderer.submit(model, drawn, null,
                         DRAW.set(pose).mul(f), light,
-                        overlay, 0xFFFFFFFF, pass, VariantUv.NONE, Paint.NONE, 0, rest);
+                        overlay, ClipCheck.tint(ClipCheck.GUN), pass, VariantUv.NONE, Paint.NONE, 0, rest);
                 if (pass == DirectPass.HAND) {
                     Matrix4f[] at = drawn == posed.drawn ? posed.posed : drawn;
                     NodePoints.capture(a.id().toString(), model.layout().nodeTable(), at, DRAW);

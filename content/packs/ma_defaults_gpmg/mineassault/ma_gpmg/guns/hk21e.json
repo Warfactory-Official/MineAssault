@@ -814,15 +814,15 @@
       "event": "ma_motions_belt:m249/m249_reload_empty_magout",
       "range": 16
     },
-    "reloadTactical.4": {
+    "magInTactical.0": {
       "event": "ma_motions_belt:m249/m249_reload_empty_up",
       "range": 16
     },
-    "reloadTactical.5": {
+    "magInTactical.1": {
       "event": "ma_motions_belt:m249/m249_reload_empty_magin",
       "range": 16
     },
-    "reloadTactical.6": {
+    "magInTactical.2": {
       "event": "ma_motions_belt:m249/m249_reload_empty_end",
       "range": 16
     },
@@ -858,15 +858,15 @@
       "event": "ma_motions_belt:m249/m249_reload_empty_magout",
       "range": 16
     },
-    "reloadEmpty.9": {
+    "magInEmpty.0": {
       "event": "ma_motions_belt:m249/m249_reload_empty_up",
       "range": 16
     },
-    "reloadEmpty.10": {
+    "magInEmpty.1": {
       "event": "ma_motions_belt:m249/m249_reload_empty_magin",
       "range": 16
     },
-    "reloadEmpty.11": {
+    "magInEmpty.2": {
       "event": "ma_motions_belt:m249/m249_reload_empty_end",
       "range": 16
     },
@@ -906,6 +906,18 @@
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
+    },
+    "beltRemove.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
+      "range": 16
+    },
+    "beltRemove.2": {
+      "event": "ma_motions_belt:m249/m249_reload_active",
+      "range": 16
+    },
+    "beltRemove.4": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
+      "range": 16
     }
   },
   "bipod": true,

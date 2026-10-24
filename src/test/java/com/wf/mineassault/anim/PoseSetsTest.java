@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,9 +35,10 @@ class PoseSetsTest {
     @Test
     void endKeyATurnAwayIsAProblem() throws Exception {
         JsonObject f = file(PoseSets.RIFLE);
-        f.getAsJsonObject("animations").getAsJsonObject("lie_aim_fire").getAsJsonObject("bones")
-                .getAsJsonObject("right_arm").getAsJsonObject("rotation").getAsJsonObject("0.25")
-                .getAsJsonArray("post").set(0, new JsonPrimitive(226.5352));
+        JsonObject keys = f.getAsJsonObject("animations").getAsJsonObject("lie_aim_fire").getAsJsonObject("bones")
+                .getAsJsonObject("right_arm").getAsJsonObject("rotation");
+        String last = keys.keySet().stream().max(Comparator.comparingDouble(Double::parseDouble)).orElseThrow();
+        keys.getAsJsonObject(last).getAsJsonArray("vector").set(0, new JsonPrimitive(226.5352));
         assertEquals(1, PoseSets.problems(f).size(), PoseSets.problems(f).toString());
     }
 }

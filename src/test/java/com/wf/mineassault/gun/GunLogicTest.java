@@ -56,17 +56,17 @@ class GunLogicTest {
         GunDef d = rifle.withAnimations(a);
         GunState dry = withMag(d, mag(1, BALL, 5));
         GunState chambered = GunLogic.chamberIfEmpty(d, dry);
-        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), GunActions.magazineSteps(d, dry, 30));
-        assertEquals(50, GunActions.magazineSteps(d, dry, 30).stream().mapToInt(x -> GunActions.stepTicks(d, x)).sum());
-        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 30));
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), GunActions.magazineSteps(d, dry, 30, true, true));
+        assertEquals(50, GunActions.magazineSteps(d, dry, 30, true, true).stream().mapToInt(x -> GunActions.stepTicks(d, x)).sum());
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 30, true, true));
         GunState unloaded = GunLogic.unloadMag(dry).after();
-        assertEquals(List.of(GunAction.LOAD_START, GunAction.CHARGE), GunActions.magazineSteps(d, unloaded, 30));
-        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, GunLogic.unloadMag(chambered).after(), 30),
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.CHARGE), GunActions.magazineSteps(d, unloaded, 30, false, true));
+        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, GunLogic.unloadMag(chambered).after(), 30, false, true),
                 "round kept in the chamber");
         a.put(GunAction.RELOAD_EMPTY, List.of(new GunDef.Segment("empty", 0, 3, 1)));
-        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle.withAnimations(a), dry, 30),
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle.withAnimations(a), dry, 30, true, true),
                 "authored reloadEmpty wins");
-        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle, withMag(rifle, mag(1, BALL, 5)), 30),
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(rifle, withMag(rifle, mag(1, BALL, 5)), 30, true, true),
                 "no charge clip");
     }
 
@@ -78,10 +78,76 @@ class GunLogicTest {
         a.put(GunAction.BELT_FEED, List.of(new GunDef.Segment("feed", 0, 1.5F, 1)));
         GunDef d = gun("matestg:rifle").withAnimations(a);
         GunState unloaded = GunLogic.unloadMag(withMag(d, mag(1, BALL, 5))).after();
-        assertEquals(List.of(GunAction.LOAD_START, GunAction.BELT_FEED), GunActions.magazineSteps(d, unloaded, 50));
-        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, unloaded, 0), "empty box: no belt");
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.BELT_FEED), GunActions.magazineSteps(d, unloaded, 50, false, true));
+        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, unloaded, 0, false, true), "empty box: no belt");
         GunState chambered = GunLogic.chamberIfEmpty(d, withMag(d, mag(1, BALL, 5)));
-        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 0));
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 0, true, true));
+    }
+
+    /**
+     * Boxless belt (seated / incoming has no {@link com.wf.mineassault.pack.def.MagazineDef.Display#model}) at
+     * either end: no magazine motion to show, straight to beltFeed.
+     */
+    @Test
+    void beltFeedSkipsMagMotionForABoxlessBelt() {
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.RELOAD_TACTICAL, List.of(new GunDef.Segment("swap", 0, 2, 1)));
+        a.put(GunAction.LOAD_START, List.of(new GunDef.Segment("in", 0, 1, 1)));
+        a.put(GunAction.BELT_FEED, List.of(new GunDef.Segment("feed", 0, 1.5F, 1)));
+        GunDef d = gun("matestg:rifle").withAnimations(a);
+        GunState unloaded = GunLogic.unloadMag(withMag(d, mag(1, BALL, 5))).after();
+        // "loose seated" is any mag-present state here: seatedBoxed is caller-supplied, decoupled from s.mag().
+        GunState looseSeated = withMag(d, mag(1, BALL, 5));
+        assertEquals(List.of(GunAction.BELT_FEED), GunActions.magazineSteps(d, unloaded, 50, false, false),
+                "nothing seated, boxless incoming: no magazine motion at all");
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.BELT_FEED), GunActions.magazineSteps(d, unloaded, 50, false, true),
+                "nothing seated, boxed incoming: magIn only");
+        assertEquals(List.of(GunAction.BELT_FEED), GunActions.magazineSteps(d, looseSeated, 50, false, false),
+                "loose seated, boxless incoming: nothing to remove or insert");
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.BELT_FEED), GunActions.magazineSteps(d, looseSeated, 50, false, true),
+                "loose seated, boxed incoming: no removal, magIn only");
+        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, looseSeated, 0, false, false),
+                "loose seated, nothing incoming: still no removal motion");
+    }
+
+    /**
+     * {@link GunAction#MAG_IN_TACTICAL}/{@link GunAction#MAG_IN_EMPTY} authored: box-out (RELOAD_TACTICAL/EMPTY) and
+     * box-in split in two, chained only when a box is actually going back in; boxed -> boxless shows just the
+     * box-out half.
+     */
+    @Test
+    void magInSplitsOffTheBoxOutHalfWhenAuthored() {
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.RELOAD_TACTICAL, List.of(new GunDef.Segment("out", 0, 1, 1)));
+        a.put(GunAction.MAG_IN_TACTICAL, List.of(new GunDef.Segment("in", 0, 1, 1)));
+        a.put(GunAction.RELOAD_EMPTY, List.of(new GunDef.Segment("emptyOut", 0, 1, 1)));
+        a.put(GunAction.MAG_IN_EMPTY, List.of(new GunDef.Segment("emptyIn", 0, 1, 1)));
+        GunDef d = gun("matestg:rifle").withAnimations(a);
+        GunState dry = withMag(d, mag(1, BALL, 5));
+        GunState chambered = GunLogic.chamberIfEmpty(d, withMag(d, mag(1, BALL, 5)));
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.MAG_IN_TACTICAL),
+                GunActions.magazineSteps(d, chambered, 30, true, true), "boxed -> boxed: both halves, tactical");
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 30, true, false),
+                "boxed -> boxless: box-out only, no phantom box going in");
+        assertEquals(List.of(GunAction.RELOAD_EMPTY, GunAction.MAG_IN_EMPTY),
+                GunActions.magazineSteps(d, dry, 30, true, true), "boxed -> boxed: both halves, empty-chamber");
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(d, dry, 30, true, false),
+                "boxed -> boxless, empty-chamber: box-out only");
+    }
+
+    /** {@link GunAction#BELT_REMOVE} authored: a loose belt is shown leaving before a box goes in. */
+    @Test
+    void beltRemovePlaysBeforeLoadStartForALooseSeatedBelt() {
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.LOAD_START, List.of(new GunDef.Segment("in", 0, 1, 1)));
+        a.put(GunAction.BELT_REMOVE, List.of(new GunDef.Segment("out", 0, 1, 1)));
+        GunDef d = gun("matestg:rifle").withAnimations(a);
+        GunState looseSeated = withMag(d, mag(1, BALL, 5));
+        GunState nothingSeated = GunLogic.unloadMag(looseSeated).after();
+        assertEquals(List.of(GunAction.BELT_REMOVE, GunAction.LOAD_START),
+                GunActions.magazineSteps(d, looseSeated, 30, false, true), "loose belt seated: shown leaving first");
+        assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, nothingSeated, 30, false, true),
+                "nothing seated: nothing to show leaving");
     }
 
     @Test

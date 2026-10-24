@@ -25,7 +25,7 @@ public final class RigValidator {
             RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
             RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
-            RigRole.CHEEK_END, RigRole.SIGHT_LEAF);
+            RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE);
 
     private RigValidator() {
     }
@@ -125,6 +125,9 @@ public final class RigValidator {
         requireDeclaredOperation(gun, rig, errors, GunOperation.SELECTOR, RigRole.SELECTOR);
         emitter(gun.parts().laser() != null, rig, errors, RigRole.LASER);
         emitter(gun.parts().flashlight() != null, rig, errors, RigRole.FLASHLIGHT);
+        if (!rig.interfaces(RigRole.BELT_GUIDE).isEmpty() && !(gun.feed() instanceof GunDef.Feed.Belt)) {
+            errors.add("belt_guide frames require feed.type = belt");
+        }
         frames(rig, errors);
         axis(rig, errors, RigRole.BREECH, RigRole.MUZZLE, "bore");
         axis(rig, errors, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, "iron sight line");

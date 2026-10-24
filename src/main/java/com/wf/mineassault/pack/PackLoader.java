@@ -418,7 +418,7 @@ public final class PackLoader {
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
                 Collections.unmodifiableMap(grenades), Collections.unmodifiableMap(armor), Collections.unmodifiableMap(backpacks),
                 Collections.unmodifiableMap(poseSets(poseSets)), v.semanticRigs(),
-                Collections.unmodifiableMap(motions), v.motionRigs(), v.motionTargets(),
+                Collections.unmodifiableMap(motions), v.motionRigs(), v.motionTargets(), v.skeletons(),
                 new Content.Unlinked(v.wflibRefs(), Collections.unmodifiableSet(defaultCoop)));
     }
 
@@ -469,7 +469,7 @@ public final class PackLoader {
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
                 Collections.unmodifiableMap(guns), c.attachments(), c.grenades(), c.armor(), c.backpacks(), c.poseSets(), c.semanticRigs(),
                 c.motions(),
-                c.motionRigs(), c.motionTargets(), null);
+                c.motionRigs(), c.motionTargets(), c.skeletons(), null);
     }
 
     /** WFLib and pack calibres are both available after registration, before content is linked. */

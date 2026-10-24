@@ -145,6 +145,12 @@ class Model:
         scale = entry['lengthMm'] / 1000 / np.ptp(everything[:, 2]) if 'lengthMm' in entry else entry.get('scale', 1.0)
         for q in [q for g in self.groups.values() for q in g] + lens_parts:
             q.p = q.p * scale
+        if 'within' in entry:  # optic welded into a gun mesh: triangles wholly inside this box (mm), others dropped
+            lo, hi = (np.asarray(v, float) / 1000 for v in entry['within'])
+            inside = lambda q: np.nonzero(np.all((q.p[q.tri] >= lo) & (q.p[q.tri] <= hi), axis=(1, 2)))[0]
+            self.groups = {g: kept for g, qs in self.groups.items()
+                           if (kept := [sub(q, f) for q in qs if len(f := inside(q))])}
+            lens_parts = [sub(q, f) for q in lens_parts if len(f := inside(q))]
         self.graft(entry.get('graft', []))
         self.boxes(entry.get('cut', []), entry.get('pieces', {}), entry.get('cutExact', False))
         # `hinge` {group, at mm, axis}: that group's node origin (swing clips turn about it)
@@ -255,7 +261,8 @@ class Model:
         self.frame('mount_end', cx, y, front)
 
     def sight(self):
-        self.rail(face_top=False)
+        if 'mount' not in self.entry.get('frames', {}):  # else fixed socket mount (welded optic, no clamp)
+            self.rail(face_top=False)
         lens = points([self.lens])
         c = (lens.min(0) + lens.max(0)) / 2
         self.frame('sight_eye', c[0], c[1], self.all()[:, 2].max() + self.entry.get('eyeMm', 0) / 1000)

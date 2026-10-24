@@ -146,7 +146,7 @@ dependencies {
     // Client-only mod (client mixins); harmless on server runs.
     implementation "dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}"
 
-    // Client-only (Flywheel inside); a server run must not see it => installClientMods, not run classpath.
+    // Both sides (server gun posing); Flywheel inside => run mods/ dirs (installClientMods), not the run classpath.
     compileOnly "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
     gemRenderRuntimeJar "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
@@ -159,15 +159,15 @@ dependencies {
 
 // gemRenderRuntimeJar resolved lazily (inside doLast): a configuration-time .singleFile here runs before
 // the mavenLocal-first init script's afterEvaluate reorder, so it always resolves the remote snapshot.
-def clientRunDirs = [file('run/client')]
+def runDirs = [file('run/client'), file('run/server'), file('run/gametest')]
 def installClientMods = tasks.register('installClientMods') {
     group = 'mineassault'
-    description = 'Puts GemRender in every client run mods/ directory.'
+    description = 'Puts GemRender in every run mods/ directory.'
     inputs.files(configurations.gemRenderRuntimeJar)
-    outputs.files(provider { clientRunDirs.collect { new File(it, "mods/${configurations.gemRenderRuntimeJar.singleFile.name}") } })
+    outputs.files(provider { runDirs.collect { new File(it, "mods/${configurations.gemRenderRuntimeJar.singleFile.name}") } })
     doLast {
         File gemRenderJar = configurations.gemRenderRuntimeJar.singleFile
-        clientRunDirs.each { runDir ->
+        runDirs.each { runDir ->
             File mods = new File(runDir, 'mods')
             mods.mkdirs()
             mods.listFiles()?.each { jar ->
@@ -184,6 +184,8 @@ def installClientMods = tasks.register('installClientMods') {
 }
 neoForge.ideSyncTask(installClientMods)
 tasks.named('prepareClientRun').configure { dependsOn installClientMods }
+tasks.named('prepareServerRun').configure { dependsOn installClientMods }
+tasks.named('prepareGameTestServerRun').configure { dependsOn installClientMods }
 
 // Built-in packs: builtin_packs (comma list of dirs under builtin_packs_source_dir) -> jar mineassault_packs/<id>/.
 // Source dir unset => none. Id -> dir, parsed once.

@@ -7,6 +7,8 @@ import com.norwood.ahf.body.BodyMesh.Joint;
 import com.norwood.ahf.client.body.BodyRenderer;
 import com.norwood.ahf.config.AhfConfig;
 import com.norwood.ahf.geometry.Obb;
+import com.norwood.ahf.hook.AhfHooks;
+import com.norwood.ahf.pose.GunPoses;
 import com.norwood.ahf.rig.HumanoidRig;
 import com.norwood.ahf.stance.StancePose;
 import com.wf.mineassault.anim.RigProbe;
@@ -52,12 +54,18 @@ public final class RigCheck {
         }
     }
     static final int LAGS = 6;
+    /** Vanilla eye 1.62 minus the drawn neck (AHF {@code HumanoidRig}). */
+    private static final double EYE_ABOVE_NECK = 1.62 - 0.9375 * 1.501;
     static final int MAX_FRAMES = 4000;
     /** Player name; empty => local player. */
     public static volatile String target = "";
     private static boolean on;
     /** Per frame: view time (ticks), then {@link RigProbe#FLOATS} - 1 local corners, body yaw. */
     private static final List<double[]> FRAMES = new ArrayList<>();
+    /** Per frame: drawn minus client rig ({@link HumanoidRig#compute(LivingEntity, float)}) part centres. */
+    private static final List<String> CMP = new ArrayList<>();
+    /** Per frame: selected gun clips ({@link GunPoses#select}) + aim progress. */
+    private static final List<String> SEL = new ArrayList<>();
     private static final RandomSource RANDOM = RandomSource.create();
     private static final Matrix4f M = new Matrix4f();
     private static final Vector3f V = new Vector3f();
@@ -69,6 +77,8 @@ public final class RigCheck {
     private static final Vector3f ARM = new Vector3f();
     /** Last held-gun draw: body box world extents along model x y z, blocks; arm-to-long-axis angle, deg; hand-to-box distance, blocks. */
     private static final double[] HELD = new double[5];
+    /** Last held-gun draw: model -Z (barrel) direction, world (harness reads it). */
+    public static final double[] BARREL = new double[3];
     private static int heldN;
     /** Last {@code GROUND} / {@code FIXED} draw: longest body box side, world blocks. */
     private static double ground;
@@ -79,6 +89,8 @@ public final class RigCheck {
 
     public static String begin() {
         FRAMES.clear();
+        CMP.clear();
+        SEL.clear();
         gripN = 0;
         gripMax = gripSum = 0;
         heldN = 0;
@@ -118,8 +130,18 @@ public final class RigCheck {
         double yr = Math.toRadians(yaw);
         double c = Math.cos(yr);
         double s = Math.sin(yr);
-        double[] f = new double[RigProbe.FLOATS + 1];
+        double[] f = new double[RigProbe.FLOATS + 10];
+        f[RigProbe.FLOATS + 3] = Double.NaN;
+        GunPoses.Selection sel = GunPoses.select(e, ThirdPersonAnim.limbSwing((Player) e, pt));
+        SEL.add(sel == null ? "-" : sel.lower() + "+" + sel.upper()
+                + String.format(Locale.ROOT, "@%.2f", AhfHooks.gunAimProgress(e)));
         f[0] = e.level().getGameTime() + pt;
+        StancePose sp = StancePose.of(e, pt);
+        f[RigProbe.FLOATS + 1] = sp == null ? Double.NaN : sp.ground();
+        f[RigProbe.FLOATS + 2] = sp == null ? Double.NaN : HumanoidRig.floor(e, sp, pt);
+        f[RigProbe.FLOATS + 7] = sp == null ? Double.NaN : Math.toDegrees(sp.armLift());
+        f[RigProbe.FLOATS + 8] = sp == null ? Double.NaN : HumanoidRig.heldLow(e, sp, pt);
+        f[RigProbe.FLOATS + 9] = e.getEyePosition(pt).y - Mth.lerp(pt, e.yo, e.getY());
         for (int i = 0; i < parts.length; i++) {
             M.set(pose.last().pose()).mul(SKIN[JOINT[i].ordinal()]);
             float rx = mesh.pivot(ROOT[i], 0), ry = mesh.pivot(ROOT[i], 1), rz = mesh.pivot(ROOT[i], 2);
@@ -147,6 +169,28 @@ public final class RigCheck {
         }
         f[RigProbe.FLOATS] = yaw;
         FRAMES.add(f);
+        {
+            HumanoidRig.LocalRig rig = HumanoidRig.compute(e, pt);
+            StringBuilder d = new StringBuilder(String.format(Locale.ROOT, "%.2f", f[0]));
+            if (sp != null) {
+                double[] w = new double[8];
+                sp.body(w);
+                d.append(String.format(Locale.ROOT, " w=%.3f,%.3f,%.3f,%.2f,%.2f,%.2f lie=%.2f", w[0], w[1], w[2], w[3], w[4],
+                        w[5], sp.lie));
+            }
+            for (int i = 0; i < LIMBS.length; i++) {
+                Vec3 rc = HumanoidRig.LocalRig.SLOTS[i].get(rig).center();
+                double[] dc = new double[3];
+                for (int k = 0; k < 8; k++) {
+                    for (int ax = 0; ax < 3; ax++) {
+                        dc[ax] += f[1 + (i * 8 + k) * 3 + ax] / 8;
+                    }
+                }
+                d.append(String.format(Locale.ROOT, " %s=%.2f,%.2f,%.2f", LIMBS[i], dc[0] - rc.x, dc[1] - rc.y,
+                        dc[2] - rc.z));
+            }
+            CMP.add(d.toString());
+        }
     }
 
     /**
@@ -204,6 +248,85 @@ public final class RigCheck {
                 HELD[2], HELD[3], HELD[4], heldN));
         b.append(String.format(Locale.ROOT, " ground=%.4f frame=%.4f", ground, frame));
         return b.toString();
+    }
+
+    /**
+     * Per drawn frame {@code time:all/body/drop/rig/gun/lift/held/eye/head}: lowest corner (blocks above the feet) of every part / head,
+     * torso, legs; {@link StancePose#ground}; {@link HumanoidRig#floor} of the dropped pose; held gun body box; arm lift, deg; rig held outline low;
+     * {@code getEyePosition}; drawn neck + {@link #EYE_ABOVE_NECK}.
+     */
+    public static String lows() {
+        StringBuilder b = new StringBuilder();
+        for (double[] f : FRAMES) {
+            double all = Double.POSITIVE_INFINITY;
+            double body = Double.POSITIVE_INFINITY;
+            for (int i = 0; i < LIMBS.length; i++) {
+                for (int cn = 0; cn < 8; cn++) {
+                    double y = f[2 + (i * 8 + cn) * 3];
+                    all = Math.min(all, y);
+                    if (i < 3 || i > 6) {
+                        body = Math.min(body, y);
+                    }
+                }
+            }
+            // drawn neck: head cube's maxY face (corners k & 2)
+            double neck = (f[1 + 2 * 3 + 1] + f[1 + 3 * 3 + 1] + f[1 + 6 * 3 + 1] + f[1 + 7 * 3 + 1]) / 4.0;
+            b.append(String.format(Locale.ROOT, "%.2f:%.3f/%.3f/%.3f/%.3f/%.3f/%.1f/%.3f/%.3f/%.3f ", f[0], all, body,
+                    f[RigProbe.FLOATS + 1], f[RigProbe.FLOATS + 2], f[RigProbe.FLOATS + 3], f[RigProbe.FLOATS + 7],
+                    f[RigProbe.FLOATS + 8], f[RigProbe.FLOATS + 9], neck + EYE_ABOVE_NECK));
+        }
+        return b.toString();
+    }
+
+    /**
+     * Per drawn frame {@code time sel limb speed barrel}: clips ({@link #SEL}), fastest part (max corner travel since
+     * the previous frame, blocks/tick, entity-local), held barrel turn since the previous frame (deg/tick), barrel
+     * local x,y,z.
+     */
+    public static String motion() {
+        StringBuilder b = new StringBuilder();
+        for (int j = 1; j < FRAMES.size(); j++) {
+            double[] f = FRAMES.get(j), g = FRAMES.get(j - 1);
+            double dt = Math.max(f[0] - g[0], 1e-3);
+            double best = 0;
+            int limb = 0;
+            for (int i = 0; i < LIMBS.length; i++) {
+                for (int cn = 0; cn < 8; cn++) {
+                    int o = 1 + (i * 8 + cn) * 3;
+                    double v = Math.sqrt(sq(f[o] - g[o]) + sq(f[o + 1] - g[o + 1]) + sq(f[o + 2] - g[o + 2])) / dt;
+                    if (v > best) {
+                        best = v;
+                        limb = i;
+                    }
+                }
+            }
+            int o = RigProbe.FLOATS + 4;
+            double dot = f[o] * g[o] + f[o + 1] * g[o + 1] + f[o + 2] * g[o + 2];
+            b.append(String.format(Locale.ROOT, "%.2f %s %s %.3f %.1f %.2f,%.2f,%.2f\n", f[0], SEL.get(j), LIMBS[limb], best,
+                    Math.toDegrees(Math.acos(Math.clamp(dot, -1, 1))) / dt, f[o], f[o + 1], f[o + 2]));
+        }
+        return b.toString();
+    }
+
+    /** Last frame: lowest corner per part, blocks above the feet. */
+    public static String limbLows() {
+        StringBuilder b = new StringBuilder();
+        if (FRAMES.isEmpty()) {
+            return "";
+        }
+        double[] f = FRAMES.getLast();
+        for (int i = 0; i < LIMBS.length; i++) {
+            double lo = Double.POSITIVE_INFINITY;
+            for (int cn = 0; cn < 8; cn++) {
+                lo = Math.min(lo, f[2 + (i * 8 + cn) * 3]);
+            }
+            b.append(String.format(Locale.ROOT, "%s=%.3f ", LIMBS[i], lo));
+        }
+        return b.toString();
+    }
+
+    public static String cmp() {
+        return String.join("\n", CMP);
     }
 
     /** What a rewound shot tests: drawn at {@code t} vs the history entry {@code floor(t) - interp} (the shot's viewTick). */
@@ -341,6 +464,31 @@ public final class RigCheck {
             q.setComponent(a, Math.clamp(h.get(a), body[a], body[a + 3]));
         }
         HELD[4] = at.transformPosition(q).distance(HAND);
+        if (on && !FRAMES.isEmpty()) {
+            double[] f = FRAMES.getLast();
+            double low = Double.POSITIVE_INFINITY;
+            for (int k = 0; k < 8; k++) {
+                at.transformPosition((k & 1) != 0 ? body[3] : body[0], (k & 2) != 0 ? body[4] : body[1],
+                        (k & 4) != 0 ? body[5] : body[2], q);
+                low = Math.min(low, q.y);
+            }
+            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            f[RigProbe.FLOATS + 3] = cam.y + low - Mth.lerp(pt, p.yo, p.getY());
+        }
+        at.transformDirection(d.set(0, 0, -1)).normalize();
+        if (on && !FRAMES.isEmpty()) {
+            double[] f = FRAMES.getLast();
+            double yr = Math.toRadians(f[RigProbe.FLOATS]);
+            double c = Math.cos(yr);
+            double s = Math.sin(yr);
+            f[RigProbe.FLOATS + 4] = -c * d.x - s * d.z;
+            f[RigProbe.FLOATS + 5] = d.y;
+            f[RigProbe.FLOATS + 6] = -s * d.x + c * d.z;
+        }
+        BARREL[0] = d.x;
+        BARREL[1] = d.y;
+        BARREL[2] = d.z;
         heldN++;
     }
 

@@ -1,4 +1,4 @@
-package com.wf.mineassault.client.anim;
+package com.wf.mineassault.anim;
 
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.ActionTimes;
@@ -303,8 +303,8 @@ public final class GunAnimator {
 
     public static boolean reloading(GunAction a) {
         return switch (a) {
-            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED,
-                 CHARGE ->
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, LOAD_START, LOAD_LOOP,
+                 LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_REMOVE, CHARGE ->
                     true;
             default -> false;
         };

@@ -5,7 +5,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import com.norwood.ahf.client.body.AhfBody;
+import com.norwood.ahf.rig.ArmSolver;
+import com.norwood.ahf.stance.AhfStance;
 import dev.kosmx.playerAnim.api.TransformType;
+import dev.kosmx.playerAnim.core.util.Pair;
 import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
 import dev.kosmx.playerAnim.impl.animation.AnimationApplier;
@@ -46,24 +49,18 @@ public final class ThirdPersonArmAdapter {
     @Nullable private static Vec3 lastRightHandWorld;
     /** Grip-vs-rest choice shared with first person ({@link HandConstraints}); per gun def. */
     private static final Map<GunDef, HandConstraints[]> HANDS = new IdentityHashMap<>();
-    private static final ArmIk[] IK = {new ArmIk(), new ArmIk()};
-    private static final PoseStack ARM_POSE = new PoseStack();
+    private static final ArmSolver[] IK = {new ArmSolver(), new ArmSolver()};
     private static final PoseStack ITEM_POSE = new PoseStack();
     private static final Matrix4f ENTITY_INVERSE = new Matrix4f();
     private static final Matrix4f ITEM_TO_ENTITY = new Matrix4f();
-    private static final Matrix4f ARM_FRAME = new Matrix4f();
     private static final Matrix4f GRIP = new Matrix4f();
-    private static final Vector3f SHOULDER = new Vector3f();
-    private static final Vector3f ELBOW = new Vector3f();
-    private static final Vector3f REST_HAND = new Vector3f();
     private static final Vector3f TARGET = new Vector3f();
-    private static final Vector3f POLE = new Vector3f();
     private static final Vector3f WRIST = new Vector3f();
-    private static final Vector3f BLENDED = new Vector3f();
+    private static final float[] BEND = new float[2];
     private static final State STATE = new State();
     /** Wearer whose body draw used {@link #STATE}; its armour layer re-applies it. */
     @Nullable private static LivingEntity armed;
-    private static final Map<ModelPart, Segments> SEGMENTS = new WeakHashMap<>();
+    private static final Map<ModelPart, ArmSolver.Landmarks> SEGMENTS = new WeakHashMap<>();
 
     private ThirdPersonArmAdapter() { }
 
@@ -76,7 +73,10 @@ public final class ThirdPersonArmAdapter {
     public static State prepare(Player player, PlayerModel<?> model, Matrix4fc entityPose) {
         lastContactPlayer = player;
         lastRightHandWorld = null;
-        if (player.isInvisible() || ThirdPersonAnim.drawing() != player) return null;
+        ThirdPersonGuns.unpose();
+        // Weapons blocked (DOWNED) / climbing: the stance clip owns the arms.
+        if (player.isInvisible() || ThirdPersonAnim.drawing() != player || AhfStance.weaponsBlocked(player)
+                || AhfStance.climb(player, 1.0F) > 0.0F) return null;
         ItemStack stack = player.getMainHandItem();
         HumanoidArm heldArm = player.getMainArm();
         if (!(stack.getItem() instanceof GunItem)) {
@@ -114,9 +114,17 @@ public final class ThirdPersonArmAdapter {
                 HandConstraints.build(d.id().toString(), rig, null, false),
                 HandConstraints.build(d.id().toString(), rig, null, true)});
         boolean leftMain = heldArm == HumanoidArm.LEFT;
-        float ik = ThirdPersonAnim.armIkWeight(player);
-        ITEM_TO_ENTITY.transformPosition(GRIP.getTranslation(TARGET));
-        if (!part(STATE.main, model, heldArm, TARGET, ik, leftMain)) return null;
+        // Posed family motion (reload, inspect, ...): hands on its contacts; else the idle grips.
+        boolean posed = ThirdPersonGuns.pose(player, stack, (GunItem) stack.getItem(),
+                Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        Vector3fc mainHand = posed ? ThirdPersonGuns.hand(0) : null;
+        if (mainHand != null) {
+            TARGET.set(mainHand);
+        } else {
+            GRIP.getTranslation(TARGET);
+        }
+        ITEM_TO_ENTITY.transformPosition(TARGET);
+        if (!part(STATE.main, model, heldArm, TARGET, leftMain)) return null;
         if (heldArm == HumanoidArm.RIGHT && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z) {
             STATE.main.lower.transformPosition(0, (STATE.main.skin.wristY() - STATE.main.skin.elbowY()) / 16F,
                     0, WRIST);
@@ -125,16 +133,21 @@ public final class ThirdPersonArmAdapter {
             lastRightHandWorld = camera.add(WRIST.x, WRIST.y, WRIST.z);
         }
         // Missing support grip (rest baseline) => the authored body pose keeps that arm, as in HandConstraints.
-        STATE.supportActive = hands[1].baselineIsGrip()
-                && appearance.idleFrame(stack, context, RigRole.GRIP_LEFT, GRIP) != null;
+        Vector3fc supportHand = posed ? ThirdPersonGuns.hand(1) : null;
+        if (supportHand != null) {
+            TARGET.set(supportHand);
+            STATE.supportActive = true;
+        } else {
+            STATE.supportActive = hands[1].baselineIsGrip()
+                    && appearance.idleFrame(stack, context, RigRole.GRIP_LEFT, GRIP) != null;
+            GRIP.getTranslation(TARGET);
+        }
         if (STATE.supportActive) {
             HumanoidArm supportSide = heldArm.getOpposite();
-            ITEM_TO_ENTITY.transformPosition(GRIP.getTranslation(TARGET));
-                STATE.supportActive = part(STATE.support, model, supportSide, TARGET, ik,
-                    supportSide == HumanoidArm.LEFT);
+            ITEM_TO_ENTITY.transformPosition(TARGET);
+            STATE.supportActive = part(STATE.support, model, supportSide, TARGET, supportSide == HumanoidArm.LEFT);
             if (STATE.supportActive) followSolvedArm(STATE.support);
         }
-        // TODO(stage 7): weight operation-specific MAGAZINE.GRAB / control-contact targets onto these hand chains.
         return STATE;
     }
 
@@ -174,16 +187,29 @@ public final class ThirdPersonArmAdapter {
         }
     }
 
-    /** {@code weight} 0 => authored arm (target = its own hand), 1 => grip. */
     private static boolean part(PartState state, PlayerModel<?> model, HumanoidArm side, Vector3fc target,
-                                float weight, boolean left) {
+                                boolean left) {
         ModelPart arm = side == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         if (!arm.visible || arm.skipDraw) return false;
         state.side = side;
         state.arm = arm;
-        state.skin = SEGMENTS.computeIfAbsent(arm, Segments::of);
-        solve(arm, state.skin, left, target, weight, state.upper, state.lower);
+        state.skin = SEGMENTS.computeIfAbsent(arm, ThirdPersonArmAdapter::landmarks);
+        bend(left ? "leftArm" : "rightArm", BEND);
+        IK[left ? 1 : 0].solve(arm.x, arm.y, arm.z, arm.xRot, arm.yRot, arm.zRot, state.skin, left, target, BEND[0],
+                BEND[1], state.upper, state.lower);
         return true;
+    }
+
+    /** PlayerAnimator bend {@code (axis, angle)} of {@code part} on the player being drawn; none => 0. */
+    private static void bend(String part, float[] out) {
+        out[0] = 0;
+        out[1] = 0;
+        if (!(ThirdPersonAnim.drawing() instanceof IAnimatedPlayer p)) return;
+        AnimationApplier anim = p.playerAnimator_getAnimation();
+        if (!anim.isActive()) return;
+        Pair<Float, Float> b = anim.getBend(part);
+        out[0] = b.getLeft();
+        out[1] = b.getRight();
     }
 
     /**
@@ -201,32 +227,11 @@ public final class ThirdPersonArmAdapter {
         state.arm.zRot = (float) Math.atan2(-WRIST.x, WRIST.y);
     }
 
-    static void solve(ModelPart arm, Segments segments, boolean left, Vector3fc target, float weight,
-                      Matrix4f upper, Matrix4f lower) {
-        ARM_POSE.setIdentity();
-        arm.translateAndRotate(ARM_POSE);
-        ARM_FRAME.set(ARM_POSE.last().pose());
-        ARM_FRAME.transformPosition(segments.centerX() / 16F, segments.shoulderY() / 16F,
-                segments.centerZ() / 16F, SHOULDER);
-        ARM_FRAME.transformPosition(segments.centerX() / 16F, segments.elbowY() / 16F,
-                segments.centerZ() / 16F, ELBOW);
-        ARM_FRAME.transformPosition(segments.centerX() / 16F, segments.wristY() / 16F,
-                segments.centerZ() / 16F, REST_HAND);
-        upper.set(ARM_FRAME).setTranslation(SHOULDER);
-        lower.set(ARM_FRAME).setTranslation(ELBOW);
-        // Model space: +Y down, -Z forward, right arm at -X => elbows down and outward.
-        POLE.set(left ? 0.6F : -0.6F, 1, -0.3F);
-        BLENDED.set(REST_HAND).lerp(target, weight);
-        IK[left ? 1 : 0].solve(upper, lower, REST_HAND, BLENDED, SHOULDER, POLE);
-    }
-
-    /** Arm cube landmarks, part px: shoulder top, elbow = cube centre (AHF body joint), wrist = fist end. */
-    record Segments(float centerX, float centerZ, float shoulderY, float elbowY, float wristY) {
-        static Segments of(ModelPart arm) {
-            ModelPart.Cube c = arm.getRandomCube(net.minecraft.util.RandomSource.create(0));
-            return new Segments((c.minX + c.maxX) * 0.5F, (c.minZ + c.maxZ) * 0.5F, c.minY, (c.minY + c.maxY) * 0.5F,
-                    c.maxY);
-        }
+    /** Arm cube landmarks of the drawn model part (skin mods may differ from vanilla's). */
+    private static ArmSolver.Landmarks landmarks(ModelPart arm) {
+        ModelPart.Cube c = arm.getRandomCube(net.minecraft.util.RandomSource.create(0));
+        return new ArmSolver.Landmarks((c.minX + c.maxX) * 0.5F, (c.minZ + c.maxZ) * 0.5F, c.minY,
+                (c.minY + c.maxY) * 0.5F, c.maxY);
     }
 
     public static final class State {
@@ -246,16 +251,14 @@ public final class ThirdPersonArmAdapter {
     private static final class PartState {
         HumanoidArm side;
         ModelPart arm;
-        Segments skin;
+        ArmSolver.Landmarks skin;
         final Matrix4f upper = new Matrix4f();
         final Matrix4f lower = new Matrix4f();
         private final Matrix4f upperPart = new Matrix4f();
         private final Matrix4f lowerPart = new Matrix4f();
 
-        /** Joint frames (origin at shoulder top / elbow) -> arm part space (pivot origin). */
         void apply() {
-            upperPart.set(upper).translate(-skin.centerX() / 16F, -skin.shoulderY() / 16F, -skin.centerZ() / 16F);
-            lowerPart.set(lower).translate(-skin.centerX() / 16F, -skin.elbowY() / 16F, -skin.centerZ() / 16F);
+            ArmSolver.partFrames(skin, upper, lower, upperPart, lowerPart);
             AhfBody.overrideArm(side, upperPart, lowerPart);
         }
     }

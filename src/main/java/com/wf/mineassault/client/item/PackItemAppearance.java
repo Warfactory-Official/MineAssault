@@ -39,6 +39,7 @@ import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.HeldPose;
 import com.wf.mineassault.pack.def.Transform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -63,7 +64,8 @@ import java.util.Map;
  * off the body in the idle pose hidden here.
  */
 public final class PackItemAppearance implements ItemAppearance {
-    static final float MW_UNIT = 0.1F;
+    /** {@link HeldPose} scratch; render thread. */
+    private static final Matrix4f HELD = new Matrix4f();
 
     private final Display display;
     @Nullable
@@ -414,7 +416,7 @@ public final class PackItemAppearance implements ItemAppearance {
         MountRender.draw(gun, Guns.state(stack), idlePalette, placed, light, overlay,
                 pass, null);
         if (ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
-            lasers(stack);
+            lasers(stack, idlePalette);
         }
         MagRef m = Guns.state(stack).mag().orElse(null);
         MagRig r = m != null && modelled(m) ? GunModels.magRig(m.def()) : null;
@@ -428,18 +430,28 @@ public final class PackItemAppearance implements ItemAppearance {
         }
     }
 
+    @Nullable
+    public GunDef gun() {
+        return gun;
+    }
+
+    /** Third-person posed draw ({@code ThirdPersonGuns}): lasers + weapon lights from {@code palette} at the last {@link #transform}. */
+    public void held(ItemStack stack, Matrix4f[] palette) {
+        lasers(stack, palette);
+    }
+
     /** Gun + fitted lasers and weapon lights at {@link #placed}, owner = the entity being drawn. */
-    private void lasers(ItemStack stack) {
+    private void lasers(ItemStack stack, Matrix4f[] palette) {
         Entity owner = ThirdPersonAnim.drawing();
         GunState s = Guns.state(stack);
         if (WeaponLight.laserShows(gun.parts().laser() != null, gun.parts().flashlight() != null, s)) {
-            LaserRender.emit(semanticGun, idlePalette, placed, gun.parts().laser(), false, owner);
+            LaserRender.emit(semanticGun, palette, placed, gun.parts().laser(), false, owner);
         }
         boolean shining = owner != null && WeaponLight.shining(gun, s);
         if (shining && gun.parts().flashlight() != null) {
-            WeaponLights.world(owner.getId(), semanticGun, idlePalette, placed, gun.parts().flashlight());
+            WeaponLights.world(owner.getId(), semanticGun, palette, placed, gun.parts().flashlight());
         }
-        MountRender.visit(gun, s, idlePalette,
+        MountRender.visit(gun, s, palette,
                 (a, path, model, rest, frame) -> {
                     if (WeaponLight.laserShows(a.laser() != null, a.flashlight() != null, s)) {
                         LaserRender.emit(a.semanticRig(), rest, scratch.set(placed).mul(frame), a.laser(), false,
@@ -478,12 +490,8 @@ public final class PackItemAppearance implements ItemAppearance {
     public void transformHeldPose(ItemDisplayContext ctx, PoseStack pose) {
         if (ctx != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                 && ctx != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) return;
-        // Undo ItemInHandLayer's Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625).
-        boolean left = ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-        pose.translate((left ? 1 : -1) / 16F, -0.125F, 0.625F);
-        pose.mulPose(Axis.YP.rotationDegrees(-180));
-        pose.mulPose(Axis.XP.rotationDegrees(90));
-        mw(pose, display.thirdPerson());
+        pose.mulPose(HeldPose.thirdPerson(display.thirdPerson(), ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                HELD.identity()));
     }
 
     /** Rigging test: held body box and the solved right hand. Entity pose stack = camera-relative. */
@@ -564,15 +572,7 @@ public final class PackItemAppearance implements ItemAppearance {
     }
 
     private static void mw(PoseStack pose, @Nullable Transform t) {
-        if (t == null) {
-            pose.scale(MW_UNIT, MW_UNIT, MW_UNIT);
-            return;
-        }
-        pose.translate(t.translate().x(), t.translate().y(), t.translate().z());
-        pose.scale(MW_UNIT * t.scale().x(), MW_UNIT * t.scale().y(), MW_UNIT * t.scale().z());
-        pose.mulPose(Axis.YP.rotationDegrees(-t.rotate().y()));
-        pose.mulPose(Axis.XP.rotationDegrees(-t.rotate().x()));
-        pose.mulPose(Axis.ZP.rotationDegrees(-t.rotate().z()));
+        pose.mulPose(HeldPose.display(t, HELD.identity()));
     }
 
     /** Body box centred, longest side = {@link #GUI_FILL} of the cell, then the gui transform about the centre. */

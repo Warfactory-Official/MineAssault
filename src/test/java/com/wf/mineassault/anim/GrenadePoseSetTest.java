@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GrenadePoseSetTest {
 
-    private static final List<String> THROWS = List.of("normal_fire_upper", "aim_fire_upper", "lie_normal_fire",
-            "lie_aim_fire");
+    private static final List<String> THROWS = List.of("normal_fire_upper", "aim_fire_upper",
+            "crouch_normal_fire_upper", "crouch_aim_fire_upper", "lie_normal_fire", "lie_aim_fire");
 
     private static JsonObject file() throws Exception {
         try (var in = GrenadePoseSetTest.class.getResourceAsStream("/assets/mineassault/player_animator/grenade.json")) {
@@ -45,10 +45,11 @@ class GrenadePoseSetTest {
     @Test
     void oneShotsEndOnTheHold() throws Exception {
         Map<String, PoseClip> c = PoseClip.parseFile(file());
-        for (String n : List.of("reload_upper", "normal_fire_upper", "aim_fire_upper", "lie_reload", "lie_normal_fire",
-                "lie_aim_fire")) {
+        for (String n : List.of("reload_upper", "normal_fire_upper", "aim_fire_upper", "crouch_reload_upper",
+                "crouch_normal_fire_upper", "crouch_aim_fire_upper", "lie_reload", "lie_normal_fire", "lie_aim_fire")) {
             PoseClip once = c.get(n);
-            PoseClip hold = c.get(n.startsWith("lie") ? "lie" : "hold_upper");
+            PoseClip hold = c.get(n.startsWith("lie") ? "lie"
+                    : n.startsWith("crouch") ? "crouch_upper" : "hold_upper");
             for (int b = 0; b <= PoseClip.BODY; b++) {
                 double[] end = new double[PoseClip.CHANNELS];
                 double[] rest = new double[PoseClip.CHANNELS];
@@ -73,7 +74,8 @@ class GrenadePoseSetTest {
                     continue;
                 }
                 for (Map.Entry<String, JsonElement> k : rot.getAsJsonObject().entrySet()) {
-                    for (JsonElement v : k.getValue().getAsJsonObject().getAsJsonArray("post")) {
+                    JsonObject key = k.getValue().getAsJsonObject();
+                    for (JsonElement v : key.getAsJsonArray(key.has("post") ? "post" : "vector")) {
                         assertTrue(Math.abs(v.getAsDouble()) < 180, a.getKey() + " " + b.getKey() + " " + k.getKey());
                     }
                 }

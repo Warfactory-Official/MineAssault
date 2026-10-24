@@ -1,4 +1,4 @@
-package com.wf.mineassault.client.anim;
+package com.wf.mineassault.anim;
 
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPaletteLayout;
@@ -6,12 +6,6 @@ import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.PoseChannel;
 import com.wf.gemrender.gltf.PoseDriver;
-import com.wf.mineassault.anim.MotionChannel;
-import com.wf.mineassault.anim.MotionRig;
-import com.wf.mineassault.anim.MotionTargetRig;
-import com.wf.mineassault.anim.RigNode;
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.MotionDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;

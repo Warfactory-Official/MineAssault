@@ -7,35 +7,6 @@
   "ma_synth"
  ],
  "families": {
-  "rpg": {
-   "spec": "rpg_family",
-   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
-   "parts": {},
-   "operations": [
-    "single_round_load"
-   ],
-   "action": "open",
-   "flash": "launcher",
-   "irons": {
-    "atTip": true,
-    "front": [
-     0,
-     0.08
-    ],
-    "window": [
-     0.1,
-     0.25
-    ],
-    "level": true
-   },
-   "loadSocket": {
-    "at": "muzzle"
-   },
-   "rocket": {
-    "model": "../WF-Ballistics/src/main/resources/assets/wflib/models/ammo/rpg7/pg7v.gltf",
-    "boreM": 0.04
-   }
-  },
   "break": {
    "spec": "gl_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m320.json",
@@ -76,6 +47,7 @@
    "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/db_long.json"
   },
   "rpg_rail": {
+    "shoulder": true,
    "spec": "rpg_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
    "parts": {},
@@ -106,6 +78,7 @@
    }
   },
   "rpg_noiron": {
+    "shoulder": true,
    "spec": "rpg_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
    "parts": {},
@@ -123,6 +96,7 @@
    }
   },
   "strela": {
+    "shoulder": true,
    "spec": "rpg_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
    "parts": {},
@@ -175,22 +149,16 @@
     "align": false
    },
    "cylinder": {
-    "node": "Cylinder\\.004_5$",
-    "with": [
-     "Cylinder\\.005_2$"
-    ]
+    "node": "Cylinder\\.002_1$"
    },
    "chamber": {
     "node": "Cylinder\\.005_2$",
-    "frame": "Cylinder\\.005_2$",
-    "with": [
-     "Cylinder\\.004_5$"
-    ],
+    "frame": "Cylinder\\.002_1$",
     "hinge": [
-     -0.6,
-     0.0
+     0.0,
+     -1.0
     ],
-    "back": 0.02
+    "back": 0.0
    },
    "round": "round_1"
   },
@@ -239,7 +207,7 @@
  },
  "guns": {
   "rpg7": {
-   "family": "rpg",
+   "family": "rpg_rail",
    "model": "low-poly-rpg-7-a13914d7",
    "name": "RPG-7",
    "lengthM": 0.95,
@@ -269,6 +237,26 @@
      0,
      -30,
      -140
+    ],
+    "sight_rear": [
+     -24.4,
+     112.8,
+     -130.5
+    ],
+    "sight_front": [
+     -24.54,
+     112.96,
+     -446.4
+    ],
+    "cheek": [
+     -24.4,
+     112.8,
+     -30.5
+    ],
+    "butt": [
+     0.4,
+     7.7,
+     100
     ]
    }
   },
@@ -330,7 +318,7 @@
    }
   },
   "smaw": {
-   "family": "rpg",
+   "family": "rpg_rail",
    "model": "mk-153-smaw-low-poly-80934549",
    "creator": "goldbergr",
    "name": "Mk 153 SMAW",
@@ -353,19 +341,74 @@
    },
    "frames": {
     "grip_right": [
-     10,
-     -160,
-     230
+     -15,
+     -40,
+     -274
     ],
     "grip_left": [
-     0,
-     60,
-     -200
+     -15,
+     -79,
+     -436
+    ],
+    "sight_rear": [
+     -80.2,
+     205,
+     0.8
+    ],
+    "sight_front": [
+     -80.2,
+     205,
+     -323
+    ],
+    "cheek": [
+     -80.2,
+     205,
+     60.8
+    ],
+    "butt": [
+     -15.6,
+     22.3,
+     190
+    ],
+    "mount_socket:sight": [
+     -80,
+     141,
+     -180
     ]
+   },
+   "pieces": {
+    "smaw optic": {
+     "node": "object",
+     "box": [
+      [
+       -120,
+       141,
+       -330
+      ],
+      [
+       -40,
+       216,
+       5
+      ]
+     ],
+     "exact": true,
+     "drop": true
+    }
+   },
+   "slots": {
+    "sight": [
+     "smaw_mk42"
+    ]
+   },
+   "defaults": {
+    "sight": "ma_launcher_optics:smaw_mk42"
+   },
+   "rocket": {
+    "depthM": 0.54
    }
   },
   "c90": {
-   "family": "rpg",
+   "family": "rpg_rail",
    "model": "instalaza-c90-cr-low-poly-d18779dc",
    "creator": "goldbergr",
    "name": "Instalaza C90-CR",
@@ -396,7 +439,73 @@
      0,
      60,
      -400
+    ],
+    "sight_rear": [
+     -64.5,
+     52,
+     -60
+    ],
+    "sight_front": [
+     -64.5,
+     52,
+     -215
+    ],
+    "cheek": [
+     -64.5,
+     52,
+     0
+    ],
+    "butt": [
+     15.9,
+     -64.3,
+     135
+    ],
+    "mount_socket:sight": [
+     -50,
+     25,
+     -180
     ]
+   },
+   "pieces": {
+    "c90 sight": {
+     "node": "object",
+     "box": [
+      [
+       -104,
+       -5,
+       -224
+      ],
+      [
+       0,
+       104,
+       -52
+      ]
+     ],
+     "exact": true,
+     "drop": true
+    }
+   },
+   "slots": {
+    "sight": [
+     "c90_sight"
+    ]
+   },
+   "defaults": {
+    "sight": "ma_launcher_optics:c90_sight"
+   },
+   "rocket": {
+    "depthM": 0.59
+   },
+   "def": {
+    "pose": {
+     "hip": {
+      "offset": [
+       0.03,
+       -0.06,
+       -0.08
+      ]
+     }
+    }
    }
   },
   "strela2m": {
@@ -449,7 +558,7 @@
    }
   },
   "javelin": {
-   "family": "rpg",
+   "family": "rpg_rail",
    "model": "fgm-148-javelin-low-poly-140a6ed5",
    "creator": "goldbergr",
    "name": "FGM-148 Javelin",
@@ -472,14 +581,39 @@
    },
    "frames": {
     "grip_right": [
-     0,
-     -70,
-     -380
+     205,
+     -250,
+     -350
     ],
     "grip_left": [
-     0,
-     120,
-     -650
+     -245,
+     -250,
+     -350
+    ],
+    "sight_rear": [
+     -112,
+     -3,
+     -195
+    ],
+    "sight_front": [
+     -112,
+     -3,
+     -560
+    ],
+    "cheek": [
+     -112,
+     -3,
+     -170
+    ],
+    "butt": [
+     153.8,
+     -155,
+     -40
+    ],
+    "mount_socket:sight": [
+     -60,
+     40,
+     -400
     ]
    },
    "def": {
@@ -494,7 +628,46 @@
      "targets": "vehicles",
      "seekerFov": 15,
      "launchSpeed": 28
+    },
+    "pose": {
+     "hip": {
+      "offset": [
+       0.06,
+       -0.1,
+       -0.1
+      ]
+     }
     }
+   },
+   "pieces": {
+    "javelin clu": {
+     "rawNode": "^Object_(5|6|10|11)$",
+     "box": [
+      [
+       -360,
+       -520,
+       -620
+      ],
+      [
+       340,
+       80,
+       -170
+      ]
+     ],
+     "exact": true,
+     "drop": true
+    }
+   },
+   "slots": {
+    "sight": [
+     "javelin_clu"
+    ]
+   },
+   "defaults": {
+    "sight": "ma_launcher_optics:javelin_clu"
+   },
+   "rocket": {
+    "depthM": 1.1
    }
   },
   "mgl": {
@@ -507,7 +680,8 @@
     "buis": {
      "set": "kac_micro",
      "rear": 160,
-     "front": -200
+     "front": -200,
+     "level": true
     }
    },
    "barrelMm": 300,
@@ -599,6 +773,26 @@
      0,
      40,
      50
+    ],
+    "sight_rear": [
+     -69.43,
+     199.5,
+     -22
+    ],
+    "sight_front": [
+     -69.49,
+     200.15,
+     -340
+    ],
+    "cheek": [
+     -69.4,
+     199.5,
+     175
+    ],
+    "butt": [
+     11.4,
+     -10,
+     378
     ]
    },
    "lengthM": 0.775,
@@ -621,5 +815,9 @@
     }
    }
   }
+ },
+ "attachments": {
+  "id": "ma_launcher_optics",
+  "pack": "content/packs/ma_launcher_optics"
  }
 }

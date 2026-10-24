@@ -55,6 +55,35 @@
  },
  "flash": "none",
  "model": "matestg:models/lmg.gltf",
+ "animations": {
+  "loadStart": {
+   "clip": "loadStart",
+   "start": 0,
+   "end": 0.4,
+   "speed": 1
+  },
+  "loadEnd": {
+   "clip": "loadEnd",
+   "start": 0,
+   "end": 0.4,
+   "speed": 1
+  },
+  "beltFeed": {
+   "clip": "beltFeed",
+   "start": 0,
+   "end": 0.6,
+   "speed": 1
+  },
+  "reloadTactical": {
+   "clip": "reload",
+   "start": 0,
+   "end": 1.2,
+   "speed": 1
+  }
+ },
+ "commit": {
+  "reloadTactical": 0.8
+ },
  "barrel": {
   "type": "matestg:lmg",
   "perShot": 4,

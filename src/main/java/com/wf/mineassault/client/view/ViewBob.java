@@ -1,7 +1,7 @@
 package com.wf.mineassault.client.view;
 
 import com.wf.mineassault.client.LocalGun;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;

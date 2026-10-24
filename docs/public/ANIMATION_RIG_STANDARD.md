@@ -469,6 +469,7 @@ Required when the weapon has a conventional primary hand position.
 
 Defines the hand frame: origin = fist end (player arm `arm_right_fist`), `+Y` = forearm -> fist,
 `X` / `Z` = vanilla arm cube axes. First-person forearm takes its axis and roll.
+Roll about `+Y` = the bound motion's `grip_right` contact (`GRIP_LEFT` likewise); `ma.py check` gates it.
 
 ## GRIP_LEFT
 

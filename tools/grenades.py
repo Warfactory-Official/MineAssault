@@ -271,16 +271,20 @@ GRIP_ROT = [0.0, -math.sqrt(0.5), math.sqrt(0.5), 0.0]
 # (vanilla arm cube centre x -1 px, end y 10 px).
 THIRD_ROTATE = [-90, 0, 180]
 FIST = np.array([-1 / 16, 10 / 16, 0.0])
+# Shoulder-fired tube: `butt` (tube underside contact) on the arm cube top face over the pivot.
+SHOULDER = np.array([-1 / 16, 1 / 16, -2 / 16])
+# PackItemAppearance.MW_UNIT: arm frame blocks per model unit at hand 1 (!= MW_UNIT metres).
+DRAW_UNIT = 0.1
 
 
-def third_person(grip, hand):
-    """MW `T S(MW_UNIT hand) Ry(-y) Rx(-x) Rz(-z)`; ``grip`` = grip_right, model metres = blocks."""
+def third_person(grip, hand, at=FIST):
+    """MW `T S(DRAW_UNIT hand) Ry(-y) Rx(-x) Rz(-z)`; model point ``grip`` -> arm frame ``at``."""
     x, y, z = (math.radians(-a) for a in THIRD_ROTATE)
     rx = np.array([[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]])
     ry = np.array([[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]])
     rz = np.array([[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]])
-    at = ry @ rx @ rz @ np.asarray(grip, np.float64) * (MW_UNIT * hand)
-    return {'translate': [round(float(v), 5) + 0.0 for v in FIST - at], 'rotate': THIRD_ROTATE, 'scale': [hand] * 3}
+    offset = ry @ rx @ rz @ np.asarray(grip, np.float64) * (DRAW_UNIT * hand)
+    return {'translate': [round(float(v), 5) + 0.0 for v in at - offset], 'rotate': THIRD_ROTATE, 'scale': [hand] * 3}
 
 
 def frames(doc: Doc, root: int, grip, pin_at, spoon_hinge, spoon_axis):

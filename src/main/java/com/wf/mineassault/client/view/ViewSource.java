@@ -1,6 +1,6 @@
 package com.wf.mineassault.client.view;
 
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.GunItem;
 import net.minecraft.client.Minecraft;
@@ -41,6 +41,9 @@ public interface ViewSource {
     boolean triggerHeld();
 
     @Nullable MagDraw.Incoming incoming();
+
+    /** Predicted-empty: an UNLOAD was pressed and its local clip ended, server state not yet synced. */
+    boolean unloadPending();
 
     float stanceFactor();
 

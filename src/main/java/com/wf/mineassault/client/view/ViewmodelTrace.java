@@ -7,7 +7,7 @@ import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.client.LocalGun;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
@@ -186,7 +186,7 @@ public final class ViewmodelTrace {
                       float cameraYaw, float cameraPitch, float cameraRoll, int windowWidth, int windowHeight,
                       Matrix4fc adsPlacement, Matrix4fc weaponPose,
                       Matrix4fc cameraPose, Matrix4fc renderMatrix, Vector3fc pocket, Vector3fc hipGrip,
-                      String gripSource, boolean pistolHold, float[] clearance) {
+                      String gripSource, boolean pistolHold, float[] clearance, boolean unloadPending) {
         synchronized (LOCK) {
             if (writer == null) return;
             long now = System.nanoTime();
@@ -220,6 +220,9 @@ public final class ViewmodelTrace {
             json.addProperty("animationTime", animation.time);
             json.addProperty("animationWeight", animation.weight);
             json.addProperty("action", animation.action == null ? "" : animation.action.key());
+            json.addProperty("magazine", state.mag().map(mr -> mr.def().id().toString()).orElse(""));
+            json.addProperty("magazineRounds", state.mag().map(mr -> mr.contents().total()).orElse(0));
+            json.addProperty("unloadPending", unloadPending);
             JsonArray outgoingLayers = new JsonArray();
             for (int i = 0; i < animation.fromCount; i++) {
                 JsonObject layer = new JsonObject();

@@ -195,8 +195,22 @@
   },
   {
    "name": "reload",
-   "channels": [],
-   "samplers": []
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 8,
+      "path": "translation"
+     }
+    }
+   ],
+   "samplers": [
+    {
+     "input": 0,
+     "output": 1,
+     "interpolation": "LINEAR"
+    }
+   ]
   }
  ],
  "materials": [
@@ -220,6 +234,44 @@
    "extras": {
     "resourceLocation": "matestg:textures/rifle.png"
    }
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 48,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAoD8AACBAAAAAABl02r7qtAHAAAAAAAAAQMAAAAA/AAAAABl02r7qtAHA"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12,
+   "byteLength": 36
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    2.5
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 3,
+   "type": "VEC3"
   }
  ]
 }

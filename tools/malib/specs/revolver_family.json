@@ -106,7 +106,7 @@
     "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rhino357.json",
     "forward": "-Z",
     "up": "+Y",
-    "weapon": "root",
+    "weapon": "CR",
     "reference": {
       "clip": "static_idle",
       "time": 0.0
@@ -141,7 +141,10 @@
       "cylinder": {
         "node": "cy_base",
         "actions": [
-          "fire"
+          "fire",
+          "loadStart",
+          "inspect",
+          "inspectEmpty"
         ]
       },
       "hammer": {

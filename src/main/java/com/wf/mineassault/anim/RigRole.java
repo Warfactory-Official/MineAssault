@@ -55,6 +55,11 @@ public enum RigRole {
     BELT_BOX_SOCKET,
     /** Belt box mouth (magazine model): drawn belt ends here. */
     BELT_SPAWN,
+    /**
+     * Drawn belt path point after {@code belt_feed}; interface {@code belt_guide_<n>}, path order = n. Links lie on
+     * the curve feed -> guides (belt has no collision), then hang from the last; box belts ignore them.
+     */
+    BELT_GUIDE,
     /** Belt feed top cover moving node; origin at its hinge, rest = closed. */
     FEED_COVER,
 

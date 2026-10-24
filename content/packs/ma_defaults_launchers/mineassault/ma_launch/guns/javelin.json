@@ -1156,9 +1156,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.0625,
-        0.245,
-        -0.07
+        0.10155,
+        0.01983,
+        -0.29033
       ],
       "rotate": [
         -90,
@@ -1236,6 +1236,14 @@
   "roundNodes": {
     "ma_rocket": 0
   },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_launcher_optics:javelin_clu"
+      ],
+      "default": "ma_launcher_optics:javelin_clu"
+    }
+  },
   "smoke": 3,
   "guided": {
     "seeker": "infrared",
@@ -1246,5 +1254,14 @@
     "targets": "vehicles",
     "seekerFov": 15,
     "launchSpeed": 28
+  },
+  "pose": {
+    "hip": {
+      "offset": [
+        0.06,
+        -0.1,
+        -0.1
+      ]
+    }
   }
 }

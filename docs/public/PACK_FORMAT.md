@@ -183,7 +183,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `hudShape` | vec2[3..32] | closed polygon in [0,1]^2, y up; filled bottom -> top | from `feed` | n |
 | `coupled` | int 1..8 | magazines taped together, `capacity` each; not with `feed: belt` | 1 | n |
 | `roundNodes` | map node -> int >= 0 | own model; node `n` drawn while its half (`n / capacity`, fed order) holds more than `n % capacity`; uncoupled: while rounds > `n` | {} | n |
-| `belt` | `{link: RL, pitch: m}` | `feed: belt` only; `link` = model of one link + round (origin on the cartridge axis, X along the belt away from the feed, Z = cartridge axis, metres); drawn per loaded round from the gun's `belt_feed` (X = belt leaving, Z = cartridge axis) to own `belt_spawn` (box mouth), none => hanging, cut at the screen bottom | | n |
+| `belt` | `{link: RL, pitch: m}` | `feed: belt` only; `link` = model of one link + round (origin on the cartridge axis, X along the belt away from the feed, Z = cartridge axis, metres); drawn per loaded round from the gun's `belt_feed` (X = belt leaving, Z = cartridge axis) through its `belt_guide`s (links pinned on the curve; belt has no collision => guides route it clear of the gun) to own `belt_spawn` (box mouth; guides unused), none => hanging from the last guide, cut at the screen bottom | | n |
 
 - Accepts every variant of `calibre` (WFLib catalogue, packs, other mods); runs of different variants mix.
 - Coupled: half `h` (fed order) = bottom-up positions `(capacity (c-1-h), capacity (c-h)]`; seating feeds the top half holding rounds; the fed half dry, rounds left => `reloadQuick` flips to the next (no swap).
@@ -238,7 +238,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 ### Semantic rig
 
 - Gun, attachment and magazine models: node `extras.mineassaultRole: "<role>"`, e.g. `{"name":"BarrelEnd.007","extras":{"mineassaultRole":"muzzle"}}`. Model without roles => load error. Rigs on both sides via `Content.semanticRigs()`; every pack glTF in the handshake hash.
-- Singleton roles once per model. Repeatable interfaces: `extras.mineassaultInterface: "<id>"` per member; optic = `sight_eye` + `sight_lens`, rail = `rail_start` + `rail_end`, fixed slot = one `mount_socket`. Role repeated within one ID FORBIDDEN. Node names: authoring / render slot / diagnostics only, never role aliases.
+- Singleton roles once per model. Repeatable interfaces: `extras.mineassaultInterface: "<id>"` per member; optic = `sight_eye` + `sight_lens`, rail = `rail_start` + `rail_end`, fixed slot = one `mount_socket`, belt path point = one `belt_guide` (ID `belt_guide_<n>`, path order n). Role repeated within one ID FORBIDDEN. Node names: authoring / render slot / diagnostics only, never role aliases.
 - Interface ID: fixed gun slot => slot key (`sight`, `barrel`); rail slot => the slot's `rail` value. Attachment slots never rails.
 - Placement: `parent socket x scale(child.metresPerUnit / parent.metresPerUnit) x inverse(child mount)`, every render context. `hostUnits` child => scale 1. Rail attachment needs `mount_end`: footprint `mount -> mount_end`. `Mount.notch` = rail position, 10 mm steps.
 - Shot exit: deepest fitted semantic `barrel`-slot part or suppressor with `muzzle`; else the gun's `muzzle`. Drives shot origin, zeroing, muzzle effects.
@@ -248,6 +248,7 @@ Per variant: every round def naming it (the variant def + references), load orde
   | gun | `root`, `muzzle`, `breech`, `grip_right` |
   | magazine feed | `mag_socket` |
   | belt feed | `belt_feed` (oriented when a magazine has `belt`), `belt_box_socket` |
+  | `belt_guide` | belt feed |
   | gun | `sight_rear`, `sight_front` (iron line; eye = cheek point projected on it) |
   | `pose.hold: shoulder` | `butt` |
   | `bipod: true` | `bipod`, `bipod_left_contact`, `bipod_right_contact` |

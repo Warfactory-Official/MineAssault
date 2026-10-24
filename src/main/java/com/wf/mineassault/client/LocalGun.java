@@ -28,7 +28,7 @@ import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.aim.WalkSway;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.client.view.BarrelProbe;
@@ -217,6 +217,8 @@ public final class LocalGun {
     /** Magazine the last predicted swap seats; read while a reload clip plays. */
     @Nullable
     private static MagDraw.Incoming incoming;
+    /** UNLOAD pressed, server mag clear not yet synced: predict empty past the local clip's own end. */
+    private static boolean unloadPending;
     /** Takedown clip of the gun being put away (hotbar changed): drawn until {@link #holsterUntil}, then equip. */
     @Nullable
     private static ItemStack holstered;
@@ -274,6 +276,10 @@ public final class LocalGun {
     @Nullable
     public static MagDraw.Incoming incoming() {
         return incoming;
+    }
+
+    public static boolean unloadPending() {
+        return unloadPending;
     }
 
     public static float now(float partialTick) {
@@ -1003,15 +1009,18 @@ public final class LocalGun {
         while (GunKeys.UNLOAD.consumeClick()) {
             if (free && w.disposable() == null
                     && !(GunLogic.internalFeed(w) ? ws.internal().isEmpty() : ws.mag().isEmpty())) {
+                GunAction unloadAction = !GunLogic.internalFeed(w) && !GunActions.seatedBoxed(ws)
+                        && ActionTimes.has(w, GunAction.BELT_REMOVE) ? GunAction.BELT_REMOVE : GunAction.UNLOAD;
                 if (armed.under()) {
-                    underPlay(GunAction.UNLOAD, now);
+                    underPlay(unloadAction, now);
                 } else {
-                    anim.play(GunAction.UNLOAD, now);
+                    anim.play(unloadAction, now);
                 }
                 cues(p, w);
                 send(GunActions.Kind.UNLOAD);
                 hudUntil = now + HUD_SHOW_S;
                 free = false;
+                unloadPending = !GunLogic.internalFeed(w);
             }
         }
         while (GunKeys.MODE.consumeClick()) {
@@ -1135,7 +1144,9 @@ public final class LocalGun {
             }
             ItemStack st = inv.items.get(slot);
             incoming = new MagDraw.Incoming(Guns.magRef(st).def(), MagFill.contents(st).total());
-            anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds()), now);
+            unloadPending = false;
+            anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds(), GunActions.seatedBoxed(s),
+                    incoming.def().display().model() != null), now);
         }
         hudUntil = now + HUD_SHOW_S;
         return true;

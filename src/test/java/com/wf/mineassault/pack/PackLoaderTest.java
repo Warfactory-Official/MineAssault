@@ -269,7 +269,7 @@ class PackLoaderTest {
                   {"name":"left","extras":{"mineassaultMotionChannel":"hand_left"}},
                   {"name":"right","extras":{"mineassaultMotionChannel":"hand_right"}},
                   {"name":"pivot","extras":{"mineassaultMotionContact":"grip_right"}}],
-                 "accessors":[{"max":[1]}],
+                 "accessors":[{"componentType":5126,"count":1,"type":"SCALAR","min":[1],"max":[1]}],
                  "animations":[{"name":"inspect","channels":[],"samplers":[{"input":0}]}]}
                 """);
         Files.writeString(pack.resolve(motionDef), """

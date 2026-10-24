@@ -18,7 +18,7 @@ import com.wf.gemrender.vendor.jgltf.model.GltfModel;
 import com.wf.gemrender.vendor.jgltf.model.io.GltfModelReader;
 import com.wf.gemrender.vendor.mcgltf.animation.GltfAnimationCreator;
 import com.wf.gemrender.vendor.mcgltf.animation.LinearInterpolatedChannel;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
 import com.wf.wflib.magazine.MagContents;

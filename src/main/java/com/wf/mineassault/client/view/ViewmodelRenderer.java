@@ -6,16 +6,10 @@ import com.wf.wflib.magazine.PlayerRounds;
 import com.wf.wflib.client.view.PlayerArms;
 import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
-import com.wf.gemrender.gltf.GltfPose;
-import com.wf.gemrender.gltf.NodeTable;
-import com.wf.mineassault.MineAssault;
-import com.wf.wflib.magazine.MagContents;
-import com.wf.mineassault.pack.def.RoundDef;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.wf.wflib.belt.BeltChain;
-import com.wf.wflib.belt.client.BeltRenderer;
 import com.wf.wflib.client.cam.FeedPass;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
@@ -27,7 +21,7 @@ import com.wf.gemrender.texture.VariantUv;
 import com.norwood.ahf.stance.AhfStance;
 import com.wf.mineassault.client.LocalGun;
 import com.wf.mineassault.fire.Zeroing;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.anim.MotionChannel;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticInterface;
@@ -55,7 +49,6 @@ import com.wf.mineassault.gun.Weights;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -83,10 +76,10 @@ import org.joml.Vector3fc;
 import org.joml.Vector2f;
 import org.joml.Vector4f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
  * First-person gun: {@link RenderHandEvent} main hand cancelled, gun submitted to GemRender's HAND pass (flushed at
@@ -156,24 +149,8 @@ public final class ViewmodelRenderer {
     /** View-space camera shake of the last drawn hand frame ({@code parts.camera}); frame counter it was set in. */
     private static final Quaternionf SHAKE = new Quaternionf();
     private static final Quaternionf Q = new Quaternionf();
-    /**
-     * Belt: free hang cap (cut at the screen bottom first); stub out of a pulled box's mouth; box socket off its
-     * reference pose by more than this, m => pulled.
-     */
-    private static final int BELT_HANG = 96, BELT_STUB = 4;
-    private static final float BELT_SEATED = 0.003F;
-    /** Feed stroke / fire interval; pending advance cap, pitches. */
-    private static final float BELT_STROKE = 0.5F, BELT_LAG = 2;
-    private static final Matrix4f BELT_FRAME = new Matrix4f();
-    private static final Vector3f BELT_FEED_AT = new Vector3f(), BELT_OUT = new Vector3f(), BELT_AXIS = new Vector3f(),
-            BELT_END = new Vector3f(), BELT_INTO = new Vector3f(), BELT_G = new Vector3f();
-    @Nullable
-    private static BeltChain beltChain;
-    @Nullable
-    private static MagazineDef beltMag;
-    private static float beltAt, beltShift;
-    private static int beltRounds;
-    private static boolean beltSeated;
+    private static final BeltView BELT = new BeltView();
+    private static final Matrix4f BELT_CLIP = new Matrix4f();
     private static final Quaternionf R = new Quaternionf();
     private static final Quaternionf IDENTITY = new Quaternionf();
     private static final Vector3f EULER = new Vector3f();
@@ -189,23 +166,6 @@ public final class ViewmodelRenderer {
     private static final MountRender.Aims REF_AIMS = new MountRender.Aims();
     private static final Vector3f TOUCH = new Vector3f();
     private static final Matrix4f NVG_VIEW = new Matrix4f();
-    private static final boolean[] HELD = new boolean[64];
-    private static final HeldRound[] HELD_AT = new HeldRound[64];
-    /** Rest pose per held round model; keys freed with the model (reload). */
-    private static final Map<GemRenderGltfModel, HeldRound> HELD_POSES = new WeakHashMap<>();
-    private static final Matrix4f HELD_SEAT = new Matrix4f();
-
-    private record HeldRound(GemRenderGltfModel model, Matrix4f[] palette, @Nullable float[] morphs) {
-        static HeldRound of(GemRenderGltfModel model) {
-            NodeTable table = model.layout().nodeTable();
-            float[] a = table.newScratch();
-            table.resetToRest(a);
-            Matrix4f[] palette = model.newPalette();
-            float[] morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
-            GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, new GltfPose.Scratch());
-            return new HeldRound(model, palette, morphs);
-        }
-    }
     private static final SightAlign ALIGN = new SightAlign();
     /** This frame's {@link GunRig#reference} / {@link GunRig#referenceEmpty}, by the animator's base. */
     private static Matrix4f[] reference;
@@ -353,53 +313,9 @@ public final class ViewmodelRenderer {
         frame++;
     }
 
-    /**
-     * Belt link magazine: seated box => links from {@code belt_feed} to its {@code belt_spawn}; pulled => a stub out of
-     * the box's {@code belt_spawn}; no {@code belt_spawn} => hanging from the feed.
-     */
-    private static void belt(@Nullable MagRef mag, GunRig rig, @Nullable MagRig magRig, Matrix4f m, int rounds,
-                             float rpm, Camera cam, float now, int light) {
-        MagazineDef.Belt b = mag == null ? null : mag.def().belt();
-        int feed = rig.roleSlot(RigRole.BELT_FEED);
-        GemRenderGltfModel link = b == null || feed < 0 || rounds == 0 ? null : GunModels.model(b.link());
-        if (link == null) {
-            beltChain = null;
-            return;
-        }
-        RigNode spawn = magRig == null ? null : magRig.semantic.get(RigRole.BELT_SPAWN);
-        int socket = rig.roleSlot(RigRole.MAG_SOCKET);
-        boolean seated = spawn == null || rig.palette[socket].getTranslation(BELT_FEED_AT)
-                .distance(rig.reference[socket].getTranslation(BELT_END)) * rig.def.metresPerUnit() < BELT_SEATED;
-        if (beltChain == null || beltMag != mag.def() || beltSeated != seated) {
-            beltChain = new BeltChain(b.pitch());
-            beltMag = mag.def();
-            beltSeated = seated;
-            beltAt = now;
-            beltShift = 0;
-            beltRounds = rounds;
-        }
-        float dt = now - beltAt;
-        beltShift = rounds < beltRounds && seated ? Math.min(beltShift + beltRounds - rounds, BELT_LAG)
-                : rounds > beltRounds ? 0 : Math.max(beltShift - dt * rpm / (60 * BELT_STROKE), 0);
-        beltRounds = rounds;
-        if (spawn != null) {
-            BELT_FRAME.set(m).mul(MAG_POSE).mul(magRig.palette[spawn.nodeSlot()]).getTranslation(BELT_END);
-            BELT_FRAME.getColumn(0, BELT_INTO).normalize().negate();
-        }
-        if (seated) {
-            BELT_FRAME.set(m).mul(rig.palette[feed]);
-        }
-        int count = Math.min(rounds, !seated ? BELT_STUB : spawn == null ? BELT_HANG : rounds);
-        BELT_FRAME.getTranslation(BELT_FEED_AT);
-        BELT_FRAME.getColumn(0, BELT_OUT).normalize();
-        BELT_FRAME.getColumn(2, BELT_AXIS).normalize();
-        cam.rotation().conjugate(Q).transform(BELT_G.set(0, -9.81F, 0));
-        boolean boxed = seated && spawn != null;
-        beltChain.update(BELT_FEED_AT, BELT_OUT, BELT_AXIS, boxed ? BELT_END : null, boxed ? BELT_INTO : null, count,
-                BELT_G, dt);
-        beltAt = now;
-        BeltRenderer.submit(link, beltChain, beltChain.links(), beltShift, BELT_FRAME.identity(), boxed ? null : HAND_PROJ, light,
-                OverlayTexture.NO_OVERLAY, DirectPass.HAND);
+    @Nullable
+    static BeltChain beltChain() {
+        return BELT.chain();
     }
 
     /**
@@ -511,6 +427,10 @@ public final class ViewmodelRenderer {
         long p0 = System.nanoTime();
         MagRef mag = s.mag().orElse(null);
         boolean reloading = SAMPLE.action != null && GunAnimator.reloading(SAMPLE.action);
+        // UNLOAD clip ended locally, server's mag-clear not synced yet: predict empty rather than snap to seated.
+        if (mag != null && !reloading && src.unloadPending()) {
+            mag = null;
+        }
         int dropSlot = rig.roleSlot(RigRole.MAG_DROP);
         MagRig dropRig = reloading && mag != null && src.incoming() != null && dropSlot >= 0
                 && rig.hasMotionChannel(SAMPLE.clip, MotionChannel.MAGAZINE_DROP) ? GunModels.magRig(rig, mag.def()) : null;
@@ -528,7 +448,7 @@ public final class ViewmodelRenderer {
                 ? new PlayerRounds(p).first(d -> GunLogic.acceptsRound(def, d)) : null;
         // HELD_ROUND carries the incoming round itself => round nodes count the fed ones only
         int shownRounds = rounds + (incomingRound != null && rig.roleSlot(RigRole.HELD_ROUND) < 0 ? 1 : 0);
-        boolean[] heldRounds = mag == null ? heldRounds(rig, s.internal(), shownRounds, incomingRound) : null;
+        boolean[] heldRounds = mag == null ? HeldRounds.of(rig, s.internal(), shownRounds, incomingRound) : null;
         long parts = System.nanoTime() - p0;
         // MW: a drawn magazine model's rounds replace the gun's bulletModel_ nodes.
         rig.pose(SAMPLE, placed, md == null ? null : rig.magNodes.get(md.def().id()),
@@ -559,7 +479,11 @@ public final class ViewmodelRenderer {
         float bob = Mth.lerp(pt, p.oBob, p.bob);
         swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action),
                 Mth.clamp(now - swayAt, 0, 0.25F));
-        ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, src.stanceFactor()), sprint, SWAY);
+        if (ClipCheck.on()) {
+            ViewBob.sway(now * 2 * ClipCheck.STRESS_HZ, 1, 1, SWAY);
+        } else {
+            ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, src.stanceFactor()), sprint, SWAY);
+        }
         SWAY.add(src.kick(pt, KICK)).add(src.walkShift(pt, WALK_SHIFT));
         src.offset(mc, pt, OFFSET);
         Camera cam = mc.gameRenderer.getMainCamera();
@@ -585,12 +509,12 @@ public final class ViewmodelRenderer {
         BASE.invertAffine(BASE_INVERSE);
         touch(def, s, rig, now, pt, m);
         rig.resolveArmTargets(ARM_VIEW.set(BASE_INVERSE).mul(m), SAMPLE);
-        solveArms(p, rig, m);
+        solveArms(rig, m);
         if (mc.level != null) {
             ViewmodelTrace.frame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, pull, tiltDrawn, worldFov,
                     cam.getYRot(), cam.getXRot(), cam.getRoll(), win.getWidth(), win.getHeight(), P_ADS, X, BASE, m,
                     POCKET, HIP_GRIP_ADS, hipGripSource,
-                    pistolHold, CLEAR);
+                    pistolHold, CLEAR, src.unloadPending());
         }
         RenderSystem.setProjectionMatrix(HAND_PROJ, VertexSorting.DISTANCE_TO_ORIGIN);
         DRAWN_X.set(BASE).invertAffine().mul(m);
@@ -602,41 +526,26 @@ public final class ViewmodelRenderer {
                 rig.playerArmMotionTargetSlot(1));
         long pose = System.nanoTime() - w0;
 
-        DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
-                DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
-        if (heldRounds != null) {
-            for (int i = 0; i < rig.roundSlots.length; i++) {
-                HeldRound h = HELD_AT[i];
-                if (heldRounds[i] && h != null) {
-                    DRAW.set(m).mul(rig.palette[rig.roundSlots[i]]);
-                    DirectRenderer.submit(h.model, h.palette, h.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
-                            0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
-                }
-            }
-        }
-        GemRenderGltfModel seated = incomingRound != null && rig.heldSeat(HELD_SEAT) ? roundModel(incomingRound, true) : null;
-        if (seated != null) {
-            HeldRound h = HELD_POSES.computeIfAbsent(seated, HeldRound::of);
-            DRAW.set(m).mul(HELD_SEAT);
-            DirectRenderer.submit(h.model, h.palette, h.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
-                    0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
-        }
+        DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY,
+                ClipCheck.tint(ClipCheck.GUN), DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+        HeldRounds.draw(rig, heldRounds, incomingRound, m, light, DirectPass.HAND);
         p0 = System.nanoTime();
         if (dropRig != null) {
             dropRig.pose(mag.contents().total());
             DRAW.set(m).mul(DROP_POSE);
             DirectRenderer.submit(dropRig.model, dropRig.palette, dropRig.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
-                    0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+                    ClipCheck.tint(ClipCheck.REST), DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
         }
         if (magRig != null) {
             magRig.pose(md.rounds());
             DRAW.set(m).mul(MAG_POSE);
             DirectRenderer.submit(magRig.model, magRig.palette, magRig.morphs, DRAW, light, OverlayTexture.NO_OVERLAY,
-                    0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+                    ClipCheck.tint(ClipCheck.REST), DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
             NodePoints.capture("mag", magRig.model.layout().nodeTable(), magRig.palette, DRAW);
             NodePoints.captureSemantic("mag", magRig.semantic, magRig.palette, DRAW);
         }
-        belt(mag, rig, magRig, m, rounds, def.rpm(), cam, now, light);
+        BELT.draw(mag, rig, magRig, MAG_POSE, m, rounds, def.rpm(), cam, now, light,
+                BELT_CLIP.set(HAND_PROJ).mul(RenderSystem.getModelViewMatrix()), Float.NaN, DirectPass.HAND, true);
         camera(rig, m);
         partsNanos += parts + System.nanoTime() - p0;
         MountRender.draw(def, s, hinge, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
@@ -952,6 +861,10 @@ public final class ViewmodelRenderer {
         }
         HANDLING.scale(serverTurnInertiaMultiplier);
         TURN_INERTIA.sample(HANDLING.pitchKgM2(), HANDLING.yawKgM2(), now, TURN_LAG);
+        if (ClipCheck.on()) {
+            float ph = (now % 10_000_000_000L) / 1_000_000_000F * ClipCheck.STRESS_HZ * Mth.TWO_PI;
+            TURN_LAG.set(TurnInertia.MAX_LAG_DEG * Mth.cos(ph), TurnInertia.MAX_LAG_DEG * Mth.sin(ph));
+        }
         if (TURN_LAG.lengthSquared() < 1e-6F) return;
         modelToView.transformPosition(HANDLING_PIVOT_MODEL, HANDLING_PIVOT_VIEW);
         TURN_QUAT.rotationXYZ(ViewmodelMath.rad(TURN_LAG.y), ViewmodelMath.rad(TURN_LAG.x), 0);
@@ -1334,19 +1247,17 @@ public final class ViewmodelRenderer {
 
     private static final Vector3f CHEEK_END = new Vector3f();
 
-    /** {@link PlayerArms} from the vanilla shoulders to the hand goals on the drawn gun. */
-    private static void solveArms(AbstractClientPlayer p, GunRig rig, Matrix4f renderMatrix) {
-        PlayerModel<AbstractClientPlayer> model = playerModel(p);
+    /** {@link PlayerArms} from {@link ArmViewPose#SHOULDER} to the hand goals on the drawn gun. */
+    private static void solveArms(GunRig rig, Matrix4f renderMatrix) {
         PlayerArms arms = PlayerArms.get();
-        if (model == null || arms == null) return;
+        if (arms == null) return;
         ARM_VIEW.set(BASE_INVERSE).mul(renderMatrix).getUnnormalizedRotation(ARM_DRAWN_ROTATION).normalize();
         long now = System.nanoTime();
         float dt = armSolvedAt == 0 ? 0 : Math.min((now - armSolvedAt) * 1e-9F, 0.1F);
         armSolvedAt = now;
         for (int side = 0; side < 2; side++) {
-            ModelPart part = side == 0 ? model.rightArm : model.leftArm;
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, ARM_WRIST[side]);
-            ArmViewPose.shoulder(part, ARM_SHOULDER[side]);
+            ArmViewPose.shoulder(side == 1, ARM_SHOULDER[side]);
             Quaternionf hand = rig.playerArmOriented(side)
                     ? rig.playerArmRotation(side, ARM_DRAWN_ROTATION, ARM_HAND) : null;
             Vector3fc pole = rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, ARM_POLE[side]) != null
@@ -1368,7 +1279,7 @@ public final class ViewmodelRenderer {
     private static void arms(AbstractClientPlayer p, Matrix4f base, int light) {
         PlayerArms arms = PlayerArms.get();
         if (arms == null || playerModel(p) == null) return;
-        arms.submit(base, light, p);
+        arms.submit(base, light, ClipCheck.tint(ClipCheck.REST), p);
     }
 
     /** World zoom (configured FOV); hand projection = this frame's world FOV. */
@@ -1484,34 +1395,5 @@ public final class ViewmodelRenderer {
                 && underPoint(def, s, rig, RigRole.EJECT, PATH_POINTS[LauncherHands.Point.BREECH.ordinal()]);
         if (!underPoint(def, s, rig, RigRole.MUZZLE, PATH_POINTS[LauncherHands.Point.MUZZLE.ordinal()])) return false;
         return LauncherHands.at(action, slide, fraction, PATH_POINTS, PATH);
-    }
-
-    /** Round's {@code heldModel}; none and {@code own} => WFLib's model of its variant (cartridge / rocket). */
-    @Nullable
-    private static GemRenderGltfModel roundModel(ResourceLocation round, boolean own) {
-        RoundDef def = MineAssault.content().rounds().get(round);
-        if (def != null && def.heldModel() != null) return GunModels.model(def.heldModel());
-        return own ? com.wf.wflib.ammo.client.AmmoModels.cartridge(def != null ? def.variant().id() : round) : null;
-    }
-
-    /**
-     * Per round node: round {@code count} from the bottom of {@code internal} (+ {@code incoming} on top) has a loaded
-     * {@code heldModel} (empty node: else WFLib's) => {@link #HELD} true, {@link #HELD_AT} its pose; null => no node
-     * holds one.
-     */
-    @Nullable
-
-    private static boolean[] heldRounds(GunRig rig, MagContents internal, int shown,
-                                        @Nullable ResourceLocation incoming) {
-        boolean any = false;
-        for (int i = 0; i < rig.roundSlots.length; i++) {
-            int n = rig.roundCounts[i];
-            ResourceLocation round = n >= shown ? null : n < internal.total() ? internal.at(n) : incoming;
-            GemRenderGltfModel model = round == null ? null : roundModel(round, rig.roundChildren[i].length == 0);
-            HELD_AT[i] = model == null ? null : HELD_POSES.computeIfAbsent(model, HeldRound::of);
-            HELD[i] = model != null;
-            any |= model != null;
-        }
-        return any ? HELD : null;
     }
 }

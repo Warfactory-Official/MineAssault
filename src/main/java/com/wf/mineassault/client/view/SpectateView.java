@@ -1,7 +1,7 @@
 package com.wf.mineassault.client.view;
 
 import com.norwood.ahf.hook.AhfHooks;
-import com.wf.mineassault.client.anim.GunAnimator;
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.client.fx.GunFx;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
@@ -184,6 +184,11 @@ public final class SpectateView implements ViewSource {
     @Nullable
     public MagDraw.Incoming incoming() {
         return null;
+    }
+
+    @Override
+    public boolean unloadPending() {
+        return false;
     }
 
     @Override

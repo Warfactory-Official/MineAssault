@@ -1156,9 +1156,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.0525,
-        0.855,
-        -0.16
+        -0.07914,
+        0.26517,
+        -0.10121
       ],
       "rotate": [
         -90,
@@ -1235,5 +1235,13 @@
   },
   "roundNodes": {
     "ma_rocket": 0
+  },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_launcher_optics:smaw_mk42"
+      ],
+      "default": "ma_launcher_optics:smaw_mk42"
+    }
   }
 }

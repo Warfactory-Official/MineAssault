@@ -3,5 +3,6 @@
  "capacity": 100,
  "feed": "belt",
  "maxLinks": 3,
- "massKg": 0.36
+ "massKg": 0.36,
+ "model": "matest:models/mag_box.gltf"
 }

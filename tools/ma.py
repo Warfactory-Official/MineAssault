@@ -20,7 +20,7 @@ def spec_arg(value):
 
 ADDON_LIB = ('glb_format.py', 'verify_baked_assets.py', 'malib/__init__.py', 'malib/axes.py', 'malib/assetcheck.py',
              'malib/reference.py', 'malib/arms.py', 'malib/rig.py', 'malib/gltf.py', 'malib/irons.py',
-             'malib/preview.py')
+             'malib/preview.py', 'malib/motion_audit.py')
 
 
 def blender_addon():
@@ -143,7 +143,7 @@ def main():
     commands.add_parser('nvg-placeholder', help='placeholder WFLib helmet/harness (socket_nvg) + goggle GLBs (pivot)')
     commands.add_parser('blender-addon', help='Blender extension zip -> build/mineassault_tools.zip (Install from Disk)')
     commands.add_parser('player-reference', help='player + fist size boxes -> tools/reference/ (glb, obj, json)')
-    commands.add_parser('tp-pose', help='built-in third-person pose sets with elbows + knees (from the TACZ sets)')
+    commands.add_parser('tp-pose', help='built-in third-person gun pose sets (retargeted STALKER / Mixamo clips)')
 
     canonical = commands.add_parser('canonicalize', help='T1 legacy packs -> canonical semantic-rig incoming candidate')
     canonical.add_argument('--name', default='t1-canonical')
@@ -164,6 +164,10 @@ def main():
     checks.add_argument('paths', nargs='+', type=Path)
     checks.add_argument('--game', action='store_true', help='also the real Java loader over each pack (+ requires)')
     checks.add_argument('--quiet', action='store_true', help='errors and warnings only')
+
+    grips = commands.add_parser('grip-roll', help='model file(s) / pack folder(s): gun grip frames onto the family '
+                                'motion contacts\' roll, in place (backup kept)')
+    grips.add_argument('paths', nargs='+', type=Path)
 
     prune = commands.add_parser('prune-sockets', help='glb(s)/dir(s): drop meshless nodes MA never references by '
                                  'name (TACZ preview-pose bones etc.); default is a dry-run report')
@@ -206,8 +210,8 @@ def main():
                                             args.out):
             print(model)
     elif args.command == 'tp-pose':
-        from malib import tp_pose
-        print(json.dumps(tp_pose.write()))
+        from malib import stalker_pose
+        print(json.dumps(stalker_pose.write()))
     elif args.command == 'blender-addon':
         print(blender_addon())
     elif args.command == 'player-reference':
@@ -235,6 +239,9 @@ def main():
     elif args.command == 'check':
         from malib import assetcheck
         sys.exit(0 if check_command(assetcheck, args) else 1)
+    elif args.command == 'grip-roll':
+        from malib import grips
+        print(json.dumps(grips.command(args.paths), indent=1))
     elif args.command == 'prune-sockets':
         from malib import sockets
         targets = sorted({g for p in args.paths for g in ([p] if p.suffix == '.glb' else p.rglob('*.glb'))})

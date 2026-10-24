@@ -62,15 +62,18 @@ public final class PoseSets {
         AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof GunItem g ? g.def().poseSet() : null);
         AhfHooks.addPoseSet(GrenadePoses::poseSet);
         AhfHooks.addGunAimProgress(1, GrenadePoses::aim);
+        ServerGunMotion.register();
+        GunOutline.register();
     }
 
-    /** Third-person one-shot of a gun action; null => none. Both sides (render clip, server rig). */
+    /**
+     * Third-person one-shot of a gun action; null => none. Both sides (render clip, server rig). Reloads: none (the
+     * gun's family motion moves gun + hands, {@code ThirdPersonGuns}; a body clip would move the hold under it).
+     */
     @Nullable
     public static GunPoses.Once once(GunAction action) {
         return switch (action) {
             case FIRE, FIRE_LAST, FIRE_ADS, FIRE_LAST_ADS -> GunPoses.Once.FIRE;
-            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, LOAD_START, LOAD_LOOP, BELT_LINK, BELT_FEED, UNLOAD ->
-                    GunPoses.Once.RELOAD;
             default -> null;
         };
     }
@@ -141,8 +144,9 @@ public final class PoseSets {
         }
     }
 
+    /** Value the key leaves at: {@code post}, else {@code vector} (bare array: itself). */
     private static JsonElement post(JsonElement key) {
-        JsonElement v = key instanceof JsonObject o ? o.get("post") : key;
+        JsonElement v = key instanceof JsonObject o ? o.has("post") ? o.get("post") : o.get("vector") : key;
         return v instanceof JsonObject o ? o.get("vector") : v;
     }
 
