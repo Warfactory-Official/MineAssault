@@ -5,6 +5,7 @@ import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MotionDef;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -20,7 +21,8 @@ import java.util.Map;
  * ({@link GunDef.Sprint#masked}): override layer weighted by sprint, faded out over {@link #FADE_S} while an action runs.
  * Fire (cycle) = overlay on the nodes its clip drives, base live under it: never a pose switch (kick = procedural).
  * Every switch crossfades, step boundaries inside a sequence too (windows of different clips, or bound separately, end
- * and start apart: hard switch => one-frame hand teleport): outgoing poses stacked, newest first
+ * and start apart: hard switch => one-frame hand teleport), except a boundary that is itself a continuation (same
+ * clip, next window's start == previous window's end): outgoing poses stacked, newest first
  * {@code w = remaining * smooth(progress)}, oldest takes the rest (GemRender {@code Crossfade} rule). Outgoing clip time runs on, held at its segment end; scrubbed
  * and static poses held.
  */
@@ -524,8 +526,10 @@ public final class GunAnimator {
                 boundary += steps.get(k).duration;
                 if (k + 1 <= shownStep) continue;
                 shownStep = k + 1;
-                resolve(boundary - 1e-4F, ads, layer);
-                push(layer, boundary, FADE_S);
+                if (!continuous(steps.get(k), steps.get(k + 1))) {
+                    resolve(boundary - 1e-4F, ads, layer);
+                    push(layer, boundary, FADE_S);
+                }
             }
         }
         resolve(now, ads, out);
@@ -814,5 +818,23 @@ public final class GunAnimator {
     private Step step(GunAction a) {
         List<GunDef.Segment> segs = animations.get(a);
         return new Step(a, segs, segs != null ? GunDef.Segment.seconds(segs) : ActionTimes.fallbackSeconds(def, a));
+    }
+
+    /**
+     * {@code to}'s own box-in half of {@code from}'s clip: distinct {@link MotionDef} files (own
+     * {@link GunDef.Segment#clip()} keys), so identity can't be read off the segment; the split pairing itself is
+     * fixed by the action vocabulary.
+     */
+    private static final Map<GunAction, GunAction> CONTINUATION = Map.of(GunAction.MAG_IN_TACTICAL,
+            GunAction.RELOAD_TACTICAL, GunAction.MAG_IN_EMPTY, GunAction.RELOAD_EMPTY);
+
+    /** No crossfade needed: {@code to} picks up exactly where {@code from}'s clip left off. */
+    private static boolean continuous(Step from, Step to) {
+        if (from.segs == null || to.segs == null || CONTINUATION.get(to.action) != from.action) {
+            return false;
+        }
+        GunDef.Segment a = from.segs.getLast();
+        GunDef.Segment b = to.segs.getFirst();
+        return Math.abs(a.playbackEnd() - b.playbackStart()) < 1e-4F;
     }
 }
