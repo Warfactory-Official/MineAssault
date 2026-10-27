@@ -263,7 +263,7 @@ public final class ThirdPersonAnim {
                     v[o + 2] = value.getZ();
                 }
             }
-            GunPoses.adjust(player, tickDelta, lie, bone, v);
+            GunPoses.adjust(player, tickDelta, lie, bone, v, null);
             return new Vec3f((float) v[o], (float) v[o + 1], o == PoseClip.BEND_AXIS ? value.getZ() : (float) v[o + 2]);
         }
     }
