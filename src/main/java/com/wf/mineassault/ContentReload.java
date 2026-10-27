@@ -101,7 +101,7 @@ public final class ContentReload {
         modelled(old, oldModels);
         modelled(fresh, freshModels);
         changed(out, "item model presence", oldModels, freshModels);
-        changed(out, "armour slot / durability / model / nvgMount / occupies", frozenArmor(old), frozenArmor(fresh));
+        changed(out, "armour slot / durability / model / nvgMount / occupies / skins", frozenArmor(old), frozenArmor(fresh));
         Set<ResourceLocation> state = new TreeSet<>();
         old.guns().forEach((id, g) -> {
             if (!ModContent.initial(old, g).equals(ModContent.initial(fresh, fresh.guns().get(id)))) {

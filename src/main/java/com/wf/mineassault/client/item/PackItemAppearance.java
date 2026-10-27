@@ -21,6 +21,9 @@ import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
+import com.wf.wflib.skin.Skinnable;
+import com.wf.wflib.skin.Skins;
+import com.wf.wflib.skin.client.SkinModels;
 import com.wf.mineassault.client.view.GunModels;
 import com.wf.mineassault.client.view.MagRig;
 import com.wf.mineassault.client.view.PlacementNodes;
@@ -69,6 +72,7 @@ public final class PackItemAppearance implements ItemAppearance {
     private static final Matrix4f HELD = new Matrix4f();
 
     private final Display display;
+    private final List<Skinnable.Skin> skins;
     @Nullable
     private final GunDef gun;
     @Nullable
@@ -127,24 +131,38 @@ public final class PackItemAppearance implements ItemAppearance {
     private GltfAnimation spoonClip;
 
     public PackItemAppearance(Display display, @Nullable GunDef gun) {
-        this(display, gun, null);
+        this(display, gun, null, List.of());
     }
 
-    /** {@code grenadeNodes}: {@code [pin, spoon]} node names (spoon may be null). */
-    public PackItemAppearance(Display display, @Nullable GunDef gun, @Nullable String[] grenadeNodes) {
+    /**
+     * {@code grenadeNodes}: {@code [pin, spoon]} node names (spoon may be null). {@code skins}: the item's opted-in
+     * looks (skin i's model per stack {@link Skins#index}); empty => the model as authored.
+     */
+    public PackItemAppearance(Display display, @Nullable GunDef gun, @Nullable String[] grenadeNodes,
+                              List<Skinnable.Skin> skins) {
         this.display = display;
         this.gun = gun;
         this.grenadeNodes = grenadeNodes;
+        this.skins = skins;
     }
 
     @Nullable
     @Override
     public GemRenderGltfModel model(ItemStack stack, ItemDisplayContext ctx) {
-        GemRenderGltfModel m = GunModels.model(display.model());
-        if (m != null && m != cached) {
-            prepare(m);
+        if (skins.isEmpty()) {
+            GemRenderGltfModel m = GunModels.model(display.model());
+            if (m != null && m != cached) {
+                prepare(m);
+            }
+            return m;
         }
-        return m;
+        // Skin models share skin 0's nodes: prepared once on it, not per stack's skin.
+        var models = SkinModels.plain(display.model(), skins);
+        GemRenderGltfModel first = models.getFirst().get();
+        if (first != null && first != cached) {
+            prepare(first);
+        }
+        return first == null ? null : models.get(Skins.index(stack)).get();
     }
 
     private void prepare(GemRenderGltfModel m) {
