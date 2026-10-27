@@ -289,7 +289,7 @@ public final class ViewmodelTrace {
         JsonArray out = new JsonArray();
         state.attachments().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             JsonObject attachment = new JsonObject();
-            attachment.addProperty("slot", entry.getKey().name().toLowerCase());
+            attachment.addProperty("slot", entry.getKey().key());
             attachment.addProperty("item", BuiltInRegistries.ITEM.getKey(entry.getValue().item().value()).toString());
             attachment.addProperty("notch", entry.getValue().notch());
             attachment.addProperty("zero", entry.getValue().zero());

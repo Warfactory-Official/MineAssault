@@ -623,9 +623,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.03887,
-        0.87243,
-        -0.02059
+        -0.03729,
+        0.88892,
+        -0.02196
       ],
       "rotate": [
         -90,
@@ -672,15 +672,15 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_shoot",
+      "event": "ma_stalker:fire/mp5",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_shoot_3p",
+      "event": "ma_stalker:fire_3p/mp5",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_mp40:hk_mp5a5/hk_mp5a5_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/mp5",
       "range": 96.0
     },
     "inspect": {
@@ -719,6 +719,25 @@
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
+    },
+    "fireSuppressed": {
+      "event": "ma_stalker:sd/9mm",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_stalker:sd_3p/9mm",
+      "range": 16.0
     }
+  },
+  "slots": {
+    "barrel": {
+      "accepts": [
+        "ma_attachments:gemtech_tundra"
+      ]
+    }
+  },
+  "barrel": {
+    "perShot": 0.47,
+    "tau": 120
   }
 }

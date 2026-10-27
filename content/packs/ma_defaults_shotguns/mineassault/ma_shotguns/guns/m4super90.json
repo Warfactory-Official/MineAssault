@@ -1175,6 +1175,16 @@
     "recovery": {
       "delay": 0.0,
       "rate": 0.0
+    },
+    "visual": {
+      "kick": {
+        "gain": 0.00728,
+        "max": 0.0439
+      },
+      "roll": {
+        "gain": 0.5097,
+        "max": 3.08
+      }
     }
   },
   "ads": {
@@ -1231,28 +1241,45 @@
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_pump:dry_fire",
+      "event": "ma_stalker:h/benelli_m4/dry",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_semi:m1014/m1014_shoot",
+      "event": "ma_stalker:fire/_shotgun",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_semi:m1014/m1014_shoot_3p",
+      "event": "ma_stalker:fire_3p/_shotgun",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_semi:m1014/m1014_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/_shotgun",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_semi:m1014/m1014_silence",
+      "event": "ma_stalker:sd/shotgun",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_semi:m1014/m1014_silence_3p",
+      "event": "ma_stalker:sd_3p/shotgun",
       "range": 16.0
+    },
+    "loadLoop.1": {
+      "event": "ma_motions_semi:m1014/m1014_reload_once",
+      "range": 16
+    },
+    "modeSwitch": {
+      "event": "ma_motions_semi:fire_select",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_semi:m1014/m1014_put_away",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing_shotgun",
+      "range": 8.0,
+      "delay": 0.5
     },
     "inspect.1": {
       "event": "ma_motions_semi:m1014/m1014_move2",
@@ -1326,26 +1353,22 @@
       "event": "ma_motions_semi:m1014/m1014_reset",
       "range": 16
     },
-    "loadLoop.1": {
-      "event": "ma_motions_semi:m1014/m1014_reload_once",
-      "range": 16
-    },
     "loadStart.1": {
       "event": "ma_motions_semi:m1014/m1014_move1",
       "range": 16
-    },
-    "modeSwitch": {
-      "event": "ma_motions_semi:fire_select",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_semi:m1014/m1014_put_away",
-      "range": 16
-    },
-    "casing": {
-      "event": "ma_synth:casing_shotgun",
-      "range": 8.0,
-      "delay": 0.5
+    }
+  },
+  "rails": {
+    "top": {}
+  },
+  "slots": {
+    "rail_top": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "top"
     }
   }
 }

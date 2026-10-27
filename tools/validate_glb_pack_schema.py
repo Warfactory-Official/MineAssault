@@ -51,7 +51,7 @@ _attachment['hostUnits'] = up.boolean
 _attachment['slots'] = up.mapof(up.enum(*up.SLOTS), up.SLOT)
 _attachment['sight'] = up.obj({'zoom': up.lst(up.num(1), nonempty=True), 'pip': up.boolean, 'reticle': up.rl,
                                'mask': up.rl, 'zeros': up.zeros, 'eyeRelief': up.num(0, lo_open=True),
-                               'reticleSize': up.POS, 'reticleColor': up.RGB,
+                               'reticleSize': up.POS, 'reticleColor': up.RGB, 'collimated': up.boolean,
                                'channels': up.lst(up.SIGHT_CHANNEL, nonempty=True),
                                'sensors': up.lst(up.enum('nvg', 'thermal'), unique=True), 'reticleZoom': up.num(1),
                                'rangefinder': up.obj({'mode': up.enum('passive', 'active'), 'maxRange': up.POS},
@@ -179,6 +179,8 @@ class Validator(up.Validator):
             self.err(p, rid, 'sight.reticleColor with pip')
         if 'reticleZoom' in s and not (s.get('pip') and 'reticleSize' in s):
             self.err(p, rid, 'sight.reticleZoom needs pip + reticleSize')
+        if s.get('pip') and s.get('collimated') is False:
+            self.err(p, rid, 'sight.collimated false with pip')
         info = self.model_info(d)
         self.check_slots(p, rid, d.get('slots', {}), {}, info[0] if info else None, by_id)
 

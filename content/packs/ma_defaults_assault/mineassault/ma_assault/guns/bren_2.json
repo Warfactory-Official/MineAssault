@@ -786,23 +786,23 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_scar:scar_h/scar_h_shoot",
+      "event": "ma_stalker:fire/m16",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_scar:scar_h/scar_h_shoot_3p",
+      "event": "ma_stalker:fire_3p/m16",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_scar:scar_h/scar_h_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/m16",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_scar:scar_h/scar_h_silence",
+      "event": "ma_stalker:sd/556",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_scar:scar_h/scar_h_silence_3p",
+      "event": "ma_stalker:sd_3p/556",
       "range": 16.0
     },
     "modeSwitch": {
@@ -979,6 +979,9 @@
       "delay": 0.5
     }
   },
+  "rails": {
+    "top": {}
+  },
   "slots": {
     "barrel": {
       "accepts": [
@@ -987,6 +990,31 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "sight": {
+      "accepts": [
+        "ma_attachments:atacr",
+        "ma_attachments:elcan_specterdr",
+        "ma_attachments:eotech_xps2",
+        "ma_attachments:romeo_8t",
+        "ma_attachments:ta11_acog",
+        "ma_attachments:ta33_acog",
+        "ma_attachments:vudu",
+        "ma_attachments:xm157"
+      ],
+      "rail": "top"
+    },
+    "rail_top": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "top"
     }
+  },
+  "barrel": {
+    "perShot": 2.03,
+    "tau": 119
   }
 }

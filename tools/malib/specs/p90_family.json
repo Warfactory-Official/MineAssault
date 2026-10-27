@@ -395,7 +395,8 @@
     "meshes": [
      "Mag"
     ],
-    "feature": "top_front"
+    "feature": "feed_lips",
+    "insert": "-Y"
    },
    "charging_grab": {
     "node": "pull",

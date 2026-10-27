@@ -3,6 +3,7 @@ package com.wf.mineassault.client.view;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.pack.def.GunDef;
@@ -28,6 +29,13 @@ public final class GunModels {
     @Nullable
     public static GemRenderGltfModel model(ResourceLocation asset) {
         return HANDLES.computeIfAbsent(asset, GemRenderModels::handle).get();
+    }
+
+    /** {@link #model}'s skeleton; null until loaded. */
+    @Nullable
+    public static GltfSkeleton skeleton(ResourceLocation asset) {
+        GemRenderGltfModel m = model(asset);
+        return m == null ? null : m.skeleton();
     }
 
     @Nullable

@@ -78,6 +78,19 @@ final class HeldRounds {
         }
     }
 
+    /**
+     * {@code round} at an underbarrel's posed HELD_ROUND {@code frame} (drawn at {@code m}): base on it, nose along its
+     * -Z; {@code metresPerUnit}: that model's unit.
+     */
+    static void underbarrel(ResourceLocation round, Matrix4fc m, Matrix4fc frame, float metresPerUnit, int light,
+                            DirectPass pass) {
+        GemRenderGltfModel model = model(round, true);
+        if (model != null) {
+            submit(POSES.computeIfAbsent(model, Round::of), DRAW.set(m).mul(frame).rotateY((float) Math.PI)
+                    .scale(1 / metresPerUnit), light, pass);
+        }
+    }
+
     private static void submit(Round h, Matrix4f at, int light, DirectPass pass) {
         DirectRenderer.submit(h.model, h.palette, h.morphs, at, light, OverlayTexture.NO_OVERLAY,
                 ClipCheck.tint(ClipCheck.REST), pass, VariantUv.NONE, Paint.NONE, 0, null);

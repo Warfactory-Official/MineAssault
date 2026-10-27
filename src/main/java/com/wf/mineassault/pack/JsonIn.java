@@ -47,6 +47,7 @@ final class JsonIn {
     record Range(double lo, boolean loOpen, double hi, boolean hiOpen) {
         static final Range ANY = new Range(Double.NEGATIVE_INFINITY, false, Double.POSITIVE_INFINITY, false);
         static final Range NONNEG = new Range(0, false, Double.POSITIVE_INFINITY, false);
+        static final Range ONE_UP = new Range(1, false, Double.POSITIVE_INFINITY, false);
         static final Range POS = new Range(0, true, Double.POSITIVE_INFINITY, false);
         static final Range UNIT = new Range(0, false, 1, false);
         static final Range UNIT_OPEN = new Range(0, false, 1, true);

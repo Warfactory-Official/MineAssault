@@ -19,5 +19,11 @@
  "item.ma_attachments.surefire_rc2": "SureFire SOCOM556-RC2",
  "item.ma_attachments.m203_classic": "M203A1 Grenade Launcher",
  "item.ma_attachments.masterkey": "KAC Masterkey",
- "item.ma_attachments.m320": "M320 Grenade Launcher Module"
+ "item.ma_attachments.m320": "M320 Grenade Launcher Module",
+ "item.ma_attachments.klesch_2d": "Zenit Klesch-2D",
+ "item.ma_attachments.weapon_light": "Tactical Weapon Light",
+ "item.ma_attachments.bipod_hk21e": "HK21E Bipod",
+ "item.ma_attachments.bipod_m60": "M60 Bipod",
+ "item.ma_attachments.bipod_rpk74m": "RPK-74M Bipod",
+ "item.ma_attachments.bipod_rpk": "RPK Bipod"
 }

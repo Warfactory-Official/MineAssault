@@ -214,7 +214,7 @@
     "meshes": [
      "mag_standard"
     ],
-    "feature": "top_front"
+    "feature": "feed_lips"
    },
    "charging_grab": {
     "meshes": [
@@ -232,7 +232,12 @@
    ]
   },
   "parts": {
-   "charging_handle": "vector45_bolt",
+   "charging_handle": {
+    "node": "vector45_bolt",
+    "negate": [
+     "z"
+    ]
+   },
    "magazine": {
     "node": "mag_and_bullet",
     "origin": "mag_socket"

@@ -43,6 +43,21 @@ class MotionResolverTest {
     }
 
     @Test
+    void familySprintIsDrivenByTheClipAndGunSprintWins() {
+        ResourceLocation family = ResourceLocation.parse("test:ak");
+        var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
+                .withAnimations(Map.of());
+        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_sprint"), family, GunAction.SPRINT,
+                ResourceLocation.parse("test:models/sprint.glb"), "sprint", 0, 0.8F, 1.1F);
+        var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member);
+        assertEquals(GunDef.Sprint.FAMILY, resolved.sprint());
+        assertEquals(motion.clipKey(), resolved.animations().get(GunAction.SPRINT).getFirst().clip());
+
+        var own = member.withAnimations(Map.of(GunAction.SPRINT, List.of(new GunDef.Segment("gun_sprint", 0, 1, 1))));
+        assertEquals(GunDef.Sprint.BASE, MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), own).sprint());
+    }
+
+    @Test
     void reversePlaysTheWindowsLastFirstBackward() {
         ResourceLocation family = ResourceLocation.parse("test:ak");
         var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)

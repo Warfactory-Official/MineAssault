@@ -51,11 +51,33 @@ public final class Recoil {
         return AimMath.unit(seed, shot, axis);
     }
 
-    static final float RESTED = 0.7F;
-    static final float BIPOD = 0.4F;
+    /** Shot draw; yaw with {@code wander > 1} = smoothstep value noise over the shot index (mid-knot spread narrows). */
+    static float draw(GunDef.Recoil r, long seed, int shot, int axis) {
+        float wander = r.human().wander();
+        if (axis != YAW || wander <= 1) {
+            return draw(seed, shot, axis);
+        }
+        float x = shot / wander;
+        int i = (int) Math.floor(x);
+        float f = x - i;
+        f = f * f * (3 - 2 * f);
+        float a = draw(seed, i, YAW);
+        return a + (draw(seed, i + 1, YAW) - a) * f;
+    }
+
+    /**
+     * Per-shot factor on both axes: fatigue (unbraced) x first-shot ramp x {@link WalkSway#air}; {@code gap} s since
+     * the previous shot.
+     */
+    public static float shotScale(GunDef.Recoil r, Rest rest, float fatigue, float gap, float air) {
+        GunDef.Human h = r.human();
+        float s = (1 + h.fatigue() * Sway.fatigue(rest, fatigue)) * (1 + WalkSway.AIR_RECOIL * air);
+        float x = Math.clamp(gap / h.firstSettle(), 0, 1);
+        return s * (1 + h.firstExtra() * x * x * (3 - 2 * x));
+    }
 
     public static float pitchFactor(GunDef.Recoil r, float ads, Posture p, Rest rest) {
-        return (1 + (r.ads() - 1) * ads) * rest(rest) * switch (p) {
+        return (1 + (r.ads() - 1) * ads) * rest(r, rest) * switch (p) {
             case STAND -> 1.0F;
             case KNEEL -> r.kneel();
             case PRONE, DOWNED -> r.pronePitch();
@@ -63,21 +85,21 @@ public final class Recoil {
     }
 
     public static float yawFactor(GunDef.Recoil r, float ads, Posture p, Rest rest) {
-        return (1 + (r.ads() - 1) * ads) * rest(rest) * switch (p) {
+        return (1 + (r.ads() - 1) * ads) * rest(r, rest) * switch (p) {
             case STAND -> 1.0F;
             case KNEEL -> r.kneel();
             case PRONE, DOWNED -> r.proneYaw();
         };
     }
 
-    private static float rest(Rest r) {
-        return r == Rest.BIPOD ? BIPOD : r == Rest.RESTED ? RESTED : 1.0F;
+    private static float rest(GunDef.Recoil r, Rest rest) {
+        return rest == Rest.BIPOD ? r.bipod() : rest == Rest.RESTED ? r.rested() : 1.0F;
     }
 
     /** Camera offset of shot {@code shot}, {@code t} s after it. */
     public static void kick(GunDef.Recoil r, int shot, long seed, float t, float fPitch, float fYaw, float[] out) {
-        out[0] = fYaw * curve(r.yaw(), draw(seed, shot, YAW), t);
-        out[1] = -fPitch * curve(r.pitch(), draw(seed, shot, PITCH), t);
+        out[0] = fYaw * curve(r.yaw(), draw(r, seed, shot, YAW), t);
+        out[1] = -fPitch * curve(r.pitch(), draw(r, seed, shot, PITCH), t);
     }
 
     /** {@code recoil(shotIndex, def)}: the settled kick of shot {@code shot}. */
@@ -87,20 +109,38 @@ public final class Recoil {
 
     /** Largest |pitch| of shot {@code shot}'s curve, deg (TACZ curves settle at 0). */
     public static float peakPitch(GunDef.Recoil r, int shot, long seed, float fPitch) {
-        float u = draw(seed, shot, PITCH), peak = 0;
+        float u = draw(r, seed, shot, PITCH), peak = 0;
         for (GunDef.CurveKey k : r.pitch()) {
             peak = Math.max(peak, Math.abs(value(k, u)));
         }
         return fPitch * peak;
     }
 
-    /** Weapon ahead of the camera {@code t} s after shot {@code shot}; 0 once the curve settles. */
+    /** Muzzle flip of shot {@code shot} {@code t} s after it, added to {@code out} ({@code [yaw, pitch]}). */
+    public static void flip(GunDef.Recoil r, int shot, long seed, float t, float fPitch, float fYaw, float[] out) {
+        GunDef.Flip f = r.flip();
+        if (f.pitch() == 0 && f.yaw() == 0) {
+            return;
+        }
+        float g;
+        if (t < f.attack()) {
+            float s = t / f.attack();
+            g = s * s * (3 - 2 * s);
+        } else {
+            g = (float) Math.exp(-(t - f.attack()) / f.decay());
+        }
+        out[0] += fYaw * f.yaw() * (2 * draw(r, seed, shot, YAW) - 1) * g;
+        out[1] -= fPitch * f.pitch() * (0.85F + 0.3F * draw(r, seed, shot, PITCH)) * g;
+    }
+
+    /** Weapon ahead of the camera {@code t} s after shot {@code shot}; 0 once the curve settles, plus {@link #flip}. */
     public static void lead(GunDef.Recoil r, int shot, long seed, float t, float fPitch, float fYaw, float[] out) {
-        float yaw = fYaw * curve(r.yaw(), draw(seed, shot, YAW), Float.POSITIVE_INFINITY);
-        float pitch = -fPitch * curve(r.pitch(), draw(seed, shot, PITCH), Float.POSITIVE_INFINITY);
+        float yaw = fYaw * curve(r.yaw(), draw(r, seed, shot, YAW), Float.POSITIVE_INFINITY);
+        float pitch = -fPitch * curve(r.pitch(), draw(r, seed, shot, PITCH), Float.POSITIVE_INFINITY);
         kick(r, shot, seed, t, fPitch, fYaw, out);
         out[0] = yaw - out[0];
         out[1] = pitch - out[1];
+        flip(r, shot, seed, t, fPitch, fYaw, out);
     }
 
     /** Factor on the accumulated offset over {@code [since, since + dt]} s after the last shot. */

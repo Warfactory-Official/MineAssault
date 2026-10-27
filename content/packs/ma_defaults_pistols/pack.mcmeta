@@ -7,7 +7,9 @@
     "id": "ma_defaults_pistols",
     "requires": [
       "ma_synth",
-      "ma_motions_pistol"
+      "ma_motions_pistol",
+      "ma_sounds_stalker",
+      "ma_attachments"
     ]
   }
 }

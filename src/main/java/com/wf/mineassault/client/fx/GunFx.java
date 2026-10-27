@@ -9,6 +9,8 @@ import com.wf.mineassault.client.third.ThirdPersonAnim;
 import com.wf.mineassault.client.view.ThirdPersonGuns;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.round.Round;
+import org.jetbrains.annotations.Nullable;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.item.GunItem;
@@ -43,7 +45,8 @@ public final class GunFx {
 
     private static final List<Cue> CUES = new ArrayList<>();
 
-    private record Due(Player shooter, float at, GunDef def, GunState state, Casing casing, boolean last) {
+    private record Due(Player shooter, float at, GunDef def, GunState state, Casing casing, boolean last,
+                       @Nullable Round round) {
     }
 
     /** Local predicted shots inside the current tick, by {@link LocalGun#now} second. */
@@ -84,7 +87,7 @@ public final class GunFx {
     public static final long[] SHOT_NANOS = new long[64];
 
     public static void shot(Player shooter, GunDef def, GunState state, Casing casing, boolean last,
-                            boolean local) {
+                            boolean local, @Nullable Round round) {
         if (local) {
             SHOT_NANOS[shotsLocal & (SHOT_NANOS.length - 1)] = System.nanoTime();
             shotsLocal++;
@@ -93,14 +96,14 @@ public final class GunFx {
         }
         boolean suppressed = GunSoundKeys.suppressed(def, state);
         if (local) {
-            SoundSpec s = GunSoundKeys.fire(def, suppressed, last);
+            SoundSpec s = GunSoundKeys.fire(def, round, suppressed, last);
             if (s != null) {
                 int id = shooter.getId(), cap = bodies(def);
                 GunAudio.started(GunAudio.Kind.FIRE, RangedSounds.following(shooter, s),
                         i -> BODY.started(id, (Emitter) i, cap));
             }
         }
-        SoundSpec tail = suppressed ? null : def.sounds().get("fireTail");
+        SoundSpec tail = suppressed ? null : GunSoundKeys.fireTail(def, round);
         if (tail != null) {
             SoundInstance prev = TAILS.put(shooter.getId(), tail(shooter, tail, local));
             if (prev != null && !GunAudio.cancel(prev)) {
@@ -117,11 +120,12 @@ public final class GunFx {
     }
 
     /** Local predicted shot at {@link LocalGun#now} second {@code at}: its {@link #shot} once a frame's clock reaches it. */
-    public static void shotAt(Player shooter, GunDef def, GunState state, Casing casing, boolean last, float at) {
+    public static void shotAt(Player shooter, GunDef def, GunState state, Casing casing, boolean last, float at,
+                              Round round) {
         if (at <= LocalGun.now(0)) {
-            shot(shooter, def, state, casing, last, true);
+            shot(shooter, def, state, casing, last, true, round);
         } else {
-            DUE.add(new Due(shooter, at, def, state, casing, last));
+            DUE.add(new Due(shooter, at, def, state, casing, last, round));
         }
     }
 
@@ -143,7 +147,7 @@ public final class GunFx {
             Due d = DUE.get(i);
             if (d.at <= now) {
                 DUE.remove(i);
-                shot(d.shooter, d.def, d.state, d.casing, d.last, true);
+                shot(d.shooter, d.def, d.state, d.casing, d.last, true, d.round);
             } else {
                 i++;
             }
@@ -165,6 +169,9 @@ public final class GunFx {
         float t = now(0) + delay;
         int id = e.getId();
         GunSoundKeys.step(def, a, t, (at, s) -> CUES.add(new Cue(id, at, s)));
+        boolean chamberEmpty = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem
+                && Guns.state(p.getMainHandItem()).chamber().isEmpty();
+        GunSoundEvents.action(def, a, chamberEmpty, t, (at, s) -> CUES.add(new Cue(id, at, s)));
         if (a == GunAction.CYCLE || a == GunAction.LOAD_START) {
             MuzzleFx.release(e, def, t);
         }
@@ -234,7 +241,11 @@ public final class GunFx {
         com.wf.mineassault.client.view.SpectateView.onAction(p, ev.action());
         switch (ev.action()) {
             case FIRE, FIRE_LAST, COOK_OFF -> shot(p, a.def(), a.state(), ev.casing(),
-                    ev.action() == GunAction.FIRE_LAST, false);
+                    ev.action() == GunAction.FIRE_LAST, false, null);
+            case SWITCH_IN, SWITCH_OUT -> {
+                GunDef w = Underbarrel.weapon(Guns.state(p.getMainHandItem()));
+                if (w != null) action(p, w, ev.action(), 0);
+            }
             default -> action(p, a.def(), ev.action(), 0);
         }
     }
@@ -269,6 +280,7 @@ public final class GunFx {
             }
             return true;
         });
+        GunSoundEvents.tick(mc.level);
         MuzzleFx.onTick();
     }
 
@@ -296,6 +308,7 @@ public final class GunFx {
         HELD.clear();
         TAILS.clear();
         BODY.clear();
+        GunSoundEvents.reset();
         MuzzleFx.reset();
         GunAudio.reset();
     }

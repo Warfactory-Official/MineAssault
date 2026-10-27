@@ -6,8 +6,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Shot validation + spread math; pure. Times in client clock ticks. */
 public final class FireMath {
-    /** Relative cadence tolerance: float {@code subTick} on the wire. */
-    static final double CADENCE_EPS = 1.0e-4;
+    /** Relative cadence tolerance: float {@code subTick} on the wire, heat-rate drift over the latency. */
+    static final double CADENCE_EPS = 1.0e-3;
 
     private FireMath() {
     }

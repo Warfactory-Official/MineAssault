@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_ugl:slide",
+  "action": "switchIn",
+  "model": "ma_motions_ugl:models/motions/slide/switch_in.glb",
+  "clip": "switchIn",
+  "start": 0.0,
+  "end": 1.6,
+  "speed": 1.0
+}

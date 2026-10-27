@@ -1600,23 +1600,23 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_m95:m95/m95_shoot",
+      "event": "ma_stalker:fire/_sniper_big",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_m95:m95/m95_shoot_3p",
+      "event": "ma_stalker:fire_3p/_sniper_big",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_m95:m95/m95_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/_sniper_big",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_m95:m95/m95_silence",
+      "event": "ma_stalker:sd/big",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_m95:m95/m95_silence_3p",
+      "event": "ma_stalker:sd_3p/big",
       "range": 16.0
     },
     "inspect.1": {
@@ -1802,7 +1802,10 @@
     }
   },
   "rails": {
-    "top": {}
+    "top": {},
+    "bottom": {},
+    "left": {},
+    "right": {}
   },
   "slots": {
     "sight": {
@@ -2017,6 +2020,36 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "rail_bottom": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:magpul_afg",
+        "ma_attachments:magpul_rvg",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "bottom"
+    },
+    "rail_left": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "left"
+    },
+    "rail_right": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "right"
     }
+  },
+  "barrel": {
+    "perShot": 4.61,
+    "tau": 150
   }
 }

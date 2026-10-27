@@ -5,6 +5,7 @@ import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
+import com.wf.mineassault.attach.Bipods;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.anim.Hinge;
 import com.wf.mineassault.anim.RigRole;
@@ -52,6 +53,13 @@ public final class MountRender {
     @Nullable
     private static Matrix4f[] animPalette;
     private static boolean found;
+    /** {@link #deploy}: bipod attachments drawn at this progress [0, 1]. */
+    private static float deployed;
+    private static final Map<GemRenderGltfModel, Posed> BIPOD = new IdentityHashMap<>();
+    private static final Map<GemRenderGltfModel, int[][]> LEGS = new IdentityHashMap<>();
+    private static final Matrix4f SWING = new Matrix4f();
+    private static final Matrix4f FRAME_H = new Matrix4f();
+    private static final Vector3f PIVOT = new Vector3f();
 
     static {
         for (int i = 0; i < FRAME.length; i++) {
@@ -127,6 +135,11 @@ public final class MountRender {
         FRAME[0].identity();
         level(def, def.semanticRig(), def.metresPerUnit(), s, flip, def.slots(), s.attachments(), gun, 0, null,
                 0, 0, DirectPass.HAND, null, v, new java.util.ArrayList<>());
+    }
+
+    /** Bipod attachments drawn at {@code progress} (deploy, eased) until the next call; 0 => stowed. */
+    public static void deploy(float progress) {
+        deployed = progress;
     }
 
     /** Mount {@code path} drawn with {@code palette} (its model's nodes) until the next call; null => rest. */
@@ -220,8 +233,9 @@ public final class MountRender {
                               Matrix4f[] palette, int depth, @Nullable Matrix4f pose, int light, int overlay,
                               DirectPass pass, @Nullable Aims aims, @Nullable Visitor visit,
                               java.util.List<Slot> path) {
-        for (Slot slot : Slot.values()) {
-            Mount m = level.get(slot);
+        for (Map.Entry<Slot, Mount> entry : level.entrySet()) {
+            Slot slot = entry.getKey();
+            Mount m = entry.getValue();
             GunDef.SlotDef sd = defs.get(slot);
             if (m == null || sd == null || depth + 1 >= FRAME.length) {
                 continue;
@@ -246,7 +260,8 @@ public final class MountRender {
             }
             GemRenderGltfModel model = GunModels.model(a.display().model());
             Matrix4f[] rest = model == null ? null : rest(model);
-            Posed posed = model == null ? null : posed(model, rest, a, integrated ? flip : 0);
+            Posed posed = model == null ? null : a.slot().equals(Slot.BIPOD) && deployed > 0
+                    ? bipodPosed(model, rest, a, deployed) : posed(model, rest, a, integrated ? flip : 0);
             Matrix4f[] drawn = posed == null ? null : animPalette != null && path.equals(animPath) ? animPalette
                     : posed.drawn;
             if (model != null && visit != null) {
@@ -335,6 +350,53 @@ public final class MountRender {
         return p;
     }
 
+    /**
+     * Legs swung about the {@code bipod} frame's X axis through its origin, splayed about its Z axis (left -, right +),
+     * both x smoothstep({@code progress}); per-model scratch.
+     */
+    private static Posed bipodPosed(GemRenderGltfModel model, Matrix4f[] rest, AttachmentDef a, float progress) {
+        Posed p = BIPOD.get(model);
+        if (p == null) {
+            p = new Posed(fresh(rest.length), fresh(rest.length));
+            BIPOD.put(model, p);
+        }
+        for (int i = 0; i < rest.length; i++) {
+            p.posed[i].set(rest[i]);
+        }
+        a.semanticRig().require(RigRole.BIPOD).referenceTransform(FRAME_H);
+        FRAME_H.getTranslation(PIVOT);
+        float e = progress * progress * (3 - 2 * Math.min(progress, 1));
+        int[][] legs = LEGS.computeIfAbsent(model, m -> new int[][]{
+                subtree(m, a.semanticRig().require(RigRole.BIPOD_LEG_LEFT).gltfNodeName()),
+                subtree(m, a.semanticRig().require(RigRole.BIPOD_LEG_RIGHT).gltfNodeName())});
+        for (int side = 0; side < 2; side++) {
+            SWING.translation(PIVOT);
+            SWING.mul(basis(FRAME_H)).rotateZ((side == 0 ? -1 : 1) * (float) Math.toRadians(Bipods.SPLAY_DEG) * e)
+                    .rotateX((float) Math.toRadians(Bipods.DEPLOY_DEG) * e)
+                    .mul(basisInverse(FRAME_H)).translate(-PIVOT.x, -PIVOT.y, -PIVOT.z);
+            for (int i : legs[side]) {
+                p.posed[i].set(SWING).mul(rest[i]);
+            }
+        }
+        for (int i = 0; i < rest.length; i++) {
+            p.drawn[i].set(p.posed[i]);
+        }
+        return p;
+    }
+
+    private static final Matrix4f BASIS = new Matrix4f();
+
+    /** Rotation part of {@code frame}, normalised. */
+    private static Matrix4f basis(Matrix4f frame) {
+        return BASIS.identity().set3x3(frame).normalize3x3();
+    }
+
+    private static final Matrix4f BASIS_INV = new Matrix4f();
+
+    private static Matrix4f basisInverse(Matrix4f frame) {
+        return BASIS_INV.set(basis(frame)).transpose();
+    }
+
     private static Matrix4f[] fresh(int n) {
         Matrix4f[] r = new Matrix4f[n];
         for (int i = 0; i < n; i++) {
@@ -345,21 +407,25 @@ public final class MountRender {
 
     /** Palette slots under the {@code magnifier} role node, itself included. */
     private static int[] moving(GemRenderGltfModel model, AttachmentDef a) {
-        return MOVING.computeIfAbsent(model, m -> {
-            var table = m.layout().nodeTable();
-            int hinge = table.slotOfName(a.semanticRig().require(RigRole.MAGNIFIER).gltfNodeName());
-            int[] parents = table.parentSlots();
-            java.util.List<Integer> out = new java.util.ArrayList<>();
-            for (int i = 0; i < table.nodeCount(); i++) {
-                for (int j = i; j >= 0; j = parents[j]) {
-                    if (j == hinge) {
-                        out.add(i);
-                        break;
-                    }
+        return MOVING.computeIfAbsent(model,
+                m -> subtree(m, a.semanticRig().require(RigRole.MAGNIFIER).gltfNodeName()));
+    }
+
+    /** Palette slots under node {@code name}, itself included. */
+    private static int[] subtree(GemRenderGltfModel m, String name) {
+        var table = m.layout().nodeTable();
+        int hinge = table.slotOfName(name);
+        int[] parents = table.parentSlots();
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int i = 0; i < table.nodeCount(); i++) {
+            for (int j = i; j >= 0; j = parents[j]) {
+                if (j == hinge) {
+                    out.add(i);
+                    break;
                 }
             }
-            return out.stream().mapToInt(Integer::intValue).toArray();
-        });
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
     }
 
     /** Non-PiP channels: lens mesh = reticle window ({@link Reticle}), never drawn (opaque glass). Else {@code rest}. */
@@ -393,6 +459,8 @@ public final class MountRender {
                 UP.clear();
                 MID.clear();
                 MOVING.clear();
+                BIPOD.clear();
+                LEGS.clear();
             }
             r = model.restPalette();
             REST.put(model, r);
@@ -402,8 +470,9 @@ public final class MountRender {
 
     /** Children of an unloaded model: their aim points stay invalid, the list keeps its order. */
     private static void skip(Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level, Aims aims, boolean up) {
-        for (Slot slot : Slot.values()) {
-            Mount m = level.get(slot);
+        for (Map.Entry<Slot, Mount> entry : level.entrySet()) {
+            Slot slot = entry.getKey();
+            Mount m = entry.getValue();
             if (m == null || !defs.containsKey(slot)) {
                 continue;
             }

@@ -25,6 +25,8 @@ public enum MotionChannel {
     HAMMER("hammer", RigRole.HAMMER, RigRole.HAMMER, null),
     COVER("cover", RigRole.FEED_COVER, RigRole.FEED_COVER, null),
     SLIDE("slide", RigRole.SLIDE, RigRole.SLIDE, null),
+    /** Underbarrel folding sight; motion rest = raised. */
+    SIGHT("sight", RigRole.SIGHT_FOLD, RigRole.SIGHT_FOLD, null),
     /** Round carried by the loading hand; seated rest at LOAD_SOCKET. */
     ROUND("round", RigRole.HELD_ROUND, RigRole.LOAD_SOCKET, RigRole.LOAD_SOCKET),
     /** Seated / incoming magazine. */

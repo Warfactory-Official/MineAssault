@@ -629,20 +629,16 @@
   "flash": "pistol",
   "animationFamily": "ma_motions_p90:p90",
   "sounds": {
-    "draw": {
-      "event": "ma_motions_p90:p90/p90_draw",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_motions_bullpup:dry_fire",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_p90:p90/p90_shoot",
+      "event": "ma_stalker:fire/p90",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_p90:p90/p90_shoot_3p",
+      "event": "ma_stalker:fire_3p/p90",
       "range": 64.0
     },
     "fireDistant": {
@@ -650,99 +646,15 @@
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_p90:p90/p90_silence",
+      "event": "ma_stalker:sd/smg9",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_p90:p90/p90_silence_3p",
+      "event": "ma_stalker:sd_3p/smg9",
       "range": 16.0
     },
     "takedown": {
       "event": "ma_motions_p90:p90/p90_put_away",
-      "range": 16
-    },
-    "reloadEmpty.1": {
-      "event": "ma_motions_p90:p90/p90_reload_maggrab",
-      "range": 16
-    },
-    "reloadEmpty.2": {
-      "event": "ma_motions_p90:p90/p90_reload_magrelease",
-      "range": 16
-    },
-    "reloadEmpty.3": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_magout",
-      "range": 16
-    },
-    "reloadEmpty.4": {
-      "event": "ma_motions_p90:p90/p90_reload_rattlearm1",
-      "range": 16
-    },
-    "reloadEmpty.5": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_armmvmnt",
-      "range": 16
-    },
-    "reloadEmpty.6": {
-      "event": "ma_motions_p90:p90/p90_mag_drop",
-      "range": 16
-    },
-    "reloadEmpty.7": {
-      "event": "ma_motions_p90:p90/p90_reload_maghitwell",
-      "range": 16
-    },
-    "reloadEmpty.8": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_magin",
-      "range": 16
-    },
-    "reloadEmpty.9": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_rattlearm2",
-      "range": 16
-    },
-    "reloadEmpty.10": {
-      "event": "ma_motions_p90:p90/p90_reload_magbangdown",
-      "range": 16
-    },
-    "reloadEmpty.11": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_boltcharge",
-      "range": 16
-    },
-    "reloadEmpty.12": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_end",
-      "range": 16
-    },
-    "reloadEmpty.13": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_handlegrab",
-      "range": 16
-    },
-    "reloadTactical.1": {
-      "event": "ma_motions_p90:p90/p90_reload_maggrab",
-      "range": 16
-    },
-    "reloadTactical.2": {
-      "event": "ma_motions_p90:p90/p90_reload_magrelease",
-      "range": 16
-    },
-    "reloadTactical.3": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_magout",
-      "range": 16
-    },
-    "reloadTactical.4": {
-      "event": "ma_motions_p90:p90/p90_reload_rattlearm1",
-      "range": 16
-    },
-    "reloadTactical.5": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_armmvmnt",
-      "range": 16
-    },
-    "reloadTactical.6": {
-      "event": "ma_motions_p90:p90/p90_reload_maghitwell",
-      "range": 16
-    },
-    "reloadTactical.7": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_magin",
-      "range": 16
-    },
-    "reloadTactical.8": {
-      "event": "ma_motions_p90:p90/p90_reload_magbangdown",
       "range": 16
     },
     "unload.1": {
@@ -761,32 +673,45 @@
       "event": "ma_motions_p90:p90/p90_reload_rattlearm1",
       "range": 16
     },
-    "loadStart.0": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_armmvmnt",
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "holster": {
+      "event": "ma_stalker:h/p90/holster",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_motions_p90:p90/p90_reload_maghitwell",
+    "reloadEmpty.2": {
+      "event": "ma_stalker:h/p90/reload_empty/magout",
+      "range": 16
+    },
+    "reloadEmpty.6": {
+      "event": "ma_motions_p90:p90/p90_mag_drop",
+      "range": 16
+    },
+    "reloadEmpty.8": {
+      "event": "ma_stalker:h/p90/reload_empty/magin",
+      "range": 16
+    },
+    "reloadEmpty.11": {
+      "event": "ma_stalker:h/p90/reload_empty/charge",
+      "range": 16
+    },
+    "reloadTactical.2": {
+      "event": "ma_stalker:h/p90/reload/magout",
+      "range": 16
+    },
+    "reloadTactical.7": {
+      "event": "ma_stalker:h/p90/reload/magin",
       "range": 16
     },
     "loadStart.2": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_magin",
-      "range": 16
-    },
-    "loadStart.3": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_rattlearm2",
-      "range": 16
-    },
-    "loadStart.4": {
-      "event": "ma_motions_p90:p90/p90_reload_magbangdown",
+      "event": "ma_stalker:h/p90/reload_empty/magin",
       "range": 16
     },
     "charge.1": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_boltcharge",
-      "range": 16
-    },
-    "charge.2": {
-      "event": "ma_motions_p90:p90/p90_reload_empty_end",
+      "event": "ma_stalker:h/p90/reload_empty/charge",
       "range": 16
     },
     "inspect.0": {
@@ -897,14 +822,19 @@
       "event": "ma_motions_p90:p90/p90_inspect_end",
       "range": 16
     },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
+    "draw": {
+      "event": "ma_stalker:h/p90/draw",
+      "range": 16
+    },
+    "drawEmpty": {
+      "event": "ma_stalker:h/p90/draw",
+      "range": 16
     }
   },
   "rails": {
-    "top": {}
+    "top": {},
+    "left": {},
+    "right": {}
   },
   "slots": {
     "sight": {
@@ -966,6 +896,26 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "rail_left": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "left"
+    },
+    "rail_right": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "right"
     }
+  },
+  "barrel": {
+    "perShot": 0.57,
+    "tau": 114
   }
 }

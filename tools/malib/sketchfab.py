@@ -10,11 +10,12 @@ import numpy as np
 
 from glb_format import chunks, encode
 from grenades import third_person, MW_UNIT, SHOULDER
-from malib import irons, policy
+from malib import barrelheat, irons, mounts, picatinny, policy, recoil
 from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation, quaternion_matrix
 from malib.motion import HANDS, canonical_matrix, cut_sound, foley_event, load_spec
 from malib.rig import (ROOT, Pose, front_end, load_def, loops, metres_per_unit, rear_end, right_end, section,
                        standard_grip, stock_probe)
+from malib.rig import feed_lips as rig_feed_lips
 
 SKETCH = ROOT.parent / 'skech-models'
 SPECS = Path(__file__).resolve().parent / 'specs'
@@ -41,8 +42,6 @@ COVER_HINGE = 0.3
 # tube probe: section this far ahead of the pump; outline endpoints joined within TUBE_SNAP
 TUBE_CLEAR = 0.02
 TUBE_SNAP = 1e-5
-# magazine top slab seated in the well (feed lips): socket / mount at its centre, not the bounds centre
-FEED_SLAB = 0.02
 # bipod clip keys (smoothstep swing about the hinge)
 BIPOD_KEYS = 9
 # family keys a gun entry may override (model-specific)
@@ -446,11 +445,21 @@ def bolt_group(body: Body, family: dict):
         body.frame('ma_bolt_grab', 'bolt_grab', FEATURES[family['grab']](pts))
 
 
+def mag_hold(motion: dict, socket, metres: float) -> np.ndarray:
+    """`grips.left: mag_socket` left hand (root frame): source hand offset from its magazine's feed lips, from
+    `socket`."""
+    source = motion['source']
+    reference, sm = source_reference(motion)
+    hand = reference.hand(source['hands'][source['contacts']['grip_left']['hand']])[:3, 3] * sm
+    mag = reference.mesh_points(source['contacts']['mag_socket']['meshes']) * sm
+    return np.asarray(socket) + (hand - rig_feed_lips(mag, 1.0, insert(motion))) / metres
+
+
 def stock_grips(body: Body, family: dict, motion: dict):
     """Family `grips` {trigger, muzzle: source node names}: grip_right / grip_left = motion source hand frames moved
     onto this stock: z from the trigger (left: hand span kept), height from the section bottom under the bore,
     lateral from the face on the hand's side; source rotation. `left: mag_socket` => left hand on the magazine: its
-    source offset from the magazine top centre, from this gun's mag_socket (TACZ RPK)."""
+    source offset from the magazine feed lips, from this gun's mag_socket (TACZ RPK)."""
     source = motion['source']
     reference, sm = source_reference(motion)
     tris = reference.triangles(source['body']['meshes'], source['body'].get('exclude', ())) * sm
@@ -473,9 +482,7 @@ def stock_grips(body: Body, family: dict, motion: dict):
         p = frame[:3, 3] * sm
         rotation = [float(v) for v in quaternion_from_rotation(frame[:3, :3])]
         if role == 'grip_left' and family['grips'].get('left') == 'mag_socket':
-            mag = reference.mesh_points(source['contacts']['mag_socket']['meshes']) * sm
-            top = np.array(((mag[:, 0].min() + mag[:, 0].max()) / 2, mag[:, 1].max(), (mag[:, 2].min() + mag[:, 2].max()) / 2))
-            roles[role].update(translation=(np.asarray(roles['mag_socket']['translation']) + (p - top) / m).tolist(),
+            roles[role].update(translation=mag_hold(motion, roles['mag_socket']['translation'], m).tolist(),
                                rotation=rotation)
             continue
         if family['grips'].get('offset'):  # bullpup: source hands off the stock section => trigger z, bore x / y
@@ -1387,8 +1394,11 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
     if 'mag_socket' in body.roles():
         socket = body.roles()['mag_socket']
         if any(q['category'] == 'magazine' and q['placement'] == 'attached' for q in report_row(path.parent)['parts']):
-            socket['translation'] = (np.asarray(socket['translation']) + feed_lips(
-                seated_magazine(path.parent, report_row(path.parent)), metres)).tolist()
+            lips = feed_lips(seated_magazine(path.parent, report_row(path.parent)), metres, insert(motion))
+            socket['translation'] = (np.asarray(socket['translation']) + lips).tolist()
+            if family.get('grips', {}).get('left') == 'mag_socket' and 'grip_left' not in gun.get('frames', {}):
+                held = body.roles()['grip_left']  # stock_grips placed it off the pre-lips socket
+                held['translation'] = (np.asarray(held['translation']) + lips).tolist()
         body.frame('ma_mag_drop', 'mag_drop', socket['translation'])['rotation'] = socket.get('rotation', [0, 0, 0, 1])
     belt = None
     if family.get('feed') == 'belt':
@@ -1431,7 +1441,8 @@ def place(body: Body, gun: dict, final: bool):
             roles[role] = body.frame(f'ma_{role}', 'belt_guide', (0, 0, 0), interface=role)
         if ':' in role and role not in roles:
             base, interface = role.split(':')
-            roles[role] = body.frame(f'ma_{base}_{interface}', base, (0, 0, 0), interface=interface)
+            name = f'ma_rail_{interface}_{base[5:]}' if base.startswith('rail_') else f'ma_{base}_{interface}'
+            roles[role] = body.frame(name, base, (0, 0, 0), interface=interface)
         if role in PLACED_NEW and role not in roles:
             roles[role] = body.frame(f'ma_{role}', role, (0, 0, 0))
         if role not in roles and not final:
@@ -1442,15 +1453,18 @@ def place(body: Body, gun: dict, final: bool):
             roles[role]['rotation'] = rotation
 
 
-def feed_lips(part: Path, metres: float) -> np.ndarray:
-    """Seated magazine part (origin = bounds top centre) -> its top FEED_SLAB centre: shared magazines differ in
-    curve, bounds centres misalign them in another gun's well."""
+def insert(motion: dict) -> str:
+    """Motion family's magazine insertion axis (`mag_socket` contact `insert`)."""
+    return motion['source']['contacts'].get('mag_socket', {}).get('insert', '+Y')
+
+
+def feed_lips(part: Path, metres: float, axis: str) -> np.ndarray:
+    """Seated magazine part (origin = bounds top centre) -> its {@link rig.feed_lips}."""
     from sketchfab_prepare import Scene
     s = Scene(part)
     pts = np.concatenate([s.positions(slot, prim)[s.triangles(prim).reshape(-1)] for slot in s.mesh_slots()
                           for prim in s.doc['meshes'][s.nodes[slot]['mesh']]['primitives']])
-    top = pts[pts[:, 1] > pts[:, 1].max() - FEED_SLAB / metres]
-    return np.array(((top[:, 0].min() + top[:, 0].max()) / 2, 0, (top[:, 2].min() + top[:, 2].max()) / 2))
+    return rig_feed_lips(pts, metres, axis)
 
 
 def report_row(prepared: Path) -> dict:
@@ -1472,6 +1486,11 @@ def rl_def(rl: str) -> dict:
     return json.loads((TACZ / 'mineassault' / ns / 'magazines' / f'{path}.json').read_text())
 
 
+def pack_requires(spec: dict, families: dict, fitted: bool) -> list[str]:
+    return [*spec['requires'], *sorted({m['motion']['family'].split(':')[0] for _, m, _, _ in families.values()}),
+            *([a['id'] for a in attachment_packs(spec)] if fitted else [])]
+
+
 def attachment_packs(spec: dict) -> list[dict]:
     """Spec `attachments`: {id, pack} or a list of them."""
     entry = spec.get('attachments', [])
@@ -1489,12 +1508,12 @@ def attachments(spec: dict) -> dict:
 
 
 def slots(spec: dict, family_key: str, family: dict, body_nodes: list[str], fitted: dict, irons: list[str]) -> dict:
-    """Family `slots`: slot -> attachment ids (`*` = every one of that slot) ; rail slot on `top`; optics hide
-    `optic_hides` nodes + `irons`."""
+    """Family `slots`: slot -> attachment ids of any kind (`*` = every one of the slot's kind); rail slot on `top`;
+    optics hide `optic_hides` nodes + `irons`."""
     from sketchfab_prepare import norm_name
     out = {}
     for slot, ids in family.get('slots', {}).items():
-        pool = fitted.get(slot, [])
+        pool = fitted.get(slot, []) if ids == '*' else [x for kind in fitted.values() for x in kind]
         accepts = [rl for rl, _ in pool if ids == '*' or rl.split(':', 1)[1] in ids]
         if not accepts:
             continue
@@ -1509,18 +1528,8 @@ def slots(spec: dict, family_key: str, family: dict, body_nodes: list[str], fitt
     return out
 
 
-def build(spec: dict, out_root: Path) -> Path:
-    ns = spec['namespace']
-    out = out_root / spec['pack']
-    models = out / 'assets' / ns / 'models'
-    models.mkdir(parents=True, exist_ok=True)
-    defs, lang, credits = {}, {}, []
-    for cal, entry in spec['calibres'].items():
-        if entry.get('round') is None:  # WFLib's variants as they are
-            continue
-        source = TACZ / 'mineassault/tz_tacz/rounds/round' / f'{entry["round"]}.json'
-        variant = entry.get('variant', f'wflib:{cal}/ball')
-        defs[f'rounds/{entry["round"]}'] = {**json.loads(source.read_text()), **({'variant': variant} if variant else {})}
+def family_setup(spec: dict) -> dict:
+    """Spec family key -> (family, motion spec, reference def, gun sounds)."""
     foleys = [load_spec(SPECS / f'{f["spec"]}.json') for f in spec['families'].values()]
 
     def owner(event: str, own: dict) -> dict:
@@ -1550,10 +1559,29 @@ def build(spec: dict, out_root: Path) -> Path:
         if 'casing' in reference['sounds']:
             sounds['casing'] = reference['sounds']['casing']
         families[key] = (f, motion, reference, sounds)
+    return families
+
+
+def build(spec: dict, out_root: Path) -> Path:
+    ns = spec['namespace']
+    out = out_root / spec['pack']
+    models = out / 'assets' / ns / 'models'
+    models.mkdir(parents=True, exist_ok=True)
+    defs, lang, credits = {}, {}, []
+    for cal, entry in spec['calibres'].items():
+        if entry.get('round') is None:  # WFLib's variants as they are
+            continue
+        source = TACZ / 'mineassault/tz_tacz/rounds/round' / f'{entry["round"]}.json'
+        variant = entry.get('variant', f'wflib:{cal}/ball')
+        defs[f'rounds/{entry["round"]}'] = {**json.loads(source.read_text()), **({'variant': variant} if variant else {})}
+    families = family_setup(spec)
     fitted = attachments(spec)
+    mount_spec = mounts.load()
     textures = out / 'assets' / ns / 'textures' / 'sketchfab'
     seats, rails, belts = {}, {}, {}
     for gun_id, g in spec['guns'].items():
+        mount = mounts.entry(mount_spec, spec['pack'], gun_id)
+        g = {**g, 'frames': {**g.get('frames', {}), **mount.get('frames', {})}} if mount else g
         family, motion, reference, sounds = families[g['family']]
         family = {**family, **{k: g[k] for k in GUN_FAMILY_KEYS if k in g}}
         prepared = SKETCH / f'prepared_{g.get("creator", spec["creator"])}' / g['model']
@@ -1584,6 +1612,12 @@ def build(spec: dict, out_root: Path) -> Path:
         accepts = [f'{ns}:mag/{key}' for key, m in spec.get('magazines', {}).items()
                    if spec['guns'][m.get('model', m.get('gun'))]['calibre'] == g['calibre']
                    and m.get('feed', 'magazine') == feed]
+        if g['family'] in recoil.HANDGUN_FAMILIES:
+            gun_recoil = recoil.handgun(reference['recoil'], g['calibre'], g['massKg'])
+        elif g['calibre'] in recoil.SHOTGUN_VISUAL:
+            gun_recoil = recoil.shotgun(reference['recoil'], g['calibre'], g['massKg'], g['family'] == 'pump')
+        else:
+            gun_recoil = recoil.calibrate(reference['recoil'], g['calibre'], g['massKg'], recoil.DAMPING.get(gun_id))
         gun = {
             'feed': g['feed'] if 'feed' in g else {feed: {'accepts': accepts}},
             'action': family.get('action', 'closed'),
@@ -1592,7 +1626,7 @@ def build(spec: dict, out_root: Path) -> Path:
             'rpm': g['rpm'],
             'ballistics': {'barrelLength': g['barrelMm']},
             'spread': reference['spread'],
-            'recoil': reference['recoil'],
+            'recoil': gun_recoil,
             'ads': {**{k: reference['ads'][k] for k in ('time', 'zoom')}, **g.get('ads', {})},
             'massKg': g['massKg'],
             'model': f'{ns}:models/{gun_id}.glb',
@@ -1606,6 +1640,8 @@ def build(spec: dict, out_root: Path) -> Path:
             gun['animations'] = {'bipod': {'clip': 'bipod', 'start': 0, 'end': g['bipod']['seconds']}}
         if 'burst' in g:
             gun['burst'] = g['burst']
+        if 'cycle' in g or feed == 'belt':
+            gun['cycle'] = g.get('cycle', {'load': 0.012, 'jitter': 0.02})
         if 'rocket' in family or 'chamber' in family:
             gun['roundNodes'] = {'ma_rocket' if 'rocket' in family else 'ma_round': 0}
         if rail is not None:
@@ -1616,6 +1652,10 @@ def build(spec: dict, out_root: Path) -> Path:
             gun_slots[slot]['default'] = rl
         if gun_slots:
             gun['slots'] = gun_slots
+        heat = barrelheat.spec(gun_id, g['calibre'], g['massKg'])
+        if heat:
+            gun['barrel'] = heat
+        gun = mounts.merged(gun, mount_spec, mount, fitted)
         gun.update(g.get('def', {}))
         defs[f'guns/{gun_id}'] = gun
         credit = glb_doc(prepared / f'{g["model"]}.glb')['asset']['copyright']
@@ -1627,7 +1667,8 @@ def build(spec: dict, out_root: Path) -> Path:
         if 'model' in m:  # else loose belt (`gun` = calibre): no model, drawn by its `link` alone
             prepared, row, third = seats[m['model']]
             part = seated_magazine(prepared, row)
-            lips = feed_lips(part, spec['guns'][m['model']]['lengthM'] / row['length']).tolist()
+            lips = feed_lips(part, spec['guns'][m['model']]['lengthM'] / row['length'],
+                             insert(families[spec['guns'][m['model']]['family']][1])).tolist()
 
             gun_metres = spec['guns'][m['model']]['lengthM'] / row['length']
 
@@ -1671,11 +1712,9 @@ def build(spec: dict, out_root: Path) -> Path:
     (out / 'assets' / ns / 'lang').mkdir(parents=True, exist_ok=True)
     (out / 'assets' / ns / 'lang' / 'en_us.json').write_text(json.dumps(lang, indent=1) + '\n')
     (out / 'CREDITS.md').write_text('# Credit required\n\n' + '\n'.join(credits) + '\n')
-    family_packs = sorted({m['motion']['family'].split(':')[0] for _, m, _, _ in families.values()})
-    requires = [*spec['requires'], *family_packs, *([a['id'] for a in attachment_packs(spec)] if fitted else [])]
     (out / 'pack.mcmeta').write_text(json.dumps({
         'pack': {'pack_format': 34, 'description': spec['description']},
-        'mineassault': {'id': spec['pack'], 'requires': requires}}, indent=2) + '\n')
+        'mineassault': {'id': spec['pack'], 'requires': pack_requires(spec, families, fitted)}}, indent=2) + '\n')
     print('top rails (length, section depth, eye mm):',
           {k: (round(v[0], 3), round(v[1] * 1000, 2), round(v[2], 1)) for k, v in rails.items() if v is not None})
     return out
@@ -1764,6 +1803,232 @@ def leaf_command(spec_path: Path, guns: list[str], out: Path | None = None) -> l
         target.write_bytes(body.encode())
         written.append(target)
     return written
+
+
+def mags_command(spec_path: Path, guns: list[str], out: Path | None = None) -> list[Path]:
+    """Regen-free (no prepared corpus) magazine pivot of the client view's pack, in place (previous file ->
+    `.mineassault_backups`; `out`: written there instead): spec magazines' mount = {@link rig.feed_lips} along their
+    gun family's `insert`, every seating gun's mag_socket / mag_drop shifted with it (seated magazine unmoved);
+    `grips.left: mag_socket` hold ({@link #mag_hold}); spec family vs def `animationFamily` => def family keys +
+    motion sounds (gun `fire*` kept) + {@link #standard_grips}; gun `feed` => def `feed`; missing family packs =>
+    `pack.mcmeta` requires. Accepted magazines whose mounts shift differently => ValueError (one socket cannot keep
+    both seats). `guns` empty => all."""
+    import shutil
+    from malib.rig import THIRD_PERSON_UNIT
+    spec = json.loads(spec_path.read_text())
+    families = family_setup(spec)
+    ns, view = spec['namespace'], policy.CONTENT / 'client' / spec['pack']
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    written = []
+
+    def save(path: Path, data: bytes):
+        target = path if out is None else out / path.name
+        if out is None:
+            backup = (policy.CONTENT / 'client' / '.mineassault_backups' / spec['pack']
+                      / path.resolve().relative_to(view.resolve()))
+            backup = backup.with_name(f'{backup.name}.{stamp}')
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, backup)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        written.append(target)
+
+    def model(definition: dict) -> Path:
+        mns, rel = definition['model'].split(':', 1)
+        return (view / 'assets' / mns / rel).resolve()
+
+    shifts = {}  # magazine id -> (mount shift, mag units; magazine metres per unit)
+    for key, m in spec.get('magazines', {}).items():
+        if 'model' not in m:
+            continue
+        mag_path = view / 'mineassault' / ns / 'magazines' / 'mag' / f'{key}.json'
+        mag_def = json.loads(mag_path.read_text())
+        mag_metres = metres_per_unit(mag_def) if 'display' in mag_def else THIRD_PERSON_UNIT
+        mag = Body(model(mag_def), mag_metres)
+        mount = mag.roles()['mount']
+        lips = rig_feed_lips(mag.points([mag.root]), mag_metres, insert(families[spec['guns'][m['model']]['family']][1]))
+        shift = lips - np.asarray(mount['translation'])
+        shifts[f'{ns}:mag/{key}'] = (shift, mag_metres)
+        if np.abs(shift).max() * mag_metres > 1e-6:
+            mount['translation'] = lips.tolist()
+            save(model(mag_def), mag.encode())
+    for gun_id, g in spec['guns'].items():
+        if guns and gun_id not in guns:
+            continue
+        def_path = view / 'mineassault' / ns / 'guns' / f'{gun_id}.json'
+        definition = json.loads(def_path.read_text())
+        metres = metres_per_unit(definition)
+        body = Body(model(definition), metres)
+        family, motion, _, sounds = families[g['family']]
+        family = {**family, **{k: g[k] for k in GUN_FAMILY_KEYS if k in g}}
+        roles, changed = body.roles(), False
+        if 'feed' in g and definition['feed'] != g['feed']:
+            definition['feed'] = g['feed']
+            save(def_path, (json.dumps(definition, indent=2) + '\n').encode())
+        accepts = [a for a in definition.get('feed', {}).get('magazine', {}).get('accepts', []) if a in shifts]
+        if accepts and 'magSocket' not in g and 'mag_socket' in roles:
+            socket = roles['mag_socket']
+            moves = {a: quaternion_matrix(socket.get('rotation', [0, 0, 0, 1])) @ shifts[a][0] * shifts[a][1] / metres
+                     for a in accepts}
+            move = next(iter(moves.values()))
+            if any(np.abs(v - move).max() * metres > 1e-4 for v in moves.values()):
+                raise ValueError(f'{gun_id}: accepted magazines shift apart {moves}')
+            if np.abs(move).max() * metres > 1e-6:
+                socket['translation'] = (np.asarray(socket['translation']) + move).tolist()
+                roles['mag_drop']['translation'] = socket['translation']
+                changed = True
+        if family.get('grips', {}).get('left') == 'mag_socket' and 'grip_left' not in g.get('frames', {}):
+            held = mag_hold(motion, roles['mag_socket']['translation'], metres)
+            if np.abs(held - roles['grip_left']['translation']).max() * metres > 1e-6:
+                roles['grip_left']['translation'] = held.tolist()
+                changed = True
+        if definition['animationFamily'] != motion['motion']['family']:
+            definition.update(animationFamily=motion['motion']['family'], operations=family['operations'],
+                              action=family.get('action', 'closed'), flash=family.get('flash', 'rifle'),
+                              sounds={**sounds, **{k: v for k, v in definition['sounds'].items()
+                                                   if k.startswith('fire')}})
+            standard_grips(body, motion)
+            save(def_path, (json.dumps(definition, indent=2) + '\n').encode())
+            changed = True
+        if changed:
+            save(model(definition), body.encode())
+    mcmeta_path = view / 'pack.mcmeta'
+    mcmeta = json.loads(mcmeta_path.read_text())
+    requires = mcmeta['mineassault']['requires']
+    missing = [r for r in pack_requires(spec, families, False) if r not in requires]
+    if missing:
+        requires += missing
+        save(mcmeta_path, (json.dumps(mcmeta, indent=2) + '\n').encode())
+    return written
+
+
+def mounts_command(guns: list[str], out: Path | None = None) -> list[Path]:
+    """`specs/mounts.json` rail frames + slots applied in place to the client view's default packs (regen-free;
+    previous file -> `.mineassault_backups`; `out`: written there instead); missing attachment pack =>
+    `pack.mcmeta` requires. Idempotent. `guns` empty => all."""
+    import shutil
+    spec = mounts.load()
+    fitted = attachments(spec)
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    written = []
+
+    def save(view: Path, path: Path, data: bytes):
+        if path.read_bytes() == data:
+            return
+        target = path if out is None else out / path.name
+        if out is None:
+            backup = policy.CONTENT / 'client' / '.mineassault_backups' / view.name / path.resolve().relative_to(
+                view.resolve())
+            backup = backup.with_name(f'{backup.name}.{stamp}')
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, backup)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        written.append(target)
+
+    for pack, entries in spec['guns'].items():
+        view = policy.CONTENT / 'client' / pack
+        for gun_id, mount in entries.items():
+            if guns and gun_id not in guns:
+                continue
+            def_path = next((view / 'mineassault').glob(f'*/guns/{gun_id}.json'))
+            definition = json.loads(def_path.read_text())
+            ns, rel = definition['model'].split(':', 1)
+            model = (view / 'assets' / ns / rel).resolve()
+            if mount.get('frames'):
+                body = Body(model, metres_per_unit(definition))
+                place(body, {'frames': mount['frames']}, True)
+                save(view, model, body.encode())
+            save(view, def_path, (json.dumps(mounts.merged(definition, spec, mount, fitted), indent=2) + '\n').encode())
+        mcmeta_path = view / 'pack.mcmeta'
+        mcmeta = json.loads(mcmeta_path.read_text())
+        requires = mcmeta['mineassault']['requires']
+        missing = [r for r in mounts.requires(spec, entries, fitted) if r not in requires]
+        if missing:
+            requires += missing
+            save(view, mcmeta_path, (json.dumps(mcmeta, indent=2) + '\n').encode())
+    return written
+
+
+# rail mount point -> attachment classes (`specs/mounts.json`); `optics`: the gun's top `sight` list
+RAIL_SLOTS = {'top': ['accessories'], 'top_front': ['optics', 'accessories'], 'top_rear': ['optics', 'accessories'],
+              'bottom': ['grips', 'accessories'], 'left': ['accessories'], 'right': ['accessories']}
+RAIL_PACKS_SKIPPED = ('ma_defaults_launchers', 'ma_defaults_ww2')
+GRIPS = ('magpul_afg', 'magpul_rvg')
+
+
+def footprint_mm(rl: str) -> float:
+    """Attachment MOUNT -> MOUNT_END, mm; 0 = fixed-socket only."""
+    ns, name = rl.split(':', 1)
+    d = json.loads(next((policy.CONTENT / 'client' / ns / 'mineassault').glob(f'*/attachments/{name}.json')).read_text())
+    mns, rel = d['model'].split(':', 1)
+    r = picatinny.roles(policy.CONTENT / 'client' / ns / 'assets' / mns / rel, metres_per_unit(d))
+    return float(np.linalg.norm(r[('mount_end', None)] - r[('mount', None)])) if ('mount_end', None) in r else 0.0
+
+
+def rails_command(guns: list[str], write: bool) -> dict:
+    """`picatinny.propose` over the client view's default guns -> `specs/mounts.json` entries: new rail frames + one
+    slot per rail (`rail_<name>`, RAIL_SLOTS, attachments longer than the rail dropped, bottom `excludes` a fixed
+    `grip`; `railsIgnored`: false detections); `laser` -> `rail_top`; rail grips off fixed `grip` sockets (their MOUNT
+    faces out of a rail). `write`
+    False => report only. Apply with `sketchfab-mounts`."""
+    spec = mounts.load()
+    fitted = attachments(spec)
+    pool = {rl.split(':', 1)[1]: rl for kind in fitted.values() for rl, _ in kind}
+    sizes = {}
+    report = {}
+    for view in sorted((policy.CONTENT / 'client').glob('ma_defaults_*')):
+        if view.name in RAIL_PACKS_SKIPPED:
+            continue
+        for def_path in sorted((view / 'mineassault').glob('*/guns/*.json')):
+            gun_id = def_path.stem
+            if guns and gun_id not in guns:
+                continue
+            definition = json.loads(def_path.read_text())
+            metres = metres_per_unit(definition)
+            ns, rel = definition['model'].split(':', 1)
+            model = view / 'assets' / ns / rel
+            roles = picatinny.roles(model, metres)
+            if ('grip_right', None) not in roles:
+                continue
+            found = {k: v for k, v in picatinny.propose(picatinny.triangles(model, metres), roles).items()
+                     if k not in spec.get('railsIgnored', {}).get(gun_id, [])}
+            live = definition.get('slots', {})
+            entry = spec['guns'].setdefault(view.name, {}).get(gun_id, {})
+            frames, slots = dict(entry.get('frames', {})), dict(entry.get('slots', {}))
+            if 'laser' in live:
+                slots['laser'] = None
+                slots['rail_top'] = {'accepts': 'accessories', 'rail': live['laser']['rail']}
+            grip = [rl.split(':', 1)[1] for rl in live.get('grip', {}).get('accepts', [])]
+            if any(g in GRIPS for g in grip):
+                kept = [g for g in grip if g not in GRIPS]
+                slots['grip'] = {'accepts': kept} if kept else None
+            has_grip = 'grip' in live and slots.get('grip', live['grip']) is not None
+            optics = [rl.split(':', 1)[1] for rl in live.get('sight', {}).get('accepts', [])] \
+                if live.get('sight', {}).get('rail') == 'top' else []
+            for name, rail in found.items():
+                if name == 'top' and 'top' in definition.get('rails', {}):
+                    continue
+                length = rail['rear'] - rail['front']
+                ids = [i for c in RAIL_SLOTS[name] for i in (optics if c == 'optics' else spec['classes'][c])]
+                for i in ids:
+                    if i not in sizes:
+                        sizes[i] = footprint_mm(pool[i])
+                ids = sorted({i for i in ids if 0 < sizes[i] <= length})
+                if not ids:
+                    continue
+                frames.update(picatinny.frames(rail, name))
+                slots[f'rail_{name}'] = {'accepts': ids, 'rail': name,
+                                         **({'excludes': ['grip']} if name == 'bottom' and has_grip else {})}
+            if frames == entry.get('frames', {}) and slots == entry.get('slots', {}):
+                continue
+            new = {**({'frames': frames} if frames else {}), **({'slots': slots} if slots else {})}
+            spec['guns'][view.name][gun_id] = new
+            report[f'{view.name}/{gun_id}'] = {k: v['accepts'] if v else None for k, v in slots.items()
+                                               if k.startswith('rail_') or v is None}
+    if write:
+        mounts.SPEC.write_text(json.dumps(spec, indent=1) + '\n')
+    return report
 
 
 def command(spec_path: Path, drop_edits: bool = False) -> Path:

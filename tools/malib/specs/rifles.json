@@ -58,13 +58,13 @@
           "atacr",
           "xm157"
         ],
-        "laser": [
-          "peq15"
+        "rail_top": [
+          "peq15",
+          "klesch_2d",
+          "weapon_light"
         ],
         "barrel": "*",
         "grip": [
-          "magpul_afg",
-          "magpul_rvg",
           "m203",
           "m203_classic",
           "m320",
@@ -73,7 +73,7 @@
       },
       "railSlots": [
         "sight",
-        "laser"
+        "rail_top"
       ]
     }
   },

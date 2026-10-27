@@ -688,23 +688,23 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_ar:m4a1/m4a1_shoot",
+      "event": "ma_stalker:fire/m4",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_ar:m4a1/m4a1_shoot_3p",
+      "event": "ma_stalker:fire_3p/m4",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_ar:m4a1/m4a1_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/m4",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_ar:m4a1/m4a1_silence",
+      "event": "ma_stalker:sd/556",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_ar:m4a1/m4a1_silence_3p",
+      "event": "ma_stalker:sd_3p/556",
       "range": 16.0
     },
     "inspect.0": {
@@ -893,7 +893,8 @@
     }
   },
   "rails": {
-    "top": {}
+    "top": {},
+    "bottom": {}
   },
   "slots": {
     "sight": {
@@ -959,12 +960,6 @@
         }
       }
     },
-    "laser": {
-      "accepts": [
-        "ma_attachments:peq15"
-      ],
-      "rail": "top"
-    },
     "barrel": {
       "accepts": [
         "ma_attachments:gemtech_tundra",
@@ -978,10 +973,33 @@
         "ma_attachments:m203",
         "ma_attachments:m203_classic",
         "ma_attachments:m320",
-        "ma_attachments:magpul_afg",
-        "ma_attachments:magpul_rvg",
         "ma_attachments:masterkey"
       ]
+    },
+    "rail_top": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "top"
+    },
+    "rail_bottom": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:magpul_afg",
+        "ma_attachments:magpul_rvg",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+        "grip"
+      ]
     }
+  },
+  "barrel": {
+    "perShot": 1.43,
+    "tau": 150
   }
 }

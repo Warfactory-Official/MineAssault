@@ -26,11 +26,14 @@ import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.aim.RecoilCamera;
 import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.aim.WalkSway;
+import com.wf.wflib.barrel.BarrelState;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.client.compat.WeightClient;
 import com.wf.mineassault.client.fx.GunFx;
+import com.wf.mineassault.client.fx.GunSoundEvents;
 import com.wf.mineassault.client.view.BarrelProbe;
 import com.wf.mineassault.client.view.MagDraw;
 import com.wf.mineassault.client.view.PipScope;
@@ -41,6 +44,7 @@ import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.SightDynamics;
 import com.wf.mineassault.fire.Zeroing;
+import com.wf.mineassault.attach.Bipods;
 import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.SightGeometry;
@@ -126,6 +130,9 @@ public final class LocalGun {
     private static boolean breathHeld;
     private static final BreathHoldSway BREATH_SWAY = new BreathHoldSway();
     private static final WalkSway WALK_SWAY = new WalkSway();
+    private static boolean wasOnGround = true;
+    private static int landAge = WalkSway.LAND_TICKS;
+    private static float fallSpeed;
     private static boolean breathReleaseRequired;
     private static long breathHoldLimitTicks = BreathHoldTime.DEFAULT_LIMIT_TICKS;
     private static long breathHoldOverrunCooldownTicks = BreathHoldTime.DEFAULT_OVERRUN_COOLDOWN_TICKS;
@@ -199,12 +206,9 @@ public final class LocalGun {
     /** Selected underbarrel's own clips (its attachment model); null => host armed. */
     @Nullable
     private static GunAnimator underAnim;
-    /** Kick per degree of peak muzzle climb, m; spring rad/s (peak 35 ms), damping (20% overshoot); vertical share; cap, m. */
-    static final float KICK_M_PER_DEG = 0.01F, KICK_OMEGA = 35F, KICK_ZETA = 0.45F, KICK_RISE = 0.25F,
-            KICK_MAX_M = 0.04F;
-    /** Roll per degree of peak muzzle climb, deg; spring rad/s (peak 60 ms), damping (31% overshoot); cap, deg. */
-    static final float ROLL_DEG_PER_DEG = 1.2F, ROLL_OMEGA = 22F, ROLL_ZETA = 0.35F, ROLL_MAX_DEG = 4F;
     private static long seed;
+    /** Seconds at the start of the current frame ({@link #onFrame}). */
+    private static float frameNow;
     /** Per sent packet (ring, one per tick): first seq, send tick -> {@link #rttTicks} on its ack. */
     private static final int[] SENT_SEQ = new int[64];
     private static final int[] SENT_TICK = new int[64];
@@ -362,6 +366,11 @@ public final class LocalGun {
         return Underbarrel.armed(held.def(), state(stack));
     }
 
+    /** {@link WalkSway#air} of the local player. */
+    public static float air() {
+        return WalkSway.air(wasOnGround, landAge);
+    }
+
     /** {@link WalkSway#shift} at {@code pt}, view m. */
     public static Vector3f walkShift(float pt, Vector3f out) {
         return WALK_SWAY.shift(clock + pt, out);
@@ -377,21 +386,22 @@ public final class LocalGun {
      * Translation only: bore keeps the aim ({@code WeaponPose.OFF_AIM_DEG} gate), sight picture kept at ADS.
      */
     public static Vector3f kick(float pt, Vector3f out) {
-        float back = Math.clamp(KICK_M_PER_DEG * recoil.spring(now(pt), KICK_OMEGA, KICK_ZETA, false), -KICK_MAX_M,
-                KICK_MAX_M);
-        return out.set(0, back * KICK_RISE, back);
+        GunDef.Visual.Kick k = fireDef.recoil().visual().kick();
+        float back = Math.clamp(k.gain() * recoil.spring(now(pt), k.omega(), k.zeta(), false), -k.max(), k.max());
+        return out.set(0, back * k.rise(), back);
     }
 
     /** Visual roll, deg clockwise, about a view-parallel axis ({@code WeaponPose.roll}): bore direction kept. */
     public static float kickRoll(float pt) {
-        return Math.clamp(ROLL_DEG_PER_DEG * recoil.spring(now(pt), ROLL_OMEGA, ROLL_ZETA, true), -ROLL_MAX_DEG,
-                ROLL_MAX_DEG);
+        GunDef.Visual.Roll r = fireDef.recoil().visual().roll();
+        return Math.clamp(r.gain() * recoil.spring(now(pt), r.omega(), r.zeta(), true), -r.max(), r.max());
     }
 
     /** Recoil lead part of {@link #offset}, deg {@code [yaw, pitch]}. */
     public static void lead(float[] out) {
         out[0] = out[1] = 0;
         recoil.lead(out);
+        recoil.flipAt(fireDef.recoil(), seed, frameNow, out);
     }
 
     /** Same sight flex for the reticle and for a shot at {@code time} (client ticks). */
@@ -407,6 +417,7 @@ public final class LocalGun {
         Sway.sway(aim, time, seed, out);
         WALK_SWAY.add(time, out);
         recoil.lead(tmp);
+        recoil.flipAt(fireDef.recoil(), seed, now(0) + (float) (time - clock) / 20F, tmp);
         out[0] += deadzone[0] + tmp[0];
         out[1] += deadzone[1] + tmp[1];
     }
@@ -480,18 +491,30 @@ public final class LocalGun {
         return rd.motor() != null ? preset.muzzleSpeed() : BarrelVelocity.muzzleSpeed(preset, rd, def, s);
     }
 
+    private static void recoilShot(GunDef def, GunState s, float now, Posture posture) {
+        GunDef.Recoil r = def.recoil();
+        float scale = Recoil.shotScale(r, aim.rest, aim.fatigue, recoil.gap(now), air());
+        recoil.shot(r, seed, now,
+                Recoil.pitchFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
+                Recoil.yawFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
+                aim.rest == Rest.BIPOD ? r.visual().bipodGain() : 1);
+    }
+
     /**
      * One predicted round ({@code round}) of weapon {@code def} left {@code sub} ticks after this tick; underbarrel =>
-     * no host fire clip.
+     * its fire clip, on the host too while its motions are armed (ends the host's running action).
      */
-    private static void shot(GunDef def, GunState s, Round round, boolean last, float sub, boolean under) {
+    private static void shot(GunDef def, GunState s, Round round, boolean last, float sub, boolean under,
+                             float cycleS) {
         float now = now(sub);
         Posture posture = AhfStance.posture(Minecraft.getInstance().player);
-        recoil.shot(def.recoil(), seed, now,
-                Recoil.pitchFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1),
-                Recoil.yawFactor(def.recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1));
-        (under ? underAnim : anim).play(GunAnimator.shotAction(last, ads > 0.5F), now);
-        GunFx.shotAt(Minecraft.getInstance().player, def, s, round.casing(), last, now);
+        recoilShot(def, s, now, posture);
+        GunAction shot = GunAnimator.shotAction(last, ads > 0.5F);
+        (under ? underAnim : anim).play(shot, now, cycleS);
+        if (under && anim.underMotions()) {
+            anim.play(shot, now, cycleS);
+        }
+        GunFx.shotAt(Minecraft.getInstance().player, def, s, round.casing(), last, now, round);
     }
 
     /** Sounds ({@code def}'s) + third-person clip of the action {@link #anim} just queued. */
@@ -528,12 +551,11 @@ public final class LocalGun {
             p.setSprinting(false);
             return;
         }
-        double interval = FireMath.interval(Stats.eval(s, Stat.RPM, w.rpm()));
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
         SHOTS.clear();
         while (nextShot < clock + 1 && (auto || burstLeft > 0) && SHOTS.size() < FireShot.MAX_SHOTS) {
-            GunLogic.Shot sh = GunLogic.fire(w, s, mc.level.getGameTime(),
-                    FireMath.shotSeed(spreadKey, seq + SHOTS.size()));
+            long shotSeed = FireMath.shotSeed(spreadKey, seq + SHOTS.size());
+            GunLogic.Shot sh = GunLogic.fire(w, s, mc.level.getGameTime(), shotSeed);
             if (sh == null) {
                 SoundSpec dry = s.bolt() == Bolt.JAMMED && w.sounds().containsKey("jam") ? w.sounds().get("jam")
                         : w.sounds().get("dryFire");
@@ -546,17 +568,18 @@ public final class LocalGun {
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
             SightGeometry geometry = SightGeometry.active(def, host);
-            sightFlex(geometry.selection(), clock + sub, SIGHT_FLEX);
+            sightFlex(geometry.selection(), now(sub), SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, host, round, tmp2);
-            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, mc.level.getGameTime());
+            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, air(), mc.level.getGameTime());
             predict(p, s, w, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
                     SIGHT_FLEX[0], SIGHT_FLEX[1], cone));
             LAST_SHOT[0] = tmp2[0];
             LAST_SHOT[1] = tmp2[1];
             s = sh.after();
-            shot(w, s, round, GunLogic.roundsLeft(w, s) == 0, sub, armed.under());
+            double interval = CycleRate.interval(w, s, shotSeed);
+            shot(w, s, round, GunLogic.roundsLeft(w, s) == 0, sub, armed.under(), (float) interval / 20);
             nextShot += interval;
             if (!auto) {
                 burstLeft--;
@@ -593,20 +616,22 @@ public final class LocalGun {
         pred = unacked == 0 || held == null ? null : replay(Minecraft.getInstance().player.getMainHandItem());
     }
 
-    /** Stack state (server's, synced before this tick's acks) with the still-unacked shots consumed. */
+    /** Stack state (server's, synced before this tick's acks) with the still-unacked shots consumed + heated: the cycle rate reads the temperature. */
     @Nullable
     private static GunState replay(ItemStack stack) {
         if (stack.getItem() != held) {
             return null;
         }
         GunState s = Guns.state(stack);
+        long now = Minecraft.getInstance().level.getGameTime();
         for (int i = 0; i < unacked; i++) {
             Underbarrel.Armed a = Underbarrel.armed(held.def(), s);
             GunLogic.Shot sh = GunLogic.consume(a.def(), a.state());
             if (sh == null) {
                 break;
             }
-            s = a.put(s, sh.after());
+            BarrelState heated = a.state().barrel().fired(a.def().barrel(), now);
+            s = a.put(s, sh.after().withBarrel(heated));
         }
         return s;
     }
@@ -630,11 +655,9 @@ public final class LocalGun {
         boolean last = GunLogic.roundsLeft(held.def(), s) == 0;
         float now = now(0);
         Posture posture = AhfStance.posture(p);
-        recoil.shot(held.def().recoil(), seed, now,
-                Recoil.pitchFactor(held.def().recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1),
-                Recoil.yawFactor(held.def().recoil(), ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1));
+        recoilShot(held.def(), s, now, posture);
         anim.play(GunAnimator.shotAction(last, ads > 0.5F), now);
-        GunFx.shot(p, held.def(), s, casing, last, true);
+        GunFx.shot(p, held.def(), s, casing, last, true, null);
     }
 
     /** Server refused a timed action the client already animates. */
@@ -818,6 +841,18 @@ public final class LocalGun {
             underAt = now;
             recoil.reset();
             nextShot = Math.max(nextShot, clock);
+            // third person: GunMotionTrack switches on the synced state
+            if (!u && anim.underMotions()) {
+                anim.play(GunAction.SWITCH_OUT, now);
+            }
+            anim.under(u ? fireDef : null, now);
+            if (u && anim.underMotions()) {
+                anim.play(GunAction.SWITCH_IN, now);
+            }
+            GunDef weapon = Underbarrel.weapon(s);
+            if (weapon != null) {
+                GunFx.action(p, weapon, u ? GunAction.SWITCH_IN : GunAction.SWITCH_OUT, 0);
+            }
         }
         if (underUntil != 0 && (s.under() == underTo || now > underUntil)) {
             underUntil = 0;
@@ -842,6 +877,7 @@ public final class LocalGun {
             p.setSprinting(false);
         }
         requestAds(p, target);
+        GunSoundEvents.localAds(p, def, target);
         holdO = hold;
         hold = approach(hold, rmb.hold ? 1 : 0, AimInput.HOLD_STEP);
 
@@ -849,6 +885,7 @@ public final class LocalGun {
         updateBreathHold(g != null && g == held && sel == slot && !blocked && mc.screen == null);
         adsO = ads;
         ads = approach(ads, target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
+        groundEdge(p);
         WALK_SWAY.tick(p.walkDistO, p.walkDist, clock, (p.walkDist - p.walkDistO) / 0.6F, (float) ServerFire.MOVING,
                 p.onGround() ? ads * Sway.stanceFactor(aim) : 0, seed);
         sprintOO = sprintO;
@@ -868,16 +905,33 @@ public final class LocalGun {
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
         bipodO = bipod;
-        bipod = approach(bipod, aim.rest == Rest.BIPOD ? 1 : 0, GunAnimator.bipodStep(def));
+        bipod = approach(bipod, aim.rest == Rest.BIPOD ? 1 : 0, Bipods.step(def, s));
         if (modeTo != null && (s.mode() != modeFrom || now > modeUntil)) {
             modeFrom = modeTo = null;
         }
         selectorO = selector;
         selector = approach(selector, def.fireModes().indexOf(modeTo != null ? modeTo : s.mode()),
                 GunAnimator.selectorStep(def));
-        anim.base(GunAnimator.base(def, ads, empty), now);
+        anim.base(anim.baseFor(ads, empty), now);
         anim.hints(ads);
         anim.stride(stride);
+    }
+
+    /** Takeoff / landing => {@link WalkSway#impact}; landing strength from the last airborne fall speed. */
+    private static void groundEdge(LocalPlayer p) {
+        boolean ground = p.onGround();
+        if (ground != wasOnGround) {
+            landAge = 0;
+            if (ground) {
+                WALK_SWAY.impact(clock, fallSpeed / WalkSway.FULL_FALL, false, seed);
+            } else if (p.getDeltaMovement().y > 0) {
+                WALK_SWAY.impact(clock, 1, true, seed);
+            }
+            wasOnGround = ground;
+        } else {
+            landAge = Math.min(landAge + 1, WalkSway.LAND_TICKS);
+        }
+        fallSpeed = ground ? 0 : (float) Math.max(fallSpeed, -p.getDeltaMovement().y);
     }
 
     /** Frame start: recoil camera per frame (view rotation is not tick-lerped => a tick step would saw-tooth the sight). */
@@ -887,7 +941,8 @@ public final class LocalGun {
         if (p == null || held == null || mc.isPaused()) {
             return;
         }
-        recoil.step(fireDef.recoil(), seed, now(e.getPartialTick().getGameTimeDeltaPartialTick(false)), tmp);
+        frameNow = now(e.getPartialTick().getGameTimeDeltaPartialTick(false));
+        recoil.step(fireDef.recoil(), seed, frameNow, tmp);
         if (tmp[0] != 0 || tmp[1] != 0) {
             float x = Mth.clamp(p.getXRot() + tmp[1], -90, 90);
             p.xRotO += x - p.getXRot();
@@ -963,6 +1018,7 @@ public final class LocalGun {
         underAnim = null;
         selector = selectorO = Math.max(0, g.def().fireModes().indexOf(Guns.state(stack).mode()));
         anim = new GunAnimator(g.def());
+        anim.under(fireDef == g.def() ? null : fireDef, now(0));
         anim.equip(!GunLogic.tactical(g.def(), Guns.state(stack)), now(0));
         cues(p, held.def());
     }
@@ -1099,7 +1155,11 @@ public final class LocalGun {
             }
         }
         while (GunKeys.INSPECT.consumeClick()) {
-            if (free && act == null) {
+            if (free && act == null && anim.underMotions()) {
+                underPlay(GunLogic.roundsLeft(w, ws) > 0 ? GunAction.INSPECT : GunAction.INSPECT_EMPTY, now);
+                cues(p, w);
+                free = false;
+            } else if (free && act == null) {
                 anim.play(def.feed() instanceof GunDef.Feed.Magazine && s.mag().isEmpty() ? GunAction.INSPECT_UNLOADED
                         : GunLogic.tactical(def, s) ? GunAction.INSPECT : GunAction.INSPECT_EMPTY, now);
                 cues(p, held.def());

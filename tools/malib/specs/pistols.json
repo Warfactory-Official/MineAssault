@@ -312,5 +312,9 @@
    "massKg": 0.1,
    "name": "Desert Eagle Mark XIX magazine (7)"
   }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
  }
 }

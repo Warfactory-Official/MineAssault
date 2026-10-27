@@ -17,7 +17,8 @@ import java.util.Map;
 public final class Fit {
     public enum Refusal {
         NO_GUN, BUSY, BLOCKED, NO_SLOT, OCCUPIED, EMPTY, NOT_ACCEPTED, NO_ITEM, NOT_RAIL, RAIL_RANGE, RAIL_FACE,
-        RAIL_OVERLAP, NO_SIGHT, NO_ZERO, NO_MAGNIFIER, NO_INTERFACE, NO_SENSOR, NO_RANGEFINDER, NO_LIGHT, NO_WEAPON
+        RAIL_OVERLAP, NO_SIGHT, NO_ZERO, NO_MAGNIFIER, NO_INTERFACE, NO_SENSOR, NO_RANGEFINDER, NO_LIGHT, NO_WEAPON,
+        EXCLUDED
     }
 
     /** Sight body rear ahead of {@link GunDef#railEyeMm}, mm. */
@@ -43,6 +44,16 @@ public final class Fit {
         if (!sd.accepts().contains(a.id())) {
             return Refusal.NOT_ACCEPTED;
         }
+        Slot self = path.getLast();
+        Mount parent = path.size() == 1 ? null : Tree.mount(tree, path.subList(0, path.size() - 1));
+        Map<Slot, Mount> siblings = parent == null ? tree : parent.children();
+        Map<Slot, GunDef.SlotDef> siblingSlots = parent == null ? gun.slots() : parent.def().slots();
+        for (Slot other : siblings.keySet()) {
+            GunDef.SlotDef od = siblingSlots.get(other);
+            if (!other.equals(self) && (sd.excludes().contains(other) || od != null && od.excludes().contains(self))) {
+                return Refusal.EXCLUDED;
+            }
+        }
         SemanticRig parentRig = parentRig(gun, tree, path);
         String interfaceId = sd.rail() == null ? path.getLast().key() : sd.rail();
         SemanticInterface parentInterface = parentRig.interfaceById(interfaceId);
@@ -67,13 +78,9 @@ public final class Fit {
         if (eye != null && a.sight() != null && from - a.mountRearMm(host) < eye + FACE_CLEARANCE_MM - 1e-3F) {
             return Refusal.RAIL_FACE;
         }
-        Slot self = path.getLast();
-        Mount parent = path.size() == 1 ? null : Tree.mount(tree, path.subList(0, path.size() - 1));
-        Map<Slot, Mount> siblings = parent == null ? tree : parent.children();
-        Map<Slot, GunDef.SlotDef> siblingSlots = parent == null ? gun.slots() : parent.def().slots();
         for (Map.Entry<Slot, Mount> e : siblings.entrySet()) {
             GunDef.SlotDef other = siblingSlots.get(e.getKey());
-            if (e.getKey() == self || other == null || !sd.rail().equals(other.rail())) {
+            if (e.getKey().equals(self) || other == null || !sd.rail().equals(other.rail())) {
                 continue;
             }
             float oFrom = e.getValue().notch() * GunDef.Rail.PITCH_MM;

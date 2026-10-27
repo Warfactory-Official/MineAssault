@@ -226,7 +226,7 @@
     "meshes": [
      "ammoModel"
     ],
-    "feature": "top_front"
+    "feature": "feed_lips"
    },
    "charging_grab": {
     "meshes": [

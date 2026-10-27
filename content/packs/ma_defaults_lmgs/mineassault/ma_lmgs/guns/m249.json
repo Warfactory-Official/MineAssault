@@ -547,9 +547,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.06348,
-        0.74367,
-        -0.0705
+        -0.06355,
+        0.75158,
+        -0.0752
       ],
       "rotate": [
         -90,
@@ -592,19 +592,19 @@
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_belt:dry_fire",
+      "event": "ma_stalker:h/m249/dry",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_belt:m249/m249_shoot",
+      "event": "ma_stalker:fire/m249",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_belt:m249/m249_shoot_3p",
+      "event": "ma_stalker:fire_3p/m249",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_belt:m249/m249_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/m249",
       "range": 96.0
     },
     "fireSuppressed": {
@@ -899,11 +899,6 @@
       "event": "ma_motions_belt:m249/m249_reload_empty_end",
       "range": 16
     },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
-    },
     "beltRemove.1": {
       "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
       "range": 16
@@ -915,6 +910,43 @@
     "beltRemove.4": {
       "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
       "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
     }
+  },
+  "cycle": {
+    "load": 0.012,
+    "jitter": 0.02
+  },
+  "rails": {
+    "top": {}
+  },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_attachments:atacr",
+        "ma_attachments:elcan_specterdr",
+        "ma_attachments:eotech_xps2",
+        "ma_attachments:romeo_8t",
+        "ma_attachments:ta11_acog",
+        "ma_attachments:ta33_acog",
+        "ma_attachments:vudu",
+        "ma_attachments:xm157"
+      ],
+      "rail": "top"
+    },
+    "barrel": {
+      "accepts": [
+        "ma_attachments:surefire_rc2",
+        "ma_attachments:velos_lbp"
+      ]
+    }
+  },
+  "barrel": {
+    "perShot": 1.26,
+    "tau": 163
   }
 }

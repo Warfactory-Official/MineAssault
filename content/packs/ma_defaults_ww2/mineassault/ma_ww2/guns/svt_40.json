@@ -742,9 +742,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.05845,
-        1.02643,
-        -0.0395
+        -0.05818,
+        1.0532,
+        -0.04214
       ],
       "rotate": [
         -90,
@@ -787,43 +787,35 @@
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_stg44:dry_fire",
+      "event": "ma_motions_svt:dry_fire",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_svt:sks/sks_shoot",
+      "event": "ma_stalker:fire/svt40",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_svt:sks/sks_shoot_3p",
+      "event": "ma_stalker:fire_3p/svt40",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_svt:sks/sks_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/svt40",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_svt:sks/sks_silence",
+      "event": "ma_stalker:sd/762_nato",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_svt:sks/sks_silence_3p",
+      "event": "ma_stalker:sd_3p/762_nato",
       "range": 16.0
     },
-    "reloadTactical.0": {
-      "event": "ma_motions_svt:sks/sks_reload_raise",
-      "range": 16
-    },
     "reloadTactical.1": {
-      "event": "ma_motions_svt:sks/sks_reload_magout",
-      "range": 16
-    },
-    "reloadTactical.2": {
-      "event": "ma_motions_svt:sks/sks_reload_end",
+      "event": "ma_stalker:h/svt40/reload/magout",
       "range": 16
     },
     "reloadTactical.3": {
-      "event": "ma_motions_svt:sks/sks_reload_magin",
+      "event": "ma_stalker:h/svt40/reload/magin",
       "range": 16
     },
     "inspect.0": {
@@ -934,24 +926,16 @@
       "event": "ma_motions_svt:sks/sks_reload_xmag_end",
       "range": 16
     },
-    "reloadEmpty.0": {
-      "event": "ma_motions_svt:sks/sks_reload_empty_raise",
-      "range": 16
-    },
     "reloadEmpty.1": {
-      "event": "ma_motions_svt:sks/sks_reload_empty_magout",
+      "event": "ma_stalker:h/svt40/reload_empty/magout",
       "range": 16
     },
     "reloadEmpty.2": {
-      "event": "ma_motions_svt:sks/sks_reload_empty_magin",
+      "event": "ma_stalker:h/svt40/reload_empty/magin",
       "range": 16
     },
     "reloadEmpty.3": {
-      "event": "ma_motions_svt:sks/sks_reload_empty_fast_charge",
-      "range": 16
-    },
-    "reloadEmpty.4": {
-      "event": "ma_motions_svt:sks/sks_reload_empty_end",
+      "event": "ma_stalker:h/svt40/reload_empty/charge",
       "range": 16
     },
     "unload.0": {
@@ -963,15 +947,11 @@
       "range": 16
     },
     "loadStart.1": {
-      "event": "ma_motions_svt:sks/sks_reload_magin",
+      "event": "ma_stalker:h/svt40/reload_empty/magin",
       "range": 16
     },
     "charge.0": {
-      "event": "ma_motions_svt:sks/sks_reload_empty_fast_charge",
-      "range": 16
-    },
-    "charge.1": {
-      "event": "ma_motions_svt:sks/sks_reload_empty_end",
+      "event": "ma_stalker:h/svt40/reload_empty/charge",
       "range": 16
     },
     "casing": {
@@ -979,5 +959,9 @@
       "range": 8.0,
       "delay": 0.5
     }
+  },
+  "barrel": {
+    "perShot": 3.12,
+    "tau": 130
   }
 }

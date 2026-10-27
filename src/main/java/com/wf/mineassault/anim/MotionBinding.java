@@ -72,41 +72,73 @@ public final class MotionBinding {
     }
 
     public static Bound bind(MotionDef definition, MotionRig motionRig, GltfPaletteLayout motionLayout,
-                                     GltfAnimation sourceClip, MotionTargetRig targetRig,
-                                     SemanticRig semantic, NodeTable targetTable, Matrix4f[] base,
-                                     float targetMetresPerUnit) {
+                             GltfAnimation sourceClip, MotionTargetRig targetRig, SemanticRig semantic,
+                             NodeTable targetTable, Matrix4f[] base, float targetMetresPerUnit) {
+        return bind(definition, motionRig, motionLayout, sourceClip, targetRig, semantic, targetTable, base,
+                targetMetresPerUnit, null);
+    }
+
+    /**
+     * Armed underbarrel of a host binding ({@link MotionRig#UNDER} contacts + parts): {@code frame} = its model -> host
+     * model (host units), {@code rest} = its rest palette (its units).
+     */
+    public record Under(Matrix4fc frame, SemanticRig semantic, NodeTable table, Matrix4f[] rest) {
+        /** {@code role}'s rest frame, host model space. */
+        Matrix4f node(RigRole role) {
+            return new Matrix4f(frame).mul(rest[contactSlot(semantic, table, role)]);
+        }
+    }
+
+    /** Contact {@code role}: {@code under} => of the armed underbarrel; {@code target} = rest frame, host model space. */
+    private record Contact(RigRole role, boolean under, Matrix4f source, Matrix4f target) {
+    }
+
+    /** Part channel: target node {@code slot} of the host or ({@code under}) the underbarrel table, rest frame in host model space. */
+    private record Part(MotionChannel channel, boolean under, int source, int slot, Matrix4f rest, @Nullable Vector3f origin) {
+    }
+
+    /**
+     * {@code under} non-null => {@link MotionRig#UNDER} contacts resolve on it and its parts' tracks land in
+     * {@link Bound#underParts} (its table); null with such a motion => {@link IllegalArgumentException}.
+     */
+    public static Bound bind(MotionDef definition, MotionRig motionRig, GltfPaletteLayout motionLayout,
+                             GltfAnimation sourceClip, MotionTargetRig targetRig, SemanticRig semantic,
+                             NodeTable targetTable, Matrix4f[] base, float targetMetresPerUnit, @Nullable Under under) {
         if (!(targetMetresPerUnit > 0) || !Float.isFinite(targetMetresPerUnit)) {
             throw new IllegalArgumentException("target model metres per unit must be positive and finite");
+        }
+        if (motionRig.under() && under == null) {
+            throw new IllegalArgumentException("underbarrel motion needs an armed underbarrel");
         }
         RigNode targetWeapon = targetRig.get(MotionChannel.WEAPON);
         int weaponSlot = targetTable.slotOfName(targetWeapon.gltfNodeName());
         if (weaponSlot < 0 || !targetTable.isPosable(weaponSlot)) {
             throw new IllegalArgumentException("target motion weapon frame is not TRS-posable");
         }
-        Map<RigRole, Vector3f> targetContacts = targetContacts(motionRig, semantic, targetTable, base,
-                targetMetresPerUnit);
-        int contactCount = targetContacts.size();
-        RigRole[] roles = new RigRole[contactCount];
+        List<Contact> contacts = new ArrayList<>();
+        motionRig.contacts().forEach((role, node) -> contacts.add(new Contact(role, false, node.localTransform(),
+                base[contactSlot(semantic, targetTable, role)])));
+        motionRig.underContacts().forEach((role, node) -> contacts.add(new Contact(role, true, node.localTransform(),
+                under.node(role))));
+        int contactCount = contacts.size();
+        Vector3f pivotPosition = base[contactSlot(semantic, targetTable, MotionRig.PIVOT)].getTranslation(new Vector3f());
         Vector3f[] sourceK = new Vector3f[contactCount];
+        Vector3f[] targetK = new Vector3f[contactCount];
         Vector3f[] shift = new Vector3f[contactCount];
         Quaternionf[] gripOffset = new Quaternionf[contactCount];
-        int k = 0;
-        for (var entry : targetContacts.entrySet()) {
-            roles[k] = entry.getKey();
-            Matrix4f source = motionRig.contacts().get(entry.getKey()).localTransform();
-            sourceK[k] = source.getTranslation(new Vector3f());
-            shift[k] = new Vector3f(entry.getValue()).sub(sourceK[k]);
-            if (HAND_ORIENTED.contains(entry.getKey())) {
-                Quaternionf target = base[contactSlot(semantic, targetTable, entry.getKey())]
-                        .getUnnormalizedRotation(new Quaternionf()).normalize();
-                gripOffset[k] = source.getUnnormalizedRotation(new Quaternionf()).normalize().conjugate().mul(target);
+        for (int k = 0; k < contactCount; k++) {
+            Contact c = contacts.get(k);
+            sourceK[k] = c.source.getTranslation(new Vector3f());
+            targetK[k] = c.target.getTranslation(new Vector3f()).sub(pivotPosition).mul(targetMetresPerUnit);
+            shift[k] = new Vector3f(targetK[k]).sub(sourceK[k]);
+            if (HAND_ORIENTED.contains(c.role)) {
+                Quaternionf target = c.target.getUnnormalizedRotation(new Quaternionf()).normalize();
+                gripOffset[k] = c.source.getUnnormalizedRotation(new Quaternionf()).normalize().conjugate().mul(target);
             }
-            k++;
         }
         float[] weights = new float[contactCount];
         Quaternionf rotation = new Quaternionf();
         float unitsPerMetre = 1F / targetMetresPerUnit;
-        Vector3f pivotPosition = base[contactSlot(semantic, targetTable, MotionRig.PIVOT)].getTranslation(new Vector3f());
         Matrix4f pivot = new Matrix4f().translation(pivotPosition);
         Matrix4f pivotInverse = pivot.invertAffine(new Matrix4f());
         int parent = targetTable.parentSlots()[weaponSlot];
@@ -137,42 +169,46 @@ public final class MotionBinding {
         }
         Matrix3f weaponBaseRotationInverse = new Matrix3f(base[weaponSlot]).invert();
 
-        List<MotionChannel> parts = new ArrayList<>(1);
-        List<Integer> sourceParts = new ArrayList<>(1);
-        List<Integer> targetParts = new ArrayList<>(1);
-        List<Integer> partRests = new ArrayList<>(1);
-        for (MotionChannel channel : motionRig.channels().keySet()) {
-            if (channel.part() == null) continue;
-            int slot = contactSlot(semantic, targetTable, channel.part());
-            if (!targetTable.isPosable(slot)) {
-                throw new IllegalArgumentException("target part " + channel.part().key() + " is not TRS-posable");
+        List<Part> parts = new ArrayList<>(1);
+        for (boolean onUnder : under == null ? new boolean[]{false} : new boolean[]{false, true}) {
+            var channels = onUnder ? motionRig.underChannels() : motionRig.channels();
+            SemanticRig rig = onUnder ? under.semantic() : semantic;
+            NodeTable table = onUnder ? under.table() : targetTable;
+            for (MotionChannel channel : channels.keySet()) {
+                if (channel.part() == null) continue;
+                String what = (onUnder ? MotionRig.UNDER : "") + channel.part().key();
+                int slot = contactSlot(rig, table, channel.part());
+                if (!table.isPosable(slot)) throw new IllegalArgumentException("target part " + what + " is not TRS-posable");
+                int rest = contactSlot(rig, table, channel.origin());
+                if (table.parentSlots()[rest] != table.parentSlots()[slot]) {
+                    throw new IllegalArgumentException("target part " + what + " and its rest " + channel.origin().key()
+                            + " need one parent");
+                }
+                parts.add(new Part(channel, onUnder, sourceTable.slotOfName(channels.get(channel).gltfNodeName()), slot,
+                        onUnder ? under.node(channel.origin()) : new Matrix4f(base[rest]),
+                        (onUnder ? motionRig.underOrigins() : motionRig.origins()).get(channel)));
             }
-            int rest = contactSlot(semantic, targetTable, channel.origin());
-            if (targetTable.parentSlots()[rest] != targetTable.parentSlots()[slot]) {
-                throw new IllegalArgumentException("target part " + channel.part().key() + " and its rest "
-                        + channel.origin().key() + " need one parent");
-            }
-            parts.add(channel);
-            sourceParts.add(sourceTable.slotOfName(motionRig.require(channel).gltfNodeName()));
-            targetParts.add(slot);
-            partRests.add(rest);
         }
         Matrix4f weaponBaseInverse = base[weaponSlot].invertAffine(new Matrix4f());
         Matrix4f local = new Matrix4f();
         // target rest origins, weapon-local units
         Vector3f[] partOrigins = new Vector3f[parts.size()];
         for (int c = 0; c < parts.size(); c++) {
-            partOrigins[c] = local.set(weaponBaseInverse).mul(base[partRests.get(c)]).getTranslation(new Vector3f());
+            partOrigins[c] = local.set(weaponBaseInverse).mul(parts.get(c).rest).getTranslation(new Vector3f());
         }
         // contacts riding a part: {contact index, part index}
         List<int[]> riders = new ArrayList<>(1);
         List<Vector3f> riderGrabs = new ArrayList<>(1);
         for (int c = 0; c < parts.size(); c++) {
-            RigRole grab = parts.get(c).grab();
-            if (grab == null || !targetContacts.containsKey(grab)) continue;
-            riders.add(new int[]{List.of(roles).indexOf(grab), c});
-            riderGrabs.add(weaponBaseInverse.transformPosition(
-                    base[contactSlot(semantic, targetTable, grab)].getTranslation(new Vector3f())));
+            Part part = parts.get(c);
+            RigRole grab = part.channel.grab();
+            int contact = -1;
+            for (int k = 0; k < contactCount; k++) {
+                if (contacts.get(k).role == grab && contacts.get(k).under == part.under) contact = k;
+            }
+            if (grab == null || contact < 0) continue;
+            riders.add(new int[]{contact, c});
+            riderGrabs.add(weaponBaseInverse.transformPosition(contacts.get(contact).target.getTranslation(new Vector3f())));
         }
 
         float[] times = keyTimes(sourceClip, definition.start(), definition.clipEnd());
@@ -208,7 +244,7 @@ public final class MotionBinding {
                 poleValues[c][i] = new float[]{h.x, h.y, h.z};
             }
             for (int c = 0; c < parts.size(); c++) {
-                hand.set(weaponInverse).mul(sourcePalette[sourceParts.get(c)]);
+                hand.set(weaponInverse).mul(sourcePalette[parts.get(c).source]);
                 partS[c][i] = hand.getScale(new Vector3f());
                 // scale 0 (hidden) keys hold the last rotation
                 if (partS[c][i].x > WEIGHT_EPSILON) hand.getUnnormalizedRotation(partRotation[c]).normalize();
@@ -222,11 +258,11 @@ public final class MotionBinding {
         Vector3f[][] riderTarget = new Vector3f[riders.size()][samples];
         for (int r = 0; r < riders.size(); r++) {
             int contact = riders.get(r)[0], c = riders.get(r)[1];
-            Vector3f origin = motionRig.origins().get(parts.get(c));
+            Vector3f origin = parts.get(c).origin;
             for (int i = 0; i < samples; i++) {
                 if (partS[c][i].x <= WEIGHT_EPSILON) {  // hidden (round in the pouch / seated): static contact
                     riderSource[r][i] = sourceK[contact];
-                    riderTarget[r][i] = targetContacts.get(roles[contact]);
+                    riderTarget[r][i] = targetK[contact];
                     continue;
                 }
                 riderSource[r][i] = new Vector3f(sourceK[contact]).sub(origin).rotate(partR[c][i]).add(origin)
@@ -270,7 +306,7 @@ public final class MotionBinding {
         // carried part, visible keys of a run before its pin: origin at the pinned hand's goal - its pin offset
         for (int r = 0; r < riders.size(); r++) {
             int c = riders.get(r)[1];
-            if (parts.get(c).grab() != parts.get(c).origin()) continue;
+            if (parts.get(c).channel.grab() != parts.get(c).channel.origin()) continue;
             for (int[] run : pins.get(r)) {
                 int side = run[0], from = run[1], start = run[2];
                 Vector3f offset = new Vector3f(handPositions[side][start]).sub(riderSource[r][start]);
@@ -290,6 +326,7 @@ public final class MotionBinding {
         Matrix4f motion = new Matrix4f();
         Matrix4f weaponModel = new Matrix4f();
         Matrix4f weaponModelInverse = new Matrix4f();
+        Matrix4f underInverse = under == null ? null : new Matrix4f(under.frame()).invertAffine();
         for (int i = 0; i < samples; i++) {
             Matrix4f w = sourceWeapons[i];
             motion.set(w);
@@ -307,18 +344,23 @@ public final class MotionBinding {
             }
             for (int c = 0; c < parts.size(); c++) {
                 // weapon-frame offset about the rest origin: parent^-1 W0 T(p) T(d) R T(-p) W0^-1 rest S, W0 = weapon at rest
-                int rest = partRests.get(c);
+                Part part = parts.get(c);
                 Vector3f origin = partOrigins[c];
                 partDelta.translation(new Vector3f(partT[c][i]).mul(unitsPerMetre).add(origin))
                         .rotate(partR[c][i]).translate(-origin.x, -origin.y, -origin.z);
-                int partParent = targetTable.parentSlots()[targetParts.get(c)];
-                local.set(base[weaponSlot]).mul(partDelta).mul(weaponBaseInverse).mul(base[rest]);
-                if (partParent >= 0) local.set(base[partParent].invertAffine(new Matrix4f()).mul(local));
+                local.set(base[weaponSlot]).mul(partDelta).mul(weaponBaseInverse).mul(part.rest);
+                NodeTable table = part.under ? under.table() : targetTable;
+                int partParent = table.parentSlots()[part.slot];
+                if (part.under) local.mulLocal(underInverse);
+                if (partParent >= 0) {
+                    local.mulLocal((part.under ? under.rest() : base)[partParent].invertAffine(new Matrix4f()));
+                }
                 float[] trs = partValues[c][i] = trs(local);
                 for (int a = 0; a < 3; a++) trs[7 + a] *= partS[c][i].get(a);
             }
         }
         List<PoseDriver> drivers = new ArrayList<>(1 + hands.size());
+        List<PoseDriver> underDrivers = new ArrayList<>(1);
         // unkeyed source weapon (parts-only motion, e.g. fire) => gun left to the base: fire overlays driven nodes
         if (sourceClip.drivers().stream().anyMatch(d -> sourceTable.slotOfOffset(d.offset()) == sourceWeapon)) {
             drivers.add(new Track(times, weaponValues, weaponSlot * NodeTable.TRS_STRIDE));
@@ -328,18 +370,24 @@ public final class MotionBinding {
             drivers.add(new Track(times, handValues[c], slot * NodeTable.TRS_STRIDE));
         }
         for (int c = 0; c < parts.size(); c++) {
-            drivers.add(new Track(times, partValues[c], targetParts.get(c) * NodeTable.TRS_STRIDE));
+            (parts.get(c).under ? underDrivers : drivers).add(new Track(times, partValues[c],
+                    parts.get(c).slot * NodeTable.TRS_STRIDE));
         }
         PoleTrack rightPole = null, leftPole = null;
         for (int c = 0; c < poles.size(); c++) {
             PoleTrack track = new PoleTrack(times, poleValues[c]);
             if (poles.get(c) == MotionChannel.POLE_RIGHT) rightPole = track; else leftPole = track;
         }
-        return new Bound(new GltfAnimation(definition.clipKey(), drivers, definition.clipEnd()), rightPole, leftPole);
+        return new Bound(new GltfAnimation(definition.clipKey(), drivers, definition.clipEnd()), rightPole, leftPole,
+                under == null ? null : new GltfAnimation(definition.clipKey(), underDrivers, definition.clipEnd()));
     }
 
-    /** {@link #bind} result: the bound clip, plus either side's elbow pole curve if the motion authored it. */
-    public record Bound(GltfAnimation animation, @Nullable PoleTrack rightPole, @Nullable PoleTrack leftPole) { }
+    /**
+     * {@link #bind} result: the bound clip, plus either side's elbow pole curve if the motion authored it;
+     * {@code underParts}: {@link MotionRig#UNDER} part tracks on the underbarrel's table (bound with one).
+     */
+    public record Bound(GltfAnimation animation, @Nullable PoleTrack rightPole, @Nullable PoleTrack leftPole,
+                        @Nullable GltfAnimation underParts) { }
 
     /** Per-frame elbow-pole direction, target weapon base axes; arbitrary magnitude (consumers normalize). */
     public static final class PoleTrack {

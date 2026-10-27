@@ -2,6 +2,7 @@ package com.wf.mineassault.pack.def;
 
 import com.wf.wflib.audio.SoundSpec;
 import com.wf.wflib.barrel.BarrelSpec;
+import com.wf.wflib.anim.ArmLimits;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticInterface;
@@ -25,6 +26,7 @@ import java.util.Map;
  * {@code pose}: first-person corrections ({@code WeaponPose}).
  * {@code barrelMm}: breech face -> muzzle; 0 = the calibre's reference barrel ({@code BarrelVelocity}).
  * {@code barrel}: heat / jam / wear model; {@code barrel.type} = quick-change family.
+ * {@code cycle}: cyclic rate shaping around {@code rpm} ({@link Cycle}).
  */
 public record GunDef(ResourceLocation id, Display display, Feed feed, Action action, List<FireMode> fireModes,
                      int burst, float rpm, float velocityFactor, float damageFactor, float barrelMm, Spread spread,
@@ -37,7 +39,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                      @Nullable SemanticRig semanticRig, Map<String, AnimationLayer> layers,
                      @Nullable MassProperties massProperties, List<GunOperation> operations,
                      @Nullable ResourceLocation animationFamily, Map<GunAction, Float> commits,
-                     Map<GunAction, Float> tails, BarrelSpec barrel) {
+                     Map<GunAction, Float> tails, BarrelSpec barrel, Cycle cycle) {
     public GunDef {
         operations = List.copyOf(operations);
     }
@@ -52,21 +54,21 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, rig, layers, massProperties, operations,
-                animationFamily, commits, tails, barrel);
+                animationFamily, commits, tails, barrel, cycle);
     }
 
     public GunDef withMassProperties(@Nullable MassProperties properties) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, properties,
-                operations, animationFamily, commits, tails, barrel);
+                operations, animationFamily, commits, tails, barrel, cycle);
     }
 
     public GunDef withAnimationFamily(@Nullable ResourceLocation family) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
-                operations, family, commits, tails, barrel);
+                operations, family, commits, tails, barrel, cycle);
     }
 
     public GunDef withAnimations(Map<GunAction, List<Segment>> animations) {
@@ -79,7 +81,21 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
-                operations, animationFamily, commits, tails, barrel);
+                operations, animationFamily, commits, tails, barrel, cycle);
+    }
+
+    public GunDef withCycle(Cycle cycle) {
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
+                recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
+                effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
+                operations, animationFamily, commits, tails, barrel, cycle);
+    }
+
+    public GunDef withSprint(Sprint sprint) {
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
+                recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
+                effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
+                operations, animationFamily, commits, tails, barrel, cycle);
     }
 
     /** MW model unit (0.1 block) in the first-person player arm frame (0.9375). */
@@ -145,7 +161,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, List.copyOf(magazines), guided, disposable, sprint, pose, semanticRig, layers,
-                massProperties, operations, animationFamily, commits, tails, barrel);
+                massProperties, operations, animationFamily, commits, tails, barrel, cycle);
     }
 
     /**
@@ -153,18 +169,27 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
      * {@code move}: clip clock = horizontal blocks moved sprinting on ground, {@link #MOVE_S_PER_BLOCK} s per block
      * (MW {@code SPRINT_LOOP}).
      */
-    public record Sprint(List<String> nodes, boolean move) {
-        public static final Sprint BASE = new Sprint(List.of(), false);
+    public record Sprint(List<String> nodes, boolean move, boolean driven) {
+        public static final Sprint BASE = new Sprint(List.of(), false, false);
+        /** Family motion: masked to the nodes the bound clip drives, stride clock, carry replaced by the clip. */
+        public static final Sprint FAMILY = new Sprint(List.of(), true, true);
         public static final float MOVE_S_PER_BLOCK = 0.2F;
 
+        public Sprint(List<String> nodes, boolean move) {
+            this(nodes, move, false);
+        }
+
         public boolean masked() {
-            return !nodes.isEmpty();
+            return driven || !nodes.isEmpty();
         }
     }
 
-    /** {@code hipOffset}: added to the hip pocket, view m; {@code hold}: null => by body length + stock. */
-    public record Pose(Vector3fc hipOffset, @Nullable Hold hold) {
-        public static final Pose NONE = new Pose(new org.joml.Vector3f(), null);
+    /**
+     * {@code hipOffset}: added to the hip pocket, view m; {@code hold}: null => by body length + stock; {@code arms}:
+     * first-person elbow / twist limits.
+     */
+    public record Pose(Vector3fc hipOffset, @Nullable Hold hold, ArmLimits arms) {
+        public static final Pose NONE = new Pose(new org.joml.Vector3f(), null, ArmLimits.DEFAULT);
         /** Bound per axis, m. */
         public static final float HIP_OFFSET_MAX = 0.1F;
     }
@@ -263,12 +288,64 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public record Accepts(@Nullable ResourceLocation tag, List<ResourceLocation> ids) {
     }
 
+    /**
+     * Cyclic rate around {@link GunDef#rpm}. {@code modes}: rpm by fire mode, absent => {@code rpm}. {@code heat}: rate
+     * fraction gained at the barrel's max temperature, linear from ambient (negative => slows). {@code load}: rate
+     * fraction lost per 100 rounds on the feed (belt weight). {@code jitter}: per-shot uniform {@code +-} fraction.
+     */
+    public record Cycle(Map<FireMode, Float> modes, float heat, float load, float jitter) {
+        public static final Cycle NONE = new Cycle(Map.of(), 0, 0, 0);
+        /** Rate factor bounds after heat + load. */
+        public static final float MIN_FACTOR = 0.25F, MAX_FACTOR = 4F;
+
+        public Cycle {
+            modes = Map.copyOf(modes);
+        }
+    }
+
     /** Degrees, cone half-angle. */
     public record Spread(float stand, float kneel, float prone, float move, float ads) {
     }
 
+    /** {@code rested} / {@code bipod}: camera + lead + drift factors by rest; {@code visual}: client viewmodel only. */
     public record Recoil(List<CurveKey> pitch, List<CurveKey> yaw, float ads, float kneel, float pronePitch,
-                         float proneYaw, float recoveryDelay, float recoveryRate) {
+                         float proneYaw, float recoveryDelay, float recoveryRate, float rested, float bipod,
+                         Visual visual, Human human, Flip flip) {
+        public static final float RESTED = 0.7F;
+        public static final float BIPOD = 0.4F;
+    }
+
+    /**
+     * Weapon-only muzzle flip per shot, added to the weapon's lead (camera untouched): muzzle {@code pitch} deg up at
+     * {@code attack} s (smoothstep), then exponential fall with time constant {@code decay} s; {@code yaw} deg signed by
+     * the shot's yaw draw. Same factors as the camera kick.
+     */
+    public record Flip(float pitch, float yaw, float attack, float decay) {
+        public static final Flip NONE = new Flip(0, 0, 0.03F, 0.06F);
+    }
+
+    /**
+     * Shooter-side shaping. {@code wander}: yaw draws smooth-interpolated over this many shots (<= 1 independent).
+     * {@code pullFraction}: share of the accumulated camera offset the recovery returns. {@code fatigue}: factor
+     * {@code 1 + fatigue * f} unbraced. {@code firstExtra}: factor {@code 1 + firstExtra * smoothstep(gap / firstSettle)}
+     * on the gap since the previous shot.
+     */
+    public record Human(float wander, float pullFraction, float fatigue, float firstExtra, float firstSettle) {
+        public static final Human DEFAULT = new Human(1, 1, 0, 0, 0.6F);
+    }
+
+    /** {@code bipodGain}: kick + roll multiplier while on a bipod, on top of {@link Recoil#bipod}. */
+    public record Visual(Kick kick, Roll roll, float bipodGain) {
+        public static final Visual DEFAULT = new Visual(new Kick(0.012F, 35F, 0.45F, 0.25F, 0.048F),
+                new Roll(1.44F, 22F, 0.35F, 0.4F, 4.8F), 1.75F);
+
+        /** m per degree of peak climb; spring rad/s; damping; vertical share; cap m. */
+        public record Kick(float gain, float omega, float zeta, float rise, float max) {
+        }
+
+        /** deg per degree of peak climb; spring rad/s; damping; per-shot weight {@code 1 +- jitter}; cap deg. */
+        public record Roll(float gain, float omega, float zeta, float jitter, float max) {
+        }
     }
 
     /** time s; offset deg drawn uniformly from {@code [min, max]}. */
@@ -292,9 +369,16 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         public static final float PITCH_MM = 10;
     }
 
-    /** {@code rail} null: fixed slot at the parent's {@code mount_socket} interface keyed by the slot. */
+    /**
+     * {@code rail} null: fixed slot at the parent's {@code mount_socket} interface keyed by the slot. {@code excludes}:
+     * sibling slots that must stay empty while this one is filled (shared space), either side declaring suffices.
+     */
     public record SlotDef(List<ResourceLocation> accepts, @Nullable ResourceLocation defaultAttachment,
-                          Map<ResourceLocation, Placement> placement, @Nullable String rail) {
+                          Map<ResourceLocation, Placement> placement, @Nullable String rail, List<Slot> excludes) {
+        public SlotDef(List<ResourceLocation> accepts, @Nullable ResourceLocation defaultAttachment,
+                       Map<ResourceLocation, Placement> placement, @Nullable String rail) {
+            this(accepts, defaultAttachment, placement, rail, List.of());
+        }
     }
 
     /** Parent nodes hidden / shown while this attachment is fitted. */

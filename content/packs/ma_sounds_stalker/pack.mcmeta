@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] STALKER GAMMA gun sounds"
+  },
+  "mineassault": {
+    "id": "ma_sounds_stalker"
+  }
+}

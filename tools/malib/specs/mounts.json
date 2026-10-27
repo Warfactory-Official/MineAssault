@@ -1,0 +1,6071 @@
+{
+ "attachments": [
+  {
+   "id": "ma_attachments",
+   "pack": "content/client/ma_attachments"
+  },
+  {
+   "id": "ma_sniper_optics",
+   "pack": "content/client/ma_sniper_optics"
+  }
+ ],
+ "classes": {
+  "optics": [
+   "atacr",
+   "elcan_specterdr",
+   "eotech_xps2",
+   "romeo_8t",
+   "ta11_acog",
+   "ta33_acog",
+   "vudu",
+   "xm157"
+  ],
+  "compact_optics": [
+   "eotech_xps2",
+   "romeo_8t",
+   "ta11_acog",
+   "ta33_acog"
+  ],
+  "dovetail_optics": [
+   "pso1"
+  ],
+  "laser": [
+   "peq15"
+  ],
+  "lights": [
+   "klesch_2d",
+   "weapon_light"
+  ],
+  "accessories": [
+   "peq15",
+   "klesch_2d",
+   "weapon_light"
+  ],
+  "grips": [
+   "magpul_afg",
+   "magpul_rvg"
+  ],
+  "optics_dmr": [
+   "atacr",
+   "elcan_specterdr",
+   "eotech_xps2",
+   "romeo_8t",
+   "ta11_acog",
+   "ta33_acog",
+   "vudu",
+   "xm157",
+   "m24_scope",
+   "r700_scope"
+  ],
+  "optics_50": [
+   "atacr",
+   "elcan_specterdr",
+   "eotech_xps2",
+   "romeo_8t",
+   "ta11_acog",
+   "ta33_acog",
+   "vudu",
+   "xm157",
+   "hecate_scope"
+  ],
+  "can_pistol": [
+   "gemtech_tundra"
+  ],
+  "can_intermediate": [
+   "velos_lbp",
+   "surefire_rc2"
+  ],
+  "can_battle": [
+   "suppressor"
+  ],
+  "gp25": [
+   "gp25"
+  ]
+ },
+ "railsIgnored": {
+  "an_94": [
+   "bottom",
+   "left",
+   "right"
+  ],
+  "rk_62": [
+   "top"
+  ],
+  "sg_551": [
+   "bottom"
+  ],
+  "rm277": [
+   "left",
+   "right"
+  ],
+  "mg3": [
+   "right"
+  ],
+  "m60": [
+   "bottom",
+   "left",
+   "right"
+  ],
+  "fal": [
+   "top"
+  ],
+  "ks23": [
+   "bottom",
+   "left",
+   "right"
+  ],
+  "mg42": [
+   "top",
+   "bottom",
+   "left",
+   "right"
+  ],
+  "type_89": [
+   "top",
+   "bottom"
+  ]
+ },
+ "guns": {
+  "ma_defaults_assault": {
+   "aai_acr": {
+    "frames": {
+     "rail_start:top": [
+      7.12,
+      76.11,
+      132.0
+     ],
+     "rail_end:top": [
+      7.12,
+      76.11,
+      -328.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null
+    }
+   },
+   "acr": {
+    "frames": {
+     "rail_start:top": [
+      0.0,
+      68.83,
+      161.0
+     ],
+     "rail_end:top": [
+      0.0,
+      68.83,
+      -183.0
+     ],
+     "rail_start:bottom": {
+      "at": [
+       1.07,
+       5.33,
+       -28.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       1.07,
+       5.33,
+       -219.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -26.09,
+       31.59,
+       -8.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -26.09,
+       31.59,
+       -215.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       26.09,
+       31.59,
+       -8.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       26.09,
+       31.59,
+       -215.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "aek_971": {
+    "frames": {
+     "rail_start:ak_side": [
+      -20.5,
+      81.69,
+      187.4
+     ],
+     "rail_end:ak_side": [
+      -20.5,
+      81.69,
+      27.4
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     }
+    }
+   },
+   "aek_972": {
+    "frames": {
+     "rail_start:ak_side": [
+      -26.63,
+      97.39,
+      186.2
+     ],
+     "rail_end:ak_side": [
+      -26.63,
+      97.39,
+      26.2
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "ak_101": {
+    "frames": {
+     "rail_start:ak_side": [
+      -27.76,
+      73.36,
+      182.2
+     ],
+     "rail_end:ak_side": [
+      -27.76,
+      73.36,
+      22.2
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     }
+    }
+   },
+   "ak_102": {
+    "frames": {
+     "rail_start:ak_side": [
+      -25.98,
+      70.45,
+      154.2
+     ],
+     "rail_end:ak_side": [
+      -25.98,
+      70.45,
+      -5.8
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     }
+    }
+   },
+   "ak_104": {
+    "frames": {
+     "rail_start:ak_side": [
+      -27.9,
+      70.57,
+      154.2
+     ],
+     "rail_end:ak_side": [
+      -27.9,
+      70.57,
+      -5.8
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     }
+    }
+   },
+   "ak_105": {
+    "frames": {
+     "rail_start:ak_side": [
+      -26.83,
+      70.36,
+      154.18
+     ],
+     "rail_end:ak_side": [
+      -26.83,
+      70.36,
+      -5.82
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     }
+    }
+   },
+   "ak_107": {
+    "frames": {
+     "rail_start:ak_side": [
+      -26.99,
+      68.95,
+      182.21
+     ],
+     "rail_end:ak_side": [
+      -26.99,
+      68.95,
+      22.21
+     ],
+     "rail_start:top": [
+      -10.69,
+      78.06,
+      74.2
+     ],
+     "rail_end:top": [
+      -10.69,
+      78.06,
+      21.2
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     }
+    }
+   },
+   "ak_108": {
+    "frames": {
+     "rail_start:ak_side": [
+      -28.34,
+      69.3,
+      182.2
+     ],
+     "rail_end:ak_side": [
+      -28.34,
+      69.3,
+      22.2
+     ],
+     "rail_start:top": [
+      -10.95,
+      78.42,
+      73.71
+     ],
+     "rail_end:top": [
+      -10.95,
+      78.42,
+      20.71
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     }
+    }
+   },
+   "ak_109": {
+    "frames": {
+     "rail_start:ak_side": [
+      -27.7,
+      71.35,
+      182.18
+     ],
+     "rail_end:ak_side": [
+      -27.7,
+      71.35,
+      22.18
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     },
+     "grip": {
+      "accepts": "gp25"
+     }
+    }
+   },
+   "ak_12": {
+    "frames": {
+     "rail_start:top": [
+      -12.49,
+      90.1,
+      173.49
+     ],
+     "rail_end:top": [
+      -12.49,
+      90.1,
+      -166.51
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -12.05,
+       25.09,
+       -60.54
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -12.05,
+       25.09,
+       -172.04
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -35.28,
+       73.28,
+       -131.54
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -35.28,
+       73.28,
+       -166.04
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       10.22,
+       73.28,
+       -131.54
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       10.22,
+       73.28,
+       -166.04
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "laser": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "ak_12_2012": {
+    "frames": {
+     "rail_start:top": [
+      -7.61,
+      84.64,
+      233.5
+     ],
+     "rail_end:top": [
+      -7.61,
+      84.64,
+      -74.5
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null
+    }
+   },
+   "ak_200": {
+    "frames": {
+     "rail_start:top": [
+      -9.7,
+      88.67,
+      238.48
+     ],
+     "rail_end:top": [
+      -9.7,
+      88.67,
+      14.48
+     ],
+     "rail_start:top_front": [
+      -9.67,
+      88.01,
+      -66.27
+     ],
+     "rail_end:top_front": [
+      -9.67,
+      88.01,
+      -162.27
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -11.67,
+       33.51,
+       -64.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -11.67,
+       33.51,
+       -160.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -31.82,
+       66.82,
+       -109.77
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -31.82,
+       66.82,
+       -142.77
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       12.46,
+       66.82,
+       -109.77
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       12.46,
+       66.82,
+       -142.77
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "laser": null,
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "klesch_2d",
+       "peq15",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "vudu",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "ak_201": {
+    "frames": {
+     "rail_start:top": [
+      -9.29,
+      89.17,
+      246.51
+     ],
+     "rail_end:top": [
+      -9.29,
+      89.17,
+      22.51
+     ],
+     "rail_start:top_front": [
+      -9.28,
+      88.7,
+      -62.24
+     ],
+     "rail_end:top_front": [
+      -9.28,
+      88.7,
+      -159.24
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -11.03,
+       33.97,
+       -60.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -11.03,
+       33.97,
+       -156.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -31.24,
+       67.57,
+       -106.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -31.24,
+       67.57,
+       -139.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       12.72,
+       67.57,
+       -106.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       12.72,
+       67.57,
+       -139.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "laser": null,
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "klesch_2d",
+       "peq15",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "vudu",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "ak_202": {
+    "frames": {
+     "rail_start:top": [
+      -9.42,
+      86.42,
+      188.49
+     ],
+     "rail_end:top": [
+      -9.42,
+      86.42,
+      -35.51
+     ],
+     "rail_start:top_front": [
+      -9.4,
+      86.1,
+      -115.26
+     ],
+     "rail_end:top_front": [
+      -9.4,
+      86.1,
+      -210.76
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -9.4,
+       32.18,
+       -113.26
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -9.4,
+       32.18,
+       -208.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -30.69,
+       65.54,
+       -158.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -30.69,
+       65.54,
+       -191.26
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       11.88,
+       65.54,
+       -158.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       11.88,
+       65.54,
+       -191.26
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "laser": null,
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "klesch_2d",
+       "peq15",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "vudu",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "ak_203": {
+    "frames": {
+     "rail_start:top": [
+      -9.72,
+      87.29,
+      227.51
+     ],
+     "rail_end:top": [
+      -9.72,
+      87.29,
+      3.51
+     ],
+     "rail_start:top_front": [
+      -9.76,
+      86.97,
+      -76.74
+     ],
+     "rail_end:top_front": [
+      -9.76,
+      86.97,
+      -171.74
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -9.76,
+       33.05,
+       -74.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -9.76,
+       33.05,
+       -169.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -31.06,
+       66.43,
+       -120.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -31.06,
+       66.43,
+       -152.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       11.52,
+       66.43,
+       -120.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       11.52,
+       66.43,
+       -152.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "laser": null,
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "klesch_2d",
+       "peq15",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "vudu",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "ak_205": {
+    "frames": {
+     "rail_start:top": [
+      -9.33,
+      86.49,
+      188.51
+     ],
+     "rail_end:top": [
+      -9.33,
+      86.49,
+      -35.49
+     ],
+     "rail_start:top_front": [
+      -9.28,
+      86.18,
+      -115.74
+     ],
+     "rail_end:top_front": [
+      -9.28,
+      86.18,
+      -210.74
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -9.28,
+       32.24,
+       -113.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -9.28,
+       32.24,
+       -208.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -30.58,
+       65.67,
+       -150.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -30.58,
+       65.67,
+       -199.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       11.99,
+       65.67,
+       -150.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       11.99,
+       65.67,
+       -199.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": "gp25"
+     },
+     "laser": null,
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "klesch_2d",
+       "peq15",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "vudu",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "an_94": {
+    "frames": {
+     "rail_start:ak_side": [
+      -24.76,
+      60.78,
+      182.2
+     ],
+     "rail_end:ak_side": [
+      -24.76,
+      60.78,
+      22.2
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "arx160": {
+    "frames": {
+     "rail_start:top": [
+      -4.42,
+      87.57,
+      185.99
+     ],
+     "rail_end:top": [
+      -4.42,
+      87.57,
+      -130.01
+     ],
+     "rail_start:left": {
+      "at": [
+       -37.14,
+       45.1,
+       -91.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -37.14,
+       45.1,
+       -195.26
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       28.25,
+       45.1,
+       -91.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       28.25,
+       45.1,
+       -195.26
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null,
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "bren_2": {
+    "frames": {
+     "rail_start:top": [
+      4.74,
+      73.12,
+      227.0
+     ],
+     "rail_end:top": [
+      4.74,
+      73.12,
+      -165.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null
+    }
+   },
+   "g36c": {
+    "frames": {
+     "rail_start:top": [
+      0.03,
+      133.63,
+      50.0
+     ],
+     "rail_end:top": [
+      0.03,
+      133.63,
+      -190.0
+     ],
+     "rail_start:bottom": {
+      "at": [
+       0.18,
+       -2.64,
+       -223.06
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       0.18,
+       -2.64,
+       -298.56
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -17.39,
+       51.2,
+       -224.56
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -17.39,
+       51.2,
+       -316.56
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       17.44,
+       51.2,
+       -224.56
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       17.44,
+       51.2,
+       -316.56
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "galil": {
+    "frames": {
+     "rail_start:top": [
+      -4.56,
+      45.69,
+      194.2
+     ],
+     "rail_end:top": [
+      -4.56,
+      45.69,
+      24.2
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     }
+    }
+   },
+   "grot": {
+    "frames": {
+     "rail_start:top": [
+      -0.2,
+      104.71,
+      248.0
+     ],
+     "rail_end:top": [
+      -0.2,
+      104.71,
+      -284.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null
+    }
+   },
+   "hk33": {
+    "frames": {
+     "rail_start:top": [
+      0.48,
+      71.21,
+      168.0
+     ],
+     "rail_end:top": [
+      0.48,
+      71.21,
+      -2.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     }
+    }
+   },
+   "hk433": {
+    "frames": {
+     "rail_start:top": [
+      4.01,
+      95.97,
+      210.0
+     ],
+     "rail_end:top": [
+      4.01,
+      95.97,
+      -194.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null
+    }
+   },
+   "sg_550": {
+    "frames": {
+     "rail_start:top": [
+      -10.29,
+      68.04,
+      167.0
+     ],
+     "rail_end:top": [
+      -10.29,
+      68.04,
+      -3.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     }
+    }
+   },
+   "sg_551": {
+    "frames": {
+     "rail_start:top": [
+      -10.74,
+      67.59,
+      94.6
+     ],
+     "rail_end:top": [
+      -10.74,
+      67.59,
+      -75.4
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     }
+    }
+   },
+   "sg_552": {
+    "frames": {
+     "rail_start:top": [
+      -9.86,
+      67.69,
+      41.4
+     ],
+     "rail_end:top": [
+      -9.86,
+      67.69,
+      -128.6
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     }
+    }
+   },
+   "sg_553": {
+    "frames": {
+     "rail_start:top": [
+      -12.71,
+      76.91,
+      40.9
+     ],
+     "rail_end:top": [
+      -12.71,
+      76.91,
+      -129.1
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     }
+    }
+   },
+   "g95": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -0.45,
+       10.18,
+       -30.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -0.45,
+       10.18,
+       -191.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     }
+    }
+   },
+   "hk416": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -5.31,
+       15.29,
+       -23.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -5.31,
+       15.29,
+       -249.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -30.72,
+       44.26,
+       -25.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -30.72,
+       44.26,
+       -250.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       18.85,
+       44.26,
+       -25.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       18.85,
+       44.26,
+       -250.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "mcx_spear": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   },
+   "mcx_spear_assaulter": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   }
+  },
+  "ma_defaults_rifles": {
+   "ak_74m": {
+    "frames": {
+     "rail_start:ak_side": [
+      -25.98,
+      69.97,
+      182.2
+     ],
+     "rail_end:ak_side": [
+      -25.98,
+      69.97,
+      22.2
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "ak_19": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -8.88,
+       21.68,
+       -95.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -8.88,
+       21.68,
+       -176.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     }
+    }
+   },
+   "ar10a4": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": [
+       "m203",
+       "m203_classic",
+       "m320",
+       "masterkey"
+      ]
+     }
+    }
+   },
+   "c8_iur": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       5.11,
+       12.61,
+       -52.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       5.11,
+       12.61,
+       -225.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -24.26,
+       39.19,
+       -59.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -24.26,
+       39.19,
+       -201.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       33.07,
+       39.19,
+       -59.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       33.07,
+       39.19,
+       -201.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": [
+       "m203",
+       "m203_classic",
+       "m320",
+       "masterkey"
+      ]
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "m16a4": {
+    "frames": {
+     "rail_start:top_front": [
+      -0.31,
+      68.46,
+      -220.75
+     ],
+     "rail_end:top_front": [
+      -0.31,
+      68.46,
+      -282.75
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -2.31,
+       14.74,
+       4.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -2.31,
+       14.74,
+       -276.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -29.06,
+       42.51,
+       -175.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -29.06,
+       42.51,
+       -215.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       23.13,
+       42.51,
+       -175.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       23.13,
+       42.51,
+       -215.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": [
+       "m203",
+       "m203_classic",
+       "m320",
+       "masterkey"
+      ]
+     },
+     "rail_top_front": {
+      "accepts": [
+       "elcan_specterdr",
+       "klesch_2d",
+       "peq15",
+       "romeo_8t",
+       "ta33_acog",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "m4a1": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": [
+       "m203",
+       "m203_classic",
+       "m320",
+       "masterkey"
+      ]
+     }
+    }
+   },
+   "mk12": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -1.07,
+       11.4,
+       -97.47
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -1.07,
+       11.4,
+       -318.97
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": [
+       "m203",
+       "m203_classic",
+       "m320",
+       "masterkey"
+      ]
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     }
+    }
+   },
+   "mk18": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -2.59,
+       20.98,
+       -89.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -2.59,
+       20.98,
+       -335.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -32.23,
+       47.77,
+       -74.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -32.23,
+       47.77,
+       -326.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       25.92,
+       47.77,
+       -74.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       25.92,
+       47.77,
+       -326.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": {
+      "accepts": [
+       "m203",
+       "m203_classic",
+       "m320",
+       "masterkey"
+      ]
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom",
+      "excludes": [
+       "grip"
+      ]
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   }
+  },
+  "ma_defaults_smgs": {
+   "bizon": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "colt9mm": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "mac10": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "mp5a3": {
+    "frames": {
+     "rail_start:top": [
+      5.14,
+      96.08,
+      98.2
+     ],
+     "rail_end:top": [
+      5.14,
+      96.08,
+      -71.8
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "compact_optics",
+      "rail": "top"
+     },
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "mp5k": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "mp7a1": {
+    "frames": {
+     "rail_start:top": [
+      0.81,
+      108.72,
+      179.0
+     ],
+     "rail_end:top": [
+      0.81,
+      108.72,
+      -97.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "compact_optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "barrel": {
+      "accepts": "can_pistol"
+     },
+     "laser": null
+    }
+   },
+   "ump45": {
+    "frames": {
+     "rail_start:top": [
+      1.71,
+      80.29,
+      77.0
+     ],
+     "rail_end:top": [
+      1.71,
+      80.29,
+      -175.0
+     ],
+     "rail_start:bottom": {
+      "at": [
+       2.33,
+       12.83,
+       -192.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       2.33,
+       12.83,
+       -297.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       25.79,
+       33.81,
+       -192.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       25.79,
+       33.81,
+       -297.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "compact_optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "barrel": {
+      "accepts": "can_pistol"
+     },
+     "laser": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "vector": {
+    "frames": {
+     "rail_start:top": [
+      -18.03,
+      132.66,
+      224.0
+     ],
+     "rail_end:top": [
+      -18.03,
+      132.66,
+      -224.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "compact_optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "barrel": {
+      "accepts": "can_pistol"
+     },
+     "laser": null
+    }
+   }
+  },
+  "ma_defaults_pistols": {
+   "cz75b": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "g17": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "m1911a1": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "m9": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "p226": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "pm": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "tt33": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "usp": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "deagle": {
+    "frames": {
+     "rail_start:top": [
+      0.9,
+      63.57,
+      -11.75
+     ],
+     "rail_end:top": [
+      0.9,
+      63.57,
+      -115.25
+     ]
+    },
+    "slots": {
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     }
+    }
+   }
+  },
+  "ma_defaults_marksman": {
+   "fal": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_battle"
+     }
+    }
+   },
+   "g3": {
+    "frames": {
+     "rail_start:top": [
+      1.13,
+      82.28,
+      145.8
+     ],
+     "rail_end:top": [
+      1.13,
+      82.28,
+      -24.2
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "barrel": {
+      "accepts": "can_battle"
+     }
+    }
+   },
+   "hk417": {
+    "frames": {
+     "rail_start:top": [
+      -4.07,
+      80.26,
+      182.0
+     ],
+     "rail_end:top": [
+      -4.07,
+      80.26,
+      -250.0
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -3.45,
+       16.24,
+       34.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -3.45,
+       16.24,
+       -305.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -28.79,
+       45.25,
+       32.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -28.79,
+       45.25,
+       -306.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       20.66,
+       45.25,
+       32.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       20.66,
+       45.25,
+       -306.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "m14": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_battle"
+     }
+    }
+   },
+   "svd": {
+    "frames": {
+     "rail_start:ak_side": [
+      -25.69,
+      50.97,
+      248.7
+     ],
+     "rail_end:ak_side": [
+      -25.69,
+      50.97,
+      88.7
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "svdk": {
+    "frames": {
+     "rail_start:ak_side": [
+      -32.78,
+      40.67,
+      274.6
+     ],
+     "rail_end:ak_side": [
+      -32.78,
+      40.67,
+      114.6
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "svds": {
+    "frames": {
+     "rail_start:ak_side": [
+      -24.66,
+      60.49,
+      227.5
+     ],
+     "rail_end:ak_side": [
+      -24.66,
+      60.49,
+      67.5
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "vss": {
+    "frames": {
+     "rail_start:ak_side": [
+      -26.02,
+      67.69,
+      170.7
+     ],
+     "rail_end:ak_side": [
+      -26.02,
+      67.69,
+      10.7
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "m110": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -0.54,
+       14.94,
+       -20.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -0.54,
+       14.94,
+       -263.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -25.04,
+       41.35,
+       -0.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -25.04,
+       41.35,
+       -47.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       23.97,
+       41.35,
+       -0.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       23.97,
+       41.35,
+       -47.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "mk14": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       0.28,
+       9.13,
+       -98.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       0.28,
+       9.13,
+       -176.77
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -29.92,
+       42.89,
+       -87.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -29.92,
+       42.89,
+       -181.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       23.06,
+       42.89,
+       -87.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       23.06,
+       42.89,
+       -181.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "grip": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar_h_pr": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       4.17,
+       30.01,
+       26.26
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       4.17,
+       30.01,
+       -289.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -16.71,
+       48.23,
+       -112.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -16.71,
+       48.23,
+       -292.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       24.16,
+       48.23,
+       -92.24
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       24.16,
+       48.23,
+       -292.74
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "sr25": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       3.09,
+       17.99,
+       -30.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       3.09,
+       17.99,
+       -297.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -20.63,
+       43.85,
+       -160.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -20.63,
+       43.85,
+       -324.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       20.63,
+       43.85,
+       -160.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       20.63,
+       43.85,
+       -324.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   }
+  },
+  "ma_defaults_gpmg": {
+   "m240b": {
+    "frames": {
+     "rail_start:top": [
+      20.66,
+      83.53,
+      290.5
+     ],
+     "rail_end:top": [
+      20.66,
+      83.53,
+      26.5
+     ],
+     "rail_start:left": {
+      "at": [
+       -15.39,
+       16.99,
+       -203.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -15.39,
+       16.99,
+       -297.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       47.32,
+       16.99,
+       -203.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       47.32,
+       16.99,
+       -297.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "mg3": {
+    "frames": {
+     "rail_start:top": [
+      8.94,
+      90.66,
+      291.76
+     ],
+     "rail_end:top": [
+      8.94,
+      90.66,
+      174.26
+     ]
+    },
+    "slots": {
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     }
+    }
+   }
+  },
+  "ma_defaults_lmgs": {
+   "m249": {
+    "frames": {
+     "rail_start:top": [
+      -6.76,
+      80.18,
+      254.0
+     ],
+     "rail_end:top": [
+      -6.76,
+      80.18,
+      26.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "barrel": {
+      "accepts": "can_intermediate"
+     }
+    }
+   }
+  },
+  "ma_defaults_ww2": {
+   "m3": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   },
+   "sten": {
+    "slots": {
+     "barrel": {
+      "accepts": "can_pistol"
+     }
+    }
+   }
+  },
+  "ma_defaults_snipers": {
+   "m93": {
+    "frames": {
+     "rail_start:top": [
+      -0.11,
+      135.53,
+      455.0
+     ],
+     "rail_end:top": [
+      -0.11,
+      135.53,
+      265.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics_50",
+      "rail": "top"
+     }
+    }
+   },
+   "cs5": {
+    "frames": {
+     "rail_start:top_front": [
+      -5.57,
+      96.64,
+      -182.75
+     ],
+     "rail_end:top_front": [
+      -5.57,
+      96.64,
+      -283.75
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -5.57,
+       21.64,
+       -214.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -5.57,
+       21.64,
+       -283.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -40.7,
+       59.43,
+       -182.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -40.7,
+       59.43,
+       -283.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       28.25,
+       59.43,
+       -182.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       28.25,
+       59.43,
+       -283.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "c14_scope",
+       "cs5_scope",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "klesch_2d",
+       "peq15",
+       "pso1",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "vudu",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "dtsrs": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -11.17,
+       -15.19,
+       -55.23
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -11.17,
+       -15.19,
+       -330.73
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -30.98,
+       8.41,
+       -46.73
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -30.98,
+       8.41,
+       -333.23
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       7.14,
+       8.41,
+       -46.73
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       7.14,
+       8.41,
+       -333.23
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "gm6_lynx": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -0.08,
+       30.09,
+       -47.77
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -0.08,
+       30.09,
+       -169.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -30.8,
+       66.16,
+       -47.77
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -30.8,
+       66.16,
+       -169.27
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       35.34,
+       66.16,
+       72.73
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       35.34,
+       66.16,
+       11.73
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "hecate2": {
+    "frames": {
+     "rail_start:left": {
+      "at": [
+       -59.4,
+       63.35,
+       6.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -59.4,
+       63.35,
+       -105.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       14.32,
+       63.35,
+       6.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       14.32,
+       63.35,
+       -105.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "m24a2": {
+    "frames": {
+     "rail_start:top_front": [
+      -3.57,
+      74.18,
+      -121.74
+     ],
+     "rail_end:top_front": [
+      -3.57,
+      74.18,
+      -226.24
+     ]
+    },
+    "slots": {
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "c14_scope",
+       "cs5_scope",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "hecate_scope",
+       "klesch_2d",
+       "peq15",
+       "pso1",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "vudu",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     }
+    }
+   },
+   "xm109": {
+    "frames": {
+     "rail_start:top_front": [
+      4.11,
+      125.51,
+      -126.75
+     ],
+     "rail_end:top_front": [
+      4.11,
+      125.51,
+      -272.75
+     ]
+    },
+    "slots": {
+     "rail_top_front": {
+      "accepts": [
+       "atacr",
+       "awm_scope",
+       "c14_scope",
+       "cs5_scope",
+       "elcan_specterdr",
+       "eotech_xps2",
+       "hecate_scope",
+       "klesch_2d",
+       "l96_scope",
+       "m24_scope",
+       "m82_scope",
+       "ntw20_scope",
+       "peq15",
+       "pso1",
+       "r700_scope",
+       "romeo_8t",
+       "ta11_acog",
+       "ta33_acog",
+       "trex_scope",
+       "vudu",
+       "wa2000_scope",
+       "weapon_light",
+       "xm109_scope",
+       "xm157"
+      ],
+      "rail": "top_front"
+     }
+    }
+   }
+  },
+  "ma_defaults_scar": {
+   "mk20_gb": {
+    "frames": {
+     "rail_start:top": [
+      5.73,
+      90.68,
+      318.88
+     ],
+     "rail_end:top": [
+      5.73,
+      90.68,
+      -333.12
+     ],
+     "rail_start:bottom": {
+      "at": [
+       6.41,
+       15.2,
+       14.63
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       6.41,
+       15.2,
+       -334.87
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -18.92,
+       37.14,
+       -112.87
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -18.92,
+       37.14,
+       -336.87
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       30.36,
+       37.14,
+       -112.87
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       30.36,
+       37.14,
+       -336.87
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics_dmr",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null,
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar_l_nk": {
+    "frames": {
+     "rail_start:top": [
+      2.36,
+      76.34,
+      188.98
+     ],
+     "rail_end:top": [
+      2.36,
+      76.34,
+      -171.02
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null
+    }
+   },
+   "mk16": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -9.93,
+       5.39,
+       -25.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -9.93,
+       5.39,
+       -198.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -32.26,
+       34.66,
+       -91.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -32.26,
+       34.66,
+       -195.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       11.43,
+       34.66,
+       -91.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       11.43,
+       34.66,
+       -195.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "mk17": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -10.4,
+       6.56,
+       -17.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -10.4,
+       6.56,
+       -199.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -34.13,
+       37.41,
+       -86.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -34.13,
+       37.41,
+       -195.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       12.0,
+       37.41,
+       -86.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       12.0,
+       37.41,
+       -195.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar16s": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "grip": null
+    }
+   },
+   "scar_h_gb": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       6.6,
+       11.47,
+       -55.63
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       6.6,
+       11.47,
+       -235.13
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -18.22,
+       33.46,
+       -126.13
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -18.22,
+       33.46,
+       -236.13
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       31.1,
+       33.46,
+       -126.13
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       31.1,
+       33.46,
+       -236.13
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar_h_sf": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -10.58,
+       21.13,
+       34.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -10.58,
+       21.13,
+       -131.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -31.83,
+       45.02,
+       -30.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -31.83,
+       45.02,
+       -125.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       9.79,
+       39.77,
+       -30.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       9.79,
+       39.77,
+       -65.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar_h_tt": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       8.59,
+       6.69,
+       -42.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       8.59,
+       6.69,
+       -213.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -14.38,
+       34.25,
+       -108.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -14.38,
+       34.25,
+       -219.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       30.41,
+       34.25,
+       -108.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       30.41,
+       34.25,
+       -219.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar_l_gb": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       6.78,
+       21.32,
+       -69.89
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       6.78,
+       21.32,
+       -249.39
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -18.33,
+       43.15,
+       -140.39
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -18.33,
+       43.15,
+       -249.39
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       30.96,
+       43.15,
+       -140.39
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       30.96,
+       43.15,
+       -249.39
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar_l_tt": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       8.22,
+       4.72,
+       -50.46
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       8.22,
+       4.72,
+       -210.96
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -15.13,
+       32.23,
+       -111.46
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -15.13,
+       32.23,
+       -216.96
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       30.22,
+       32.23,
+       -111.46
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       30.22,
+       32.23,
+       -216.96
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "scar_sc": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -8.72,
+       5.5,
+       -97.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -8.72,
+       5.5,
+       -193.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -35.45,
+       29.88,
+       -135.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -35.45,
+       29.88,
+       -196.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       16.76,
+       29.88,
+       -135.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       16.76,
+       29.88,
+       -196.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   }
+  },
+  "ma_defaults_bullpups": {
+   "tavor": {
+    "frames": {
+     "rail_start:top": [
+      11.08,
+      86.08,
+      338.02
+     ],
+     "rail_end:top": [
+      11.08,
+      86.08,
+      -205.98
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics",
+      "rail": "top"
+     },
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "laser": null
+    }
+   },
+   "f2000": {
+    "frames": {
+     "rail_start:top": [
+      4.18,
+      97.12,
+      6.75
+     ],
+     "rail_end:top": [
+      4.18,
+      97.12,
+      -192.25
+     ],
+     "rail_start:bottom": {
+      "at": [
+       4.18,
+       -16.0,
+       -132.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       4.18,
+       -16.0,
+       -239.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -23.26,
+       14.34,
+       -89.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -23.26,
+       14.34,
+       -249.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       31.74,
+       14.34,
+       -89.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       31.74,
+       14.34,
+       -249.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "kochevnik": {
+    "frames": {
+     "rail_start:left": {
+      "at": [
+       -35.49,
+       42.49,
+       -151.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -35.49,
+       42.49,
+       -226.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       13.7,
+       42.49,
+       -151.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       13.7,
+       42.49,
+       -226.76
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "l85a2": {
+    "frames": {
+     "rail_start:top_front": [
+      -3.85,
+      87.88,
+      -26.75
+     ],
+     "rail_end:top_front": [
+      -3.85,
+      87.88,
+      -86.25
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -3.85,
+       18.71,
+       -61.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -3.85,
+       18.71,
+       -251.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_start:left": {
+      "at": [
+       -26.85,
+       40.43,
+       -176.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -26.85,
+       40.43,
+       -251.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       18.84,
+       39.18,
+       -187.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       18.84,
+       39.18,
+       -243.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_top_front": {
+      "accepts": [
+       "elcan_specterdr",
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top_front"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     },
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "l85a3": {
+    "frames": {
+     "rail_start:bottom": {
+      "at": [
+       -3.16,
+       17.97,
+       -79.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -3.16,
+       17.97,
+       -250.75
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
+    },
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_afg",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     }
+    }
+   },
+   "malyuk": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   },
+   "mdr": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   },
+   "p90": {
+    "frames": {
+     "rail_start:left": {
+      "at": [
+       -19.51,
+       65.21,
+       -102.65
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -19.51,
+       65.21,
+       -154.15
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       19.51,
+       65.21,
+       -102.65
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       19.51,
+       65.21,
+       -154.15
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     }
+    },
+    "slots": {
+     "rail_left": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "right"
+     }
+    }
+   },
+   "pdr_c": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   },
+   "rfb": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   },
+   "rm277": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   },
+   "sks": {
+    "slots": {
+     "laser": null,
+     "rail_top": {
+      "accepts": "accessories",
+      "rail": "top"
+     }
+    }
+   }
+  },
+  "ma_defaults_9x39": {},
+  "ma_defaults_bolt": {},
+  "ma_defaults_revolvers": {
+   "rhino": {
+    "frames": {
+     "rail_start:top": [
+      0.11,
+      64.56,
+      -28.25
+     ],
+     "rail_end:top": [
+      0.11,
+      64.56,
+      -98.75
+     ]
+    },
+    "slots": {
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     }
+    }
+   }
+  },
+  "ma_defaults_shotguns": {
+   "m4super90": {
+    "frames": {
+     "rail_start:top": [
+      -8.07,
+      83.84,
+      73.25
+     ],
+     "rail_end:top": [
+      -8.07,
+      83.84,
+      -40.75
+     ]
+    },
+    "slots": {
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     }
+    }
+   },
+   "vepr12": {
+    "frames": {
+     "rail_start:top": [
+      -7.48,
+      85.52,
+      166.25
+     ],
+     "rail_end:top": [
+      -7.48,
+      85.52,
+      71.25
+     ],
+     "rail_start:bottom": {
+      "at": [
+       -8.23,
+       11.99,
+       -85.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -8.23,
+       11.99,
+       -169.25
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
+    },
+    "slots": {
+     "rail_top": {
+      "accepts": [
+       "klesch_2d",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "top"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     }
+    }
+   }
+  }
+ }
+}

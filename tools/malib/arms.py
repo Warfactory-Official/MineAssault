@@ -171,7 +171,65 @@ def build() -> bytes:
     return writer.encode()
 
 
+TEST_SKIN = ROOT.parent / 'WF-Ballistics/src/main/resources/assets/wflib/textures/entity/arm_test_skin.png'
+TEST_SCALE = 16
+# Arm faces by joint-frame outward normal (bind = joint frame: +Z elbow point, +Y shoulder -> fist).
+FACE_COLOURS = {'-X': (230, 200, 40), '-Z': (220, 50, 50), '+X': (50, 170, 70), '+Z': (50, 90, 220)}
+# Fist = hand frame (MotionTraceTest holds, both sides: hand +X view-left, +Z down).
+FIST = {'right': {'+X': 'PALM', '-X': 'BACK', '-Z': 'THUMB', '+Z': 'PINKY'},
+        'left': {'-X': 'PALM', '+X': 'BACK', '-Z': 'THUMB', '+Z': 'PINKY'}}
+FIST_COLOURS = {'PALM': (240, 60, 240), 'BACK': (250, 250, 250), 'THUMB': (255, 140, 0), 'PINKY': (0, 220, 230)}
+ARM_LABELS = {'-Z': 'IN', '+Z': 'ELB', '+X': '+X', '-X': '-X'}
+
+
+def test_skin() -> bytes:
+    """Wide-layout skin, `TEST_SCALE` px per skin px: arm faces coloured by joint-frame side (upper light, forearm
+    full), elbow line + labels, fist band + end cap by hand side (palm / back / thumb / pinky / knuckles)."""
+    from io import BytesIO
+    from PIL import Image, ImageDraw, ImageFont
+    s = TEST_SCALE
+    image = Image.new('RGBA', (64 * s, 64 * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default(size=int(s * 1.1))
+    small = ImageFont.load_default(size=int(s * 0.7))
+
+    def row(y):
+        return (y + CAP) / (END + CAP) * 12
+
+    elbow, fist = row(UPPER), row(UPPER + FOREARM * (TWISTS - 1) / TWISTS)
+    for side in SIDES:
+        u, v = SKIN_UV[side][0]
+        d, w = 4, 4
+        columns = {'-X': u, '-Z': u + d, '+X': u + d + w, '+Z': u + 2 * d + w}
+        top = (v + d) * s
+        for face, u0 in columns.items():
+            x0, x1 = u0 * s, (u0 + d) * s
+            light = tuple(c + (255 - c) // 2 for c in FACE_COLOURS[face])
+            draw.rectangle((x0, top, x1 - 1, top + elbow * s), fill=light)
+            draw.rectangle((x0, top + elbow * s, x1 - 1, top + fist * s), fill=FACE_COLOURS[face])
+            hand = FIST[side][face]
+            draw.rectangle((x0, top + fist * s, x1 - 1, top + 12 * s - 1), fill=FIST_COLOURS[hand])
+            draw.text(((x0 + x1) / 2, top + (fist + 12) / 2 * s), hand, fill=(0, 0, 0), font=small, anchor='mm')
+            draw.line((x0 + d * s / 2, top, x0 + d * s / 2, top + fist * s), fill=(20, 20, 20), width=max(1, s // 4))
+            draw.rectangle((x0, top + elbow * s - s // 4, x1 - 1, top + elbow * s + s // 4), fill=(0, 0, 0))
+            for at in (elbow / 2, (elbow + fist) / 2):
+                draw.text(((x0 + x1) / 2, top + at * s), ARM_LABELS[face], fill=(0, 0, 0), font=font, anchor='mm',
+                          stroke_width=2, stroke_fill=(255, 255, 255))
+            draw.text(((x0 + x1) / 2, top + (elbow - 0.9) * s), side[0].upper(), fill=(0, 0, 0), font=font,
+                      anchor='mm', stroke_width=2, stroke_fill=(255, 255, 255))
+        # caps: shoulder (u + d) grey, fist end (u + d + w) = knuckles
+        draw.rectangle(((u + d) * s, v * s, (u + d + w) * s - 1, (v + d) * s - 1), fill=(120, 120, 120))
+        draw.rectangle(((u + d + w) * s, v * s, (u + d + 2 * w) * s - 1, (v + d) * s - 1), fill=(30, 30, 30))
+        draw.text(((u + d + w + w / 2) * s, (v + d / 2) * s), 'KNUCKLE', fill=(255, 255, 255), font=small,
+                  anchor='mm')
+    out = BytesIO()
+    image.save(out, 'PNG')
+    return out.getvalue()
+
+
 def write():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(build())
-    return OUT
+    TEST_SKIN.parent.mkdir(parents=True, exist_ok=True)
+    TEST_SKIN.write_bytes(test_skin())
+    return OUT, TEST_SKIN

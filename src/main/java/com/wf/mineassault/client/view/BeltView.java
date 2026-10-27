@@ -83,7 +83,8 @@ final class BeltView {
         int socket = rig.roleSlot(RigRole.MAG_SOCKET);
         boolean seated = spawn == null || rig.palette[socket].getTranslation(FEED_AT)
                 .distance(rig.reference[socket].getTranslation(END)) * rig.def.metresPerUnit() < SEATED;
-        if (chain == null || this.mag != mag.def() || this.seated != seated || debug && BeltDebug.resetRequested) {
+        if (chain == null || this.mag != mag.def() || this.seated != seated || now < at
+                || debug && BeltDebug.resetRequested) {
             if (debug) {
                 BeltDebug.resetRequested = false;
             }

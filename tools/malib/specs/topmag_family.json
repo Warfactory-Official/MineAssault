@@ -519,7 +519,8 @@
     "meshes": [
      "mag_standard"
     ],
-    "feature": "top_front"
+    "feature": "feed_lips",
+    "insert": "-Y"
    },
    "charging_grab": {
     "meshes": [
@@ -579,6 +580,7 @@
  },
  "sounds": {
   "fire": "fire",
+  "dryFire": "dryFire",
   "fire3p": "fire3p",
   "fireDistant": "fireDistant",
   "draw.0": "draw.0",

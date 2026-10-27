@@ -14,6 +14,7 @@ import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.client.grenade.GrenadePose;
 import com.wf.mineassault.item.GrenadeItem;
 import com.wf.mineassault.pack.def.GrenadeDef;
+import com.wf.wflib.anim.ArmLimits;
 import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.wflib.client.view.PlayerArms;
 import net.minecraft.client.Minecraft;
@@ -181,9 +182,10 @@ public final class GrenadeViewmodel {
             }
         }
         for (int side = 0; side < 2; side++) {
-            float twist = ArmViewPose.solve(WRIST[side], side == 0 ? hand : null, SHOULDER[side],
+            Quaternionf sideHand = side == 0 ? hand : null;
+            float twist = ArmViewPose.solve(WRIST[side], sideHand, SHOULDER[side],
                     side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE, arms.lengths, UPPER, LOWER, ELBOW);
-            arms.pose(side, UPPER, LOWER, twist);
+            arms.pose(side, UPPER, LOWER, twist, ArmViewPose.swing(sideHand, LOWER), ArmLimits.DEFAULT.twist());
         }
         arms.submit(VIEW, light, 0xFFFFFFFF, p);
     }

@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_ugl:slide",
+  "action": "unjam",
+  "model": "ma_motions_ugl:models/motions/slide/unjam.glb",
+  "clip": "unjam",
+  "start": 0.0,
+  "end": 1.4,
+  "speed": 1.0
+}

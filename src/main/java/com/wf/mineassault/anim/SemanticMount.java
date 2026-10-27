@@ -84,7 +84,7 @@ public final class SemanticMount {
     }
 
     /**
-     * Fitted attachment whose MUZZLE is the shot exit: a semantic {@code barrel}-slot part or suppressor; a qualifying
+     * Fitted attachment whose MUZZLE is the shot exit: a semantic {@code barrel}-kind part or suppressor; a qualifying
      * descendant beats its ancestor, siblings in {@link Slot} order. Null => the gun's own muzzle.
      */
     @Nullable
@@ -95,13 +95,14 @@ public final class SemanticMount {
 
     private static boolean muzzlePath(Map<Slot, GunDef.SlotDef> definitions, Map<Slot, Mount> level,
                                       List<Slot> path) {
-        for (Slot slot : Slot.values()) {
-            Mount fitted = level.get(slot);
+        for (Map.Entry<Slot, Mount> entry : level.entrySet()) {
+            Slot slot = entry.getKey();
+            Mount fitted = entry.getValue();
             if (fitted == null || !definitions.containsKey(slot)) continue;
             path.add(slot);
             if (muzzlePath(fitted.def().slots(), fitted.children(), path)) return true;
             SemanticRig rig = fitted.def().semanticRig();
-            if (rig != null && rig.has(RigRole.MUZZLE) && (slot == Slot.BARREL || fitted.def().suppressor())) {
+            if (rig != null && rig.has(RigRole.MUZZLE) && (Slot.BARREL.equals(fitted.def().slot()) || fitted.def().suppressor())) {
                 return true;
             }
             path.removeLast();

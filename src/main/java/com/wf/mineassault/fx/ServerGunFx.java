@@ -31,11 +31,11 @@ public final class ServerGunFx {
     /** {@code event}: {@link GunAction#COOK_OFF} => the shooter's client plays it too (nothing predicted). */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, Round round, GunAction event) {
         boolean suppressed = GunSoundKeys.suppressed(def, after);
-        SoundSpec near = GunSoundKeys.fire3p(def, suppressed, last);
-        SoundSpec far = GunSoundKeys.fireDistant(def, suppressed);
+        SoundSpec near = GunSoundKeys.fire3p(def, round, suppressed, last);
+        SoundSpec far = GunSoundKeys.fireDistant(def, round, suppressed);
         long stamp = EntityHistory.broadcastTick(p.serverLevel());
         if (near != null || far != null) {
-            SoundSpec fire = GunSoundKeys.fire(def, suppressed, last);
+            SoundSpec fire = GunSoundKeys.fire(def, round, suppressed, last);
             float split = fire != null ? fire.range() : near != null ? near.range() : 0;
             long seed = p.getRandom().nextLong();
             float u = p.getRandom().nextFloat();

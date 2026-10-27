@@ -4,6 +4,8 @@ import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.Posture;
 import com.norwood.ahf.stance.StanceState;
 import com.norwood.ahf.stance.Rest;
+import com.wf.mineassault.attach.Bipods;
+import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.item.GunItem;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -66,7 +68,8 @@ public final class RestLogic {
     }
 
     public static boolean hasBipod(Player p) {
-        return p.getMainHandItem().getItem() instanceof GunItem g && g.def().bipod();
+        return p.getMainHandItem().getItem() instanceof GunItem g
+                && Bipods.has(g.def(), Guns.state(p.getMainHandItem()));
     }
 
     /** Rest the owner requests: BIPOD if wanted, fitted and seated ({@link BipodAnchor}); else RESTED / NONE. */

@@ -1120,20 +1120,45 @@
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_bolt:dry_fire",
+      "event": "ma_stalker:h/remington700/dry",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_bolt:kar98/kar98_shoot",
+      "event": "ma_stalker:fire/r700",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_bolt:kar98/kar98_shoot_3p",
+      "event": "ma_stalker:fire_3p/r700",
       "range": 64.0
     },
     "fireDistant": {
       "event": "ma_motions_bolt:kar98/kar98_shoot_3p.gen_distant",
       "range": 96.0
+    },
+    "loadLoop.1": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_bullet_insert",
+      "range": 16
+    },
+    "loadLoop.2": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_bolt:kar98/kar98_put_away",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "fireSuppressed": {
+      "event": "ma_stalker:sd/r700",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_stalker:sd_3p/r700",
+      "range": 16.0
     },
     "inspect.1": {
       "event": "ma_motions_bolt:kar98/kar98_inspect_start",
@@ -1195,26 +1220,9 @@
       "event": "ma_motions_bolt:kar98/kar98_bolt_in",
       "range": 16
     },
-    "loadLoop.1": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_bullet_insert",
-      "range": 16
-    },
-    "loadLoop.2": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
-      "range": 16
-    },
     "loadStart.1": {
       "event": "ma_motions_bolt:kar98/kar98_reload_bolt_out",
       "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_bolt:kar98/kar98_put_away",
-      "range": 16
-    },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
     }
   },
   "rails": {
@@ -1435,5 +1443,9 @@
         "ma_attachments:velos_lbp"
       ]
     }
+  },
+  "barrel": {
+    "perShot": 3.01,
+    "tau": 128
   }
 }

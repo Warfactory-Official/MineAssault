@@ -22,6 +22,7 @@ import com.wf.mineassault.anim.MotionBinding;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MotionDef;
+import com.wf.wflib.anim.ArmLimits;
 import com.wf.wflib.client.view.ArmViewPose;
 import com.wf.wflib.client.view.ForearmTwist;
 import com.wf.wflib.client.view.PlayerArms;
@@ -46,9 +47,12 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /**
  * Headless runtime trace of a family motion bound onto a real target: {@code -PmotionTrace=<request.json>} from
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
- * Request {@code view} {ads, pistol, hipOffset, armsGlb}: per frame model -> view matrix ({@link WeaponPose}, eye =
- * {@code cheek}) and player arm joint globals ({@link ArmViewPose}, {@link PlayerArms} twist), view space, m. Gap: sight
- * alignment tilt, sway, recoil, wall pull, inertia not replayed. {@code batch: [request...]}: several in one JVM.
+ * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), dt (s per frame; absent => clip time
+ * step / speed), pistol, hipOffset, armsGlb}: per frame
+ * model -> view matrix ({@link WeaponPose}, eye = {@code cheek}) and player arm joint globals ({@link ArmViewPose},
+ * {@link PlayerArms} twist), view space, m. Hand the motion rig does not key => its grip (game: hand override weight 0).
+ * Gap: sight alignment tilt, sway, recoil, wall pull, inertia, sprint layer not replayed. {@code batch: [request...]}:
+ * several in one JVM.
  */
 class MotionTraceTest {
     private static final String REQUEST = System.getProperty("mineassault.motionTrace", "");
@@ -129,6 +133,14 @@ class MotionTraceTest {
 
         int[] handTarget = {table.slotOfName(targetRig.get(MotionChannel.HAND_RIGHT).gltfNodeName()),
                 table.slotOfName(targetRig.get(MotionChannel.HAND_LEFT).gltfNodeName())};
+        int[] armHand = handTarget.clone();
+        MotionChannel[] handChannels = {MotionChannel.HAND_RIGHT, MotionChannel.HAND_LEFT};
+        RigRole[] grips = {RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT};
+        for (int side = 0; side < 2; side++) {
+            if (!motionRig.channels().containsKey(handChannels[side]) && semantic.get(grips[side]) != null) {
+                armHand[side] = table.slotOfName(semantic.get(grips[side]).gltfNodeName());
+            }
+        }
         Matrix4f[] posed = palette(targetModel.layout().size());
         Vector3f hand = new Vector3f();
         Gson gson = new Gson();
@@ -157,7 +169,7 @@ class MotionTraceTest {
                     hands.add(vector(posed[handTarget[side]].getTranslation(hand)));
                 }
                 frame.add("hands", hands);
-                if (view != null) view.frame(t, posed, handTarget, frame);
+                if (view != null) view.frame(t, posed, armHand, frame);
                 gson.toJson(frame, out);
             }
             out.endArray().endObject();
@@ -169,6 +181,15 @@ class MotionTraceTest {
     static final class View {
         private static final String[] SIDES = {"right", "left"};
         private final Matrix4f x = new Matrix4f();
+        private final Matrix4f pAds = new Matrix4f();
+        private final Vector3f buttAds = new Vector3f();
+        private final Vector3f pocket = new Vector3f();
+        @org.jetbrains.annotations.Nullable
+        private final Vector3f gripAds;
+        private final boolean anchoredButt;
+        private final float[] ads;
+        private final float frameDt;
+        private int index;
         private final PlayerArms.Lengths lengths;
         private final MotionBinding.Bound binding;
         /** Clip s per game s: twist rates run on game time, forward also for reversed defs. */
@@ -185,8 +206,6 @@ class MotionTraceTest {
             Vector3f cheek = point(semantic, table, base, RigRole.CHEEK);
             Vector3f butt = semantic.get(RigRole.BUTT) != null ? point(semantic, table, base, RigRole.BUTT)
                     : point(semantic, table, base, RigRole.GRIP_RIGHT);
-            Matrix4f pAds = new Matrix4f();
-            Vector3f buttAds = new Vector3f();
             WeaponPose.ads(new Matrix4f().translation(cheek.negate(new Vector3f())), metres, butt, pAds, buttAds);
             boolean pistol = json.get("pistol").getAsBoolean();
             minReach = pistol ? ViewmodelRenderer.PISTOL_REACH : 0;
@@ -194,12 +213,17 @@ class MotionTraceTest {
             Vector3f hip = new Vector3f();
             WeaponPose.clampOffset(new Vector3f(offset.get(0).getAsFloat(), offset.get(1).getAsFloat(),
                     offset.get(2).getAsFloat()), hip);
-            Vector3f pocket = new Vector3f(pistol ? WeaponPose.PISTOL : WeaponPose.STAND).add(hip);
-            Vector3f gripAds = pistol ? pAds.transformPosition(point(semantic, table, base, RigRole.GRIP_RIGHT))
-                    : null;
-            new WeaponPose().pose(pAds, buttAds, gripAds, WeaponPose.RUN_PIVOT, pocket, json.get("ads").getAsFloat(),
-                    0, 0, 0, new Vector3f(), new Quaternionf(), new Quaternionf(), semantic.get(RigRole.BUTT) != null,
-                    x);
+            pocket.set(pistol ? WeaponPose.PISTOL : WeaponPose.STAND).add(hip);
+            gripAds = pistol ? pAds.transformPosition(point(semantic, table, base, RigRole.GRIP_RIGHT)) : null;
+            anchoredButt = semantic.get(RigRole.BUTT) != null;
+            var adsJson = json.get("ads");
+            if (adsJson.isJsonArray()) {
+                ads = new float[adsJson.getAsJsonArray().size()];
+                for (int i = 0; i < ads.length; i++) ads[i] = adsJson.getAsJsonArray().get(i).getAsFloat();
+            } else {
+                ads = new float[]{adsJson.getAsFloat()};
+            }
+            frameDt = json.has("dt") ? json.get("dt").getAsFloat() : Float.NaN;
             Loaded arms = load(Path.of(json.get("armsGlb").getAsString()));
             NodeTable armTable = arms.table();
             lengths = new PlayerArms.Lengths(armTable.restTranslation(armTable.slotOfName("arm_right_lower"), 1),
@@ -211,6 +235,9 @@ class MotionTraceTest {
         }
 
         void frame(float time, Matrix4f[] posed, int[] handTarget, JsonObject out) {
+            new WeaponPose().pose(pAds, buttAds, gripAds, WeaponPose.RUN_PIVOT, pocket,
+                    ads[Math.min(index++, ads.length - 1)], 0, 0, 0, new Vector3f(), new Quaternionf(),
+                    new Quaternionf(), anchoredButt, x);
             out.add("view", matrix(x));
             Quaternionf drawn = x.getUnnormalizedRotation(new Quaternionf()).normalize();
             JsonObject arms = new JsonObject();
@@ -224,10 +251,10 @@ class MotionTraceTest {
                 Vector3f shoulder = ArmViewPose.shoulder(side == 1, new Vector3f());
                 Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
                 Vector3f elbowOut = new Vector3f();
-                float dt = Float.isNaN(last) ? 0 : Math.abs(time - last) / speed;
+                float dt = Float.isNaN(last) ? 0 : Float.isNaN(frameDt) ? Math.abs(time - last) / speed : frameDt;
                 float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, lengths, minReach, bend[side], dt, upper, lower,
                         elbowOut);
-                twistState[side].update(raw, dt);
+                twistState[side].update(raw, ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
                 Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
                 Vector3f forearmAxis = lower.transformDirection(new Vector3f(0, 1, 0)).normalize();
                 JsonObject diag = new JsonObject();

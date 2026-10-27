@@ -104,7 +104,8 @@
     "meshes": [
      "mag_standard"
     ],
-    "feature": "top_front"
+    "feature": "feed_lips",
+    "insert": "+X"
    },
    "charging_grab": {
     "meshes": [

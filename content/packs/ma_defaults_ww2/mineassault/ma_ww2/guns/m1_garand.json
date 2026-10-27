@@ -2,8 +2,7 @@
   "feed": {
     "magazine": {
       "accepts": [
-        "ma_ww2:mag/3006_8_enbloc",
-        "ma_ww2:mag/3006_20_bar"
+        "ma_ww2:mag/3006_8_enbloc"
       ]
     }
   },
@@ -884,9 +883,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.05988,
-        0.8388,
-        -0.02103
+        -0.05971,
+        0.85305,
+        -0.02243
       ],
       "rotate": [
         -90,
@@ -929,15 +928,15 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_garand:m1garand/m1garand_shoot",
+      "event": "ma_stalker:fire/m14",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_garand:m1garand/m1garand_shoot_3p",
+      "event": "ma_stalker:fire_3p/m14",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_garand:m1garand/m1garand_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/m14",
       "range": 96.0
     },
     "fireLast.1": {
@@ -980,6 +979,18 @@
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
+    },
+    "fireSuppressed": {
+      "event": "ma_stalker:sd/762_nato",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_stalker:sd_3p/762_nato",
+      "range": 16.0
     }
+  },
+  "barrel": {
+    "perShot": 3.22,
+    "tau": 136
   }
 }

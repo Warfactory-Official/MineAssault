@@ -33,7 +33,13 @@ public final class RecoilCamera {
         return count;
     }
 
-    public void shot(GunDef.Recoil r, long seed, float now, float pitchFactor, float yawFactor) {
+    /** Seconds since the previous shot; infinite before the first. */
+    public float gap(float now) {
+        return count == 0 ? Float.POSITIVE_INFINITY : now - lastShot;
+    }
+
+    /** {@code visualGain}: scales {@link #spring} weights only. */
+    public void shot(GunDef.Recoil r, long seed, float now, float pitchFactor, float yawFactor, float visualGain) {
         int k = count % SHOTS;
         shotAt[k] = now;
         fPitch[k] = pitchFactor;
@@ -42,8 +48,9 @@ public final class RecoilCamera {
         Recoil.total(r, count, seed, pitchFactor, yawFactor, tmp);
         total[2 * k] = tmp[0];
         total[2 * k + 1] = tmp[1];
-        peak[k] = Recoil.peakPitch(r, count, seed, pitchFactor);
-        roll[k] = peak[k] * (0.6F + 0.8F * Recoil.draw(seed, count, Recoil.ROLL));
+        peak[k] = Recoil.peakPitch(r, count, seed, pitchFactor) * visualGain;
+        float jitter = r.visual().roll().jitter();
+        roll[k] = peak[k] * (1 + jitter * (2 * Recoil.draw(seed, count, Recoil.ROLL) - 1));
         if (Float.isNaN(prev)) {
             prev = now;
         }
@@ -65,8 +72,8 @@ public final class RecoilCamera {
             applied[2 * k] = tmp[0];
             applied[2 * k + 1] = tmp[1];
         }
-        acc[0] += out[0];
-        acc[1] += out[1];
+        acc[0] += out[0] * r.human().pullFraction();
+        acc[1] += out[1] * r.human().pullFraction();
         float f = Recoil.recovery(r, prev - lastShot, Math.max(0, now - prev));
         out[0] -= acc[0] * (1 - f);
         out[1] -= acc[1] * (1 - f);
@@ -88,7 +95,7 @@ public final class RecoilCamera {
     /**
      * Shot impulses at {@code now} through a damped spring ({@code omega} rad/s, {@code zeta < 1}): sum of weight x
      * {@code e^(-zeta omega t) sin(omega_d t)}, first peak 1; weight = {@link Recoil#peakPitch} (deg), {@code roll} =>
-     * x per-shot draw 0.6..1.4. Closed form => frame-rate independent. Past {@code 8 / (zeta omega)} (< 4e-4) skipped.
+     * x per-shot draw {@code 1 +- jitter}. Closed form => frame-rate independent. Past {@code 8 / (zeta omega)} (< 4e-4) skipped.
      */
     public float spring(float now, float omega, float zeta, boolean roll) {
         float a = zeta * omega, b = omega * (float) Math.sqrt(1 - zeta * zeta);
@@ -103,6 +110,14 @@ public final class RecoilCamera {
             }
         }
         return sum * norm;
+    }
+
+    /** Muzzle flip of all active shots at {@code now}, added to {@code out} ({@code [yaw, pitch]}). */
+    public void flipAt(GunDef.Recoil r, long seed, float now, float[] out) {
+        for (int i = Math.max(0, count - SHOTS); i < count; i++) {
+            int k = i % SHOTS;
+            Recoil.flip(r, i, seed, Math.max(0, now - shotAt[k]), fPitch[k], fYaw[k], out);
+        }
     }
 
     /** Exact weapon lead at a shot or render time; independent of the last camera frame step. */

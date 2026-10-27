@@ -1467,23 +1467,23 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_awp:ai_awp/awp_shoot",
+      "event": "ma_stalker:fire/_sniper",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_awp:ai_awp/awp_shoot_3p",
+      "event": "ma_stalker:fire_3p/_sniper",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_awp:ai_awp/awp_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/_sniper",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_awp:ai_awp/awp_silence",
+      "event": "ma_stalker:sd/r700",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_awp:ai_awp/awp_silence_3p",
+      "event": "ma_stalker:sd_3p/r700",
       "range": 16.0
     },
     "inspect.0": {
@@ -1946,5 +1946,9 @@
         "ma_attachments:velos_lbp"
       ]
     }
+  },
+  "barrel": {
+    "perShot": 4.27,
+    "tau": 158
   }
 }

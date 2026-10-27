@@ -19,7 +19,7 @@ class AimTest {
             List.of(new GunDef.CurveKey(0, 0, 0), new GunDef.CurveKey(0.05F, 0.8F, 0.8F),
                     new GunDef.CurveKey(1, 3.95F, 3.95F)),
             List.of(new GunDef.CurveKey(0, 0, 0), new GunDef.CurveKey(1, -3.16F, 3.16F)),
-            0.8F, 0.7F, 0.5F, 0.1F, 0.04F, 8.68F);
+            0.8F, 0.7F, 0.5F, 0.1F, 0.04F, 8.68F, 0.7F, 0.4F, GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT, GunDef.Flip.NONE);
 
     static float maxAbs(AimState s, long seed) {
         float[] o = new float[2];
@@ -181,7 +181,7 @@ class AimTest {
 
     /** Single key at t=0: whole kick on the first step (a {@code kick(t) - kick(t - dt)} delta loses it). */
     static final GunDef.Recoil STEP = new GunDef.Recoil(List.of(new GunDef.CurveKey(0, 2, 3)),
-            List.of(new GunDef.CurveKey(0, -1, 1)), 1, 1, 1, 1, 10, 8);
+            List.of(new GunDef.CurveKey(0, -1, 1)), 1, 1, 1, 1, 10, 8, 0.7F, 0.4F, GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT, GunDef.Flip.NONE);
 
     @Test
     void recoilCameraDeliversTheSingleKeyKick() {
@@ -189,7 +189,7 @@ class AimTest {
         float[] d = new float[2];
         float[] lead = new float[2];
         float[] tot = new float[2];
-        rc.shot(STEP, SEED, 1, 1, 1);
+        rc.shot(STEP, SEED, 1, 1, 1, 1);
         rc.lead(lead);
         Recoil.total(STEP, 0, SEED, 1, 1, tot);
         assertArrayEquals(tot, lead, 1e-6F, "before any step the weapon carries all of it");
@@ -207,9 +207,9 @@ class AimTest {
         float[] tot = new float[2];
         float[] cam = new float[2];
         // M4 curve without recovery; 144 Hz frames over the rising first 0.25 s.
-        GunDef.Recoil slow = new GunDef.Recoil(M4.pitch(), M4.yaw(), 0.8F, 0.7F, 0.5F, 0.1F, 100, 0);
+        GunDef.Recoil slow = new GunDef.Recoil(M4.pitch(), M4.yaw(), 0.8F, 0.7F, 0.5F, 0.1F, 100, 0, 0.7F, 0.4F, GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT, GunDef.Flip.NONE);
         RecoilCamera noRecover = new RecoilCamera();
-        noRecover.shot(slow, SEED, 0, 1, 1);
+        noRecover.shot(slow, SEED, 0, 1, 1, 1);
         Recoil.total(slow, 0, SEED, 1, 1, tot);
         for (int f = 1; f <= 36; f++) {
             noRecover.step(slow, SEED, f / 144F, d);
@@ -222,11 +222,11 @@ class AimTest {
         assertTrue(Math.abs(lead[1]) > 0.1F, "curve still rising at 0.25 s => lead nonzero");
     }
 
-    /** One shot: first lobe peaks at peakPitch, overshoots negative, decays; roll draw within 0.6..1.4 x peak. */
+    /** One shot: first lobe peaks at peakPitch, overshoots negative, decays; roll draw within 1 +- jitter x peak. */
     @Test
     void kickSpringPeaksOvershootsAndSettles() {
         RecoilCamera rc = new RecoilCamera();
-        rc.shot(M4, SEED, 10, 0.8F, 0.6F);
+        rc.shot(M4, SEED, 10, 0.8F, 0.6F, 1);
         float peak = Recoil.peakPitch(M4, 0, SEED, 0.8F);
         float omega = 35, zeta = 0.45F, b = omega * (float) Math.sqrt(1 - zeta * zeta);
         float tPeak = (float) Math.atan2(b, zeta * omega) / b;
@@ -238,9 +238,122 @@ class AimTest {
     }
 
     @Test
+    void visualGainScalesSpringOnly() {
+        RecoilCamera a = new RecoilCamera(), b = new RecoilCamera();
+        a.shot(M4, SEED, 10, 0.8F, 0.6F, 1);
+        b.shot(M4, SEED, 10, 0.8F, 0.6F, 2.5F);
+        assertEquals(2.5F * a.spring(10.04F, 35, 0.45F, false), b.spring(10.04F, 35, 0.45F, false), 1e-5F);
+        assertEquals(2.5F * a.spring(10.04F, 22, 0.35F, true), b.spring(10.04F, 22, 0.35F, true), 1e-5F);
+        float[] la = new float[2], lb = new float[2];
+        a.leadAt(M4, SEED, 10.05F, la);
+        b.leadAt(M4, SEED, 10.05F, lb);
+        assertEquals(la[1], lb[1], 0);
+    }
+
+    private static GunDef.Recoil human(GunDef.Human h) {
+        return new GunDef.Recoil(M4.pitch(), M4.yaw(), 1, 1, 1, 1, 0, 8, 0.7F, 0.4F, GunDef.Visual.DEFAULT, h, GunDef.Flip.NONE);
+    }
+
+    @Test
+    void wanderSmoothsYawAndLeavesPitch() {
+        GunDef.Recoil w = human(new GunDef.Human(8, 1, 0, 0, 0.6F));
+        float[] a = new float[2], b = new float[2], c = new float[2];
+        float steps = 0, steps0 = 0;
+        for (int i = 0; i < 64; i++) {
+            Recoil.total(w, i, SEED, 1, 1, a);
+            Recoil.total(w, i + 1, SEED, 1, 1, b);
+            Recoil.total(M4, i, SEED, 1, 1, c);
+            steps += Math.abs(b[0] - a[0]);
+            float[] d = new float[2];
+            Recoil.total(M4, i + 1, SEED, 1, 1, d);
+            steps0 += Math.abs(d[0] - c[0]);
+            assertEquals(c[1], a[1], 0);
+        }
+        assertTrue(steps < 0.5F * steps0, steps + " vs " + steps0);
+    }
+
+    @Test
+    void shotScaleCombinesFatigueAndFirstShotRamp() {
+        GunDef.Recoil r = human(new GunDef.Human(1, 1, 0.5F, 0.4F, 0.5F));
+        assertEquals(1.4F, Recoil.shotScale(r, Rest.NONE, 0, Float.POSITIVE_INFINITY, 0), 1e-6F);
+        assertEquals(1, Recoil.shotScale(r, Rest.NONE, 0, 0, 0), 1e-6F);
+        assertEquals(1.2F, Recoil.shotScale(r, Rest.NONE, 0, 0.25F, 0), 1e-6F);
+        assertEquals(1.5F, Recoil.shotScale(r, Rest.NONE, 1, 0, 0), 1e-6F);
+        assertEquals(1, Recoil.shotScale(r, Rest.BIPOD, 1, 0, 0), 1e-6F);
+        assertEquals(1, Recoil.shotScale(M4, Rest.NONE, 1, Float.POSITIVE_INFINITY, 0), 1e-6F);
+    }
+
+    @Test
+    void pullFractionLeavesTheRestOfTheCameraOffset() {
+        GunDef.Recoil full = human(new GunDef.Human(1, 1, 0, 0, 0.6F)), half = human(new GunDef.Human(1, 0.5F, 0, 0, 0.6F));
+        float[] f = new float[2], h = new float[2];
+        float sf = 0, sh = 0;
+        for (GunDef.Recoil r : List.of(full, half)) {
+            RecoilCamera rc = new RecoilCamera();
+            rc.shot(r, SEED, 0, 1, 1, 1);
+            float sum = 0;
+            for (float t = 0.05F; t < 20; t += 0.05F) {
+                rc.step(r, SEED, t, r == full ? f : h);
+                sum += (r == full ? f : h)[1];
+            }
+            if (r == full) sf = sum; else sh = sum;
+        }
+        float[] total = new float[2];
+        Recoil.total(full, 0, SEED, 1, 1, total);
+        assertEquals(0, sf, 1e-3F);
+        assertEquals(0.5F * total[1], sh, 1e-2F);
+    }
+
+    @Test
+    void flipLiftsTheWeaponNotTheCamera() {
+        GunDef.Recoil plain = human(GunDef.Human.DEFAULT);
+        GunDef.Recoil flipped = new GunDef.Recoil(plain.pitch(), plain.yaw(), 1, 1, 1, 1, 0, 8, 0.7F, 0.4F,
+                GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT, new GunDef.Flip(3, 0.5F, 0.03F, 0.06F));
+        float[] a = new float[2], b = new float[2];
+        for (float t : new float[]{0, 0.01F, 0.03F, 0.1F, 0.4F}) {
+            Recoil.kick(plain, 0, SEED, t, 1, 1, a);
+            Recoil.kick(flipped, 0, SEED, t, 1, 1, b);
+            assertArrayEquals(a, b, 0);
+        }
+        Recoil.lead(plain, 0, SEED, 0.03F, 1, 1, a);
+        Recoil.lead(flipped, 0, SEED, 0.03F, 1, 1, b);
+        assertTrue(b[1] - a[1] < -2.5F && b[1] - a[1] > -3.5F, "peak up at attack: " + (b[1] - a[1]));
+        assertTrue(Math.abs(b[0] - a[0]) <= 0.5F + 1e-5F);
+        Recoil.lead(plain, 0, SEED, 0.4F, 1, 1, a);
+        Recoil.lead(flipped, 0, SEED, 0.4F, 1, 1, b);
+        assertEquals(a[1], b[1], 0.01F);
+        Recoil.lead(plain, 0, SEED, 0, 1, 1, a);
+        Recoil.lead(flipped, 0, SEED, 0, 1, 1, b);
+        assertEquals(a[1], b[1], 1e-6F);
+    }
+
+    @Test
+    void flipAtSumsActiveShotsLikeServerLead() {
+        GunDef.Recoil flipped = new GunDef.Recoil(M4.pitch(), M4.yaw(), 1, 1, 1, 1, 0, 8, 0.7F, 0.4F,
+                GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT, new GunDef.Flip(3, 0.5F, 0.03F, 0.06F));
+        RecoilCamera rc = new RecoilCamera();
+        rc.shot(flipped, SEED, 1, 1, 1, 1);
+        rc.shot(flipped, SEED, 1.05F, 1, 1, 1);
+        float[] viaCamera = new float[2], plain = new float[2], expected = new float[2], tmp = new float[2];
+        rc.flipAt(flipped, SEED, 1.08F, viaCamera);
+        Recoil.flip(flipped, 0, SEED, 0.08F, 1, 1, expected);
+        Recoil.flip(flipped, 1, SEED, 0.03F, 1, 1, expected);
+        assertArrayEquals(expected, viaCamera, 1e-3F);
+    }
+
+    @Test
+    void restFactorsComeFromTheDef() {
+        GunDef.Recoil r = new GunDef.Recoil(M4.pitch(), M4.yaw(), 1, 1, 1, 1, 0, 0, 0.5F, 0.25F,
+                GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT, GunDef.Flip.NONE);
+        assertEquals(0.25F, Recoil.pitchFactor(r, 0, Posture.STAND, Rest.BIPOD), 1e-6F);
+        assertEquals(0.5F, Recoil.yawFactor(r, 0, Posture.STAND, Rest.RESTED), 1e-6F);
+        assertEquals(1, Recoil.pitchFactor(r, 0, Posture.STAND, Rest.NONE), 1e-6F);
+    }
+
+    @Test
     void sightLeadAtShotTimeMatchesTheServerCurve() {
         RecoilCamera rc = new RecoilCamera();
-        rc.shot(M4, SEED, 10, 0.8F, 0.6F);
+        rc.shot(M4, SEED, 10, 0.8F, 0.6F, 1);
         float[] actual = new float[2], expected = new float[2], frame = new float[2];
         rc.step(M4, SEED, 10.01F, frame);
         rc.leadAt(M4, SEED, 10.08F, actual);
@@ -250,15 +363,15 @@ class AimTest {
 
     @Test
     void recoilCameraResetDropsResidualAndRestartsShotIndex() {
-        GunDef.Recoil r = new GunDef.Recoil(STEP.pitch(), STEP.yaw(), 1, 1, 1, 1, 0, 8);
+        GunDef.Recoil r = new GunDef.Recoil(STEP.pitch(), STEP.yaw(), 1, 1, 1, 1, 0, 8, 0.7F, 0.4F, GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT, GunDef.Flip.NONE);
         RecoilCamera rc = new RecoilCamera();
         float[] d = new float[2];
-        rc.shot(r, SEED, 0, 1, 1);
-        rc.shot(r, SEED, 0, 1, 1);
+        rc.shot(r, SEED, 0, 1, 1, 1);
+        rc.shot(r, SEED, 0, 1, 1, 1);
         rc.step(r, SEED, 0.01F, d);
         rc.reset();
         assertEquals(0, rc.shots());
-        rc.shot(r, SEED, 5, 1, 1);
+        rc.shot(r, SEED, 5, 1, 1, 1);
         rc.step(r, SEED, 5.01F, d);
         float[] tot = new float[2];
         Recoil.total(r, 0, SEED, 1, 1, tot);

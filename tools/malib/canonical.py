@@ -15,7 +15,7 @@ import numpy as np
 from malib import holomag, legacy
 from malib.glbedit import Glb
 from malib.gltf import Gltf
-from malib.rig import ARM_BASIS, FIST_LOCAL, ROOT
+from malib.rig import ARM_BASIS, FIST_LOCAL, ROOT, feed_lips
 
 CONTENT = ROOT / 'content'
 MOD_NAMESPACES = {'minecraft', 'mineassault', 'wflib', 'neoforge'}
@@ -470,23 +470,18 @@ def reference_pose(definition, clips):
     return (seg['clip'], float(time)) if seg['clip'] in clips else (None, 0.0)
 
 
-def points_under(rigger, slot, world):
-    points = []
-    for s in rigger.src.descendants(slot):
-        node = rigger.src.nodes[s]
-        if 'mesh' in node:
-            lo, hi = rigger.src.mesh_bounds(node['mesh'])
-            corners = np.array([[lo[0] if k & 1 == 0 else hi[0], lo[1] if k & 2 == 0 else hi[1],
-                                 lo[2] if k & 4 == 0 else hi[2], 1] for k in range(8)])
-            points.append((corners @ world[s].T)[:, :3])
-    return np.concatenate(points) if points else None
-
-
-def top_front(points, axes):
-    """Feature of a point cloud in a frame's axes: centre x, max y, min z (front = -Z)."""
+def lips(points, axes, metres, axis='+Y'):
+    """{@link feed_lips} of a point cloud in a frame's axes."""
     local = (np.c_[points, np.ones(len(points))] @ np.linalg.inv(axes).T)[:, :3]
-    feature = np.array([(local[:, 0].min() + local[:, 0].max()) / 2, local[:, 1].max(), local[:, 2].min(), 1])
-    return (axes @ feature)[:3]
+    return (axes @ np.r_[feed_lips(local, metres, axis), 1])[:3]
+
+
+def toward_bore(points, axes, breech) -> str:
+    """Insertion axis (frame's axes) guessed from the magazine's side of the bore: dominant of x / y. No motion family
+    at bake time => no declared `insert`; gap: en-bloc clip pushed down into a below-bore well reads `+Y`."""
+    offset = np.linalg.inv(axes[:3, :3]) @ (points.mean(0) - breech)
+    k = 0 if abs(offset[0]) > abs(offset[1]) else 1
+    return ('-' if offset[k] > 0 else '+') + 'XY'[k]
 
 
 class GunPlan:
@@ -551,8 +546,9 @@ class GunPlan:
         self.mag_slot = next((src.slot(n) for n in MAG_NODES if n in src.by_name), None)
         if feed in ('magazine', 'belt'):
             if self.mag_slot is not None:
-                mag_points = points_under(rigger, self.mag_slot, world)
-                anchor = world[self.mag_slot][:3, 3] if mag_points is None else top_front(mag_points, self.axes)
+                mag_points = mesh_points(src, world, set(src.descendants(self.mag_slot)))
+                anchor = world[self.mag_slot][:3, 3] if len(mag_points) == 0 else lips(
+                    mag_points, self.axes, self.mpu, toward_bore(mag_points, self.axes, self.breech))
             else:
                 anchor = self._below_breech(points)
                 legacy.note('synth-mag-socket', ident)
@@ -1225,7 +1221,7 @@ class PackJob:
         r = Rigger(child.path)
         mount = self.mounts.get(mid)
         if mount is None:
-            mount = frame(top_front(child.points, np.eye(4)), [0, 0, -1], [0, 1, 0])
+            mount = frame(lips(child.points, np.eye(4), child.unit_mm / 1000), [0, 0, -1], [0, 1, 0])
             legacy.note('magazine-never-seated', mid)
         if 'mount' not in child.semantic:
             r.add_static('ma_mount', role_extras('mount'), r.root, mount, r.world())

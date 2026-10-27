@@ -40,6 +40,10 @@
     "impact.wood": {
       "event": "ma_synth:impact.wood",
       "range": 16.0
+    },
+    "whine": {
+      "event": "ma_stalker:whine",
+      "range": 24.0
     }
   }
 }

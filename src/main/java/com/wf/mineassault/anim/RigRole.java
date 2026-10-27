@@ -72,6 +72,9 @@ public enum RigRole {
     BIPOD,
     BIPOD_LEFT_CONTACT,
     BIPOD_RIGHT_CONTACT,
+    /** Bipod attachment leg moving node (subtree swings on deploy); origin at its top, rest = stowed. */
+    BIPOD_LEG_LEFT,
+    BIPOD_LEG_RIGHT,
     /** Laser emitter, beam along -Z; repeatable, one interface per beam. */
     LASER,
     /** Weapon light, beam along -Z, cookie up +Y; repeatable. Attachment without one => its {@code mount}. */
@@ -79,6 +82,10 @@ public enum RigRole {
     /** Integrated flip magnifier: moving node (rest = folded) and its raised local pose (same parent). */
     MAGNIFIER,
     MAGNIFIER_UP,
+    /** Underbarrel folding sight moving node: origin on its hinge, rest = raised (sight line). */
+    SIGHT_FOLD,
+    /** {@link #SIGHT_FOLD}'s folded local pose (same parent): underbarrel unarmed and no clip keying it. */
+    SIGHT_STOWED,
     /** Grenade safety pin (ring frame): off hand grips here; hidden once pulled. */
     PIN,
     /** Grenade spoon (lever) at rest and its fully released local pose (same parent). */

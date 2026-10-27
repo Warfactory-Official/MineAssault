@@ -149,13 +149,10 @@ final class CompatibilityTooltip {
     private static List<ResourceLocation> addSlots(Map<Slot, GunDef.SlotDef> slots, ResourceLocation parent,
                                                     Map<ResourceLocation, AttachmentOption> result) {
         List<ResourceLocation> added = new ArrayList<>();
-        for (Slot slot : Slot.values()) {
-            GunDef.SlotDef def = slots.get(slot);
-            if (def == null) {
-                continue;
-            }
+        for (GunDef.SlotDef def : slots.values()) {
             for (ResourceLocation id : def.accepts()) {
-                if (result.putIfAbsent(id, new AttachmentOption(slot, parent)) == null) {
+                AttachmentDef a = MineAssault.content().attachments().get(id);
+                if (a != null && result.putIfAbsent(id, new AttachmentOption(a.slot(), parent)) == null) {
                     added.add(id);
                 }
             }

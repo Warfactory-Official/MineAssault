@@ -56,7 +56,7 @@ public final class PoseOverrides {
             return def.pose();
         }
         GunDef.Pose p = def.pose();
-        return new GunDef.Pose(e.offset(), p.hold());
+        return new GunDef.Pose(e.offset(), p.hold(), p.arms());
     }
 
     @Nullable

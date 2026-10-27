@@ -33,7 +33,7 @@ public record GunTune(Op op, List<Slot> path, int a, int b) implements CustomPac
     public static final Type<GunTune> TYPE = new Type<>(MineAssault.id("gun_tune"));
     static final StreamCodec<ByteBuf, GunTune> CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(i -> Op.values()[i], Op::ordinal), GunTune::op,
-            ByteBufCodecs.idMapper(i -> Slot.values()[i], Slot::ordinal).apply(ByteBufCodecs.list(Tree.MAX_DEPTH)),
+            Slot.STREAM_CODEC.apply(ByteBufCodecs.list(Tree.MAX_DEPTH)),
             GunTune::path,
             ByteBufCodecs.VAR_INT, GunTune::a,
             ByteBufCodecs.VAR_INT, GunTune::b,

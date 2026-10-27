@@ -37,7 +37,7 @@ class GunAnimatorTest {
                 d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(), d.effects(),
                 d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose(), d.semanticRig(), d.layers(),
-                d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel());
+                d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel(), d.cycle());
     }
 
     static GunDef withLayers(GunDef d, Map<String, GunDef.AnimationLayer> layers) {
@@ -45,7 +45,7 @@ class GunAnimatorTest {
                 d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 d.animations(), d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
                 d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose(),
-                d.semanticRig(), layers, d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel());
+                d.semanticRig(), layers, d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel(), d.cycle());
     }
 
     static Segment seg(float start, float end) {
@@ -142,6 +142,23 @@ class GunAnimatorTest {
     }
 
     @Test
+    void drawProgressRunsFromTheOffScreenEnd() {
+        Map<GunAction, List<Segment>> animations = anims();
+        animations.put(GunAction.TAKEDOWN, List.of(new Segment("draw", 0, 1, 1, true)));
+        GunAnimator a = new GunAnimator(with(animations));
+        a.equip(false, 0);
+        assertEquals(0, a.drawProgress(0), E, "draw start");
+        assertEquals(0.5F, a.drawProgress(0.5F), E);
+        at(a, 1.5F);
+        assertTrue(Float.isNaN(a.drawProgress(1.5F)), "idle");
+        a.play(GunAction.TAKEDOWN, 3);
+        assertEquals(1, a.drawProgress(3), E, "takedown start on screen");
+        assertEquals(0.25F, a.drawProgress(3.75F), E);
+        at(a, 5);
+        assertEquals(0, a.drawProgress(5), E, "held takedown end stays off screen");
+    }
+
+    @Test
     void reversedOutgoingClipContinuesBackwardUnderCrossfade() {
         Map<GunAction, List<Segment>> animations = anims();
         animations.put(GunAction.TAKEDOWN, List.of(new Segment("draw", 0, 1, 1, true)));
@@ -172,6 +189,19 @@ class GunAnimatorTest {
         assertFalse(a.busy(3.1F), "a shot never blocks as an action");
         assertNull(a.action(3.26F), "0.5 s clip / speed 2");
         assertNull(at(a, 3.26F).fireClip);
+    }
+
+    @Test
+    void fireCycleRunsFasterWhenTheShotGapIsShorter() {
+        GunAnimator a = new GunAnimator(with(anims()));
+        a.equip(false, 0);
+        a.play(GunAction.FIRE, 3, 0.033F);
+        assertEquals(3 + 0.01F * 2 * 2, at(a, 3.01F).fireTime, E, "gap half the bolt cycle => twice the clip speed");
+        assertNull(at(a, 3.13F).fireClip, "0.5 s clip / (speed 2 x rate 2)");
+        a.play(GunAction.FIRE, 4, 0.2F);
+        assertEquals(3 + 0.01F * 2, at(a, 4.01F).fireTime, E, "gap above the bolt cycle => real speed");
+        a.play(GunAction.FIRE, 5, 0.001F);
+        assertEquals(3 + 0.01F * 2 * GunAnimator.FIRE_MAX_SPEED, at(a, 5.01F).fireTime, E, "speed-up capped");
     }
 
     @Test
