@@ -217,6 +217,11 @@ def main():
                              'socket_positioning, socket_fixed, socket_ground, socket_thirdperson_hand, refit); '
                              'skips other meshless/unreferenced names')
 
+    split = commands.add_parser('armor-split', help='pack dir(s): converted MW full-body suits -> separate pieces, '
+                                'exoskeletons wearable over armour; default is a dry-run report')
+    split.add_argument('packs', nargs='+', type=Path)
+    split.add_argument('--apply', action='store_true', help='write changes (default: report only)')
+
     args = parser.parse_args()
     if args.command == 'tacz-convert':
         tacz.convert(args)
@@ -323,6 +328,9 @@ def main():
     elif args.command == 'check':
         from malib import assetcheck
         sys.exit(0 if check_command(assetcheck, args) else 1)
+    elif args.command == 'armor-split':
+        from malib import armor_split
+        print(json.dumps(armor_split.command(args.packs, args.apply), indent=1))
     elif args.command == 'grip-roll':
         from malib import grips
         print(json.dumps(grips.command(args.paths), indent=1))
