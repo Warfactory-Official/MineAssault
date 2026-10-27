@@ -466,8 +466,12 @@ public final class PackLoader {
         c.guns().forEach((id, g) -> guns.put(id, MotionResolver.withFamilyMotions(c.motions(),
                 c.unlinked().defaultCoop().contains(id)
                         ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g)));
+        Map<ResourceLocation, AttachmentDef> attachments = new LinkedHashMap<>();
+        c.attachments().forEach((id, a) -> attachments.put(id, a.weapon() == null ? a
+                : a.withWeapon(MotionResolver.withFamilyMotions(c.motions(), a.weapon()))));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
-                Collections.unmodifiableMap(guns), c.attachments(), c.grenades(), c.armor(), c.backpacks(), c.poseSets(), c.semanticRigs(),
+                Collections.unmodifiableMap(guns), Collections.unmodifiableMap(attachments), c.grenades(), c.armor(),
+                c.backpacks(), c.poseSets(), c.semanticRigs(),
                 c.motions(),
                 c.motionRigs(), c.motionTargets(), c.skeletons(), null);
     }

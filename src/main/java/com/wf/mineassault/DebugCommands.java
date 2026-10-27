@@ -176,7 +176,7 @@ public final class DebugCommands {
     /** {@code GunTune} as the target sent it; path {@code sight/sight}, {@code -} = empty. */
     private static int tune(CommandSourceStack src, ServerPlayer p, String op, String path, int a, int b) {
         List<Slot> slots = path.equals("-") ? List.of() : Arrays.stream(path.split("/"))
-                .map(k -> Slot.valueOf(k.toUpperCase(Locale.ROOT))).toList();
+                .map(Slot::new).toList();
         Fit.Refusal r = AttachServer.handle(p, new GunTune(GunTune.Op.valueOf(op.toUpperCase(Locale.ROOT)), slots, a,
                 b));
         src.sendSuccess(() -> Component.literal("tune " + (r == null ? "ok" : r)), false);

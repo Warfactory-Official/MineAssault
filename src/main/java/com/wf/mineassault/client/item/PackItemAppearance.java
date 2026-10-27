@@ -28,6 +28,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticMount;
 import com.wf.mineassault.anim.SemanticRig;
@@ -207,7 +208,8 @@ public final class PackItemAppearance implements ItemAppearance {
 
     /**
      * Semantic role frame on the idle palette the held gun is drawn with, model units; null => no such role. Grip roles:
-     * armed {@link Underbarrel}'s own when it has them; launcher's left => host magazine hold.
+     * armed {@link Underbarrel}'s own when it has them; launcher's left => host magazine hold; else left =>
+     * {@link GunPoser#grip} override.
      */
     @Nullable
     public Matrix4f idleFrame(ItemStack stack, ItemDisplayContext ctx, RigRole role, Matrix4f out) {
@@ -223,6 +225,9 @@ public final class PackItemAppearance implements ItemAppearance {
                 && semanticGun.has(RigRole.MAG_SOCKET)) {
             out.setTranslation(MountRender.magHold(idlePalette[role(m.layout().nodeTable(), RigRole.MAG_SOCKET)],
                     gun.metresPerUnit(), SOCKET));
+        } else if (role == RigRole.GRIP_LEFT) {
+            GunPoser.Grip grip = GunPoser.grip(gun, s);
+            if (grip != null) out.mul(grip.delta());
         }
         return out;
     }

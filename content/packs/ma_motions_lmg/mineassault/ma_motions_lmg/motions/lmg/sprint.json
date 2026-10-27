@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_lmg:lmg",
+  "action": "sprint",
+  "model": "ma_motions_lmg:models/motions/lmg/sprint.glb",
+  "clip": "sprint",
+  "start": 0.0,
+  "end": 0.733333,
+  "speed": 1.1
+}

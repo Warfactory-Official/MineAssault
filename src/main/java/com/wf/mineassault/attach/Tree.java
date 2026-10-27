@@ -1,11 +1,13 @@
 package com.wf.mineassault.attach;
 
+import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
-import java.util.EnumMap;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 
@@ -27,6 +29,17 @@ public final class Tree {
         }
         Mount parent = mount(tree, path.subList(0, path.size() - 1));
         return parent == null ? null : parent.def().slots().get(path.getLast());
+    }
+
+    /** First mount of attachment kind {@code kind} directly in {@code level}; null => none. */
+    @Nullable
+    public static Mount kind(Map<Slot, Mount> level, Slot kind) {
+        for (Mount m : level.values()) {
+            if (m.def().slot().equals(kind)) {
+                return m;
+            }
+        }
+        return null;
     }
 
     @Nullable
@@ -55,10 +68,14 @@ public final class Tree {
         return mpu;
     }
 
+    /** Mount at {@code path}: its model -> gun model space, rest. */
+    public static Matrix4f frame(GunDef gun, GunState s, List<Slot> path) {
+        return SightFrames.mount(gun, s, path);
+    }
+
     /** {@code tree} with {@code path} set to {@code m} (null => removed); parent must exist. */
     public static Map<Slot, Mount> with(Map<Slot, Mount> tree, List<Slot> path, @Nullable Mount m) {
-        Map<Slot, Mount> out = new EnumMap<>(Slot.class);
-        out.putAll(tree);
+        Map<Slot, Mount> out = new TreeMap<>(tree);
         Slot head = path.getFirst();
         if (path.size() == 1) {
             if (m == null) {
@@ -66,13 +83,13 @@ public final class Tree {
             } else {
                 out.put(head, m);
             }
-            return out;
+            return Slot.sorted(out);
         }
         Mount child = tree.get(head);
         if (child == null) {
             throw new IllegalArgumentException("no mount at " + head);
         }
         out.put(head, child.withChildren(with(child.children(), path.subList(1, path.size()), m)));
-        return out;
+        return Slot.sorted(out);
     }
 }

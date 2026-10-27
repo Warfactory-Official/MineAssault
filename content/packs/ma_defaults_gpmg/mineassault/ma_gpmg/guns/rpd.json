@@ -16,6 +16,10 @@
     "trigger"
   ],
   "rpm": 700,
+  "cycle": {
+    "load": 0.012,
+    "jitter": 0.02
+  },
   "ballistics": {
     "barrelLength": 520
   },
@@ -38,274 +42,274 @@
       {
         "time": 0.01,
         "value": [
-          0.1390571,
-          0.1390571
+          0.157785,
+          0.157785
         ]
       },
       {
         "time": 0.02,
         "value": [
-          0.2738213,
-          0.2738213
+          0.310699,
+          0.310699
         ]
       },
       {
         "time": 0.03,
         "value": [
-          0.4,
-          0.4
+          0.453872,
+          0.453872
         ]
       },
       {
         "time": 0.035,
         "value": [
-          0.4586278,
-          0.4586278
+          0.520396,
+          0.520396
         ]
       },
       {
         "time": 0.04,
         "value": [
-          0.5140965,
-          0.5140965
+          0.583335,
+          0.583335
         ]
       },
       {
         "time": 0.05,
         "value": [
-          0.6157994,
-          0.6157994
+          0.698735,
+          0.698735
         ]
       },
       {
         "time": 0.06,
         "value": [
-          0.7055935,
-          0.7055935
+          0.800623,
+          0.800623
         ]
       },
       {
         "time": 0.07,
         "value": [
-          0.7839636,
-          0.7839636
+          0.889548,
+          0.889548
         ]
       },
       {
         "time": 0.08,
         "value": [
-          0.8513945,
-          0.8513945
+          0.96606,
+          0.96606
         ]
       },
       {
         "time": 0.09,
         "value": [
-          0.908371,
-          0.908371
+          1.03071,
+          1.03071
         ]
       },
       {
         "time": 0.1,
         "value": [
-          0.955378,
-          0.955378
+          1.084048,
+          1.084048
         ]
       },
       {
         "time": 0.11,
         "value": [
-          0.9929002,
-          0.9929002
+          1.126624,
+          1.126624
         ]
       },
       {
         "time": 0.12,
         "value": [
-          1.021422,
-          1.021422
+          1.158987,
+          1.158987
         ]
       },
       {
         "time": 0.13,
         "value": [
-          1.04143,
-          1.04143
+          1.181689,
+          1.181689
         ]
       },
       {
         "time": 0.14,
         "value": [
-          1.053406,
-          1.053406
+          1.195278,
+          1.195278
         ]
       },
       {
         "time": 0.15,
         "value": [
-          1.057838,
-          1.057838
+          1.200307,
+          1.200307
         ]
       },
       {
         "time": 0.165,
         "value": [
-          1.051397,
-          1.051397
+          1.192999,
+          1.192999
         ]
       },
       {
         "time": 0.175,
         "value": [
-          1.039086,
-          1.039086
+          1.17903,
+          1.17903
         ]
       },
       {
         "time": 0.185,
         "value": [
-          1.020926,
-          1.020926
+          1.158424,
+          1.158424
         ]
       },
       {
         "time": 0.2,
         "value": [
-          0.9837797,
-          0.9837797
+          1.116275,
+          1.116275
         ]
       },
       {
         "time": 0.21,
         "value": [
-          0.9531188,
-          0.9531188
+          1.081484,
+          1.081484
         ]
       },
       {
         "time": 0.22,
         "value": [
-          0.9183062,
-          0.9183062
+          1.041983,
+          1.041983
         ]
       },
       {
         "time": 0.235,
         "value": [
-          0.8593629,
-          0.8593629
+          0.975102,
+          0.975102
         ]
       },
       {
         "time": 0.255,
         "value": [
-          0.7707654,
-          0.7707654
+          0.874572,
+          0.874572
         ]
       },
       {
         "time": 0.275,
         "value": [
-          0.674287,
-          0.674287
+          0.7651,
+          0.7651
         ]
       },
       {
         "time": 0.33,
         "value": [
-          0.4,
-          0.4
+          0.453872,
+          0.453872
         ]
       },
       {
         "time": 0.35,
         "value": [
-          0.3079362,
-          0.3079362
+          0.349409,
+          0.349409
         ]
       },
       {
         "time": 0.37,
         "value": [
-          0.2229649,
-          0.2229649
+          0.252994,
+          0.252994
         ]
       },
       {
         "time": 0.395,
         "value": [
-          0.127378,
-          0.127378
+          0.144533,
+          0.144533
         ]
       },
       {
         "time": 0.42,
         "value": [
-          0.04438116,
-          0.04438116
+          0.050358,
+          0.050358
         ]
       },
       {
         "time": 0.445,
         "value": [
-          -0.02518773,
-          -0.02518773
+          -0.02858,
+          -0.02858
         ]
       },
       {
         "time": 0.465,
         "value": [
-          -0.07061168,
-          -0.07061168
+          -0.080122,
+          -0.080122
         ]
       },
       {
         "time": 0.49,
         "value": [
-          -0.1138989,
-          -0.1138989
+          -0.129239,
+          -0.129239
         ]
       },
       {
         "time": 0.515,
         "value": [
-          -0.1414121,
-          -0.1414121
+          -0.160457,
+          -0.160457
         ]
       },
       {
         "time": 0.535,
         "value": [
-          -0.1515073,
-          -0.1515073
+          -0.171912,
+          -0.171912
         ]
       },
       {
         "time": 0.56,
         "value": [
-          -0.1495739,
-          -0.1495739
+          -0.169718,
+          -0.169718
         ]
       },
       {
         "time": 0.585,
         "value": [
-          -0.1339489,
-          -0.1339489
+          -0.151989,
+          -0.151989
         ]
       },
       {
         "time": 0.61,
         "value": [
-          -0.1074846,
-          -0.1074846
+          -0.121961,
+          -0.121961
         ]
       },
       {
         "time": 0.64,
         "value": [
-          -0.065436,
-          -0.065436
+          -0.074249,
+          -0.074249
         ]
       },
       {
@@ -327,197 +331,197 @@
       {
         "time": 0.02,
         "value": [
-          0.2055848,
-          -0.1370565
+          0.233273,
+          -0.155515
         ]
       },
       {
         "time": 0.03,
         "value": [
-          0.3,
-          -0.2
+          0.340404,
+          -0.226936
         ]
       },
       {
         "time": 0.035,
         "value": [
-          0.3437256,
-          -0.2291504
+          0.390018,
+          -0.260012
         ]
       },
       {
         "time": 0.04,
         "value": [
-          0.3849887,
-          -0.2566591
+          0.436839,
+          -0.291226
         ]
       },
       {
         "time": 0.05,
         "value": [
-          0.4603303,
-          -0.3068869
+          0.522327,
+          -0.348218
         ]
       },
       {
         "time": 0.06,
         "value": [
-          0.5264305,
-          -0.3509537
+          0.59733,
+          -0.39822
         ]
       },
       {
         "time": 0.07,
         "value": [
-          0.583695,
-          -0.38913
+          0.662307,
+          -0.441538
         ]
       },
       {
         "time": 0.075,
         "value": [
-          0.6091405,
-          -0.4060937
+          0.691179,
+          -0.460786
         ]
       },
       {
         "time": 0.085,
         "value": [
-          0.6539118,
-          -0.4359412
+          0.74198,
+          -0.494654
         ]
       },
       {
         "time": 0.095,
         "value": [
-          0.6908613,
-          -0.4605742
+          0.783906,
+          -0.522604
         ]
       },
       {
         "time": 0.105,
         "value": [
-          0.7203947,
-          -0.4802632
+          0.817417,
+          -0.544945
         ]
       },
       {
         "time": 0.115,
         "value": [
-          0.7429176,
-          -0.4952784
+          0.842973,
+          -0.561982
         ]
       },
       {
         "time": 0.125,
         "value": [
-          0.7588356,
-          -0.5058904
+          0.861035,
+          -0.574024
         ]
       },
       {
         "time": 0.135,
         "value": [
-          0.7685542,
-          -0.5123695
+          0.872063,
+          -0.581375
         ]
       },
       {
         "time": 0.145,
         "value": [
-          0.7724792,
-          -0.5149861
+          0.876516,
+          -0.584344
         ]
       },
       {
         "time": 0.16,
         "value": [
-          0.7683908,
-          -0.5122605
+          0.871877,
+          -0.581252
         ]
       },
       {
         "time": 0.175,
         "value": [
-          0.7535481,
-          -0.5023654
+          0.855036,
+          -0.570024
         ]
       },
       {
         "time": 0.19,
         "value": [
-          0.7293202,
-          -0.4862135
+          0.827545,
+          -0.551697
         ]
       },
       {
         "time": 0.21,
         "value": [
-          0.6847832,
-          -0.4565221
+          0.77701,
+          -0.518006
         ]
       },
       {
         "time": 0.225,
         "value": [
-          0.64398,
-          -0.42932
+          0.730711,
+          -0.487141
         ]
       },
       {
         "time": 0.245,
         "value": [
-          0.5823113,
-          -0.3882076
+          0.660737,
+          -0.440491
         ]
       },
       {
         "time": 0.3,
         "value": [
-          0.3950116,
-          -0.2633411
+          0.448212,
+          -0.298808
         ]
       },
       {
         "time": 0.325,
         "value": [
-          0.3148087,
-          -0.2098724
+          0.357207,
+          -0.238138
         ]
       },
       {
         "time": 0.35,
         "value": [
-          0.24588,
-          -0.16392
+          0.278995,
+          -0.185997
         ]
       },
       {
         "time": 0.38,
         "value": [
-          0.1787171,
-          -0.1191447
+          0.202787,
+          -0.135191
         ]
       },
       {
         "time": 0.41,
         "value": [
-          0.1258358,
-          -0.08389053
+          0.142783,
+          -0.095189
         ]
       },
       {
         "time": 0.445,
         "value": [
-          0.07838062,
-          -0.05225375
+          0.088937,
+          -0.059291
         ]
       },
       {
         "time": 0.48,
         "value": [
-          0.04194079,
-          -0.02796053
+          0.047589,
+          -0.031726
         ]
       },
       {
@@ -596,11 +600,11 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_belt:m249/m249_shoot",
+      "event": "ma_stalker:fire/rpk",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_belt:m249/m249_shoot_3p",
+      "event": "ma_stalker:fire_3p/rpk",
       "range": 64.0
     },
     "fireDistant": {
@@ -614,6 +618,79 @@
     "fireSuppressed3p": {
       "event": "ma_motions_belt:m249/m249_silence_3p",
       "range": 16.0
+    },
+    "modeSwitch": {
+      "event": "ma_motions_belt:fire_select",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_belt:m249/m249_put_away",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_belt:m249/m249_reload_raise",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_belt:m249/m249_reload_cover_open",
+      "range": 16
+    },
+    "unload.2": {
+      "event": "ma_motions_belt:m249/m249_reload_cloth",
+      "range": 16
+    },
+    "unload.3": {
+      "event": "ma_motions_belt:m249/m249_reload_magout",
+      "range": 16
+    },
+    "unload.4": {
+      "event": "ma_motions_belt:m249/m249_reload_fast_cloth",
+      "range": 16
+    },
+    "unload.5": {
+      "event": "ma_motions_belt:m249/m249_reload_fast_cover_close",
+      "range": 16
+    },
+    "unload.6": {
+      "event": "ma_motions_belt:m249/m249_reload_end",
+      "range": 16
+    },
+    "beltFeed.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
+      "range": 16
+    },
+    "beltFeed.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_load_belt",
+      "range": 16
+    },
+    "beltFeed.2": {
+      "event": "ma_motions_belt:m249/m249_reload_active",
+      "range": 16
+    },
+    "beltFeed.3": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
+      "range": 16
+    },
+    "beltFeed.4": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_end",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "beltRemove.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
+      "range": 16
+    },
+    "beltRemove.2": {
+      "event": "ma_motions_belt:m249/m249_reload_active",
+      "range": 16
+    },
+    "beltRemove.4": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
+      "range": 16
     },
     "inspect.1": {
       "event": "ma_motions_belt:m249/m249_inspect_drop_empty",
@@ -759,42 +836,6 @@
       "event": "ma_motions_belt:m249/m249_inspect_idle_active_04",
       "range": 16
     },
-    "modeSwitch": {
-      "event": "ma_motions_belt:fire_select",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_belt:m249/m249_put_away",
-      "range": 16
-    },
-    "unload.0": {
-      "event": "ma_motions_belt:m249/m249_reload_raise",
-      "range": 16
-    },
-    "unload.1": {
-      "event": "ma_motions_belt:m249/m249_reload_cover_open",
-      "range": 16
-    },
-    "unload.2": {
-      "event": "ma_motions_belt:m249/m249_reload_cloth",
-      "range": 16
-    },
-    "unload.3": {
-      "event": "ma_motions_belt:m249/m249_reload_magout",
-      "range": 16
-    },
-    "unload.4": {
-      "event": "ma_motions_belt:m249/m249_reload_fast_cloth",
-      "range": 16
-    },
-    "unload.5": {
-      "event": "ma_motions_belt:m249/m249_reload_fast_cover_close",
-      "range": 16
-    },
-    "unload.6": {
-      "event": "ma_motions_belt:m249/m249_reload_end",
-      "range": 16
-    },
     "reloadTactical.0": {
       "event": "ma_motions_belt:m249/m249_reload_empty_tray_cover",
       "range": 16
@@ -878,43 +919,10 @@
     "loadStart.2": {
       "event": "ma_motions_belt:m249/m249_reload_empty_end",
       "range": 16
-    },
-    "beltFeed.0": {
-      "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
-      "range": 16
-    },
-    "beltFeed.1": {
-      "event": "ma_motions_belt:m249/m249_reload_empty_load_belt",
-      "range": 16
-    },
-    "beltFeed.2": {
-      "event": "ma_motions_belt:m249/m249_reload_active",
-      "range": 16
-    },
-    "beltFeed.3": {
-      "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
-      "range": 16
-    },
-    "beltFeed.4": {
-      "event": "ma_motions_belt:m249/m249_reload_empty_end",
-      "range": 16
-    },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
-    },
-    "beltRemove.1": {
-      "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
-      "range": 16
-    },
-    "beltRemove.2": {
-      "event": "ma_motions_belt:m249/m249_reload_active",
-      "range": 16
-    },
-    "beltRemove.4": {
-      "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
-      "range": 16
     }
+  },
+  "barrel": {
+    "perShot": 1.05,
+    "tau": 177
   }
 }

@@ -157,10 +157,7 @@ public final class AttachScreen extends Screen {
     }
 
     private void walk(Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level, List<Slot> path) {
-        for (Slot slot : Slot.values()) {
-            if (!defs.containsKey(slot)) {
-                continue;
-            }
+        for (Slot slot : defs.keySet()) {
             path.add(slot);
             paths.add(List.copyOf(path));
             Mount m = level.get(slot);
@@ -388,8 +385,11 @@ public final class AttachScreen extends Screen {
         return null;
     }
 
+    /** Untranslated mount point => its key, {@code _} -> space, capitalized. */
     private static Component slotName(Slot slot) {
-        return Component.translatable("mineassault.slot." + slot.key());
+        String k = slot.key().replace('_', ' ');
+        return Component.translatableWithFallback("mineassault.slot." + slot.key(),
+                Character.toUpperCase(k.charAt(0)) + k.substring(1));
     }
 
     private static Component tabName(List<Slot> path) {

@@ -623,9 +623,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.03375,
-        0.90754,
-        -0.04969
+        -0.03183,
+        0.92638,
+        -0.05301
       ],
       "rotate": [
         -90,
@@ -664,7 +664,7 @@
   "animationFamily": "ma_motions_type100:type100",
   "sounds": {
     "draw": {
-      "event": "ma_motions_sten:sten/sten9_draw",
+      "event": "ma_motions_type100:sten/sten9_draw",
       "range": 16
     },
     "dryFire": {
@@ -672,45 +672,57 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_stg44:m1911/m1911_shoot",
+      "event": "ma_stalker:fire/mp5",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_stg44:m1911/m1911_shoot_3p",
+      "event": "ma_stalker:fire_3p/mp5",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_stg44:m1911/m1911_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/mp5",
       "range": 96.0
     },
     "inspect": {
-      "event": "ma_motions_sten:sten/sten9_inspect",
+      "event": "ma_motions_type100:sten/sten9_inspect",
       "range": 16
     },
     "inspectEmpty": {
-      "event": "ma_motions_sten:sten/sten9_inspect_empty",
+      "event": "ma_motions_type100:sten/sten9_inspect_empty",
       "range": 16
     },
     "inspectUnloaded": {
-      "event": "ma_motions_sten:sten/sten9_inspect_empty",
+      "event": "ma_motions_type100:sten/sten9_inspect_empty",
       "range": 16
     },
     "reloadEmpty": {
-      "event": "ma_motions_sten:sten/sten9_empty_reload",
+      "event": "ma_motions_type100:sten/sten9_empty_reload",
       "range": 16
     },
     "reloadTactical": {
-      "event": "ma_motions_sten:sten/sten9_normal_reload",
+      "event": "ma_motions_type100:sten/sten9_normal_reload",
       "range": 16
     },
     "takedown": {
-      "event": "ma_motions_sten:sten/sten9_put_away",
+      "event": "ma_motions_type100:sten/sten9_put_away",
       "range": 16
     },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
+    },
+    "fireSuppressed": {
+      "event": "ma_stalker:sd/9mm",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_stalker:sd_3p/9mm",
+      "range": 16.0
     }
+  },
+  "barrel": {
+    "perShot": 0.34,
+    "tau": 124
   }
 }

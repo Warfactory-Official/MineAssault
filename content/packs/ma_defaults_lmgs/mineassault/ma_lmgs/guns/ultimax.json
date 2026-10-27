@@ -680,9 +680,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.03886,
-        0.78537,
-        -0.0635
+        -0.03728,
+        0.79607,
+        -0.06773
       ],
       "rotate": [
         -90,
@@ -725,19 +725,19 @@
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_belt:dry_fire",
+      "event": "ma_motions_lmg:dry_fire",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_lmg:rpk/rpk_shoot",
+      "event": "ma_stalker:fire/m249",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_lmg:rpk/rpk_shoot_3p",
+      "event": "ma_stalker:fire_3p/m249",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_lmg:rpk/rpk_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/m249",
       "range": 96.0
     },
     "fireSuppressed": {
@@ -761,7 +761,7 @@
       "range": 16
     },
     "modeSwitch": {
-      "event": "ma_motions_belt:fire_select",
+      "event": "ma_motions_lmg:fire_select",
       "range": 16
     },
     "reloadEmpty": {
@@ -793,5 +793,9 @@
       "range": 8.0,
       "delay": 0.5
     }
+  },
+  "barrel": {
+    "perShot": 1.56,
+    "tau": 141
   }
 }

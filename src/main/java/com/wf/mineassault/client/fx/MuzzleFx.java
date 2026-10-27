@@ -6,6 +6,7 @@ import com.wf.gemrender.particle.ParticleBuffer;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
+import com.wf.mineassault.fx.CasingSound;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.item.AttachmentItem;
@@ -14,6 +15,8 @@ import com.wf.wflib.ammo.Casing;
 import com.wf.wflib.client.fx.WFLights;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Holder;
@@ -53,6 +56,8 @@ public final class MuzzleFx {
     /** Muzzle light peak = this * size^2 * tint (rifle ~40: E ~1 at 6 blocks); life, ticks. */
     static final float LIGHT = 700, LIGHT_LIFE = 1.5F;
     static final int PENDING_TICKS = 3;
+    /** Fouling per shot = preset puff count; decays per tick. Puff chance 0 at {@code FOUL_MIN}, 1 at {@code FOUL_FULL}. */
+    static final float FOUL_MIN = 4, FOUL_FULL = 14, FOUL_DECAY = 0.15F;
     /** Queued cases per shooter; beyond => oldest played by fallback. */
     static final int MAX_CASES = 16;
     /** Queued flashes per shooter (> 1 shot per frame). */
@@ -81,6 +86,10 @@ public final class MuzzleFx {
     private static final Int2ObjectOpenHashMap<Pending> PENDING = new Int2ObjectOpenHashMap<>();
     /** Kept case of the last shot per shooter + weapon (host vs underbarrel), ejected at {@link #release}. */
     private static final HashMap<Breech, FxKind> CHAMBERED = new HashMap<>();
+    private record Fouling(float level, long tick) {
+    }
+
+    private static final Int2ObjectOpenHashMap<Fouling> FOULING = new Int2ObjectOpenHashMap<>();
     private static final RandomSource RANDOM = RandomSource.create();
     private static final Vector3f V = new Vector3f();
     private static long ticks;
@@ -202,7 +211,7 @@ public final class MuzzleFx {
             return;
         }
         if (p.flashes > 0 && muzzle != null) {
-            flash(level, p.flash, muzzle, dir, u, p.def.effects().smoke());
+            flash(level, p.flash, muzzle, dir, u, p.def.effects().smoke() * foul(shooter.getId(), p.flash.smoke));
             if (p.flash.size > 0) {
                 lightsMade++;
                 WFLights.muzzle(muzzle.x + dir.x * 0.1, muzzle.y + dir.y * 0.1, muzzle.z + dir.z * 0.1,
@@ -220,6 +229,15 @@ public final class MuzzleFx {
             PENDING.remove(shooter.getId());
         }
         nanos += System.nanoTime() - t0;
+    }
+
+    /** Shot adds {@code puffs} fouling; returns smoke chance, puffs scale with it. */
+    private static float foul(int shooter, int puffs) {
+        Fouling f = FOULING.get(shooter);
+        float level = f == null ? 0 : Math.max(0, f.level - FOUL_DECAY * (ticks - f.tick));
+        level += puffs;
+        FOULING.put(shooter, new Fouling(level, ticks));
+        return Mth.clamp((level - FOUL_MIN) / (FOUL_FULL - FOUL_MIN), 0, 1);
     }
 
     /** {@code smokeFactor}: gun {@code smoke}, puffs rounded. */
@@ -248,13 +266,14 @@ public final class MuzzleFx {
         }
         ParticleEmitter smoke = FxWorld.emitter(FxKind.SMOKE, at.x, at.y, at.z);
         int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
-        int puffs = Math.round(f.smoke * smokeFactor);
+        float want = f.smoke * smokeFactor;
+        int puffs = (int) want + (RANDOM.nextFloat() < want % 1 ? 1 : 0);
         for (int i = 0; i < puffs; i++) {
             double s = 0.6 + RANDOM.nextFloat();
             smoke.spawn(at.x + d.x * 0.06, at.y + d.y * 0.06, at.z + d.z * 0.06,
                     u.x + d.x * s + RANDOM.nextGaussian() * 0.2, u.y + d.y * s + 0.15 + RANDOM.nextGaussian() * 0.2,
-                    u.z + d.z * s + RANDOM.nextGaussian() * 0.2, 1.2F + RANDOM.nextFloat(),
-                    0.6F + 0.4F * RANDOM.nextFloat(), RANDOM.nextFloat() * 6.2832F, 1, look);
+                    u.z + d.z * s + RANDOM.nextGaussian() * 0.2, 0.6F + 0.5F * RANDOM.nextFloat(),
+                    0.5F + 0.3F * RANDOM.nextFloat(), RANDOM.nextFloat() * 6.2832F, 1, look);
         }
         if (f.sparks > 0) {
             ParticleEmitter sp = FxWorld.emitter(FxKind.SPARK, at.x, at.y, at.z);
@@ -291,20 +310,39 @@ public final class MuzzleFx {
                     u.x + right.x * 0.4, u.y + right.y * 0.4 + 0.2, u.z + right.z * 0.4, 0.6F + 0.3F * RANDOM.nextFloat(),
                     0.25F, RANDOM.nextFloat() * 6.2832F, 1, look);
         }
-        SoundSpec s = def.sounds().get("casing");
-        if (s == null || !c.hits()) {
+        if (!c.hits()) {
             return;
         }
         ParticleCollision.positionAt(ParticleBuffer.getInstance().style(kind.style()), V.zero(),
                 new Vector3f((float) vx, (float) vy, (float) vz), c, c.contactAge(), V);
+        SoundSpec s = casingSound(level, def, at.x + V.x, at.y + V.y, at.z + V.z);
+        if (s == null) {
+            return;
+        }
         GunAudio.atTime(GunAudio.Kind.CASING, GunAudio.point(s, at.x + V.x, at.y + V.y, at.z + V.z),
                 GunAudio.now(pt) + c.contactAge(), !GunAudio.log ? "" : String.format(Locale.ROOT,
                         "contact=%.4f from=%.3f,%.3f,%.3f v=%.3f,%.3f,%.3f", c.contactAge(), at.x, at.y, at.z, vx, vy,
                         vz));
     }
 
+    /** {@code casing.<surface>} > built-in calibre x surface clip > {@code casing}; surface under {@code (x, y, z)}. */
+    @Nullable
+    private static SoundSpec casingSound(ClientLevel level, GunDef def, double x, double y, double z) {
+        CasingSurface surface = CasingSurface.of(level, BlockPos.containing(x, y - 0.06, z));
+        SoundSpec s = def.sounds().get("casing." + surface.key());
+        if (s != null) {
+            return s;
+        }
+        CasingSound set = CasingSound.of(def);
+        return set == null ? def.sounds().get("casing")
+                : new SoundSpec(set.event(surface.key()), 0.5F, 1, 0.05F, 14, 0);
+    }
+
     static void onTick() {
         ticks++;
+        if ((ticks & 255) == 0) {
+            FOULING.values().removeIf(f -> f.level - FOUL_DECAY * (ticks - f.tick) <= 0);
+        }
         if (PENDING.isEmpty()) {
             return;
         }
@@ -328,8 +366,9 @@ public final class MuzzleFx {
 
     /** Undrawn case: sound at the feet, pack {@code delay} after its shot. */
     private static void fallback(@Nullable Entity e, GunDef def, Case c) {
-        SoundSpec s = def.sounds().get("casing");
-        if (e == null || s == null) {
+        ClientLevel level = Minecraft.getInstance().level;
+        SoundSpec s = e == null || level == null ? null : casingSound(level, def, e.getX(), e.getY(), e.getZ());
+        if (s == null) {
             return;
         }
         fallbacks++;

@@ -9,7 +9,8 @@
       "ma_synth",
       "ma_motions_bullpup",
       "ma_motions_p90",
-      "ma_attachments"
+      "ma_attachments",
+      "ma_sounds_stalker"
     ]
   }
 }

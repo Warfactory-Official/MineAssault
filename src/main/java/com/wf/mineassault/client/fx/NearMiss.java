@@ -22,7 +22,8 @@ import java.util.Locale;
 
 /**
  * Pass of another shooter's round near the listener (camera): closest approach of its step <= {@link #RADIUS} =>
- * {@code crack} (speed > {@link Acoustics#C}; absent => built-in {@code mineassault:crack.<class>}) or {@code flyby}.
+ * {@code crack} (speed > {@link Acoustics#C}; absent => built-in {@code mineassault:crack.<class>}, plus optional {@code whine}
+ * layered on the same emission) or {@code flyby}.
  * Once per shot per listener while any of its rounds live at the pass flies (pellets fold: {@link Fold}). Crack emitted {@link Acoustics#emissionBack}
  * before the closest point, heard {@link Acoustics#crackAfterClosest} after it; flyby from the closest point. Step spans
  * render time {@code [tick, tick + 1]} (drawn position = lerp(previous, position, pt)). Client thread.
@@ -150,10 +151,15 @@ public final class NearMiss implements RoundObserver {
             probeFrame = 0;
             probeSamples = 0;
         }
+        String note = !GunAudio.log ? "" : String.format(Locale.ROOT,
+                "miss=%.3f speed=%.1f closest=%.4f closedForm=%.4f", d, speed, tClosest, heard);
         GunAudio.schedule(crack ? GunAudio.Kind.CRACK : GunAudio.Kind.FLYBY,
-                GunAudio.point(s, from.x, from.y, from.z), heard - Acoustics.delay(travel), travel,
-                !GunAudio.log ? "" : String.format(Locale.ROOT, "miss=%.3f speed=%.1f closest=%.4f closedForm=%.4f", d,
-                        speed, tClosest, heard));
+                GunAudio.point(s, from.x, from.y, from.z), heard - Acoustics.delay(travel), travel, note);
+        SoundSpec whine = crack ? def.sounds().get("whine") : null;
+        if (whine != null) {
+            GunAudio.schedule(GunAudio.Kind.WHINE, GunAudio.point(whine, from.x, from.y, from.z),
+                    heard - Acoustics.delay(travel), travel, note);
+        }
     }
 
     @Override

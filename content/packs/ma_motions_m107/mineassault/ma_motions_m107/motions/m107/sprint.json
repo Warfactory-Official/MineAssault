@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_m107:m107",
+  "action": "sprint",
+  "model": "ma_motions_m107:models/motions/m107/sprint.glb",
+  "clip": "sprint",
+  "start": 0.0,
+  "end": 0.740741,
+  "speed": 1.0
+}

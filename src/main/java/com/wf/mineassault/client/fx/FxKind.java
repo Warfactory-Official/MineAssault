@@ -30,9 +30,9 @@ enum FxKind {
     SMOKE(256, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .drag(ParticleStyle.dragFromPerTickFactor(0.88F))
             .gravity(-0.25F)
-            .size(0.12F, 0.9F)
-            .tint(0.72F, 0.72F, 0.72F)
-            .alpha(0.45F, 1.2F)
+            .size(0.1F, 0.4F)
+            .tint(0.6F, 0.6F, 0.6F)
+            .alpha(0.2F, 1.2F)
             .fadeIn(0.06F)
             .spin(0.6F)
             .build(), "smoke", Material.ABSORBANCE),

@@ -105,6 +105,19 @@ def main():
     extract = commands.add_parser('motion-extract', help='source animation window -> contact-relative motion asset')
     extract.add_argument('spec', type=spec_arg)
 
+    hud = commands.add_parser('stalker-hud', help='STALKER HUD hands + weapon clips (spec `stalker`) -> motion source '
+                              'glTF + def (then motion-extract)')
+    hud.add_argument('spec', type=spec_arg)
+    hud.add_argument('--dump', type=Path, help='full tools/blender/stalker_hud_dump.py output: trimmed into the spec '
+                     '`stalker.frames` first')
+    sprint = commands.add_parser('stalker-sprint', help='GAMMA sprint clips -> `sprint` motion of every family '
+                                 '(spec stalker_sprint)')
+    sprint.add_argument('step', choices=['resolve', 'dump', 'build'])
+    sprint.add_argument('weapons', nargs='*', help='dump: weapons (default all)')
+    ugl = commands.add_parser('ugl-rig', help='underbarrel launcher models (spec `targets`) <- the family\'s `under:` '
+                              'contacts, in place')
+    ugl.add_argument('spec', type=spec_arg)
+
     check = commands.add_parser('motion-check', help='layered source / extraction / target / end-to-end report')
     check.add_argument('spec', type=spec_arg)
     check.add_argument('--trace', type=Path, help='existing Java trace JSONL (default: run gradle)')
@@ -119,26 +132,48 @@ def main():
     preview.add_argument('--out', type=Path, default=ROOT / 'build/motion-preview/trace.json')
 
     audit = commands.add_parser('motion-audit', help='default guns x family actions, game-bound: elbow jumps, '
-                                'retarget speed, step gaps, corkscrew (worst first)')
+                                'retarget speed, step gaps, corkscrew, whole-arm roll, ADS sweep (worst first)')
     audit.add_argument('only', nargs='*', help='gun def path fragments (default: all)')
     audit.add_argument('--top', type=int, default=20)
     audit.add_argument('--reuse', action='store_true', help='analyse the traces already in --out')
     audit.add_argument('--out', type=Path, default=ROOT / 'build/motion-audit')
 
-    sketch = commands.add_parser('sketchfab-pack', help='prepared Sketchfab guns (spec) -> incoming MAPack candidate')
+    sketch = commands.add_parser('sketchfab-pack', help='prepared Sketchfab guns (spec) -> content/packs/<id> (replaced)')
     sketch.add_argument('spec', help='spec name under malib/specs or a JSON path')
     sketch.add_argument('--drop-edits', action='store_true', help='replace Blender-saved models of the current pack')
     attach = commands.add_parser('sketchfab-attachments', help='prepared Sketchfab attachments (spec) -> incoming '
                                  'MAPack candidate')
     attach.add_argument('spec', help='spec name under malib/specs or a JSON path')
 
+    bipods = commands.add_parser('bipod-attachments', help='default-pack guns with an integrated bipod -> dedicated '
+                                 '`bipod` attachment in ma_attachments, in place (gun loses legs + clip, gains a '
+                                 'mount_socket)')
+    bipods.add_argument('guns', nargs='*', help='gun ids (default: every gun with `bipod: true`)')
+    bipods.add_argument('--write', action='store_true', help='apply (default: list only)')
+
     leaf = commands.add_parser('sketchfab-leaf', help='spec guns\' tangent leaf / sight drum applied in place to the '
                                'client view pack models')
     leaf.add_argument('spec', help='spec name under malib/specs or a JSON path')
     leaf.add_argument('guns', nargs='*', help='gun ids (default: every gun with a leaf)')
     leaf.add_argument('--out', type=Path, help='write the models here instead (dry run)')
+    mags = commands.add_parser('sketchfab-mags', help='spec magazine pivot (mount / mag_socket / mag_drop at the feed '
+                               'lips along the family insert axis), mag-held grip, family switch: in place, client view')
+    mags.add_argument('spec', help='spec name under malib/specs or a JSON path')
+    mags.add_argument('guns', nargs='*', help='gun ids (default: all)')
+    mags.add_argument('--out', type=Path, help='write the files here instead (dry run)')
 
-    commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots)')
+    mounts = commands.add_parser('sketchfab-mounts', help='specs/mounts.json rail frames + slots in place, client view')
+    mounts.add_argument('guns', nargs='*', help='gun ids (default: all)')
+    mounts.add_argument('--out', type=Path, help='write the files here instead (dry run)')
+
+    rails = commands.add_parser('sketchfab-rails', help='detected Picatinny rails of the default guns -> specs/mounts.json '
+                                'rail frames + slots (report; --write: then sketchfab-mounts)')
+    rails.add_argument('guns', nargs='*', help='gun ids (default: all)')
+    rails.add_argument('--write', action='store_true')
+
+    gun_sounds = commands.add_parser('gun-sounds', help='STALKER gun sound folders -> ma_sounds_stalker pack + default gun sounds')
+    gun_sounds.add_argument('src', type=Path, nargs='?', default=ROOT / 'sound-temp' / 'guns')
+    commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots) + arm test skin')
     commands.add_parser('pda-placeholder', help='placeholder WFLib PDA GLB (screen texture slot, grip nodes)')
     commands.add_parser('nvg-placeholder', help='placeholder WFLib helmet/harness (socket_nvg) + goggle GLBs (pivot)')
     commands.add_parser('blender-addon', help='Blender extension zip -> build/mineassault_tools.zip (Install from Disk)')
@@ -195,6 +230,29 @@ def main():
     elif args.command == 'motion-extract':
         for path in motion.write(args.spec):
             print(path)
+    elif args.command == 'stalker-hud':
+        from malib import stalker_hud
+        if args.dump:
+            print(stalker_hud.trim(args.spec, args.dump))
+        for path in stalker_hud.build(args.spec):
+            print(path)
+    elif args.command == 'stalker-sprint':
+        from malib import stalker_sprint
+        if args.step == 'resolve':
+            print(json.dumps({w: v['missing'] for w, v in stalker_sprint.resolve().items()}))
+        elif args.step == 'dump':
+            for weapon in args.weapons or json.loads(stalker_sprint.SPEC.read_text())['weapons']:
+                out = ROOT / 'build/stalker-sprint' / f'{weapon}.json'
+                out.parent.mkdir(parents=True, exist_ok=True)
+                stalker_sprint.dump(weapon, out)
+                print(stalker_sprint.trim(weapon, out))
+        else:
+            for path in stalker_sprint.build():
+                print(path)
+    elif args.command == 'ugl-rig':
+        from malib import ugl_rig
+        for path in ugl_rig.rig(args.spec):
+            print(path)
     elif args.command == 'sketchfab-pack':
         from malib import sketchfab
         path = Path(args.spec)
@@ -203,12 +261,27 @@ def main():
         from malib import sketchfab_attachments
         path = Path(args.spec)
         print(sketchfab_attachments.command(path if path.suffix else SPECS / f'{args.spec}.json'))
+    elif args.command == 'bipod-attachments':
+        from malib import bipods
+        print('\n'.join(bipods.command(args.guns, args.write)))
     elif args.command == 'sketchfab-leaf':
         from malib import sketchfab
         path = Path(args.spec)
         for model in sketchfab.leaf_command(path if path.suffix else SPECS / f'{args.spec}.json', args.guns,
                                             args.out):
             print(model)
+    elif args.command == 'sketchfab-mags':
+        from malib import sketchfab
+        path = Path(args.spec)
+        for written in sketchfab.mags_command(path if path.suffix else SPECS / f'{args.spec}.json', args.guns, args.out):
+            print(written)
+    elif args.command == 'sketchfab-mounts':
+        from malib import sketchfab
+        for written in sketchfab.mounts_command(args.guns, args.out):
+            print(written)
+    elif args.command == 'sketchfab-rails':
+        from malib import sketchfab
+        print(json.dumps(sketchfab.rails_command(args.guns, args.write), indent=1))
     elif args.command == 'tp-pose':
         from malib import stalker_pose
         print(json.dumps(stalker_pose.write()))
@@ -225,6 +298,9 @@ def main():
     elif args.command == 'nvg-placeholder':
         from malib import nvg
         print(nvg.write())
+    elif args.command == 'gun-sounds':
+        from malib import gunsounds
+        print('\n'.join(gunsounds.command(args.src)))
     elif args.command == 'canonicalize':
         from malib import canonical
         canonical.run(args.name)

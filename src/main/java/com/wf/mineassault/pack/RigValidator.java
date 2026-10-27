@@ -168,6 +168,12 @@ public final class RigValidator {
         if (attachment.suppressor()) {
             require(rig, errors, RigRole.MUZZLE, "a suppressor needs an exit frame for shot origins and effects");
         }
+        if (attachment.slot().equals(Slot.BIPOD)) {
+            for (RigRole role : new RigRole[]{RigRole.BIPOD, RigRole.BIPOD_LEG_LEFT, RigRole.BIPOD_LEG_RIGHT,
+                    RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT}) {
+                require(rig, errors, role, "a bipod attachment needs " + role.key());
+            }
+        }
         if (attachment.sight() != null) {
             Set<String> declared = new HashSet<>();
             for (int channel = 0; channel < attachment.sightCount(); channel++) {
@@ -216,12 +222,15 @@ public final class RigValidator {
         return List.copyOf(errors);
     }
 
-    /** Underbarrel roles: sight line ({@code sight_rear} slides along its parent's +Y per ladder step) + hand grips. */
+    /**
+     * Underbarrel roles: sight line ({@code sight_rear} slides along its parent's +Y per ladder step) + hand grips;
+     * {@code grip_left} alone = host left-hand hold (vertical grip).
+     */
     private static void weapon(AttachmentDef attachment, SemanticRig rig, List<String> errors) {
         boolean sight = rig.has(RigRole.SIGHT_REAR) || rig.has(RigRole.SIGHT_FRONT);
         if (attachment.weapon() == null) {
-            if (sight || rig.has(RigRole.GRIP_RIGHT) || rig.has(RigRole.GRIP_LEFT)) {
-                errors.add("sight_rear / sight_front / grip_right / grip_left on an attachment require weapon");
+            if (sight || rig.has(RigRole.GRIP_RIGHT)) {
+                errors.add("sight_rear / sight_front / grip_right on an attachment require weapon");
             }
             return;
         }
@@ -237,6 +246,12 @@ public final class RigValidator {
             errors.add("sight_rear needs a parent (its travel = the parent's +Y)");
         }
         axis(rig, errors, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT, "weapon sight line");
+        if (rig.has(RigRole.SIGHT_FOLD) != rig.has(RigRole.SIGHT_STOWED)) {
+            errors.add("sight_fold and sight_stowed come together");
+        } else if (rig.has(RigRole.SIGHT_FOLD)
+                && rig.require(RigRole.SIGHT_STOWED).parentSlot() != rig.require(RigRole.SIGHT_FOLD).parentSlot()) {
+            errors.add("sight_stowed must share the parent of sight_fold");
+        }
     }
 
     /** Integrated magnifier: up frame beside the moving node; its channel's eye + lens move with it. */

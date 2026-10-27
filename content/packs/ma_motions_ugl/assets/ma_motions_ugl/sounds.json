@@ -1,0 +1,58 @@
+{
+ "fn2000.switch_in": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/switch_in"
+   }
+  ]
+ },
+ "fn2000.switch_out": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/switch_out"
+   }
+  ]
+ },
+ "fn2000.fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/fire"
+   }
+  ]
+ },
+ "fn2000.load_start": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/load_start"
+   }
+  ]
+ },
+ "fn2000.load_end": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/load_end"
+   }
+  ]
+ },
+ "fn2000.inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/inspect"
+   }
+  ]
+ },
+ "fn2000.unjam": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unjam"
+   }
+  ]
+ },
+ "fn2000.unload": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unload"
+   }
+  ]
+ }
+}

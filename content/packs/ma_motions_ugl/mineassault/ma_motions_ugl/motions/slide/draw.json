@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_ugl:slide",
+  "action": "draw",
+  "model": "ma_motions_ugl:models/motions/slide/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.65,
+  "speed": 1.0,
+  "cuts": [
+    0.35
+  ]
+}

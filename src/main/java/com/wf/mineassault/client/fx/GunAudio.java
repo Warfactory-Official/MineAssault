@@ -23,7 +23,7 @@ public final class GunAudio {
     private static final Logger LOG = LogUtils.getLogger();
 
     public enum Kind {
-        FIRE, TAIL, ACTION, CASING, IMPACT, CRACK, FLYBY, HIT
+        FIRE, TAIL, ACTION, CASING, IMPACT, CRACK, WHINE, FLYBY, HIT
     }
 
     private static final RandomSource RANDOM = RandomSource.create();

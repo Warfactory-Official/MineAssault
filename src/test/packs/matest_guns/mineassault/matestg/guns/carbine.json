@@ -79,6 +79,16 @@
    "accepts": [
     "matest:suppressor"
    ]
+  },
+  "accessory": {
+   "rail": "top",
+   "accepts": [
+    "matest:flashlight",
+    "matest:rmr"
+   ],
+   "excludes": [
+    "mount"
+   ]
   }
  },
  "thirdPerson": {

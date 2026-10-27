@@ -885,20 +885,12 @@
   "flash": "suppressed",
   "animationFamily": "ma_motions_ak:ak",
   "sounds": {
-    "charge.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
-      "range": 16
-    },
-    "charge.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
-      "range": 16
-    },
     "draw": {
       "event": "ma_motions_ak:ak47/ak47_draw",
       "range": 16
     },
     "dryFire": {
-      "event": "ma_motions_ak:dry_fire",
+      "event": "ma_stalker:h/vss_val_iwt/dry",
       "range": 16
     },
     "fire": {
@@ -914,12 +906,41 @@
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_m14:mk14/mk14_silence",
+      "event": "ma_stalker:sd/vssk",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_m14:mk14/mk14_silence_3p",
+      "event": "ma_stalker:sd_3p/vssk",
       "range": 16.0
+    },
+    "modeSwitch": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_ak:ak47/ak47_put_away",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_ak:ak47/ak47_reload_raise_shoulder",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_ak:ak47/ak47_reload_magout",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "charge.0": {
+      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
+      "range": 16
+    },
+    "charge.1": {
+      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
+      "range": 16
     },
     "inspect.0": {
       "event": "ma_motions_ak:ak47/ak47_inspect_up",
@@ -1029,94 +1050,48 @@
       "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
-    "loadStart.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_mvt",
-      "range": 16
-    },
     "loadStart.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_magin",
-      "range": 16
-    },
-    "loadStart.2": {
-      "event": "ma_motions_ak:ak47/ak47_reload_mvt2",
-      "range": 16
-    },
-    "modeSwitch": {
-      "event": "ma_motions_ak:fire_select",
-      "range": 16
-    },
-    "reloadEmpty.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_up",
-      "range": 16
-    },
-    "reloadEmpty.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_maghit",
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin",
       "range": 16
     },
     "reloadEmpty.2": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magout",
-      "range": 16
-    },
-    "reloadEmpty.3": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magbump",
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magout",
       "range": 16
     },
     "reloadEmpty.4": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magin",
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin",
       "range": 16
     },
     "reloadEmpty.5": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_mag_drop",
       "range": 16
     },
-    "reloadEmpty.6": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
-      "range": 16
-    },
-    "reloadEmpty.7": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
-      "range": 16
-    },
-    "reloadTactical.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_up",
-      "range": 16
-    },
-    "reloadTactical.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_maghit",
-      "range": 16
-    },
     "reloadTactical.2": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magout",
-      "range": 16
-    },
-    "reloadTactical.3": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magbump",
+      "event": "ma_stalker:h/vss_val_iwt/reload/magout",
       "range": 16
     },
     "reloadTactical.4": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magin",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_ak:ak47/ak47_put_away",
-      "range": 16
-    },
-    "unload.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_raise_shoulder",
-      "range": 16
-    },
-    "unload.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_magout",
+      "event": "ma_stalker:h/vss_val_iwt/reload/magin",
       "range": 16
     },
     "reloadTactical.5": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_mag_drop",
       "range": 16
-    },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
     }
+  },
+  "rails": {
+    "ak_side": {}
+  },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_attachments:pso1"
+      ],
+      "rail": "ak_side"
+    }
+  },
+  "barrel": {
+    "perShot": 1.26,
+    "tau": 114
   }
 }

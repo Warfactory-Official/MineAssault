@@ -1,0 +1,25 @@
+{
+  "variant": "wflib:7.62x39/subsonic",
+  "sounds": {
+    "fire": {
+      "event": "ma_stalker:sd/762_warsaw",
+      "range": 40.0
+    },
+    "fireSuppressed": {
+      "event": "ma_stalker:sd/762_warsaw",
+      "range": 16.0
+    },
+    "fire3p": {
+      "event": "ma_stalker:sd_3p/762_warsaw",
+      "range": 40.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_stalker:sd_3p/762_warsaw",
+      "range": 16.0
+    },
+    "fireDistant": {
+      "event": "ma_stalker:sd_3p/762_warsaw",
+      "range": 40.0
+    }
+  }
+}

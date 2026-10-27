@@ -44,7 +44,7 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
             AmmoCodecs.VARIANT.optionalFieldOf("chamber").forGetter(GunState::chamber),
             Codecs.named(Bolt.values()).optionalFieldOf("bolt", Bolt.READY).forGetter(GunState::bolt),
             Codecs.named(FireMode.values()).fieldOf("mode").forGetter(GunState::mode),
-            Codec.unboundedMap(Codecs.named(Slot.values()), Mount.CODEC)
+            Codec.unboundedMap(Slot.CODEC, Mount.CODEC)
                     .optionalFieldOf("attachments", Map.of()).forGetter(GunState::attachments),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("sight", 0).forGetter(GunState::sight),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("ironZero", 0).forGetter(GunState::ironZero),
@@ -61,7 +61,7 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
             MagContents.STREAM_CODEC, GunState::internal,
             Breech.STREAM_CODEC, Breech::of,
             ByteBufCodecs.<RegistryFriendlyByteBuf, Slot, Mount, Map<Slot, Mount>>map(HashMap::new,
-                    Codecs.ordinal(Slot.values()).cast(), Mount.STREAM_CODEC), GunState::attachments,
+                    Slot.STREAM_CODEC.cast(), Mount.STREAM_CODEC), GunState::attachments,
             Settings.STREAM_CODEC, Settings::of,
             GunState::of);
 
@@ -69,7 +69,7 @@ public record GunState(Optional<MagRef> mag, MagContents internal, Optional<Reso
         if (internal.links() != 1) {
             throw new IllegalArgumentException("internal feed links " + internal.links());
         }
-        attachments = Map.copyOf(attachments);
+        attachments = Slot.sorted(attachments);
     }
 
     public GunState(Optional<MagRef> mag, MagContents internal, Optional<ResourceLocation> chamber, Bolt bolt,

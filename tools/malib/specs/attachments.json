@@ -395,6 +395,19 @@
       "multiplier": 0.97
      }
     }
+   },
+   "hold": {
+    "at": [
+     30.8,
+     -23.5,
+     -75.0
+    ],
+    "rotation": [
+     -0.0226,
+     0.6968,
+     -0.4856,
+     0.5274
+    ]
    }
   },
   "m203": {
@@ -477,15 +490,15 @@
      },
      "sounds": {
       "fire": {
-       "event": "ma_synth:fire.launcher",
+       "event": "ma_stalker:launcher/fire",
        "range": 64
       },
       "fireDistant": {
-       "event": "ma_synth:fire_distant.launcher",
+       "event": "ma_stalker:launcher/fire_distant",
        "range": 400
       },
       "dryFire": {
-       "event": "ma_synth:dry_fire",
+       "event": "ma_stalker:launcher/dry",
        "range": 16
       },
       "casing": {
@@ -605,19 +618,19 @@
      },
      "sounds": {
       "fire": {
-       "event": "ma_synth:fire.launcher",
+       "event": "ma_stalker:launcher/fire",
        "range": 64
       },
       "fireDistant": {
-       "event": "ma_synth:fire_distant.launcher",
+       "event": "ma_stalker:launcher/fire_distant",
        "range": 400
       },
       "dryFire": {
-       "event": "ma_synth:dry_fire",
+       "event": "ma_stalker:launcher/dry",
        "range": 16
       },
       "loadStart": {
-       "event": "ma_synth:round_in",
+       "event": "ma_stalker:launcher/gp25/loadstart",
        "range": 16
       }
      }
@@ -694,7 +707,8 @@
       "multiplier": 0.9
      }
     }
-   }
+   },
+   "clampMm": 30
   },
   "magpul_rvg": {
    "source": "prepared_du1701/low-poly-urg-i-socom-3533ef82",
@@ -714,6 +728,19 @@
       "multiplier": 1.02
      }
     }
+   },
+   "hold": {
+    "at": [
+     9.2,
+     -32.0,
+     -112.7
+    ],
+    "rotation": [
+     -0.0716,
+     0.745,
+     -0.6605,
+     -0.0604
+    ]
    }
   },
   "surefire_rc2": {
@@ -807,15 +834,15 @@
      },
      "sounds": {
       "fire": {
-       "event": "ma_synth:fire.launcher",
+       "event": "ma_stalker:launcher/fire",
        "range": 64
       },
       "fireDistant": {
-       "event": "ma_synth:fire_distant.launcher",
+       "event": "ma_stalker:launcher/fire_distant",
        "range": 400
       },
       "dryFire": {
-       "event": "ma_synth:dry_fire",
+       "event": "ma_stalker:launcher/dry",
        "range": 16
       },
       "casing": {
@@ -1211,15 +1238,15 @@
      },
      "sounds": {
       "fire": {
-       "event": "ma_synth:fire.launcher",
+       "event": "ma_stalker:launcher/fire",
        "range": 64
       },
       "fireDistant": {
-       "event": "ma_synth:fire_distant.launcher",
+       "event": "ma_stalker:launcher/fire_distant",
        "range": 400
       },
       "dryFire": {
-       "event": "ma_synth:dry_fire",
+       "event": "ma_stalker:launcher/dry",
        "range": 16
       },
       "casing": {
@@ -1227,17 +1254,55 @@
        "range": 16
       },
       "loadStart": {
-       "event": "ma_synth:bolt",
+       "event": "ma_stalker:launcher/m320/loadstart",
        "range": 16
       },
       "loadEnd": {
-       "event": "ma_synth:round_in",
+       "event": "ma_stalker:launcher/m320/loadend",
        "range": 16
       }
      }
     }
    },
    "cutExact": true
+  },
+  "klesch_2d": {
+   "source": "prepared_veightyfive/low-poly-ak-104-e43dc886",
+   "keep": "zenit_klesch_2d_20",
+   "scale": 0.1623,
+   "within": [
+    [
+     -20,
+     -20,
+     -250
+    ],
+    [
+     50,
+     40,
+     -155
+    ]
+   ],
+   "roll": 180,
+   "kind": "flashlight",
+   "slot": "flashlight",
+   "name": "Zenit Klesch-2D",
+   "def": {
+    "massKg": 0.15,
+    "flashlight": {}
+   },
+   "clampMm": 22
+  },
+  "weapon_light": {
+   "source": "prepared_notcplkerry/low-poly-l119a2-carbine-f87157e4",
+   "keep": "flashlight_6",
+   "roll": 180,
+   "kind": "flashlight",
+   "slot": "flashlight",
+   "name": "Tactical Weapon Light",
+   "def": {
+    "massKg": 0.12,
+    "flashlight": {}
+   }
   }
  }
 }

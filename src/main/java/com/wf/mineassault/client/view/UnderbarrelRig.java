@@ -4,23 +4,30 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.gltf.PoseDriver;
 import com.wf.gemrender.gltf.blend.AnimationBlend;
 import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.gemrender.gltf.blend.BlendMask;
+import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MotionDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Underbarrel attachment model posed by its weapon's {@link GunAnimator} (first person); {@code sight_rear} raised by
- * the aperture height along its parent's +Y.
+ * Underbarrel attachment model posed by a sample: its weapon's {@link GunAnimator} (first person) or the host's (third
+ * person: base, outgoing and fire clips only). Motion clips = the host binding's underbarrel part tracks
+ * ({@link GunPoser#underParts}); clips neither of its model nor bound => rest. {@code sight_rear} raised by the aperture
+ * height along its parent's +Y; HELD_ROUND hidden unless a sampled clip keys it; SIGHT_FOLD unkeyed + unarmed =>
+ * SIGHT_STOWED.
  */
 final class UnderbarrelRig {
     final GemRenderGltfModel model;
@@ -34,8 +41,19 @@ final class UnderbarrelRig {
     private final BlendEvaluator.Scratch blendScratch = new BlendEvaluator.Scratch();
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     private final Map<String, BlendMask[]> driven = new HashMap<>();
+    private final GunAnimator.Sample own = new GunAnimator.Sample();
     /** {@code sight_rear} local translation y offset in the scratch; -1 none. */
     private final int aperture;
+    /** HELD_ROUND slot; -1 none. */
+    private final int heldRound;
+    private boolean heldShown;
+    /** SIGHT_FOLD slot; -1 none. */
+    private final int fold;
+    /** SIGHT_STOWED rest TRS; null none. */
+    @Nullable
+    private final float[] stowed;
+    private final Vector3f scale = new Vector3f();
+    private GunPoser host;
     private final Function<String, GltfAnimation> clipOf = this::clip;
     private final Function<String, BlendMask[]> drivenOf = this::driven;
 
@@ -48,6 +66,17 @@ final class UnderbarrelRig {
         morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
         aperture = rig.has(RigRole.SIGHT_REAR) ? rig.require(RigRole.SIGHT_REAR).nodeSlot() * NodeTable.TRS_STRIDE
                 + NodeTable.TRANSLATION + 1 : -1;
+        heldRound = rig.has(RigRole.HELD_ROUND) ? rig.require(RigRole.HELD_ROUND).nodeSlot() : -1;
+        fold = rig.has(RigRole.SIGHT_FOLD) ? rig.require(RigRole.SIGHT_FOLD).nodeSlot() : -1;
+        if (fold >= 0) {
+            float[] rest = table.newScratch();
+            table.resetToRest(rest);
+            stowed = new float[NodeTable.TRS_STRIDE];
+            System.arraycopy(rest, rig.require(RigRole.SIGHT_STOWED).nodeSlot() * NodeTable.TRS_STRIDE, stowed, 0,
+                    NodeTable.TRS_STRIDE);
+        } else {
+            stowed = null;
+        }
     }
 
     @Nullable
@@ -55,24 +84,73 @@ final class UnderbarrelRig {
         if (name == null) {
             return null;
         }
-        GltfAnimation c = model.animations().get(name);
-        if (c == null) {
-            throw new IllegalStateException(weapon.id() + ": clip " + name + " not in its model");
-        }
-        return c;
+        return name.startsWith(MotionDef.CLIP_PREFIX) ? host.underParts(name) : model.animations().get(name);
     }
 
+    /** Clip not bound yet => null, uncached. */
+    @Nullable
     private BlendMask[] driven(String clip) {
-        return driven.computeIfAbsent(clip, c -> GunRig.driven(table, clip(c)));
+        BlendMask[] masks = driven.get(clip);
+        if (masks == null) {
+            GltfAnimation c = clip(clip);
+            if (c == null) return null;
+            driven.put(clip, masks = GunRig.driven(table, c));
+        }
+        return masks;
     }
 
-    /** {@code aperture}: model units. */
-    Matrix4f[] pose(GunAnimator.Sample s, float aperture) {
-        GunRig.blend(table, blend, s, clipOf, drivenOf, null, null, Map.of(), null, null, a, blendScratch);
+    /** {@code aperture}: model units; {@code host}: the host's poser, under context set. */
+    Matrix4f[] pose(GunAnimator.Sample s, float aperture, GunPoser host, boolean armed) {
+        this.host = host;
+        own.clip = s.clip;
+        own.time = s.time;
+        own.weight = s.weight;
+        own.fromCount = s.fromCount;
+        for (int i = 0; i < s.fromCount; i++) {
+            own.fromClip[i] = s.fromClip[i];
+            own.fromTime[i] = s.fromTime[i];
+            own.fromWeight[i] = s.fromWeight[i];
+        }
+        own.fireClip = s.fireClip;
+        own.fireTime = s.fireTime;
+        own.fireWeight = s.fireWeight;
+        GunRig.blend(table, blend, own, clipOf, drivenOf, null, null, Map.of(), null, null, a, blendScratch);
         if (this.aperture >= 0) {
             a[this.aperture] += aperture;
         }
+        if (fold >= 0 && !armed && !keys(own, fold)) {
+            System.arraycopy(stowed, 0, a, fold * NodeTable.TRS_STRIDE, NodeTable.TRS_STRIDE);
+        }
+        heldShown = heldRound >= 0 && keys(own, heldRound);
+        if (heldRound >= 0 && !heldShown) {
+            table.setScale(a, heldRound, 0, 0, 0);
+        }
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
+        heldShown &= palette[heldRound < 0 ? 0 : heldRound].getScale(scale).x > 1e-6F;
         return palette;
+    }
+
+    private boolean keys(GunAnimator.Sample s, int slot) {
+        if (drives(s.clip, s.weight, slot)) return true;
+        for (int i = 0; i < s.fromCount; i++) {
+            if (drives(s.fromClip[i], s.fromWeight[i], slot)) return true;
+        }
+        return false;
+    }
+
+    private boolean drives(@Nullable String clip, float weight, int slot) {
+        GltfAnimation c = weight > 0 ? clip(clip) : null;
+        if (c == null) return false;
+        for (PoseDriver d : c.drivers()) {
+            if (d.offset() / NodeTable.TRS_STRIDE == slot) return true;
+        }
+        return false;
+    }
+
+    /** Posed HELD_ROUND (model space) -> {@code out} when the last {@link #pose} shows it; false => none. */
+    boolean heldRound(Matrix4f out) {
+        if (!heldShown) return false;
+        out.set(palette[heldRound]);
+        return true;
     }
 }

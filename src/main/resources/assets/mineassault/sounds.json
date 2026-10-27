@@ -78,5 +78,1831 @@
     "name": "mineassault:lock/locked"
    }
   ]
+ },
+ "gun.sprint.hand": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/sprint/hand"
+   }
+  ]
+ },
+ "gun.sprint.light": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/sprint/light"
+   }
+  ]
+ },
+ "gun.sprint.rifle": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/sprint/rifle"
+   }
+  ]
+ },
+ "gun.sprint.heavy": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/sprint/heavy"
+   }
+  ]
+ },
+ "gun.sprint.belt": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/sprint/belt"
+   }
+  ]
+ },
+ "gun.aim_in": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/aim/in"
+   }
+  ]
+ },
+ "gun.aim_out": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/aim/out"
+   }
+  ]
+ },
+ "gun.mag_seated.pistol": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/pistol/seated_0"
+   },
+   {
+    "name": "mineassault:gun/mag/pistol/seated_1"
+   },
+   {
+    "name": "mineassault:gun/mag/pistol/seated_2"
+   },
+   {
+    "name": "mineassault:gun/mag/pistol/seated_3"
+   }
+  ]
+ },
+ "gun.mag_empty.pistol": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/pistol/empty"
+   }
+  ]
+ },
+ "gun.mag_seated.smg": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/smg/seated_0"
+   },
+   {
+    "name": "mineassault:gun/mag/smg/seated_1"
+   },
+   {
+    "name": "mineassault:gun/mag/smg/seated_2"
+   },
+   {
+    "name": "mineassault:gun/mag/smg/seated_3"
+   }
+  ]
+ },
+ "gun.mag_empty.smg": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/smg/empty"
+   }
+  ]
+ },
+ "gun.mag_seated.rifle": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/rifle/seated_0"
+   },
+   {
+    "name": "mineassault:gun/mag/rifle/seated_1"
+   },
+   {
+    "name": "mineassault:gun/mag/rifle/seated_2"
+   },
+   {
+    "name": "mineassault:gun/mag/rifle/seated_3"
+   }
+  ]
+ },
+ "gun.mag_empty.rifle": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/rifle/empty"
+   }
+  ]
+ },
+ "gun.mag_seated.sniper": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/sniper/seated_0"
+   },
+   {
+    "name": "mineassault:gun/mag/sniper/seated_1"
+   },
+   {
+    "name": "mineassault:gun/mag/sniper/seated_2"
+   },
+   {
+    "name": "mineassault:gun/mag/sniper/seated_3"
+   }
+  ]
+ },
+ "gun.mag_empty.sniper": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/sniper/empty"
+   }
+  ]
+ },
+ "gun.mag_seated.shotgun": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/shotgun/seated_0"
+   },
+   {
+    "name": "mineassault:gun/mag/shotgun/seated_1"
+   },
+   {
+    "name": "mineassault:gun/mag/shotgun/seated_2"
+   },
+   {
+    "name": "mineassault:gun/mag/shotgun/seated_3"
+   }
+  ]
+ },
+ "gun.mag_empty.shotgun": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/shotgun/empty"
+   }
+  ]
+ },
+ "gun.mag_seated.mg": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/mg/seated_0"
+   },
+   {
+    "name": "mineassault:gun/mag/mg/seated_1"
+   },
+   {
+    "name": "mineassault:gun/mag/mg/seated_2"
+   },
+   {
+    "name": "mineassault:gun/mag/mg/seated_3"
+   }
+  ]
+ },
+ "gun.mag_empty.mg": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mag/mg/empty"
+   }
+  ]
+ },
+ "gun.mode.ak": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/ak"
+   }
+  ]
+ },
+ "gun.mode.ar": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/ar"
+   }
+  ]
+ },
+ "gun.mode.aug": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/aug"
+   }
+  ]
+ },
+ "gun.mode.g36": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/g36"
+   }
+  ]
+ },
+ "gun.mode.galil": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/galil"
+   }
+  ]
+ },
+ "gun.mode.generic": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/generic"
+   }
+  ]
+ },
+ "gun.mode.m14": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/m14"
+   }
+  ]
+ },
+ "gun.mode.mac": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/mac"
+   }
+  ]
+ },
+ "gun.mode.mp5": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/mp5"
+   }
+  ]
+ },
+ "gun.mode.mp7": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/mp7"
+   }
+  ]
+ },
+ "gun.mode.pistol": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/pistol"
+   }
+  ]
+ },
+ "gun.mode.poly": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/poly"
+   }
+  ]
+ },
+ "gun.mode.ppsh": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/ppsh"
+   }
+  ]
+ },
+ "gun.mode.scar": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/scar"
+   }
+  ]
+ },
+ "gun.mode.smg": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/smg"
+   }
+  ]
+ },
+ "gun.mode.ump": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/ump"
+   }
+  ]
+ },
+ "gun.mode.uzi": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/uzi"
+   }
+  ]
+ },
+ "gun.mode.vss": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/mode/vss"
+   }
+  ]
+ },
+ "gun.casing.127mm.concrete": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/0"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/1"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/2"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/3"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/4"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/5"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/6"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/concrete/7"
+   }
+  ]
+ },
+ "gun.casing.127mm.dirt": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/0"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/1"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/2"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/3"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/4"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/5"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/6"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/dirt/7"
+   }
+  ]
+ },
+ "gun.casing.127mm.grass": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/127mm/grass/0"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/grass/1"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/grass/2"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/grass/3"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/grass/4"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/grass/5"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/grass/6"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/grass/7"
+   }
+  ]
+ },
+ "gun.casing.127mm.metal": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/127mm/metal/0"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/metal/1"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/metal/2"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/metal/3"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/metal/4"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/metal/5"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/metal/6"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/metal/7"
+   }
+  ]
+ },
+ "gun.casing.127mm.mud": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/127mm/mud/0"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/mud/1"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/mud/2"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/mud/3"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/mud/4"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/mud/5"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/mud/6"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/mud/7"
+   }
+  ]
+ },
+ "gun.casing.127mm.water": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/127mm/water/0"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/water/1"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/water/2"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/water/3"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/water/4"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/water/5"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/water/6"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/water/7"
+   }
+  ]
+ },
+ "gun.casing.127mm.wood": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/127mm/wood/0"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/wood/1"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/wood/2"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/wood/3"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/wood/4"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/wood/5"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/wood/6"
+   },
+   {
+    "name": "mineassault:gun/casing/127mm/wood/7"
+   }
+  ]
+ },
+ "gun.casing.338.concrete": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/338/concrete/0"
+   },
+   {
+    "name": "mineassault:gun/casing/338/concrete/1"
+   },
+   {
+    "name": "mineassault:gun/casing/338/concrete/2"
+   },
+   {
+    "name": "mineassault:gun/casing/338/concrete/3"
+   },
+   {
+    "name": "mineassault:gun/casing/338/concrete/4"
+   },
+   {
+    "name": "mineassault:gun/casing/338/concrete/5"
+   },
+   {
+    "name": "mineassault:gun/casing/338/concrete/6"
+   },
+   {
+    "name": "mineassault:gun/casing/338/concrete/7"
+   }
+  ]
+ },
+ "gun.casing.338.dirt": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/338/dirt/0"
+   },
+   {
+    "name": "mineassault:gun/casing/338/dirt/1"
+   },
+   {
+    "name": "mineassault:gun/casing/338/dirt/2"
+   },
+   {
+    "name": "mineassault:gun/casing/338/dirt/3"
+   },
+   {
+    "name": "mineassault:gun/casing/338/dirt/4"
+   },
+   {
+    "name": "mineassault:gun/casing/338/dirt/5"
+   },
+   {
+    "name": "mineassault:gun/casing/338/dirt/6"
+   },
+   {
+    "name": "mineassault:gun/casing/338/dirt/7"
+   }
+  ]
+ },
+ "gun.casing.338.grass": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/338/grass/0"
+   },
+   {
+    "name": "mineassault:gun/casing/338/grass/1"
+   },
+   {
+    "name": "mineassault:gun/casing/338/grass/2"
+   },
+   {
+    "name": "mineassault:gun/casing/338/grass/3"
+   },
+   {
+    "name": "mineassault:gun/casing/338/grass/4"
+   },
+   {
+    "name": "mineassault:gun/casing/338/grass/5"
+   },
+   {
+    "name": "mineassault:gun/casing/338/grass/6"
+   },
+   {
+    "name": "mineassault:gun/casing/338/grass/7"
+   }
+  ]
+ },
+ "gun.casing.338.metal": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/338/metal/0"
+   },
+   {
+    "name": "mineassault:gun/casing/338/metal/1"
+   },
+   {
+    "name": "mineassault:gun/casing/338/metal/2"
+   },
+   {
+    "name": "mineassault:gun/casing/338/metal/3"
+   },
+   {
+    "name": "mineassault:gun/casing/338/metal/4"
+   },
+   {
+    "name": "mineassault:gun/casing/338/metal/5"
+   },
+   {
+    "name": "mineassault:gun/casing/338/metal/6"
+   },
+   {
+    "name": "mineassault:gun/casing/338/metal/7"
+   }
+  ]
+ },
+ "gun.casing.338.mud": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/338/mud/0"
+   },
+   {
+    "name": "mineassault:gun/casing/338/mud/1"
+   },
+   {
+    "name": "mineassault:gun/casing/338/mud/2"
+   },
+   {
+    "name": "mineassault:gun/casing/338/mud/3"
+   },
+   {
+    "name": "mineassault:gun/casing/338/mud/4"
+   },
+   {
+    "name": "mineassault:gun/casing/338/mud/5"
+   },
+   {
+    "name": "mineassault:gun/casing/338/mud/6"
+   },
+   {
+    "name": "mineassault:gun/casing/338/mud/7"
+   }
+  ]
+ },
+ "gun.casing.338.water": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/338/water/0"
+   },
+   {
+    "name": "mineassault:gun/casing/338/water/1"
+   },
+   {
+    "name": "mineassault:gun/casing/338/water/2"
+   },
+   {
+    "name": "mineassault:gun/casing/338/water/3"
+   },
+   {
+    "name": "mineassault:gun/casing/338/water/4"
+   },
+   {
+    "name": "mineassault:gun/casing/338/water/5"
+   },
+   {
+    "name": "mineassault:gun/casing/338/water/6"
+   },
+   {
+    "name": "mineassault:gun/casing/338/water/7"
+   }
+  ]
+ },
+ "gun.casing.338.wood": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/338/wood/0"
+   },
+   {
+    "name": "mineassault:gun/casing/338/wood/1"
+   },
+   {
+    "name": "mineassault:gun/casing/338/wood/2"
+   },
+   {
+    "name": "mineassault:gun/casing/338/wood/3"
+   },
+   {
+    "name": "mineassault:gun/casing/338/wood/4"
+   },
+   {
+    "name": "mineassault:gun/casing/338/wood/5"
+   },
+   {
+    "name": "mineassault:gun/casing/338/wood/6"
+   },
+   {
+    "name": "mineassault:gun/casing/338/wood/7"
+   }
+  ]
+ },
+ "gun.casing.556mm.concrete": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/0"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/1"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/2"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/3"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/4"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/5"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/6"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/concrete/7"
+   }
+  ]
+ },
+ "gun.casing.556mm.dirt": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/0"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/1"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/2"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/3"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/4"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/5"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/6"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/dirt/7"
+   }
+  ]
+ },
+ "gun.casing.556mm.grass": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/556mm/grass/0"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/grass/1"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/grass/2"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/grass/3"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/grass/4"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/grass/5"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/grass/6"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/grass/7"
+   }
+  ]
+ },
+ "gun.casing.556mm.metal": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/556mm/metal/0"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/metal/1"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/metal/2"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/metal/3"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/metal/4"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/metal/5"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/metal/6"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/metal/7"
+   }
+  ]
+ },
+ "gun.casing.556mm.mud": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/556mm/mud/0"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/mud/1"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/mud/2"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/mud/3"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/mud/4"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/mud/5"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/mud/6"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/mud/7"
+   }
+  ]
+ },
+ "gun.casing.556mm.water": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/556mm/water/0"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/water/1"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/water/2"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/water/3"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/water/4"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/water/5"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/water/6"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/water/7"
+   }
+  ]
+ },
+ "gun.casing.556mm.wood": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/556mm/wood/0"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/wood/1"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/wood/2"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/wood/3"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/wood/4"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/wood/5"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/wood/6"
+   },
+   {
+    "name": "mineassault:gun/casing/556mm/wood/7"
+   }
+  ]
+ },
+ "gun.casing.762mm.concrete": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/0"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/1"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/2"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/3"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/4"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/5"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/6"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/concrete/7"
+   }
+  ]
+ },
+ "gun.casing.762mm.dirt": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/0"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/1"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/2"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/3"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/4"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/5"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/6"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/dirt/7"
+   }
+  ]
+ },
+ "gun.casing.762mm.grass": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/762mm/grass/0"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/grass/1"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/grass/2"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/grass/3"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/grass/4"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/grass/5"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/grass/6"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/grass/7"
+   }
+  ]
+ },
+ "gun.casing.762mm.metal": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/762mm/metal/0"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/metal/1"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/metal/2"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/metal/3"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/metal/4"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/metal/5"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/metal/6"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/metal/7"
+   }
+  ]
+ },
+ "gun.casing.762mm.mud": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/762mm/mud/0"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/mud/1"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/mud/2"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/mud/3"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/mud/4"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/mud/5"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/mud/6"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/mud/7"
+   }
+  ]
+ },
+ "gun.casing.762mm.water": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/762mm/water/0"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/water/1"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/water/2"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/water/3"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/water/4"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/water/5"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/water/6"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/water/7"
+   }
+  ]
+ },
+ "gun.casing.762mm.wood": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/762mm/wood/0"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/wood/1"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/wood/2"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/wood/3"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/wood/4"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/wood/5"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/wood/6"
+   },
+   {
+    "name": "mineassault:gun/casing/762mm/wood/7"
+   }
+  ]
+ },
+ "gun.casing.9mm.concrete": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/0"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/1"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/2"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/3"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/4"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/5"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/6"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/concrete/7"
+   }
+  ]
+ },
+ "gun.casing.9mm.dirt": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/0"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/1"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/2"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/3"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/4"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/5"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/6"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/dirt/7"
+   }
+  ]
+ },
+ "gun.casing.9mm.grass": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/9mm/grass/0"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/grass/1"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/grass/2"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/grass/3"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/grass/4"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/grass/5"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/grass/6"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/grass/7"
+   }
+  ]
+ },
+ "gun.casing.9mm.metal": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/9mm/metal/0"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/metal/1"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/metal/2"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/metal/3"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/metal/4"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/metal/5"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/metal/6"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/metal/7"
+   }
+  ]
+ },
+ "gun.casing.9mm.mud": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/9mm/mud/0"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/mud/1"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/mud/2"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/mud/3"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/mud/4"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/mud/5"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/mud/6"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/mud/7"
+   }
+  ]
+ },
+ "gun.casing.9mm.water": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/9mm/water/0"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/water/1"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/water/2"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/water/3"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/water/4"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/water/5"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/water/6"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/water/7"
+   }
+  ]
+ },
+ "gun.casing.9mm.wood": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/9mm/wood/0"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/wood/1"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/wood/2"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/wood/3"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/wood/4"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/wood/5"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/wood/6"
+   },
+   {
+    "name": "mineassault:gun/casing/9mm/wood/7"
+   }
+  ]
+ },
+ "gun.casing.m209": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/m209/0"
+   },
+   {
+    "name": "mineassault:gun/casing/m209/1"
+   },
+   {
+    "name": "mineassault:gun/casing/m209/2"
+   },
+   {
+    "name": "mineassault:gun/casing/m209/3"
+   }
+  ]
+ },
+ "gun.casing.m209_quiet": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/m209_quiet/0"
+   },
+   {
+    "name": "mineassault:gun/casing/m209_quiet/1"
+   },
+   {
+    "name": "mineassault:gun/casing/m209_quiet/2"
+   },
+   {
+    "name": "mineassault:gun/casing/m209_quiet/3"
+   }
+  ]
+ },
+ "gun.casing.shotgun.concrete": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/0"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/1"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/2"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/3"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/4"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/5"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/6"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/concrete/7"
+   }
+  ]
+ },
+ "gun.casing.shotgun.dirt": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/0"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/1"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/2"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/3"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/4"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/5"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/6"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/dirt/7"
+   }
+  ]
+ },
+ "gun.casing.shotgun.grass": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/0"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/1"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/2"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/3"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/4"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/5"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/6"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/grass/7"
+   }
+  ]
+ },
+ "gun.casing.shotgun.metal": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/0"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/1"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/2"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/3"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/4"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/5"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/6"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/metal/7"
+   }
+  ]
+ },
+ "gun.casing.shotgun.mud": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/0"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/1"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/2"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/3"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/4"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/5"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/6"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/mud/7"
+   }
+  ]
+ },
+ "gun.casing.shotgun.water": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/shotgun/water/0"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/water/1"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/water/2"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/water/3"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/water/4"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/water/5"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/water/6"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/water/7"
+   }
+  ]
+ },
+ "gun.casing.shotgun.wood": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/0"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/1"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/2"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/3"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/4"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/5"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/6"
+   },
+   {
+    "name": "mineassault:gun/casing/shotgun/wood/7"
+   }
+  ]
+ },
+ "gun.gear.walk": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/gear/walk/0"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/1"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/2"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/3"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/4"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/5"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/6"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/7"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/8"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/9"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/10"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/11"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/12"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/13"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/14"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/15"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/16"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/17"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/18"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/19"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/20"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/21"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/22"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/23"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/24"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/25"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/26"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/27"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/28"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/29"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/30"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/31"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/32"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/33"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/34"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/35"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/36"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/37"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/38"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/39"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/40"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/41"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/42"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/43"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/44"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/45"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/46"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/47"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/48"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/49"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/50"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/51"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/52"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/53"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/54"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/55"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/56"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/57"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/58"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/59"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/60"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/61"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/62"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/63"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/64"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/65"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/66"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/67"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/68"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/69"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/70"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/71"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/72"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/73"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/74"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/75"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/76"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/77"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/78"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/79"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/80"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/81"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/82"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/83"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/84"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/85"
+   },
+   {
+    "name": "mineassault:gun/gear/walk/86"
+   }
+  ]
+ },
+ "gun.gear.draw": {
+  "sounds": [
+   {
+    "name": "mineassault:gun/gear/draw/0"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/1"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/2"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/3"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/4"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/5"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/6"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/7"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/8"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/9"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/10"
+   },
+   {
+    "name": "mineassault:gun/gear/draw/11"
+   }
+  ]
  }
 }

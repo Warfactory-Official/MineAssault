@@ -30,6 +30,12 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                 weapon == null ? null : weapon.withSemanticRig(rig));
     }
 
+    public AttachmentDef withWeapon(GunDef weapon) {
+        return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
+                slots, alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
+                weapon);
+    }
+
     public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
                 slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder, flashlight,
@@ -96,12 +102,14 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
      * {@code reticleZoom}: PiP, > 0 => second focal plane, {@code reticleSize} true at that magnification;
      * {@code reticleColor}: rgb, multiplies the image. {@code misalignment*}: persistent angular zero error, degrees in
      * the upright sight frame (right, up); animated flex is added at fire time. {@code nvgCompatible}: PiP usable with
-     * night vision down (clip-on, low-power); other PiP refuses ADS then.
+     * night vision down (clip-on, low-power); other PiP refuses ADS then. {@code collimated}: non-PiP reticle at infinity
+     * (reflex / holographic); false => etched on the window plane (prism, ACOG), fixed size and parallax with the sight.
      */
     public record Sight(List<Float> zoom, boolean pip, @Nullable ResourceLocation reticle,
                         @Nullable ResourceLocation mask, List<Float> zeros, @Nullable Float eyeRelief,
                         float reticleSize, int reticleColor, float misalignmentYaw, float misalignmentPitch,
-                        String channelId, float reticleZoom, boolean nvgCompatible) implements Optic {
+                        String channelId, float reticleZoom, boolean nvgCompatible,
+                        boolean collimated) implements Optic {
         public static final float RETICLE_SIZE_MOA = 60;
         public static final int WHITE = 0xFFFFFF;
 
@@ -109,7 +117,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                      List<Float> zeros, @Nullable Float eyeRelief, float reticleSize, int reticleColor,
                      float misalignmentYaw, float misalignmentPitch, String channelId, float reticleZoom) {
             this(zoom, pip, reticle, mask, zeros, eyeRelief, reticleSize, reticleColor, misalignmentYaw,
-                    misalignmentPitch, channelId, reticleZoom, false);
+                    misalignmentPitch, channelId, reticleZoom, false, true);
         }
 
         /** World FOV divisor at full ADS: PiP => gun {@code ads.zoom} (magnification in the picture), else {@code zoom[0]}. */

@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Sights the mounted tree offers, both sides: iron (no top-level {@code sight} mount, or no mounted sight at all)
- * first, then every mounted sight depth first, slots in {@link Slot} order. Never empty.
+ * Sights the mounted tree offers, both sides: iron (no top-level sight-kind mount, or no mounted sight at all) first,
+ * then every mounted sight depth first, slots in {@link Slot} order. Never empty.
  */
 public final class Sights {
     /**
@@ -107,12 +107,12 @@ public final class Sights {
             return List.of(weapon);
         }
         List<Sight> out = new ArrayList<>(2);
-        Mount mag = s.attachments().get(Slot.MAGNIFIER);
+        Mount mag = Tree.kind(s.attachments(), Slot.MAGNIFIER);
         float magnify = s.magnifier() && mag != null && mag.def().magnifier() != null
                 ? mag.def().magnifier().zoom() : 1;
         walk(gun, s, gun.slots(), s.attachments(), new ArrayList<>(), magnify, out, gun.semanticRig(),
                 gun.metresPerUnit(), new Matrix4f(), s.magnifier());
-        if (out.isEmpty() || !s.attachments().containsKey(Slot.SIGHT)) {
+        if (out.isEmpty() || Tree.kind(s.attachments(), Slot.SIGHT) == null) {
             float[] bore = SightFrames.iron(gun, s);
             out.addFirst(new Sight(null, 0, gun.ads().zoom(), 0, false, bore[0], bore[1],
                     gun.ads().zeros(), s.ironZero(), 0, 0, ironLine(gun), null));
@@ -166,7 +166,7 @@ public final class Sights {
 
     /** Magnifier toggle has an effect: magnifier slot or an integrated magnifier anywhere in the tree. */
     public static boolean magnifiable(GunState s) {
-        Mount m = s.attachments().get(Slot.MAGNIFIER);
+        Mount m = Tree.kind(s.attachments(), Slot.MAGNIFIER);
         return m != null && m.def().magnifier() != null || integrated(s.attachments());
     }
 
@@ -198,8 +198,9 @@ public final class Sights {
     private static void walk(GunDef gun, GunState state, Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level,
                              List<Slot> path, float magnify, List<Sight> out, SemanticRig parentRig,
                              float parentMetresPerUnit, Matrix4f parentFrame, boolean magnifierUp) {
-        for (Slot slot : Slot.values()) {
-            Mount m = level.get(slot);
+        for (Map.Entry<Slot, Mount> entry : level.entrySet()) {
+            Slot slot = entry.getKey();
+            Mount m = entry.getValue();
             GunDef.SlotDef sd = defs.get(slot);
             if (m == null || sd == null) {
                 continue;
@@ -220,7 +221,7 @@ public final class Sights {
                 float cant = SightFrames.cant(eye);
                 float[] bore = SightFrames.offset(gun, eye, state);
                 float zoom = mode.worldZoom(gun.ads().zoom())
-                        * (!mode.pip() && path.size() == 1 && slot == Slot.SIGHT && cant == 0 ? magnify : 1);
+                        * (!mode.pip() && path.size() == 1 && Slot.SIGHT.equals(a.slot()) && cant == 0 ? magnify : 1);
                 out.add(new Sight(List.copyOf(path), channel, zoom, cant, mode.pip(), bore[0], bore[1], mode.zeros(),
                         m.zero(), mode.misalignmentYaw(), mode.misalignmentPitch(), eye, lens, m.range(),
                         mode.nvgCompatible()));

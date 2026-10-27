@@ -1,7 +1,10 @@
 package com.wf.mineassault.gun;
 
+import com.wf.mineassault.anim.GunPoser;
+import com.wf.mineassault.anim.RigRole;
 import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
@@ -10,6 +13,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,6 +57,21 @@ class UnderbarrelTest {
         assertSame(rifle, a.def());
         assertNull(Underbarrel.armed(rifle, withMag(rifle, mag(1, BALL, 5)).withUnder(true)).path(),
                 "selected without an underbarrel => host");
+    }
+
+    /** Fitted {@code grip_left} replaces the host's, armed or not: delta carries host grip_left onto it (unit scale). */
+    @Test
+    void gripOverride() {
+        GunDef rifle = gun("matestg:rifle");
+        assertNull(GunPoser.grip(rifle, fitted(rifle)), "no grip_left on the plain underbarrel");
+        GunState s = fitted(rifle, "matest:underbarrel_sighted", 0);
+        GunPoser.Grip g = GunPoser.grip(rifle, s);
+        Matrix4f want = Tree.frame(rifle, s, List.of(Slot.GRIP)).mul(Tree.mount(s.attachments(), List.of(Slot.GRIP))
+                .def().semanticRig().require(RigRole.GRIP_LEFT).referenceTransform());
+        Matrix4f got = rifle.semanticRig().require(RigRole.GRIP_LEFT).referenceTransform(new Matrix4f()).mul(g.delta());
+        assertTrue(got.getTranslation(new Vector3f()).distance(want.getTranslation(new Vector3f())) < 1e-5F);
+        assertEquals(1, g.delta().getScale(new Vector3f()).x(), 1e-5F);
+        assertEquals(g.key(), GunPoser.grip(rifle, s.withUnder(true)).key(), "armed: same hold");
     }
 
     /** Load + fire act on the mount's rounds only; the host magazine is untouched. */

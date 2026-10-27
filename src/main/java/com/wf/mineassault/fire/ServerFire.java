@@ -27,6 +27,7 @@ import com.wf.mineassault.guided.GuidedServer;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.gun.Switching;
 import com.wf.mineassault.gun.GunLogic;
@@ -129,6 +130,8 @@ public final class ServerFire {
         /** Ticks the stored rest has lacked support. */
         int restStale;
         double lastShot = Double.NaN;
+        /** Ticks the last shot's cycle took ({@code CycleRate.interval}); NaN => the gun's fastest (just equipped). */
+        double lastInterval = Double.NaN;
         int slot = -1;
         Item item;
         /** Underbarrel selected at the last {@link #equip}. */
@@ -143,6 +146,9 @@ public final class ServerFire {
         boolean moving;
         /** Ticks since {@link #moving}. */
         int stillAge = WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS + 1;
+        boolean onGround = true;
+        /** Ticks since the last ground contact edge (either direction), saturating. */
+        int landAge = WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS + 1;
         boolean crouch;
         /** Ticks since {@link #crouch} changed. */
         int crouchAge;
@@ -157,6 +163,7 @@ public final class ServerFire {
                 slot = sel;
                 item = now;
                 under = u;
+                lastInterval = Double.NaN;
                 ring.reset();
                 ads.reset();
             }
@@ -294,8 +301,8 @@ public final class ServerFire {
         GunDef def = armed.def();
         GunState gs = armed.state();
         double t = f.clientTick() + (double) s.subTick();
-        double interval = FireMath.interval(Stats.eval(gs, Stat.RPM, def.rpm()));
-        if (!FireMath.cadenceOk(st.lastShot, t, interval)) {
+        double interval = CycleRate.fastest(def, gs);
+        if (!FireMath.cadenceOk(st.lastShot, t, Double.isNaN(st.lastInterval) ? interval : st.lastInterval)) {
             return Launch.refused(Verdict.CADENCE);
         }
         // Every shot past cadence costs a token, refused or not: rate in wall time, and aimOk cost, stay bounded.
@@ -327,7 +334,8 @@ public final class ServerFire {
             }
         }
         long tick = p.level().getGameTime();
-        GunLogic.Shot shot = GunLogic.fire(def, gs, tick, FireMath.shotSeed(st.spreadKey, f.seq() + i));
+        long shotSeed = FireMath.shotSeed(st.spreadKey, f.seq() + i);
+        GunLogic.Shot shot = GunLogic.fire(def, gs, tick, shotSeed);
         if (shot == null) {
             return Launch.refused(gs.bolt() == Bolt.JAMMED ? Verdict.JAMMED : Verdict.EMPTY);
         }
@@ -335,10 +343,14 @@ public final class ServerFire {
         Round round = Round.of(shot.round());
         ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0, round);
         st.lastShot = t;
-        st.ring.add(t, pitch(def, gs, lo, posture, rest), yaw(def, gs, lo, posture, rest),
-                pitch(def, gs, hi, posture, rest), yaw(def, gs, hi, posture, rest));
+        st.lastInterval = CycleRate.interval(def, shot.after(), shotSeed);
+        float scale = Recoil.shotScale(def.recoil(), rest, WEIGHT ? WeightServer.fatigue(p) : 0, st.ring.gap(t),
+                WalkSway.air(st.onGround, st.landAge));
+        st.ring.add(t, pitch(def, gs, lo, posture, rest, scale), yaw(def, gs, lo, posture, rest, scale),
+                pitch(def, gs, hi, posture, rest, scale), yaw(def, gs, hi, posture, rest, scale));
         boolean moving = st.moving;
-        float c0 = spread(def, gs, posture, lo, moving, tick), c1 = spread(def, gs, posture, hi, moving, tick);
+        float air = WalkSway.air(st.onGround, st.landAge);
+        float c0 = spread(def, gs, posture, lo, moving, air, tick), c1 = spread(def, gs, posture, hi, moving, air, tick);
         float cone = Math.clamp(f.shots().get(i).cone(), Math.min(c0, c1), Math.max(c0, c1));
         long[] keys = launch(p, st, f, i, def, gs, geometry, round, cone, origin, lock);
         if (def.disposable() != null && GunLogic.roundsLeft(def, shot.after()) == 0) {
@@ -390,12 +402,12 @@ public final class ServerFire {
         return end.subtract(o.scale(Math.min(ORIGIN_BACKOFF, eye.distanceTo(end)) / o.length()));
     }
 
-    private static float pitch(GunDef def, GunState gs, float ads, Posture posture, Rest rest) {
-        return Recoil.pitchFactor(def.recoil(), ads, posture, rest) * Stats.eval(gs, Stat.RECOIL_PITCH, 1);
+    private static float pitch(GunDef def, GunState gs, float ads, Posture posture, Rest rest, float scale) {
+        return Recoil.pitchFactor(def.recoil(), ads, posture, rest) * Stats.eval(gs, Stat.RECOIL_PITCH, 1) * scale;
     }
 
-    private static float yaw(GunDef def, GunState gs, float ads, Posture posture, Rest rest) {
-        return Recoil.yawFactor(def.recoil(), ads, posture, rest) * Stats.eval(gs, Stat.RECOIL_YAW, 1);
+    private static float yaw(GunDef def, GunState gs, float ads, Posture posture, Rest rest, float scale) {
+        return Recoil.yawFactor(def.recoil(), ads, posture, rest) * Stats.eval(gs, Stat.RECOIL_YAW, 1) * scale;
     }
 
     private static final float[] PATTERN = new float[2];
@@ -431,7 +443,8 @@ public final class ServerFire {
             res = Math.min(res, residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f1,
                     breathHeld));
         }
-        float walk = st.stillAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.BOUND : 0;
+        float walk = (st.stillAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.BOUND : 0)
+                + (st.landAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.IMPACT_BOUND : 0);
         return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack + walk;
     }
 
@@ -450,13 +463,19 @@ public final class ServerFire {
 
     /** Cone half-angle, degrees: posture (or moving) blended to ADS, then attachments, then barrel at tick {@code now}. */
     public static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving, long now) {
+        return spread(def, gs, posture, ads, moving, 0, now);
+    }
+
+    /** {@link #spread} widened by {@code air} ({@link WalkSway#air}). */
+    public static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving, float air,
+                               long now) {
         GunDef.Spread sp = def.spread();
         float base = moving ? sp.move() : switch (posture) {
             case STAND -> sp.stand();
             case KNEEL -> sp.kneel();
             case PRONE, DOWNED -> sp.prone();
         };
-        return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads)
+        return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads) * (1 + WalkSway.AIR_SPREAD * air)
                 + gs.barrel().at(def.barrel(), now).spread(def.barrel());
     }
 
@@ -555,6 +574,9 @@ public final class ServerFire {
         Vec3 pos = p.position();
         st.moving = st.lastPos != null && horizontalSqr(pos, st.lastPos) > MOVING * MOVING;
         st.lastPos = pos;
+        boolean ground = p.onGround();
+        st.landAge = ground == st.onGround ? Math.min(st.landAge + 1, WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS + 1) : 0;
+        st.onGround = ground;
         st.stillAge = st.moving ? 0 : Math.min(st.stillAge + 1, WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS + 1);
         boolean crouch = p.isCrouching();
         st.crouchAge = crouch == st.crouch ? st.crouchAge + 1 : 0;

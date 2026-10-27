@@ -687,14 +687,14 @@
       1000
     ]
   },
-  "massKg": 5.46,
+  "massKg": 5.06,
   "model": "ma_lmgs:models/rpk74m.glb",
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.05453,
-        0.84829,
-        -0.03859
+        -0.054,
+        0.86317,
+        -0.04116
       ],
       "rotate": [
         -90,
@@ -732,20 +732,16 @@
   "flash": "mg",
   "animationFamily": "ma_motions_lmg:lmg",
   "sounds": {
-    "draw": {
-      "event": "ma_motions_lmg:rpk/rpk_draw",
-      "range": 16
-    },
     "dryFire": {
-      "event": "ma_motions_belt:dry_fire",
+      "event": "ma_motions_lmg:dry_fire",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_lmg:rpk/rpk_shoot",
+      "event": "ma_stalker:fire/rpk",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_lmg:rpk/rpk_shoot_3p",
+      "event": "ma_stalker:fire_3p/rpk",
       "range": 64.0
     },
     "fireDistant": {
@@ -773,7 +769,7 @@
       "range": 16
     },
     "modeSwitch": {
-      "event": "ma_motions_belt:fire_select",
+      "event": "ma_motions_lmg:fire_select",
       "range": 16
     },
     "reloadEmpty": {
@@ -797,21 +793,33 @@
       "range": 16
     },
     "charge": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_empty.charge",
+      "event": "ma_stalker:h/rpk74/reload_empty/charge",
       "range": 16
     },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
+    },
+    "draw": {
+      "event": "ma_stalker:h/rpk74/draw",
+      "range": 16
+    },
+    "drawEmpty": {
+      "event": "ma_stalker:h/rpk74/draw",
+      "range": 16
     }
   },
-  "bipod": true,
-  "animations": {
+  "barrel": {
+    "perShot": 1.31,
+    "tau": 147
+  },
+  "slots": {
     "bipod": {
-      "clip": "bipod",
-      "start": 0,
-      "end": 0.5
+      "accepts": [
+        "ma_attachments:bipod_rpk74m"
+      ],
+      "default": "ma_attachments:bipod_rpk74m"
     }
   }
 }

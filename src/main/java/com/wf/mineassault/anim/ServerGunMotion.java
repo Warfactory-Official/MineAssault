@@ -79,6 +79,8 @@ public final class ServerGunMotion {
         float now = tick / 20F;
         GunState s = Guns.state(stack);
         entry(p, item, s, now).track.sample(s, now, SAMPLE);
+        poser.grip(GunPoser.grip(item.def(), s));
+        poser.under(GunPoser.armed(item.def(), s, content.skeletons()::get));
         poser.blendState(SAMPLE);
         poser.compose();
         poser.touch(0, ZERO, 0);

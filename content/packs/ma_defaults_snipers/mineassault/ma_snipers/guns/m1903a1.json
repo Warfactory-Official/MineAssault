@@ -1124,15 +1124,15 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_bolt:kar98/kar98_shoot",
+      "event": "ma_stalker:fire/k98",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_bolt:kar98/kar98_shoot_3p",
+      "event": "ma_stalker:fire_3p/k98",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_bolt:kar98/kar98_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/k98",
       "range": 96.0
     },
     "inspect.1": {
@@ -1216,5 +1216,9 @@
       "range": 8.0,
       "delay": 0.5
     }
+  },
+  "barrel": {
+    "perShot": 3.39,
+    "tau": 131
   }
 }

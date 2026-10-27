@@ -13,6 +13,7 @@ THIRD_PERSON_UNIT = 0.09375
 # rotation of the MW / TACZ converters' ARM_MAP (vanilla arm px -> arm-model local); fist end = vanilla (0, 10, 0) px.
 ARM_BASIS = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 FIST_LOCAL = (10.0, 0.0, 0.0)
+FEED_SLAB = 0.02
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -47,7 +48,7 @@ def grip_frames(gltf: Gltf, key: str) -> dict:
 
 def grip_roll(source, target) -> float:
     """deg: `target` about its +Y from {@link #standard_grip}. Grip standard 0: binding turns every authored hand by
-    it (MotionBinding gripOffset) => forearm corkscrew at rest, past ForearmTwist.REST => whole-arm turn."""
+    it (MotionBinding gripOffset) => forearm corkscrew at rest, past ArmLimits.twist => whole-arm roll."""
     x = standard_grip(source, target)[:, 0]
     return float(np.degrees(np.arctan2(np.cross(x, target[:, 0]) @ target[:, 1], x @ target[:, 0])))
 
@@ -130,16 +131,16 @@ class Pose:
         frame[:3, 3] = (node @ np.r_[FIST_LOCAL, 1])[:3]
         return frame
 
-    def feature(self, spec):
-        """Contact point from a spec: hand fist end ({@code arm}), node origin (+offset) or a mesh bbox feature."""
+    def feature(self, spec, metres=None):
+        """Contact point from a spec: hand fist end ({@code arm}), node origin (+offset) or a mesh feature;
+        {@code feed_lips} needs {@code metres} (per source unit), spec `insert` axis (default +Y)."""
         if 'arm' in spec:
             return self.hand(spec['arm'])[:3, 3]
         if 'node' in spec:
             return self.point(spec['node'], spec.get('offset', (0, 0, 0)))
         points = self.mesh_points(spec['meshes'], spec.get('exclude', ()))
-        lo, hi = points.min(0), points.max(0)
-        if spec['feature'] == 'top_front':
-            return np.array([(lo[0] + hi[0]) / 2, hi[1], lo[2]])
+        if spec['feature'] == 'feed_lips':
+            return feed_lips(points, metres, spec.get('insert', '+Y'))
         if spec['feature'] == 'right_end':
             return right_end(points)
         if spec['feature'] == 'rear_end':
@@ -147,6 +148,25 @@ class Pose:
         if spec['feature'] == 'front_end':
             return front_end(points)
         raise ValueError(f'unknown feature {spec["feature"]!r}')
+
+
+def insert_axis(axis: str) -> np.ndarray:
+    """`+Y` / `-X` ... -> unit vector."""
+    out = np.zeros(3)
+    out['XYZ'.index(axis[1])] = 1.0 if axis[0] == '+' else -1.0
+    return out
+
+
+def feed_lips(points: np.ndarray, metres: float, axis: str = '+Y') -> np.ndarray:
+    """Magazine leading FEED_SLAB along its insertion `axis` (`+Y` up into a bottom well, `+X` left side, `-Y` from
+    the top): slab bounds centre across, leading extreme along: MAG_SOCKET / mount / motion `mag_socket` pivot.
+    Bounds corners FORBIDDEN: curved mag => min z far ahead of the lips, part rotation about a different point per gun."""
+    k, sign = 'XYZ'.index(axis[1]), 1.0 if axis[0] == '+' else -1.0
+    lead = points[:, k] * sign
+    top = points[lead > lead.max() - FEED_SLAB / metres]
+    out = (top.min(0) + top.max(0)) / 2
+    out[k] = lead.max() * sign
+    return out
 
 
 def right_end(points: np.ndarray) -> np.ndarray:

@@ -7,11 +7,13 @@ import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.net.GunTune;
 import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -63,6 +65,9 @@ public final class AttachServer {
         };
         if (r.refusal == null) {
             Guns.set(gun, r.state);
+            if (r.state.under() != s.under()) {
+                ServerGunFx.action(p, r.state.under() ? GunAction.SWITCH_IN : GunAction.SWITCH_OUT);
+            }
         }
         return r.refusal;
     }

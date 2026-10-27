@@ -540,9 +540,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.06424,
-        0.90538,
-        -0.05281
+        -0.06435,
+        0.92407,
+        -0.05633
       ],
       "rotate": [
         -90,
@@ -581,109 +581,141 @@
   "animationFamily": "ma_motions_thompson:thompson",
   "sounds": {
     "fire": {
-      "event": "ma_motions_thompson:ump45/ump45_shoot",
+      "event": "ma_stalker:fire/ump",
       "range": 16
     },
     "inspect.0": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_raise",
+      "event": "ma_motions_thompson:victor45/victor_inspect_raise",
       "range": 16
     },
     "inspectEmpty.0": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_raise",
+      "event": "ma_motions_thompson:victor45/victor_inspect_raise",
       "range": 16
     },
     "inspectUnloaded.0": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_raise",
+      "event": "ma_motions_thompson:victor45/victor_inspect_raise",
       "range": 16
     },
     "inspect.1": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_magout",
+      "event": "ma_motions_thompson:victor45/victor_inspect_magout",
       "range": 16
     },
     "inspectEmpty.1": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_magout",
+      "event": "ma_motions_thompson:victor45/victor_inspect_magout",
       "range": 16
     },
     "inspectUnloaded.1": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_magout",
+      "event": "ma_motions_thompson:victor45/victor_inspect_magout",
       "range": 16
     },
     "inspect.2": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_magin",
+      "event": "ma_motions_thompson:victor45/victor_inspect_magin",
       "range": 16
     },
     "inspectEmpty.2": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_magin",
+      "event": "ma_motions_thompson:victor45/victor_inspect_magin",
       "range": 16
     },
     "inspectUnloaded.2": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_magin",
+      "event": "ma_motions_thompson:victor45/victor_inspect_magin",
       "range": 16
     },
     "inspect.3": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_rotate",
+      "event": "ma_motions_thompson:victor45/victor_inspect_rotate",
       "range": 16
     },
     "inspectEmpty.3": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_rotate",
+      "event": "ma_motions_thompson:victor45/victor_inspect_rotate",
       "range": 16
     },
     "inspectUnloaded.3": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_rotate",
+      "event": "ma_motions_thompson:victor45/victor_inspect_rotate",
       "range": 16
     },
     "inspect.4": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_end",
+      "event": "ma_motions_thompson:victor45/victor_inspect_end",
       "range": 16
     },
     "inspectEmpty.4": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_end",
+      "event": "ma_motions_thompson:victor45/victor_inspect_end",
       "range": 16
     },
     "inspectUnloaded.4": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_end",
+      "event": "ma_motions_thompson:victor45/victor_inspect_end",
       "range": 16
     },
     "reloadEmpty.0": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_raise",
+      "event": "ma_motions_thompson:victor45/victor_inspect_raise",
       "range": 16
     },
     "reloadEmpty.1": {
-      "event": "ma_motions_mp40:victor45/victor_reload_magout",
+      "event": "ma_motions_thompson:victor45/victor_reload_magout",
       "range": 16
     },
     "reloadEmpty.2": {
-      "event": "ma_motions_mp40:victor45/victor_reload_magin",
+      "event": "ma_motions_thompson:victor45/victor_reload_magin",
       "range": 16
     },
     "reloadEmpty.3": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_boltpull",
-      "range": 16
-    },
-    "reloadTactical.0": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_raise",
+      "event": "ma_motions_thompson:victor45/victor_inspect_boltpull",
       "range": 16
     },
     "reloadTactical.1": {
-      "event": "ma_motions_mp40:victor45/victor_reload_magout",
+      "event": "ma_stalker:h/thompson/reload/magout",
       "range": 16
     },
     "unload.0": {
-      "event": "ma_motions_mp40:victor45/victor_inspect_raise",
+      "event": "ma_motions_thompson:victor45/victor_inspect_raise",
       "range": 16
     },
     "unload.1": {
-      "event": "ma_motions_mp40:victor45/victor_reload_magout",
+      "event": "ma_motions_thompson:victor45/victor_reload_magout",
       "range": 16
     },
     "loadStart.1": {
-      "event": "ma_motions_mp40:victor45/victor_reload_magin",
+      "event": "ma_motions_thompson:victor45/victor_reload_magin",
       "range": 16
     },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
+    },
+    "fire3p": {
+      "event": "ma_stalker:fire_3p/ump",
+      "range": 64.0
+    },
+    "fireDistant": {
+      "event": "ma_stalker:fire_distant/ump",
+      "range": 96.0
+    },
+    "fireSuppressed": {
+      "event": "ma_stalker:sd/smg45",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_stalker:sd_3p/smg45",
+      "range": 16.0
+    },
+    "holster": {
+      "event": "ma_stalker:h/thompson/holster",
+      "range": 16
+    },
+    "dryFire": {
+      "event": "ma_stalker:h/thompson/dry",
+      "range": 16
+    },
+    "draw": {
+      "event": "ma_stalker:h/thompson/draw",
+      "range": 16
+    },
+    "drawEmpty": {
+      "event": "ma_stalker:h/thompson/draw",
+      "range": 16
     }
+  },
+  "barrel": {
+    "perShot": 0.32,
+    "tau": 141
   }
 }

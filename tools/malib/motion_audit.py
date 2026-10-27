@@ -3,10 +3,15 @@
 - elbow jumps: elbow step > JUMP m in one frame and > 4x the wrist's (IK side flip);
 - retarget speed: hand speed (weapon-local, 33 ms windows) past the source's at the same clip time;
 - step gaps: hand gap where a GunActions sequence switches steps (crossfaded over GunAnimator.FADE_S at runtime);
-- corkscrew: max |forearm roll - arm turn| (ForearmTwist);
+- corkscrew: max |forearm roll - arm roll| (ForearmTwist); whole-arm roll: max |arm roll| mod 360 (twist past ArmLimits);
+- ads sweep: per gun, `inspect` held at t 0 while ADS 0 -> 1 -> 0 (action `adsSweep`);
 - swing: forearm vs authored hand +Y, per frame; elbow height: elbow - shoulder y;
 - tucked: frames whose elbow bends > TUCK m off the shoulder -> wrist line, > TUCK_DEG inward of straight down about it
-  (across the chest).
+  (across the chest);
+- mag through the wall: along the family's insertion axis (`mag_socket` contact `insert`, default +Y): frames whose
+  first accepted magazine's lips (mount) sit inside the well (past the seated leading face - WELL, across within the
+  seated footprint + MARGIN; beside the gun = held, not entering) -> max excursion (m) past the seated footprint (across) of its vertices within the leading face +-
+  WELL; actions keying `magazine` / `magazine_drop`.
 """
 from __future__ import annotations
 
@@ -21,10 +26,14 @@ import numpy as np
 
 from malib import assetcheck, preview
 from malib.gltf import Gltf
+from malib.rig import THIRD_PERSON_UNIT, metres_per_unit
 
 FPS = 60.0
 JUMP = 0.05
+SWEEP_S = 0.25  # one way, ~ GunState ADS ease
+SWEEP_HOLD = 30
 TUCK, TUCK_DEG = 0.05, 45
+WELL, MARGIN = 0.025, 0.01
 # GunActions.magazineSteps / GunAnimator.load step pairs; reload* -> charge only without reloadEmpty
 SEQUENCES = [('loadStart', 'charge'), ('loadStart', 'loadLoop'), ('loadLoop', 'loadLoop'), ('loadLoop', 'loadEnd'),
              ('loadStart', 'loadEnd'), ('reloadEmpty', 'beltFeed'), ('reloadTactical', 'beltFeed'),
@@ -36,18 +45,44 @@ def guns(root: Path, only=None):
         for f in sorted(pack.glob('mineassault/*/guns/*.json')):
             d = json.loads(f.read_text())
             if 'animationFamily' in d and 'model' in d and (not only or any(o in str(f) for o in only)):
-                yield f'{f.parts[-3]}:{f.stem}', Path(assetcheck.resolve(pack, d['model'])), d
+                yield f'{f.parts[-3]}:{f.stem}', Path(assetcheck.resolve(pack, d['model'])), d, pack
+
+
+def magazine(pack: Path, d: dict):
+    """First accepted magazine -> (model, metres per unit); None => no box magazine / unresolved."""
+    accepts = d.get('feed', {}).get('magazine', {}).get('accepts', [])
+    if not accepts:
+        return None
+    ns, rel = accepts[0].split(':', 1)
+    for candidate in assetcheck.closure(pack) + assetcheck.sibling_packs(pack):
+        path = candidate / 'mineassault' / ns / 'magazines' / f'{rel}.json'
+        if path.is_file():
+            m = json.loads(path.read_text())
+            model = assetcheck.resolve(candidate, m.get('model'))
+            return (str(model), metres_per_unit(m) if 'display' in m else THIRD_PERSON_UNIT) if model else None
+    return None
 
 
 def build(root: Path, out: Path, only=None) -> Path:
     batch, meta = [], []
-    for gun, model, d in guns(root, only):
+    for gun, model, d, pack in guns(root, only):
+        mag = magazine(pack, d)
         for action in sorted(preview.motions(model, d)):
             trace = out / f"{gun.replace(':', '__')}__{action}.json"
             request = json.loads(preview.request(root, model, action, 0.0, FPS, trace, out).read_text())
             batch.append(request)
             meta.append({'gun': gun, 'action': action, 'out': str(trace), 'motion': request['motion'],
-                         'mpu': request['target']['metresPerUnit']})
+                         'mpu': request['target']['metresPerUnit'], 'model': str(model), 'mag': mag})
+            if action == 'inspect':
+                sweep = dict(request, out=str(out / f"{gun.replace(':', '__')}__adsSweep.json"))
+                n = int(SWEEP_S * FPS)
+                ramp = [i / n for i in range(n + 1)]
+                ads = [0.0] * SWEEP_HOLD + ramp + [1.0] * SWEEP_HOLD + ramp[::-1] + [0.0] * SWEEP_HOLD
+                sweep['view'] = dict(request['view'], ads=ads, dt=1 / FPS)
+                sweep['clipTimes'] = [request['clipTimes'][0]] * len(ads)
+                batch.append(sweep)
+                meta.append({'gun': gun, 'action': 'adsSweep', 'out': sweep['out'], 'motion': request['motion'],
+                             'mpu': request['target']['metresPerUnit'], 'model': str(model), 'mag': mag})
     (out / 'meta.json').write_text(json.dumps(meta))
     path = out / 'batch.request.json'
     path.write_text(json.dumps({'batch': batch}))
@@ -99,7 +134,7 @@ def analyse(meta: dict) -> dict:
     for side in ('right', 'left'):
         if side not in hands:
             out.update({f'{side}_retarget': (0.0, 0.0), f'{side}_jumps': [], f'{side}_cork': 0.0,
-                        f'{side}_cork_t': 0.0, f'{side}_swing': [], f'{side}_drop': [], f'{side}_tuck': (0.0, 0.0)})
+                        f'{side}_cork_t': 0.0, f'{side}_roll': (0.0, 0.0), f'{side}_swing': [], f'{side}_drop': [], f'{side}_tuck': (0.0, 0.0)})
             continue
         local = np.array([(np.linalg.inv(matrix(f['nodes'][0])) @ hand(f, side))[:3] for f in frames]) * meta['mpu']
         src = hands[side]
@@ -116,6 +151,8 @@ def analyse(meta: dict) -> dict:
         cork = np.abs([a[f'{side}Twist']['roll'] - a[f'{side}Twist']['base'] for a in arms])
         out[f'{side}_cork'] = float(cork.max())
         out[f'{side}_cork_t'] = float(times[int(np.argmax(cork))])
+        roll = np.abs(np.remainder(np.array([a[f'{side}Twist']['base'] for a in arms]) + 180, 360) - 180)
+        out[f'{side}_roll'] = (float(roll.max()), float(times[int(np.argmax(roll))]))
         out[f'{side}_swing'] = [a[f'{side}Twist']['swing'] for a in arms]
         shoulder = np.array([matrix(a[side][f'arm_{side}_upper'])[:3, 3] for a in arms])
         out[f'{side}_drop'] = (elbow[:, 1] - shoulder[:, 1]).tolist()
@@ -128,10 +165,113 @@ def analyse(meta: dict) -> dict:
         inward = np.degrees(np.arctan2(-np.sum(bend * out_, axis=1), np.sum(bend * down, axis=1)))
         tucked = np.where((np.linalg.norm(bend, axis=1) > TUCK) & (inward > TUCK_DEG))[0]
         out[f'{side}_tuck'] = (len(tucked) / len(frames), float(times[tucked[0]]) if len(tucked) else 0.0)
+    out['well'] = well(meta, trace)
     view = [matrix(f['view']) for f in (frames[0], frames[-1])]
     out['ends'] = [[(v @ hand(f, s))[:3].tolist() for s in ('right', 'left')]
                    for v, f in zip(view, (frames[0], frames[-1]))]
     return out
+
+
+@functools.lru_cache(maxsize=1)
+def family_specs() -> dict:
+    """Motion family id -> its motion spec path."""
+    return {json.loads(path.read_text())['motion']['family']: path
+            for path in (Path(__file__).parent / 'specs').glob('*_family.json')}
+
+
+def insert(family: str) -> str:
+    """Magazine insertion axis of a motion family."""
+    spec = json.loads(family_specs()[family].read_text())
+    return spec['source']['contacts'].get('mag_socket', {}).get('insert', '+Y')
+
+
+def excursion(seated: np.ndarray, lips: np.ndarray, deltas, axis: str, mpu: float) -> tuple:
+    """Seated magazine vertices + lips (one frame), `deltas` [(t, D: seated -> posed)] -> (max m past the footprint
+    across `axis` within the leading face +- WELL, frames whose lips entered the footprint + MARGIN; t)."""
+    k, sign = 'XYZ'.index(axis[1]), 1.0 if axis[0] == '+' else -1.0
+    across = [i for i in range(3) if i != k]
+    lo, hi = seated[:, across].min(0), seated[:, across].max(0)
+    face = (seated[:, k] * sign).max()
+    band, margin = (face - WELL / mpu, face + WELL / mpu), MARGIN / mpu
+    points = np.c_[seated, np.ones(len(seated))]
+    worst = (0.0, 0.0)
+    for t, delta in deltas:
+        at = (delta @ np.r_[lips, 1])[:3]
+        if at[k] * sign < band[0] or (at[across] < lo - margin).any() or (at[across] > hi + margin).any():
+            continue
+        q = (points @ delta.T)[:, :3]
+        q = q[(q[:, k] * sign > band[0]) & (q[:, k] * sign < band[1])][:, across]
+        past = np.maximum(np.maximum(lo - q, q - hi), 0).max(initial=0) * mpu
+        if past > worst[0]:
+            worst = (float(past), float(t))
+    return worst
+
+
+@functools.lru_cache(maxsize=256)
+def source_well(family: str, action: str) -> float:
+    """{@link #excursion} of the motion source's own magazine through its own clip: authored (TACZ pan swing)."""
+    from malib.motion import Source, load_spec
+    from malib.rig import feed_lips
+    spec = load_spec(family_specs()[family])
+    source = spec['source']
+    if action not in spec['actions'] or 'mag_socket' not in source['contacts'] or 'magazine' not in source['parts']:
+        return 0.0
+    contact, node = source['contacts']['mag_socket'], source['parts']['magazine']['node']
+    s = Source(spec, action)
+    weapon = np.linalg.inv(s.reference.node(source['weapon']))
+    points = s.reference.mesh_points(contact['meshes'])
+    seated = (np.c_[points, np.ones(len(points))] @ weapon.T)[:, :3]
+    rest = np.linalg.inv(weapon @ s.reference.node(node))
+    deltas = []
+    for t, clip in zip(s.times, s.clips):
+        pose = s.pose(t, clip)
+        delta = np.linalg.inv(pose.node(source['weapon'])) @ pose.node(node) @ rest
+        if np.linalg.norm(delta[:3, 0]) > 1e-3:  # hidden (scale 0)
+            deltas.append((t, delta))
+    return excursion(seated, feed_lips(seated, s.metres, contact.get('insert', '+Y')), deltas,
+                     contact.get('insert', '+Y'), s.metres)[0]
+
+
+@functools.lru_cache(maxsize=256)
+def roles(glb: str) -> dict:
+    return {(n.get('extras') or {}).get('mineassaultRole'): i for i, n in enumerate(Gltf(glb).nodes)}
+
+
+@functools.lru_cache(maxsize=256)
+def channels(glb: str) -> set:
+    return {(n.get('extras') or {}).get('mineassaultMotionChannel') for n in Gltf(glb).nodes}
+
+
+@functools.lru_cache(maxsize=8)
+def magazine_points(glb: str) -> np.ndarray:
+    """Vertices in its mount frame, homogeneous."""
+    mag = Gltf(glb)
+    world = mag.world()
+    mount = world[roles(glb)['mount']]
+    p = np.concatenate([mag.subtree_points(r, world, frame=mount) for r, parent in enumerate(mag.parents)
+                        if parent < 0])
+    return np.c_[p, np.ones(len(p))]
+
+
+def well(meta: dict, trace: dict) -> tuple:
+    """{@link #excursion} of the seated `magazine` / outgoing `magazine_drop` (both rest at mag_socket) -> (m, t,
+    source m)."""
+    rig = roles(meta['model'])
+    keyed = channels(meta['motion']['glb'])
+    slots = [rig[role] for channel, role in (('magazine', 'mag_socket'), ('magazine_drop', 'mag_drop'))
+             if channel in keyed and role in rig]
+    if not meta.get('mag') or not slots:
+        return 0.0, 0.0, 0.0
+    points = magazine_points(meta['mag'][0])
+    scale = np.diag([meta['mag'][1] / meta['mpu']] * 3 + [1.0])
+    rest = np.linalg.inv(matrix(trace['base'][0])) @ matrix(trace['base'][rig['mag_socket']])
+    seated = (points @ (rest @ scale).T)[:, :3]
+    back = np.linalg.inv(rest)
+    deltas = ((f['clipTime'], np.linalg.inv(matrix(f['nodes'][0])) @ matrix(f['nodes'][slot]) @ back)
+              for f in trace['frames'] for slot in slots)
+    family = meta['motion']['family']
+    worst = excursion(seated, rest[:3, 3], deltas, insert(family), meta['mpu'])
+    return worst + (source_well(family, meta['action']) if worst[0] else 0.0,)
 
 
 def report(rows: list[dict], top: int):
@@ -164,6 +304,17 @@ def report(rows: list[dict], top: int):
           f'first t)')
     for t in tuck[:top]:
         print(f'  {t[0]:.2f} {t[1]:30s} {t[2]:16s} {t[3]:5s} {t[4]:.2f}')
+    roll = sorted(((r[f'{s}_roll'][0], r['gun'], r['action'], s, r[f'{s}_roll'][1]) for r in rows
+                   for s in ('right', 'left') if r[f'{s}_roll'][0] > 0.5), reverse=True)
+    print(f'whole-arm roll: {len(roll)} arm traces of {2 * len(rows)} (max deg, gun, action, side, t)')
+    for v in roll[:top]:
+        print(f'  {v[0]:5.0f} {v[1]:30s} {v[2]:16s} {v[3]:5s} {v[4]:.2f}')
+    walls = sorted(((r['well'][0] - r['well'][2], r['well'][0], r['well'][2], r['gun'], r['action'], r['well'][1])
+                    for r in rows if r['well'][0] - r['well'][2] > 0.002), reverse=True)
+    print(f'mag through the well wall, past its source > 2 mm: {len(walls)} traces of {len(rows)} '
+          f'(excess m, target, source, gun, action, t)')
+    for v in walls[:top]:
+        print(f'  {v[0]:.3f} {v[1]:.3f} {v[2]:.3f} {v[3]:30s} {v[4]:16s} {v[5]:.2f}')
     cork = sorted(r[f'{s}_cork'] for r in rows for s in ('right', 'left'))
     print(f'corkscrew deg: p50 {cork[len(cork) // 2]:.0f} p90 {cork[int(len(cork) * 0.9)]:.0f} max {cork[-1]:.0f}')
     for s in ('right', 'left'):

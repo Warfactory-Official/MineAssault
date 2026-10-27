@@ -106,15 +106,15 @@
     },
     "sounds": {
       "fire": {
-        "event": "ma_synth:fire.launcher",
+        "event": "ma_stalker:launcher/fire",
         "range": 64
       },
       "fireDistant": {
-        "event": "ma_synth:fire_distant.launcher",
+        "event": "ma_stalker:launcher/fire_distant",
         "range": 400
       },
       "dryFire": {
-        "event": "ma_synth:dry_fire",
+        "event": "ma_stalker:launcher/dry",
         "range": 16
       },
       "casing": {
@@ -122,11 +122,11 @@
         "range": 16
       },
       "loadStart": {
-        "event": "ma_synth:bolt",
+        "event": "ma_stalker:launcher/m320/loadstart",
         "range": 16
       },
       "loadEnd": {
-        "event": "ma_synth:round_in",
+        "event": "ma_stalker:launcher/m320/loadend",
         "range": 16
       }
     },

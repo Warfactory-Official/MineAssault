@@ -331,4 +331,40 @@ class DefParserTest {
         assertEquals(ResourceLocation.parse("test:r"), w.ads().ladder());
         assertEquals(8, ActionTimes.ticks(w, GunAction.CYCLE));
     }
+
+    @Test
+    void recoilReadsRestFactorsAndVisual() {
+        var errors = new ArrayList<String>();
+        var a = DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+                {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"rpm":60,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}],
+                  "rested":0.5,"bipod":0.2,"wander":4,"fatigue":0.3,
+                  "firstShot":{"extra":0.5},"flip":{"pitch":3,"yaw":0.5,"decay":0.08},"recovery":{"delay":0.1,"rate":5,"fraction":0.6},
+                  "visual":{"kick":{"gain":0.02,"zeta":0.6},"roll":{"jitter":0.1},"bipodGain":3}}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertEquals(List.of(), errors);
+        var r = a.weapon().recoil();
+        assertEquals(0.5F, r.rested());
+        assertEquals(0.2F, r.bipod());
+        assertEquals(0.02F, r.visual().kick().gain());
+        assertEquals(0.6F, r.visual().kick().zeta());
+        assertEquals(GunDef.Visual.DEFAULT.kick().omega(), r.visual().kick().omega());
+        assertEquals(0.1F, r.visual().roll().jitter());
+        assertEquals(3F, r.visual().bipodGain());
+        assertEquals(new GunDef.Flip(3, 0.5F, 0.03F, 0.08F), r.flip());
+        assertEquals(new GunDef.Human(4, 0.6F, 0.3F, 0.5F, 0.6F), r.human());
+    }
+
+    @Test
+    void recoilVisualRefusesUndampedSpring() {
+        var errors = new ArrayList<String>();
+        DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+                {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"rpm":60,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}],
+                  "visual":{"roll":{"zeta":1}}}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("zeta")), errors.toString());
+    }
 }

@@ -317,7 +317,7 @@
         "meshes": [
           "mag_standard"
         ],
-        "feature": "top_front"
+        "feature": "feed_lips"
       },
       "charging_grab": {
         "meshes": [

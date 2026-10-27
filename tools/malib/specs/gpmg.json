@@ -318,5 +318,9 @@
     ]
    }
   }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
  }
 }

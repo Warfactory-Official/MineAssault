@@ -46,7 +46,11 @@ public enum GunAction implements Named {
     /** Gunner's side of a co-op barrel change. */
     BARREL_ASSIST("barrelAssist"),
     /** Event only: chambered round ignited by barrel heat. */
-    COOK_OFF("cookOff");
+    COOK_OFF("cookOff"),
+    /** Underbarrel weapon: host -> it selected; ends on its {@link #IDLE}. */
+    SWITCH_IN("switchIn"),
+    /** Underbarrel weapon: it -> host selected; starts on its {@link #IDLE}, ends on the host's. */
+    SWITCH_OUT("switchOut");
 
     private final String key;
 

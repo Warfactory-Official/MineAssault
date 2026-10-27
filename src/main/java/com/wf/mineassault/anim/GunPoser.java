@@ -12,9 +12,14 @@ import com.wf.gemrender.gltf.blend.BlendMask;
 import com.wf.gemrender.gltf.morph.GltfMorphLayout;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.constraint.ArmTargets;
+import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.MotionResolver;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -111,7 +116,8 @@ public class GunPoser {
             }
         });
         stateLayerRefs = Map.copyOf(layerReferences);
-        sprintMask = def.sprint().masked() ? BlendMask.nodes(table, def.sprint().nodes().toArray(String[]::new)) : null;
+        sprintMask = def.sprint().nodes().isEmpty() ? null
+                : BlendMask.nodes(table, def.sprint().nodes().toArray(String[]::new));
         sprintRest = sprintMask == null ? null : sprintMask.complement(table);
         grip[0] = roleSlot(RigRole.GRIP_RIGHT);
         grip[1] = roleSlot(RigRole.GRIP_LEFT);
@@ -170,11 +176,15 @@ public class GunPoser {
         return playerArmOriented[side] ? playerArmHandModel[side] : null;
     }
 
-    /** Grip role frame of a hand this pose; null none. */
+    /** Grip role frame of a hand this pose ({@link #grip(Grip)} applied); null none. */
     @Nullable
     protected Matrix4f gripFrame(int side) {
-        return grip[side] >= 0 ? palette[grip[side]] : null;
+        if (grip[side] < 0) return null;
+        return side == 1 && gripOverride != null ? gripScratch.set(palette[grip[1]]).mul(gripOverride.delta())
+                : palette[grip[side]];
     }
+
+    private final Matrix4f gripScratch = new Matrix4f();
 
     /** A sampled clip (current or fading) authors {@code channel}. */
     protected boolean keys(GunAnimator.Sample sample, MotionChannel channel) {
@@ -191,6 +201,10 @@ public class GunPoser {
         float weight = hasMotionChannel(sample.clip, channel) ? sample.weight : 0;
         for (int i = 0; i < sample.fromCount; i++) {
             if (hasMotionChannel(sample.fromClip[i], channel)) weight += sample.fromWeight[i];
+        }
+        if (sample.sprintClip != null) {
+            float sprint = Math.min(1, sample.sprintWeight);
+            weight = weight * (1 - sprint) + (hasMotionChannel(sample.sprintClip, channel) ? sprint : 0);
         }
         return Math.clamp(weight, 0, 1);
     }
@@ -352,19 +366,161 @@ public class GunPoser {
         var sourceRig = content.motionRigs().get(motion.id());
         var targetRig = content.motionTargets().get(def.display().model());
         if (motionModel == null || sourceRig == null || targetRig == null) return null;
+        if (sourceRig.under() && under == null) return null;
         try {
             GltfAnimation source = motionModel.animations().get(motion.clip());
             if (source == null) throw new IllegalArgumentException("motion clip " + motion.clip() + " missing");
             GunAnimator.Sample idle = new GunAnimator.Sample();
             GunAnimator.idle(def, idle);
+            Matrix4f[] base = pose(idle);
+            if (gripOverride != null && grip[1] >= 0) base[grip[1]].mul(gripOverride.delta());
             MotionBinding.Bound bound = MotionBinding.bind(motion, sourceRig, motionModel.layout(), source, targetRig,
-                    semantic, table, pose(idle), def.metresPerUnit());
+                    semantic, table, base, def.metresPerUnit(), sourceRig.under() ? under.binding() : null);
             poleTracks.put(clipKey, new MotionBinding.PoleTrack[]{bound.rightPole(), bound.leftPole()});
+            if (bound.underParts() != null) underParts.put(clipKey, bound.underParts());
             return bound.animation();
         } catch (IllegalArgumentException error) {
             throw new IllegalStateException(def.id() + ": cannot bind motion " + motion.id() + ": "
                     + error.getMessage(), error);
         }
+    }
+
+    /**
+     * Armed underbarrel motions bind onto: {@code key} = attachment + mount frame (a change rebinds them). Per key the
+     * bound clips are kept: several holders of one def draw in one frame (third person).
+     */
+    public record Under(Object key, MotionBinding.Under binding) {
+    }
+
+    private record UnderKey(ResourceLocation attachment, Matrix4f frame) {
+    }
+
+    /** Rest palette per underbarrel skeleton. */
+    private static final Map<GltfSkeleton, Matrix4f[]> RESTS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * {@code host}'s underbarrel in {@code s} (fitted, armed or not: {@code switchOut} plays disarmed) whose weapon has
+     * an animation family; null => none, or its model not loaded ({@code skeletons}).
+     */
+    @Nullable
+    public static Under armed(GunDef host, GunState s, Function<ResourceLocation, @Nullable GltfSkeleton> skeletons) {
+        List<Slot> path = Underbarrel.path(s.attachments());
+        if (path == null) return null;
+        AttachmentDef a = Tree.mount(s.attachments(), path).def();
+        if (a.weapon().animationFamily() == null || a.semanticRig() == null) return null;
+        GltfSkeleton skeleton = skeletons.apply(a.display().model());
+        if (skeleton == null) return null;
+        Matrix4f frame = Tree.frame(host, s, path);
+        Matrix4f[] rest = RESTS.computeIfAbsent(skeleton, k -> {
+            NodeTable table = k.layout().nodeTable();
+            float[] state = table.newScratch();
+            table.resetToRest(state);
+            Matrix4f[] palette = k.newPalette();
+            GltfPose.evaluate(k.layout(), state, palette, GltfMorphLayout.NONE, null, new GltfPose.Scratch());
+            return palette;
+        });
+        return new Under(new UnderKey(a.id(), frame), new MotionBinding.Under(frame, a.semanticRig(),
+                skeleton.layout().nodeTable(), rest));
+    }
+
+    /**
+     * Fitted attachment's {@code grip_left} replacing the gun's (vertical grip, launcher): {@code key} = attachment +
+     * frame (a change rebinds the motions); {@code delta} = gun {@code grip_left} rest^-1 x its frame, unit rotation.
+     */
+    public record Grip(Object key, Matrix4fc delta) {
+    }
+
+    private record GripKey(ResourceLocation attachment, Matrix4f frame) {
+    }
+
+    /** First fitted attachment (slot order, depth first) with a {@code grip_left}; null => none or gun lacks one. */
+    @Nullable
+    public static Grip grip(GunDef host, GunState s) {
+        SemanticRig rig = host.semanticRig();
+        if (rig == null || !rig.has(RigRole.GRIP_LEFT)) return null;
+        List<Slot> path = new ArrayList<>(2);
+        if (!gripPath(s.attachments(), path)) return null;
+        AttachmentDef a = Tree.mount(s.attachments(), path).def();
+        Matrix4f frame = Tree.frame(host, s, path).mul(a.semanticRig().require(RigRole.GRIP_LEFT).referenceTransform());
+        Matrix4f delta = rig.require(RigRole.GRIP_LEFT).referenceTransform().invertAffine(new Matrix4f()).mul(frame);
+        delta.normalize3x3();
+        return new Grip(new GripKey(a.id(), frame), delta);
+    }
+
+    private static boolean gripPath(Map<Slot, com.wf.mineassault.gun.Mount> level, List<Slot> path) {
+        for (Map.Entry<Slot, com.wf.mineassault.gun.Mount> e : level.entrySet()) {
+            path.add(e.getKey());
+            SemanticRig r = e.getValue().def().semanticRig();
+            if (r != null && r.has(RigRole.GRIP_LEFT) || gripPath(e.getValue().children(), path)) return true;
+            path.removeLast();
+        }
+        return false;
+    }
+
+    @Nullable
+    private Grip gripOverride;
+
+    /** Left grip override for the next samples; null => the gun's own. A change drops every bound motion. */
+    public void grip(@Nullable Grip next) {
+        if (next == null ? gripOverride == null : gripOverride != null && gripOverride.key.equals(next.key)) return;
+        gripOverride = next;
+        clips.keySet().removeIf(this::boundMotion);
+        driven.keySet().removeIf(this::boundMotion);
+        poleTracks.keySet().removeIf(this::boundMotion);
+        underBound.clear();
+        underParts = new HashMap<>();
+    }
+
+    private boolean boundMotion(String clipKey) {
+        return MotionResolver.byClipKey(MineAssault.content(), clipKey) != null;
+    }
+
+    @Nullable
+    private Under under;
+    /** Bound underbarrel motion clips + part tracks per {@link Under#key}. */
+    private final Map<Object, Map<String, GltfAnimation>[]> underBound = new HashMap<>();
+    private Map<String, GltfAnimation> underParts = new HashMap<>();
+
+    /** Armed underbarrel for the next samples; null => none (its motions stay unbound => rest). */
+    @SuppressWarnings("unchecked")
+    public void under(@Nullable Under next) {
+        if (next == null ? under == null : under != null && under.key.equals(next.key)) return;
+        if (under != null) underBound.put(under.key, new Map[]{underClips(), underParts});
+        under = next;
+        clips.keySet().removeIf(this::underMotion);
+        driven.keySet().removeIf(this::underMotion);
+        poleTracks.keySet().removeIf(this::underMotion);
+        underParts = new HashMap<>();
+        if (next == null) return;
+        Map<String, GltfAnimation>[] kept = underBound.get(next.key);
+        if (kept != null) {
+            clips.putAll(kept[0]);
+            underParts = kept[1];
+        }
+    }
+
+    private Map<String, GltfAnimation> underClips() {
+        Map<String, GltfAnimation> out = new HashMap<>();
+        clips.forEach((k, v) -> {
+            if (underMotion(k)) out.put(k, v);
+        });
+        return out;
+    }
+
+    private boolean underMotion(String clipKey) {
+        var content = MineAssault.content();
+        var motion = MotionResolver.byClipKey(content, clipKey);
+        var rig = motion == null ? null : content.motionRigs().get(motion.id());
+        return rig != null && rig.under();
+    }
+
+    /** {@code clipKey}'s underbarrel part tracks (its table) under the current {@link #under}; null => none / unbound. */
+    @Nullable
+    public GltfAnimation underParts(@Nullable String clipKey) {
+        if (clipKey == null || !underMotion(clipKey)) return null;
+        clip(clipKey);
+        return underParts.get(clipKey);
     }
 
     /** {@code side} 0 right, 1 left: {@link MotionBinding.PoleTrack} of the clip bound to {@code clipKey}; null for a
@@ -414,7 +570,15 @@ public class GunPoser {
                              @Nullable BlendMask sprintMask,
                              @Nullable BlendMask sprintRest, float[] out, BlendEvaluator.Scratch scratch) {
         blend.clear();
-        float w = s.sprintClip == null || sprintMask == null ? 0 : Math.min(1, s.sprintWeight);
+        BlendMask sprintOn = sprintMask, sprintOff = sprintRest;
+        if (s.sprintClip != null && sprintOn == null) {
+            BlendMask[] sprintDriven = driven.apply(s.sprintClip);
+            if (sprintDriven != null) {
+                sprintOn = sprintDriven[0];
+                sprintOff = sprintDriven[1];
+            }
+        }
+        float w = s.sprintClip == null || sprintOn == null ? 0 : Math.min(1, s.sprintWeight);
         BlendMask[] fire = s.fireClip == null ? null : driven.apply(s.fireClip);
         if (fire == null) {
             base(blend, s, clips, 1 - w, BlendMask.ALL);
@@ -423,8 +587,8 @@ public class GunPoser {
             base(blend, s, clips, (1 - w) * (1 - s.fireWeight), fire[0]);
         }
         if (w > 0) {
-            base(blend, s, clips, w, sprintRest);
-            blend.override(clips.apply(s.sprintClip), s.sprintTime, w, sprintMask);
+            base(blend, s, clips, w, sprintOff);
+            blend.override(clips.apply(s.sprintClip), s.sprintTime, w, sprintOn);
         }
         if (fire != null) {
             blend.override(clips.apply(s.fireClip), s.fireTime, s.fireWeight, fire[0]);

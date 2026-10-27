@@ -326,7 +326,7 @@ def motion_targets(pack: Path, spec: dict, verify: bool) -> list[dict]:
     """Motion target frames for one TACZ gun: hand goals under the weapon frame, contacts on the gun body at idle."""
     from malib.gltf import Gltf, decompose, translation
     from malib.motion import HANDS
-    from malib.rig import Pose, segment
+    from malib.rig import Pose, metres_per_unit, segment
 
     target = spec['target']
     if (target['forward'], target['up']) != ('-Z', '+Y'):
@@ -338,6 +338,7 @@ def motion_targets(pack: Path, spec: dict, verify: bool) -> list[dict]:
     definition = json.loads(def_path.read_text())
     idle = segment(definition, 'idle')
     pose = Pose(gltf, np.eye(4), idle['clip'], idle['start'])
+    metres = metres_per_unit(definition)
     nodes = doc['nodes']
     weapon = gltf.slot(target['weapon'])
     nodes[weapon].setdefault('extras', {})['mineassaultMotionTarget'] = 'weapon'
@@ -383,7 +384,7 @@ def motion_targets(pack: Path, spec: dict, verify: bool) -> list[dict]:
     body_inverse = np.linalg.inv(pose.world[body])
     contacts = {}
     for role, contact in target['contacts'].items():
-        frame = pose.hand(contact['arm']) if 'arm' in contact else translation(*pose.feature(contact))
+        frame = pose.hand(contact['arm']) if 'arm' in contact else translation(*pose.feature(contact, metres))
         slot = slot_for('mineassaultMotionContact', role, f'mineassault_contact_{role}')
         reparent(slot, body)
         place(slot, body_inverse @ frame)

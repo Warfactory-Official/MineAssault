@@ -91,6 +91,13 @@ repositories {
         url = 'https://maven.createmod.net'
         content { includeGroupAndSubgroups 'dev.engine-room' }
     }
+    mavenLocal {
+        content { includeGroup 'com.wf.combinedassault' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     maven {
         name = 'ParchmentMC'
         url = 'https://maven.parchmentmc.org'
@@ -140,6 +147,11 @@ dependencies {
     // Optional at runtime (ModList-gated); on dev runs so the weight gametest runs.
     compileOnly files("libs/${wfweight_jar}")
     localRuntime files("libs/${wfweight_jar}")
+    // Dev runs only (heavy MGs / vehicles): CA from mavenLocal (`publishToMavenLocal` in CombinedAssault) + the mods it needs.
+    localRuntime "com.wf.combinedassault:combinedassault:${ca_version}-SNAPSHOT"
+    localRuntime "maven.modrinth:sable:${sable_version}"
+    localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
+    localRuntime "curse.maven:create-328085:${create_curse_file}"
     implementation "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
     // Optional (compat.medical ModList-gated); POM carries no deps => runs need its ldlib2 too, so not on the run classpath.
     compileOnly "com.warfactory.medical:wfmedical:${wfmedical_version}-SNAPSHOT"
@@ -413,6 +425,7 @@ publishing {
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     systemProperty 'mineassault.testPacks', file('src/test/packs').absolutePath
+    systemProperty 'mineassault.contentPacks', file('content/packs').absolutePath
     systemProperty 'mineassault.bench.blend', project.findProperty('blendBench') ?: ''
     systemProperty 'mineassault.bench.out', file('build/blend-bench.md').absolutePath
     systemProperty 'mineassault.bench.jar', project.findProperty('benchJar') ?: ''
@@ -420,6 +433,8 @@ tasks.named('test', Test).configure {
     systemProperty 'mineassault.checkPacks', project.findProperty('checkPacks') ?: ''
     systemProperty 'mineassault.checkPacksOut', project.findProperty('checkPacksOut') ?: file('build/pack-check.txt').absolutePath
     systemProperty 'mineassault.checkClips', project.findProperty('checkClips') ?: ''
+    // file-driven runs read packs / requests Gradle does not track => same property value != same result
+    outputs.upToDateWhen { !['motionTrace', 'checkPacks', 'checkClips'].any { project.hasProperty(it) } }
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'

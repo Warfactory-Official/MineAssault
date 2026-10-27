@@ -89,7 +89,7 @@ class RigValidatorTest {
                 gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
                 gun.bipod(), gun.poseSet(), gun.flash(), gun.parts(), gun.effects(), gun.crosshair(), gun.magazines(),
                 gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
-                gun.layers(), gun.massProperties(), List.of(operations), gun.animationFamily(), gun.commits(), gun.tails(), gun.barrel());
+                gun.layers(), gun.massProperties(), List.of(operations), gun.animationFamily(), gun.commits(), gun.tails(), gun.barrel(), gun.cycle());
     }
 
     private static GunDef withFlashlight(GunDef gun) {
@@ -100,7 +100,7 @@ class RigValidatorTest {
                 gun.bipod(), gun.poseSet(), gun.flash(), new GunDef.Parts(p.camera(), p.roundNodes(), p.shellNodes(),
                 p.magazineRender(), p.laser(), Flashlight.DEFAULT), gun.effects(), gun.crosshair(), gun.magazines(),
                 gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
-                gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily(), gun.commits(), gun.tails(), gun.barrel());
+                gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily(), gun.commits(), gun.tails(), gun.barrel(), gun.cycle());
     }
 
     private static void addInterfaceNode(JsonArray nodes, String name, RigRole role, String id, float z) {
@@ -253,7 +253,9 @@ class RigValidatorTest {
         assertTrue(mentions(RigValidator.attachment(CONTENT.attachments().get(PackLoaderTest.rl("matest:underbarrel")),
                 rig), "requires weapon.ads.ladder"));
         assertTrue(mentions(RigValidator.attachment(CONTENT.attachments().get(PackLoaderTest.rl("matest:optic")),
-                rig(RigRole.ROOT, RigRole.MOUNT, RigRole.GRIP_LEFT)), "require weapon"));
+                rig(RigRole.ROOT, RigRole.MOUNT, RigRole.GRIP_RIGHT)), "require weapon"));
+        assertFalse(mentions(RigValidator.attachment(CONTENT.attachments().get(PackLoaderTest.rl("matest:optic")),
+                rig(RigRole.ROOT, RigRole.MOUNT, RigRole.GRIP_LEFT)), "require weapon"), "grip_left = host hold");
         assertTrue(mentions(RigValidator.attachment(sighted, rig(RigRole.ROOT, RigRole.MOUNT, RigRole.MUZZLE,
                 RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT)), "needs a parent"));
     }
@@ -288,7 +290,7 @@ class RigValidatorTest {
                 gun.bipod(), gun.poseSet(), gun.flash(), gun.parts(), gun.effects(), gun.crosshair(), gun.magazines(),
                 gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
                 gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily(), gun.commits(), gun.tails(),
-                gun.barrel());
+                gun.barrel(), gun.cycle());
     }
 
     @Test
@@ -321,7 +323,7 @@ class RigValidatorTest {
                 base.sounds(), base.massKg(), base.coopReload(), true, base.poseSet(), base.flash(), base.parts(),
                 base.effects(), base.crosshair(), base.magazines(), base.guided(), base.disposable(), base.sprint(),
                 base.pose(), base.semanticRig(), base.layers(), base.massProperties(),
-                List.of(GunOperation.SINGLE_ROUND_LOAD), base.animationFamily(), base.commits(), base.tails(), base.barrel());
+                List.of(GunOperation.SINGLE_ROUND_LOAD), base.animationFamily(), base.commits(), base.tails(), base.barrel(), base.cycle());
         var incomplete = RigValidator.gun(bipod,
                 rig(RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE, RigRole.GRIP_RIGHT, RigRole.BIPOD,
                         RigRole.LOAD_SOCKET, RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT), false);

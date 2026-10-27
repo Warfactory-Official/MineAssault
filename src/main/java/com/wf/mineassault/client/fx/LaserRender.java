@@ -13,10 +13,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -114,12 +112,16 @@ public final class LaserRender {
         HitResult block = mc.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
                 owner == null ? CollisionContext.empty() : CollisionContext.of(owner)));
         Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(mc.level, owner, from, end,
-                new AABB(from, end).inflate(1), x -> !x.isSpectator() && x.isPickable() && x != owner, 0);
         boolean surface = block.getType() != HitResult.Type.MISS;
-        if (hit != null) {
-            end = hit.getLocation();
-            surface = true;
+        double best = end.distanceToSqr(from);
+        for (Entity x : mc.level.getEntities(owner, new AABB(from, end).inflate(1),
+                t -> !t.isSpectator() && t.isPickable() && t != owner)) {
+            Vec3 p = x.getBoundingBox().inflate(x.getPickRadius()).clip(from, end).orElse(null);
+            if (p != null && p.distanceToSqr(from) < best) {
+                best = p.distanceToSqr(from);
+                end = p;
+                surface = true;
+            }
         }
         LAST[0] = (float) (from.x - c.x);
         LAST[1] = (float) (from.y - c.y);

@@ -284,7 +284,8 @@
    "flash": "mg"
   },
   "owen": {
-   "spec": "sten_family",
+   "spec": "topmag_family",
+   "soundReference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/t99.json",
    "reference": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/sten.json",
    "parts": {
     "charging_handle": "^ma charge$",
@@ -495,6 +496,13 @@
  "guns": {
   "m1_garand": {
    "family": "garand",
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/3006_8_enbloc"
+     ]
+    }
+   },
    "creator": "goldbergr",
    "model": "m1-garand-low-poly-c8d2483d",
    "name": "M1 Garand",
@@ -1170,5 +1178,9 @@
     }
    }
   }
+ },
+ "attachments": {
+  "id": "ma_attachments",
+  "pack": "content/client/ma_attachments"
  }
 }

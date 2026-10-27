@@ -24,6 +24,11 @@ final class ShotRing {
         return count;
     }
 
+    /** Seconds since the previous shot; infinite before the first. */
+    float gap(double t) {
+        return count == 0 ? Float.POSITIVE_INFINITY : (float) ((t - at[(count - 1) % SHOTS]) / 20.0);
+    }
+
     void add(double t, float pitchLo, float yawLo, float pitchHi, float yawHi) {
         int k = count % SHOTS;
         at[k] = t;

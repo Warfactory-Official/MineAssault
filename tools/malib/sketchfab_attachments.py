@@ -12,12 +12,13 @@ import numpy as np
 
 from grenades import third_person, MW_UNIT
 from malib import policy
-from malib.gltf import Writer
+from malib.gltf import Writer, quaternion_from_rotation, quaternion_matrix
 from malib.rig import ROOT
 from malib.sketchfab import DOVETAIL, SKETCH, flat_materials
 from underbarrel import M203_CLIPS, SHOTGUN_CLIPS, animations
 
 FLIP = np.diag([-1.0, 1.0, -1.0])  # 180 deg about +Y
+OUTWARD = np.diag([-1.0, -1.0, 1.0])  # 180 deg about +Z: rail mount frame +Y = out of the host (body hangs below)
 POST_HALF = 0.0008  # m: front post tip search half width
 APERTURE_STEP = 0.0002  # m
 TOP_BAND = 0.15  # of the height
@@ -128,7 +129,10 @@ class Model:
         keep = re.compile(entry['keep'], re.I) if 'keep' in entry else None
         groups = [(g, re.compile(rx, re.I)) for g, rx in entry.get('groups', {}).items()]
         lens = re.compile(entry['lens']['material'], re.I) if 'material' in entry.get('lens', {}) else None
-        turn = FLIP if entry.get('flip') else np.eye(3)
+        # `roll` deg about +Z after `flip`: source clamp above the body (light under a rail) => 180
+        roll = np.radians(entry.get('roll', 0))
+        turn = np.array([[np.cos(roll), -np.sin(roll), 0], [np.sin(roll), np.cos(roll), 0], [0, 0, 1]]) \
+            @ (FLIP if entry.get('flip') else np.eye(3))
         self.groups, lens_parts = {}, []
         for q in parts:
             label = f'{q.path} | {names[q.material] if q.material is not None else ""}'
@@ -171,6 +175,11 @@ class Model:
         for role, mm in entry.get('frames', {}).items():
             self.frame(role, *np.asarray(mm) / 1000)
         origin = self.frames['mount'][:3, 3].copy()
+        # `hold` {at mm off MOUNT, rotation [x, y, z, w]}: host left-hand grip frame (vertical grip)
+        hold = entry.get('hold')
+        if hold:
+            self.frame('grip_left', *(origin + np.asarray(hold['at']) / 1000))
+            self.frames['grip_left'][:3, :3] = quaternion_matrix(hold['rotation'])[:3, :3]
         for q in [q for g in self.groups.values() for q in g] + ([self.lens] if self.lens else []):
             q.p = q.p - origin
         for f in self.frames.values():
@@ -229,7 +238,7 @@ class Model:
 
     def rail(self, face_top: bool):
         """Clamp footprint: longest z run of faces within `bandMm` of the clamp face (bottom: sight, top: grip /
-        launcher); levers / caps touching the face elsewhere are not the clamp."""
+        launcher); levers / caps touching the face elsewhere are not the clamp. `clampMm`: footprint length instead."""
         parts = self.groups[self.entry.get('clamp', 'body')]
         pts = points(parts)
         band = self.entry.get('bandMm', 6) / 1000
@@ -257,6 +266,10 @@ class Model:
             channel = float(np.median(roofs)) - face if roofs else DOVETAIL
             self.channel = channel if channel <= 0.02 else DOVETAIL
             y = face + self.channel / 2
+        clamp = self.entry.get('clampMm')
+        if clamp:  # grabber shorter than the flat base: centred on it, body overhangs the rail
+            mid = (front + rear) / 2
+            front, rear = mid - clamp / 2000, mid + clamp / 2000
         self.frame('mount', cx, y, rear)
         self.frame('mount_end', cx, y, front)
 
@@ -270,6 +283,16 @@ class Model:
 
     def grip(self):
         self.rail(face_top=True)
+        for role in ('mount', 'mount_end'):
+            self.frames[role][:3, :3] = OUTWARD
+
+    def flashlight(self):
+        """Bottom rail clamp; light frame on the lens: front EYEPIECE_SLAB bounds centre, beam -Z."""
+        self.rail(face_top=False)
+        pts = self.all()
+        head = pts[pts[:, 2] < pts[:, 2].min() + EYEPIECE_SLAB]
+        c = (head.min(0) + head.max(0)) / 2
+        self.frame('flashlight', c[0], c[1], pts[:, 2].min())
 
     def irons(self):
         """Stock BUIS half (spec `sight`: rear / front): bottom rail clamp; centre line x = top TOP_BAND's bounds
@@ -413,7 +436,7 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
     slides = model.entry.get('slides', {})
     for role, f in model.frames.items():
         fields = {'extras': {'mineassaultRole': role}}
-        if role in ('sight_eye', 'sight_lens', 'laser'):
+        if role in ('sight_eye', 'sight_lens', 'laser', 'flashlight'):
             fields['extras']['mineassaultInterface'] = 'main'
         if role == 'sight_lens':
             fields['mesh'] = mesh('lens', [model.lens], f[:3, 3])
@@ -431,6 +454,8 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
             t = np.zeros(3)
         if np.linalg.norm(t) > 0:
             fields['translation'] = [float(v) for v in t]
+        if not np.allclose(f[:3, :3], np.eye(3)):
+            fields['rotation'] = [float(v) for v in quaternion_from_rotation(f[:3, :3])]
         node(parent, role, **fields)
     if model.entry.get('clips'):
         clip_table, path = CLIPS[model.entry['clips']]
@@ -463,7 +488,7 @@ def display():
 def definition(model: Model, ns: str) -> dict:
     e = model.entry
     d = {'slot': e['slot'], 'model': f'{ns}:models/{model.key}.glb', 'display': display(), **e.get('def', {})}
-    if e['kind'] in ('sight', 'grip', 'laser') and model.rear_mm() > 0:
+    if e['kind'] in ('sight', 'grip', 'laser', 'flashlight') and model.rear_mm() > 0:
         d['rear'] = model.rear_mm()
     if 'weapon' in d and e.get('clips'):
         d['weapon']['animations'] = animations(CLIPS[e['clips']][0])
@@ -494,7 +519,7 @@ def build(spec: dict, out_root: Path) -> tuple[Path, list[dict]]:
         credits.append(f'- `models/{key}.glb`: {model.scene.doc["asset"]["copyright"]}')
         rows.append({'id': f'{ns}:{key}', 'slot': entry['slot'], 'mountMm': model.mount_mm(),
                      'channelMm': None if model.channel is None else round(model.channel * 1000, 1),
-                     'rearMm': model.rear_mm() if entry['kind'] in ('sight', 'grip', 'laser') else None})
+                     'rearMm': model.rear_mm() if entry['kind'] in ('sight', 'grip', 'laser', 'flashlight') else None})
     (out / 'assets' / ns / 'lang').mkdir(parents=True, exist_ok=True)
     (out / 'assets' / ns / 'lang' / 'en_us.json').write_text(json.dumps(lang, indent=1) + '\n')
     (out / 'CREDITS.md').write_text('# Credit required\n\n' + '\n'.join(credits) + '\n')

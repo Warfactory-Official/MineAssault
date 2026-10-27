@@ -93,6 +93,7 @@
       ]
     },
     "flash": "launcher",
+    "ejectDelay": 0.4,
     "ads": {
       "zeros": [
         50,
@@ -105,46 +106,54 @@
     },
     "sounds": {
       "fire": {
-        "event": "ma_synth:fire.launcher",
+        "event": "ma_stalker:launcher/fire",
         "range": 64
       },
       "fireDistant": {
-        "event": "ma_synth:fire_distant.launcher",
+        "event": "ma_stalker:launcher/fire_distant",
         "range": 400
       },
       "dryFire": {
-        "event": "ma_synth:dry_fire",
+        "event": "ma_stalker:launcher/dry",
         "range": 16
       },
       "casing": {
         "event": "ma_synth:casing_shotgun",
         "range": 16
       },
+      "switchIn": {
+        "event": "ma_motions_ugl:fn2000.switch_in",
+        "range": 16
+      },
+      "switchOut": {
+        "event": "ma_motions_ugl:fn2000.switch_out",
+        "range": 16
+      },
       "loadStart": {
-        "event": "ma_synth:bolt",
+        "event": "ma_motions_ugl:fn2000.load_start",
         "range": 16
       },
       "loadEnd": {
-        "event": "ma_synth:round_in",
+        "event": "ma_motions_ugl:fn2000.load_end",
+        "range": 16
+      },
+      "inspect": {
+        "event": "ma_motions_ugl:fn2000.inspect",
+        "range": 16
+      },
+      "inspectEmpty": {
+        "event": "ma_motions_ugl:fn2000.inspect",
+        "range": 16
+      },
+      "unjam": {
+        "event": "ma_motions_ugl:fn2000.unjam",
+        "range": 16
+      },
+      "unload": {
+        "event": "ma_motions_ugl:fn2000.unload",
         "range": 16
       }
     },
-    "animations": {
-      "loadStart": {
-        "clip": "loadStart",
-        "start": 0,
-        "end": 1.8
-      },
-      "loadEnd": {
-        "clip": "loadEnd",
-        "start": 0,
-        "end": 0.6
-      },
-      "unload": {
-        "clip": "unload",
-        "start": 0,
-        "end": 1.6
-      }
-    }
+    "animationFamily": "ma_motions_ugl:slide"
   }
 }

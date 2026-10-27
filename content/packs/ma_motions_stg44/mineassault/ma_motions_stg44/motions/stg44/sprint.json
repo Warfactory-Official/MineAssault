@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_stg44:stg44",
+  "action": "sprint",
+  "model": "ma_motions_stg44:models/motions/stg44/sprint.glb",
+  "clip": "sprint",
+  "start": 0.0,
+  "end": 0.8,
+  "speed": 1.1
+}

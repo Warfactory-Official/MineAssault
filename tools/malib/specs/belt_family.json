@@ -429,7 +429,7 @@
     "meshes": [
      "box"
     ],
-    "feature": "top_front"
+    "feature": "feed_lips"
    },
    "charging_grab": {
     "meshes": [
@@ -573,9 +573,9 @@
   "reloadTactical.1": "reloadEmpty.7",
   "reloadTactical.2": "reloadEmpty.8",
   "reloadTactical.3": "reloadEmpty.9",
-  "reloadTactical.4": "reloadEmpty.10",
-  "reloadTactical.5": "reloadEmpty.11",
-  "reloadTactical.6": "reloadEmpty.15",
+  "magInTactical.0": "reloadEmpty.10",
+  "magInTactical.1": "reloadEmpty.11",
+  "magInTactical.2": "reloadEmpty.15",
   "reloadEmpty.1": "reloadEmpty.1",
   "reloadEmpty.2": "reloadEmpty.2",
   "reloadEmpty.3": "reloadEmpty.3",
@@ -584,9 +584,9 @@
   "reloadEmpty.6": "reloadEmpty.7",
   "reloadEmpty.7": "reloadEmpty.8",
   "reloadEmpty.8": "reloadEmpty.9",
-  "reloadEmpty.9": "reloadEmpty.10",
-  "reloadEmpty.10": "reloadEmpty.11",
-  "reloadEmpty.11": "reloadEmpty.15",
+  "magInEmpty.0": "reloadEmpty.10",
+  "magInEmpty.1": "reloadEmpty.11",
+  "magInEmpty.2": "reloadEmpty.15",
   "loadStart.0": "reloadEmpty.10",
   "loadStart.1": "reloadEmpty.11",
   "loadStart.2": "reloadEmpty.15",
@@ -594,7 +594,10 @@
   "beltFeed.1": "reloadEmpty.12",
   "beltFeed.2": "reloadEmpty.13",
   "beltFeed.3": "reloadEmpty.14",
-  "beltFeed.4": "reloadEmpty.15"
+  "beltFeed.4": "reloadEmpty.15",
+  "beltRemove.1": "reloadEmpty.5",
+  "beltRemove.2": "reloadEmpty.13",
+  "beltRemove.4": "reloadEmpty.14"
  },
  "commits": {
   "reloadTactical": 5.3333,

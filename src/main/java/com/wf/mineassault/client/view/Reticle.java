@@ -36,7 +36,9 @@ import java.util.Locale;
  * (animation included), angular size {@code reticleSize}, drawn on the sight's window disc (lens node bounds, else a
  * circle about the axis inscribed in the sight bounds at its front) => visible only through the window, off-axis eye
  * => clipped. Geometry from the hand event ({@link #hand}); drawn after GemRender's HAND flush ({@link #draw}), depth
- * tested against the gun, not written. Rangefinder readout on the window plane below the axis. Render thread.
+ * tested against the gun, not written. {@code collimated: false} (etched): image on the window plane about the axis x
+ * plane point at full ADS, width {@code reticleSize} from that eye => parallax, scales with eye distance. Rangefinder
+ * readout on the window plane below the axis. Render thread.
  */
 public final class Reticle {
     private static final int SEGMENTS = 48;
@@ -80,10 +82,14 @@ public final class Reticle {
     private static final Vector3f CC = new Vector3f();
     private static final Vector3f CU = new Vector3f();
     private static final Vector3f CV = new Vector3f();
+    private static float cDepth;
 
     // This frame's reticle (hand event -> draw).
     private static boolean pending;
     private static float halfTan;
+    private static boolean etched;
+    private static final Vector3f P = new Vector3f();
+    private static float halfWidth;
     private static float alpha;
     private static int rgb;
     private static ResourceLocation texture;
@@ -149,6 +155,7 @@ public final class Reticle {
             CC.set(C);
             CU.set(U);
             CV.set(V);
+            cDepth = -CC.z;
         }
         if (!cOk) {
             return;
@@ -156,7 +163,8 @@ public final class Reticle {
         G.transformPosition(C.set(CC));
         G.transformDirection(U.set(CU));
         G.transformDirection(V.set(CV));
-        G.transformDirection(A.set(0, 0, -1)).normalize();
+        float unit = G.transformDirection(A.set(0, 0, -1)).length();
+        A.normalize();
         G.transformDirection(X.set(1, 0, 0)).normalize();
         G.transformDirection(Y.set(0, 1, 0)).normalize();
         LocalGun.sightFlex(active, now, FLEX);
@@ -166,6 +174,14 @@ public final class Reticle {
             return;
         }
         halfTan = ReticleMath.halfTan(sight.reticleSize(), fovDeg);
+        etched = !sight.collimated();
+        if (etched) {
+            // Image centre = axis x window plane in F, carried with the optic; flex shifts the optic.
+            G.transformPosition(P.set(0, 0, -cDepth));
+            P.fma((float) Math.tan(Math.toRadians(FLEX[0])) * C.dot(A), X)
+                    .fma((float) Math.tan(Math.toRadians(FLEX[1])) * C.dot(A), Y);
+            halfWidth = halfTan * cDepth * unit;
+        }
         label = com.wf.mineassault.client.RangeReadout.label(s, active);
         if (label != null && !placeLabel()) {
             label = null;
@@ -176,15 +192,34 @@ public final class Reticle {
         var win = Minecraft.getInstance().getWindow();
         imagePx = ReticleMath.imagePx(halfTan, fovDeg, win.getHeight());
         Matrix4f proj = RenderSystem.getProjectionMatrix();
-        CENTRE_PX[0] = (1 + proj.m00() * A.x / -A.z) / 2 * win.getWidth();
-        CENTRE_PX[1] = (1 - proj.m11() * A.y / -A.z) / 2 * win.getHeight();
-        CENTRE_PX[2] = A.z < 0 ? 1 : 0;
-        CENTRE_PX[3] = ReticleMath.centreInWindow(C, U, V, A, Q) ? 1 : 0;
+        Vector3f centre = etched ? P : A;
+        CENTRE_PX[0] = (1 + proj.m00() * centre.x / -centre.z) / 2 * win.getWidth();
+        CENTRE_PX[1] = (1 - proj.m11() * centre.y / -centre.z) / 2 * win.getHeight();
+        CENTRE_PX[2] = centre.z < 0 ? 1 : 0;
+        CENTRE_PX[3] = (etched ? inWindow(P) : ReticleMath.centreInWindow(C, U, V, A, Q)) ? 1 : 0;
         Minecraft.getInstance().gameRenderer.getMainCamera().rotation().transform(Q.set(A));
         AXIS_WORLD[0] = Q.x;
         AXIS_WORLD[1] = Q.y;
         AXIS_WORLD[2] = Q.z;
         handNanos += System.nanoTime() - t0;
+    }
+
+    /** {@code p}, on the window plane, inside the window ellipse. */
+    private static boolean inWindow(Vector3f p) {
+        HI.set(p).sub(C);
+        float a = HI.dot(U) / U.lengthSquared(), b = HI.dot(V) / V.lengthSquared();
+        return a * a + b * b <= 1;
+    }
+
+    /** Image coordinates of window-plane point {@code q}: etched => linear in the plane about {@link #P}. */
+    private static void uv(Vector3f q, float[] out) {
+        if (!etched) {
+            ReticleMath.uv(q, A, X, Y, halfTan, out);
+            return;
+        }
+        HI.set(q).sub(P);
+        out[0] = 0.5F + HI.dot(X) / (2 * halfWidth);
+        out[1] = 0.5F - HI.dot(Y) / (2 * halfWidth);
     }
 
     /**
@@ -298,13 +333,13 @@ public final class Reticle {
         int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, bl = rgb & 0xFF, a = Math.round(alpha * 255);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN,
                 DefaultVertexFormat.POSITION_TEX_COLOR);
-        ReticleMath.uv(C, A, X, Y, halfTan, UV);
+        uv(C, UV);
         b.addVertex(C.x, C.y, C.z).setUv(UV[0], UV[1]).setColor(r, g, bl, a);
         for (int i = 0; i <= SEGMENTS; i++) {
             double t = 2 * Math.PI * i / SEGMENTS;
             float c = (float) Math.cos(t), s = (float) Math.sin(t);
             Q.set(C).fma(c, U).fma(s, V);
-            ReticleMath.uv(Q, A, X, Y, halfTan, UV);
+            uv(Q, UV);
             b.addVertex(Q.x, Q.y, Q.z).setUv(UV[0], UV[1]).setColor(r, g, bl, a);
         }
         BufferUploader.drawWithShader(b.buildOrThrow());

@@ -33,6 +33,10 @@ public final class GunAnimator {
      * a 0.03 s fade-in ate ~40% of bolt travel (cycles peak 0.017..0.033 s).
      */
     public static final float FIRE_OUT_S = 0.06F;
+    /** Bolt out-and-back of a fire clip, s (peaks 0.017..0.033 s); the clip's tail beyond it is recoil settle. */
+    public static final float FIRE_CYCLE_S = 0.066F;
+    /** Fire clip speed-up cap. */
+    public static final float FIRE_MAX_SPEED = 3F;
 
     public enum Base {IDLE, IDLE_EMPTY, AIM}
 
@@ -78,6 +82,8 @@ public final class GunAnimator {
         public String sprintClip;
         public float sprintTime;
         public float sprintWeight;
+        /** Trigger finger travel 0..1: follows the held trigger, independent of the action cycle. */
+        public float triggerPull;
         /** Clip-time rate at {@code time} (0 = held), and the clip time it holds at. */
         float speed;
         float holdAt;
@@ -103,12 +109,22 @@ public final class GunAnimator {
     private record Step(GunAction action, @Nullable List<GunDef.Segment> segs, float duration) {
     }
 
+    private static final float PULL_SECONDS = 0.04F;
+    private static final float RELEASE_SECONDS = 0.07F;
+    private float pull;
+    private float pullAt;
+
     private final GunDef def;
     private final Map<GunAction, List<GunDef.Segment>> animations;
+    /** Armed underbarrel weapon with an animation family: base + actions resolve on its animations; null => host. */
+    @Nullable
+    private GunDef under;
     private final List<Step> steps = new ArrayList<>();
     @Nullable
     private Step fire;
     private float fireStart;
+    /** Fire clip playback rate, >= 1. */
+    private float fireRate = 1;
     private float fireEnd;
     private float actionStart;
     private float actionEnd;
@@ -158,6 +174,10 @@ public final class GunAnimator {
             out.selectorClip = layer.clip;
             out.selectorTime = layer.time;
         }
+        float dt = Math.max(now - pullAt, 0);
+        pullAt = now;
+        pull = triggerHeld ? Math.min(pull + dt / PULL_SECONDS, 1) : Math.max(pull - dt / RELEASE_SECONDS, 0);
+        out.triggerPull = pull;
         out.stateLayerCount = 0;
         for (LayerState stateLayer : stateLayers) {
             stateLayer.sample(triggerHeld, now, out);
@@ -331,6 +351,38 @@ public final class GunAnimator {
         return def;
     }
 
+    /**
+     * Underbarrel {@code weapon} armed (null: the host). One with an animation family drives base + actions from its
+     * animations (motions on the host; its own model's clips => base held as long). A base change fades unless an
+     * action covers it.
+     */
+    public void under(@Nullable GunDef weapon, float now) {
+        GunDef next = weapon == null || weapon.animationFamily() == null ? null : weapon;
+        if (next == under) {
+            return;
+        }
+        if (steps.isEmpty()) {
+            freeze(now, FADE_S);
+        }
+        under = next;
+        baseStart = now;
+    }
+
+    /** {@link #under} drives base + actions. */
+    public boolean underMotions() {
+        return under != null;
+    }
+
+    /** Animations base + actions resolve on. */
+    private Map<GunAction, List<GunDef.Segment>> set() {
+        return under != null ? under.animations() : animations;
+    }
+
+    /** {@link #base(GunDef, float, boolean)} over {@link #under}'s animations when armed. */
+    public Base baseFor(float ads, boolean empty) {
+        return ads > 0 && set().containsKey(GunAction.AIM) ? Base.AIM : empty ? Base.IDLE_EMPTY : Base.IDLE;
+    }
+
     /** Equip: draw / drawEmpty, no fade in. */
     public void equip(boolean empty, float now) {
         steps.clear();
@@ -352,8 +404,16 @@ public final class GunAnimator {
 
     /** One-shot action with PACK_FORMAT fallbacks; no clip anywhere in the chain => base held for the fallback time. */
     public void play(GunAction a, float now) {
+        play(a, now, Float.POSITIVE_INFINITY);
+    }
+
+    /**
+     * {@link #play(GunAction, float)}; a fire clip whose bolt cycle ({@link #FIRE_CYCLE_S}) exceeds {@code cycleS}
+     * (the shot's real interval) runs faster to close in it, at most {@link #FIRE_MAX_SPEED}x. Otherwise real speed.
+     */
+    public void play(GunAction a, float now, float cycleS) {
         if (firing(a)) {
-            fire(step(chosen(a)), now);
+            fire(step(chosen(a)), now, Math.clamp(FIRE_CYCLE_S / Math.max(cycleS, 1e-3F), 1, FIRE_MAX_SPEED));
             return;
         }
         fire = null;
@@ -362,12 +422,15 @@ public final class GunAnimator {
         actionEnd = now + steps.getFirst().duration;
     }
 
-    /** {@code other}'s running action (underbarrel's, just started) as clipless steps: base held as long. */
+    /**
+     * {@code other}'s running action (underbarrel's, just started): {@link #under} => its steps resolved here (motions
+     * play), else clipless steps (base held as long).
+     */
     public void mirror(GunAnimator other, float now) {
         fire = null;
         start(now, FADE_S);
         for (Step st : other.steps) {
-            steps.add(new Step(st.action, null, st.duration));
+            steps.add(under != null ? step(st.action) : new Step(st.action, null, st.duration));
         }
         actionEnd = now + (other.actionEnd - other.actionStart);
     }
@@ -413,7 +476,7 @@ public final class GunAnimator {
      */
     public void load(int loops, float now) {
         start(now, FADE_S);
-        boolean authored = animations.containsKey(GunAction.LOAD_START);
+        boolean authored = set().containsKey(GunAction.LOAD_START);
         addLoad(GunAction.LOAD_START, authored);
         for (int i = 0; i < loops; i++) {
             addLoad(GunAction.LOAD_LOOP, authored);
@@ -427,7 +490,7 @@ public final class GunAnimator {
     }
 
     private void addLoad(GunAction a, boolean authored) {
-        if (animations.containsKey(a) || !authored) {
+        if (set().containsKey(a) || !authored) {
             steps.add(step(a));
         }
     }
@@ -461,19 +524,25 @@ public final class GunAnimator {
     }
 
     /** Running action (inspect included) ends under a fade; the shot overlays the base. */
-    private void fire(Step st, float now) {
+    private void fire(Step st, float now, float rate) {
         if (!steps.isEmpty()) {
             freeze(now, FADE_S);
             steps.clear();
         }
         fire = st;
         fireStart = now;
-        fireEnd = now + st.duration;
+        fireRate = rate;
+        fireEnd = now + st.duration / rate;
         gate(true, now);
     }
 
     private static float cover(float end, float now) {
         return 1 - smooth((now - (end - FIRE_OUT_S)) / FIRE_OUT_S);
+    }
+
+    /** Running step plays a clip (not the base held). */
+    public boolean clipped(float now) {
+        return busy(now) && stepAt(now - actionStart).segs != null;
     }
 
     @Nullable
@@ -503,7 +572,7 @@ public final class GunAnimator {
             resolve(actionEnd, ads, out);
             // tail: the clip plays on past the action end while the base fades in over it
             Step last = steps.getLast();
-            Float tail = last.segs == null ? null : def.tails().get(last.action);
+            Float tail = last.segs == null ? null : (under != null ? under : def).tails().get(last.action);
             if (tail != null) {
                 GunDef.Segment end = last.segs.getLast();
                 out.time = end.playbackEnd();
@@ -565,7 +634,7 @@ public final class GunAnimator {
             out.action = fire.action;
         }
         if (fire.segs != null) {
-            at(fire.segs, now - fireStart, false, layer);
+            at(fire.segs, (now - fireStart) * fireRate, false, layer);
             out.fireClip = layer.clip;
             out.fireTime = layer.time;
             out.fireWeight = cover(fireEnd, now);
@@ -649,6 +718,19 @@ public final class GunAnimator {
         adsHint = ads;
     }
 
+    /**
+     * Draw / takedown progress toward the on-screen end: draw 0 -> 1, takedown 1 -> 0 (held end frame 0); NaN for
+     * any other action.
+     */
+    public float drawProgress(float now) {
+        if (steps.isEmpty()) return Float.NaN;
+        GunAction a = steps.getFirst().action;
+        boolean draw = a == GunAction.DRAW || a == GunAction.DRAW_EMPTY;
+        if (!draw && !takedown(a)) return Float.NaN;
+        float f = now >= actionEnd ? 1 : stepFraction(now);
+        return draw ? f : 1 - f;
+    }
+
     /** Running step's elapsed fraction [0, 1]; idle => 0. */
     public float stepFraction(float now) {
         if (!busy(now)) return 0;
@@ -709,6 +791,7 @@ public final class GunAnimator {
     }
 
     private void resolveBase(float now, float ads, Sample out) {
+        Map<GunAction, List<GunDef.Segment>> animations = set();
         List<GunDef.Segment> segs;
         switch (base) {
             case AIM -> {
@@ -793,7 +876,7 @@ public final class GunAnimator {
     @Nullable
     private GunAction pick(GunAction... chain) {
         for (GunAction a : chain) {
-            if (animations.containsKey(a)) {
+            if (set().containsKey(a)) {
                 return a;
             }
         }
@@ -812,12 +895,17 @@ public final class GunAnimator {
 
     /** Takedown clip length + fade (empty variant by {@code empty}); 0 => none authored. */
     public float takedown(boolean empty) {
-        return ActionTimes.takedownSeconds(def, empty);
+        return ActionTimes.takedownSeconds(under != null ? under : def, empty);
     }
 
+    /** {@link #under}: its model's clips (not the host's) => base held as long. */
     private Step step(GunAction a) {
-        List<GunDef.Segment> segs = animations.get(a);
-        return new Step(a, segs, segs != null ? GunDef.Segment.seconds(segs) : ActionTimes.fallbackSeconds(def, a));
+        List<GunDef.Segment> segs = set().get(a);
+        if (under != null && segs != null && !segs.stream().allMatch(g -> g.clip().startsWith(MotionDef.CLIP_PREFIX))) {
+            return new Step(a, null, GunDef.Segment.seconds(segs));
+        }
+        return new Step(a, segs, segs != null ? GunDef.Segment.seconds(segs)
+                : ActionTimes.fallbackSeconds(under != null ? under : def, a));
     }
 
     /**

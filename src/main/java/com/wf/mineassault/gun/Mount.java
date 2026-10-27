@@ -35,7 +35,7 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("zero", 0).forGetter(Mount::zero),
             Codec.floatRange(0, Float.MAX_VALUE).optionalFieldOf("range", 0F).forGetter(Mount::range),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("sensor", 0).forGetter(Mount::sensor),
-            Codec.unboundedMap(Codecs.named(Slot.values()), self).optionalFieldOf("children", Map.of())
+            Codec.unboundedMap(Slot.CODEC, self).optionalFieldOf("children", Map.of())
                     .forGetter(Mount::children),
             MagContents.CODEC.validate(c -> c.links() == 1 ? DataResult.success(c)
                             : DataResult.error(() -> "mount rounds links " + c.links()))
@@ -66,14 +66,14 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
                     ByteBufCodecs.VAR_INT.map(Mount::nonNegative, n -> n), Mount::sensor,
                     StreamCodec.composite(
                             ByteBufCodecs.<RegistryFriendlyByteBuf, Slot, Mount, Map<Slot, Mount>>map(HashMap::new,
-                                    Codecs.ordinal(Slot.values()).cast(), self), Tail::children,
+                                    Slot.STREAM_CODEC.cast(), self), Tail::children,
                             Loaded.STREAM_CODEC, Tail::loaded,
                             Tail::new), m -> new Tail(m.children, new Loaded(m.rounds, m.chamber, m.bolt)),
                     (item, notch, zero, range, sensor, tail) -> new Mount(item, notch, zero, range, sensor,
                             tail.children, tail.loaded.rounds, tail.loaded.chamber, tail.loaded.bolt)));
 
     public Mount {
-        children = Map.copyOf(children);
+        children = Slot.sorted(children);
         if (rounds.links() != 1) {
             throw new IllegalArgumentException("mount rounds links " + rounds.links());
         }

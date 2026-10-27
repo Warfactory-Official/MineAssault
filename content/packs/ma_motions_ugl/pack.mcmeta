@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Sliding-breech underbarrel launcher family motions (STALKER GAMMA FN2000 GL)"
+  },
+  "mineassault": {
+    "id": "ma_motions_ugl"
+  }
+}

@@ -6,6 +6,7 @@ import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.net.HitConfirm;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.round.Round;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
@@ -31,29 +32,42 @@ public final class GunSoundKeys {
         return false;
     }
 
-    /** {@code fireSuppressed} / {@code fireLast} with {@code fire} fallback; null => none. */
+    /** Round key before gun key; {@code round} null => gun only. */
     @Nullable
-    public static SoundSpec fire(GunDef def, boolean suppressed, boolean last) {
+    private static SoundSpec pick(GunDef def, @Nullable Round round, String key) {
+        SoundSpec s = round != null ? round.sounds().get(key) : null;
+        return s != null ? s : def.sounds().get(key);
+    }
+
+    /** {@code fireSuppressed} / {@code fireLast} with {@code fire} fallback, each key round > gun; null => none. */
+    @Nullable
+    public static SoundSpec fire(GunDef def, @Nullable Round round, boolean suppressed, boolean last) {
         SoundSpec s = null;
         if (suppressed) {
-            s = def.sounds().get("fireSuppressed");
+            s = pick(def, round, "fireSuppressed");
         } else if (last) {
             s = def.sounds().get("fireLast");
         }
-        return s != null ? s : def.sounds().get(GunAction.FIRE.key());
+        return s != null ? s : pick(def, round, GunAction.FIRE.key());
     }
 
     /** Listener != shooter. */
     @Nullable
-    public static SoundSpec fire3p(GunDef def, boolean suppressed, boolean last) {
-        SoundSpec s = suppressed ? def.sounds().get("fireSuppressed3p") : null;
+    public static SoundSpec fire3p(GunDef def, @Nullable Round round, boolean suppressed, boolean last) {
+        SoundSpec s = suppressed ? pick(def, round, "fireSuppressed3p") : null;
         if (s == null && suppressed) {
-            s = def.sounds().get("fireSuppressed");
+            s = pick(def, round, "fireSuppressed");
         }
         if (s == null) {
-            s = def.sounds().get("fire3p");
+            s = pick(def, round, "fire3p");
         }
-        return s != null ? s : fire(def, suppressed, last);
+        return s != null ? s : fire(def, round, suppressed, last);
+    }
+
+    /** {@code fireTail}, round > gun; null => none. */
+    @Nullable
+    public static SoundSpec fireTail(GunDef def, @Nullable Round round) {
+        return pick(def, round, "fireTail");
     }
 
     /** {@code kill} (none => the hit key), {@code hitHead} > {@code hit}; null => none. */
@@ -68,8 +82,8 @@ public final class GunSoundKeys {
 
     /** Suppressor fitted => none. */
     @Nullable
-    public static SoundSpec fireDistant(GunDef def, boolean suppressed) {
-        return suppressed ? null : def.sounds().get("fireDistant");
+    public static SoundSpec fireDistant(GunDef def, @Nullable Round round, boolean suppressed) {
+        return suppressed ? null : pick(def, round, "fireDistant");
     }
 
     /**
@@ -103,5 +117,43 @@ public final class GunSoundKeys {
     /** Segment playback seconds (static pose held {@code 1 / speed}). */
     public static float duration(GunDef.Segment s) {
         return s.start() == s.end() ? 1 / s.speed() : Math.abs(s.end() - s.start()) / s.speed();
+    }
+
+    /**
+     * Event a magazine-seating step ends in ({@code reload*}, {@code magIn*}, {@code load*} of a magazine feed);
+     * null => step seats nothing.
+     */
+    @Nullable
+    public static GunSoundEvent seatedEvent(GunDef def, GunAction a, boolean chamberEmpty) {
+        boolean seats = switch (a) {
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY -> true;
+            case LOAD_START, LOAD_END -> !(def.feed() instanceof GunDef.Feed.Internal);
+            default -> false;
+        };
+        return !seats ? null : chamberEmpty ? GunSoundEvent.MAG_SEATED_EMPTY : GunSoundEvent.MAG_SEATED;
+    }
+
+    /**
+     * Seconds into step {@code a} the magazine is seated: its {@code commit}, else its clip's end; a first half
+     * ({@code reload*} before an animated {@code magIn*}, {@code loadStart} before an animated {@code loadEnd}) with
+     * no commit => -1 (the second half seats it).
+     */
+    public static float seatedAt(GunDef def, GunAction a) {
+        GunAction clip = a == GunAction.RELOAD_EMPTY && !def.animations().containsKey(a) ? GunAction.RELOAD_TACTICAL : a;
+        Float commit = def.commits().get(clip);
+        if (commit != null) {
+            return commit;
+        }
+        GunAction half = switch (a) {
+            case RELOAD_TACTICAL -> GunAction.MAG_IN_TACTICAL;
+            case RELOAD_EMPTY -> GunAction.MAG_IN_EMPTY;
+            case LOAD_START -> GunAction.LOAD_END;
+            default -> null;
+        };
+        if (half != null && def.animations().containsKey(half)) {
+            return -1;
+        }
+        List<GunDef.Segment> segs = def.animations().get(clip);
+        return segs == null ? 0 : GunDef.Segment.seconds(segs);
     }
 }

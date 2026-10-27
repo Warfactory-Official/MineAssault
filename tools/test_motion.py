@@ -9,6 +9,7 @@ import numpy as np
 
 from malib.gltf import Gltf, Writer, quaternion_matrix
 from malib.motion import ease_splices, extract
+from malib.rig import feed_lips
 
 
 def source_glb(path):
@@ -111,6 +112,19 @@ class MotionExtractTest(unittest.TestCase):
         self.assertTrue(steps[0] < steps[5] > steps[-1])
         np.testing.assert_allclose(out[7][0], [1.5, 0, 0], atol=1e-9)
         np.testing.assert_allclose(out[7][1], [0, np.sin(np.pi / 8), 0, np.cos(np.pi / 8)], atol=1e-9)
+
+
+    def test_feed_lips_not_curved_mag_bounds(self):
+        # mm, metres 1e-3: lips z -30..30 at y 0, curve sweeps forward to z -150 at y -200
+        lips = [[x, y, z] for x in (-10, 10) for y in (0, -15) for z in (-30, 30)]
+        curve = [[x, -200, z] for x in (-10, 10) for z in (-150, -90)]
+        np.testing.assert_allclose(feed_lips(np.array(lips + curve, float), 1e-3), [0, 0, 0])
+
+    def test_feed_lips_side_magazine_leads_along_insert(self):
+        # mm, metres 1e-3: left-side mag inserted +X, feed end x 0..15, body out to x -200
+        mag = [[x, y, z] for x in (-200, 0, 15) for y in (-10, 10) for z in (-20, 20)]
+        np.testing.assert_allclose(feed_lips(np.array(mag, float), 1e-3, '+X'), [15, 0, 0])
+        np.testing.assert_allclose(feed_lips(np.array(mag, float) * (1, -1, 1), 1e-3, '-Y')[1], -10)
 
 
 if __name__ == '__main__':

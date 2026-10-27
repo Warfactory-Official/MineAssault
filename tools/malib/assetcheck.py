@@ -74,6 +74,8 @@ ROLE_HINTS = {
     'bipod': 'bipod part (bipod: true)',
     'bipod_left_contact': 'left bipod foot',
     'bipod_right_contact': 'right bipod foot',
+    'bipod_leg_left': 'bipod attachment left leg moving node (rest = stowed); origin at its top',
+    'bipod_leg_right': 'bipod attachment right leg moving node (rest = stowed)',
     'laser': 'laser emitter, beam -Z; interface per beam',
     'flashlight': 'weapon light, beam -Z, cookie up +Y; interface per light',
     'magnifier': 'flip magnifier moving node (rest = folded)',
@@ -87,6 +89,8 @@ ROLE_HINTS = {
     'belt_guide': 'drawn belt path point after belt_feed; interface belt_guide_<n> = path order',
     'cylinder': 'revolver cylinder; origin = axis; driven by motion channel cylinder',
     'hammer': 'hammer; origin = pin; driven by motion channel hammer',
+    'sight_fold': 'underbarrel folding sight; origin = hinge, rest = raised; driven by motion channel sight',
+    'sight_stowed': 'folded pose of sight_fold, same parent (underbarrel unarmed, unkeyed)',
 }
 assert set(ROLE_HINTS) == ROLE_KEYS
 

@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_ugl:slide",
+  "action": "unload",
+  "model": "ma_motions_ugl:models/motions/slide/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 3.233333,
+  "speed": 1.0
+}

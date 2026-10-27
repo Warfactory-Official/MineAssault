@@ -547,6 +547,25 @@ def transition_lie(name):
     return lambda u: 0.0
 
 
+# hold_lower source (`norm_*_0`) = bladed, thighs 19 / 39 deg forward, knees 39 / 44, hips 0.59 px down => replaced:
+# near-vertical legs, slight stagger (right fwd); (thigh pitch, knee bend) deg
+STAND_LEGS = {'right_leg': (-5.0, 5.0), 'left_leg': (3.0, 4.0)}
+
+
+def neutral_stand(clip):
+    """`hold_lower` legs + hip held at STAND_LEGS, keys / length kept"""
+    bones = clip['bones']
+    for k in bones['body']['position'].values():
+        k['vector'] = [0.0, 0.0, 0.0]
+    for leg, (pitch, bend) in STAND_LEGS.items():
+        for k in bones[leg]['rotation'].values():
+            k['vector'] = [pitch, 0.0, 0.0]
+        for k in bones[leg]['position'].values():
+            k['vector'] = [0.0, 0.0, 0.0]
+        for k in bones[leg + '_bend']['rotation'].values():
+            k['vector'] = [bend, 0.0, 0.0]
+
+
 def blade(clips, inv, gun, name):
     """`reblade` args: support 'aim' resolved, hand = aim_upper's grip"""
     b = BLADE.get((gun, name))
@@ -588,6 +607,8 @@ def write(spec: Path = SPEC):
             anims[name] = clip_json(clip, None if lower else gun, data['rest'], name in AIMED,
                                     CROUCH_LIFT if lower and name.startswith('crouch') else 0.0, settle, end,
                                     blade=blade(clips, inv, gun, name))
+            if name == 'hold_lower':
+                neutral_stand(anims[name])
         canon_bends(anims)
         doc = {'format_version': old.get('format_version', '1.8.0'), 'animations': anims}
         out = SET_OUT.get(set_name, OUT)

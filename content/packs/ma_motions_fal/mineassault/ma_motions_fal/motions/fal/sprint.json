@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_fal:fal",
+  "action": "sprint",
+  "model": "ma_motions_fal:models/motions/fal/sprint.glb",
+  "clip": "sprint",
+  "start": 0.0,
+  "end": 0.7,
+  "speed": 1.0
+}

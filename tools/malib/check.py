@@ -112,7 +112,7 @@ def target_checks(report, spec, gltf: Gltf, pose: Pose, metres):
         if len(slots) != 1:
             report.add('4 target asset', f'{role} contact frame', len(slots), 1, False)
             continue
-        error = float(np.linalg.norm(pose.world[slots[0]][:3, 3] - pose.feature(contact)) * metres * 1000)
+        error = float(np.linalg.norm(pose.world[slots[0]][:3, 3] - pose.feature(contact, metres)) * metres * 1000)
         report.add('4 target asset', f'{role} contact at its feature (mm)', error, CONTACT_MM, error <= CONTACT_MM,
                    'fist end = arm-model (10,0,0) px' if 'node' in contact else contact.get('feature', ''))
 
@@ -311,7 +311,7 @@ def run_action(spec: dict, action: str, trace: Path | None, out: Path) -> bool:
 
     carry_inverse = np.linalg.inv(source.carry)
     s_contacts = {role: (carry_inverse @ np.r_[source.contact_point(role), 1])[:3] for role in spec['source']['contacts']}
-    t_contacts = {role: t_pose.feature(c) for role, c in target['contacts'].items()}
+    t_contacts = {role: t_pose.feature(c, t_metres) for role, c in target['contacts'].items()}
     props = {'source': proportions(reference, source.metres, spec['source']['body'], s_contacts),
              'target': proportions(t_pose, t_metres, target['body'], t_contacts)}
     (out / 'proportions.json').write_text(json.dumps(props, indent=2))

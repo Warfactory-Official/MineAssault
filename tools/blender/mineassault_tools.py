@@ -1390,6 +1390,9 @@ def preview_lines(trace_path, trace, step):
         speed, at = row[side + "_retarget"]
         lines.append("%s hand %.2f m/s past the source @ frame %d" % (side, speed, frame(at)))
         lines.append("%s corkscrew %.0f deg @ frame %d" % (side, row[side + "_cork"], frame(row[side + "_cork_t"])))
+        roll, at = row[side + "_roll"]
+        if roll > 0.5:
+            lines.append("! %s whole-arm roll %.0f deg @ frame %d" % (side, roll, frame(at)))
     return lines
 
 
@@ -1692,7 +1695,7 @@ class MINEASSAULT_OT_motion_preview(Operator):
         # repo build/: Flatpak Blender's /tmp is private
         self._out = self._repo / "build" / "motion-preview" / (settings.preview_action + ".json")
         fps = context.scene.render.fps / context.scene.render.fps_base
-        # ForearmTwist is sample-rate dependent: arm turn vs 480 Hz, G17 inspect: 24 Hz 18 deg, 120 Hz 3
+        # ForearmTwist unwrap: < 180 deg hand roll per sample
         self._step = max(1, math.ceil(PREVIEW_RATE / fps))
         self._ads = settings.preview_ads
         self._process = subprocess.Popen(

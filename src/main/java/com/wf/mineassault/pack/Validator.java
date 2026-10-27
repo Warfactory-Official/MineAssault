@@ -204,6 +204,7 @@ final class Validator {
         }
         Map<ResourceLocation, MotionDef> motions = new HashMap<>();
         unique.values().forEach(m -> motions.put(m.id(), m));
+        validateUnderFamilies(motions);
         for (Object value : defs.values()) {
             if (!(value instanceof GunDef gun) || gun.animationFamily() == null) continue;
             var linked = MotionResolver.withFamilyMotions(motions, gun).animations();
@@ -250,6 +251,62 @@ final class Validator {
                 SemanticRig rig = semanticRigs.get(gun.id());
                 if (targets == null || rig == null || !rig.has(contact)) {
                     err(raw.get(gun.id()), "model: family inspection motion needs target contact " + contact.key());
+                }
+            }
+        }
+    }
+
+    /**
+     * Underbarrel families: {@code under:} parts + contacts on the attachment's rig; host contacts + weapon / hand
+     * targets on every gun whose slots accept it.
+     */
+    private void validateUnderFamilies(Map<ResourceLocation, MotionDef> motions) {
+        for (Object value : defs.values()) {
+            if (!(value instanceof AttachmentDef a) || a.weapon() == null || a.weapon().animationFamily() == null) {
+                continue;
+            }
+            RawDef d = raw.get(a.id());
+            List<MotionDef> members = motions.values().stream()
+                    .filter(m -> m.family().equals(a.weapon().animationFamily())).toList();
+            if (members.isEmpty()) {
+                err(d, "weapon.animationFamily: no motions in " + a.weapon().animationFamily());
+                continue;
+            }
+            ref(d, "weapon.animationFamily", raw.get(members.getFirst().id()).pack());
+            SemanticRig rig = semanticRigs.get(a.id());
+            for (MotionDef motion : members) {
+                MotionRig source = motionRigs.get(motion.id());
+                if (source == null || rig == null || a.weapon().animations().containsKey(motion.action())) continue;
+                for (MotionChannel channel : source.underChannels().keySet()) {
+                    for (RigRole role : List.of(channel.part(), channel.origin())) {
+                        if (!rig.has(role)) {
+                            err(d, "model: family motion " + motion.id() + " part channel " + MotionRig.UNDER
+                                    + channel.key() + " needs role " + role.key());
+                        }
+                    }
+                }
+                for (RigRole role : source.underContacts().keySet()) {
+                    if (!rig.has(role)) {
+                        err(d, "model: family motion " + motion.id() + " needs contact role " + role.key());
+                    }
+                }
+                for (Object v : defs.values()) {
+                    if (!(v instanceof GunDef gun) || gun.slots().values().stream()
+                            .noneMatch(slot -> slot.accepts().contains(a.id()))) continue;
+                    SemanticRig host = semanticRigs.get(gun.id());
+                    MotionTargetRig targets = motionTargets.get(gun.display().model());
+                    for (RigRole role : source.contacts().keySet()) {
+                        if (host == null || !host.has(role)) {
+                            err(raw.get(gun.id()), "model: accepted underbarrel " + a.id() + " motion " + motion.id()
+                                    + " needs contact " + role.key());
+                        }
+                    }
+                    for (MotionChannel channel : source.channels().keySet()) {
+                        if (channel.requiresTarget() && (targets == null || targets.get(channel) == null)) {
+                            err(raw.get(gun.id()), "model: accepted underbarrel " + a.id() + " motion " + motion.id()
+                                    + " needs target channel " + channel.key());
+                        }
+                    }
                 }
             }
         }
@@ -762,13 +819,16 @@ final class Validator {
             }
             a = a.withSemanticRig(m.semantic);
             defs.put(a.id(), a);
+            if (a.weapon() != null && a.weapon().animationFamily() != null) {
+                skeleton(d, ownerOfAsset(d.pack(), a.display().model(), ""), a.display().model());
+            }
         }
         AttachmentDef.Magnifier mag = a.magnifier();
-        if (mag != null && mag.channel() == null && a.slot() != Slot.MAGNIFIER) {
+        if (mag != null && mag.channel() == null && !Slot.MAGNIFIER.equals(a.slot())) {
             err(d, "magnifier: slot " + a.slot().key() + " (magnifier slot only)");
         }
         if (mag != null && mag.channel() != null) {
-            if (a.slot() == Slot.MAGNIFIER) {
+            if (Slot.MAGNIFIER.equals(a.slot())) {
                 err(d, "magnifier.channel: magnifier slot takes zoom + folded");
             }
             boolean other = false, own = false;
@@ -838,8 +898,9 @@ final class Validator {
     }
 
     /**
-     * Gun slots or an attachment's own ({@code rails} empty). Rail slots: rail declared, every accepted attachment has
-     * a MOUNT -> MOUNT_END footprint no longer than the rail; defaults on one rail fit side by side.
+     * Gun slots or an attachment's own ({@code rails} empty). Kind-keyed slot accepts that kind only. Rail slots: rail
+     * declared, every accepted attachment has a MOUNT -> MOUNT_END footprint no longer than the rail; defaults on one
+     * rail fit side by side.
      */
     private void slots(RawDef d, Map<Slot, GunDef.SlotDef> slots, @Nullable Model info,
                        Map<String, GunDef.Rail> rails) {
@@ -851,11 +912,16 @@ final class Validator {
             if (sd.rail() != null && !rail) {
                 err(d, where + ".rail: no rail '" + sd.rail() + "'");
             }
+            for (Slot x : sd.excludes()) {
+                if (x.equals(slot) || !slots.containsKey(x)) {
+                    err(d, where + ".excludes " + x.key() + ": no sibling slot");
+                }
+            }
             float host = gun != null ? gun.metresPerUnit() : GunDef.MODEL_METRES_PER_UNIT;
             for (ResourceLocation a : sd.accepts()) {
                 if (!(defs.get(a) instanceof AttachmentDef ad)) {
                     err(d, where + ".accepts " + a + ": no such attachment");
-                } else if (ad.slot() != slot) {
+                } else if (Slot.KINDS.contains(slot) && !ad.slot().equals(slot)) {
                     err(d, where + ".accepts " + a + ": attachment slot " + ad.slot().key());
                 } else {
                     ref(d, where, raw.get(a).pack());

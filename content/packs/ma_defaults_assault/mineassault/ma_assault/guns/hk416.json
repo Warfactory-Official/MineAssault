@@ -667,14 +667,6 @@
   "flash": "rifle",
   "animationFamily": "ma_motions_ar:ar",
   "sounds": {
-    "charge.1": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_charge",
-      "range": 16
-    },
-    "charge.2": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_end",
-      "range": 16
-    },
     "draw": {
       "event": "ma_motions_ar:m4a1/m4a1_draw",
       "range": 16
@@ -684,24 +676,61 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_ar:m4a1/m4a1_shoot",
+      "event": "ma_stalker:fire/m4",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_ar:m4a1/m4a1_shoot_3p",
+      "event": "ma_stalker:fire_3p/m4",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_ar:m4a1/m4a1_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/m4",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_ar:m4a1/m4a1_silence",
+      "event": "ma_stalker:sd/556",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_ar:m4a1/m4a1_silence_3p",
+      "event": "ma_stalker:sd_3p/556",
       "range": 16.0
+    },
+    "modeSwitch": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_ar:m4a1/m4a1_put_away",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_start",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_magout",
+      "range": 16
+    },
+    "unload.2": {
+      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_magin",
+      "range": 16
+    },
+    "unload.3": {
+      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_end",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "charge.1": {
+      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_charge",
+      "range": 16
+    },
+    "charge.2": {
+      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_end",
+      "range": 16
     },
     "inspect.0": {
       "event": "ma_motions_ar:m4a1/m4a1_inspect_lift",
@@ -823,10 +852,6 @@
       "event": "ma_motions_ar:m4a1/m4a1_reload_empty_magin",
       "range": 16
     },
-    "modeSwitch": {
-      "event": "ma_motions_ak:fire_select",
-      "range": 16
-    },
     "reloadEmpty.0": {
       "event": "ma_motions_ar:m4a1/m4a1_reload_empty_raise",
       "range": 16
@@ -851,50 +876,20 @@
       "event": "ma_motions_ar:m4a1/m4a1_reload_empty_end",
       "range": 16
     },
-    "reloadTactical.0": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_raise",
-      "range": 16
-    },
     "reloadTactical.1": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_magout",
-      "range": 16
-    },
-    "reloadTactical.2": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_maghit",
+      "event": "ma_stalker:h/hk416/reload/magout",
       "range": 16
     },
     "reloadTactical.3": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_magin",
+      "event": "ma_stalker:h/hk416/reload/magin",
       "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_ar:m4a1/m4a1_put_away",
-      "range": 16
-    },
-    "unload.0": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_start",
-      "range": 16
-    },
-    "unload.1": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_magout",
-      "range": 16
-    },
-    "unload.2": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_magin",
-      "range": 16
-    },
-    "unload.3": {
-      "event": "ma_motions_ar:m4a1/m4a1_reload_tactical_end",
-      "range": 16
-    },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
     }
   },
   "rails": {
-    "top": {}
+    "top": {},
+    "bottom": {},
+    "left": {},
+    "right": {}
   },
   "slots": {
     "sight": {
@@ -984,12 +979,6 @@
         }
       }
     },
-    "laser": {
-      "accepts": [
-        "ma_attachments:peq15"
-      ],
-      "rail": "top"
-    },
     "barrel": {
       "accepts": [
         "ma_attachments:gemtech_tundra",
@@ -997,6 +986,44 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "rail_top": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "top"
+    },
+    "rail_bottom": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:magpul_afg",
+        "ma_attachments:magpul_rvg",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "bottom"
+    },
+    "rail_left": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "left"
+    },
+    "rail_right": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "right"
     }
+  },
+  "barrel": {
+    "perShot": 1.85,
+    "tau": 126
   }
 }

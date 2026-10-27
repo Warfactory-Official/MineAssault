@@ -734,8 +734,8 @@ class PackLoaderTest {
                         FX_EXPLODE, "effects[0].warhead: warhead wflib:nope unknown"),
                 new Case("round sound key", edit(R556, o -> o.getAsJsonObject("sounds").add("impact.lava",
                         o.getAsJsonObject("sounds").get("impact"))), R556, "round sound key 'impact.lava' invalid"),
-                new Case("gun sound key on a round", edit(R556, o -> o.getAsJsonObject("sounds").add("fire3p",
-                        o.getAsJsonObject("sounds").get("impact"))), R556, "round sound key 'fire3p' invalid"),
+                new Case("gun sound key on a round", edit(R556, o -> o.getAsJsonObject("sounds").add("dryFire",
+                        o.getAsJsonObject("sounds").get("impact"))), R556, "round sound key 'dryFire' invalid"),
                 new Case("round sound event", edit(R556, o -> o.getAsJsonObject("sounds").getAsJsonObject("crack")
                         .addProperty("event", "matest:missing")), R556,
                         "sounds.crack: event matest:missing in no sounds.json"),
@@ -772,6 +772,10 @@ class PackLoaderTest {
                             o.getAsJsonObject("sight").addProperty("pip", true);
                             o.getAsJsonObject("sight").addProperty("reticleColor", "#ff0000");
                         }), OPTIC, "reticleColor with pip"),
+                new Case("etched reticle pip", edit(OPTIC, o -> {
+                            o.getAsJsonObject("sight").addProperty("pip", true);
+                            o.getAsJsonObject("sight").addProperty("collimated", false);
+                        }), OPTIC, "collimated false with pip"),
                 new Case("reticle zoom without pip", edit(RED_DOT,
                         o -> o.getAsJsonObject("sight").addProperty("reticleZoom", 4)),
                         RED_DOT, "reticleZoom needs pip + reticleSize"),

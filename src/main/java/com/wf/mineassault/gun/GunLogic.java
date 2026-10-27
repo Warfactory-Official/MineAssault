@@ -18,10 +18,10 @@ import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.function.Function;
 
 /** Gun state transitions; pure over defs + state. */
@@ -46,7 +46,7 @@ public final class GunLogic {
     public static GunState initial(GunDef def, Function<ResourceLocation, Item> items,
                                    Function<ResourceLocation, AttachmentDef> attachments,
                                    Function<ResourceLocation, ResourceLocation> defaultVariant) {
-        Map<Slot, Mount> att = new EnumMap<>(Slot.class);
+        Map<Slot, Mount> att = new TreeMap<>();
         defaults(def, def.slots(), List.of(), att, items, attachments);
         GunState s = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                 def.fireModes().getFirst(), att);
@@ -61,9 +61,10 @@ public final class GunLogic {
     private static Map<Slot, Mount> defaults(GunDef gun, Map<Slot, GunDef.SlotDef> slots, List<Slot> prefix,
                                              Map<Slot, Mount> tree, Function<ResourceLocation, Item> items,
                                              Function<ResourceLocation, AttachmentDef> attachments) {
-        for (Slot slot : Slot.values()) {
-            GunDef.SlotDef sd = slots.get(slot);
-            if (sd == null || sd.defaultAttachment() == null) {
+        for (Map.Entry<Slot, GunDef.SlotDef> e : slots.entrySet()) {
+            Slot slot = e.getKey();
+            GunDef.SlotDef sd = e.getValue();
+            if (sd.defaultAttachment() == null) {
                 continue;
             }
             Holder<Item> h = BuiltInRegistries.ITEM.wrapAsHolder(items.apply(sd.defaultAttachment()));
@@ -75,7 +76,7 @@ public final class GunLogic {
             if (notch < 0) {
                 throw new IllegalStateException(gun.id() + ": default " + sd.defaultAttachment() + " fits no notch");
             }
-            Map<Slot, Mount> kids = new EnumMap<>(Slot.class);
+            Map<Slot, Mount> kids = new TreeMap<>();
             defaults(gun, a.slots(), path, kids, items, attachments);
             tree.put(slot, new Mount(h, notch, 0, kids));
         }

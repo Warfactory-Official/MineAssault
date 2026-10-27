@@ -74,6 +74,24 @@ class FitTest {
         assertEquals(Fit.Refusal.NO_SLOT, Fit.check(CARBINE, t, List.of(Slot.GRIP), def("rmr"), 0, false));
     }
 
+    /** {@code accessory}: extra mount point on the top rail, any kind it lists; excludes {@code mount} both ways. */
+    @Test
+    void extraMountPointAndExcludes() {
+        Slot accessory = new Slot("accessory");
+        List<Slot> path = List.of(accessory);
+        assertNull(Fit.check(CARBINE, Map.of(), path, def("flashlight"), 0, false), "flashlight kind");
+        assertNull(Fit.check(CARBINE, Map.of(), path, def("rmr"), 0, false), "sight kind");
+        Map<Slot, Mount> mounted = Map.of(Slot.MOUNT, at("offset_mount", 15, Map.of()));
+        assertEquals(Fit.Refusal.EXCLUDED, Fit.check(CARBINE, mounted, path, def("rmr"), 0, false));
+        Map<Slot, Mount> accessorized = Map.of(accessory, at("rmr", 0, Map.of()));
+        assertEquals(Fit.Refusal.EXCLUDED, Fit.check(CARBINE, accessorized, List.of(Slot.MOUNT),
+                def("offset_mount"), 15, false), "declared on the other side");
+        assertEquals(List.of(Slot.SIGHT, Slot.BARREL, Slot.FLASHLIGHT, Slot.MAGNIFIER, Slot.MOUNT, accessory),
+                List.copyOf(CARBINE.slots().keySet()), "kinds first, then extra keys");
+        assertEquals(List.of(Slot.SIGHT, accessory), List.copyOf(state(Map.of(accessory, at("rmr", 0, Map.of()),
+                Slot.SIGHT, at("optic", 6, Map.of()))).attachments().keySet()), "state iterates in slot order");
+    }
+
     /** Rail 200 mm, eye -50 mm; long optic base [at, at + 60), body 70 mm behind its origin. */
     @Test
     void baseSpanAndFaceLimit() {

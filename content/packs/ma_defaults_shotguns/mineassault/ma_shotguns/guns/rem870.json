@@ -1274,6 +1274,16 @@
     "recovery": {
       "delay": 0.0,
       "rate": 0.0
+    },
+    "visual": {
+      "kick": {
+        "gain": 0.01356,
+        "max": 0.075
+      },
+      "roll": {
+        "gain": 0.9491,
+        "max": 5.25
+      }
     }
   },
   "ads": {
@@ -1329,33 +1339,50 @@
       "event": "ma_motions_pump:spas_12/spas12_bolt",
       "range": 16
     },
-    "draw": {
-      "event": "ma_motions_pump:m870/m870_draw",
-      "range": 16
-    },
     "dryFire": {
-      "event": "ma_motions_pump:dry_fire",
+      "event": "ma_stalker:h/mossberg590a1/dry",
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_pump:spas_12/spas12_shoot",
+      "event": "ma_stalker:fire/pump",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_pump:m870/m870_shoot_3p",
+      "event": "ma_stalker:fire_3p/pump",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_pump:m870/m870_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/pump",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_pump:spas_12/spas12_silence",
+      "event": "ma_stalker:sd/shotgun",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_pump:spas_12/spas12_silence_3p",
+      "event": "ma_stalker:sd_3p/shotgun",
       "range": 16.0
+    },
+    "loadLoop.1": {
+      "event": "ma_motions_pump:spas_12/cloth_move_3",
+      "range": 16
+    },
+    "loadLoop.2": {
+      "event": "ma_motions_pump:spas_12/spas12_bulletin",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_pump:m870/m870_put_away",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing_shotgun",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "holster": {
+      "event": "ma_stalker:h/mossberg590a1/holster",
+      "range": 16
     },
     "inspect.1": {
       "event": "ma_motions_pump:spas_12/spas12_move_1",
@@ -1429,26 +1456,17 @@
       "event": "ma_motions_pump:spas_12/spas12_move_4",
       "range": 16
     },
-    "loadLoop.1": {
-      "event": "ma_motions_pump:spas_12/cloth_move_3",
-      "range": 16
-    },
-    "loadLoop.2": {
-      "event": "ma_motions_pump:spas_12/spas12_bulletin",
-      "range": 16
-    },
     "loadStart.1": {
       "event": "ma_motions_pump:spas_12/spas12_move_1",
       "range": 16
     },
-    "takedown": {
-      "event": "ma_motions_pump:m870/m870_put_away",
+    "draw": {
+      "event": "ma_stalker:h/mossberg590a1/draw",
       "range": 16
     },
-    "casing": {
-      "event": "ma_synth:casing_shotgun",
-      "range": 8.0,
-      "delay": 0.5
+    "drawEmpty": {
+      "event": "ma_stalker:h/mossberg590a1/draw",
+      "range": 16
     }
   }
 }

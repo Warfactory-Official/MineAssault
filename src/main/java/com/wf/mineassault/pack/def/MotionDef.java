@@ -50,9 +50,12 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
         this(id, family, action, model, clip, start, end, speed, List.of());
     }
 
+    /** {@link #clipKey} prefix. */
+    public static final String CLIP_PREFIX = "@motion/";
+
     /** Runtime clip key kept distinct from clips embedded in the gun model. */
     public String clipKey() {
-        return "@motion/" + id;
+        return CLIP_PREFIX + id;
     }
 
     /** {@code start -> cuts... -> end}: one segment per window between neighbours ({@code <action>.<i>} sounds);

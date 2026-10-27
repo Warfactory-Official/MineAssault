@@ -17,7 +17,10 @@
       "ma_motions_stg44",
       "ma_motions_svt",
       "ma_motions_thompson",
-      "ma_motions_type100"
+      "ma_motions_topmag",
+      "ma_motions_type100",
+      "ma_sounds_stalker",
+      "ma_attachments"
     ]
   }
 }

@@ -155,8 +155,9 @@ class Source:
 
     def part(self, channel: str) -> dict:
         """Spec part: node name, or {node, origin (contact role, rotation centre; default node origin), reference
-        ({clip, time} coincident with the seated rest; default source reference), actions, byAction: action -> keys
-        replaced for that action}."""
+        ({clip, time} coincident with the seated rest; default source reference), negate (canonical axes whose
+        translation flips: donor clip travels the opposite way), actions, byAction: action -> keys replaced for that
+        action}."""
         part = self.spec['source']['parts'][channel]
         part = {'node': part} if isinstance(part, str) else part
         return {**part, **part.get('byAction', {}).get(self.action, {})}
@@ -221,6 +222,8 @@ class Source:
         offset = np.eye(4)
         offset[:3, :3] = rotation
         offset[:3, 3] = now[:3, 3] + rotation @ (origin - rest[:3, 3]) - origin
+        for axis in part.get('negate', ()):
+            offset[:3, 3]['xyz'.index(axis)] *= -1
         return offset, scale
 
     def reference_contact(self, role):
@@ -228,7 +231,11 @@ class Source:
         spec = self.spec['source']['contacts'][role]
         if 'hand' in spec:
             return self.reference.hand(self.spec['source']['hands'][spec['hand']])
-        return translation(*self.reference.feature(spec))
+        if spec.get('oriented'):  # node frame = hand frame (helper node of a held pose)
+            frame = self.reference.node(spec['node']).copy()
+            frame[:3, :3] /= np.linalg.norm(frame[:3, :3], axis=0)
+            return frame
+        return translation(*self.reference.feature(spec, self.metres))
 
     def contact(self, role):
         """{@link #reference_contact} carried by the weapon to the window start."""
@@ -245,9 +252,14 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
     frames = list(source.frames())
     pivot_inverse = np.linalg.inv(source.pivot())
     contacts = {}
+    turns = {}
     for role in spec['source']['contacts']:
         frame = pivot_inverse @ source.reference_contact(role)
         frame[:3, 3] *= metres
+        if role in spec.get('contactRotations', {}):  # contact turned to the family's; its hand turns with it
+            target = np.asarray(spec['contactRotations'][role], float)
+            turns[spec['source']['contacts'][role]['hand']] = frame[:3, :3].T @ target
+            frame[:3, :3] = target
         contacts[role] = frame
     if np.linalg.norm(contacts[PIVOT][:3, 3]) > 1e-6:
         raise ValueError(f'{PIVOT} contact must be the pivot')
@@ -265,6 +277,8 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
                 continue
             h = frame_inverse @ hand
             h[:3, 3] *= metres
+            if channel in turns:
+                h[:3, :3] = h[:3, :3] @ turns[channel]
             hands[channel].append(decompose(h))
         for channel, direction in pole_dirs.items():
             if channel not in hands:

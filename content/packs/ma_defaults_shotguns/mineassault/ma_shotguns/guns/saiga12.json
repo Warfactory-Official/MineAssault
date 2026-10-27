@@ -544,6 +544,16 @@
     "recovery": {
       "delay": 0.0,
       "rate": 0.0
+    },
+    "visual": {
+      "kick": {
+        "gain": 0.08791,
+        "max": 0.045
+      },
+      "roll": {
+        "gain": 6.1536,
+        "max": 3.15
+      }
     }
   },
   "ads": {
@@ -595,14 +605,6 @@
   "flash": "shotgun",
   "animationFamily": "ma_motions_ak:ak",
   "sounds": {
-    "charge.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
-      "range": 16
-    },
-    "charge.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
-      "range": 16
-    },
     "draw": {
       "event": "ma_motions_ak:ak47/ak47_draw",
       "range": 16
@@ -612,24 +614,53 @@
       "range": 16
     },
     "fire": {
-      "event": "ma_motions_auto:aa12/aa12_shoot",
+      "event": "ma_stalker:fire/saiga",
       "range": 64.0
     },
     "fire3p": {
-      "event": "ma_motions_auto:aa12/aa12_shoot_3p",
+      "event": "ma_stalker:fire_3p/saiga",
       "range": 64.0
     },
     "fireDistant": {
-      "event": "ma_motions_auto:aa12/aa12_shoot_3p.gen_distant",
+      "event": "ma_stalker:fire_distant/saiga",
       "range": 96.0
     },
     "fireSuppressed": {
-      "event": "ma_motions_auto:aa12/aa12_silence",
+      "event": "ma_stalker:sd/shotgun",
       "range": 16.0
     },
     "fireSuppressed3p": {
-      "event": "ma_motions_auto:aa12/aa12_silence_3p",
+      "event": "ma_stalker:sd_3p/shotgun",
       "range": 16.0
+    },
+    "modeSwitch": {
+      "event": "ma_motions_semi:fire_select",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_ak:ak47/ak47_put_away",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_ak:ak47/ak47_reload_raise_shoulder",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_ak:ak47/ak47_reload_magout",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing_shotgun",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "charge.0": {
+      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
+      "range": 16
+    },
+    "charge.1": {
+      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
+      "range": 16
     },
     "inspect.0": {
       "event": "ma_motions_ak:ak47/ak47_inspect_up",
@@ -739,94 +770,33 @@
       "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
-    "loadStart.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_mvt",
-      "range": 16
-    },
     "loadStart.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_magin",
-      "range": 16
-    },
-    "loadStart.2": {
-      "event": "ma_motions_ak:ak47/ak47_reload_mvt2",
-      "range": 16
-    },
-    "modeSwitch": {
-      "event": "ma_motions_semi:fire_select",
-      "range": 16
-    },
-    "reloadEmpty.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_up",
-      "range": 16
-    },
-    "reloadEmpty.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_maghit",
+      "event": "ma_stalker:h/saiga/reload_empty/magin",
       "range": 16
     },
     "reloadEmpty.2": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magout",
-      "range": 16
-    },
-    "reloadEmpty.3": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magbump",
+      "event": "ma_stalker:h/saiga/reload_empty/magout",
       "range": 16
     },
     "reloadEmpty.4": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magin",
+      "event": "ma_stalker:h/saiga/reload_empty/magin",
       "range": 16
     },
     "reloadEmpty.5": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_mag_drop",
       "range": 16
     },
-    "reloadEmpty.6": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
-      "range": 16
-    },
-    "reloadEmpty.7": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
-      "range": 16
-    },
-    "reloadTactical.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_up",
-      "range": 16
-    },
-    "reloadTactical.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_maghit",
-      "range": 16
-    },
     "reloadTactical.2": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magout",
-      "range": 16
-    },
-    "reloadTactical.3": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magbump",
+      "event": "ma_stalker:h/saiga/reload/magout",
       "range": 16
     },
     "reloadTactical.4": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magin",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_ak:ak47/ak47_put_away",
-      "range": 16
-    },
-    "unload.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_raise_shoulder",
-      "range": 16
-    },
-    "unload.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_magout",
+      "event": "ma_stalker:h/saiga/reload/magin",
       "range": 16
     },
     "reloadTactical.5": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_mag_drop",
       "range": 16
-    },
-    "casing": {
-      "event": "ma_synth:casing_shotgun",
-      "range": 8.0,
-      "delay": 0.5
     }
   }
 }

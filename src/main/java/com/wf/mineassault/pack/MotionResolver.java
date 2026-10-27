@@ -22,18 +22,21 @@ public final class MotionResolver {
         commits.putAll(gun.commits());
         EnumMap<GunAction, Float> tails = new EnumMap<>(GunAction.class);
         tails.putAll(gun.tails());
+        boolean sprint = false;
         for (MotionDef motion : motions.values()) {
             if (!motion.family().equals(gun.animationFamily()) || merged.containsKey(motion.action())) continue;
             merged.put(motion.action(), motion.segments());
+            sprint |= motion.action() == GunAction.SPRINT;
             if (motion.commit() != null) commits.putIfAbsent(motion.action(), motion.commit());
             if (motion.tail() > 0) tails.put(motion.action(), motion.tail());
         }
-        return gun.withAnimations(Map.copyOf(merged), Map.copyOf(commits), Map.copyOf(tails));
+        GunDef linked = gun.withAnimations(Map.copyOf(merged), Map.copyOf(commits), Map.copyOf(tails));
+        return sprint ? linked.withSprint(GunDef.Sprint.FAMILY) : linked;
     }
 
     public static MotionDef byClipKey(Content content, String key) {
-        if (key == null || !key.startsWith("@motion/")) return null;
-        var id = ResourceLocation.tryParse(key.substring("@motion/".length()));
+        if (key == null || !key.startsWith(MotionDef.CLIP_PREFIX)) return null;
+        var id = ResourceLocation.tryParse(key.substring(MotionDef.CLIP_PREFIX.length()));
         return id == null ? null : content.motions().get(id);
     }
 }

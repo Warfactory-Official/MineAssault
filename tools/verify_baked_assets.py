@@ -21,12 +21,14 @@ ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left 
                       'mag_socket mag_drop load_socket held_round pump chamber cylinder hammer pump_grab charging_handle charging_grab '
                       'bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn rail_start rail_end '
-                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact laser flashlight '
-                      'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide'.split())
+                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
+                      'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide sight_fold '
+                      'sight_stowed'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
-                        'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide'.split())
+                        'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide '
+                        'sight_fold sight_stowed'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
                               'flashlight', 'belt_guide'))
 GUN_OPERATIONS = {
@@ -45,8 +47,10 @@ MOTION_CHANNELS = frozenset(('weapon', 'hand_left', 'hand_right'))
 # Motion-asset only; elbow bend direction, bound to no node (Java MotionChannel.requiresTarget).
 POLE_CHANNELS = frozenset(('pole_left', 'pole_right'))
 # Motion-asset only; target = node with the same semantic role.
-PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'cover', 'slide'))
-POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'mag_socket', 'mag_drop', 'feed_cover', 'slide'))
+PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'cover', 'slide', 'sight'))
+# Motion contact / part channel on the armed underbarrel's model (Java MotionRig.UNDER).
+UNDER = 'under:'
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'mag_socket', 'mag_drop', 'feed_cover', 'slide', 'sight_fold'))
 
 
 def frames(nodes):
@@ -341,6 +345,9 @@ def inspect(kind, ident, pack, data):
         require('mount', 'an attachment needs a mounting frame')
         if data.get('suppressor', False):
             require('muzzle', 'a suppressor needs an exit frame for shot origins and effects')
+        if data.get('slot') == 'bipod':
+            for name in ('bipod', 'bipod_leg_left', 'bipod_leg_right', 'bipod_left_contact', 'bipod_right_contact'):
+                require(name, f'a bipod attachment needs {name}')
         for slot in data.get('slots', {}):
             if 'mount_socket' not in interfaces.get(slot, {}):
                 errors.append(f'slots.{slot}: needs semantic mount_socket interface {slot!r}')
@@ -435,7 +442,7 @@ def inspect_motion_metadata(kind, ident, pack, data):
             continue
         if 'mineassaultMotionContact' in extras:
             role = extras['mineassaultMotionContact']
-            if role not in ROLE_KEYS:
+            if role.removeprefix(UNDER) not in ROLE_KEYS:
                 errors.append(f'mineassaultMotionContact: unknown role {role!r}')
             elif role in contacts:
                 errors.append(f'mineassaultMotionContact: duplicate role {role!r}')
@@ -445,7 +452,9 @@ def inspect_motion_metadata(kind, ident, pack, data):
         if key not in extras:
             continue
         channel = extras[key]
-        if channel not in MOTION_CHANNELS | (POLE_CHANNELS | PART_CHANNELS if kind == 'motions' else frozenset()):
+        part = kind == 'motions' and channel.startswith(UNDER) and channel.removeprefix(UNDER) in PART_CHANNELS
+        if not part and channel not in MOTION_CHANNELS | (POLE_CHANNELS | PART_CHANNELS if kind == 'motions'
+                                                          else frozenset()):
             errors.append(f'{key}: unknown channel {channel!r}')
             continue
         if channel in assignments:

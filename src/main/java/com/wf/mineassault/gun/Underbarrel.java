@@ -45,9 +45,17 @@ public final class Underbarrel {
         return find(tree, path) ? List.copyOf(path) : null;
     }
 
+    /** Fitted underbarrel's weapon, selected or not; null => none. */
+    @Nullable
+    public static GunDef weapon(GunState s) {
+        List<Slot> path = path(s.attachments());
+        return path == null ? null : Tree.mount(s.attachments(), path).def().weapon();
+    }
+
     private static boolean find(Map<Slot, Mount> level, List<Slot> path) {
-        for (Slot slot : Slot.values()) {
-            Mount m = level.get(slot);
+        for (Map.Entry<Slot, Mount> entry : level.entrySet()) {
+            Slot slot = entry.getKey();
+            Mount m = entry.getValue();
             if (m == null) {
                 continue;
             }

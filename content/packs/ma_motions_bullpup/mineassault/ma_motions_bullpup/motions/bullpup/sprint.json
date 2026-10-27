@@ -1,0 +1,9 @@
+{
+  "family": "ma_motions_bullpup:bullpup",
+  "action": "sprint",
+  "model": "ma_motions_bullpup:models/motions/bullpup/sprint.glb",
+  "clip": "sprint",
+  "start": 0.0,
+  "end": 0.866667,
+  "speed": 1.2
+}

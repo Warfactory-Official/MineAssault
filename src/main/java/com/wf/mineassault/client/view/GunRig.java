@@ -31,6 +31,8 @@ import java.util.Map;
 public final class GunRig extends GunPoser {
     /** Butt corners within this fraction of the gun length of the rearmost one. */
     static final float BUTT_BAND = 0.03F;
+    /** Trigger finger travel, m. */
+    private static final float TRIGGER_TRAVEL = 0.008F;
 
     final GemRenderGltfModel model;
     /** {@code belt_guide} slots, path order. */
@@ -99,12 +101,13 @@ public final class GunRig extends GunPoser {
     final int[] shellSlots;
     final int[] shellCounts;
     final int[] hidden;
+    /** TRIGGER slot; -1 none. */
+    private final int trigger;
+    /** TRIGGER local translation of a full {@link #TRIGGER_TRAVEL} pull (rearward). */
+    private final Vector3f triggerPull = new Vector3f();
 
     GunRig(GemRenderGltfModel model, GunDef def, SemanticRig semantic, @Nullable MotionTargetRig motionTargets) {
-        super(model.skeleton(), def, semantic, motionTargets, id -> {
-            GemRenderGltfModel m = GunModels.model(id);
-            return m == null ? null : m.skeleton();
-        });
+        super(model.skeleton(), def, semantic, motionTargets, GunModels::skeleton);
         this.model = model;
         morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
         aim = roleSlot(RigRole.SIGHT_REAR);
@@ -149,6 +152,14 @@ public final class GunRig extends GunPoser {
         }
         heldSeat = seat;
         heldSeatRest = seat < 0 ? null : new Matrix4f(reference[heldRound]).invertAffine().mul(reference[seat]);
+        trigger = roleSlot(RigRole.TRIGGER);
+        if (trigger >= 0) {
+            int parent = parents[trigger];
+            triggerPull.set(0, 0, TRIGGER_TRAVEL / metres);
+            if (parent >= 0) {
+                new Matrix4f(reference[parent]).invert().transformDirection(triggerPull);
+            }
+        }
     }
 
     /**
@@ -351,6 +362,12 @@ public final class GunRig extends GunPoser {
     void pose(GunAnimator.Sample s, PlacementNodes placed, @Nullable MagNodes magNodes, int rounds, int spent,
               @Nullable boolean[] held) {
         blendState(s);
+        if (trigger >= 0 && s.triggerPull > 0) {
+            int q = trigger * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+            a[q] += triggerPull.x * s.triggerPull;
+            a[q + 1] += triggerPull.y * s.triggerPull;
+            a[q + 2] += triggerPull.z * s.triggerPull;
+        }
         int[] show = magNodes == null ? NONE : magNodes.show;
         hidden:
         for (int h : hidden) {

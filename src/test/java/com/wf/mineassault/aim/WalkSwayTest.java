@@ -75,4 +75,32 @@ class WalkSwayTest {
         w.shift(40.5 + WalkSway.SHIFT_RISE_TICKS, b);
         assertTrue(b.x < 0, "other foot " + b);
     }
+
+    @Test
+    void landingDwarfsAFootfallAndSettlesInsideTheServerBound() {
+        WalkSway w = new WalkSway();
+        w.impact(0, 1, false, SEED);
+        float[] a = new float[2];
+        w.add(WalkSway.RISE_TICKS, a);
+        assertTrue(a[1] > 2 * WalkSway.BOUND && a[1] <= WalkSway.LAND_PITCH_DEG, "pitch " + a[1]);
+        assertTrue(Math.hypot(a[0], a[1]) <= WalkSway.IMPACT_BOUND);
+        float[] end = new float[2];
+        w.add(WalkSway.SETTLE_TICKS, end);
+        assertTrue(Math.hypot(end[0], end[1]) < 0.01F * WalkSway.IMPACT_BOUND, end[0] + "," + end[1]);
+        Vector3f v = new Vector3f();
+        w.shift(WalkSway.SHIFT_RISE_TICKS, v);
+        assertTrue(v.y < -WalkSway.SHIFT_Y, v.toString());
+    }
+
+    @Test
+    void takeoffKicksUpAndAirDecaysAfterLanding() {
+        WalkSway w = new WalkSway();
+        w.impact(0, 1, true, SEED);
+        float[] a = new float[2];
+        w.add(WalkSway.RISE_TICKS, a);
+        assertTrue(a[1] < 0, "pitch " + a[1]);
+        assertEquals(1, WalkSway.air(false, 99));
+        assertEquals(1, WalkSway.air(true, 0));
+        assertEquals(0, WalkSway.air(true, WalkSway.LAND_TICKS));
+    }
 }
