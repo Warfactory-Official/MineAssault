@@ -21,7 +21,7 @@ class PackHintsTest {
 
     @Test
     void namesPackNamespaces() {
-        ContentPack local = new ContentPack("mwarchive.x", "", List.of(), Path.of("x"), ContentPack.Origin.DIRECTORY, "", "00",
+        ContentPack local = new ContentPack("mwarchive.x", "", "", List.of(), Path.of("x"), ContentPack.Origin.DIRECTORY, "", "00",
                 List.of(ResourceLocation.parse("mwarchive:x/gun")));
         String h = PackHints.hint(List.of(item("mwwarzone:w/m4"), item("mwarchive:x/other"), item("somemod:thing")),
                 Set.of("minecraft", "somemod")::contains, List.of(local));
@@ -31,7 +31,7 @@ class PackHintsTest {
     }
 
     static ContentPack pack(String id, String mod, String def) {
-        return new ContentPack(id, "", List.of(), Path.of("x"),
+        return new ContentPack(id, "", "", List.of(), Path.of("x"),
                 mod.isEmpty() ? ContentPack.Origin.DIRECTORY : ContentPack.Origin.JAR, mod, "00",
                 List.of(ResourceLocation.parse(def)));
     }

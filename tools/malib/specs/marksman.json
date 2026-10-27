@@ -1,10 +1,14 @@
 {
  "pack": "ma_defaults_marksman",
+ "tab": "[MA] Marksman & Snipers",
  "namespace": "ma_marksman",
  "creator": "du1701",
  "description": "MA defaults: Marksman rifles",
  "requires": [
-  "ma_synth"
+  "ma_synth",
+  "ma_defaults_rifles",
+  "ma_defaults_scar",
+  "ma_defaults_bullpups"
  ],
  "families": {
   "ak": {
@@ -427,6 +431,7 @@
    "massKg": 0.24
   },
   "7.62x51_20_sr25": {
+   "duplicateOf": "ma_rifles:mag/7.62x51_20",
    "model": "m110",
    "capacity": 20,
    "name": "7.62x51 SR-25 magazine (20)",
@@ -439,6 +444,7 @@
    "massKg": 0.3
   },
   "9x39_20": {
+   "duplicateOf": "ma_bullpups:mag/9x39_20",
    "model": "vss",
    "capacity": 20,
    "name": "9x39 VSS magazine (20)",
@@ -463,6 +469,7 @@
    "massKg": 0.25
   },
   "7.62x51_20_scarh": {
+   "duplicateOf": "ma_scar:mag/7.62x51_20_scarh",
    "model": "scar_h_pr",
    "capacity": 20,
    "name": "7.62x51 SCAR-H magazine (20)",
@@ -1086,6 +1093,8 @@
    "massKg": 6.5,
    "calibre": "9.3x64",
    "rpm": 300,
+   "leaf": {"window": [0.497, 0.552], "above": [0.0183, 0.0275]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:9.3x64/ball"},
    "fireModes": [
     "semi"
    ],

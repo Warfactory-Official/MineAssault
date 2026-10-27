@@ -1,5 +1,6 @@
 {
   "pack": "ma_defaults_revolvers",
+  "tab": "[MA] Handguns",
   "namespace": "ma_revolvers",
   "creator": "du1701",
   "description": "MA defaults: Revolvers",

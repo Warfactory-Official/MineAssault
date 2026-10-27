@@ -180,6 +180,7 @@ public final class PackLoader {
         final Path root;
         String id;
         String description = "";
+        String tab = "";
         List<String> requires = List.of();
         String sha256 = "";
         final List<RawDef> defs = new ArrayList<>();
@@ -410,7 +411,7 @@ public final class PackLoader {
         });
         List<ContentPack> out = new ArrayList<>();
         for (Pack p : packs) {
-            out.add(new ContentPack(p.id, p.description, p.requires, p.source, p.origin, p.mod, p.sha256,
+            out.add(new ContentPack(p.id, p.description, p.tab, p.requires, p.source, p.origin, p.mod, p.sha256,
                     p.defs.stream().map(RawDef::id).toList()));
         }
         return new Content(List.copyOf(out), Collections.unmodifiableMap(calibres), Collections.unmodifiableMap(rounds),
@@ -779,6 +780,8 @@ public final class PackLoader {
             }
         }
         p.requires = mineAssaultObject.list("requires", JsonIn::string, false, true);
+        String tab = mineAssaultObject.str("tab");
+        p.tab = tab == null ? "" : tab;
         mineAssaultObject.end();
         JsonObjectReader packObject = manifestObject.reqObj("pack");
         JsonElement packFormatElement = packObject.required("pack_format");

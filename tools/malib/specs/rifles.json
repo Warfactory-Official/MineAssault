@@ -1,5 +1,6 @@
 {
   "pack": "ma_defaults_rifles",
+  "tab": "[MA] Rifles",
   "namespace": "ma_rifles",
   "creator": "du1701",
   "description": "MA defaults: Rifles",

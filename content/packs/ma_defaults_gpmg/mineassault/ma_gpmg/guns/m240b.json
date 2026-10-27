@@ -2,10 +2,10 @@
   "feed": {
     "belt": {
       "accepts": [
-        "ma_gpmg:mag/7.62x51_100_belt",
+        "ma_lmgs:mag/7.62x51_100_belt",
         "ma_gpmg:mag/7.62x51_50_drum",
         "ma_gpmg:mag/7.62x51_100_hk",
-        "ma_gpmg:mag/7.62x51_50_loose"
+        "ma_lmgs:mag/7.62x51_50_loose"
       ]
     }
   },
@@ -940,7 +940,49 @@
         "ma_attachments:vudu",
         "ma_attachments:xm157"
       ],
-      "rail": "top"
+      "rail": "top",
+      "placement": {
+        "ma_attachments:atacr": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        },
+        "ma_attachments:elcan_specterdr": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        },
+        "ma_attachments:eotech_xps2": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        },
+        "ma_attachments:romeo_8t": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        },
+        "ma_attachments:ta11_acog": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        },
+        "ma_attachments:ta33_acog": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        },
+        "ma_attachments:vudu": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        },
+        "ma_attachments:xm157": {
+          "hide": [
+            "carryhandle_5"
+          ]
+        }
+      }
     },
     "rail_left": {
       "accepts": [

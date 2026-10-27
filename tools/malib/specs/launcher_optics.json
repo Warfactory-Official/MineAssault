@@ -1,5 +1,6 @@
 {
  "pack": "ma_launcher_optics",
+ "tab": "[MA] Attachments",
  "namespace": "ma_launcher_optics",
  "description": "MA defaults: Launcher optics",
  "requires": [

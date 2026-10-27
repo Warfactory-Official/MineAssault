@@ -533,7 +533,20 @@
   },
   "ads": {
     "time": 0.2,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000
+    ],
+    "ladder": "wflib:5.56x45/ball"
   },
   "massKg": 3.3,
   "model": "ma_assault:models/aek_972.glb",

@@ -53,9 +53,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /** Needs {@code src/test/packs} staged into the gametest run (stageGameTestPacks). */
 @GameTestHolder(MineAssault.MOD_ID)
@@ -108,24 +112,24 @@ public final class PackGameTest {
     }
 
     @GameTest(template = "empty")
-    public static void creativeTabPerPack(GameTestHelper h) {
+    public static void creativeTabs(GameTestHelper h) {
         Content c = testContent(h);
-        for (ContentPack p : c.packs()) {
-            boolean has = BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(ModContent.tabId(p));
-            long spares = p.defs().stream().map(c.guns()::get).filter(java.util.Objects::nonNull)
-                    .flatMap(g -> g.barrel().type().stream()).distinct().count();
-            long shown = p.defs().stream().filter(d -> !c.calibres().containsKey(d)
-                    && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds())
-                    && !c.motions().containsKey(d)).count() + spares;
-            h.assertTrue(has == shown > 0, p.id() + ": tab " + has + ", defs " + shown);
-            if (!has) {
-                continue;
-            }
-            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ModContent.tabId(p));
+        Map<String, ModContent.Tab> tabs = ModContent.tabs(c);
+        Set<ResourceLocation> shownDefs = new HashSet<>();
+        tabs.forEach((id, t) -> {
+            h.assertTrue(BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(ModContent.tabId(id)), id + " not registered");
+            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ModContent.tabId(id));
             tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.DEFAULT_FLAGS, false,
                     h.getLevel().registryAccess()));
-            h.assertTrue(tab.getDisplayItems().size() == shown,
-                    p.id() + " tab shows " + tab.getDisplayItems().size() + " != " + shown);
+            int shown = t.items().size() + t.rounds().size() + ModContent.spares(c, t.items()).size();
+            h.assertTrue(tab.getDisplayItems().size() == shown, id + " tab shows " + tab.getDisplayItems().size() + " != " + shown);
+            Stream.concat(t.items().stream(), t.rounds().stream())
+                    .forEach(d -> h.assertTrue(shownDefs.add(d), id + ": " + d + " in two tabs"));
+        });
+        for (ContentPack p : c.packs()) {
+            p.defs().stream().filter(d -> !c.calibres().containsKey(d)
+                    && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds()) && !c.motions().containsKey(d))
+                    .forEach(d -> h.assertTrue(shownDefs.contains(d), p.id() + ": " + d + " in no tab"));
         }
         h.succeed();
     }

@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_defaults_9x39",
+    "tab": "[MA] Rifles",
     "requires": [
       "ma_synth",
       "ma_motions_ak",

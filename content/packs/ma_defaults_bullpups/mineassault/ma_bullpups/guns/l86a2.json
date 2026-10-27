@@ -3,7 +3,7 @@
     "magazine": {
       "accepts": [
         "ma_bullpups:mag/5.56x45_25_famas",
-        "ma_bullpups:mag/5.56x45_30_pmag",
+        "ma_rifles:mag/5.56x45_30_pmag",
         "ma_bullpups:mag/5.56x45_20_pmag",
         "ma_bullpups:mag/5.56x45_30_aug"
       ]

@@ -1,10 +1,13 @@
 {
  "pack": "ma_defaults_bullpups",
+ "tab": "[MA] Rifles",
  "namespace": "ma_bullpups",
  "creator": "du1701",
  "description": "MA defaults: Bullpups",
  "requires": [
-  "ma_synth"
+  "ma_synth",
+  "ma_defaults_rifles",
+  "ma_defaults_assault"
  ],
  "families": {
   "bullpup": {
@@ -155,6 +158,7 @@
    "name": "5.56x45 FAMAS magazine (25)"
   },
   "5.56x45_30_pmag": {
+   "duplicateOf": "ma_rifles:mag/5.56x45_30_pmag",
    "model": "l85a2",
    "capacity": 30,
    "massKg": 0.25,
@@ -191,18 +195,21 @@
    "name": "5.56x45 AUG magazine (30)"
   },
   "7.62x39_30": {
+   "duplicateOf": "ma_rifles:mag/7.62x39_30",
    "model": "tkb408",
    "capacity": 30,
    "massKg": 0.33,
    "name": "7.62x39 magazine (30)"
   },
   "6.8x51_20": {
+   "duplicateOf": "ma_assault:mag/6.8x51_20",
    "model": "rm277",
    "capacity": 20,
    "massKg": 0.35,
    "name": "6.8x51 magazine (20)"
   },
   "7.62x51_20": {
+   "duplicateOf": "ma_rifles:mag/7.62x51_20",
    "model": "rfb",
    "capacity": 20,
    "massKg": 0.4,

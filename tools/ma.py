@@ -166,6 +166,10 @@ def main():
     mounts.add_argument('guns', nargs='*', help='gun ids (default: all)')
     mounts.add_argument('--out', type=Path, help='write the files here instead (dry run)')
 
+    hides = commands.add_parser('sketchfab-sight-hides', help='iron-sight nodes of the default guns -> hide on every optic, client view')
+    hides.add_argument('guns', nargs='*', help='gun ids (default: all)')
+    hides.add_argument('--out', type=Path, help='write the files here instead (dry run)')
+
     rails = commands.add_parser('sketchfab-rails', help='detected Picatinny rails of the default guns -> specs/mounts.json '
                                 'rail frames + slots (report; --write: then sketchfab-mounts)')
     rails.add_argument('guns', nargs='*', help='gun ids (default: all)')
@@ -278,6 +282,10 @@ def main():
     elif args.command == 'sketchfab-mounts':
         from malib import sketchfab
         for written in sketchfab.mounts_command(args.guns, args.out):
+            print(written)
+    elif args.command == 'sketchfab-sight-hides':
+        from malib import sketchfab
+        for written in sketchfab.sight_hides_command(args.guns, args.out):
             print(written)
     elif args.command == 'sketchfab-rails':
         from malib import sketchfab

@@ -2,7 +2,7 @@
   "feed": {
     "magazine": {
       "accepts": [
-        "ma_marksman:mag/9x39_20"
+        "ma_bullpups:mag/9x39_20"
       ]
     }
   },

@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_assault",
+ "tab": "[MA] Rifles",
  "namespace": "ma_assault",
  "creator": "du1701",
  "description": "MA defaults: Assault rifles",
@@ -281,6 +282,8 @@
    "massKg": 3.0,
    "calibre": "5.56x45",
    "rpm": 600,
+   "leaf": {"window": [0.3611, 0.435], "above": [0.039, 0.0484]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.56x45/ball"},
    "feed": {
     "magazine": {
      "accepts": [
@@ -297,7 +300,7 @@
     ],
     "sight_front": [
      -10.3,
-     89.24,
+     89.04,
      -331.33
     ]
    },
@@ -322,6 +325,8 @@
    "massKg": 3.0,
    "calibre": "7.62x39",
    "rpm": 600,
+   "leaf": {"window": [0.3608, 0.4347], "above": [0.0392, 0.0486]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:7.62x39/ball"},
    "feed": {
     "magazine": {
      "accepts": [
@@ -338,7 +343,7 @@
     ],
     "sight_front": [
      -10.717769216074288,
-     89.16352357809522,
+     88.96,
      -331.35
     ]
    },
@@ -363,6 +368,8 @@
    "massKg": 3.2,
    "calibre": "5.45x39",
    "rpm": 600,
+   "leaf": {"window": [0.3611, 0.435], "above": [0.0395, 0.0489]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.45x39/ball"},
    "feed": {
     "magazine": {
      "accepts": [
@@ -379,7 +386,7 @@
     ],
     "sight_front": [
      -10.87,
-     88.96,
+     88.76,
      -331.28
     ]
    },
@@ -780,6 +787,8 @@
    "massKg": 3.3,
    "calibre": "5.45x39",
    "rpm": 900,
+   "leaf": {"window": [0.443, 0.5085], "above": [0.038, 0.0518]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.45x39/ball"},
    "feed": {
     "magazine": {
      "accepts": [
@@ -1480,6 +1489,8 @@
    "massKg": 3.3,
    "calibre": "5.56x45",
    "rpm": 900,
+   "leaf": {"window": [0.435, 0.5075], "above": [0.0454, 0.0664]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.56x45/ball"},
    "feed": {
     "magazine": {
      "accepts": [

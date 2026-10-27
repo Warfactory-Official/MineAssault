@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_defaults_marksman",
+    "tab": "[MA] Marksman & Snipers",
     "requires": [
       "ma_synth",
       "ma_motions_ak",
@@ -15,7 +16,10 @@
       "ma_motions_scar",
       "ma_motions_sks",
       "ma_attachments",
-      "ma_sounds_stalker"
+      "ma_sounds_stalker",
+      "ma_defaults_rifles",
+      "ma_defaults_scar",
+      "ma_defaults_bullpups"
     ]
   }
 }

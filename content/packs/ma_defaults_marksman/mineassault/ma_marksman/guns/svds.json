@@ -1138,7 +1138,14 @@
       "accepts": [
         "ma_attachments:pso1"
       ],
-      "rail": "ak_side"
+      "rail": "ak_side",
+      "placement": {
+        "ma_attachments:pso1": {
+          "hide": [
+            "svds_rear_sight_5"
+          ]
+        }
+      }
     }
   },
   "barrel": {

@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_snipers",
+ "tab": "[MA] Marksman & Snipers",
  "namespace": "ma_snipers",
  "creator": "du1701",
  "description": "MA defaults: Sniper and anti-materiel rifles",

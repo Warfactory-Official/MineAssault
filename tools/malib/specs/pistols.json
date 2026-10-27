@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_pistols",
+ "tab": "[MA] Handguns",
  "namespace": "ma_pistols",
  "creator": "du1701",
  "description": "MA defaults: Pistols",

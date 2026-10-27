@@ -982,7 +982,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         },
         "ma_attachments:elcan_specterdr": {
@@ -990,7 +994,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         },
         "ma_attachments:eotech_xps2": {
@@ -998,7 +1006,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         },
         "ma_attachments:romeo_8t": {
@@ -1006,7 +1018,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         },
         "ma_attachments:ta11_acog": {
@@ -1014,7 +1030,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         },
         "ma_attachments:ta33_acog": {
@@ -1022,7 +1042,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         },
         "ma_attachments:vudu": {
@@ -1030,7 +1054,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         },
         "ma_attachments:xm157": {
@@ -1038,7 +1066,11 @@
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
             "mbus3 rear sight 0",
-            "mbus3 front sight 0"
+            "mbus3 front sight 0",
+            "rear_sight_cover_9",
+            "rear_sight_base_10",
+            "rear_sight_aperture_11",
+            "front_sight_36"
           ]
         }
       }

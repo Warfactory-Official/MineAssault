@@ -2,7 +2,7 @@
   "feed": {
     "magazine": {
       "accepts": [
-        "ma_marksman:mag/7.62x51_20_sr25"
+        "ma_rifles:mag/7.62x51_20"
       ]
     }
   },
@@ -1123,49 +1123,57 @@
         "ma_attachments:atacr": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         },
         "ma_attachments:elcan_specterdr": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         },
         "ma_attachments:eotech_xps2": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         },
         "ma_attachments:romeo_8t": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         },
         "ma_attachments:ta11_acog": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         },
         "ma_attachments:ta33_acog": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         },
         "ma_attachments:vudu": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         },
         "ma_attachments:xm157": {
           "hide": [
             "front_sight_7",
-            "rear_sight_8"
+            "rear_sight_8",
+            "rear_sight_base_9"
           ]
         }
       }
