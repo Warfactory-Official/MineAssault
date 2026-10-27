@@ -179,10 +179,10 @@ public final class MineAssaultClient {
             Display d = display(item);
             if (d != null && d.model() != null) {
                 PackItemAppearance a = new PackItemAppearance(d, item instanceof GunItem g ? g.def() : null,
-                        grenadeNodes(item));
+                        grenadeNodes(item), skins(item));
                 APPEARANCES.put(item, a);
                 Extensions extension = new Extensions(a, item instanceof GunItem g ? g.def() : null,
-                        item instanceof PackArmorItem armor ? ArmorPieceClient.of(armor.preset()) : null);
+                        item instanceof PackArmorItem armor ? ArmorPieceClient.of(armor) : null);
                 EXTENSIONS.put(item, extension);
                 e.registerItem(extension, item);
             }
@@ -193,10 +193,15 @@ public final class MineAssaultClient {
     static void rebuildAppearances() {
         EXTENSIONS.forEach((item, extension) -> {
             PackItemAppearance a = new PackItemAppearance(display(item), item instanceof GunItem g ? g.def() : null,
-                    grenadeNodes(item));
+                    grenadeNodes(item), skins(item));
             APPEARANCES.put(item, a);
             extension.rebind(a);
         });
+    }
+
+    /** Opted-in looks ({@link com.wf.wflib.skin.Skinnable}); empty => the model as authored. */
+    private static java.util.List<com.wf.wflib.skin.Skinnable.Skin> skins(Item item) {
+        return item instanceof com.wf.wflib.skin.Skinnable s ? s.skins() : java.util.List.of();
     }
 
     /** glTF item's appearance; null => flat item. */

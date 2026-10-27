@@ -1,0 +1,41 @@
+{
+ "slot": "feet",
+ "durability": 2000,
+ "protection": {
+  "kinetic": {
+   "dr": 0.1
+  },
+  "sharp": {
+   "dr": 0.1
+  },
+  "impact": {
+   "dr": 0.1
+  },
+  "blast": {
+   "dr": 0.1
+  }
+ },
+ "model": "ma_exoskeletons:models/exoskeleton_prototype.glb",
+ "skins": [
+  {
+   "name": "Standard",
+   "texture": "ma_exoskeletons:textures/exoskeleton_prototype/standard.png"
+  },
+  {
+   "name": "Green",
+   "texture": "ma_exoskeletons:textures/exoskeleton_prototype/green.png"
+  },
+  {
+   "name": "Orange",
+   "texture": "ma_exoskeletons:textures/exoskeleton_prototype/orange.png"
+  },
+  {
+   "name": "Camo",
+   "texture": "ma_exoskeletons:textures/exoskeleton_prototype/camo.png"
+  },
+  {
+   "name": "Black",
+   "texture": "ma_exoskeletons:textures/exoskeleton_prototype/black.png"
+  }
+ ]
+}
