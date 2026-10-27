@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_sniper_optics",
+    "tab": "[MA] Attachments",
     "requires": [
       "ma_synth"
     ]

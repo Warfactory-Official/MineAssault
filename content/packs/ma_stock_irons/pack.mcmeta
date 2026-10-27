@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_stock_irons",
+    "tab": "[MA] Attachments",
     "requires": []
   }
 }

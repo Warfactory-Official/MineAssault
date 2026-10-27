@@ -797,7 +797,49 @@
         "ma_attachments:vudu",
         "ma_attachments:xm157"
       ],
-      "rail": "top"
+      "rail": "top",
+      "placement": {
+        "ma_attachments:atacr": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        },
+        "ma_attachments:elcan_specterdr": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        },
+        "ma_attachments:eotech_xps2": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        },
+        "ma_attachments:romeo_8t": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        },
+        "ma_attachments:ta11_acog": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        },
+        "ma_attachments:ta33_acog": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        },
+        "ma_attachments:vudu": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        },
+        "ma_attachments:xm157": {
+          "hide": [
+            "sg553 iron sight_10"
+          ]
+        }
+      }
     }
   },
   "barrel": {

@@ -1,5 +1,6 @@
 {
  "pack": "ma_sniper_optics",
+ "tab": "[MA] Attachments",
  "namespace": "ma_sniper_optics",
  "description": "MA defaults: Sniper optics",
  "requires": [

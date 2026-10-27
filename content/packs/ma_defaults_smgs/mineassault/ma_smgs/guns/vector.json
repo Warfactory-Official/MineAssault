@@ -772,7 +772,33 @@
         "ma_attachments:ta11_acog",
         "ma_attachments:ta33_acog"
       ],
-      "rail": "top"
+      "rail": "top",
+      "placement": {
+        "ma_attachments:eotech_xps2": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
+        "ma_attachments:romeo_8t": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
+        "ma_attachments:ta11_acog": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
+        "ma_attachments:ta33_acog": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        }
+      }
     },
     "barrel": {
       "accepts": [

@@ -36,12 +36,16 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
-/** Items, one creative tab per pack with defs (+ its rounds as WFLib cartridges). RegisterEvent: single-threaded, both sides. */
+/** Items, creative tabs (+ added rounds as WFLib cartridges). RegisterEvent: single-threaded, both sides. */
 public final class ModContent {
     private static final Map<ResourceLocation, Item> ITEMS = new LinkedHashMap<>();
     public static final DeferredRegister<ArmorMaterial> MATERIALS =
@@ -75,12 +79,12 @@ public final class ModContent {
             barrelTypes(content);
         } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
             event.register(Registries.CREATIVE_MODE_TAB, helper -> {
-                tabs(content).forEach((p, tab) -> {
+                tabs(content).forEach((id, tab) -> {
                     List<Item> items = tab.items().stream().map(ITEMS::get).toList();
                     List<ResourceLocation> rounds = tab.rounds();
-                    helper.register(tabId(p), CreativeModeTab.builder()
+                    helper.register(tabId(id), CreativeModeTab.builder()
                             .title(Component.literal(tab.title()))
-                            .icon(() -> icon(content, p, items, rounds))
+                            .icon(() -> icon(content, tab))
                             .displayItems((params, out) -> {
                                 items.forEach(out::accept);
                                 spares(content, tab.items()).forEach(out::accept);
@@ -92,22 +96,47 @@ public final class ModContent {
         }
     }
 
-    /** Pack with items or added rounds -> its creative tab's entries. */
+    public static final String MAGAZINES = "magazines", MAGAZINES_UNUSED = "magazines_unused";
+
     public record Tab(String title, List<ResourceLocation> items, List<ResourceLocation> rounds) {
     }
 
-    public static Map<ContentPack, Tab> tabs(Content content) {
-        Map<ContentPack, Tab> out = new LinkedHashMap<>();
+    /**
+     * Tab id -> entries. Pack with {@code tab} => shared tab {@code slug(tab)}, else own tab {@code pack.id}.
+     * Magazines of packs with {@code tab} leave those tabs: accepted by a gun => {@link #MAGAZINES}, else
+     * {@link #MAGAZINES_UNUSED}.
+     */
+    public static Map<String, Tab> tabs(Content content) {
+        Set<ResourceLocation> accepted = new HashSet<>();
+        content.guns().values().forEach(g -> accepted.addAll(g.magazines()));
+        Map<String, List<ResourceLocation>> items = new LinkedHashMap<>(), rounds = new LinkedHashMap<>();
+        Map<String, String> titles = new LinkedHashMap<>();
+        List<ResourceLocation> used = new ArrayList<>(), unused = new ArrayList<>();
         for (ContentPack p : content.packs()) {
-            List<ResourceLocation> items = p.defs().stream().filter(d -> content.guns().containsKey(d)
-                    || content.magazines().containsKey(d) || content.attachments().containsKey(d)
-                    || content.grenades().containsKey(d) || content.armor().containsKey(d)
-                    || content.backpacks().containsKey(d)).toList();
-            List<ResourceLocation> rounds = p.defs().stream()
-                    .filter(d -> content.rounds().containsKey(d) && content.rounds().get(d).adds()).toList();
-            if (!items.isEmpty() || !rounds.isEmpty()) {
-                out.put(p, new Tab(p.description(), items, rounds));
+            String id = p.tab().isEmpty() ? p.id() : p.tab().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+            for (ResourceLocation d : p.defs()) {
+                if (content.magazines().containsKey(d) && !p.tab().isEmpty()) {
+                    (accepted.contains(d) ? used : unused).add(d);
+                } else if (content.guns().containsKey(d) || content.magazines().containsKey(d)
+                        || content.attachments().containsKey(d) || content.grenades().containsKey(d)
+                        || content.armor().containsKey(d) || content.backpacks().containsKey(d)) {
+                    items.computeIfAbsent(id, k -> new ArrayList<>()).add(d);
+                } else if (content.rounds().containsKey(d) && content.rounds().get(d).adds()) {
+                    rounds.computeIfAbsent(id, k -> new ArrayList<>()).add(d);
+                } else {
+                    continue;
+                }
+                titles.putIfAbsent(id, p.tab().isEmpty() ? p.description() : p.tab());
             }
+        }
+        Map<String, Tab> out = new LinkedHashMap<>();
+        titles.forEach((id, title) -> out.put(id, new Tab(title, items.getOrDefault(id, List.of()),
+                rounds.getOrDefault(id, List.of()))));
+        if (!used.isEmpty()) {
+            out.put(MAGAZINES, new Tab("[MA] Magazines", used, List.of()));
+        }
+        if (!unused.isEmpty()) {
+            out.put(MAGAZINES_UNUSED, new Tab("[MA] Magazines (unused)", unused, List.of()));
         }
         return out;
     }
@@ -130,7 +159,7 @@ public final class ModContent {
     }
 
     /** One new spare per quick-change type among {@code ids}' guns. */
-    private static List<ItemStack> spares(Content content, List<ResourceLocation> ids) {
+    public static List<ItemStack> spares(Content content, List<ResourceLocation> ids) {
         if (!Barrels.live()) {
             return List.of();
         }
@@ -152,14 +181,14 @@ public final class ModContent {
     }
 
     /** First gun, else first item, else first round. */
-    private static ItemStack icon(Content content, ContentPack p, List<Item> items, List<ResourceLocation> rounds) {
-        return p.defs().stream().filter(content.guns()::containsKey).findFirst().map(ITEMS::get)
-                .map(ItemStack::new)
-                .orElseGet(() -> items.isEmpty() ? AmmoItems.stack(rounds.getFirst(), 1) : new ItemStack(items.getFirst()));
+    private static ItemStack icon(Content content, Tab tab) {
+        return tab.items().stream().filter(content.guns()::containsKey).findFirst().or(() -> tab.items().stream().findFirst())
+                .map(id -> new ItemStack(ITEMS.get(id)))
+                .orElseGet(() -> AmmoItems.stack(tab.rounds().getFirst(), 1));
     }
 
-    public static ResourceLocation tabId(ContentPack p) {
-        return ResourceLocation.fromNamespaceAndPath(MineAssault.MOD_ID, p.id());
+    public static ResourceLocation tabId(String id) {
+        return ResourceLocation.fromNamespaceAndPath(MineAssault.MOD_ID, id);
     }
 
     private static void put(RegisterEvent.RegisterHelper<Item> helper, ResourceLocation id, Item item) {

@@ -826,7 +826,20 @@
   },
   "ads": {
     "time": 0.21,
-    "zoom": 1.5
+    "zoom": 1.5,
+    "zeros": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000
+    ],
+    "ladder": "wflib:9.3x64/ball"
   },
   "massKg": 6.5,
   "model": "ma_marksman:models/svdk.glb",

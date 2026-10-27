@@ -2,7 +2,7 @@
   "feed": {
     "magazine": {
       "accepts": [
-        "ma_marksman:mag/7.62x51_20_sr25"
+        "ma_rifles:mag/7.62x51_20"
       ]
     }
   },

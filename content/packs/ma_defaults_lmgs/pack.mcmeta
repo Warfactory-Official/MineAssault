@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_defaults_lmgs",
+    "tab": "[MA] Machine Guns",
     "requires": [
       "ma_synth",
       "ma_motions_belt",

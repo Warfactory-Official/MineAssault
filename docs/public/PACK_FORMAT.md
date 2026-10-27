@@ -37,7 +37,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 
 ### Reload
 - `/reload` rereads every pack; valid => swapped, clients sent the new pack list. Remote client mismatch => rereads its own packs once; still mismatched => disconnected. Singleplayer => client resources reloaded too.
-- Refused, old content kept (ops told, log lists all): restart required on item id added / removed, creative tab (pack title, items, added rounds), calibre, round-adding variant, pose set, item model presence, gun default state (slot defaults, first fire mode, disposable load) changes.
+- Refused, old content kept (ops told, log lists all): restart required on item id added / removed, creative tab (pack title, `tab`, items, added rounds, magazine accepted-ness), calibre, round-adding variant, pose set, item model presence, gun default state (slot defaults, first fire mode, disposable load) changes.
 - New / removed / updated mod jar => restart. F3+T never rereads defs.
 
 Source of truth: `content/packs/<pack-id>/` (tracked: `ma_defaults_*`, `ma_motions*`, `ma_attachments`, `ma_stock_irons`, `ma_synth`), else local-only `content/T1/<pack-id>/` / `content/T2/<pack-id>/`. Client / GameTest pack folders = symlink views per `content/pack-policy.json`. T1: Warzone 0.1, TACZ Default, Nakara 1.7, Levka 0.3.0; rest T2. Converters write only under `content/incoming/`; Sketchfab generators then copy over `content/packs/<id>`; motion specs write `content/packs/ma_motions_*` directly.
@@ -48,6 +48,7 @@ Source of truth: `content/packs/<pack-id>/` (tracked: `ma_defaults_*`, `ma_motio
 | `pack.pack_format` | int | y | 34 |
 | `pack.description` | string | y | visible creative-tab, tooltip and resource-pack title: `[MA] <Name> <Version if applicable>` |
 | `mineassault.id` | string | y | `[a-z0-9_.-]+`; handshake key; unique across installed packs |
+| `mineassault.tab` | string | n | shared creative-tab title; packs with equal `tab` => one tab, magazines leave it: accepted by a gun => `[MA] Magazines`, else `[MA] Magazines (unused)`. Absent => own tab titled `pack.description`, magazines inside |
 | `mineassault.requires` | string[] | n | pack ids this pack references (defs, sound events, models, pose sets, motions); missing => load error |
 
 ## Ids

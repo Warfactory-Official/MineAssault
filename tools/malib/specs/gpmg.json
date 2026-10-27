@@ -1,10 +1,12 @@
 {
  "pack": "ma_defaults_gpmg",
+ "tab": "[MA] Machine Guns",
  "namespace": "ma_gpmg",
  "creator": "tastytony",
  "description": "MA defaults: General-purpose machine guns",
  "requires": [
-  "ma_synth"
+  "ma_synth",
+  "ma_defaults_lmgs"
  ],
  "families": {
   "belt": {
@@ -34,6 +36,7 @@
  },
  "magazines": {
   "7.62x51_100_belt": {
+   "duplicateOf": "ma_lmgs:mag/7.62x51_100_belt",
    "model": "m240b",
    "capacity": 100,
    "feed": "belt",
@@ -64,6 +67,7 @@
    }
   },
   "7.62x51_50_loose": {
+   "duplicateOf": "ma_lmgs:mag/7.62x51_50_loose",
    "gun": "m240b",
    "capacity": 50,
    "feed": "belt",

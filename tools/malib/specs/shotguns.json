@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_shotguns",
+ "tab": "[MA] SMGs & Shotguns",
  "namespace": "ma_shotguns",
  "creator": "du1701",
  "description": "MA defaults: Shotguns",

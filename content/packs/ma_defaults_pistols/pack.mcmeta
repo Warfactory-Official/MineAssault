@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_defaults_pistols",
+    "tab": "[MA] Handguns",
     "requires": [
       "ma_synth",
       "ma_motions_pistol",

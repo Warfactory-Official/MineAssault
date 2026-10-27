@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_scar",
+ "tab": "[MA] Rifles",
  "namespace": "ma_scar",
  "creator": "du1701",
  "description": "MA defaults: SCAR family",

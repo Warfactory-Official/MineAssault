@@ -4,7 +4,6 @@ import com.mojang.logging.LogUtils;
 import com.wf.mineassault.net.PackHandshake;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.def.ArmorDef;
-import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.ContentReloadedEvent;
 import com.wf.mineassault.pack.PackException;
 import com.wf.mineassault.pack.PackLoader;
@@ -36,7 +35,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Content reload: server {@code /reload} (read off-thread, swap on the server thread, clients told) and client
@@ -92,7 +90,7 @@ public final class ContentReload {
     }
 
     private static void frozen(Content old, Content fresh, List<String> out) {
-        Map<String, ModContent.Tab> oldTabs = byId(ModContent.tabs(old)), freshTabs = byId(ModContent.tabs(fresh));
+        Map<String, ModContent.Tab> oldTabs = ModContent.tabs(old), freshTabs = ModContent.tabs(fresh);
         changed(out, "creative tabs", oldTabs, freshTabs);
         // TODO(wflib): Ammo frozen at item registration; no replace.
         changed(out, "calibres (WFLib ammo)", old.calibres(), fresh.calibres());
@@ -138,11 +136,6 @@ public final class ContentReload {
         if (!keys.isEmpty()) {
             out.add(what + " changed: " + keys);
         }
-    }
-
-    private static Map<String, ModContent.Tab> byId(Map<ContentPack, ModContent.Tab> tabs) {
-        return tabs.entrySet().stream().collect(Collectors.toMap(e -> e.getKey().id(), Map.Entry::getValue,
-                (a, b) -> a, LinkedHashMap::new));
     }
 
     private static Map<ResourceLocation, Object> added(Content c) {

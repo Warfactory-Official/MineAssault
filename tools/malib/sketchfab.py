@@ -1472,6 +1472,36 @@ def report_row(prepared: Path) -> dict:
     return next(r for r in map(json.loads, report.read_text().splitlines()) if r['model'] == prepared.name)
 
 
+def flat_gui(path: Path) -> dict | None:
+    """Magazine `display.gui` for a flat box magazine (thinnest / middle extent <= 0.6): broad face to the camera,
+    feed lips up-right on a 45 deg diagonal, scaled so the rotated box keeps the unrotated longest side; round
+    (long / middle < 1.3) => face-on only. Not flat => None (default view)."""
+    body = Body(path, 1.0)
+    pts = body.points([body.root])
+    centre, extent = (pts.min(0) + pts.max(0)) / 2, pts.max(0) - pts.min(0)
+    thin, mid, long = (int(i) for i in np.argsort(extent))
+    if extent[thin] > 0.6 * extent[mid]:
+        return None
+    mount = next(i for i, n in enumerate(body.doc['nodes']) if body.role(n) == 'mount')
+    top = (np.linalg.inv(body.scene.world[body.root]) @ body.scene.world[mount])[:3, 3] - centre
+    axis = lambda i, sign: np.eye(3)[i] * sign
+    ln = axis(long, 1 if top[long] >= 0 else -1)
+    mi = axis(mid, 1)
+    round_ = extent[long] < 1.3 * extent[mid]
+    angle = 0 if round_ else np.radians(45)
+    u = np.array([np.cos(angle), np.sin(angle), 0.0]) if not round_ else np.array([1.0, 0.0, 0.0])
+    w = np.array([-u[1], u[0], 0.0])
+    model = np.stack([ln, mi, np.cross(ln, mi)], 1)
+    m = np.stack([u, w, [0.0, 0.0, 1.0]], 1) @ model.T
+    corners = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * extent / 2
+    shown = np.abs(corners @ m.T)[:, :2].max() * 2
+    scale = min(1.0, extent.max() / shown)
+    b = np.degrees(np.arcsin(np.clip(m[0, 2], -1, 1)))
+    a = np.degrees(np.arctan2(-m[1, 2], m[2, 2]))
+    c = np.degrees(np.arctan2(-m[0, 1], m[0, 0]))
+    return {'rotate': [round(float(v), 3) + 0.0 for v in (a, b, c)], 'scale': [round(float(scale), 4)] * 3}
+
+
 def seated_magazine(prepared: Path, row: dict) -> Path:
     """Largest attached magazine part (bounds volume)."""
     mags = [p for p in row['parts'] if p['category'] == 'magazine' and p['placement'] == 'attached']
@@ -1609,9 +1639,9 @@ def build(spec: dict, out_root: Path) -> Path:
         display = {'thirdPerson': third, 'gui': {'rotate': [0, -90, 0]}, 'ground': {'scale': [10 * metres] * 3},
                    'frame': {'scale': [20 * metres] * 3}}
         feed = family.get('feed', 'magazine')
-        accepts = [f'{ns}:mag/{key}' for key, m in spec.get('magazines', {}).items()
-                   if spec['guns'][m.get('model', m.get('gun'))]['calibre'] == g['calibre']
-                   and m.get('feed', 'magazine') == feed]
+        accepts = list(dict.fromkeys(m.get('duplicateOf', f'{ns}:mag/{key}') for key, m in spec.get('magazines', {}).items()
+                                     if spec['guns'][m.get('model', m.get('gun'))]['calibre'] == g['calibre']
+                                     and m.get('feed', 'magazine') == feed))
         if g['family'] in recoil.HANDGUN_FAMILIES:
             gun_recoil = recoil.handgun(reference['recoil'], g['calibre'], g['massKg'])
         elif g['calibre'] in recoil.SHOTGUN_VISUAL:
@@ -1690,7 +1720,9 @@ def build(spec: dict, out_root: Path) -> Path:
             flat_uvs(doc, binary)
             mag_doc(doc, binary)
             (models / f'mag_{key}.glb').write_bytes(encode(doc, binary))
-            model = {'model': f'{ns}:models/mag_{key}.glb', 'display': {'thirdPerson': third}}
+            gui = flat_gui(models / f'mag_{key}.glb')
+            model = {'model': f'{ns}:models/mag_{key}.glb',
+                     'display': {'thirdPerson': third, **({'gui': gui} if gui else {})}}
             credits.append(f'- `models/mag_{key}.glb` ({m["model"]} magazine): '
                            + glb_doc(prepared / f'{prepared.name}.glb')['asset']['copyright'])
         belt = None
@@ -1714,7 +1746,8 @@ def build(spec: dict, out_root: Path) -> Path:
     (out / 'CREDITS.md').write_text('# Credit required\n\n' + '\n'.join(credits) + '\n')
     (out / 'pack.mcmeta').write_text(json.dumps({
         'pack': {'pack_format': 34, 'description': spec['description']},
-        'mineassault': {'id': spec['pack'], 'requires': pack_requires(spec, families, fitted)}}, indent=2) + '\n')
+        'mineassault': {'id': spec['pack'], **({'tab': spec['tab']} if 'tab' in spec else {}),
+                        'requires': pack_requires(spec, families, fitted)}}, indent=2) + '\n')
     print('top rails (length, section depth, eye mm):',
           {k: (round(v[0], 3), round(v[1] * 1000, 2), round(v[2], 1)) for k, v in rails.items() if v is not None})
     return out
@@ -1947,6 +1980,72 @@ def mounts_command(guns: list[str], out: Path | None = None) -> list[Path]:
         if missing:
             requires += missing
             save(view, mcmeta_path, (json.dumps(mcmeta, indent=2) + '\n').encode())
+    return written
+
+
+IRON_NODE = re.compile(r'\b(?:r[e]*ar|front) ?(?:iron )?sight|iron sight|carry ?handle|\bgb [rf]sight|\bbuis\b')
+
+
+def sight_hides_command(guns: list[str], out: Path | None = None) -> list[Path]:
+    """Iron-sight nodes (`IRON_NODE`, topmost per subtree; made TRS) of every client-view default gun with a rail `sight`
+    slot -> `hide` in each accepted optic's placement (regen-free; previous file -> `.mineassault_backups`; `out`:
+    written there instead). Idempotent. Welded sights (no node of their own) need a `pieces` split."""
+    import shutil
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    written = []
+
+    def save(view: Path, path: Path, data: bytes):
+        if path.read_bytes() == data:
+            return
+        target = path if out is None else out / path.name
+        if out is None:
+            backup = policy.CONTENT / 'client' / '.mineassault_backups' / view.name / path.resolve().relative_to(
+                view.resolve())
+            backup = backup.with_name(f'{backup.name}.{stamp}')
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, backup)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        written.append(target)
+
+    for view in sorted((policy.CONTENT / 'client').glob('ma_defaults_*')):
+        for def_path in sorted((view / 'mineassault').glob('*/guns/*.json')):
+            if guns and def_path.stem not in guns:
+                continue
+            definition = json.loads(def_path.read_text())
+            sight = definition.get('slots', {}).get('sight')
+            if not sight or 'rail' not in sight:
+                continue
+            ns, rel = definition['model'].split(':', 1)
+            model = (view / 'assets' / ns / rel).resolve()
+            body = Body(model, metres_per_unit(definition))
+            nodes, parents = body.doc['nodes'], body.scene.parents
+
+            def matched(slot: int) -> bool:
+                name = nodes[slot].get('name') or ''
+                return not name.startswith('ma_') and bool(IRON_NODE.search(norm_name(name)))
+
+            def covered(slot: int) -> bool:
+                while (slot := parents[slot]) >= 0:
+                    if matched(slot):
+                        return True
+                return False
+
+            from sketchfab_prepare import norm_name
+            found = [i for i in range(len(nodes)) if matched(i) and not covered(i)]
+            names = [nodes[i]['name'] for i in found]
+            if len(set(names)) != len(names):
+                raise ValueError(f'{def_path.stem}: duplicate iron sight node names {names}')
+            if not found:
+                continue
+            for i in found:
+                body.trs(i)
+            placement = sight.setdefault('placement', {})
+            for rl in sight['accepts']:
+                entry = placement.setdefault(rl, {})
+                entry['hide'] = [*entry.get('hide', []), *(n for n in names if n not in entry.get('hide', []))]
+            save(view, model, body.encode())
+            save(view, def_path, (json.dumps(definition, indent=2) + '\n').encode())
     return written
 
 

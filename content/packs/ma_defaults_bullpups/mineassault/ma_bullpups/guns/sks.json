@@ -2,7 +2,7 @@
   "feed": {
     "magazine": {
       "accepts": [
-        "ma_bullpups:mag/7.62x39_30"
+        "ma_rifles:mag/7.62x39_30"
       ]
     }
   },

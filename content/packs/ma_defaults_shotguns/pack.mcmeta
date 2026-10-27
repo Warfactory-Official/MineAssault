@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_defaults_shotguns",
+    "tab": "[MA] SMGs & Shotguns",
     "requires": [
       "ma_synth",
       "ma_motions_ak",

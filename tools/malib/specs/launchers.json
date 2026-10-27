@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_launchers",
+ "tab": "[MA] Launchers",
  "namespace": "ma_launch",
  "creator": "du1701",
  "description": "MA defaults: Launchers",

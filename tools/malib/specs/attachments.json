@@ -1,5 +1,6 @@
 {
  "pack": "ma_attachments",
+ "tab": "[MA] Attachments",
  "namespace": "ma_attachments",
  "description": "MA defaults: Attachments",
  "requires": [

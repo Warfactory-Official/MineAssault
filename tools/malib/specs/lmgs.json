@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_lmgs",
+ "tab": "[MA] Machine Guns",
  "namespace": "ma_lmgs",
  "creator": "du1701",
  "description": "MA defaults: Light machine guns",

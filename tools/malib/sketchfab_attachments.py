@@ -525,7 +525,8 @@ def build(spec: dict, out_root: Path) -> tuple[Path, list[dict]]:
     (out / 'CREDITS.md').write_text('# Credit required\n\n' + '\n'.join(credits) + '\n')
     (out / 'pack.mcmeta').write_text(json.dumps({
         'pack': {'pack_format': 34, 'description': spec['description']},
-        'mineassault': {'id': spec['pack'], 'requires': spec.get('requires', [])}}, indent=2) + '\n')
+        'mineassault': {'id': spec['pack'], **({'tab': spec['tab']} if 'tab' in spec else {}),
+                        'requires': spec.get('requires', [])}}, indent=2) + '\n')
     return out, rows
 
 

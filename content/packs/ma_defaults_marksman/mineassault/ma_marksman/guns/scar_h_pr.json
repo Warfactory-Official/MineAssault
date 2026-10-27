@@ -2,7 +2,7 @@
   "feed": {
     "magazine": {
       "accepts": [
-        "ma_marksman:mag/7.62x51_20_scarh"
+        "ma_scar:mag/7.62x51_20_scarh"
       ]
     }
   },

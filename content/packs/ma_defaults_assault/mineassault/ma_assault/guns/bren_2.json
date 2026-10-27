@@ -1002,7 +1002,57 @@
         "ma_attachments:vudu",
         "ma_attachments:xm157"
       ],
-      "rail": "top"
+      "rail": "top",
+      "placement": {
+        "ma_attachments:atacr": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        },
+        "ma_attachments:elcan_specterdr": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        },
+        "ma_attachments:eotech_xps2": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        },
+        "ma_attachments:romeo_8t": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        },
+        "ma_attachments:ta11_acog": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        },
+        "ma_attachments:ta33_acog": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        },
+        "ma_attachments:vudu": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        },
+        "ma_attachments:xm157": {
+          "hide": [
+            "bren2 rear iron sight_18",
+            "bren2 front iron sight_19"
+          ]
+        }
+      }
     },
     "rail_top": {
       "accepts": [

@@ -5,6 +5,7 @@
   },
   "mineassault": {
     "id": "ma_defaults_ww2",
+    "tab": "[MA] Second World War",
     "requires": [
       "ma_synth",
       "ma_motions_carbine",

@@ -818,7 +818,14 @@
       "accepts": [
         "ma_attachments:pso1"
       ],
-      "rail": "ak_side"
+      "rail": "ak_side",
+      "placement": {
+        "ma_attachments:pso1": {
+          "hide": [
+            "rear_sight_26"
+          ]
+        }
+      }
     },
     "grip": {
       "accepts": [

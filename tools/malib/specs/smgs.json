@@ -1,5 +1,6 @@
 {
  "pack": "ma_defaults_smgs",
+ "tab": "[MA] SMGs & Shotguns",
  "namespace": "ma_smgs",
  "creator": "du1701",
  "description": "MA defaults: Submachine guns",

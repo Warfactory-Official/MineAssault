@@ -1,5 +1,6 @@
 {
   "pack": "ma_defaults_bolt",
+  "tab": "[MA] Marksman & Snipers",
   "namespace": "ma_bolt",
   "creator": "du1701",
   "description": "MA defaults: Bolt-action rifles",
