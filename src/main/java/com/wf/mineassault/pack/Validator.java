@@ -689,9 +689,6 @@ final class Validator {
             err(d, "model: required");
             return;
         }
-        if (!a.display().skins().isEmpty()) {
-            err(d, "skins: not supported on armour");
-        }
         if (info == null) {
             return;
         }

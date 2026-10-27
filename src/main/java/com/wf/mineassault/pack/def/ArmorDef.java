@@ -43,10 +43,10 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
 
     /** Fixed at item registration: a change needs a restart. */
     public record Frozen(ArmorSlot slot, int durability, ResourceLocation model, boolean nvgMount,
-                         Set<ArmorSlot> occupies) {
+                         Set<ArmorSlot> occupies, java.util.List<Display.Skin> skins) {
     }
 
     public Frozen frozen() {
-        return new Frozen(slot, durability, display.model(), nvgMount, occupies);
+        return new Frozen(slot, durability, display.model(), nvgMount, occupies, display.skins());
     }
 }

@@ -1,0 +1,77 @@
+{
+ "slot": "feet",
+ "durability": 2000,
+ "protection": {
+  "kinetic": {
+   "dr": 0.2
+  },
+  "sharp": {
+   "dr": 0.2
+  },
+  "impact": {
+   "dr": 0.2
+  },
+  "blast": {
+   "dr": 0.2
+  }
+ },
+ "model": "ma_exoskeletons:models/exoskeleton.glb",
+ "skins": [
+  {
+   "name": "Stalker",
+   "texture": "ma_exoskeletons:textures/exoskeleton/stalker.png"
+  },
+  {
+   "name": "Army",
+   "texture": "ma_exoskeletons:textures/exoskeleton/army.png"
+  },
+  {
+   "name": "Alpha",
+   "texture": "ma_exoskeletons:textures/exoskeleton/alpha.png"
+  },
+  {
+   "name": "Archont",
+   "texture": "ma_exoskeletons:textures/exoskeleton/archont.png"
+  },
+  {
+   "name": "Bandit",
+   "texture": "ma_exoskeletons:textures/exoskeleton/bandit.png"
+  },
+  {
+   "name": "Clear Sky",
+   "texture": "ma_exoskeletons:textures/exoskeleton/clear_sky.png"
+  },
+  {
+   "name": "Duty",
+   "texture": "ma_exoskeletons:textures/exoskeleton/duty.png"
+  },
+  {
+   "name": "Scientist",
+   "texture": "ma_exoskeletons:textures/exoskeleton/scientist.png"
+  },
+  {
+   "name": "Freedom",
+   "texture": "ma_exoskeletons:textures/exoskeleton/freedom.png"
+  },
+  {
+   "name": "Sin",
+   "texture": "ma_exoskeletons:textures/exoskeleton/sin.png"
+  },
+  {
+   "name": "ISG",
+   "texture": "ma_exoskeletons:textures/exoskeleton/isg.png"
+  },
+  {
+   "name": "Monolith",
+   "texture": "ma_exoskeletons:textures/exoskeleton/monolith.png"
+  },
+  {
+   "name": "Mercenary",
+   "texture": "ma_exoskeletons:textures/exoskeleton/mercenary.png"
+  },
+  {
+   "name": "Renegade",
+   "texture": "ma_exoskeletons:textures/exoskeleton/renegade.png"
+  }
+ ]
+}

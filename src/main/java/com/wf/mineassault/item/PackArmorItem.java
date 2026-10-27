@@ -5,18 +5,36 @@ import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.wflib.armor.ArmorPieceItem;
 import com.wf.wflib.armor.ArmorPreset;
 import com.wf.wflib.armor.ArmorProfiles;
+import com.wf.wflib.skin.Skinnable;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 
-/** WFLib armour piece from a pack def; client extension registered by {@code MineAssaultClient}. */
-public final class PackArmorItem extends ArmorPieceItem implements PackItem {
+import java.util.List;
+
+/**
+ * WFLib armour piece from a pack def; client extension registered by {@code MineAssaultClient}. Def {@code skins} =>
+ * choosable looks ({@link Skinnable}); none => not skinnable.
+ */
+public final class PackArmorItem extends ArmorPieceItem implements PackItem, Skinnable {
     private volatile ArmorDef def;
+    /** Frozen with the registration (ContentReload). */
+    private final List<Skin> skins;
 
     public PackArmorItem(ArmorDef def, Holder<ArmorMaterial> material) {
         super(preset(def), material, new Properties().durability(def.durability()));
         this.def = def;
+        this.skins = skins(def);
+    }
+
+    private static List<Skin> skins(ArmorDef def) {
+        return def.display().skins().stream().map(s -> new Skin(s.name(), s.texture(), s.glow())).toList();
+    }
+
+    @Override
+    public List<Skin> skins() {
+        return skins;
     }
 
     public static ArmorPreset preset(ArmorDef def) {
