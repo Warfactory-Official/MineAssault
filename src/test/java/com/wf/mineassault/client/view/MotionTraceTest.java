@@ -219,7 +219,7 @@ class MotionTraceTest {
                 float dt = Float.isNaN(last) ? 0 : Math.abs(time - last) / speed;
                 float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, lengths, minReach, bend[side], dt, upper, lower,
                         elbowOut);
-                twistState[side].update(raw, dt);
+                twistState[side].update(raw, ArmViewPose.swing(hand, lower), com.wf.wflib.anim.ArmLimits.DEFAULT.twist(), dt);
                 Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
                 Vector3f forearmAxis = lower.transformDirection(new Vector3f(0, 1, 0)).normalize();
                 JsonObject diag = new JsonObject();

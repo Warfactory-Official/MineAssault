@@ -395,11 +395,12 @@ public final class ViewmodelRenderer {
         BELT_FRAME.getColumn(2, BELT_AXIS).normalize();
         cam.rotation().conjugate(Q).transform(BELT_G.set(0, -9.81F, 0));
         boolean boxed = seated && spawn != null;
-        beltChain.update(BELT_FEED_AT, BELT_OUT, BELT_AXIS, boxed ? BELT_END : null, boxed ? BELT_INTO : null, count,
-                BELT_G, dt);
+        // View -> world-oriented (camera turn only), the frame BELT_G was rotated out of.
+        beltChain.update(BELT_FEED_AT, BELT_OUT, BELT_AXIS, List.of(), boxed ? BELT_END : null,
+                boxed ? BELT_INTO : null, count, BELT_G, new Matrix4f().rotation(cam.rotation()), dt);
         beltAt = now;
         BeltRenderer.submit(link, beltChain, beltChain.links(), beltShift, BELT_FRAME.identity(), boxed ? null : HAND_PROJ, light,
-                OverlayTexture.NO_OVERLAY, DirectPass.HAND);
+                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.HAND);
     }
 
     /**
@@ -1346,14 +1347,15 @@ public final class ViewmodelRenderer {
         for (int side = 0; side < 2; side++) {
             ModelPart part = side == 0 ? model.rightArm : model.leftArm;
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, ARM_WRIST[side]);
-            ArmViewPose.shoulder(part, ARM_SHOULDER[side]);
+            ArmViewPose.shoulder(side == 1, ARM_SHOULDER[side]);
             Quaternionf hand = rig.playerArmOriented(side)
                     ? rig.playerArmRotation(side, ARM_DRAWN_ROTATION, ARM_HAND) : null;
             Vector3fc pole = rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, ARM_POLE[side]) != null
                     ? ARM_POLE[side] : side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE;
             float twist = ArmViewPose.solve(ARM_WRIST[side], hand, ARM_SHOULDER[side], pole, arms.lengths,
                     pistolHold ? PISTOL_REACH : 0, ARM_BEND[side], dt, ARM_UPPER, ARM_LOWER, ARM_ELBOW[side]);
-            arms.pose(side, ARM_UPPER, ARM_LOWER, twist);
+            arms.pose(side, ARM_UPPER, ARM_LOWER, twist, ArmViewPose.swing(hand, ARM_LOWER),
+                    com.wf.wflib.anim.ArmLimits.DEFAULT.twist());
         }
         NodePoints.captureArmBones(BASE, ARM_SHOULDER[0], ARM_ELBOW[0], ARM_WRIST[0], ARM_SHOULDER[1], ARM_ELBOW[1],
                 ARM_WRIST[1]);
@@ -1368,7 +1370,7 @@ public final class ViewmodelRenderer {
     private static void arms(AbstractClientPlayer p, Matrix4f base, int light) {
         PlayerArms arms = PlayerArms.get();
         if (arms == null || playerModel(p) == null) return;
-        arms.submit(base, light, p);
+        arms.submit(base, light, 0xFFFFFFFF, p);
     }
 
     /** World zoom (configured FOV); hand projection = this frame's world FOV. */
