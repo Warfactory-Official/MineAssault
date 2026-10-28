@@ -237,8 +237,9 @@ public final class StanceInput {
 
     /** Stance-adjust key held: mapping state, else GLFW (a modifier-key bind never reports {@code isDown}). */
     static boolean adjusting(Minecraft mc) {
+        // glfwGetKey only takes keyboard codes; a mouse bind would raise a GLFW error every frame
         return !ADJUST.isUnbound() && mc.screen == null && (ADJUST.isDown()
-                || InputConstants.isKeyDown(mc.getWindow().getWindow(), ADJUST.getKey().getValue()));
+                || ADJUST.getKey().getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow().getWindow(), ADJUST.getKey().getValue()));
     }
 
     /** Hold mode: presses only count as prone roll taps. */
