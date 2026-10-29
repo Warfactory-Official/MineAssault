@@ -111,10 +111,10 @@
    }
   ]
  },
- "mk14/mk14_inspect_empty.inspect_unloaded": {
+ "mk14/mk14_inspect_empty.inspect_unloaded_empty": {
   "sounds": [
    {
-    "name": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded"
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded_empty"
    }
   ]
  }

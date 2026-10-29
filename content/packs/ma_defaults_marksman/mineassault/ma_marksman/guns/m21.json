@@ -928,7 +928,11 @@
       "range": 16
     },
     "inspectUnloaded": {
-      "event": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded",
+      "event": "ma_motions_m14:mk14/mk14_inspect",
+      "range": 16
+    },
+    "inspectUnloadedEmpty": {
+      "event": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded_empty",
       "range": 16
     },
     "reloadEmpty": {

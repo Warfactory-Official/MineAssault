@@ -13,6 +13,7 @@ Object, Material and Scene properties; File > Import > MineAssault pack model.
 """
 
 import datetime
+import functools
 import hashlib
 import json
 import math
@@ -35,7 +36,7 @@ from mathutils import Matrix, Vector
 import numpy as np
 
 import glb_format
-from malib import assetcheck, irons, motion_audit, preview, reference
+from malib import armsolve, assetcheck, irons, motion_audit, preview, reference
 from malib.gltf import Gltf
 
 ROLE = assetcheck.ROLE
@@ -477,7 +478,7 @@ def import_pack_model(context, path, replace=True):
     """Pack model -> scene (replace: every object removed first; the default cube would export with the model).
     Roles onto the panels, every extra kept; Export writes back to the same file. Returns (objects, materials,
     actions) imported."""
-    path = os.path.abspath(path)
+    path = os.path.realpath(path)
     if assetcheck.pack_of(path)[0] is None:
         raise ValueError("not inside <pack>/assets/<namespace>/: " + path)
     if replace:
@@ -801,6 +802,12 @@ def export_model(context, target):
     return written, saved, kept, assetcheck.check_model(target)
 
 
+def model_path(context):
+    """Scene model file, links resolved (`defaultAssets/*.glb` -> pack file); "" unset."""
+    path = context.scene.mineassault.model_file
+    return os.path.realpath(bpy.path.abspath(path)) if path else ""
+
+
 def repo_of(path):
     """MineAssault checkout above path (tools/ma.py + gradlew); None elsewhere."""
     for parent in Path(os.path.abspath(path)).parents:
@@ -813,7 +820,7 @@ def repo_of(path):
 
 
 def users(context, stamp=None):
-    path = context.scene.mineassault.model_file
+    path = model_path(context)
     if not path or not os.path.isfile(path) or assetcheck.pack_of(path)[0] is None:
         return []
     return assetcheck.users(path, stamp)
@@ -1094,7 +1101,7 @@ def iron_problems(context):
     except ValueError as e:
         return ["iron sight: %s" % e], []
     errors, warnings = irons.problems(report)
-    pack = assetcheck.pack_of(bpy.path.abspath(context.scene.mineassault.model_file))[0]
+    pack = assetcheck.pack_of(model_path(context))[0]
     if pack is None or not assetcheck.shipped(pack):
         errors, warnings = [], errors + warnings
     return ["iron sight: " + m for m in errors], ["iron sight: " + m for m in warnings]
@@ -1220,6 +1227,9 @@ class MineAssaultSceneSettings(PropertyGroup):
     preview_ads: FloatProperty(name="ADS", default=0.0, min=0.0, max=1.0,
                                description="0 hip, 1 aimed (eye at the cheek frame)")
     preview_report: StringProperty(name="Motion preview check", default="", options={"SKIP_SAVE"})
+    arms_ads: FloatProperty(name="ADS", default=0.0, min=0.0, max=1.0, update=lambda self, context: arms_ads_changed(self, context),
+                            description="Live arms: hip (0) -> ADS (1)")
+    arms_report: StringProperty(name="Live arms check", default="", options={"SKIP_SAVE"})
 
 
 # ---------------------------------------------------------------- motion preview
@@ -1234,7 +1244,7 @@ _preview_items = []
 
 def preview_items(self, context):
     """Actions of the model's gun `animationFamily`; module-held (Blender keeps no copy)."""
-    path = bpy.path.abspath(context.scene.mineassault.model_file)
+    path = model_path(context)
     try:
         _, definition = preview.gun_def(path, redraw_stamp())
         actions = sorted(preview.motions(path, definition)) if "animationFamily" in definition else []
@@ -1276,6 +1286,49 @@ def key_transform(target, frame):
         target.keyframe_insert(path, frame=frame)
 
 
+def import_arms(collection, arms_path):
+    """player_arms.glb into {@code collection} as reference objects; returns its armature (quaternion bones)."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(arms_path))
+    arms = [obj for obj in bpy.data.objects if obj not in before]
+    armature = next(obj for obj in arms if obj.type == "ARMATURE")
+    for obj in arms:
+        if obj is not armature and obj.parent is not armature:  # importer bone shape (icosphere at the eye)
+            bpy.data.objects.remove(obj, do_unlink=True)
+            continue
+        for owner in list(obj.users_collection):
+            owner.objects.unlink(obj)
+        collection.objects.link(obj)
+        obj.mineassault.reference = True
+    for bone in armature.pose.bones:
+        bone.rotation_mode = "QUATERNION"
+    return armature
+
+
+def arm_bone_fix(armature, arms_path):
+    """Bone name -> rest (armature space) relative to its glTF joint global: importer bone axes. Armature at its
+    import frame."""
+    convert, inverse = GLTF_TO_BLENDER, GLTF_TO_BLENDER.inverted()
+    rest = Gltf(arms_path)
+    rest_world = rest.world()
+    frame_world = armature.matrix_world
+    return {b.name: (convert @ Matrix(rest_world[rest.slot(b.name)].tolist()) @ inverse).inverted()
+            @ frame_world @ b.matrix_local for b in armature.data.bones}
+
+
+def pose_bones(armature, goal):
+    """Bones named in {@code goal} (armature space) there, the rest at rest under their parents; pose bones out."""
+    posed = {}
+    for bone in sorted(armature.data.bones, key=lambda b: len(b.parent_recursive)):
+        rest_local = bone.matrix_local if bone.parent is None else \
+            bone.parent.matrix_local.inverted() @ bone.matrix_local
+        parent = posed[bone.parent.name] if bone.parent else Matrix.Identity(4)
+        posed[bone.name] = goal.get(bone.name, parent @ rest_local)
+        pb = armature.pose.bones[bone.name]
+        pb.matrix_basis = (parent @ rest_local).inverted() @ posed[bone.name]
+        yield pb
+
+
 def build_preview(context, trace, arms_path, ads=0.0, step=1):
     """Trace (`malib.preview`) -> linked copies of the model's meshes / empties + player_arms.glb, keyed in view space
     (m, glTF -> Blender axes) on every {@code step}-th trace frame (+ the last) = one scene frame; `preview_eye` camera
@@ -1309,27 +1362,10 @@ def build_preview(context, trace, arms_path, ads=0.0, step=1):
             obj.hide_render = True
             obj["mineassault_preview_hidden"] = hidden
 
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(arms_path))
-    arms = [obj for obj in bpy.data.objects if obj not in before]
-    armature = next(obj for obj in arms if obj.type == "ARMATURE")
-    for obj in arms:
-        if obj is not armature and obj.parent is not armature:  # importer bone shape (icosphere at the eye)
-            bpy.data.objects.remove(obj, do_unlink=True)
-            continue
-        for owner in list(obj.users_collection):
-            owner.objects.unlink(obj)
-        collection.objects.link(obj)
-        obj.mineassault.reference = True
-    rest = Gltf(arms_path)
-    rest_world = rest.world()
+    armature = import_arms(collection, arms_path)
     frame_world = armature.matrix_world.copy()
     to_armature = frame_world.inverted()
-    # bone rest (armature space) vs its glTF joint global: importer bone axes
-    bone_fix = {b.name: (convert @ Matrix(rest_world[rest.slot(b.name)].tolist()) @ inverse).inverted()
-                @ frame_world @ b.matrix_local for b in armature.data.bones}
-    for bone in armature.pose.bones:
-        bone.rotation_mode = "QUATERNION"
+    bone_fix = arm_bone_fix(armature, arms_path)
 
     frames = trace["frames"]
     for i in sorted(set(range(0, len(frames), step)) | {len(frames) - 1}):
@@ -1340,14 +1376,7 @@ def build_preview(context, trace, arms_path, ads=0.0, step=1):
             key_transform(copy, index)
         goal = {name: to_armature @ convert @ trace_matrix(m) @ inverse @ bone_fix[name]
                 for side in ("right", "left") for name, m in frame["arms"][side].items()}
-        posed = {}
-        for bone in sorted(armature.data.bones, key=lambda b: len(b.parent_recursive)):
-            rest_local = bone.matrix_local if bone.parent is None else \
-                bone.parent.matrix_local.inverted() @ bone.matrix_local
-            parent = posed[bone.parent.name] if bone.parent else Matrix.Identity(4)
-            posed[bone.name] = goal.get(bone.name, parent @ rest_local)
-            pb = armature.pose.bones[bone.name]
-            pb.matrix_basis = (parent @ rest_local).inverted() @ posed[bone.name]
+        for pb in pose_bones(armature, goal):
             key_transform(pb, index)
 
     camera = bpy.data.objects.new("preview_eye", bpy.data.cameras.new("preview_eye"))
@@ -1371,7 +1400,8 @@ def preview_lines(trace_path, trace, step):
     """`motion_audit.analyse` of one preview trace -> panel lines ("!" = elbow flip), times as scene frames."""
     request = json.loads(Path(trace_path).with_suffix(".request.json").read_text())
     row = motion_audit.analyse({"gun": "", "action": "", "out": str(trace_path), "motion": request["motion"],
-                                "mpu": request["target"]["metresPerUnit"]})
+                                "mpu": request["target"]["metresPerUnit"], "model": request["target"]["glb"],
+                                "mag": None})  # mag-well check: not on the panel
     times = np.array([f["clipTime"] for f in trace["frames"]])
 
     def frame(t):
@@ -1410,6 +1440,164 @@ def preview_box(layout, settings):
                 box.label(text=part, icon=("ERROR" if line.startswith("!") else "DOT") if i == 0 else "BLANK1")
 
 
+# ---------------------------------------------------------------- live arms
+
+ARMS = "MineAssault arms"
+ARM_ROLES = ("cheek", "butt", "grip_right", "grip_left", "elbow_right", "elbow_left")
+# armature name -> (import frame, bone_fix, upper, forearm m); last solved inputs
+_arm_rig = {}
+_arm_inputs = [None]
+
+
+def gltf_frame(obj):
+    """Object world -> glTF model frame (model units): importer / exporter axis conversion."""
+    convert = np.array(GLTF_TO_BLENDER)
+    return np.linalg.inv(convert) @ np.array(obj.matrix_world) @ convert
+
+
+def rotation_of(m):
+    """Nearest rotation of the 3x3 part (scale removed)."""
+    u, _, vt = np.linalg.svd(m[:3, :3])
+    return u @ vt
+
+
+def live_armature():
+    collection = bpy.data.collections.get(ARMS)
+    return None if collection is None else next((o for o in collection.objects if o.type == "ARMATURE"), None)
+
+
+@functools.lru_cache(maxsize=8)
+def pistol_of(path, mtime, definition_json):
+    return preview.pistol_hold(path, json.loads(definition_json))
+
+
+def solve_live(context):
+    """(model -> view, {side: armsolve.Arm}) of the scene's roles as they stand (unsaved), settled hold at
+    `arms_ads`. Grip frames = hands (idle motion not applied)."""
+    scene = context.scene
+    path = model_path(context)
+    _, definition = preview.gun_def(path, redraw_stamp())
+    frames = {role: gltf_frame(objs[0]) for role in ARM_ROLES for objs in [role_objects(scene, role)] if objs}
+    for role in ("cheek", "grip_right"):
+        if role not in frames:
+            raise ValueError("no %s frame" % role)
+    mpu = reference.metres_per_unit(definition)
+    pistol = pistol_of(path, os.path.getmtime(path), json.dumps(definition, sort_keys=True))
+    at = {role: m[:3, 3] for role, m in frames.items()}
+    view = armsolve.view(at["cheek"], at.get("butt", at["grip_right"]), mpu,
+                         armsolve.pocket(pistol, (definition.get("pose") or {}).get("hipOffset", [0, 0, 0])),
+                         scene.mineassault.arms_ads, at["grip_right"] if pistol else None)
+    armature = live_armature()
+    _, _, upper, forearm = _arm_rig[armature.name]
+    limits = armsolve.Limits.of(definition)
+    arms = {}
+    for side, left in (("right", False), ("left", True)):
+        grip = frames.get("grip_" + side)
+        if grip is None:
+            continue
+        hint = frames.get("elbow_" + side)
+        arms[side] = armsolve.settle(
+            view[:3, :3] @ grip[:3, 3] + view[:3, 3], rotation_of(grip), left,
+            None if hint is None else view[:3, :3] @ hint[:3, 3] + view[:3, 3], upper, forearm,
+            armsolve.PISTOL_REACH if pistol else 0.0, limits)
+    return view, arms
+
+
+def arm_lines(arms):
+    """Panel lines per solved side ("!" = whole-arm roll or arm locked straight)."""
+    lines = []
+    for side, arm in arms.items():
+        reach = np.linalg.norm(arm.wrist - arm.shoulder)
+        lines.append("%s elbow by %s; twist %.0f, swing %.0f deg" % (
+            side, "hint" if arm.hinted else "hand axis", math.degrees(arm.roll - arm.base), math.degrees(arm.swing)))
+        if abs(arm.base) > math.radians(0.5):
+            lines.append("! %s whole-arm roll %.0f deg" % (side, math.degrees(arm.base)))
+        if np.linalg.norm(arm.elbow - arm.shoulder - np.dot(arm.elbow - arm.shoulder, (arm.wrist - arm.shoulder)
+                                                              / reach) * (arm.wrist - arm.shoulder) / reach) < 0.04:
+            lines.append("! %s arm straight: elbow direction weakly defined" % side)
+    return lines
+
+
+def pose_live(context):
+    """Arms to the solved hold, placed in the model frame (Blender: model units)."""
+    armature = live_armature()
+    frame, bone_fix, _, _ = _arm_rig[armature.name]
+    view, arms = solve_live(context)
+    convert = GLTF_TO_BLENDER
+    inverse = convert.inverted()
+    armature.matrix_world = convert @ Matrix(np.linalg.inv(view).tolist()) @ inverse @ frame
+    to_armature = frame.inverted()
+    goal = {name: to_armature @ convert @ Matrix(m.tolist()) @ inverse @ bone_fix[name]
+            for arm in arms.values() for name, m in arm.joints.items()}
+    for _ in pose_bones(armature, goal):
+        pass
+    context.scene.mineassault.arms_report = "\n".join(arm_lines(arms))
+
+
+def arm_inputs(scene):
+    return (scene.mineassault.arms_ads, scene.mineassault.model_file,
+            tuple((role, tuple(v for row in o.matrix_world for v in row))
+                  for role in ARM_ROLES for o in role_objects(scene, role)))
+
+
+@persistent
+def follow_arms(scene, depsgraph=None):
+    """Re-solve when a role frame, the ADS slider or the model changed (own pose writes re-enter: same inputs)."""
+    armature = live_armature()
+    if armature is None or armature.name not in _arm_rig:
+        return
+    inputs = arm_inputs(scene)
+    if inputs == _arm_inputs[0]:
+        return
+    _arm_inputs[0] = inputs
+    try:
+        pose_live(bpy.context)
+    except (ValueError, OSError, KeyError) as exc:
+        scene.mineassault.arms_report = "! %s" % exc
+
+
+def arms_ads_changed(self, context):
+    follow_arms(context.scene)
+
+
+def show_arms(context):
+    hide_arms()
+    collection = bpy.data.collections.new(ARMS)
+    context.scene.collection.children.link(collection)
+    arms_path = repo_of(model_path(context)).parent / preview.ARMS
+    armature = import_arms(collection, arms_path)
+    rest = Gltf(arms_path)
+    _arm_rig[armature.name] = (armature.matrix_world.copy(), arm_bone_fix(armature, arms_path),
+                               float(rest.rest[rest.slot("arm_right_lower")][0][1]),
+                               float(rest.rest[rest.slot("arm_right_fist")][0][1]))
+    _arm_inputs[0] = None
+    follow_arms(context.scene)
+
+
+def hide_arms():
+    collection = bpy.data.collections.get(ARMS)
+    if collection is None:
+        return
+    for obj in list(collection.all_objects):
+        _arm_rig.pop(obj.name, None)
+        bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.data.collections.remove(collection)
+    bpy.data.orphans_purge(do_recursive=True)
+
+
+def arms_box(layout, settings):
+    box = layout.box()
+    box.label(text="Live arms", icon="ARMATURE_DATA")
+    box.prop(settings, "arms_ads", slider=True)
+    row = box.row()
+    row.operator("mineassault.show_arms", icon="HIDE_OFF")
+    row.operator("mineassault.hide_arms", icon="X")
+    if live_armature() is not None:
+        for line in settings.arms_report.splitlines():
+            for i, part in enumerate(wrap(line, 40)):
+                box.label(text=part, icon=("ERROR" if line.startswith("!") else "DOT") if i == 0 else "BLANK1")
+
+
 # ---------------------------------------------------------------- operators
 
 
@@ -1439,11 +1627,11 @@ class MINEASSAULT_OT_import(Operator, ImportHelper):
         except ValueError as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
-        report = assetcheck.check_model(self.filepath)
+        report = assetcheck.check_model(model_path(context))
         for message in report.errors:
             self.report({"WARNING"}, "file already had: " + message)
         self.report({"INFO"}, "imported %d objects, %d materials, %d clips; Export writes back to %s"
-                    % (len(objects), len(materials), len(actions), os.path.basename(self.filepath)))
+                    % (len(objects), len(materials), len(actions), model_path(context)))
         return {"FINISHED"}
 
 
@@ -1645,7 +1833,7 @@ class MINEASSAULT_OT_export(Operator):
 
     def execute(self, context):
         settings = context.scene.mineassault
-        target = bpy.path.abspath(settings.model_file)
+        target = model_path(context)
         if not target or assetcheck.pack_of(target)[0] is None or not target.endswith((".glb", ".gltf")):
             self.report({"ERROR"}, "Model file must be <pack>/assets/<ns>/models/**.glb or .gltf")
             return {"CANCELLED"}
@@ -1685,12 +1873,12 @@ class MINEASSAULT_OT_motion_preview(Operator):
     @classmethod
     def poll(cls, context):
         settings = context.scene.mineassault
-        return bool(settings.model_file) and repo_of(bpy.path.abspath(settings.model_file)) is not None \
+        return bool(settings.model_file) and repo_of(model_path(context)) is not None \
             and settings.preview_action != "NONE"
 
     def execute(self, context):
         settings = context.scene.mineassault
-        path = bpy.path.abspath(settings.model_file)
+        path = model_path(context)
         self._repo = repo_of(path)
         # repo build/: Flatpak Blender's /tmp is private
         self._out = self._repo / "build" / "motion-preview" / (settings.preview_action + ".json")
@@ -1735,6 +1923,38 @@ class MINEASSAULT_OT_motion_preview(Operator):
         return {"FINISHED"}
 
 
+class MINEASSAULT_OT_show_arms(Operator):
+    """Player arms on this model's grips, the game's settled hold (hip / ADS slider), re-solved as role frames move
+    (grip_*, cheek, butt, elbow_*). Never exported"""
+
+    bl_idname = "mineassault.show_arms"
+    bl_label = "Show arms"
+
+    @classmethod
+    def poll(cls, context):
+        path = model_path(context)
+        return bool(path) and repo_of(path) is not None
+
+    def execute(self, context):
+        show_arms(context)
+        return {"FINISHED"}
+
+
+class MINEASSAULT_OT_hide_arms(Operator):
+    """Remove the live arms"""
+
+    bl_idname = "mineassault.hide_arms"
+    bl_label = "Hide arms"
+
+    @classmethod
+    def poll(cls, context):
+        return bpy.data.collections.get(ARMS) is not None
+
+    def execute(self, context):
+        hide_arms()
+        return {"FINISHED"}
+
+
 class MINEASSAULT_OT_clear_preview(Operator):
     """Remove the motion preview; the model shows again"""
 
@@ -1762,11 +1982,11 @@ class MINEASSAULT_OT_game_check(Operator):
 
     @classmethod
     def poll(cls, context):
-        path = context.scene.mineassault.model_file
-        return bool(path) and repo_of(bpy.path.abspath(path)) is not None
+        path = model_path(context)
+        return bool(path) and repo_of(path) is not None
 
     def execute(self, context):
-        path = bpy.path.abspath(context.scene.mineassault.model_file)
+        path = model_path(context)
         repo = repo_of(path)
         pack, _ = assetcheck.pack_of(path)
         self._process = subprocess.Popen([sys.executable, str(repo / "tools" / "ma.py"), "check", "--quiet", "--game",
@@ -1943,6 +2163,7 @@ class MINEASSAULT_PT_scene(Panel):
         layout.operator("mineassault.player_reference", icon="ARMATURE_DATA")
         sight_box(layout, settings)
         preview_box(layout, settings)
+        arms_box(layout, settings)
         row = layout.row()
         row.operator("mineassault.check", icon="CHECKMARK")
         row.operator("mineassault.game_check", icon="CONSOLE")
@@ -1984,6 +2205,7 @@ class MINEASSAULT_PT_sidebar(Panel):
         layout.operator("mineassault.player_reference", icon="ARMATURE_DATA")
         sight_box(layout, settings)
         preview_box(layout, settings)
+        arms_box(layout, settings)
         row = layout.row()
         row.operator("mineassault.check", icon="CHECKMARK")
         row.operator("mineassault.game_check", icon="CONSOLE")
@@ -2009,6 +2231,8 @@ CLASSES = (
     MINEASSAULT_OT_game_check,
     MINEASSAULT_OT_motion_preview,
     MINEASSAULT_OT_clear_preview,
+    MINEASSAULT_OT_show_arms,
+    MINEASSAULT_OT_hide_arms,
     MINEASSAULT_PT_object,
     MINEASSAULT_PT_material,
     MINEASSAULT_PT_scene,
@@ -2025,9 +2249,11 @@ def register():
     bpy.types.TOPBAR_MT_file_import.append(menu_import)
     bpy.app.handlers.depsgraph_update_post.append(follow_sight)
     bpy.app.handlers.frame_change_post.append(follow_sight)
+    bpy.app.handlers.depsgraph_update_post.append(follow_arms)
 
 
 def unregister():
+    bpy.app.handlers.depsgraph_update_post.remove(follow_arms)
     bpy.app.handlers.frame_change_post.remove(follow_sight)
     bpy.app.handlers.depsgraph_update_post.remove(follow_sight)
     bpy.types.TOPBAR_MT_file_import.remove(menu_import)

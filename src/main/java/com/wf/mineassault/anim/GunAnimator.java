@@ -462,6 +462,8 @@ public final class GunAnimator {
             case TAKEDOWN_EMPTY -> pick(GunAction.TAKEDOWN_EMPTY, GunAction.TAKEDOWN);
             case INSPECT_EMPTY -> pick(GunAction.INSPECT_EMPTY, GunAction.INSPECT);
             case INSPECT_UNLOADED -> pick(GunAction.INSPECT_UNLOADED, GunAction.INSPECT_EMPTY, GunAction.INSPECT);
+            case INSPECT_UNLOADED_EMPTY -> pick(GunAction.INSPECT_UNLOADED_EMPTY, GunAction.INSPECT_UNLOADED,
+                    GunAction.INSPECT_EMPTY, GunAction.INSPECT);
             case DRAW_EMPTY -> pick(GunAction.DRAW_EMPTY, GunAction.DRAW);
             case IDLE_EMPTY -> pick(GunAction.IDLE_EMPTY, GunAction.IDLE);
             case UNJAM -> pick(GunActions.UNJAM);

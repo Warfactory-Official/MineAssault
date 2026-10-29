@@ -110,5 +110,12 @@
     "name": "ma_motions_lmg:rpk/rpk_reload_empty.charge"
    }
   ]
+ },
+ "rpk/rpk_inspect_empty.inspect_unloaded": {
+  "sounds": [
+   {
+    "name": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded"
+   }
+  ]
  }
 }

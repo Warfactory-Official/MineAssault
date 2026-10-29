@@ -757,7 +757,7 @@
       "range": 16
     },
     "inspectUnloaded": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty",
+      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded",
       "range": 16
     },
     "modeSwitch": {

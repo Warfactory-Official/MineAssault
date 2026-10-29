@@ -391,6 +391,24 @@
   ],
   "inspectUnloaded": [
    {
+    "clip": "inspect",
+    "start": 0,
+    "end": 0.0667
+   },
+   {
+    "clip": "inspect",
+    "start": 0.0667,
+    "end": 1.3333
+   },
+   {
+    "clip": "inspect",
+    "start": 7.2,
+    "end": 8.0333,
+    "blend": 0.4
+   }
+  ],
+  "inspectUnloadedEmpty": [
+   {
     "clip": "inspect_empty",
     "start": 0,
     "end": 0.1333
@@ -474,9 +492,11 @@
   "loadStart.1": "reloadEmpty.6",
   "charge.0": "reloadEmpty.7",
   "charge.1": "reloadEmpty.8",
-  "inspectUnloaded.1": "inspectEmpty.1",
-  "inspectUnloaded.2": "inspectEmpty.2",
-  "inspectUnloaded.3": "inspectEmpty.9"
+  "inspectUnloaded.1": "inspect.1",
+  "inspectUnloaded.2": "inspect.9",
+  "inspectUnloadedEmpty.1": "inspectEmpty.1",
+  "inspectUnloadedEmpty.2": "inspectEmpty.2",
+  "inspectUnloadedEmpty.3": "inspectEmpty.9"
  },
  "commits": {
   "reloadTactical": 1.5,

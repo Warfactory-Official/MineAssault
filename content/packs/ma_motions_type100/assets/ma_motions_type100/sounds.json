@@ -54,5 +54,12 @@
     "name": "ma_motions_type100:sten/sten9_put_away"
    }
   ]
+ },
+ "sten/sten9_inspect_empty.inspect_unloaded": {
+  "sounds": [
+   {
+    "name": "ma_motions_type100:sten/sten9_inspect_empty.inspect_unloaded"
+   }
+  ]
  }
 }

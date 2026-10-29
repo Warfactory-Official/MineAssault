@@ -181,6 +181,44 @@
   ],
   "inspectUnloaded": [
    {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 2.4333
+   },
+   {
+    "clip": "inspect",
+    "start": 2.4333,
+    "end": 4.1167
+   },
+   {
+    "clip": "inspect",
+    "start": 4.1167,
+    "end": 5.5833
+   },
+   {
+    "clip": "inspect",
+    "start": 9.0333,
+    "end": 9.6667,
+    "blend": 0.4
+   },
+   {
+    "clip": "inspect",
+    "start": 9.6667,
+    "end": 10.2
+   },
+   {
+    "clip": "inspect",
+    "start": 10.2,
+    "end": 10.5167
+   },
+   {
+    "clip": "inspect",
+    "start": 10.5167,
+    "end": 11.25
+   }
+  ],
+  "inspectUnloadedEmpty": [
+   {
     "clip": "inspect_empty",
     "start": 0.0,
     "end": 2.4333
@@ -197,48 +235,9 @@
    },
    {
     "clip": "inspect_empty",
-    "start": 5.5833,
-    "end": 5.9167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 5.9167,
-    "end": 6.9167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 6.9167,
-    "end": 8.1333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.1333,
-    "end": 8.6333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.6333,
-    "end": 9.9333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 9.9333,
-    "end": 10.2333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 10.2333,
-    "end": 10.9167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 10.9167,
-    "end": 11.4333
-   },
-   {
-    "clip": "inspect_empty",
     "start": 11.4333,
-    "end": 12.2833
+    "end": 12.2833,
+    "blend": 0.4
    }
   ],
   "unload": [
@@ -424,18 +423,17 @@
   "reloadTactical.1": "reloadTactical.1",
   "reloadTactical.2": "reloadTactical.2",
   "reloadTactical.3": "reloadTactical.3",
-  "inspectUnloaded.0": "inspectEmpty.0",
-  "inspectUnloaded.1": "inspectEmpty.1",
-  "inspectUnloaded.10": "inspectEmpty.10",
-  "inspectUnloaded.11": "inspectEmpty.11",
-  "inspectUnloaded.2": "inspectEmpty.2",
-  "inspectUnloaded.3": "inspectEmpty.3",
-  "inspectUnloaded.4": "inspectEmpty.4",
-  "inspectUnloaded.5": "inspectEmpty.5",
-  "inspectUnloaded.6": "inspectEmpty.6",
-  "inspectUnloaded.7": "inspectEmpty.7",
-  "inspectUnloaded.8": "inspectEmpty.8",
-  "inspectUnloaded.9": "inspectEmpty.9",
+  "inspectUnloaded.0": "inspect.0",
+  "inspectUnloaded.1": "inspect.1",
+  "inspectUnloaded.2": "inspect.2",
+  "inspectUnloaded.3": "inspect.7",
+  "inspectUnloaded.4": "inspect.8",
+  "inspectUnloaded.5": "inspect.9",
+  "inspectUnloaded.6": "inspect.10",
+  "inspectUnloadedEmpty.0": "inspectEmpty.0",
+  "inspectUnloadedEmpty.1": "inspectEmpty.1",
+  "inspectUnloadedEmpty.2": "inspectEmpty.2",
+  "inspectUnloadedEmpty.3": "inspectEmpty.11",
   "unload.0": "reloadEmpty.0",
   "loadStart.1": "reloadEmpty.1",
   "charge.0": "reloadEmpty.2"

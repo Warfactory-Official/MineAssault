@@ -25,7 +25,7 @@ public final class RigValidator {
             RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
             RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
-            RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE);
+            RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE, RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT);
 
     private RigValidator() {
     }

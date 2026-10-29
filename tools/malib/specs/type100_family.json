@@ -67,7 +67,13 @@
    {
     "clip": "inspect_empty",
     "start": 0.0,
-    "end": 8.0
+    "end": 5.4667
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 7.2,
+    "end": 8.0,
+    "blend": 0.25
    }
   ]
  },
@@ -162,7 +168,14 @@
    "sten/"
   ],
   "description": "[MA] Type 100 family motions (TACZ Enlisted Type 100)",
-  "credits": "# Credit required\n\n- `models/motions/type100/*.glb`, `sounds/sten/*.ogg`: TACZ gun pack \"Enlisted Gunpack\" (`ww`) Type 100 (`t100`) clips + Sten foley (shared cues), extracted by `tools/ma.py motion-extract type100_family`. License: CC BY-NC-ND 4.0."
+  "credits": "# Credit required\n\n- `models/motions/type100/*.glb`, `sounds/sten/*.ogg`: TACZ gun pack \"Enlisted Gunpack\" (`ww`) Type 100 (`t100`) clips + Sten foley (shared cues), extracted by `tools/ma.py motion-extract type100_family`. License: CC BY-NC-ND 4.0.",
+  "cuts": {
+   "inspectUnloaded": {
+    "sound": "inspectEmpty",
+    "start": 0.0,
+    "end": 5.4667
+   }
+  }
  },
  "sounds": {
   "draw": "draw",
@@ -172,10 +185,10 @@
   "fireDistant": "fireDistant",
   "inspect": "inspect",
   "inspectEmpty": "inspectEmpty",
-  "inspectUnloaded": "inspectEmpty",
   "reloadEmpty": "reloadEmpty",
   "reloadTactical": "reloadTactical",
-  "takedown": "holster"
+  "takedown": "holster",
+  "inspectUnloaded": "inspectUnloaded"
  },
  "commits": {
   "reloadTactical": 1.0,

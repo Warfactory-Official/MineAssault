@@ -170,13 +170,6 @@
     "end": 6.2
    }
   ],
-  "fire": [
-   {
-    "clip": "shoot",
-    "start": 0.0,
-    "end": 0.7333
-   }
-  ],
   "inspectUnloaded": [
    {
     "clip": "inspect_empty",
@@ -185,23 +178,9 @@
    },
    {
     "clip": "inspect_empty",
-    "start": 0.55,
-    "end": 1.15
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 1.15,
-    "end": 1.85
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 1.85,
-    "end": 2.45
-   },
-   {
-    "clip": "inspect_empty",
     "start": 2.45,
-    "end": 3.25
+    "end": 3.25,
+    "blend": 0.25
    },
    {
     "clip": "inspect_empty",
@@ -227,6 +206,13 @@
     "clip": "inspect_empty",
     "start": 4.8,
     "end": 6.2
+   }
+  ],
+  "fire": [
+   {
+    "clip": "shoot",
+    "start": 0.0,
+    "end": 0.7333
    }
   ]
  },
@@ -330,7 +316,14 @@
    "fire_select"
   ],
   "description": "[MA] Automatic magazine shotgun family motions (TACZ AA-12)",
-  "credits": "# Credit required\n\n- `models/motions/auto/*.glb`, `sounds/aa12/*.ogg`: TACZ default gun pack `tacz_default_gun` AA-12 (`gun/aa12`) clips + foley, extracted by `tools/ma.py motion-extract auto_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+  "credits": "# Credit required\n\n- `models/motions/auto/*.glb`, `sounds/aa12/*.ogg`: TACZ default gun pack `tacz_default_gun` AA-12 (`gun/aa12`) clips + foley, extracted by `tools/ma.py motion-extract auto_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0.",
+  "cuts": {
+   "inspectUnloaded": {
+    "sound": "inspectEmpty",
+    "start": 0.0,
+    "end": 0.55
+   }
+  }
  },
  "sounds": {
   "draw": "draw",
@@ -345,8 +338,8 @@
   "modeSwitch": "modeSwitch",
   "reloadEmpty": "reloadEmpty",
   "reloadTactical": "reloadTactical",
-  "inspectUnloaded": "inspectEmpty",
-  "takedown": "holster"
+  "takedown": "holster",
+  "inspectUnloaded": "inspectUnloaded"
  },
  "commits": {
   "reloadTactical": 2.35,

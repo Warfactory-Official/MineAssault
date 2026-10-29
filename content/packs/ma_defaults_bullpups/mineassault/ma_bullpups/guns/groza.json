@@ -738,34 +738,46 @@
       "range": 16
     },
     "inspectUnloaded.0": {
-      "event": "ma_motions_bullpup:aug/aug_inspect_raise",
+      "event": "ma_motions_bullpup:aug/aug_reload_empty_boltlock",
       "range": 16
     },
     "inspectUnloaded.1": {
-      "event": "ma_motions_bullpup:aug/aug_reload_empty_boltlock",
+      "event": "ma_motions_bullpup:aug/aug_reload_empty_boltclose",
       "range": 16
     },
     "inspectUnloaded.2": {
-      "event": "ma_motions_bullpup:aug/aug_reload_empty_boltclose",
+      "event": "ma_motions_bullpup:aug/aug_reload_end",
       "range": 16
     },
-    "inspectUnloaded.3": {
-      "event": "ma_motions_bullpup:aug/aug_inspect_boltlock_fast",
+    "inspectUnloadedEmpty.0": {
+      "event": "ma_motions_bullpup:aug/aug_inspect_raise",
       "range": 16
     },
-    "inspectUnloaded.4": {
-      "event": "ma_motions_bullpup:aug/aug_inspect_boltclose_fast",
-      "range": 16
-    },
-    "inspectUnloaded.5": {
+    "inspectUnloadedEmpty.1": {
       "event": "ma_motions_bullpup:aug/aug_reload_empty_boltlock",
       "range": 16
     },
-    "inspectUnloaded.6": {
+    "inspectUnloadedEmpty.2": {
       "event": "ma_motions_bullpup:aug/aug_reload_empty_boltclose",
       "range": 16
     },
-    "inspectUnloaded.8": {
+    "inspectUnloadedEmpty.3": {
+      "event": "ma_motions_bullpup:aug/aug_inspect_boltlock_fast",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.4": {
+      "event": "ma_motions_bullpup:aug/aug_inspect_boltclose_fast",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.5": {
+      "event": "ma_motions_bullpup:aug/aug_reload_empty_boltlock",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.6": {
+      "event": "ma_motions_bullpup:aug/aug_reload_empty_boltclose",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.8": {
       "event": "ma_motions_bullpup:aug/aug_inspect_end",
       "range": 16
     },

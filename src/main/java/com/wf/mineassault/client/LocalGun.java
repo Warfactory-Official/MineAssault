@@ -901,7 +901,7 @@ public final class LocalGun {
         fire(mc, p, stack, def, !blocked && underUntil == 0 && !ViewmodelRenderer.blocked(sprinted, ViewmodelMath.ease(Math.min(ads, adsO)))
                 && GuidedClient.mayFire(def) && (act == null || GunAnimator.firing(act)
                 || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.INSPECT_UNLOADED
-                || act == GunAction.BELT_LINK));
+                || act == GunAction.INSPECT_UNLOADED_EMPTY || act == GunAction.BELT_LINK));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
         bipodO = bipod;
@@ -1032,7 +1032,8 @@ public final class LocalGun {
         }
         GunAction act = anim.action(now);
         boolean free = !blocked && (act == null || GunAnimator.firing(act)
-                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.INSPECT_UNLOADED);
+                || act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.INSPECT_UNLOADED
+                || act == GunAction.INSPECT_UNLOADED_EMPTY);
         Underbarrel.Armed armed = Underbarrel.armed(def, s);
         GunDef w = armed.def();
         GunState ws = armed.state();
@@ -1160,8 +1161,10 @@ public final class LocalGun {
                 cues(p, w);
                 free = false;
             } else if (free && act == null) {
-                anim.play(def.feed() instanceof GunDef.Feed.Magazine && s.mag().isEmpty() ? GunAction.INSPECT_UNLOADED
-                        : GunLogic.tactical(def, s) ? GunAction.INSPECT : GunAction.INSPECT_EMPTY, now);
+                boolean loaded = GunLogic.tactical(def, s);
+                anim.play(def.feed() instanceof GunDef.Feed.Magazine && s.mag().isEmpty()
+                        ? loaded ? GunAction.INSPECT_UNLOADED : GunAction.INSPECT_UNLOADED_EMPTY
+                        : loaded ? GunAction.INSPECT : GunAction.INSPECT_EMPTY, now);
                 cues(p, held.def());
                 free = false;
             }

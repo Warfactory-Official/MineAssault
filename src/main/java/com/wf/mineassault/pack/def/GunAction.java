@@ -30,6 +30,8 @@ public enum GunAction implements Named {
     INSPECT_EMPTY("inspectEmpty"),
     /** Magazine feed, none seated. */
     INSPECT_UNLOADED("inspectUnloaded"),
+    /** {@link #INSPECT_UNLOADED}, chamber empty. */
+    INSPECT_UNLOADED_EMPTY("inspectUnloadedEmpty"),
     AIM("aim"),
     SPRINT("sprint"),
     BELT_LINK("beltLink"),

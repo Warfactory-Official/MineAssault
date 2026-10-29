@@ -68,5 +68,12 @@
     "name": "ma_motions_sten:sten/sten9_normal_reload.load_start"
    }
   ]
+ },
+ "sten/sten9_inspect_empty.inspect_unloaded": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.inspect_unloaded"
+   }
+  ]
  }
 }

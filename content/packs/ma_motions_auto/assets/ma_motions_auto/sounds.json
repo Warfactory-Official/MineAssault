@@ -96,5 +96,12 @@
     "name": "ma_motions_auto:fire_select"
    }
   ]
+ },
+ "aa12/aa12_inspect_empty.inspect_unloaded": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect_empty.inspect_unloaded"
+   }
+  ]
  }
 }
