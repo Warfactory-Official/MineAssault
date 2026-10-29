@@ -4,10 +4,13 @@
   "model": "ma_motions_scar:models/motions/scar/inspect_unloaded.glb",
   "clip": "inspectUnloaded",
   "start": 0.0,
-  "end": 4.0667,
+  "end": 5.3167,
   "speed": 1.0,
   "cuts": [
     1.4333,
-    3.1
+    2.95,
+    3.1167,
+    4.2583,
+    4.35
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_fal:fal",
+  "action": "inspectUnloadedEmpty",
+  "model": "ma_motions_fal:models/motions/fal/inspect_unloaded_empty.glb",
+  "clip": "inspectUnloadedEmpty",
+  "start": 0.0,
+  "end": 3.1666,
+  "speed": 1.0,
+  "cuts": [
+    0.1333,
+    1.4,
+    2.4
+  ]
+}

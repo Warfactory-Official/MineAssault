@@ -395,6 +395,59 @@ def motion_preview():
     assert not [o for o in scene.objects if "mineassault_preview_hidden" in o]
 
 
+@case("live arms: fist on grip_right, follows an unsaved grip move, elbow_right hint leads, never exported")
+def live_arms():
+    path = PACKS / "ma_defaults_smgs/assets/ma_smgs/models/mp5a3.glb"
+    fresh()
+    tools.import_pack_model(bpy.context, str(path))
+    scene = bpy.context.scene
+    tools.show_arms(bpy.context)
+    arm = tools.live_armature()
+    grip = tools.role_objects(scene, "grip_right")[0]
+
+    def fist():
+        bpy.context.view_layer.update()
+        return arm.matrix_world @ arm.pose.bones["arm_right_fist"].head
+
+    mpu = tools.reference.metres_per_unit(tools.preview.gun_def(str(path))[1])
+    assert (fist() - grip.matrix_world.translation).length * mpu < 1e-4, (fist(), grip.matrix_world.translation)
+    grip.location.z += 0.5
+    tools.follow_arms(scene)
+    assert (fist() - grip.matrix_world.translation).length * mpu < 1e-4
+    assert "hand axis" in scene.mineassault.arms_report, scene.mineassault.arms_report
+    hint = bpy.data.objects.new("elbow_hint", None)
+    scene.collection.objects.link(hint)
+    hint.parent = grip.parent
+    hint.matrix_world = tools.Matrix.Translation(grip.matrix_world.translation + tools.Vector((3, 0, -3)))
+    hint.mineassault.role = "elbow_right"
+    tools.follow_arms(scene)
+    assert "right elbow by hint" in scene.mineassault.arms_report, scene.mineassault.arms_report
+    scene.mineassault.arms_ads = 1.0
+    assert (fist() - grip.matrix_world.translation).length * mpu < 1e-4
+    tools.export_model(bpy.context, str(path))
+    names = [n.get("name", "") for n in assetcheck.load(path)[0]["nodes"]]
+    assert not [n for n in names if n.startswith("arm_")], names
+    assert "elbow_hint" in names
+    tools.hide_arms()
+    assert bpy.data.collections.get(tools.ARMS) is None
+
+
+@case("linked model (defaultAssets): import / export through a symlink write the pack file, link kept")
+def linked_model():
+    path = PACKS / ASSAULT / "acr.glb"
+    link = SCRATCH / "links/acr.glb"
+    link.parent.mkdir(exist_ok=True)
+    link.unlink(missing_ok=True)
+    link.symlink_to(path)
+    fresh()
+    tools.import_pack_model(bpy.context, str(link))
+    assert tools.model_path(bpy.context) == str(path.resolve()), tools.model_path(bpy.context)
+    assert tools.users(bpy.context), "gun definition not found through the link"
+    assert tools.repo_of(tools.model_path(bpy.context)) == ROOT
+    tools.export_model(bpy.context, tools.model_path(bpy.context))
+    assert link.is_symlink() and link.resolve() == path.resolve()
+
+
 def sweep(prefix=""):
     """Every model of every scratch pack (name starting with prefix): import -> export in place -> check."""
     stats = {"models": 0, "errors": 0, "kept": 0, "clips": 0}
@@ -437,6 +490,8 @@ def main():
     ladder_irons()
     second_scene()
     motion_preview()
+    live_arms()
+    linked_model()
     stage()
     if "--sweep" in sys.argv:
         at = sys.argv.index("--sweep") + 1

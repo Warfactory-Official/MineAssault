@@ -4,12 +4,10 @@
   "model": "ma_motions_thompson:models/motions/thompson/inspect_unloaded.glb",
   "clip": "inspectUnloaded",
   "start": 0.0,
-  "end": 5.55,
+  "end": 3.85,
   "speed": 1.0,
   "cuts": [
-    0.45,
-    2.05,
-    2.55,
-    4.6
+    0.85,
+    2.9
   ]
 }

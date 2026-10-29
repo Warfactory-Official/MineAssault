@@ -693,26 +693,18 @@
       "range": 16
     },
     "inspectUnloaded.2": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magout",
-      "range": 16
-    },
-    "inspectUnloaded.3": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magin",
-      "range": 16
-    },
-    "inspectUnloaded.4": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_turn",
       "range": 16
     },
-    "inspectUnloaded.5": {
+    "inspectUnloaded.3": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltback",
       "range": 16
     },
-    "inspectUnloaded.6": {
+    "inspectUnloaded.4": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltrelease",
       "range": 16
     },
-    "inspectUnloaded.7": {
+    "inspectUnloaded.5": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_end",
       "range": 16
     },

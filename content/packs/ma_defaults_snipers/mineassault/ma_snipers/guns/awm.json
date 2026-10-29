@@ -1643,6 +1643,14 @@
       "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
       "range": 16
     },
+    "inspectUnloaded.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspectUnloaded.1": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_end",
+      "range": 16
+    },
     "loadStart.1": {
       "event": "ma_stalker:h/l96a1/reload_empty/magout",
       "range": 16

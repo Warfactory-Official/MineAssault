@@ -279,6 +279,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 - Retired fields are unknown fields (load error): `viewmodel`, `ads.aimNode` / `heightOverBore`, `pose.ads`, `pose.hip.gripNode`, slot `node` / `transform` / `height` / `cant`, placement `node` / `transform` / `aimNode` / `aimOffset` / `aimRotate`, rail `start` / `end` / `length` / `height`, `magazineRender.transforms`, sight `aimNode` / `lensNode` / `height`, attachment `mount`; pack `mineassault.anchors`.
 - Magazine: gun `mag_socket` + modelled magazine without `mount` => link error. Seated magazine drawn until the server swaps it.
 - Hands: `grip_right` / `grip_left` = hand frames (reusable motion assets), first + third person; absent `grip_left` => viewmodel rest (first person), authored body pose (third person).
+- Elbows (first person, optional): `elbow_right` / `elbow_left` = points, reference pose, clips never move them. Present => elbow toward it, hand axis may lean it <= 30 deg (`ArmViewPose.HINT_CONE`), inconclusive hand axis => onto it; `pose.arms` elbow range unused. Absent => hand axis leads within `pose.arms`. Motion `pole_*` channel wins over both.
 - Audit: `python3 tools/verify_baked_assets.py content/client --out build/semantic-rigs.json --gate`; same rules as the Java loader except link-time `eject`.
 - Legacy MW / TACZ packs: `tools/ma.py canonicalize` bakes these frames ([internal/CONTENT](../internal/CONTENT.md)).
 
@@ -385,6 +386,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `inspect` | inspect |
 | `inspectEmpty` | fallback `inspect` |
 | `inspectUnloaded` | inspect, magazine feed with none seated; fallback `inspectEmpty` > `inspect` |
+| `inspectUnloadedEmpty` | `inspectUnloaded`, chamber empty; fallback `inspectUnloaded` |
 | `aim` | ADS in; reversed out |
 | `sprint` | sprint loop; layer with `nodes` |
 | `beltLink` | co-op link, gunner side |

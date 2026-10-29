@@ -767,11 +767,39 @@
       "event": "ma_motions_topmag:t99/hand_rise_3",
       "range": 16
     },
-    "inspectEmpty.1": {
+    "inspectUnloaded.1": {
+      "event": "ma_motions_topmag:t99/hand_rise_1",
+      "range": 16
+    },
+    "inspectUnloaded.2": {
+      "event": "ma_motions_topmag:t99/mag_click_4",
+      "range": 16
+    },
+    "inspectUnloaded.3": {
       "event": "ma_motions_topmag:t99/mag_click_1",
       "range": 16
     },
-    "inspectUnloaded.1": {
+    "inspectUnloaded.4": {
+      "event": "ma_motions_topmag:t99/gun_click_1",
+      "range": 16
+    },
+    "inspectUnloaded.5": {
+      "event": "ma_motions_topmag:t99/mag_click_5",
+      "range": 16
+    },
+    "inspectUnloaded.6": {
+      "event": "ma_motions_topmag:t99/hand_rise_1",
+      "range": 16
+    },
+    "inspectUnloaded.7": {
+      "event": "ma_motions_topmag:t99/hand_rise_2",
+      "range": 16
+    },
+    "inspectUnloaded.8": {
+      "event": "ma_motions_topmag:t99/hand_rise_3",
+      "range": 16
+    },
+    "inspectEmpty.1": {
       "event": "ma_motions_topmag:t99/mag_click_1",
       "range": 16
     },
@@ -779,15 +807,7 @@
       "event": "ma_motions_topmag:t99/mag_click_1",
       "range": 16
     },
-    "inspectUnloaded.10": {
-      "event": "ma_motions_topmag:t99/mag_click_1",
-      "range": 16
-    },
     "inspectEmpty.11": {
-      "event": "ma_motions_topmag:t99/mag_click_2",
-      "range": 16
-    },
-    "inspectUnloaded.11": {
       "event": "ma_motions_topmag:t99/mag_click_2",
       "range": 16
     },
@@ -795,15 +815,7 @@
       "event": "ma_motions_topmag:t99/hand_rise_1",
       "range": 16
     },
-    "inspectUnloaded.12": {
-      "event": "ma_motions_topmag:t99/hand_rise_1",
-      "range": 16
-    },
     "inspectEmpty.13": {
-      "event": "ma_motions_topmag:t99/mag_click_4",
-      "range": 16
-    },
-    "inspectUnloaded.13": {
       "event": "ma_motions_topmag:t99/mag_click_4",
       "range": 16
     },
@@ -811,15 +823,7 @@
       "event": "ma_motions_topmag:t99/mag_click_1",
       "range": 16
     },
-    "inspectUnloaded.14": {
-      "event": "ma_motions_topmag:t99/mag_click_1",
-      "range": 16
-    },
     "inspectEmpty.15": {
-      "event": "ma_motions_topmag:t99/gun_click_1",
-      "range": 16
-    },
-    "inspectUnloaded.15": {
       "event": "ma_motions_topmag:t99/gun_click_1",
       "range": 16
     },
@@ -827,15 +831,7 @@
       "event": "ma_motions_topmag:t99/mag_click_5",
       "range": 16
     },
-    "inspectUnloaded.16": {
-      "event": "ma_motions_topmag:t99/mag_click_5",
-      "range": 16
-    },
     "inspectEmpty.17": {
-      "event": "ma_motions_topmag:t99/hand_rise_1",
-      "range": 16
-    },
-    "inspectUnloaded.17": {
       "event": "ma_motions_topmag:t99/hand_rise_1",
       "range": 16
     },
@@ -843,15 +839,7 @@
       "event": "ma_motions_topmag:t99/hand_rise_2",
       "range": 16
     },
-    "inspectUnloaded.18": {
-      "event": "ma_motions_topmag:t99/hand_rise_2",
-      "range": 16
-    },
     "inspectEmpty.19": {
-      "event": "ma_motions_topmag:t99/hand_rise_3",
-      "range": 16
-    },
-    "inspectUnloaded.19": {
       "event": "ma_motions_topmag:t99/hand_rise_3",
       "range": 16
     },
@@ -859,15 +847,7 @@
       "event": "ma_motions_topmag:t99/hand_rise_2",
       "range": 16
     },
-    "inspectUnloaded.2": {
-      "event": "ma_motions_topmag:t99/hand_rise_2",
-      "range": 16
-    },
     "inspectEmpty.3": {
-      "event": "ma_motions_topmag:t99/hand_rise_3",
-      "range": 16
-    },
-    "inspectUnloaded.3": {
       "event": "ma_motions_topmag:t99/hand_rise_3",
       "range": 16
     },
@@ -875,15 +855,7 @@
       "event": "ma_motions_topmag:t99/hand_rise_1",
       "range": 16
     },
-    "inspectUnloaded.4": {
-      "event": "ma_motions_topmag:t99/hand_rise_1",
-      "range": 16
-    },
     "inspectEmpty.5": {
-      "event": "ma_motions_topmag:t99/hand_rise_2",
-      "range": 16
-    },
-    "inspectUnloaded.5": {
       "event": "ma_motions_topmag:t99/hand_rise_2",
       "range": 16
     },
@@ -891,15 +863,7 @@
       "event": "ma_motions_topmag:t99/hand_rise_1",
       "range": 16
     },
-    "inspectUnloaded.6": {
-      "event": "ma_motions_topmag:t99/hand_rise_1",
-      "range": 16
-    },
     "inspectEmpty.7": {
-      "event": "ma_motions_topmag:t99/hand_rise_2",
-      "range": 16
-    },
-    "inspectUnloaded.7": {
       "event": "ma_motions_topmag:t99/hand_rise_2",
       "range": 16
     },
@@ -907,15 +871,7 @@
       "event": "ma_motions_topmag:t99/hand_rise_2",
       "range": 16
     },
-    "inspectUnloaded.8": {
-      "event": "ma_motions_topmag:t99/hand_rise_2",
-      "range": 16
-    },
     "inspectEmpty.9": {
-      "event": "ma_motions_topmag:t99/hand_rise_3",
-      "range": 16
-    },
-    "inspectUnloaded.9": {
       "event": "ma_motions_topmag:t99/hand_rise_3",
       "range": 16
     },

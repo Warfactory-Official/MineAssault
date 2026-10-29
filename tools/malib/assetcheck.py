@@ -91,6 +91,8 @@ ROLE_HINTS = {
     'hammer': 'hammer; origin = pin; driven by motion channel hammer',
     'sight_fold': 'underbarrel folding sight; origin = hinge, rest = raised; driven by motion channel sight',
     'sight_stowed': 'folded pose of sight_fold, same parent (underbarrel unarmed, unkeyed)',
+    'elbow_right': 'right elbow points here (hold pose, not clip-animated); hand axis may lean ~30 deg off it',
+    'elbow_left': 'left elbow points here (hold pose, not clip-animated); hand axis may lean ~30 deg off it',
 }
 assert set(ROLE_HINTS) == ROLE_KEYS
 

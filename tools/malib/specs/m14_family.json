@@ -135,6 +135,13 @@
   ],
   "inspectUnloaded": [
    {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 7.35
+   }
+  ],
+  "inspectUnloadedEmpty": [
+   {
     "clip": "inspect_empty",
     "start": 0.0,
     "end": 4.8083
@@ -301,7 +308,7 @@
     "start": 1.4333,
     "end": 2.4
    },
-   "inspectUnloaded": {
+   "inspectUnloadedEmpty": {
     "sound": "inspectEmpty",
     "start": 0.0,
     "end": 4.8083
@@ -318,14 +325,15 @@
   "fireSuppressed3p": "fireSuppressed3p",
   "inspect": "inspect",
   "inspectEmpty": "inspectEmpty",
-  "inspectUnloaded": "inspectUnloaded",
   "modeSwitch": "modeSwitch",
   "reloadEmpty": "reloadEmpty",
   "reloadTactical": "reloadTactical",
   "takedown": "holster",
   "unload": "unload",
   "loadStart": "loadStart",
-  "charge": "charge"
+  "charge": "charge",
+  "inspectUnloaded": "inspect",
+  "inspectUnloadedEmpty": "inspectUnloadedEmpty"
  },
  "commits": {
   "reloadTactical": 1.5,

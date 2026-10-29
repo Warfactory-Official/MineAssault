@@ -376,6 +376,19 @@
     "end": 10.25
    }
   ],
+  "inspectUnloaded": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 2.5833
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 9.0167,
+    "end": 10.25,
+    "blend": 0.4
+   }
+  ],
   "fire": [
    {
     "clip": "shoot",
@@ -557,7 +570,9 @@
   "reloadTactical.5": "loadStart.5",
   "takedown": "holster",
   "unload.0": "loadStart.0",
-  "unload.1": "loadStart.1"
+  "unload.1": "loadStart.1",
+  "inspectUnloaded.0": "inspectEmpty.0",
+  "inspectUnloaded.1": "inspectEmpty.14"
  },
  "foley": {
   "pack": "content/T1/tz_tacz.tacz_default_gun",

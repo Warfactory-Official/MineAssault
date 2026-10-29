@@ -47,11 +47,11 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /**
  * Headless runtime trace of a family motion bound onto a real target: {@code -PmotionTrace=<request.json>} from
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
- * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), dt (s per frame; absent => clip time
+ * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint (same; absent 0), dt (s per frame; absent => clip time
  * step / speed), pistol, hipOffset, armsGlb}: per frame
  * model -> view matrix ({@link WeaponPose}, eye = {@code cheek}) and player arm joint globals ({@link ArmViewPose},
  * {@link PlayerArms} twist), view space, m. Hand the motion rig does not key => its grip (game: hand override weight 0).
- * Gap: sight alignment tilt, sway, recoil, wall pull, inertia, sprint layer not replayed. {@code batch: [request...]}:
+ * Gap: sight alignment tilt, sway, recoil, wall pull, inertia, sprint clip / rifle elbow pivot not replayed. {@code batch: [request...]}:
  * several in one JVM.
  */
 class MotionTraceTest {
@@ -188,6 +188,7 @@ class MotionTraceTest {
         private final Vector3f gripAds;
         private final boolean anchoredButt;
         private final float[] ads;
+        private final float[] sprint;
         private final float frameDt;
         private int index;
         private final PlayerArms.Lengths lengths;
@@ -197,6 +198,8 @@ class MotionTraceTest {
         private final ForearmTwist[] twistState = {new ForearmTwist(), new ForearmTwist()};
         private final ArmViewPose.Bend[] bend = {new ArmViewPose.Bend(), new ArmViewPose.Bend()};
         private final float minReach;
+        /** ELBOW_RIGHT / ELBOW_LEFT at the idle pose, model units; null none. */
+        private final Vector3f[] hint = new Vector3f[2];
         private float last = Float.NaN;
 
         View(JsonObject json, SemanticRig semantic, NodeTable table, Matrix4f[] base, float metres,
@@ -216,18 +219,24 @@ class MotionTraceTest {
             pocket.set(pistol ? WeaponPose.PISTOL : WeaponPose.STAND).add(hip);
             gripAds = pistol ? pAds.transformPosition(point(semantic, table, base, RigRole.GRIP_RIGHT)) : null;
             anchoredButt = semantic.get(RigRole.BUTT) != null;
-            var adsJson = json.get("ads");
-            if (adsJson.isJsonArray()) {
-                ads = new float[adsJson.getAsJsonArray().size()];
-                for (int i = 0; i < ads.length; i++) ads[i] = adsJson.getAsJsonArray().get(i).getAsFloat();
-            } else {
-                ads = new float[]{adsJson.getAsFloat()};
+            RigRole[] hints = {RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT};
+            for (int side = 0; side < 2; side++) {
+                if (semantic.get(hints[side]) != null) hint[side] = point(semantic, table, base, hints[side]);
             }
+            ads = series(json.get("ads"));
+            sprint = json.has("sprint") ? series(json.get("sprint")) : new float[]{0};
             frameDt = json.has("dt") ? json.get("dt").getAsFloat() : Float.NaN;
             Loaded arms = load(Path.of(json.get("armsGlb").getAsString()));
             NodeTable armTable = arms.table();
             lengths = new PlayerArms.Lengths(armTable.restTranslation(armTable.slotOfName("arm_right_lower"), 1),
                     armTable.restTranslation(armTable.slotOfName("arm_right_fist"), 1));
+        }
+
+        private static float[] series(com.google.gson.JsonElement json) {
+            if (!json.isJsonArray()) return new float[]{json.getAsFloat()};
+            float[] out = new float[json.getAsJsonArray().size()];
+            for (int i = 0; i < out.length; i++) out[i] = json.getAsJsonArray().get(i).getAsFloat();
+            return out;
         }
 
         private static Vector3f point(SemanticRig semantic, NodeTable table, Matrix4f[] base, RigRole role) {
@@ -236,8 +245,10 @@ class MotionTraceTest {
 
         void frame(float time, Matrix4f[] posed, int[] handTarget, JsonObject out) {
             new WeaponPose().pose(pAds, buttAds, gripAds, WeaponPose.RUN_PIVOT, pocket,
-                    ads[Math.min(index++, ads.length - 1)], 0, 0, 0, new Vector3f(), new Quaternionf(),
+                    ads[Math.min(index, ads.length - 1)], sprint[Math.min(index, sprint.length - 1)], 0, 0,
+                    new Vector3f(), new Quaternionf(),
                     new Quaternionf(), anchoredButt, x);
+            index++;
             out.add("view", matrix(x));
             Quaternionf drawn = x.getUnnormalizedRotation(new Quaternionf()).normalize();
             JsonObject arms = new JsonObject();
@@ -246,14 +257,16 @@ class MotionTraceTest {
                 Quaternionf hand = new Quaternionf(drawn).mul(
                         posed[handTarget[side]].getUnnormalizedRotation(new Quaternionf()).normalize());
                 MotionBinding.PoleTrack track = side == 0 ? binding.rightPole() : binding.leftPole();
-                Vector3f pole = track == null ? new Vector3f(side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE)
-                        : x.transformDirection(track.sample(time, new Vector3f()));
                 Vector3f shoulder = ArmViewPose.shoulder(side == 1, new Vector3f());
+                boolean hinted = track == null && hint[side] != null;
+                Vector3f pole = track != null ? x.transformDirection(track.sample(time, new Vector3f()))
+                        : hinted ? x.transformPosition(hint[side], new Vector3f()).sub(shoulder)
+                        : new Vector3f(side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE);
                 Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
                 Vector3f elbowOut = new Vector3f();
                 float dt = Float.isNaN(last) ? 0 : Float.isNaN(frameDt) ? Math.abs(time - last) / speed : frameDt;
-                float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, lengths, minReach, bend[side], dt, upper, lower,
-                        elbowOut);
+                float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, hinted, lengths, minReach,
+                        ArmViewPose.MAX_REACH, bend[side], dt, upper, lower, elbowOut);
                 twistState[side].update(raw, ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
                 Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
                 Vector3f forearmAxis = lower.transformDirection(new Vector3f(0, 1, 0)).normalize();
@@ -263,6 +276,7 @@ class MotionTraceTest {
                 diag.addProperty("roll", Math.toDegrees(twistState[side].roll()));
                 diag.addProperty("base", Math.toDegrees(twistState[side].base()));
                 diag.add("pole", vector(new Vector3f(pole)));
+                diag.addProperty("hinted", hinted);
                 diag.add("elbow", vector(elbowOut));
                 diag.add("wrist", vector(wrist));
                 JsonArray handOut = new JsonArray();

@@ -4,6 +4,9 @@
   "model": "ma_motions_type100:models/motions/type100/inspect_unloaded.glb",
   "clip": "inspectUnloaded",
   "start": 0.0,
-  "end": 8.0,
-  "speed": 1.0
+  "end": 6.5167,
+  "speed": 1.0,
+  "cuts": [
+    5.7167
+  ]
 }

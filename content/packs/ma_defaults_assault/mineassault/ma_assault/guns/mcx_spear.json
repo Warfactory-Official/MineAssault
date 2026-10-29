@@ -802,6 +802,22 @@
       "range": 16
     },
     "inspectUnloaded.3": {
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_end",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.0": {
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_lift",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.1": {
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rattle",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.2": {
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_drop",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.3": {
       "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_end",
       "range": 16
     },

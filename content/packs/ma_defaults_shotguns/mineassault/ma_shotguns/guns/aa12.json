@@ -655,7 +655,7 @@
       "range": 16
     },
     "inspectUnloaded": {
-      "event": "ma_motions_auto:aa12/aa12_inspect_empty",
+      "event": "ma_motions_auto:aa12/aa12_inspect_empty.inspect_unloaded",
       "range": 16
     },
     "takedown": {

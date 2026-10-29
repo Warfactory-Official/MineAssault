@@ -128,7 +128,9 @@ public final class ViewmodelRenderer {
     private static final Vector3f RUN_PIVOT_VIEW = new Vector3f();
     private static final WeaponPose PIVOT_POSE = new WeaponPose();
     private static final Matrix4f RUN_HIP = new Matrix4f(), RUN_GRIP = new Matrix4f();
-    private static final Vector3f RUN_WRIST = new Vector3f(), RUN_SHOULDER = new Vector3f(), RUN_NONE = new Vector3f();
+    private static final Vector3f RUN_WRIST = new Vector3f(), RUN_SHOULDER = new Vector3f(), RUN_NONE = new Vector3f(),
+            RUN_HINT = new Vector3f();
+    private static final Matrix4f RUN_VIEW = new Matrix4f();
     private static final Quaternionf RUN_HAND = new Quaternionf(), RUN_STILL = new Quaternionf();
     private static final float[] OFFSET = new float[2];
     private static final Matrix4f MAG_POSE = new Matrix4f();
@@ -847,10 +849,13 @@ public final class ViewmodelRenderer {
             return;
         }
         PIVOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, WeaponPose.RUN_PIVOT, POCKET, 0, 0, 0, 0,
-                RUN_NONE, RUN_STILL, RUN_STILL, rig.buttNode >= 0, RUN_HIP).mul(RUN_GRIP);
+                RUN_NONE, RUN_STILL, RUN_STILL, rig.buttNode >= 0, RUN_HIP);
+        boolean hinted = rig.playerArmHintView(0, RUN_VIEW, RUN_HIP, RUN_HINT);
+        RUN_HIP.mul(RUN_GRIP);
+        ArmViewPose.shoulder(false, RUN_SHOULDER);
         ArmViewPose.solve(RUN_HIP.getTranslation(RUN_WRIST), RUN_HIP.getUnnormalizedRotation(RUN_HAND).normalize(),
-                ArmViewPose.shoulder(false, RUN_SHOULDER), ArmViewPose.RIGHT_POLE, arms.lengths, ARM_UPPER, ARM_LOWER,
-                RUN_PIVOT_VIEW);
+                RUN_SHOULDER, hinted ? RUN_HINT.sub(RUN_SHOULDER) : ArmViewPose.RIGHT_POLE, hinted, arms.lengths, 0,
+                ArmViewPose.MAX_REACH, null, 0, ARM_UPPER, ARM_LOWER, RUN_PIVOT_VIEW);
     }
 
     /** {@link #CLEAR} row of sight {@code i} ({@link #aligned}; cached). */
@@ -1308,11 +1313,20 @@ public final class ViewmodelRenderer {
             ArmViewPose.shoulder(side == 1, ARM_SHOULDER[side]);
             Quaternionf hand = rig.playerArmOriented(side)
                     ? rig.playerArmRotation(side, ARM_DRAWN_ROTATION, ARM_HAND) : null;
-            Vector3fc pole = rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, ARM_POLE[side]) != null
-                    ? ARM_POLE[side] : side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE;
+            boolean hinted = false;
+            Vector3fc pole;
+            if (rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, ARM_POLE[side]) != null) {
+                pole = ARM_POLE[side];
+            } else if (rig.playerArmHintView(side, BASE_INVERSE, renderMatrix, ARM_POLE[side])) {
+                pole = ARM_POLE[side].sub(ARM_SHOULDER[side]);
+                hinted = true;
+            } else {
+                pole = side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE;
+            }
             ARM_BEND[side].limits(rig.def.pose().arms());
-            float twist = ArmViewPose.solve(ARM_WRIST[side], hand, ARM_SHOULDER[side], pole, arms.lengths,
-                    pistolHold ? PISTOL_REACH : 0, ARM_BEND[side], dt, ARM_UPPER, ARM_LOWER, ARM_ELBOW[side]);
+            float twist = ArmViewPose.solve(ARM_WRIST[side], hand, ARM_SHOULDER[side], pole, hinted, arms.lengths,
+                    pistolHold ? PISTOL_REACH : 0, ArmViewPose.MAX_REACH, ARM_BEND[side], dt, ARM_UPPER, ARM_LOWER,
+                    ARM_ELBOW[side]);
             arms.pose(side, ARM_UPPER, ARM_LOWER, twist, ArmViewPose.swing(hand, ARM_LOWER), rig.def.pose().arms().twist());
         }
         NodePoints.captureArmBones(BASE, ARM_SHOULDER[0], ARM_ELBOW[0], ARM_WRIST[0], ARM_SHOULDER[1], ARM_ELBOW[1],

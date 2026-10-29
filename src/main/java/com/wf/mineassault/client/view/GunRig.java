@@ -59,6 +59,8 @@ public final class GunRig extends GunPoser {
     final int cheekEnd;
     /** HELD_ROUND slot (hidden unless a sampled clip keys {@code round}); -1 none. */
     private final int heldRound;
+    /** ELBOW_RIGHT, ELBOW_LEFT slots; -1 none. */
+    private final int[] elbowHint;
     /** {@link #heldSeat} round node slot; -1 none. */
     private final int heldSeat;
     @Nullable
@@ -116,6 +118,7 @@ public final class GunRig extends GunPoser {
         leaf = roleSlot(RigRole.SIGHT_LEAF);
         cheek = roleSlot(RigRole.CHEEK);
         cheekEnd = roleSlot(RigRole.CHEEK_END);
+        elbowHint = new int[]{roleSlot(RigRole.ELBOW_RIGHT), roleSlot(RigRole.ELBOW_LEFT)};
         heldRound = roleSlot(RigRole.HELD_ROUND);
         muzzle = roleSlot(RigRole.MUZZLE);
         eject = roleSlot(RigRole.EJECT);
@@ -242,6 +245,14 @@ public final class GunRig extends GunPoser {
     String playerArmTargetSource(int side) { return playerArmTargetSource[side]; }
     boolean playerArmExplicitTarget(int side) { return playerArmExplicitTarget[side]; }
     int playerArmGripSlot(int side) { return grip[side]; }
+
+    /** ELBOW_RIGHT / ELBOW_LEFT at the reference pose through the drawn gun, view space; false none. */
+    boolean playerArmHintView(int side, Matrix4fc viewToWorld, Matrix4fc renderMatrix, Vector3f out) {
+        if (elbowHint[side] < 0) return false;
+        renderMatrix.transformPosition(reference[elbowHint[side]].getTranslation(out));
+        viewToWorld.transformPosition(out);
+        return true;
+    }
 
     /** {@link #gripFrame} in the reference pose, model units; false none. */
     boolean referenceGrip(int side, Matrix4f out) {

@@ -1,0 +1,12 @@
+{
+  "family": "ma_motions_awp:awp",
+  "action": "inspectUnloaded",
+  "model": "ma_motions_awp:models/motions/awp/inspect_unloaded.glb",
+  "clip": "inspectUnloaded",
+  "start": 0.0,
+  "end": 4.2166,
+  "speed": 1.0,
+  "cuts": [
+    2.9833
+  ]
+}

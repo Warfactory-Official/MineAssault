@@ -20,7 +20,7 @@ def spec_arg(value):
 
 ADDON_LIB = ('glb_format.py', 'verify_baked_assets.py', 'malib/__init__.py', 'malib/axes.py', 'malib/assetcheck.py',
              'malib/reference.py', 'malib/arms.py', 'malib/rig.py', 'malib/gltf.py', 'malib/irons.py',
-             'malib/preview.py', 'malib/motion_audit.py')
+             'malib/preview.py', 'malib/motion_audit.py', 'malib/armsolve.py')
 
 
 def blender_addon():

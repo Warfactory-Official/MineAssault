@@ -828,6 +828,18 @@
     "inspectUnloaded.2": {
       "event": "ma_motions_g36:g36k/g36k_reload_end",
       "range": 16
+    },
+    "inspectUnloadedEmpty.0": {
+      "event": "ma_motions_g36:g36k/g36k_inspect_raise",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.1": {
+      "event": "ma_motions_g36:g36k/g36k_inspect_lift",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.3": {
+      "event": "ma_motions_g36:g36k/g36k_reload_end",
+      "range": 16
     }
   },
   "rails": {

@@ -4,11 +4,11 @@
   "model": "ma_motions_ar:models/motions/ar/inspect_unloaded.glb",
   "clip": "inspectUnloaded",
   "start": 0.0,
-  "end": 4.4167,
+  "end": 5.2,
   "speed": 1.0,
   "cuts": [
-    1.2333,
+    1.0333,
     3.2333,
-    3.7667
+    4.5333
   ]
 }

@@ -23,12 +23,12 @@ ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left 
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
                       'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide sight_fold '
-                      'sight_stowed'.split())
+                      'sight_stowed elbow_right elbow_left'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
                         'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide '
-                        'sight_fold sight_stowed'.split())
+                        'sight_fold sight_stowed elbow_right elbow_left'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
                               'flashlight', 'belt_guide'))
 GUN_OPERATIONS = {

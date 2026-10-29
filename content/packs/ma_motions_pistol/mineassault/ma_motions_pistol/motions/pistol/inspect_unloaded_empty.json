@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_pistol:pistol",
+  "action": "inspectUnloadedEmpty",
+  "model": "ma_motions_pistol:models/motions/pistol/inspect_unloaded_empty.glb",
+  "clip": "inspectUnloadedEmpty",
+  "start": 0.0,
+  "end": 6.8333,
+  "speed": 1.0,
+  "cuts": [
+    2.4333,
+    4.1167,
+    5.9833
+  ]
+}

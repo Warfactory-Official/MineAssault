@@ -52,16 +52,23 @@ def model_length(model, mpu: float) -> float:
     return (max(z) - min(z)) * mpu
 
 
+def pistol_hold(model, definition: dict) -> bool:
+    """WeaponPose.pistol: `pose.hold`, else body under STOCKED_M without a butt."""
+    hold = (definition.get('pose') or {}).get('hold')
+    if hold:
+        return hold == 'pistol'
+    gltf, _ = assetcheck.load(model)
+    return bool(model_length(model, reference.metres_per_unit(definition)) < STOCKED_M) and 'butt' not in roles(gltf)
+
+
 def request(repo: Path, model, action: str, ads: float, fps: float, out: Path, stamp=None) -> Path:
     """MotionTraceTest request for {@code action} of the gun using {@code model}; reversed defs sampled backward."""
     _, definition = gun_def(model, stamp)
     pack, file, motion = motions(model, definition)[action]
     glb = assetcheck.resolve(pack, motion['model'])
     mpu = reference.metres_per_unit(definition)
-    gltf, _ = assetcheck.load(model)
     pose = definition.get('pose') or {}
-    hold = pose.get('hold')
-    pistol = hold == 'pistol' if hold else bool(model_length(model, mpu) < STOCKED_M) and 'butt' not in roles(gltf)
+    pistol = pistol_hold(model, definition)
     end = motion['end']
     times = [float(t) for t in np.arange(motion['start'], end + 1e-6, motion.get('speed', 1.0) / fps)]
     if times[-1] < end - 1e-6:

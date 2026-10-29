@@ -143,6 +143,7 @@ public final class MineAssaultClient {
         NeoForge.EVENT_BUS.addListener(LocalGrenade::onTickPre);
         NeoForge.EVENT_BUS.addListener(LocalGrenade::onTick);
         NeoForge.EVENT_BUS.addListener(GrenadeViewmodel::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.view.ZoneHandsViewmodel::onRenderHand);
         GrenadeNet.clientHandler(LocalGrenade::onSync, ThirdPersonAnim::onGrenadeBody);
         GrenadePoses.clientOnce(ThirdPersonAnim::once);
         NeoForge.EVENT_BUS.addListener(com.wf.mineassault.client.fx.LaserRender::onRenderLevel);

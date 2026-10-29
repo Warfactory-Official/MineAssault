@@ -92,7 +92,10 @@ public enum RigRole {
     SPOON,
     SPOON_RELEASED,
     /** Front of the ADS eye range from CHEEK (same parent); player-picked notch, {@code Rail.PITCH_MM} steps. */
-    CHEEK_END;
+    CHEEK_END,
+    /** Elbow hint at the reference pose ({@link com.wf.wflib.client.view.ArmViewPose} hinted solve); clips do not move it. */
+    ELBOW_RIGHT,
+    ELBOW_LEFT;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {
