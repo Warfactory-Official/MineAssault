@@ -73,5 +73,32 @@
    "name": "Renegade",
    "texture": "ma_exoskeletons:textures/exoskeleton/renegade.png"
   }
- ]
+ ],
+ "exo": {
+  "drawPerSecond": 8,
+  "battery": true,
+  "belt": true,
+  "powered": {
+   "carryBonusKg": 40,
+   "canSprint": true
+  },
+  "unpowered": {
+   "canSprint": false,
+   "carryBonusKg": -10
+  },
+  "parts": [
+   {
+    "id": "legs",
+    "hp": 120,
+    "binds": [
+     "sprint",
+     "carry"
+    ],
+    "limbs": [
+     "left_leg",
+     "right_leg"
+    ]
+   }
+  ]
+ }
 }

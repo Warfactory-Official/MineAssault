@@ -1156,9 +1156,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.07914,
-        0.26517,
-        -0.10121
+        -0.0785,
+        0.33273,
+        -0.04267
       ],
       "rotate": [
         -90,
@@ -1243,5 +1243,8 @@
       ],
       "default": "ma_launcher_optics:smaw_mk42"
     }
+  },
+  "thirdPerson": {
+    "animation": "rpg"
   }
 }

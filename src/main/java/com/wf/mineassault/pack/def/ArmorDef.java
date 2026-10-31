@@ -13,7 +13,8 @@ import java.util.Set;
 /** Worn armour piece => WFLib {@code ArmorPieceItem}; {@code display.model} = armour-frame glTF. */
 public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int durability,
                        Map<ProtectionType, ProtectionRow> protection, double wornFloor, int insertSlots,
-                       Set<ProtectionType> accepts, boolean nvgMount, Set<ArmorSlot> occupies) {
+                       Set<ProtectionType> accepts, boolean nvgMount, Set<ArmorSlot> occupies,
+                       @org.jetbrains.annotations.Nullable com.wf.wflib.armor.api.exo.ExoSpec exo, boolean selfDress) {
 
     public enum ArmorSlot implements Named {
         HEAD("head", EquipmentSlot.HEAD), CHEST("chest", EquipmentSlot.CHEST), LEGS("legs", EquipmentSlot.LEGS),
@@ -43,10 +44,12 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
 
     /** Fixed at item registration: a change needs a restart. */
     public record Frozen(ArmorSlot slot, int durability, ResourceLocation model, boolean nvgMount,
-                         Set<ArmorSlot> occupies, java.util.List<Display.Skin> skins) {
+                         Set<ArmorSlot> occupies, java.util.List<Display.Skin> skins, boolean exoBattery,
+                         boolean exoBelt, boolean selfDress) {
     }
 
     public Frozen frozen() {
-        return new Frozen(slot, durability, display.model(), nvgMount, occupies, display.skins());
+        return new Frozen(slot, durability, display.model(), nvgMount, occupies, display.skins(),
+                exo != null && exo.battery(), exo != null && exo.belt(), selfDress);
     }
 }

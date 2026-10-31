@@ -39,8 +39,9 @@ public final class PoseSets {
     public static final ResourceLocation RIFLE = MineAssault.id("rifle_default");
     public static final ResourceLocation PISTOL = MineAssault.id("pistol_default");
     public static final ResourceLocation MINIGUN = MineAssault.id("minigun");
+    public static final ResourceLocation RPG = MineAssault.id("rpg");
     /** Gun sets ({@code thirdPerson.animation} built-ins). */
-    public static final Set<ResourceLocation> IDS = Set.of(RIFLE, PISTOL, MINIGUN);
+    public static final Set<ResourceLocation> IDS = Set.of(RIFLE, PISTOL, MINIGUN, RPG);
     /** Built-in sets of other systems + their AHF pose set provider, added after the gun's. */
     public static final OrderedRegistry<Extra> EXTRA = OrderedRegistry.create("mineassault:pose_sets");
     /** {@link GunPoses#fallback} roots of the standing selection; absent => no body pose while standing. */

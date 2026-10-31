@@ -19,6 +19,8 @@ public final class AimState {
     public float load;
     /** 1 - stamina fraction, [0, 1]; 0 without WFWeight. */
     public float fatigue;
+    /** Exoskeleton sway multiplier; 1 without one. */
+    public float exoSway = 1;
     /** WFMedical pain sway intensity [0, 1]; 0 without WFMedical. */
     public float pain;
     /** WFMedical peak pain sway at intensity 1, degrees. */
@@ -35,6 +37,7 @@ public final class AimState {
         fatigue = o.fatigue;
         pain = o.pain;
         painAmpDeg = o.painAmpDeg;
+        exoSway = o.exoSway;
         return this;
     }
 }

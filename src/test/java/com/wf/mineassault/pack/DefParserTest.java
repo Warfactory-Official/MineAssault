@@ -249,6 +249,17 @@ class DefParserTest {
         assertEquals(1, spec.insertSlots());
         assertEquals(Set.of(ProtectionType.KINETIC), spec.insertFilter());
         assertTrue(a.nvgMount());
+        assertTrue(a.selfDress());
+    }
+
+    @Test
+    void selfDressOptsOut() {
+        var errors = new ArrayList<String>();
+        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/rig.gltf","durability":10,"selfDress":false}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertFalse(a.selfDress());
     }
 
     @Test

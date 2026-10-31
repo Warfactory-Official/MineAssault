@@ -37,5 +37,31 @@
    "name": "Black",
    "texture": "ma_exoskeletons:textures/exoskeleton_prototype/black.png"
   }
- ]
+ ],
+ "exo": {
+  "drawPerSecond": 15,
+  "battery": true,
+  "belt": false,
+  "powered": {
+   "carryBonusKg": 25,
+   "canSprint": true
+  },
+  "unpowered": {
+   "canSprint": false
+  },
+  "parts": [
+   {
+    "id": "legs",
+    "hp": 80,
+    "binds": [
+     "sprint",
+     "carry"
+    ],
+    "limbs": [
+     "left_leg",
+     "right_leg"
+    ]
+   }
+  ]
+ }
 }

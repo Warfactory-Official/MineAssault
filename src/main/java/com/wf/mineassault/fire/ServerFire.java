@@ -340,6 +340,7 @@ public final class ServerFire {
         st.lastInterval = CycleRate.interval(def, shot.after(), shotSeed);
         float scale = Recoil.shotScale(def.recoil(), rest, WEIGHT ? WeightServer.fatigue(p) : 0, st.ring.gap(t),
                 WalkSway.air(st.onGround, st.landAge));
+        scale *= (float) com.wf.wflib.armor.api.exo.Exo.recoilMul(p);
         F4[0] = pitch(def, gs, lo, posture, rest, scale);
         F4[1] = yaw(def, gs, lo, posture, rest, scale);
         F4[2] = pitch(def, gs, hi, posture, rest, scale);
@@ -436,10 +437,12 @@ public final class ServerFire {
         float f0 = Sway.fatigue(rest, fat), f1 = Sway.fatigue(now, fat);
         boolean breathHeld = st.breathHold.active()
                 || p.level().getGameTime() < st.breathSwayGraceUntil;
-        float res = residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f0, breathHeld);
+        float exo = (float) com.wf.wflib.armor.api.exo.Exo.swayMul(p);
+        float exoLo = Math.min(exo, 1), exoHi = Math.max(exo, 1);
+        float res = residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f0, breathHeld, exoLo, exoHi);
         if (f1 != f0) {
             res = Math.min(res, residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f1,
-                    breathHeld));
+                    breathHeld, exoLo, exoHi));
         }
         float walk = (st.stillAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.BOUND : 0)
                 + (st.landAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.IMPACT_BOUND : 0);
@@ -447,14 +450,16 @@ public final class ServerFire {
     }
 
     private static float residual(Shooter st, double t, float dx, float dy, Posture posture, Rest rest, Rest now,
-                                  float adsLo, float adsHi, long seed, float fatigue, boolean breathHeld) {
+                                  float adsLo, float adsHi, long seed, float fatigue, boolean breathHeld,
+                                  float exoLo, float exoHi) {
         float loadMax = WEIGHT ? Sway.LOAD_CAP : 0;
         float rMin = Math.min(Sway.restFactor(rest), Sway.restFactor(now));
         float rMax = Math.max(Sway.restFactor(rest), Sway.restFactor(now));
         boolean recent = st.crouchAge <= ADS_JITTER_TICKS;
         float aMin = breathHeld ? 0
-                : Sway.amplitude(adsHi, Sway.postureFactor(posture, st.crouch || recent), rMin, 0, fatigue);
-        float aMax = Sway.amplitude(adsLo, Sway.postureFactor(posture, st.crouch && !recent), rMax, loadMax, fatigue);
+                : Sway.amplitude(adsHi, Sway.postureFactor(posture, st.crouch || recent), rMin, 0, fatigue) * exoLo;
+        float aMax = Sway.amplitude(adsLo, Sway.postureFactor(posture, st.crouch && !recent), rMax, loadMax, fatigue)
+                * exoHi;
         Sway.pattern(fatigue, t, seed, PATTERN);
         return FireMath.residual(dx, dy, PATTERN[0], PATTERN[1], aMin, aMax);
     }

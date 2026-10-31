@@ -220,7 +220,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `bipod` | bool | | false | n |
 | `flash` | `none` / `pistol` / `rifle` / `shotgun` / `mg` / `sniper` / `launcher` / `suppressed` | muzzle effect preset at the shot exit; `none` => no flash; `suppressor` attachment => `suppressed` | `rifle` | n |
 | `crosshair` | `plus` / `circle` / `none` | hip crosshair shape, sized by spread | next round: `pellets > 1` or `explosive` without `motor` => `circle`, else `plus` | n |
-| `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)); 1P pocket from the model (body < 0.4 m without `butt` => pistol pocket, two hands from the clip) or `pose.hold`, not the set | `rifle_default` | n |
+| `thirdPerson` | `{animation: string}` | third-person body set: built-in `rifle_default` / `pistol_default` / `rpg` / `minigun` (bare or `mineassault:`), or pack set `<ns>:<path>` ([pose sets](#pose-sets)); 1P pocket from the model (body < 0.4 m without `butt` => pistol pocket, two hands from the clip) or `pose.hold`, not the set | `rifle_default` | n |
 | `laser` | as attachment `laser` | built-in laser (TACZ minigun) | none | n |
 | `flashlight` | as attachment `flashlight` | built-in weapon light from every `flashlight` interface frame | none | n |
 | `camera` | `{node: string, scale: float [0,1] = 0.25}` | node's animated rotation (model space) x `scale` turns the first-person camera; translation ignored | none | n |
@@ -604,9 +604,27 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `nvgMount` | bool | takes a WFLib goggle, drawn at `socket_nvg`; `head` only | false | n |
 | `occupies` | slot[] != `slot`, unique | suit: listed slots kept empty while worn (equip refused / ejected), hits there resolve against this piece; not with `nvgMount` | [] | n |
 
+| `exo` | object, see [Exoskeleton](#exoskeleton) | powered-armour capabilities | none | n |
+| `selfDress` | bool | wearer may equip / remove unaided; false => only another player or an armour stand, via the probe (WFLib `wflib-armor.toml`: `assistTicks`, `standTicks`; its `selfDress = false` covers every piece) | true | n |
+
 - `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.
-- `/reload`: protection rows, `wornFloor`, `inserts` live; `slot` / `durability` / `model` / `nvgMount` / `occupies` => restart.
+- `/reload`: protection rows, `wornFloor`, `inserts`, `exo` stats / parts live; `slot` / `durability` / `model` / `nvgMount` / `occupies` / `selfDress` / `exo.battery` / `exo.belt` => restart.
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
+
+### Exoskeleton
+| field | type | unit | default |
+|---|---|---|---|
+| `drawPerSecond` | float >= 0 | energy/s in WFLib `energyUnit` (EU default) while worn | 0 |
+| `battery` / `belt` | bool | popup slot offered (battery tag `wflib:armor_battery`, belt tag `wflib:artifact_belt`); `battery` false => always powered | true / false |
+| `repairTags` | tag id[] | item tags that repair parts | `wflib:exoskeleton`, `wflib:armor/heavy` |
+| `powered` / `unpowered` | stats | stats by power state; `unpowered` ignored with `energyEnabled` off | `{}` / `{canSprint: false}` |
+| `parts` | `{id, hp >= 1, binds[], limbs[]}[]` | damageable parts | [] |
+
+- stats: `canSprint` bool = true, `carryBonusKg` float, `groupLimits` map wfweight group -> int, `recoilComp` / `swayComp` [0, 0.95] = 0, `lifeSupport` bool, `shoulder` bool.
+- `binds`: `sprint carry recoil sway trigger life_support shoulder reactor`. `limbs`: `head torso left_arm right_arm left_leg right_leg`; a hit feeds the parts listing its limb.
+- Part state by hp: < 60% damaged (comp halved, carry x0.75), < 25% critical (comp -> penalty x1.5; `trigger` locks fire; `sprint` / `life_support` / `shoulder` off; `reactor` doubles draw), 0 destroyed (`reactor` => unpowered stats).
+- Compensation never reaches 0: product over worn pieces floored by WFLib `recoilFloor` / `swayFloor`.
+- Popup: key `key.wflib.exo_popup` (X) over the piece in the survival inventory.
 
 ### Armour frame
 glTF, units = blocks; `S = diag(-1, -1, 1)` of vanilla model space: +Y up, -Z = facing, -X = wearer's left.

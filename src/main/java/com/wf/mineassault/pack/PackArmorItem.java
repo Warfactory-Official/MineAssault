@@ -44,7 +44,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
             case LEGS -> ArmorItem.Type.LEGGINGS;
             case FEET -> ArmorItem.Type.BOOTS;
         }, def.durability(), def.spec(), def.display().model(), def.nvgMount(),
-                def.occupies().stream().map(o -> o.equipment).collect(java.util.stream.Collectors.toSet()));
+                def.occupies().stream().map(o -> o.equipment).collect(java.util.stream.Collectors.toSet()), def.exo(), def.selfDress());
     }
 
     public ArmorDef def() {
@@ -59,6 +59,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
     /** Common setup + content reload: protection from the current def. */
     public void registerProfile() {
         ArmorProfiles.author(def.id(), def.spec());
+        com.wf.wflib.armor.api.exo.ExoProfiles.author(def.id(), def.exo());
     }
 
     @Override

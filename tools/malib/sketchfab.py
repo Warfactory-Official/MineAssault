@@ -9,7 +9,7 @@ import re
 import numpy as np
 
 from glb_format import chunks, encode
-from grenades import third_person, MW_UNIT, SHOULDER
+from grenades import third_person, MW_UNIT
 from malib import barrelheat, irons, mounts, picatinny, policy, recoil
 from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation, quaternion_matrix
 from malib.motion import HANDS, canonical_matrix, cut_sound, foley_event, load_spec
@@ -1632,8 +1632,7 @@ def build(spec: dict, out_root: Path) -> Path:
         (models / f'{gun_id}.glb').write_bytes(body)
         if belt is not None:
             belts[gun_id] = (models / f'{gun_id}.glb', belt, np.asarray(roles['mag_socket']['translation']))
-        third = third_person(roles['butt']['translation'], metres / MW_UNIT, SHOULDER) if family.get('shoulder') \
-            else third_person(roles['grip_right']['translation'], metres / MW_UNIT)
+        third = third_person(roles['grip_right']['translation'], metres / MW_UNIT)
         seats[gun_id] = (prepared, row, third)
         rails[gun_id] = rail
         display = {'thirdPerson': third, 'gui': {'rotate': [0, -90, 0]}, 'ground': {'scale': [10 * metres] * 3},
@@ -1665,6 +1664,8 @@ def build(spec: dict, out_root: Path) -> Path:
             'animationFamily': motion['motion']['family'],
             'sounds': sounds,
         }
+        if family.get('shoulder'):
+            gun['thirdPerson'] = {'animation': 'rpg'}
         if 'bipod' in g:
             gun['bipod'] = True
             gun['animations'] = {'bipod': {'clip': 'bipod', 'start': 0, 'end': g['bipod']['seconds']}}
