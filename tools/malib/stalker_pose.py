@@ -43,12 +43,13 @@ GRIP = [[-1.0, 0, 0], [0, 0, -1], [0, -1, 0]]
 GUN_POINTS = {
     'rifle': [(0, -0.36, -0.05), (0, -0.05, -0.10), (0, 0.20, -0.09), (0, 0.40, -0.09), (0, 0.48, -0.06)],
     'pistol': [(0, -0.03, 0.0), (0, -0.02, -0.06), (0, 0.16, -0.04)],
+    'rpg': [(0, -0.35, -0.10), (0, 0.0, -0.10), (0, 0.30, -0.10), (0, 0.60, -0.10)],
 }
-SET_GUN = {'rifle_default': 'rifle', 'pistol_default': 'pistol', 'grenade': None, 'medkit': None, 'bandage': None}
+SET_GUN = {'rifle_default': 'rifle', 'pistol_default': 'pistol', 'rpg': 'rpg', 'grenade': None, 'medkit': None, 'bandage': None}
 # WFMedical item use sets (MedicalPoses); TACZ ride_lower / empty as the gun sets
 WFMEDICAL = ROOT.parent / 'WFMedical/src/main/resources/assets/wfmedical/player_animator'
 SET_OUT = {'medkit': WFMEDICAL, 'bandage': WFMEDICAL}
-SET_TACZ = {'medkit': 'rifle_default', 'bandage': 'rifle_default'}
+SET_TACZ = {'medkit': 'rifle_default', 'bandage': 'rifle_default', 'rpg': 'rifle_default'}
 # AHF stance clips (StanceClips): every bone absolute; set -> file
 AHF_CLIPS = ROOT.parent / 'Advanced-Hitbox-Framework/common/src/main/resources/assets/ahf/player_animator'
 AHF_SETS = {'downed': AHF_CLIPS / 'downed.json', 'ladder': AHF_CLIPS / 'ladder.json',

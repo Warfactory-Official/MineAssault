@@ -1156,9 +1156,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.06207,
-        0.16917,
-        -0.11679
+        -0.0625,
+        0.305,
+        -0.04267
       ],
       "rotate": [
         -90,
@@ -1235,5 +1235,8 @@
   },
   "roundNodes": {
     "ma_rocket": 0
+  },
+  "thirdPerson": {
+    "animation": "rpg"
   }
 }

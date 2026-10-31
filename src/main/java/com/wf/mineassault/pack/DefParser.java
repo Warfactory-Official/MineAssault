@@ -447,10 +447,12 @@ final class DefParser {
         if (nvgMount && !occupies.isEmpty()) {
             s.add("occupies", "with nvgMount");
         }
+        com.wf.wflib.armor.api.exo.ExoSpec exo = ExoParser.parse(definitionObject, s);
+        boolean selfDress = definitionObject.bool("selfDress", true);
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(java.util.Objects::nonNull)
-                        .collect(Collectors.toUnmodifiableSet()));
+                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress);
     }
 
     static BackpackDef backpack(ResourceLocation id, JsonElement e, Sink s) {

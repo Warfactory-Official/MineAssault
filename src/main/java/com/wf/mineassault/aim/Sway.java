@@ -32,7 +32,7 @@ public final class Sway {
 
     public static float amplitude(AimState s) {
         return amplitude(s.ads, postureFactor(s.posture, s.crouching), restFactor(s.rest), s.load,
-                fatigue(s.rest, s.fatigue)) * Math.clamp(s.breathSwayScale, 0, 1);
+                fatigue(s.rest, s.fatigue)) * Math.clamp(s.breathSwayScale, 0, 1) * s.exoSway;
     }
 
     /** Braced (RESTED / BIPOD) => 0: stamina moves an unbraced aim only. */
