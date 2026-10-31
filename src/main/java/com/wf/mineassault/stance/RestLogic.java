@@ -6,7 +6,7 @@ import com.norwood.ahf.stance.StanceState;
 import com.norwood.ahf.stance.Rest;
 import com.wf.mineassault.attach.Bipods;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.gun.GunItem;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;

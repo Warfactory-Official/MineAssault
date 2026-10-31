@@ -1,14 +1,16 @@
 package com.wf.mineassault.pack;
 
-import com.wf.wflib.audio.SoundSpec;
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticMount;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.google.gson.JsonElement;
+import com.mojang.logging.LogUtils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.wf.mineassault.MineAssault;
+import com.wf.wflib.packs.api.PackException;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.wflib.packs.api.PackHost;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.BackpackDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -18,27 +20,22 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
-import com.wf.wflib.ammo.Ammo;
-import com.wf.wflib.ammo.AmmoVariant;
-import com.wf.wflib.ammo.Calibre;
-import com.wf.wflib.content.WFLibContent;
-import com.wf.wflib.round.effect.ImpactEffects;
+import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.core.api.WFLibContent;
+import com.wf.wflib.round.api.ImpactEffects;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -47,54 +44,40 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * Jar packs ({@link Provider}s, mod id order) then {@code <gamedir>/mineassault/packs} (dirs + zips); problems of one
- * stage across all packs => one {@link PackException}. Duplicate pack id => stop before defs.
- */
+/** Def schemas of the packs a {@link PackHost} found (envelope, ids, hashes validated there); problems of one stage across all packs => one {@link PackException}. */
 public final class PackLoader {
-    public static final int PACK_FORMAT = 34;
+    private static final Logger LOG = LogUtils.getLogger();
     static final List<String> TYPES = List.of("calibres", "rounds", "magazines", "guns", "attachments", "motions",
             "grenades", "armor", "backpacks");
     static final String POSES = "player_animator";
-    private static final Pattern PACK_ID = Pattern.compile("[a-z0-9_.-]+");
     /** Def types registered into WFLib ammo, not as items. */
     static final Set<String> ITEMLESS = Set.of("calibres", "rounds", "motions");
 
     private final List<String> problems = new ArrayList<>();
     private final List<Pack> packs = new ArrayList<>();
     private final Predicate<String> isModId;
+    private final Predicate<String> systemOn;
 
-    private PackLoader(Predicate<String> isModId) {
+    private PackLoader(Predicate<String> isModId, Predicate<String> systemOn) {
         this.isModId = isModId;
+        this.systemOn = systemOn;
     }
 
-    /** {@code root}: a mod file's {@code mineassault_packs} dir; each entry = one pack dir. */
-    public record Provider(String mod, Path root) {
+    /** {@code isModId}: def namespaces it accepts, other than a jar pack's own mod id => load error. */
+    public static Content load(List<com.wf.wflib.packs.api.Pack> found, Predicate<String> isModId) {
+        return load(found, isModId, system -> true);
     }
 
     /**
-     * No provider + missing dir => {@link Content#EMPTY}. {@code isModId}: def namespaces it accepts, other than a jar
-     * pack's own mod id => load error.
+     * {@code systemOn}: MineAssault system id -> on. Defs of an off system (grenades: {@code grenade}, guns with
+     * {@code guided}: {@code guided}) skipped, one warning per pack. No packs => {@link Content#EMPTY}. Call inside
+     * {@link PackHost#scan}: zip packs are unreadable after it.
      */
-    public static Content load(List<Provider> jars, Path packsDir, Predicate<String> isModId) {
-        if (jars.isEmpty() && !Files.isDirectory(packsDir)) {
-            return Content.EMPTY;
-        }
-        PackLoader l = new PackLoader(isModId);
-        List<FileSystem> zips = new ArrayList<>();
-        try {
-            return l.run(jars, packsDir, zips);
-        } finally {
-            for (FileSystem fs : zips) {
-                try {
-                    fs.close();
-                } catch (IOException ignored) {
-                }
-            }
-        }
+    public static Content load(List<com.wf.wflib.packs.api.Pack> found, Predicate<String> isModId,
+                               Predicate<String> systemOn) {
+        return found.isEmpty() ? Content.EMPTY : new PackLoader(isModId, systemOn).run(found);
     }
 
     /**
@@ -130,7 +113,7 @@ public final class PackLoader {
             }
         }
         if (!problems.isEmpty()) {
-            throw new PackException(problems);
+            throw MineAssault.packs().failure(problems);
         }
     }
 
@@ -168,38 +151,30 @@ public final class PackLoader {
             }
         }
         if (!problems.isEmpty()) {
-            throw new PackException(problems);
+            throw MineAssault.packs().failure(problems);
         }
     }
 
     /** Installed pack during load. */
     static final class Pack {
-        final Path source;
-        final ContentPack.Origin origin;
-        final String mod;
+        final com.wf.wflib.packs.api.Pack found;
         final Path root;
-        String id;
-        String description = "";
         String tab = "";
-        List<String> requires = List.of();
-        String sha256 = "";
         final List<RawDef> defs = new ArrayList<>();
         final List<RawDef> tags = new ArrayList<>();
         final Map<ResourceLocation, JsonObject> sounds = new HashMap<>();
         final Set<String> lang = new HashSet<>();
         final Map<ResourceLocation, RawDef> poses = new LinkedHashMap<>();
+        final String id;
+        final String mod;
+        final List<String> requires;
 
-        Pack(Path source, ContentPack.Origin origin, String mod, Path root) {
-            this.source = source;
-            this.origin = origin;
-            this.mod = mod;
-            this.root = root;
-            this.id = name(source);
-        }
-
-        String where() {
-            return origin == ContentPack.Origin.JAR ? "pack " + name(source) + " in mod " + mod + "'s jar"
-                    : name(source);
+        Pack(com.wf.wflib.packs.api.Pack found) {
+            this.found = found;
+            this.root = found.root();
+            this.id = found.id();
+            this.mod = found.mod();
+            this.requires = found.requires();
         }
 
         Path asset(ResourceLocation rl, String kind) {
@@ -216,79 +191,29 @@ public final class PackLoader {
         return (path, msg) -> problems.add(p.id + ": " + file + (path.isEmpty() ? "" : ": " + path) + ": " + msg);
     }
 
+    private static void skip(Pack p, RawDef d, String system, Map<String, Integer> skipped) {
+        p.defs.remove(d);
+        skipped.merge(MineAssault.MOD_ID + ":" + system, 1, Integer::sum);
+    }
+
     void problem(Pack p, String file, String msg) {
         problems.add(p.id + ": " + file + ": " + msg);
     }
 
     private void check() {
         if (!problems.isEmpty()) {
-            throw new PackException(problems);
+            throw MineAssault.packs().failure(problems);
         }
     }
 
-    private static List<Path> entries(@Nullable Path dir) {
-        if (dir == null || !Files.isDirectory(dir)) {
-            return List.of();
+    private Content run(List<com.wf.wflib.packs.api.Pack> found) {
+        for (com.wf.wflib.packs.api.Pack f : found) {
+            packs.add(new Pack(f));
         }
-        try (Stream<Path> s = Files.list(dir)) {
-            return s.filter(p -> !name(p).startsWith(".")).sorted().toList();
-        } catch (IOException e) {
-            throw new PackException(List.of(dir + ": " + e));
-        }
-    }
-
-    /** Union / zip file system paths may end in '/'. */
-    private static String name(Path p) {
-        return p.getFileName().toString().replace("/", "");
-    }
-
-    private Content run(List<Provider> jars, Path dir, List<FileSystem> zips) {
-        for (Provider j : jars) {
-            for (Path e : entries(j.root)) {
-                if (Files.isDirectory(e)) {
-                    packs.add(new Pack(e, ContentPack.Origin.JAR, j.mod, e));
-                } else {
-                    problems.add("mod " + j.mod + " jar: " + name(e) + ": not a pack directory");
-                }
-            }
-        }
-        for (Path e : entries(dir)) {
-            String name = name(e);
-            if (Files.isDirectory(e)) {
-                packs.add(new Pack(e, ContentPack.Origin.DIRECTORY, "", e));
-            } else if (name.endsWith(".zip")) {
-                try {
-                    FileSystem fs = FileSystems.newFileSystem(e);
-                    zips.add(fs);
-                    packs.add(new Pack(e, ContentPack.Origin.ARCHIVE, "", fs.getPath("/")));
-                } catch (IOException ex) {
-                    problems.add(name + ": unreadable zip: " + ex);
-                }
-            } else {
-                problems.add(name + ": not a pack (directory or .zip)");
-            }
-        }
-        check();
         for (Pack p : packs) {
             read(p);
         }
         check();
-        Map<String, Pack> byId = new HashMap<>();
-        for (Pack p : packs) {
-            Pack other = byId.putIfAbsent(p.id, p);
-            if (other != null) {
-                problem(p, "pack.mcmeta", "id " + p.id + " also used by " + other.where()
-                        + (other.origin == ContentPack.Origin.JAR ? " (remove " + p.where() + ")" : ""));
-            }
-        }
-        check();
-        for (Pack p : packs) {
-            for (String r : p.requires) {
-                if (!byId.containsKey(r)) {
-                    problem(p, "pack.mcmeta", "requires " + r + " not installed");
-                }
-            }
-        }
         Map<ResourceLocation, RawDef> poseSets = new LinkedHashMap<>();
         for (Pack p : packs) {
             for (RawDef d : p.poses.values()) {
@@ -303,7 +228,12 @@ public final class PackLoader {
         Map<ResourceLocation, Object> parsed = new LinkedHashMap<>();
         Map<ResourceLocation, Boolean> coop = new HashMap<>();
         for (Pack p : packs) {
-            for (RawDef d : p.defs) {
+            Map<String, Integer> skipped = new TreeMap<>();
+            for (RawDef d : List.copyOf(p.defs)) {
+                if (d.type.equals("grenades") && !systemOn.test("grenade")) {
+                    skip(p, d, "grenade", skipped);
+                    continue;
+                }
                 RawDef prev = raw.putIfAbsent(d.id, d);
                 if (prev != null) {
                     problem(p, d.file, "id " + d.id + " also defined as " + prev.type + " in " + prev.pack.id);
@@ -317,6 +247,11 @@ public final class PackLoader {
                     case "attachments" -> parsed.put(d.id, DefParser.attachment(d.id, d.json, s));
                     case "guns" -> {
                         DefParser.ParsedGun g = DefParser.gun(d.id, d.json, s);
+                        if (g.def().guided() != null && !systemOn.test("guided")) {
+                            raw.remove(d.id);
+                            skip(p, d, "guided", skipped);
+                            continue;
+                        }
                         parsed.put(d.id, g.def());
                         if (g.coopReload() != null) {
                             coop.put(d.id, g.coopReload());
@@ -332,6 +267,9 @@ public final class PackLoader {
                 if (!ITEMLESS.contains(d.type) && packs.stream().noneMatch(q -> q.lang.contains(key))) {
                     problem(p, d.file, "lang key " + key + " missing");
                 }
+            }
+            if (!skipped.isEmpty()) {
+                LOG.warn("Pack {}: defs of off systems skipped {}", p.id, skipped);
             }
         }
         Map<ResourceLocation, Validator.Tag> tags = new LinkedHashMap<>();
@@ -411,8 +349,7 @@ public final class PackLoader {
         });
         List<ContentPack> out = new ArrayList<>();
         for (Pack p : packs) {
-            out.add(new ContentPack(p.id, p.description, p.tab, p.requires, p.source, p.origin, p.mod, p.sha256,
-                    p.defs.stream().map(RawDef::id).toList()));
+            out.add(new ContentPack(p.found, p.tab, p.defs.stream().map(RawDef::id).toList()));
         }
         return new Content(List.copyOf(out), Collections.unmodifiableMap(calibres), Collections.unmodifiableMap(rounds),
                 roundSounds(rounds), Collections.unmodifiableMap(mags),
@@ -439,7 +376,7 @@ public final class PackLoader {
             }
         }
         if (!problems.isEmpty()) {
-            throw new PackException(problems);
+            throw MineAssault.packs().failure(problems);
         }
         c.semanticRigs().forEach((id, rig) -> {
             GunDef gun = c.guns().get(id);
@@ -461,7 +398,7 @@ public final class PackLoader {
             }
         });
         if (!problems.isEmpty()) {
-            throw new PackException(problems);
+            throw MineAssault.packs().failure(problems);
         }
         Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
         c.guns().forEach((id, g) -> guns.put(id, MotionResolver.withFamilyMotions(c.motions(),
@@ -495,7 +432,7 @@ public final class PackLoader {
             if (calibre == null) {
                 calibre = Ammo.calibre(id);
             }
-            if (calibre != null && calibre.casing() != com.wf.wflib.ammo.Casing.NONE) {
+            if (calibre != null && calibre.casing() != com.wf.wflib.ammo.api.Casing.NONE) {
                 return true;
             }
         }
@@ -608,24 +545,17 @@ public final class PackLoader {
             }
         }
         if (!problems.isEmpty()) {
-            throw new PackException(problems);
+            throw MineAssault.packs().failure(problems);
         }
     }
 
     // ------------------------------------------------------------------ reading one pack
 
     private void read(Pack p) {
-        Path meta = p.root.resolve("pack.mcmeta");
-        if (!Files.isRegularFile(meta)) {
-            problem(p, "pack.mcmeta", "missing");
-            return;
-        }
-        JsonElement m = json(p, "pack.mcmeta", meta);
-        if (m != null) {
-            mcmeta(p, m);
-        }
+        String tab = JsonObjectReader.of(p.found.manifest(), "mineassault", sink(p, "pack.mcmeta")).str("tab");
+        p.tab = tab == null ? "" : tab;
         Path base = p.root.resolve("mineassault");
-        // Key '/'-separated: native '\' > '0' => OS-dependent order and hash.
+        // Key '/'-separated: native '\' > '0' => OS-dependent order.
         TreeMap<String, Path> files = new TreeMap<>();
         if (Files.isDirectory(base)) {
             try (Stream<Path> s = Files.walk(base)) {
@@ -636,11 +566,10 @@ public final class PackLoader {
                 return;
             }
         }
-        MessageDigest digest = sha256();
         for (Map.Entry<String, Path> en : files.entrySet()) {
             String rel = en.getKey();
             String file = "mineassault/" + rel;
-            byte[] bytes = hash(p, file, rel, en.getValue(), digest);
+            byte[] bytes = bytes(p, file, en.getValue());
             if (bytes == null) {
                 continue;
             }
@@ -700,24 +629,11 @@ public final class PackLoader {
         for (Map.Entry<String, Path> en : poses.entrySet()) {
             String rel = en.getKey();
             String file = "assets/" + rel;
-            byte[] bytes = hash(p, file, file, en.getValue(), digest);
+            byte[] bytes = bytes(p, file, en.getValue());
             if (bytes != null) {
                 pose(p, rel, file, bytes);
             }
         }
-        // Model frames define sight, bore and mount geometry on both sides.
-        if (Files.isDirectory(assets)) {
-            TreeMap<String, Path> models = new TreeMap<>();
-            try (Stream<Path> s = Files.walk(assets)) {
-                s.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".gltf")
-                        || f.getFileName().toString().endsWith(".glb"))
-                        .forEach(f -> models.put(assets.relativize(f).toString().replace('\\', '/'), f));
-            } catch (IOException e) {
-                problem(p, "assets", e.toString());
-            }
-            models.forEach((rel, f) -> hash(p, "assets/" + rel, "assets/" + rel, f, digest));
-        }
-        p.sha256 = HexFormat.of().formatHex(digest.digest());
     }
 
     /** {@code rel} = {@code <ns>/player_animator/<path>.json}. */
@@ -749,49 +665,15 @@ public final class PackLoader {
         p.poses.put(id, new RawDef(p, "poses", id, file, o));
     }
 
-    /** Feeds {@code name \0 length bytes}; null => unreadable (reported). */
+    /** Null => unreadable (reported). */
     @Nullable
-    private byte[] hash(Pack p, String file, String name, Path f, MessageDigest digest) {
-        byte[] bytes;
+    private byte[] bytes(Pack p, String file, Path f) {
         try {
-            bytes = Files.readAllBytes(f);
+            return Files.readAllBytes(f);
         } catch (IOException e) {
             problem(p, file, e.toString());
             return null;
         }
-        digest.update(name.getBytes(StandardCharsets.UTF_8));
-        digest.update((byte) 0);
-        digest.update(ByteBuffer.allocate(8).putLong(bytes.length).flip());
-        digest.update(bytes);
-        return bytes;
-    }
-
-    private void mcmeta(Pack p, JsonElement m) {
-        Sink s = sink(p, "pack.mcmeta");
-        JsonObjectReader manifestObject = JsonObjectReader.of(m, "", s);
-        // id first: later problems carry it.
-        JsonObjectReader mineAssaultObject = manifestObject.reqObj("mineassault");
-        JsonElement id = mineAssaultObject.required("id");
-        if (id != null) {
-            if (id instanceof JsonPrimitive i && i.isString() && PACK_ID.matcher(i.getAsString()).matches()) {
-                p.id = i.getAsString();
-            } else {
-                s.add("mineassault.id", "invalid pack id " + JsonIn.show(id));
-            }
-        }
-        p.requires = mineAssaultObject.list("requires", JsonIn::string, false, true);
-        String tab = mineAssaultObject.str("tab");
-        p.tab = tab == null ? "" : tab;
-        mineAssaultObject.end();
-        JsonObjectReader packObject = manifestObject.reqObj("pack");
-        JsonElement packFormatElement = packObject.required("pack_format");
-        if (packFormatElement != null && !(packFormatElement instanceof JsonPrimitive formatPrimitive
-                && formatPrimitive.isNumber() && formatPrimitive.getAsString().equals("" + PACK_FORMAT))) {
-            s.add("pack.pack_format", JsonIn.show(packFormatElement) + " != " + PACK_FORMAT);
-        }
-        p.description = packObject.reqStr("description");
-        packObject.end();
-        manifestObject.end();
     }
 
     @Nullable
@@ -811,14 +693,6 @@ public final class PackLoader {
         } catch (Exception e) {
             problem(p, file, "invalid JSON: " + e.getMessage());
             return null;
-        }
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
         }
     }
 }

@@ -1,0 +1,74 @@
+package com.wf.mineassault.pack;
+
+import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.wflib.armor.api.ArmorPieceItem;
+import com.wf.wflib.armor.api.ArmorPreset;
+import com.wf.wflib.armor.api.ArmorProfiles;
+import com.wf.wflib.skin.api.Skinnable;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+
+import java.util.List;
+
+/**
+ * WFLib armour piece from a pack def; client extension registered by {@code ItemExtensions}. Def {@code skins} =>
+ * choosable looks ({@link Skinnable}); none => not skinnable.
+ */
+public final class PackArmorItem extends ArmorPieceItem implements PackItem, Skinnable {
+    private volatile ArmorDef def;
+    /** Frozen with the registration (ContentReload). */
+    private final List<Skin> skins;
+
+    public PackArmorItem(ArmorDef def, Holder<ArmorMaterial> material) {
+        super(preset(def), material, new Properties().durability(def.durability()));
+        this.def = def;
+        this.skins = skins(def);
+    }
+
+    private static List<Skin> skins(ArmorDef def) {
+        return def.display().skins().stream().map(s -> new Skin(s.name(), s.texture(), s.glow())).toList();
+    }
+
+    @Override
+    public List<Skin> skins() {
+        return skins;
+    }
+
+    public static ArmorPreset preset(ArmorDef def) {
+        return new ArmorPreset(def.id(), switch (def.slot()) {
+            case HEAD -> ArmorItem.Type.HELMET;
+            case CHEST -> ArmorItem.Type.CHESTPLATE;
+            case LEGS -> ArmorItem.Type.LEGGINGS;
+            case FEET -> ArmorItem.Type.BOOTS;
+        }, def.durability(), def.spec(), def.display().model(), def.nvgMount(),
+                def.occupies().stream().map(o -> o.equipment).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    public ArmorDef def() {
+        return def;
+    }
+
+    @Override
+    public Display display() {
+        return def().display();
+    }
+
+    /** Common setup + content reload: protection from the current def. */
+    public void registerProfile() {
+        ArmorProfiles.author(def.id(), def.spec());
+    }
+
+    @Override
+    public ResourceLocation defId() {
+        return def.id();
+    }
+
+    @Override
+    public void rebind(Content content) {
+        def = content.armor().get(def.id());
+        registerProfile();
+    }
+}

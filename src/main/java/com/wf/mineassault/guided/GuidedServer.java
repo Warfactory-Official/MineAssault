@@ -3,18 +3,16 @@ package com.wf.mineassault.guided;
 import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.net.GuidedLock;
+import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.MissileEntity;
-import com.wf.wflib.ModEntities;
-import com.wf.wflib.api.SightBlocker;
-import com.wf.wflib.flight.FlightStageRegistry;
-import com.wf.wflib.item.MissilePresetRegistry;
-import com.wf.wflib.missile.MissileBuilder;
-import com.wf.wflib.recon.SignatureRegistry;
-import com.wf.wflib.sim.SimTargets;
+import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.grenade.api.SightBlocker;
+import com.wf.wflib.missile.api.FlightStages;
+import com.wf.wflib.missile.api.MissilePresets;
+import com.wf.wflib.missile.api.MissileBuilder;
+import com.wf.wflib.recon.api.SignatureProviders;
+import com.wf.wflib.sim.api.SimTargets;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -44,6 +42,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.missile.api.MissileContent;
+import com.wf.mineassault.guided.api.event.GuidedLaunchEvent;
 
 /**
  * Server-authoritative lock per shooter: ADS with a {@code guided} gun, candidate = gate + signature + target kind +
@@ -169,7 +169,7 @@ public final class GuidedServer {
         Vec3 c = e.getBoundingBox().getCenter();
         return e.isAlive() && !e.isSpectator() && e.getVehicle() == null && e.getRootVehicle() != p.getRootVehicle()
                 && LockGeometry.inGate(eye, dir, c, g.lockCone(), g.lockRange())
-                && SignatureRegistry.of(e).on(g.seeker().band) >= g.minSignature() && kind(g.targets(), e)
+                && SignatureProviders.of(e).on(g.seeker().band) >= g.minSignature() && kind(g.targets(), e)
                 && clear(p.serverLevel(), p, eye, c);
     }
 
@@ -319,18 +319,18 @@ public final class GuidedServer {
             t.track.reset();
             sync(p, t, false);
         }
-        NeoForge.EVENT_BUS.post(new GuidedLaunchEvent(p, def, m, target));
+        NeoForge.EVENT_BUS.post(new GuidedLaunchEvent(p, def.id(), m, target));
         return m;
     }
 
     /** Preset: its own stages. Inline: rail drop ({@code air_launch}), then direct pursuit. */
     static MissileBuilder builder(ServerLevel level, GuidedDef g, Vec3 aim) {
         return switch (g.missile()) {
-            case GuidedDef.Preset pr -> MissilePresetRegistry.get(pr.id()).builder(level, aim);
+            case GuidedDef.Preset pr -> MissilePresets.get(pr.id()).builder(level, aim);
             case GuidedDef.Inline in -> {
                 double cruise = in.speed() / 20.0;
                 double accel = in.accel() / 400.0;
-                yield MissileEntity.builder(ModEntities.STEALTH_MISSILE.get(), level)
+                yield MissileEntity.builder(MissileContent.STEALTH_MISSILE.get(), level)
                         .target(aim)
                         .model(in.model())
                         .detonation(in.warhead())
@@ -344,9 +344,9 @@ public final class GuidedServer {
                         .impactDamage(in.impactDamage())
                         .blast(in.blast(), in.breaksBlocks())
                         .health(in.health())
-                        .ascentStage(FlightStageRegistry.rl("air_launch"))
-                        .cruiseStage(FlightStageRegistry.rl("direct"))
-                        .attackStage(FlightStageRegistry.rl("direct"))
+                        .ascentStage(FlightStages.rl("air_launch"))
+                        .cruiseStage(FlightStages.rl("direct"))
+                        .attackStage(FlightStages.rl("direct"))
                         .terrainFollow(0);
             }
         };
@@ -361,7 +361,7 @@ public final class GuidedServer {
         SURFACES.clear();
     }
 
-    /** Test seam: lock state of {@code p}; null = no tracker. */
+    /** Lock state of {@code p}; null = no tracker. */
     @Nullable
     public static LockTrack track(ServerPlayer p) {
         Tracker t = TRACKERS.get(p.getUUID());

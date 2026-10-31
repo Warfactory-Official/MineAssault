@@ -1,11 +1,11 @@
 package com.wf.mineassault.gun;
 
 import com.wf.mineassault.anim.GunPoser;
-import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
-import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;

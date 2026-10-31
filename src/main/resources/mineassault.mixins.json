@@ -5,13 +5,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
-    "client.ClientPayloadHandlerMixin",
-    "client.GameRendererMixin",
-    "client.HumanoidArmorLayerMixin",
-    "client.ItemInHandRendererMixin",
-    "client.LivingEntityRendererMixin",
-    "client.LocalPlayerMixin",
-    "client.MouseHandlerMixin"
+    "aim.LocalPlayerMixin",
+    "aim.MouseHandlerMixin",
+    "fx.GameRendererMixin",
+    "pack.ClientPayloadHandlerMixin",
+    "view.HumanoidArmorLayerMixin",
+    "view.ItemInHandRendererMixin",
+    "view.LivingEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

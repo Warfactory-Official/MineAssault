@@ -1,12 +1,11 @@
 package com.wf.mineassault.fx;
 
-import com.wf.wflib.audio.SoundSpec;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.item.AttachmentItem;
-import com.wf.mineassault.net.HitConfirm;
+import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.round.Round;
+import com.wf.mineassault.pack.Round;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;

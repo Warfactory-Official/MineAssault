@@ -1,15 +1,14 @@
 package com.wf.mineassault.attach;
 
+import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.gun.GunState;
-import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.magazine.api.MagContents;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.ModelFrames;
-import com.wf.mineassault.anim.SemanticRig;
-import com.wf.mineassault.anim.SemanticMount;
+import com.wf.mineassault.pack.SemanticRig;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
@@ -31,8 +30,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-class FitTest {
-    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+public class FitTest {
+    static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef CARBINE = C.guns().get(ResourceLocation.parse("matestg:carbine"));
     static final Map<String, Holder<Item>> ITEMS = new HashMap<>();
 
@@ -48,11 +47,11 @@ class FitTest {
         });
     }
 
-    static Mount at(String id, int notch, Map<Slot, Mount> children) {
+    public static Mount at(String id, int notch, Map<Slot, Mount> children) {
         return new Mount(item(id), notch, 0, children);
     }
 
-    static GunState state(Map<Slot, Mount> tree) {
+    public static GunState state(Map<Slot, Mount> tree) {
         return new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                 GunDef.FireMode.SEMI, tree);
     }
@@ -179,7 +178,7 @@ class FitTest {
         AttachmentDef suppressor = base.withSemanticRig(muzzleAttachmentRig());
         Map<Slot, Mount> tree = Map.of(Slot.BARREL, Mount.of(
                 Holder.direct(new AttachmentItem(suppressor)), 0));
-        var muzzle = SemanticMount.effectiveMuzzle(canonicalGun, tree, new org.joml.Matrix4f());
+        var muzzle = Muzzles.effectiveMuzzle(canonicalGun, tree, new org.joml.Matrix4f());
         float attachmentUnitRatio = suppressor.metresPerUnit(0) / canonicalGun.metresPerUnit();
         assertEquals(0.2F, muzzle.m30(), 1e-6F, "the suppressor exit is aligned through MOUNT");
         assertEquals(-attachmentUnitRatio, muzzle.m32(), 1e-6F,

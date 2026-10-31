@@ -11,7 +11,6 @@ import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.gemrender.gltf.blend.BlendMask;
 import com.wf.gemrender.gltf.morph.GltfMorphLayout;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.anim.constraint.ArmTargets;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Underbarrel;
@@ -33,6 +32,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import com.wf.mineassault.pack.MotionBinding;
+import com.wf.mineassault.pack.MotionChannel;
+import com.wf.mineassault.pack.MotionTargetRig;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticRig;
 
 /**
  * One gun def's posing core, both sides: {@link GunAnimator.Sample} -> node state -> palette -> hand goals. Client

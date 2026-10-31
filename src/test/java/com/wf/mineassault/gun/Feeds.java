@@ -1,7 +1,7 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.MagContents;
-import com.wf.wflib.magazine.Run;
+import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.Run;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;

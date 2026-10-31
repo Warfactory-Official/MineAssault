@@ -1,22 +1,38 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.packs.api.Pack;
 import net.minecraft.resources.ResourceLocation;
 
 import java.nio.file.Path;
 import java.util.List;
 
-/**
- * One installed pack. {@code tab}: shared creative-tab title, "" = own tab titled {@code description}. {@code mod}: providing mod id for {@link Origin#JAR}, else "". {@code sha256}: hex over every
- * {@code mineassault/**.json}, sorted by path, each {@code path \0 length bytes}; then
- * {@code assets/<ns>/player_animator/**.json} likewise, then every glTF/GLB asset. {@code defs}: registration order.
- */
-public record ContentPack(String id, String description, String tab, List<String> requires, Path source, Origin origin, String mod,
-                          String sha256, List<ResourceLocation> defs) {
-    /**
-     * JAR: {@code mineassault_packs/<dir>} in a mod file; ARCHIVE: {@code packs/<name>.zip};
-     * DIRECTORY: {@code packs/<dir>}.
-     */
-    public enum Origin {
-        JAR, ARCHIVE, DIRECTORY
+/** One installed pack. {@code tab}: shared creative-tab title, "" = own tab titled {@code description}. {@code defs}: registration order. */
+public record ContentPack(Pack pack, String tab, List<ResourceLocation> defs) {
+    public String id() {
+        return pack.id();
+    }
+
+    public String description() {
+        return pack.description();
+    }
+
+    public List<String> requires() {
+        return pack.requires();
+    }
+
+    public Path source() {
+        return pack.source();
+    }
+
+    public Pack.Origin origin() {
+        return pack.origin();
+    }
+
+    public String mod() {
+        return pack.mod();
+    }
+
+    public String sha256() {
+        return pack.sha256();
     }
 }

@@ -1,7 +1,7 @@
 package com.wf.mineassault.coop;
 
-import com.wf.wflib.magazine.MagFill;
-import com.wf.wflib.magazine.PlayerRounds;
+import com.wf.wflib.magazine.api.MagFill;
+import com.wf.wflib.magazine.api.PlayerRounds;
 
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fx.ServerGunFx;
@@ -12,22 +12,20 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.net.GunActionResult;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.PackMagazineItem;
+import com.wf.mineassault.gun.GunActionResult;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.wflib.probe.ProbeActions;
-import com.wf.wflib.probe.ProbeJobs;
-import net.minecraft.core.Holder;
+import com.wf.wflib.probe.api.ProbeActions;
+import com.wf.wflib.probe.api.ProbeJobs;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -94,7 +92,7 @@ public final class CoopReload {
         boolean any = false;
         for (int i = 0; i < inv.items.size(); i++) {
             ItemStack st = inv.items.get(i);
-            if (!(st.getItem() instanceof MagazineItem m) || !GunLogic.acceptsMagazine(def, m.def())
+            if (!(st.getItem() instanceof PackMagazineItem m) || !GunLogic.acceptsMagazine(def, m.def())
                     || MagFill.contents(st).isEmpty()) {
                 continue;
             }

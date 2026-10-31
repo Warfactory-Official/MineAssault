@@ -3,8 +3,6 @@ package com.wf.mineassault.pack;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunOperation;
@@ -19,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RigValidatorTest {
-    private static final Content CONTENT = PackLoader.load(List.of(), PackLoaderTest.PACKS, PackLoaderTest.MODS);
+    private static final Content CONTENT = PackTestHost.load(List.of(), PackLoaderTest.PACKS, PackLoaderTest.MODS);
 
     private static SemanticRig rig(RigRole... roles) {
         JsonObject gltf = new JsonObject();

@@ -1,21 +1,17 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.MagFill;
-import com.wf.wflib.magazine.PlayerRounds;
-import com.wf.wflib.magazine.MagContents;
-
-import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.fx.ServerGunFx;
-import com.wf.wflib.barrel.Barrels;
-import net.minecraft.world.entity.player.Player;
-import com.wf.mineassault.item.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
-import net.minecraft.core.Holder;
+import com.wf.wflib.barrel.api.Barrels;
+import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.MagFill;
+import com.wf.wflib.magazine.api.PlayerRounds;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -102,7 +98,7 @@ public final class GunActions {
         if (!(held.getItem() instanceof GunItem g)) {
             return Result.NO_GUN;
         }
-        if (RUNNING.containsKey(p) || Switching.busy(p) || CoopBarrel.changing(p)) {
+        if (RUNNING.containsKey(p) || Switching.busy(p) || Busy.others(p)) {
             return Result.BUSY;
         }
         if (Gates.blocked(p)) {
@@ -407,7 +403,7 @@ public final class GunActions {
                     } else {
                         GunLogic.Swapped u = GunLogic.unloadMag(s);
                         set(gun, armed, u.after());
-                        Magazines.ejected(u.ejected().orElse(null)).forEach(st -> p.getInventory().placeItemBackInInventory(st));
+                        MagazineActions.ejected(u.ejected().orElse(null)).forEach(st -> p.getInventory().placeItemBackInInventory(st));
                     }
                     return true;
                 }
@@ -455,7 +451,7 @@ public final class GunActions {
         GunLogic.Swapped sw = GunLogic.swap(def, s, Guns.magRef(cand));
         set(gun, armed, sw.after());
         inv.items.set(r.magSlot, ItemStack.EMPTY);
-        var out = Magazines.ejected(sw.ejected().orElse(null));
+        var out = MagazineActions.ejected(sw.ejected().orElse(null));
         for (int i = 0; i < out.size(); i++) {
             if (i == 0) {
                 inv.items.set(r.magSlot, out.getFirst());

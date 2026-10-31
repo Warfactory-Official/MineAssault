@@ -1,17 +1,15 @@
 package com.wf.mineassault.fx;
 
-import com.wf.wflib.audio.SoundSpec;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.pose.GunPoses;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.anim.ServerGunMotion;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.net.GunEvent;
-import com.wf.mineassault.net.GunSound;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.round.Round;
-import com.wf.wflib.ammo.Casing;
+import com.wf.mineassault.pack.Round;
+import com.wf.wflib.ammo.api.Casing;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 

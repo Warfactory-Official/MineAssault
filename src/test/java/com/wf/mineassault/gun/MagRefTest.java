@@ -1,6 +1,6 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.magazine.api.MagContents;
 
 import com.wf.mineassault.pack.def.GunDef;
 import org.junit.jupiter.api.Test;

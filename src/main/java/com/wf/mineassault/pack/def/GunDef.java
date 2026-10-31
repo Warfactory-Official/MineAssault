@@ -1,13 +1,14 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.audio.SoundSpec;
-import com.wf.wflib.barrel.BarrelSpec;
-import com.wf.wflib.anim.ArmLimits;
+import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.wflib.barrel.api.BarrelSpec;
+import com.wf.wflib.recoil.api.RecoilProfile;
+import com.wf.wflib.view.api.ArmLimits;
 import net.minecraft.resources.ResourceLocation;
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticInterface;
-import com.wf.mineassault.anim.SemanticRig;
-import com.wf.mineassault.anim.SemanticMount;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticInterface;
+import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.pack.SemanticMount;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -49,6 +50,8 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
             GunAction.RELOAD_EMPTY, GunAction.RELOAD_QUICK, GunAction.MAG_IN_TACTICAL, GunAction.MAG_IN_EMPTY);
 
     public static final int MAX_ANIMATION_LAYERS = 8;
+    /** Round keys one shot ack carries. */
+    public static final int MAX_PELLETS = 256;
 
     public GunDef withSemanticRig(SemanticRig rig) {
         return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
@@ -308,30 +311,18 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     }
 
     /** {@code rested} / {@code bipod}: camera + lead + drift factors by rest; {@code visual}: client viewmodel only. */
-    public record Recoil(List<CurveKey> pitch, List<CurveKey> yaw, float ads, float kneel, float pronePitch,
-                         float proneYaw, float recoveryDelay, float recoveryRate, float rested, float bipod,
-                         Visual visual, Human human, Flip flip) {
+    public record Recoil(RecoilProfile profile, float ads, float kneel, float pronePitch, float proneYaw, float rested,
+                         float bipod, Visual visual, Human human) {
         public static final float RESTED = 0.7F;
         public static final float BIPOD = 0.4F;
     }
 
     /**
-     * Weapon-only muzzle flip per shot, added to the weapon's lead (camera untouched): muzzle {@code pitch} deg up at
-     * {@code attack} s (smoothstep), then exponential fall with time constant {@code decay} s; {@code yaw} deg signed by
-     * the shot's yaw draw. Same factors as the camera kick.
+     * Shooter-side shaping. {@code fatigue}: factor {@code 1 + fatigue * f} unbraced. {@code firstExtra}: factor
+     * {@code 1 + firstExtra * smoothstep(gap / firstSettle)} on the gap since the previous shot.
      */
-    public record Flip(float pitch, float yaw, float attack, float decay) {
-        public static final Flip NONE = new Flip(0, 0, 0.03F, 0.06F);
-    }
-
-    /**
-     * Shooter-side shaping. {@code wander}: yaw draws smooth-interpolated over this many shots (<= 1 independent).
-     * {@code pullFraction}: share of the accumulated camera offset the recovery returns. {@code fatigue}: factor
-     * {@code 1 + fatigue * f} unbraced. {@code firstExtra}: factor {@code 1 + firstExtra * smoothstep(gap / firstSettle)}
-     * on the gap since the previous shot.
-     */
-    public record Human(float wander, float pullFraction, float fatigue, float firstExtra, float firstSettle) {
-        public static final Human DEFAULT = new Human(1, 1, 0, 0, 0.6F);
+    public record Human(float fatigue, float firstExtra, float firstSettle) {
+        public static final Human DEFAULT = new Human(0, 0, 0.6F);
     }
 
     /** {@code bipodGain}: kick + roll multiplier while on a bipod, on top of {@link Recoil#bipod}. */
@@ -348,13 +339,9 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         }
     }
 
-    /** time s; offset deg drawn uniformly from {@code [min, max]}. */
-    public record CurveKey(float time, float min, float max) {
-    }
-
     /**
      * {@code zeros}: m, ascending; {@code [0]} initial. {@code ladder}: round the irons' steps are calibrated for; zero
-     * step tilts the weapon ({@link com.wf.mineassault.fire.Zeroing#ladder}).
+     * step tilts the weapon.
      */
     public record Ads(float time, float zoom, List<Float> zeros, @Nullable ResourceLocation ladder) {
         public static final List<Float> DEFAULT_ZEROS = List.of(100F, 200F, 300F, 400F, 500F, 600F, 700F, 800F);

@@ -1,9 +1,9 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.armor.ArmorSpec;
-import com.wf.wflib.armor.ArmorUnits;
-import com.wf.wflib.armor.ProtectionRow;
-import com.wf.wflib.armor.ProtectionType;
+import com.wf.wflib.armor.api.ArmorSpec;
+import com.wf.wflib.armor.api.ArmorUnits;
+import com.wf.wflib.armor.api.ProtectionRow;
+import com.wf.wflib.armor.api.ProtectionType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 

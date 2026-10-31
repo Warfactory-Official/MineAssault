@@ -483,13 +483,13 @@ Case landing: `casing.<surface>` > built-in `mineassault:gun.casing.<set>.<surfa
 | field | type | unit | default | req |
 |---|---|---|---|---|
 | `seeker` | `infrared` / `optical` / `active_radar` | WFLib `SeekerMode`; lock band: THERMAL (infrared, optical), RADAR (active_radar) | | y |
-| `missile` | RL / inline | WFLib `MissilePresetRegistry` id (flies the preset's own stages), or inline airframe | | y |
+| `missile` | RL / inline | WFLib `MissilePresets` id (flies the preset's own stages), or inline airframe | | y |
 | `lockTime` | float > 0 | s of valid ticks on one target => LOCKED | 2.5 | n |
 | `lockCone` | float (0, 90] | deg half-angle about the sight line | 4 | n |
 | `lockRange` | float > 0 | blocks; also unguided aim distance, active radar range | 512 | n |
 | `lockGrace` | float >= 0 | s out of the gate tolerated: progress frozen, then reset | 0.5 | n |
 | `requireLock` | bool | false => unlocked shot flies unguided (to `lockRange` along the sight line) | true | n |
-| `minSignature` | float >= 0 | WFLib `SignatureRegistry` value in the lock band; player 0.05, drone 0.3, running CombinedAssault engine ~1 | 0.1 | n |
+| `minSignature` | float >= 0 | WFLib `SignatureProviders` value in the lock band; player 0.05, drone 0.3, running CombinedAssault engine ~1 | 0.1 | n |
 | `targets` | `any` / `vehicles` / `air` | vehicles = non-living; air = airborne, >= 3 blocks over the motion-blocking heightmap | `any` | n |
 | `decoyChance` | float [0, 1] | seduction per flare salvo | 0.9 | n |
 | `seekerFov` | float (0, 180] | deg missile seeker half-angle after launch | 30 | n |

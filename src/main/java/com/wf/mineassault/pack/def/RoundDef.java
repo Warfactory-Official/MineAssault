@@ -1,7 +1,7 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.audio.SoundSpec;
-import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.wflib.ammo.api.AmmoVariant;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

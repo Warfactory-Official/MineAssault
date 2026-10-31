@@ -1,6 +1,5 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.item.GunItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

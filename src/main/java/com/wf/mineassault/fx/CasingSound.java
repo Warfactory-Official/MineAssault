@@ -3,9 +3,9 @@ package com.wf.mineassault.fx;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.wflib.ammo.Ammo;
-import com.wf.wflib.ammo.Calibre;
-import com.wf.wflib.ammo.Casing;
+import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.ammo.api.Casing;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

@@ -1,9 +1,8 @@
 package com.wf.mineassault.attach;
 
 import com.google.gson.JsonParser;
-import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;

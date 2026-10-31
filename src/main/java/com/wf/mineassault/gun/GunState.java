@@ -1,8 +1,8 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.ammo.AmmoCodecs;
-import com.wf.wflib.barrel.BarrelState;
-import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.ammo.api.AmmoCodecs;
+import com.wf.wflib.barrel.api.BarrelState;
+import com.wf.wflib.magazine.api.MagContents;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;

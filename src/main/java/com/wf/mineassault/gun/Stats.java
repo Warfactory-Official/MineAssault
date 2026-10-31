@@ -1,6 +1,6 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;

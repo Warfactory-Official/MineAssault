@@ -1,9 +1,7 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.MagFill;
+import com.wf.wflib.magazine.api.MagFill;
 
-import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.item.MagazineItem;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -18,11 +16,11 @@ public final class Guns {
     }
 
     public static GunState state(ItemStack gun) {
-        return Objects.requireNonNull(gun.get(ModComponents.GUN_STATE.get()), "gun_state");
+        return Objects.requireNonNull(gun.get(GunContent.GUN_STATE.get()), "gun_state");
     }
 
     public static void set(ItemStack gun, GunState s) {
-        gun.set(ModComponents.GUN_STATE.get(), s);
+        gun.set(GunContent.GUN_STATE.get(), s);
     }
 
     public static MagRef magRef(ItemStack mag) {
@@ -30,7 +28,7 @@ public final class Guns {
     }
 
     public static boolean isMagazine(ItemStack s) {
-        return s.getItem() instanceof MagazineItem;
+        return s.getItem() instanceof PackMagazineItem;
     }
 
     /** Fire-path API: pops the next round, writes the state. Null => cannot fire. */

@@ -1,7 +1,7 @@
 package com.wf.mineassault.fx;
 
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.audio.SoundSpec;
+import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

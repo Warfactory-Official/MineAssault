@@ -1,10 +1,10 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.sight.Optic;
+import com.wf.wflib.sight.api.Optic;
 import net.minecraft.resources.ResourceLocation;
-import com.wf.mineassault.anim.SemanticInterface;
-import com.wf.mineassault.anim.SemanticRig;
-import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.pack.SemanticInterface;
+import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.pack.RigRole;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

@@ -1,11 +1,10 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.MagContents;
-import com.wf.wflib.magazine.MagazineItems;
+import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.MagazineItems;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.wf.mineassault.item.MagazineItem;
 import com.wf.mineassault.pack.def.MagazineDef;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -21,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public record MagRef(Holder<Item> item, MagContents contents, int reserve) {
     public static final Codec<MagRef> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codecs.item(MagazineItem.class).fieldOf("item").forGetter(MagRef::item),
+            Codecs.item(PackMagazineItem.class).fieldOf("item").forGetter(MagRef::item),
             MagContents.CODEC.fieldOf("contents").forGetter(MagRef::contents),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("reserve", 0).forGetter(MagRef::reserve)
     ).apply(i, MagRef::new));
@@ -35,7 +34,7 @@ public record MagRef(Holder<Item> item, MagContents contents, int reserve) {
     }
 
     public MagazineDef def() {
-        return ((MagazineItem) item.value()).def();
+        return ((PackMagazineItem) item.value()).def();
     }
 
     public MagRef with(MagContents c) {

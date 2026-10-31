@@ -1,12 +1,11 @@
 package com.wf.mineassault.attach;
 
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticMount;
+import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +55,7 @@ public record SightGeometry(Sights.Sight selection, Matrix4f eye, @Nullable Matr
             ladder = ads.ladder();
         }
         SemanticRig rig = gun.semanticRig();
-        Matrix4f muzzle = SemanticMount.effectiveMuzzle(gun, state.attachments(), new Matrix4f());
+        Matrix4f muzzle = Muzzles.effectiveMuzzle(gun, state.attachments(), new Matrix4f());
         return new SightGeometry(selected, selected.eyeFrame(), selected.lensFrame(), role(rig, RigRole.BREECH),
                 muzzle != null ? muzzle : role(rig, RigRole.MUZZLE), role(rig, RigRole.CHEEK), role(rig, RigRole.BUTT),
                 ladder, ladder == null ? null : ladderWeapon);

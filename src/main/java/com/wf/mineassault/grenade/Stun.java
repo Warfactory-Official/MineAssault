@@ -1,9 +1,9 @@
 package com.wf.mineassault.grenade;
 
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.ServerConfig;
-import com.wf.wflib.grenade.GrenadeWarheads;
-import com.wf.wflib.warhead.WarheadRegistry;
+import com.wf.mineassault.pack.ServerConfig;
+import com.wf.wflib.grenade.api.GrenadeWarheads;
+import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -40,8 +40,8 @@ public final class Stun {
 
     /** WFLib's flashbang first; it also blinds and dazes. Call at mod construction. */
     public static void register() {
-        WarheadRegistry.register(FLASHBANG, (source, pos) -> {
-            WarheadRegistry.get(GrenadeWarheads.FLASHBANG, WarheadRegistry.INERT).detonate(source, pos);
+        Warheads.register(FLASHBANG, (source, pos) -> {
+            Warheads.get(GrenadeWarheads.FLASHBANG, Warheads.INERT).detonate(source, pos);
             if (!(source.level() instanceof ServerLevel level)) {
                 return;
             }

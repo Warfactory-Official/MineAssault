@@ -2,6 +2,8 @@ package com.wf.mineassault.aim;
 
 import com.norwood.ahf.stance.Posture;
 import com.norwood.ahf.stance.Rest;
+import com.wf.wflib.core.api.Seeded;
+import com.wf.wflib.sway.api.PainSway;
 
 /**
  * Weapon sway: offset of the weapon from the camera, degrees {@code [yaw, pitch]} (MC signs: +yaw right,
@@ -62,7 +64,7 @@ public final class Sway {
         return a * postureFactor * restFactor * (1 + LOAD_GAIN * Math.min(Math.max(load, 0), LOAD_CAP)) * (1 + FATIGUE_GAIN * fatigue);
     }
 
-    /** {@code time}: client clock ticks (fractional). {@link #pattern} x {@link #amplitude} + {@link #pain}. */
+    /** {@code time}: client clock ticks (fractional). {@link #pattern} x {@link #amplitude} + {@link PainSway#wobble}. */
     public static void sway(AimState s, double time, long seed, float[] out) {
         if (s.rest == Rest.BIPOD) {
             out[0] = out[1] = 0;
@@ -72,7 +74,7 @@ public final class Sway {
         float a = amplitude(s);
         out[0] *= a;
         out[1] *= a;
-        pain(s.pain * s.painAmpDeg, time, seed, out);
+        PainSway.wobble(s.pain * s.painAmpDeg, time, seed, out);
     }
 
     /**
@@ -90,17 +92,8 @@ public final class Sway {
                 + 0.4 * Math.sin(TAU * 0.09 * t + phase(seed, 3)));
     }
 
-    /** Adds the pain wobble of peak {@code deg}. */
-    public static void pain(float deg, double time, long seed, float[] out) {
-        if (deg > 0) {
-            double t = time / 20.0;
-            out[0] += (float) (deg * Math.sin(TAU * 0.41 * t + phase(seed, 4)));
-            out[1] += (float) (deg * Math.sin(TAU * 0.53 * t + phase(seed, 5)));
-        }
-    }
-
     private static double phase(long seed, int i) {
-        return TAU * AimMath.unit(seed, 0x5A7, i);
+        return TAU * Seeded.unit(seed, 0x5A7, i);
     }
 
     /** Upper bound of {@code |sway|} per axis. */

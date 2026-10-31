@@ -2,8 +2,7 @@ package com.wf.mineassault.gun;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.wf.mineassault.item.AttachmentItem;
-import com.wf.mineassault.item.MagazineItem;
+import com.wf.mineassault.attach.AttachmentItem;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.pack.def.Named;
 import io.netty.buffer.ByteBuf;
@@ -22,7 +21,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 final class Codecs {
-    static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> MAGAZINE_STREAM = itemStream(MagazineItem.class);
+    static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> MAGAZINE_STREAM = itemStream(PackMagazineItem.class);
     static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> ATTACHMENT_STREAM =
             itemStream(AttachmentItem.class);
 

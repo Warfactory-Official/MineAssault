@@ -2,8 +2,6 @@ package com.wf.mineassault.fire;
 
 import com.wf.mineassault.aim.AimState;
 import com.wf.mineassault.aim.Sway;
-import com.wf.mineassault.net.FireShot;
-import com.wf.mineassault.net.ShotAck;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;

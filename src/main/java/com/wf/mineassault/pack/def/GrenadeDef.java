@@ -1,6 +1,6 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.api.ChargeSpec;
+import com.wf.wflib.grenade.api.ChargeSpec;
 import net.minecraft.resources.ResourceLocation;
 
 /**

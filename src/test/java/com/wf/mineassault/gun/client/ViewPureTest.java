@@ -1,0 +1,92 @@
+package com.wf.mineassault.gun.client;
+
+import com.wf.mineassault.anim.GunAnimator;
+import com.wf.mineassault.pack.def.GunAction;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** HUD silhouette, magazine visibility; GemRender-free. */
+class ViewPureTest {
+    @Test
+    void quantizeIsCoarseAndNeverLiesAboutEmptyOrFull() {
+        assertEquals(0, MagShape.quantize(0, 30));
+        assertEquals(0.1F, MagShape.quantize(1, 30), 1e-6, "one round still shows");
+        assertEquals(0.5F, MagShape.quantize(15, 30), 1e-6);
+        assertEquals(0.5F, MagShape.quantize(16, 30), 1e-6, "no exact count");
+        assertEquals(0.9F, MagShape.quantize(29, 30), 1e-6, "not full until full");
+        assertEquals(1, MagShape.quantize(30, 30));
+    }
+
+    static float shoelace(float[] p, int n) {
+        float a = 0;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1];
+        }
+        return Math.abs(a) / 2;
+    }
+
+    static float trapArea(float[] t, int q, float yFrom, float yTo) {
+        float a = 0;
+        for (int i = 0; i < q; i++) {
+            if (t[6 * i] >= yFrom && t[6 * i + 1] <= yTo) {
+                float h = t[6 * i + 1] - t[6 * i];
+                a += h * ((t[6 * i + 4] - t[6 * i + 2]) + (t[6 * i + 5] - t[6 * i + 3])) / 2;
+            }
+        }
+        return a;
+    }
+
+    @Test
+    void bandsCoverTheExactPolygonSplitAtTheFillLine() {
+        float[] pts = new float[12];
+        int n = MagShape.toScreen(MagShape.BOX, 100, 50, 26, 44, pts);
+        float[] ys = new float[n + 1];
+        float[] xs = new float[3 * n];
+        float[] out = new float[6 * n * n];
+        float cut = 50 + 0.4F * 44;
+        int q = MagShape.bands(pts, n, cut, ys, xs, out);
+        assertEquals(shoelace(pts, n), trapArea(out, q, 0, 1000), 1e-3, "exact area, 4% lip kept");
+        assertTrue(q <= n + 1, "one trapezoid per band, not per pixel row: " + q);
+        boolean split = false;
+        for (int i = 0; i < q; i++) {
+            assertTrue(out[6 * i + 1] <= cut || out[6 * i] >= cut, "no band straddles the fill line");
+            split |= out[6 * i] == cut;
+        }
+        assertTrue(split);
+    }
+
+    @Test
+    void bandsHandleConcavePolygonsAsEvenOdd() {
+        // U shape: two prongs above y=5 (screen, y down => prongs at top).
+        float[] u = {0, 0, 2, 0, 2, 5, 4, 5, 4, 0, 6, 0, 6, 10, 0, 10};
+        float[] out = new float[6 * 64];
+        int q = MagShape.bands(u, 8, Float.NEGATIVE_INFINITY, new float[9], new float[24], out);
+        assertEquals(shoelace(u, 8), trapArea(out, q, -1, 11), 1e-4);
+    }
+
+    @Test
+    void dilateGrowsEveryEdgeOutwardInEitherWinding() {
+        float[] sq = {0, 0, 10, 0, 10, 10, 0, 10};
+        float[] rev = {0, 10, 10, 10, 10, 0, 0, 0};
+        float[] out = new float[8];
+        for (float[] p : new float[][]{sq, rev}) {
+            MagShape.dilate(p, 4, 1, out);
+            assertEquals(144, shoelace(out, 4), 1e-3);
+        }
+    }
+
+    @Test
+    void magazineShowsOnlyWhenSeatedOrCarriedByAReload() {
+        assertTrue(GunAnimator.showsMag(true, null));
+        assertFalse(GunAnimator.showsMag(false, null));
+        assertTrue(GunAnimator.showsMag(false, GunAction.RELOAD_EMPTY));
+        for (GunAction a : new GunAction[]{GunAction.INSPECT, GunAction.INSPECT_EMPTY, GunAction.FIRE,
+                GunAction.CYCLE, GunAction.MODE_SWITCH, GunAction.DRAW}) {
+            assertFalse(GunAnimator.showsMag(false, a), a + " with no magazine");
+        }
+    }
+}

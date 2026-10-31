@@ -1,7 +1,7 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.missile.SeekerMode;
-import com.wf.wflib.recon.Band;
+import com.wf.wflib.missile.api.SeekerMode;
+import com.wf.wflib.recon.api.Band;
 import net.minecraft.resources.ResourceLocation;
 
 /**
