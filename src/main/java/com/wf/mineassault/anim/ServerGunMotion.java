@@ -6,7 +6,7 @@ import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -24,6 +24,8 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticRig;
 
 /**
  * Server rig arms on the gun motion clients draw ({@code client.view.ThirdPersonGuns}): per holder a

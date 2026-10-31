@@ -1,10 +1,8 @@
 package com.wf.mineassault.attach;
 
 import com.google.gson.JsonParser;
-import com.wf.mineassault.anim.SemanticMount;
-import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
@@ -90,16 +88,16 @@ class CanonicalGeometryTest {
         AttachmentDef barrel = scaled(def("suppressor"), barrelRig, 2, Map.of(Slot.BARREL, thread));
         Map<Slot, Mount> tree = Map.of(Slot.BARREL, mount(barrel, Map.of(Slot.BARREL, mount(suppressor, Map.of()))));
 
-        assertEquals(List.of(Slot.BARREL, Slot.BARREL), SemanticMount.muzzlePath(GUN, tree));
+        assertEquals(List.of(Slot.BARREL, Slot.BARREL), Muzzles.muzzlePath(GUN, tree));
         float rb = barrel.metresPerUnit(0) / GUN.metresPerUnit();
         float rs = suppressor.metresPerUnit(0) / barrel.metresPerUnit(0);
-        Vector3f exit = SemanticMount.effectiveMuzzle(GUN, tree, new Matrix4f()).getTranslation(new Vector3f());
+        Vector3f exit = Muzzles.effectiveMuzzle(GUN, tree, new Matrix4f()).getTranslation(new Vector3f());
         assertEquals(0.2F, exit.x, 1e-5F);
         assertEquals(rb * (-3 - rs), exit.z, 1e-5F, "gun socket * S(rb) * barrel thread * S(rs) * suppressor exit");
         assertEquals(exit.z, SightGeometry.active(GUN, state(tree)).muzzle().m32(), 1e-5F);
 
         Map<Slot, Mount> bare = Map.of(Slot.BARREL, mount(barrel, Map.of()));
-        assertEquals(List.of(Slot.BARREL), SemanticMount.muzzlePath(GUN, bare));
-        assertEquals(-2 * rb, SemanticMount.effectiveMuzzle(GUN, bare, new Matrix4f()).m32(), 1e-5F);
+        assertEquals(List.of(Slot.BARREL), Muzzles.muzzlePath(GUN, bare));
+        assertEquals(-2 * rb, Muzzles.effectiveMuzzle(GUN, bare, new Matrix4f()).m32(), 1e-5F);
     }
 }

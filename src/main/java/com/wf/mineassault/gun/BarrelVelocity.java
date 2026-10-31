@@ -2,9 +2,9 @@ package com.wf.mineassault.gun;
 
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.round.Round;
-import com.wf.wflib.ammo.Calibre;
-import com.wf.wflib.kinetic.KineticPreset;
+import com.wf.mineassault.pack.Round;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.round.api.KineticPreset;
 
 /**
  * Muzzle speed vs barrel length: {@code v(L) ∝ 1 - e^(-L/L0)}; round {@code speed} = {@code v(REF)}. {@code L0} from

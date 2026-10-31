@@ -6,7 +6,7 @@ import com.norwood.ahf.stance.Rest;
 import com.norwood.ahf.stance.StanceRequest;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.gun.GunItem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -59,7 +59,7 @@ public final class StanceRules {
         if ((body || r.ads() && !cur.ads()) && Gates.blocked(p)) {
             return false;
         }
-        if (r.ads() && !cur.ads() && p.getMainHandItem().getItem() instanceof com.wf.mineassault.item.GunItem gun
+        if (r.ads() && !cur.ads() && p.getMainHandItem().getItem() instanceof com.wf.mineassault.gun.GunItem gun
                 && Gates.adsRefused(p, gun.def(), com.wf.mineassault.gun.Guns.state(p.getMainHandItem()))) {
             return false;
         }

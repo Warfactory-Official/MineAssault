@@ -1,7 +1,7 @@
 package com.wf.mineassault.gun;
 
 import com.norwood.ahf.stance.AhfStance;
-import com.wf.mineassault.compat.medical.Medical;
+import com.wf.mineassault.aim.Medical;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.world.entity.player.Player;
 
@@ -16,6 +16,6 @@ public final class Gates {
 
     /** ADS only: active sight is PiP without {@code nvgCompatible} and the wearer's night vision is down. */
     public static boolean adsRefused(Player p, GunDef def, GunState s) {
-        return com.wf.wflib.nvg.NvgWorn.down(p) && com.wf.mineassault.attach.Sights.active(def, s).nvgBlocked();
+        return com.wf.wflib.nvg.api.NvgWorn.down(p) && com.wf.mineassault.attach.Sights.active(def, s).nvgBlocked();
     }
 }

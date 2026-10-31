@@ -3,7 +3,7 @@ package com.wf.mineassault.attach;
 import com.wf.mineassault.attach.WeaponLight.Mode;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
-import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.magazine.api.MagContents;
 import com.wf.mineassault.pack.def.GunDef;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;

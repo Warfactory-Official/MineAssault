@@ -1,22 +1,22 @@
 package com.wf.mineassault.pack;
 
 
-import com.wf.wflib.audio.SoundSpec;
-import com.wf.wflib.barrel.BarrelSpec;
-import com.wf.wflib.anim.ArmLimits;
+import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.wflib.barrel.api.BarrelSpec;
+import com.wf.wflib.recoil.api.RecoilProfile;
+import com.wf.wflib.view.api.ArmLimits;
 import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.wf.mineassault.anim.PoseSets;
-import com.wf.mineassault.net.ShotAck;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.BackpackDef;
-import com.wf.wflib.backpack.Backpacks;
+import com.wf.wflib.backpack.api.Backpacks;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.Sensor;
@@ -34,17 +34,17 @@ import com.wf.mineassault.pack.def.Named;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
-import com.wf.wflib.ammo.AmmoVariant;
-import com.wf.wflib.armor.ArmorUnits;
-import com.wf.wflib.armor.ProtectionRow;
-import com.wf.wflib.armor.ProtectionType;
-import com.wf.wflib.ammo.Calibre;
-import com.wf.wflib.ammo.CalibreKind;
-import com.wf.wflib.ammo.CaseMaterial;
-import com.wf.wflib.ammo.Casing;
-import com.wf.wflib.ammo.ProjectileLook;
-import com.wf.wflib.round.effect.ImpactEffects;
-import com.wf.wflib.round.effect.ImpactTrigger;
+import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.armor.api.ArmorUnits;
+import com.wf.wflib.armor.api.ProtectionRow;
+import com.wf.wflib.armor.api.ProtectionType;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.ammo.api.CalibreKind;
+import com.wf.wflib.ammo.api.CaseMaterial;
+import com.wf.wflib.ammo.api.Casing;
+import com.wf.wflib.ammo.api.ProjectileLook;
+import com.wf.wflib.round.api.ImpactEffects;
+import com.wf.wflib.round.api.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2f;
@@ -150,9 +150,9 @@ final class DefParser {
         float gravity = definitionObject.num("gravity", 9.8, Range.NONNEG);
         float damagePerKJ = definitionObject.reqNum("damagePerKJ", Range.NONNEG);
         int pellets = definitionObject.integer("pellets", 1, 1);
-        if (pellets > ShotAck.MAX_KEYS) {
-            s.add("pellets", pellets + " above " + ShotAck.MAX_KEYS + " (keys one shot ack carries)");
-            pellets = ShotAck.MAX_KEYS;
+        if (pellets > GunDef.MAX_PELLETS) {
+            s.add("pellets", pellets + " above " + GunDef.MAX_PELLETS + " (keys one shot ack carries)");
+            pellets = GunDef.MAX_PELLETS;
         }
         float pattern = definitionObject.num("patternDeg", 0, PATTERN);
         int tracer = rgb(definitionObject, "tracer", s, true);
@@ -774,7 +774,7 @@ final class DefParser {
 
     private static void ascending(GunDef.Recoil recoil, String where, Sink s) {
         for (String axis : new String[]{"pitch", "yaw"}) {
-            List<GunDef.CurveKey> c = axis.equals("pitch") ? recoil.pitch() : recoil.yaw();
+            List<RecoilProfile.CurveKey> c = axis.equals("pitch") ? recoil.profile().pitch() : recoil.profile().yaw();
             for (int i = 1; i < c.size(); i++) {
                 if (c.get(i).time() <= c.get(i - 1).time()) {
                     s.add(where + "." + axis, "times not strictly ascending");
@@ -1176,13 +1176,13 @@ final class DefParser {
     }
 
     private static GunDef.Recoil recoil(JsonObjectReader recoilObject) {
-        List<GunDef.CurveKey> pitch = recoilObject.reqList("pitch", DefParser::curveKey, true, false);
-        List<GunDef.CurveKey> yaw = recoilObject.reqList("yaw", DefParser::curveKey, true, false);
+        List<RecoilProfile.CurveKey> pitch = recoilObject.reqList("pitch", DefParser::curveKey, true, false);
+        List<RecoilProfile.CurveKey> yaw = recoilObject.reqList("yaw", DefParser::curveKey, true, false);
         float ads = recoilObject.num("ads", 1, Range.NONNEG);
         float kneel = recoilObject.num("kneel", 1, Range.NONNEG);
         float pp = 1, py = 1, delay = 0, rate = 0;
         GunDef.Human h = GunDef.Human.DEFAULT;
-        float fraction = h.pullFraction();
+        float fraction = 1;
         JsonObjectReader proneObject = recoilObject.obj("prone");
         if (proneObject != null) {
             pp = proneObject.reqNum("pitch", Range.NONNEG);
@@ -1210,17 +1210,18 @@ final class DefParser {
             settle = firstObject.num("settle", settle, Range.POS);
             firstObject.end();
         }
-        h = new GunDef.Human(recoilObject.num("wander", h.wander(), Range.ONE_UP), fraction,
-                recoilObject.num("fatigue", h.fatigue(), Range.NONNEG), extra, settle);
-        GunDef.Flip flip = GunDef.Flip.NONE;
+        float wander = recoilObject.num("wander", 1, Range.ONE_UP);
+        h = new GunDef.Human(recoilObject.num("fatigue", h.fatigue(), Range.NONNEG), extra, settle);
+        RecoilProfile.Flip flip = RecoilProfile.Flip.NONE;
         JsonObjectReader flipObject = recoilObject.obj("flip");
         if (flipObject != null) {
-            flip = new GunDef.Flip(flipObject.reqNum("pitch", Range.NONNEG), flipObject.num("yaw", 0, Range.NONNEG),
+            flip = new RecoilProfile.Flip(flipObject.reqNum("pitch", Range.NONNEG), flipObject.num("yaw", 0, Range.NONNEG),
                     flipObject.num("attack", flip.attack(), Range.POS), flipObject.num("decay", flip.decay(), Range.POS));
             flipObject.end();
         }
         recoilObject.end();
-        return new GunDef.Recoil(pitch, yaw, ads, kneel, pp, py, delay, rate, rested, bipod, visual, h, flip);
+        return new GunDef.Recoil(new RecoilProfile(pitch, yaw, delay, rate, wander, fraction, flip), ads, kneel, pp, py,
+                rested, bipod, visual, h);
     }
 
     private static GunDef.Visual visual(JsonObjectReader visualObject) {
@@ -1247,7 +1248,7 @@ final class DefParser {
     }
 
     @Nullable
-    private static GunDef.CurveKey curveKey(JsonElement e, String path, Sink s) {
+    private static RecoilProfile.CurveKey curveKey(JsonElement e, String path, Sink s) {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
         float time = definitionObject.reqNum("time", Range.NONNEG);
         JsonElement v = definitionObject.required("value");
@@ -1259,7 +1260,7 @@ final class DefParser {
             s.add(definitionObject.at("value"), "expected [min, max], got " + JsonIn.show(v));
             return null;
         }
-        return new GunDef.CurveKey(time, (float) JsonIn.num(a.get(0), definitionObject.at("value") + "[0]", s, Range.ANY, 0),
+        return new RecoilProfile.CurveKey(time, (float) JsonIn.num(a.get(0), definitionObject.at("value") + "[0]", s, Range.ANY, 0),
                 (float) JsonIn.num(a.get(1), definitionObject.at("value") + "[1]", s, Range.ANY, 0));
     }
 

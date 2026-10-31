@@ -1,10 +1,7 @@
 package com.wf.mineassault.pack;
 
-import com.wf.wflib.audio.SoundSpec;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.google.gson.JsonObject;
-import com.wf.mineassault.anim.SemanticRig;
-import com.wf.mineassault.anim.MotionRig;
-import com.wf.mineassault.anim.MotionTargetRig;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.BackpackDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -13,7 +10,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
-import com.wf.wflib.ammo.Calibre;
+import com.wf.wflib.ammo.api.Calibre;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.gemrender.gltf.GltfSkeleton;
 import org.jetbrains.annotations.Nullable;

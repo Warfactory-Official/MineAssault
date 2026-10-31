@@ -1,20 +1,18 @@
 package com.wf.mineassault.fx;
 
-import com.wf.wflib.audio.SoundSpec;
-import com.wf.mineassault.client.fx.Suppression;
+import com.wf.mineassault.pack.PackTestHost;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
-import com.wf.wflib.magazine.MagContents;
-import com.wf.mineassault.net.HitConfirm;
+import com.wf.wflib.magazine.api.MagContents;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.round.Round;
-import com.wf.wflib.ammo.Ammo;
+import com.wf.mineassault.pack.Round;
+import com.wf.wflib.ammo.api.Ammo;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -31,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Sound keys + cue times (both sides), suppression near-miss math. */
 class GunFxTest {
-    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
 
     private static GunDef rifle(java.util.Map<String, SoundSpec> sounds, GunDef.Flash flash) {
@@ -126,20 +124,5 @@ class GunFxTest {
         List<Float> at = new ArrayList<>();
         GunSoundKeys.step(RIFLE, GunAction.RELOAD_TACTICAL, 2.0F, (t, s) -> at.add(t));
         assertEquals(List.of(3.0F), at);
-    }
-
-    @Test
-    void nearMissesSuppressOnlyInsideTheRadius() {
-        Vec3 eye = new Vec3(0, 0, 0);
-        Vec3 c = Suppression.closest(new Vec3(-20, 1, 0), new Vec3(20, 1, 0), eye);
-        assertEquals(new Vec3(0, 1, 0), c);
-        double fast = Suppression.radius(900 / 20.0);
-        double slow = Suppression.radius(300 / 20.0);
-        assertTrue(slow < fast, "slower round, smaller near-miss radius");
-        assertTrue(Suppression.impulse(1, fast) > Suppression.impulse(2, fast));
-        assertEquals(0, Suppression.impulse(fast, fast));
-        assertEquals(0, Suppression.nearMiss(7, 7, false, 0.5, 45), "own round never suppresses");
-        assertEquals(0, Suppression.nearMiss(7, 8, true, 0.5, 45), "resting round");
-        assertTrue(Suppression.nearMiss(7, 8, false, 0.5, 45) > 0, "another shooter's near miss");
     }
 }

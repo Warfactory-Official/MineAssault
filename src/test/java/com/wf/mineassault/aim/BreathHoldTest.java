@@ -1,9 +1,8 @@
 package com.wf.mineassault.aim;
 
-import com.wf.mineassault.net.BreathHoldCommand;
-import com.wf.mineassault.net.BreathHoldState;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Test;
+import com.wf.mineassault.pack.BreathHoldTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

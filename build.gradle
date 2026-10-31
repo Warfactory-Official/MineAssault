@@ -92,7 +92,7 @@ repositories {
         content { includeGroupAndSubgroups 'dev.engine-room' }
     }
     mavenLocal {
-        content { includeGroup 'com.wf.combinedassault' }
+        content { includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.wflib'; includeGroup 'com.warfactory.medical' }
     }
     exclusiveContent {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
@@ -153,8 +153,9 @@ dependencies {
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     localRuntime "curse.maven:create-328085:${create_curse_file}"
     implementation "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
-    // Optional (compat.medical ModList-gated); POM carries no deps => runs need its ldlib2 too, so not on the run classpath.
+    // Optional at runtime (aim.Medical ModList-gated); on dev runs so the hands-disabled gametest drives it.
     compileOnly "com.warfactory.medical:wfmedical:${wfmedical_version}-SNAPSHOT"
+    localRuntime "com.warfactory.medical:wfmedical:${wfmedical_version}-SNAPSHOT"
     // Client-only mod (client mixins); harmless on server runs.
     implementation "dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}"
 
@@ -166,6 +167,8 @@ dependencies {
     testImplementation "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    // NeoForge pins slf4j-api strictly (2.0.9); ArchUnit's 2.0.12 conflicts.
+    testImplementation('com.tngtech.archunit:archunit-junit5:1.3.0') { exclude group: 'org.slf4j' }
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -425,6 +428,7 @@ publishing {
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     systemProperty 'mineassault.testPacks', file('src/test/packs').absolutePath
+    systemProperty 'mineassault.architectureDoc', file('docs/internal/ARCHITECTURE.md').absolutePath
     systemProperty 'mineassault.contentPacks', file('content/packs').absolutePath
     systemProperty 'mineassault.bench.blend', project.findProperty('blendBench') ?: ''
     systemProperty 'mineassault.bench.out', file('build/blend-bench.md').absolutePath

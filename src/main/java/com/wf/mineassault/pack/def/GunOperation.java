@@ -1,6 +1,6 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.mineassault.anim.RigRole;
+import com.wf.mineassault.pack.RigRole;
 
 import java.util.List;
 

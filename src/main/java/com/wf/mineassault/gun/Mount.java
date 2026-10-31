@@ -1,12 +1,12 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.ammo.AmmoCodecs;
-import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.ammo.api.AmmoCodecs;
+import com.wf.wflib.magazine.api.MagContents;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.wf.mineassault.item.AttachmentItem;
+import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.Holder;

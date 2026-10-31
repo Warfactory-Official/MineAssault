@@ -14,7 +14,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MotionResolverTest {
-    private static final Content BASE = PackLoader.load(List.of(), PackLoaderTest.PACKS, PackLoaderTest.MODS);
+    private static final Content BASE = PackTestHost.load(List.of(), PackLoaderTest.PACKS, PackLoaderTest.MODS);
 
     @Test
     void familyClipFillsMissingActionButNeverOverridesGunClip() {

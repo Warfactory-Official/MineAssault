@@ -1,6 +1,6 @@
 package com.wf.mineassault.fire;
 
-import com.wf.mineassault.aim.AimMath;
+import com.wf.wflib.core.api.Seeded;
 import net.minecraft.world.phys.Vec3;
 
 
@@ -36,12 +36,12 @@ public final class FireMath {
      * picks among upcoming spreads: accepted (shared seed).
      */
     public static long shotSeed(long key, int seq) {
-        return AimMath.mix(key ^ AimMath.mix(seq));
+        return Seeded.mix(key ^ Seeded.mix(seq));
     }
 
     /** Pellet {@code i}: pattern > 0 => shot line from the gun cone (pellet 0's draw), pellet within the pattern. */
     public static Vec3 pellet(Vec3 dir, float coneDeg, float patternDeg, long seed, int i) {
-        return patternDeg > 0 ? spread(spread(dir, coneDeg, seed, 0), patternDeg, AimMath.mix(~seed), i)
+        return patternDeg > 0 ? spread(spread(dir, coneDeg, seed, 0), patternDeg, Seeded.mix(~seed), i)
                 : spread(dir, coneDeg, seed, i);
     }
 
@@ -50,8 +50,8 @@ public final class FireMath {
         if (halfAngleDeg <= 0) {
             return dir;
         }
-        double r = Math.toRadians(halfAngleDeg) * Math.sqrt(AimMath.unit(seed, i, 0));
-        double phi = 2 * Math.PI * AimMath.unit(seed, i, 1);
+        double r = Math.toRadians(halfAngleDeg) * Math.sqrt(Seeded.unit(seed, i, 0));
+        double phi = 2 * Math.PI * Seeded.unit(seed, i, 1);
         Vec3 right = Math.abs(dir.y) > 0.999 ? new Vec3(1, 0, 0) : dir.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(dir);
         Vec3 off = right.scale(Math.cos(phi)).add(up.scale(Math.sin(phi)));

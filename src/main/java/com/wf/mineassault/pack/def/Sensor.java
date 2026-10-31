@@ -1,6 +1,6 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.drone.cam.CameraMode;
+import com.wf.wflib.cam.api.CameraMode;
 
 /** PiP sight picture mode besides the plain one ({@code sight.sensors}); WFLib sight chain. */
 public enum Sensor implements Named {

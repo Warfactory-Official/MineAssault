@@ -3,7 +3,6 @@ package com.wf.mineassault.attach;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.item.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.Holder;

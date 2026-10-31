@@ -1,19 +1,16 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.MagFill;
-import com.wf.wflib.magazine.MagContents;
-import com.wf.wflib.magazine.Run;
-
-import com.wf.mineassault.item.AttachmentItem;
-import com.wf.mineassault.item.GrenadeItem;
-import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.item.MagazineItem;
-import com.wf.mineassault.round.Round;
-import com.wf.wflib.ammo.CartridgeItem;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.mineassault.attach.AttachmentItem;
+import com.wf.mineassault.pack.PackItem;
+import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.wflib.ammo.api.CartridgeItem;
+import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.MagFill;
+import com.wf.wflib.magazine.api.Run;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -28,10 +25,10 @@ public final class Weights {
     public static OptionalDouble unit(ItemStack s) {
         return switch (s.getItem()) {
             case GunItem g -> OptionalDouble.of(gun(g.def(), Guns.state(s)));
-            case MagazineItem m -> OptionalDouble.of(magazine(m.def(), MagFill.contents(s)));
+            case PackMagazineItem m -> OptionalDouble.of(magazine(m.def(), MagFill.contents(s)));
             case CartridgeItem c -> OptionalDouble.of(c.calibre().massKg());
             case AttachmentItem a -> OptionalDouble.of(a.def().massKg());
-            case GrenadeItem g -> OptionalDouble.of(g.def().weightKg());
+            case PackItem p -> p.weightKg();
             default -> OptionalDouble.empty();
         };
     }

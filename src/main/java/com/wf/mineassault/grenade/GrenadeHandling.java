@@ -1,12 +1,9 @@
 package com.wf.mineassault.grenade;
 
 import com.norwood.ahf.lagcomp.EntityHistory;
-import com.wf.mineassault.gun.ModComponents;
-import com.wf.mineassault.item.GrenadeItem;
-import com.wf.mineassault.net.GrenadeNet;
 import com.wf.mineassault.pack.def.GrenadeDef;
-import com.wf.wflib.grenade.Grenades;
-import com.wf.wflib.grenade.ThrownCharge;
+import com.wf.wflib.grenade.api.Grenades;
+import com.wf.wflib.grenade.api.ThrownCharge;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -133,7 +130,7 @@ public final class GrenadeHandling {
     /** Server rig now; trackers at {@code stamp} (own client predicts). */
     private static void body(ServerPlayer p, GrenadePoses.Move move, boolean cocked) {
         GrenadePoses.apply(p, move, cocked);
-        PacketDistributor.sendToPlayersTrackingEntity(p, new GrenadeNet.Body(p.getId(), move, cocked,
+        PacketDistributor.sendToPlayersTrackingEntity(p, new GrenadePayloads.Body(p.getId(), move, cocked,
                 EntityHistory.broadcastTick(p.serverLevel())));
     }
 
@@ -142,7 +139,7 @@ public final class GrenadeHandling {
         if (e.getTarget() instanceof ServerPlayer p && e.getEntity() instanceof ServerPlayer to) {
             Hold h = HOLDS.get(p.getUUID());
             if (h != null && h.cocked) {
-                PacketDistributor.sendToPlayer(to, new GrenadeNet.Body(p.getId(), GrenadePoses.Move.NONE, true,
+                PacketDistributor.sendToPlayer(to, new GrenadePayloads.Body(p.getId(), GrenadePoses.Move.NONE, true,
                         EntityHistory.broadcastTick(p.serverLevel())));
             }
         }
@@ -151,7 +148,7 @@ public final class GrenadeHandling {
     /** Live look: one of {@code held}, pin and spoon gone. */
     private static ItemStack live(ItemStack held) {
         ItemStack look = held.copyWithCount(1);
-        look.set(ModComponents.GRENADE_LIVE.get(), Unit.INSTANCE);
+        look.set(GrenadeContent.GRENADE_LIVE.get(), Unit.INSTANCE);
         return look;
     }
 
@@ -195,7 +192,7 @@ public final class GrenadeHandling {
     private static void sync(ServerPlayer p) {
         Hold h = HOLDS.get(p.getUUID());
         long now = p.level().getGameTime();
-        PacketDistributor.sendToPlayer(p, new GrenadeNet.Sync(h == null ? State.IDLE : h.state,
+        PacketDistributor.sendToPlayer(p, new GrenadePayloads.Sync(h == null ? State.IDLE : h.state,
                 h == null ? 0 : h.fuseLeft(now)));
     }
 

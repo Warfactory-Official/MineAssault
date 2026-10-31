@@ -30,7 +30,7 @@ const pyWords = (source, name) => {
 };
 
 test('roles equal RigRole (order) and verify_baked_assets', () => {
-	const java = fs.readFileSync(path.join(repo, 'src/main/java/com/wf/mineassault/anim/RigRole.java'), 'utf8')
+	const java = fs.readFileSync(path.join(repo, 'src/main/java/com/wf/mineassault/pack/RigRole.java'), 'utf8')
 		.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 	const open = java.indexOf('{', java.indexOf('enum RigRole'));
 	const roles = [...java.slice(open + 1, java.indexOf(';', open)).matchAll(/([A-Z_]+)/g)].map(m => m[1].toLowerCase());

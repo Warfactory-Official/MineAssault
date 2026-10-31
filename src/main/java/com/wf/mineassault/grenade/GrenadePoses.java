@@ -1,8 +1,8 @@
 package com.wf.mineassault.grenade;
 
+import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.norwood.ahf.pose.GunPoses;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.item.GrenadeItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -10,7 +10,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.function.BiConsumer;
 
 /**
  * Third-person grenade body on AHF's gun layers, both sides (server rig = render). Pose set {@link #SET}; cocked =>
@@ -24,8 +23,6 @@ public final class GrenadePoses {
 
     private static final Map<Player, Hand> SERVER = new WeakHashMap<>();
     private static final Map<Player, Hand> CLIENT = new WeakHashMap<>();
-    private static BiConsumer<Player, GunPoses.Once> clientOnce = (p, o) -> {
-    };
 
     private static final class Hand {
         boolean cocked;
@@ -41,10 +38,6 @@ public final class GrenadePoses {
     }
 
     /** Render one-shot player (client setup; this class loads on the dedicated server). */
-    public static void clientOnce(BiConsumer<Player, GunPoses.Once> once) {
-        clientOnce = once;
-    }
-
     private static Map<Player, Hand> side(Player p) {
         return p.level().isClientSide ? CLIENT : SERVER;
     }
@@ -66,7 +59,7 @@ public final class GrenadePoses {
 
     private static void once(Player p, GunPoses.Once kind) {
         if (p.level().isClientSide) {
-            clientOnce.accept(p, kind);
+            ThirdPersonAnim.once(p, kind);
         } else {
             GunPoses.playOnce(p, kind);
         }

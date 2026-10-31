@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the MineAssault test harness MCP server (client/harness/HarnessMcp) from a terminal.
+"""Drive the MineAssault test harness MCP server (harness/HarnessMcp) from a terminal.
 
   ma_mcp.py start [--port 25581]       enable the harness, launch the Prism instance on Hyprland workspace 15, wait ready
   ma_mcp.py call <tool> ['{json}']      call a tool; text is printed, images are saved under /tmp/ma_mcp/ and the path printed

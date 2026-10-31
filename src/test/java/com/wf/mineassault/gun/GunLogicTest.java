@@ -1,7 +1,8 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.barrel.BarrelState;
-import com.wf.wflib.magazine.MagContents;
+import com.wf.mineassault.pack.PackTestHost;
+import com.wf.wflib.barrel.api.BarrelState;
+import com.wf.wflib.magazine.api.MagContents;
 
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
@@ -30,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GunLogicTest {
-    static final Content C = PackLoader.link(PackLoader.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
+    static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final Holder<Item> MAG = BuiltInRegistries.ITEM.wrapAsHolder(Items.BOOK);
 
     static GunDef gun(String id) {

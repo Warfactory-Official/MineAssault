@@ -1,8 +1,5 @@
 package com.wf.mineassault.fire;
 
-import com.wf.mineassault.attach.SightGeometry;
-import com.wf.mineassault.attach.Sights;
-
 import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.lagcomp.RttProbe;
 import com.norwood.ahf.stance.AhfStance;
@@ -10,44 +7,43 @@ import com.norwood.ahf.stance.Posture;
 import com.norwood.ahf.stance.Rest;
 import com.norwood.ahf.stance.StanceRequest;
 import com.norwood.ahf.stance.StanceState;
-import com.wf.mineassault.ServerConfig;
 import com.wf.mineassault.aim.AdsRamp;
-import com.wf.mineassault.aim.AimMath;
 import com.wf.mineassault.aim.BreathHold;
 import com.wf.mineassault.aim.BreathHoldSway;
-import com.wf.mineassault.aim.BreathHoldTime;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.aim.WalkSway;
-import com.wf.mineassault.gun.BarrelVelocity;
-import com.wf.mineassault.compat.medical.Medical;
-import com.wf.mineassault.compat.wfweight.WeightServer;
+import com.wf.mineassault.aim.WeightServer;
+import com.wf.mineassault.attach.SightGeometry;
+import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.fx.ServerGunFx;
-import com.wf.mineassault.guided.GuidedServer;
+import com.wf.mineassault.gun.BarrelVelocity;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.Busy;
+import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.CycleRate;
-import com.wf.mineassault.coop.CoopBarrel;
-import com.wf.mineassault.gun.Switching;
+import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
+import com.wf.mineassault.gun.Switching;
 import com.wf.mineassault.gun.Underbarrel;
-import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.net.FireShot;
-import com.wf.mineassault.net.BreathHoldState;
-import com.wf.mineassault.net.ShotAck;
-import com.wf.mineassault.net.SpreadKey;
+import com.wf.mineassault.aim.BreathHoldState;
+import com.wf.mineassault.aim.SpreadKey;
+import com.wf.mineassault.pack.BreathHoldTime;
+import com.wf.mineassault.pack.Round;
+import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.round.Round;
-import com.wf.mineassault.stance.RestLogic;
-import com.wf.wflib.kinetic.KineticPreset;
-import com.wf.wflib.kinetic.KineticPresetRegistry;
-import com.wf.wflib.round.RocketEntity;
-import com.wf.wflib.round.Rounds;
+import com.wf.wflib.core.api.Seeded;
+import com.wf.wflib.recoil.api.ShotLedger;
+import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.round.api.KineticPresets;
+import com.wf.wflib.round.api.RocketEntity;
+import com.wf.wflib.round.api.Rounds;
+import com.wf.wflib.sway.api.PainSway;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -68,8 +64,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
-
 import org.jetbrains.annotations.Nullable;
 
 import java.security.SecureRandom;
@@ -136,7 +130,7 @@ public final class ServerFire {
         Item item;
         /** Underbarrel selected at the last {@link #equip}. */
         boolean under;
-        final ShotRing ring = new ShotRing();
+        final ShotLedger ring = new ShotLedger(2, 20);
         final FireMath.AdsTrack ads = new FireMath.AdsTrack();
         final BreathHold breathHold = new BreathHold();
         Item breathItem;
@@ -291,7 +285,7 @@ public final class ServerFire {
         if (Gates.blocked(p)) {
             return Launch.refused(Verdict.BLOCKED);
         }
-        if (GunActions.busy(p) || Switching.busy(p) || CoopBarrel.changing(p)) {
+        if (GunActions.busy(p) || Switching.busy(p) || Busy.others(p)) {
             return Launch.refused(Verdict.BUSY);
         }
         st.equip(p);
@@ -315,7 +309,7 @@ public final class ServerFire {
         float fast = AdsRamp.step(host, hs, 0, 0);
         float lo = st.ads.lo(ADS_JITTER_TICKS, fast);
         float hi = st.ads.hi(ADS_JITTER_TICKS, fast);
-        long seed = AimMath.playerSeed(p.getUUID());
+        long seed = Seeded.playerSeed(p.getUUID());
         SightGeometry geometry = SightGeometry.active(host, hs);
         if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
                 || !SightDynamics.matches(geometry.selection(), LEAD_LO, LEAD_HI, DRIFT_LO, DRIFT_HI, s.sightYaw(),
@@ -328,7 +322,7 @@ public final class ServerFire {
         }
         Entity lock = null;
         if (def.guided() != null) {
-            lock = GuidedServer.locked(p, def.guided());
+            lock = ShotModes.MODES.require(ShotModes.GUIDED).lock(p, def);
             if (lock == null && def.guided().requireLock()) {
                 return Launch.refused(Verdict.NO_LOCK);
             }
@@ -346,8 +340,11 @@ public final class ServerFire {
         st.lastInterval = CycleRate.interval(def, shot.after(), shotSeed);
         float scale = Recoil.shotScale(def.recoil(), rest, WEIGHT ? WeightServer.fatigue(p) : 0, st.ring.gap(t),
                 WalkSway.air(st.onGround, st.landAge));
-        st.ring.add(t, pitch(def, gs, lo, posture, rest, scale), yaw(def, gs, lo, posture, rest, scale),
-                pitch(def, gs, hi, posture, rest, scale), yaw(def, gs, hi, posture, rest, scale));
+        F4[0] = pitch(def, gs, lo, posture, rest, scale);
+        F4[1] = yaw(def, gs, lo, posture, rest, scale);
+        F4[2] = pitch(def, gs, hi, posture, rest, scale);
+        F4[3] = yaw(def, gs, hi, posture, rest, scale);
+        st.ring.add(t, F4);
         boolean moving = st.moving;
         float air = WalkSway.air(st.onGround, st.landAge);
         float c0 = spread(def, gs, posture, lo, moving, air, tick), c1 = spread(def, gs, posture, hi, moving, air, tick);
@@ -416,6 +413,7 @@ public final class ServerFire {
     private static final float[] LEAD_HI = new float[2];
     private static final float[] DRIFT_LO = new float[2];
     private static final float[] DRIFT_HI = new float[2];
+    private static final float[] F4 = new float[4];
 
     /**
      * {@code |offset - pain - recoil lead - a * pattern| <= cap + slack (+ WalkSway.BOUND walking)} for some sway
@@ -424,14 +422,14 @@ public final class ServerFire {
     private static boolean aimOk(ServerPlayer p, Shooter st, GunDef def, double t, FireShot.Shot s, Posture posture,
                                  Rest rest, float adsLo, float adsHi, long seed) {
         float fat = WEIGHT ? WeightServer.fatigue(p) : 0;
-        Rest now = RestLogic.target(p, rest == Rest.BIPOD);
+        Rest now = Rests.SOLVER.get().target(p, rest == Rest.BIPOD);
         boolean plantedBipod = rest == Rest.BIPOD || now == Rest.BIPOD;
         PAIN[0] = PAIN[1] = 0;
-        if (!plantedBipod) Sway.pain(Medical.painIntensity(p) * Medical.amplitudeDeg(), t, seed, PAIN);
-        st.ring.lead(def.recoil(), seed, t, false, LEAD_LO);
-        st.ring.lead(def.recoil(), seed, t, true, LEAD_HI);
-        st.ring.drift(def.recoil(), seed, t, false, DRIFT_LO);
-        st.ring.drift(def.recoil(), seed, t, true, DRIFT_HI);
+        if (!plantedBipod) PainSway.wobble(PainSway.intensity(p, false) * PainSway.amplitudeDeg(), t, seed, PAIN);
+        st.ring.lead(def.recoil().profile(), seed, t, 0, LEAD_LO);
+        st.ring.lead(def.recoil().profile(), seed, t, 1, LEAD_HI);
+        st.ring.drift(def.recoil().profile(), seed, t, 0, DRIFT_LO);
+        st.ring.drift(def.recoil().profile(), seed, t, 1, DRIFT_HI);
         float dx = s.dYaw() - PAIN[0] - (LEAD_LO[0] + LEAD_HI[0]) / 2;
         float dy = s.dPitch() - PAIN[1] - (LEAD_LO[1] + LEAD_HI[1]) / 2;
         float leadSlack = (float) Math.hypot(LEAD_LO[0] - LEAD_HI[0], LEAD_LO[1] - LEAD_HI[1]) / 2;
@@ -485,7 +483,7 @@ public final class ServerFire {
     private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs,
                                  SightGeometry geometry, Round rd, float cone, Vec3 origin, @Nullable Entity lock) {
         ServerLevel level = p.serverLevel();
-        KineticPreset preset = KineticPresetRegistry.get(rd.id());
+        KineticPreset preset = KineticPresets.get(rd.id());
         FireShot.Shot s = f.shots().get(i);
         int seq = f.seq() + i;
         Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw());
@@ -493,7 +491,8 @@ public final class ServerFire {
         Entity root = p.getRootVehicle();
         Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
         if (def.guided() != null) {
-            return new long[]{GuidedServer.launch(p, def, origin, aim.normalize(), carrier, lock).getId()};
+            return new long[]{ShotModes.MODES.require(ShotModes.GUIDED).launch(p, def, origin, aim.normalize(), carrier, lock)
+                    .getId()};
         }
         long[] keys = new long[rd.pellets()];
         if (rd.motor() != null) {
@@ -599,7 +598,7 @@ public final class ServerFire {
             st.restStale = 0;
             return;
         }
-        Rest now = RestLogic.target(p, stored == Rest.BIPOD);
+        Rest now = Rests.SOLVER.get().target(p, stored == Rest.BIPOD);
         if (Sway.restFactor(now) <= Sway.restFactor(stored)) {
             st.restStale = 0;
             return;
@@ -638,13 +637,13 @@ public final class ServerFire {
         GunDef host = ((GunItem) p.getMainHandItem().getItem()).def();
         GunState hs = Guns.state(p.getMainHandItem());
         GunDef def = Underbarrel.armed(host, hs).def();
-        long seed = AimMath.playerSeed(p.getUUID());
+        long seed = Seeded.playerSeed(p.getUUID());
         float[] leadLo = new float[2], leadHi = new float[2], driftLo = new float[2], driftHi = new float[2];
         if (st != null) {
-            st.ring.lead(def.recoil(), seed, t, false, leadLo);
-            st.ring.lead(def.recoil(), seed, t, true, leadHi);
-            st.ring.drift(def.recoil(), seed, t, false, driftLo);
-            st.ring.drift(def.recoil(), seed, t, true, driftHi);
+            st.ring.lead(def.recoil().profile(), seed, t, 0, leadLo);
+            st.ring.lead(def.recoil().profile(), seed, t, 1, leadHi);
+            st.ring.drift(def.recoil().profile(), seed, t, 0, driftLo);
+            st.ring.drift(def.recoil().profile(), seed, t, 1, driftHi);
         }
         Sights.Sight sight = SightGeometry.active(host, hs).selection();
         float[] lo = new float[2], hi = new float[2];

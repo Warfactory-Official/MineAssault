@@ -1,8 +1,5 @@
 package com.wf.mineassault.pack;
 
-import com.wf.mineassault.anim.RigNode;
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticRig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunOperation;

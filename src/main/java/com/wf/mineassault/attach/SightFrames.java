@@ -2,10 +2,10 @@ package com.wf.mineassault.attach;
 
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticInterface;
-import com.wf.mineassault.anim.SemanticMount;
-import com.wf.mineassault.anim.SemanticRig;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticInterface;
+import com.wf.mineassault.pack.SemanticMount;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
@@ -40,7 +40,7 @@ final class SightFrames {
         Vector3f breech = gun.semanticRig().require(RigRole.BREECH).referenceTransform().getTranslation(new Vector3f());
         Vector3f muzzle = gun.semanticRig().require(RigRole.MUZZLE).referenceTransform().getTranslation(new Vector3f());
         if (state != null) {
-            Matrix4f attachedMuzzle = SemanticMount.effectiveMuzzle(gun, state.attachments(), new Matrix4f());
+            Matrix4f attachedMuzzle = Muzzles.effectiveMuzzle(gun, state.attachments(), new Matrix4f());
             if (attachedMuzzle != null) muzzle = attachedMuzzle.getTranslation(new Vector3f());
         }
         Vector3f bore = muzzle.sub(breech).normalize();

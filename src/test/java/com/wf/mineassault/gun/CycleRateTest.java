@@ -2,7 +2,7 @@ package com.wf.mineassault.gun;
 
 import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.barrel.BarrelState;
+import com.wf.wflib.barrel.api.BarrelState;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

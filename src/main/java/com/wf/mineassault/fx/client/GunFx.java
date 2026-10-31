@@ -1,0 +1,365 @@
+package com.wf.mineassault.fx.client;
+
+import com.wf.mineassault.fx.debug.FxProbe;
+import com.wf.wflib.audio.api.SoundSpec;
+import com.norwood.ahf.config.AhfConfig;
+import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.wflib.fx.api.WFLights;
+import com.wf.mineassault.anim.client.ThirdPersonAnim;
+import com.wf.mineassault.view.ThirdPersonGuns;
+import com.wf.mineassault.fx.GunSoundKeys;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.pack.Round;
+import org.jetbrains.annotations.Nullable;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.Underbarrel;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.fx.GunEvent;
+import com.wf.mineassault.fx.GunSound;
+import com.wf.mineassault.fx.HitConfirm;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.ammo.api.Casing;
+import com.wf.wflib.audio.api.client.Emitter;
+import com.wf.wflib.audio.api.client.Voices;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import com.wf.wflib.fx.api.Replay;
+import com.wf.wflib.fx.api.ReplayClock;
+
+/**
+ * Client gun FX per shooter entity: action sounds on their cue times, third-person body clips, muzzle FX
+ * ({@link MuzzleFx}), fire tails. Local player: {@code LocalGun} calls in (prediction); others: {@link GunEvent}.
+ * Client thread; time = client ticks. Others' sounds start after their travel time ({@link GunAudio}).
+ */
+public final class GunFx {
+    private record Cue(int entity, float at, SoundSpec sound) {
+    }
+
+    private static final List<Cue> CUES = new ArrayList<>();
+
+    private record Due(Player shooter, float at, GunDef def, GunState state, Casing casing, boolean last,
+                       @Nullable Round round) {
+    }
+
+    /** Local predicted shots inside the current tick, by {@link LocalGun#now} second. */
+    private static final List<Due> DUE = new ArrayList<>();
+    /** Others' events + sounds, held until the view tick ({@code lagCompInterpTicks} behind) reaches their stamp. */
+    private static final ArrayDeque<Held> HELD = new ArrayDeque<>();
+    static final int MAX_PENDING = 64;
+    /** Last fire tail per shooter: a new shot's tail stops it, or dequeues it before its travel time. */
+    private static final Int2ObjectOpenHashMap<SoundInstance> TAILS = new Int2ObjectOpenHashMap<>();
+    /** Fire bodies per shooter: gun with {@code fireTail} => 1 (tail carries the decay), else {@link #BODIES}. */
+    private static final Voices BODY = new Voices();
+    static final int BODIES = 3;
+
+    private record Held(long stamp, Runnable play) {
+    }
+
+    private static long ticks;
+    private static final ReplayClock CLOCK = new ReplayClock();
+    private static ClientLevel clockLevel;
+    /** A held event this far behind the view tick is from a stretch the replay skipped, not one it is playing. */
+    static final int STALE_TICKS = 20;
+
+    private GunFx() {
+    }
+
+    /** Client seconds (ticks + partial). */
+    public static float now(float pt) {
+        return (ticks + pt) / 20F;
+    }
+
+    /** Harness: wall clock of local shot fx, ring by {@link FxProbe#shotsLocal}. */
+    public static final long[] SHOT_NANOS = new long[64];
+
+    /**
+     * A shot from {@code shooter} (predicted local or a tracker's {@link GunEvent}): muzzle FX, fire sound when
+     * local (others' travel as {@link GunSound}), tail.
+     */
+    public static void shot(Player shooter, GunDef def, GunState state, Casing casing, boolean last,
+                            boolean local, @Nullable Round round) {
+        if (local) {
+            SHOT_NANOS[FxProbe.PROBE.shotsLocal & (SHOT_NANOS.length - 1)] = System.nanoTime();
+            FxProbe.PROBE.shotsLocal++;
+        } else {
+            FxProbe.PROBE.shotsEvent++;
+        }
+        boolean suppressed = GunSoundKeys.suppressed(def, state);
+        if (local) {
+            SoundSpec s = GunSoundKeys.fire(def, round, suppressed, last);
+            if (s != null) {
+                int id = shooter.getId(), cap = bodies(def);
+                GunAudio.started(GunAudio.Kind.FIRE, RangedSounds.following(shooter, s),
+                        i -> BODY.started(id, (Emitter) i, cap));
+            }
+        }
+        SoundSpec tail = suppressed ? null : GunSoundKeys.fireTail(def, round);
+        if (tail != null) {
+            SoundInstance prev = TAILS.put(shooter.getId(), tail(shooter, tail, local));
+            if (prev != null && !GunAudio.cancel(prev)) {
+                Minecraft.getInstance().getSoundManager().stop(prev);
+            }
+        }
+        if (last) {
+            int id = shooter.getId();
+            GunSoundKeys.segments(def, GunAction.FIRE_LAST, now(0), (at, s) -> CUES.add(new Cue(id, at, s)));
+        }
+        MuzzleFx.shot(shooter, def, state, casing);
+        ThirdPersonAnim.once(shooter, GunAction.FIRE);
+        ThirdPersonGuns.shot(shooter, last);
+    }
+
+    /** Local predicted shot at {@link LocalGun#now} second {@code at}: its {@link #shot} once a frame's clock reaches it. */
+    public static void shotAt(Player shooter, GunDef def, GunState state, Casing casing, boolean last, float at,
+                              Round round) {
+        if (at <= LocalGun.now(0)) {
+            shot(shooter, def, state, casing, last, true, round);
+        } else {
+            DUE.add(new Due(shooter, at, def, state, casing, last, round));
+        }
+    }
+
+    /** {@link #now} at the last frame or tick start, whichever later. */
+    private static float latest;
+
+    public static float latest() {
+        return Math.max(latest, now(0));
+    }
+
+    /** Frame (partial tick {@code pt}) and tick: due local shots fire. */
+    public static void due(float pt) {
+        latest = now(pt);
+        if (DUE.isEmpty()) {
+            return;
+        }
+        float now = LocalGun.now(pt);
+        for (int i = 0; i < DUE.size(); ) {
+            Due d = DUE.get(i);
+            if (d.at <= now) {
+                DUE.remove(i);
+                shot(d.shooter, d.def, d.state, d.casing, d.last, true, d.round);
+            } else {
+                i++;
+            }
+        }
+    }
+
+    private static SoundInstance tail(Player shooter, SoundSpec s, boolean local) {
+        SoundInstance i = RangedSounds.following(shooter, s);
+        if (local) {
+            GunAudio.started(GunAudio.Kind.TAIL, i);
+        } else {
+            GunAudio.at(GunAudio.Kind.TAIL, i, s.delay(), "");
+        }
+        return i;
+    }
+
+    /** Action step started {@code delay} s from now: its sounds, a kept case (cycle, loadStart), the third-person body clip. */
+    public static void action(Entity e, GunDef def, GunAction a, float delay) {
+        float t = now(0) + delay;
+        int id = e.getId();
+        GunSoundKeys.step(def, a, t, (at, s) -> CUES.add(new Cue(id, at, s)));
+        boolean chamberEmpty = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem
+                && Guns.state(p.getMainHandItem()).chamber().isEmpty();
+        GunSoundEvents.action(def, a, chamberEmpty, t, (at, s) -> CUES.add(new Cue(id, at, s)));
+        if (a == GunAction.CYCLE || a == GunAction.LOAD_START) {
+            MuzzleFx.release(e, def, t);
+        }
+        if (e instanceof Player p && delay == 0) {
+            ThirdPersonAnim.once(p, a);
+        }
+        ThirdPersonGuns.play(e, a, t);
+    }
+
+    /** Local action cancelled (server refusal / slot change): its pending sounds dropped. */
+    public static void cancel(Entity e) {
+        int id = e.getId();
+        CUES.removeIf(c -> c.entity == id);
+    }
+
+
+    public static void onEvent(GunEvent ev) {
+        if (FxProbe.PROBE.log) {
+            com.mojang.logging.LogUtils.getLogger().info("MA_EVENT stamp={} entity={} action={} casing={} gameTime={}",
+                    ev.stamp(), ev.entity(), ev.action(), ev.casing(),
+                    Minecraft.getInstance().level == null ? -1 : Minecraft.getInstance().level.getGameTime());
+        }
+        if (Replay.skipping()) {
+            return;
+        }
+        Player self = Minecraft.getInstance().player;
+        if (self != null && ev.entity() == self.getId() && !Replay.active()) {
+            // Live: the client predicted its own shots and steps; co-op steps and cook-offs are new to it.
+            if (ev.action() == GunAction.BELT_LINK || ev.action() == GunAction.BARREL_ASSIST) {
+                LocalGun.ownAction(ev.action());
+            } else if (ev.action() == GunAction.COOK_OFF) {
+                LocalGun.cookOff(ev.casing());
+            }
+            FxProbe.PROBE.eventsDroppedSelf++;
+            return;
+        }
+        hold(new Held(ev.stamp(), () -> play(ev)));
+    }
+
+    /** {@code play} at the view tick reaching {@code stamp} (others' stamped events). */
+    public static void at(long stamp, Runnable play) {
+        hold(new Held(stamp, play));
+    }
+
+    private static void hold(Held h) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && h.stamp < mc.level.getGameTime() - AhfConfig.lagCompInterpTicks() - STALE_TICKS
+                && Replay.active()) {
+            FxProbe.PROBE.soundStale++;
+            return;
+        }
+        if (HELD.size() >= MAX_PENDING) {
+            HELD.poll().play.run();
+        }
+        HELD.add(h);
+    }
+
+    private static void play(GunEvent ev) {
+        ClientLevel level = Minecraft.getInstance().level;
+        Entity e = level == null ? null : level.getEntity(ev.entity());
+        if (!(e instanceof Player p) || !(p.getMainHandItem().getItem() instanceof GunItem g)) {
+            return;
+        }
+        Underbarrel.Armed a = Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem()));
+        com.wf.mineassault.view.SpectateView.onAction(p, ev.action());
+        switch (ev.action()) {
+            case FIRE, FIRE_LAST, COOK_OFF -> shot(p, a.def(), a.state(), ev.casing(),
+                    ev.action() == GunAction.FIRE_LAST, false, null);
+            case SWITCH_IN, SWITCH_OUT -> {
+                GunDef w = Underbarrel.weapon(Guns.state(p.getMainHandItem()));
+                if (w != null) action(p, w, ev.action(), 0);
+            }
+            default -> action(p, a.def(), ev.action(), 0);
+        }
+    }
+
+    public static void onTick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            reset();
+            return;
+        }
+        checkClock();
+        if (mc.isPaused()) {
+            return;
+        }
+        ticks++;
+        due(0);
+        long view = mc.level.getGameTime() - AhfConfig.lagCompInterpTicks();
+        while (!HELD.isEmpty() && HELD.peek().stamp <= view) {
+            Held h = HELD.poll();
+            if (!Replay.skipping()) {
+                h.play.run();
+            }
+        }
+        float now = now(0);
+        CUES.removeIf(c -> {
+            if (c.at > now) {
+                return false;
+            }
+            Entity en = mc.level.getEntity(c.entity);
+            if (en != null) {
+                play(en, c.sound);
+            }
+            return true;
+        });
+        GunSoundEvents.tick(mc.level);
+        MuzzleFx.onTick();
+    }
+
+    /**
+     * Per frame and per tick: a replay seeked back (or swapped its level) => everything timed against the old clock
+     * goes, lights included, before the next light collection reads it.
+     */
+    public static void checkClock() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) {
+            return;
+        }
+        boolean swapped = level != clockLevel;
+        clockLevel = level;
+        if (CLOCK.rewound(level.getGameTime(), Replay.active()) || swapped) {
+            reset();
+        }
+    }
+
+    public static void reset() {
+        WFLights.clear();
+        CUES.clear();
+        DUE.clear();
+        HELD.clear();
+        TAILS.clear();
+        BODY.clear();
+        GunSoundEvents.reset();
+        MuzzleFx.reset();
+        GunAudio.reset();
+    }
+
+    public static void play(Entity e, SoundSpec s) {
+        play(e, s, GunAudio.Kind.ACTION);
+    }
+
+    /** Local player's sounds at once; others' after their travel time. */
+    static void play(Entity e, SoundSpec s, GunAudio.Kind kind) {
+        SoundInstance i = RangedSounds.following(e, s);
+        if (e == Minecraft.getInstance().player) {
+            GunAudio.started(kind, i);
+        } else {
+            GunAudio.at(kind, i, 0, "");
+        }
+    }
+
+    /** Another player's fire sound (server-routed by range), with its shot's visuals, then its travel time. */
+    public static void onSound(GunSound g) {
+        FxProbe.PROBE.soundIn++;
+        if (Replay.skipping()) {
+            FxProbe.PROBE.soundSkipped++;
+            return;
+        }
+        Player self = Minecraft.getInstance().player;
+        if (self != null && g.shooter() == self.getId() && !Replay.active()) {
+            return;
+        }
+        FxProbe.PROBE.soundQueued++;
+        hold(new Held(g.stamp(), () -> {
+            FxProbe.PROBE.soundPlayed++;
+            Entity e = Minecraft.getInstance().level == null ? null
+                    : Minecraft.getInstance().level.getEntity(g.shooter());
+            int cap = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem gun
+                    ? bodies(gun.def()) : BODIES;
+            GunAudio.at(GunAudio.Kind.FIRE, RangedSounds.at(g), 0, "", i -> BODY.started(g.shooter(), (Emitter) i, cap));
+        }));
+    }
+
+    private static int bodies(GunDef def) {
+        return def.sounds().containsKey("fireTail") ? 1 : BODIES;
+    }
+
+    /** Server-confirmed hit by the local player's round: held gun's {@code kill} > {@code hitHead} > {@code hit}. */
+    public static void onHit(HitConfirm h) {
+        Player p = Minecraft.getInstance().player;
+        if (p == null || !(p.getMainHandItem().getItem() instanceof GunItem g)) {
+            return;
+        }
+        SoundSpec s = GunSoundKeys.hit(g.def(), h.kind());
+        if (s != null) {
+            GunAudio.started(GunAudio.Kind.HIT, RangedSounds.following(p, s));
+        }
+    }
+}

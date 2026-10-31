@@ -1,24 +1,24 @@
 package com.wf.mineassault.fire;
 
 import com.norwood.ahf.stance.AhfStance;
-import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.Busy;
 import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
-import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.round.Round;
-import com.wf.wflib.barrel.BarrelState;
-import com.wf.wflib.kinetic.KineticPreset;
-import com.wf.wflib.kinetic.KineticPresetRegistry;
-import com.wf.wflib.round.Rounds;
+import com.wf.wflib.barrel.api.BarrelState;
+import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.round.api.KineticPresets;
+import com.wf.wflib.round.api.Rounds;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +46,7 @@ public final class CookOff {
     /** Could cook off now (rate aside). */
     public static boolean armed(ServerPlayer p, long now) {
         ItemStack gun = p.getMainHandItem();
-        if (!(gun.getItem() instanceof GunItem g) || !p.isAlive() || GunActions.busy(p) || CoopBarrel.changing(p)) {
+        if (!(gun.getItem() instanceof GunItem g) || !p.isAlive() || GunActions.busy(p) || Busy.others(p)) {
             return false;
         }
         GunDef def = g.def();
@@ -73,7 +73,7 @@ public final class CookOff {
         Guns.set(gun, shot.after());
         Round rd = Round.of(shot.round());
         ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0, rd, GunAction.COOK_OFF);
-        KineticPreset preset = KineticPresetRegistry.get(rd.id());
+        KineticPreset preset = KineticPresets.get(rd.id());
         Vec3 look = p.getLookAngle();
         Vec3 origin = ServerFire.clip(p, p.getEyePosition(), look.scale(MUZZLE));
         float cone = ServerFire.spread(def, s, AhfStance.posture(p), 0, false, now);

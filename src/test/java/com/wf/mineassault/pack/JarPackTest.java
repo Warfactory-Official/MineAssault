@@ -1,7 +1,9 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.packs.api.PackHosts;
+import com.wf.wflib.packs.api.PackHost;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.client.ClientPacks;
+import com.wf.mineassault.pack.client.ClientPacks;
 import cpw.mods.jarhandling.JarContents;
 import cpw.mods.jarhandling.SecureJar;
 import net.minecraft.resources.ResourceLocation;
@@ -45,13 +47,13 @@ class JarPackTest {
         Path jar = tmp.resolve("mineassault.jar");
         try (OutputStream os = Files.newOutputStream(jar); ZipOutputStream z = new ZipOutputStream(os)) {
             z.putNextEntry(new ZipEntry("META-INF/"));
-            z.putNextEntry(new ZipEntry(MineAssault.JAR_PACKS + "/"));
+            z.putNextEntry(new ZipEntry(MineAssault.packSpec().jarDir() + "/"));
             for (String p : DIRS) {
                 Path dir = PACKS.resolve(p);
                 try (Stream<Path> s = Files.walk(dir)) {
                     for (Path f : s.sorted().toList()) {
                         String rel = dir.relativize(f).toString().replace('\\', '/');
-                        String name = MineAssault.JAR_PACKS + "/" + p + (rel.isEmpty() ? "" : "/" + rel);
+                        String name = MineAssault.packSpec().jarDir() + "/" + p + (rel.isEmpty() ? "" : "/" + rel);
                         if (Files.isDirectory(f)) {
                             z.putNextEntry(new ZipEntry(name + "/"));
                         } else {
@@ -66,13 +68,13 @@ class JarPackTest {
         return jar;
     }
 
-    static List<PackLoader.Provider> provider(Path jar) {
-        return List.of(new PackLoader.Provider("addon",
-                SecureJar.from(JarContents.of(jar)).getPath(MineAssault.JAR_PACKS)));
+    static List<PackHost.Provider> provider(Path jar) {
+        return List.of(new PackHost.Provider("addon",
+                SecureJar.from(JarContents.of(jar)).getPath(MineAssault.packSpec().jarDir())));
     }
 
     static PackResources open(ContentPack p) {
-        return ClientPacks.supplier(p).openPrimary(ClientPacks.info(p));
+        return PackHosts.resources(p.pack()).openPrimary(PackHosts.info(MineAssault.packSpec(), p.pack()));
     }
 
     /** Every client resource of one namespace (listing per top-level dir of {@code assets/<ns>}): rl -> bytes. */
@@ -102,21 +104,21 @@ class JarPackTest {
 
     @Test
     void loaderMatchesDir() throws IOException {
-        Content j = PackLoader.link(PackLoader.load(provider(jar()), tmp.resolve("absent"), PackLoaderTest.MODS));
+        Content j = PackLoader.link(PackTestHost.load(provider(jar()), tmp.resolve("absent"), PackLoaderTest.MODS));
         Content d = PackLoaderTest.load(PACKS);
         assertEquals(d.packs().stream().map(ContentPack::id).toList(), j.packs().stream().map(ContentPack::id).toList());
         assertEquals(d.packs().stream().map(ContentPack::sha256).toList(),
                 j.packs().stream().map(ContentPack::sha256).toList());
         assertEquals(PackLoaderTest.rigless(d), PackLoaderTest.rigless(j));
         assertEquals(d.poseSets(), j.poseSets());
-        assertTrue(j.packs().stream().allMatch(p -> p.origin() == ContentPack.Origin.JAR 
+        assertTrue(j.packs().stream().allMatch(p -> p.origin() == com.wf.wflib.packs.api.Pack.Origin.JAR 
                 && p.mod().equals("addon")));
     }
 
     /** ClientPacks: same supplier over the union path; namespaces, listing and bytes as the dir. */
     @Test
     void clientResourcesMatchDir() throws IOException {
-        Content j = PackLoader.load(provider(jar()), tmp.resolve("absent"), PackLoaderTest.MODS);
+        Content j = PackTestHost.load(provider(jar()), tmp.resolve("absent"), PackLoaderTest.MODS);
         Content d = PackLoaderTest.load(PACKS);
         for (int i = 0; i < j.packs().size(); i++) {
             ContentPack jp = j.packs().get(i), dp = d.packs().get(i);
@@ -135,7 +137,7 @@ class JarPackTest {
                     assertArrayEquals(dm.get(one), read(io), one.toString());
                 }
             }
-            Pack pack = Pack.readMetaAndCreate(ClientPacks.info(jp), ClientPacks.supplier(jp),
+            Pack pack = Pack.readMetaAndCreate(PackHosts.info(MineAssault.packSpec(), jp.pack()), PackHosts.resources(jp.pack()),
                     PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Pack.Position.TOP, false));
             assertNotNull(pack, jp.id());
         }
@@ -172,7 +174,7 @@ class JarPackTest {
             Content c = null;
             for (int k = 0; k < 5; k++) {
                 long t0 = System.nanoTime();
-                c = PackLoader.load(List.of(new PackLoader.Provider("addon", union ? root : extracted)),
+                c = PackTestHost.load(List.of(new PackHost.Provider("addon", union ? root : extracted)),
                         tmp.resolve("absent"), PackLoaderTest.MODS);
                 load = Math.min(load, System.nanoTime() - t0);
             }

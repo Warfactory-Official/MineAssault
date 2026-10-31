@@ -3,7 +3,7 @@ package com.wf.mineassault.gun;
 import com.wf.mineassault.fire.FireMath;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.barrel.BarrelState;
+import com.wf.wflib.barrel.api.BarrelState;
 
 /**
  * Cyclic rate of the shot just fired: {@code mode rpm * attachments * heat * load * jitter}. Heat reads the stored

@@ -9,10 +9,11 @@ import com.norwood.ahf.pose.GunPoses;
 import com.norwood.ahf.pose.PoseClip;
 import com.norwood.ahf.pose.PoseLibrary;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.grenade.GrenadePoses;
-import com.wf.mineassault.item.GunItem;
+import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
+import com.wf.wflib.core.api.OrderedRegistry;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -26,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Third-person body animation sets: TACZ default player-animator files, shipped at
@@ -37,7 +39,10 @@ public final class PoseSets {
     public static final ResourceLocation RIFLE = MineAssault.id("rifle_default");
     public static final ResourceLocation PISTOL = MineAssault.id("pistol_default");
     public static final ResourceLocation MINIGUN = MineAssault.id("minigun");
-    public static final Set<ResourceLocation> IDS = Set.of(RIFLE, PISTOL, MINIGUN, GrenadePoses.SET);
+    /** Gun sets ({@code thirdPerson.animation} built-ins). */
+    public static final Set<ResourceLocation> IDS = Set.of(RIFLE, PISTOL, MINIGUN);
+    /** Built-in sets of other systems + their AHF pose set provider, added after the gun's. */
+    public static final OrderedRegistry<Extra> EXTRA = OrderedRegistry.create("mineassault:pose_sets");
     /** {@link GunPoses#fallback} roots of the standing selection; absent => no body pose while standing. */
     public static final List<String> REQUIRED = List.of("hold_upper", "hold_lower");
 
@@ -46,9 +51,14 @@ public final class PoseSets {
     private PoseSets() {
     }
 
+    public record Extra(ResourceLocation set, Function<LivingEntity, ResourceLocation> poseSet) {
+    }
+
     /** Once, mod construction; {@code packSets} validated by {@link #problems}. */
     public static void register(Map<ResourceLocation, JsonObject> packSets) {
-        for (ResourceLocation id : IDS) {
+        List<ResourceLocation> builtIn = new ArrayList<>(IDS);
+        EXTRA.values().forEach(x -> builtIn.add(x.set()));
+        for (ResourceLocation id : builtIn) {
             JsonObject json = read(id);
             List<String> p = problems(json);
             if (!p.isEmpty()) {
@@ -60,8 +70,7 @@ public final class PoseSets {
         FILES.forEach(PoseLibrary::register);
         AhfHooks.addHeldGun(stack -> stack.getItem() instanceof GunItem);
         AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof GunItem g ? g.def().poseSet() : null);
-        AhfHooks.addPoseSet(GrenadePoses::poseSet);
-        AhfHooks.addGunAimProgress(1, GrenadePoses::aim);
+        EXTRA.values().forEach(x -> AhfHooks.addPoseSet(x.poseSet()));
         ServerGunMotion.register();
         GunOutline.register();
     }

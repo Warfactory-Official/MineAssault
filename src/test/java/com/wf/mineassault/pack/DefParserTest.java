@@ -1,12 +1,13 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.recoil.api.RecoilProfile;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.wflib.armor.ArmorSpec;
-import com.wf.wflib.armor.ArmorUnits;
-import com.wf.wflib.armor.ProtectionType;
+import com.wf.wflib.armor.api.ArmorSpec;
+import com.wf.wflib.armor.api.ArmorUnits;
+import com.wf.wflib.armor.api.ProtectionType;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -18,7 +19,6 @@ import com.wf.mineassault.gun.ActionTimes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -89,7 +89,7 @@ class DefParserTest {
                  "ads":{"time":0.2},"massKg":4%s}
                 """;
         var plain = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(gun.formatted("")), sink);
-        assertEquals(com.wf.wflib.barrel.BarrelSpec.DEFAULT, plain.def().barrel());
+        assertEquals(com.wf.wflib.barrel.api.BarrelSpec.DEFAULT, plain.def().barrel());
         var qc = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(
                 gun.formatted(",\"barrel\":{\"type\":\"test:mg\",\"perShot\":5,\"swap\":{\"coop\":1}}")), sink);
         assertTrue(errors.isEmpty(), errors.toString());
@@ -352,8 +352,10 @@ class DefParserTest {
         assertEquals(GunDef.Visual.DEFAULT.kick().omega(), r.visual().kick().omega());
         assertEquals(0.1F, r.visual().roll().jitter());
         assertEquals(3F, r.visual().bipodGain());
-        assertEquals(new GunDef.Flip(3, 0.5F, 0.03F, 0.08F), r.flip());
-        assertEquals(new GunDef.Human(4, 0.6F, 0.3F, 0.5F, 0.6F), r.human());
+        assertEquals(new RecoilProfile.Flip(3, 0.5F, 0.03F, 0.08F), r.profile().flip());
+        assertEquals(4, r.profile().wander());
+        assertEquals(0.6F, r.profile().pullFraction());
+        assertEquals(new GunDef.Human(0.3F, 0.5F, 0.6F), r.human());
     }
 
     @Test

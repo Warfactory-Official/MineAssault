@@ -5,9 +5,9 @@ import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.round.Round;
-import com.wf.wflib.kinetic.KineticPreset;
-import com.wf.wflib.kinetic.KineticPresetRegistry;
+import com.wf.mineassault.pack.Round;
+import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.round.api.KineticPresets;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -83,7 +83,7 @@ public final class Zeroing {
      * attachments, stats ignored: the marks are fixed geometry).
      */
     public static Flight ladderFlight(ResourceLocation id, GunDef weapon) {
-        KineticPreset p = Objects.requireNonNull(KineticPresetRegistry.get(id), () -> "ladder round " + id);
+        KineticPreset p = Objects.requireNonNull(KineticPresets.get(id), () -> "ladder round " + id);
         return Flight.of(p, p.muzzleSpeed() * weapon.velocityFactor()
                 * BarrelVelocity.factor(Round.of(id).calibre(), weapon.barrelMm()));
     }
@@ -140,7 +140,7 @@ public final class Zeroing {
         if (muzzle != null) {
             return new Vec3(muzzle.x(), muzzle.y(), muzzle.z());
         }
-        KineticPreset preset = KineticPresetRegistry.get(rd.id());
+        KineticPreset preset = KineticPresets.get(rd.id());
         return preset == null ? Vec3.ZERO : sighted(def, gs, preset, aim, preset.muzzleSpeed()).origin();
     }
 

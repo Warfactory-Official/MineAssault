@@ -1,0 +1,85 @@
+package com.wf.mineassault.gun;
+
+import com.wf.mineassault.gun.gametest.ReloadGameTest;
+import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
+import com.wf.mineassault.gun.client.LocalGun;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.MineAssaultSystem;
+import com.wf.mineassault.gun.client.GunClient;
+import com.wf.mineassault.gun.debug.GunCommands;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+import java.util.Set;
+
+/** Guns, magazines, backpacks, dropped gear; switching and actions. */
+public final class GunSystem implements MineAssaultSystem {
+
+    @Override
+    public String id() {
+        return "gun";
+    }
+
+    @Override
+    public boolean mandatory() {
+        return true;
+    }
+
+    @Override
+    public Set<String> requires() {
+        return Set.of("pack", "wflib:backpack", "wflib:barrel", "wflib:magazine", "wflib:nvg", "wflib:sight", "wflib:sway");
+    }
+
+    @Override
+    public void register(IEventBus modBus, ModContainer container) {
+        GameTestSetup.tests(modBus, GunGameTest.class, ReloadGameTest.class);
+        GunContent.COMPONENTS.register(modBus);
+        GunContent.ENTITIES.register(modBus);
+        modBus.addListener(RegisterEvent.class, e -> GunItems.register(e, MineAssault.content()));
+        modBus.addListener(GunItems::onModifyDefaultComponents);
+        modBus.addListener(GunSystem::onRegisterPayloads);
+        NeoForge.EVENT_BUS.addListener(GunItems::onReloaded);
+        NeoForge.EVENT_BUS.addListener(GunActions::onServerTick);
+        NeoForge.EVENT_BUS.addListener(Switching::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(Switching::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(Switching::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(Switching::onLeftClickBlock);
+        NeoForge.EVENT_BUS.addListener(Switching::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(Switching::onEntityInteractSpecific);
+        NeoForge.EVENT_BUS.addListener(Switching::onAttack);
+        NeoForge.EVENT_BUS.addListener(Switching::onLogout);
+        NeoForge.EVENT_BUS.addListener(Switching::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(GunActions::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(GunCommands::onRegister);
+    }
+
+    private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar r = event.registrar("gun-15");
+        r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
+            ServerPlayer p = (ServerPlayer) ctx.player();
+            PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
+        });
+        r.playToServer(FillMag.TYPE, FillMag.CODEC, (f, ctx) -> {
+            if (f.mix().isPresent() && f.count() < 1) {
+                return;
+            }
+            int n = MagazineActions.fillRequested(ctx.player(), f.preset());
+            ctx.player().displayClientMessage(n < 0 ? Component.translatable("mineassault.load.refused")
+                    : Component.translatable("mineassault.load.done", n), true);
+        });
+        r.playToClient(GunActionResult.TYPE, GunActionResult.CODEC, (a, ctx) -> LocalGun.onActionResult(a));
+    }
+
+    @Override
+    public void registerClient(IEventBus modBus) {
+        GunClient.register(modBus);
+    }
+}

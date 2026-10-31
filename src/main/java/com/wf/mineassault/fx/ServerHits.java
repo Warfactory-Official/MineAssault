@@ -1,9 +1,8 @@
 package com.wf.mineassault.fx;
 
 import com.norwood.ahf.part.HitboxPart;
-import com.wf.mineassault.item.GunItem;
-import com.wf.mineassault.net.HitConfirm;
-import com.wf.wflib.round.RoundDamageSource;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.wflib.round.api.RoundDamageSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;

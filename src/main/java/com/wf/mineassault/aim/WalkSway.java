@@ -3,6 +3,7 @@ package com.wf.mineassault.aim;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
+import com.wf.wflib.core.api.Seeded;
 
 /**
  * ADS footfall jolt, degrees {@code [yaw, pitch]}: each step (integer {@code walkDist}, vanilla bob's foot strike)
@@ -68,8 +69,8 @@ public final class WalkSway {
      */
     public void impact(double time, float strength, boolean up, long seed) {
         float k = Math.clamp(strength, 0, 1) * (up ? JUMP_FRACTION : 1);
-        float side = AimMath.unit(seed, 0x57ED, impacts) < 0.5F ? -1 : 1;
-        float v = 0.5F + 0.5F * AimMath.unit(seed, 0x57EE, impacts);
+        float side = Seeded.unit(seed, 0x57ED, impacts) < 0.5F ? -1 : 1;
+        float v = 0.5F + 0.5F * Seeded.unit(seed, 0x57EE, impacts);
         int i = impactNext;
         impactAt[i] = time;
         impactYaw[i] = side * k * LAND_YAW_DEG * v;
@@ -95,14 +96,14 @@ public final class WalkSway {
         }
         float g = gain * Math.min(speed / WALK, 1);
         for (long k = (long) Math.floor(walkO) + 1; k <= walk; k++) {
-            float u = AimMath.unit(seed, 0x57E9, step);
-            float v = AimMath.unit(seed, 0x57EA, step);
+            float u = Seeded.unit(seed, 0x57E9, step);
+            float v = Seeded.unit(seed, 0x57EA, step);
             float foot = (step & 1) == 0 ? 1 : -1;
             at[next] = time + (k - walkO) / (walk - walkO);
             yaw[next] = foot * g * YAW_DEG * (0.6F + 0.4F * u);
             pitch[next] = g * PITCH_DEG * (0.5F + 0.5F * v);
-            dx[next] = foot * g * SHIFT_X * (0.5F + 0.5F * AimMath.unit(seed, 0x57EB, step));
-            dy[next] = -g * SHIFT_Y * (0.5F + 0.5F * AimMath.unit(seed, 0x57EC, step));
+            dx[next] = foot * g * SHIFT_X * (0.5F + 0.5F * Seeded.unit(seed, 0x57EB, step));
+            dy[next] = -g * SHIFT_Y * (0.5F + 0.5F * Seeded.unit(seed, 0x57EC, step));
             next = (next + 1) % KEEP;
             step++;
         }

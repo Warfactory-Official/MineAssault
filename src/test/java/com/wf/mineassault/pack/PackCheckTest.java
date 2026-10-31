@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import com.wf.wflib.packs.api.PackException;
 
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
@@ -22,7 +23,7 @@ class PackCheckTest {
         Path out = Path.of(System.getProperty("mineassault.checkPacksOut"));
         List<String> problems = List.of();
         try {
-            PackLoader.link(PackLoader.load(List.of(), Path.of(DIR), PackLoaderTest.MODS));
+            PackLoader.link(PackTestHost.load(List.of(), Path.of(DIR), PackLoaderTest.MODS));
         } catch (PackException e) {
             problems = e.problems();
         }

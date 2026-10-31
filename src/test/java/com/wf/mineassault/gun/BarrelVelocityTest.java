@@ -1,9 +1,9 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.ammo.Calibre;
-import com.wf.wflib.ammo.CalibreKind;
-import com.wf.wflib.ammo.CaseMaterial;
-import com.wf.wflib.ammo.Casing;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.ammo.api.CalibreKind;
+import com.wf.wflib.ammo.api.CaseMaterial;
+import com.wf.wflib.ammo.api.Casing;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 

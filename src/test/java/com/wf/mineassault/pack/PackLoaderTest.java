@@ -1,6 +1,7 @@
 package com.wf.mineassault.pack;
 
-import com.wf.wflib.audio.SoundSpec;
+import com.wf.wflib.packs.api.PackHost;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -13,14 +14,12 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.anim.RigRole;
-import com.wf.mineassault.anim.SemanticMount;
-import com.wf.wflib.ammo.AmmoVariant;
-import com.wf.wflib.ammo.Calibre;
-import com.wf.wflib.ammo.CalibreKind;
-import com.wf.wflib.ammo.Casing;
-import com.wf.wflib.round.effect.ImpactTrigger;
-import com.wf.wflib.warhead.WarheadRegistry;
+import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.ammo.api.CalibreKind;
+import com.wf.wflib.ammo.api.Casing;
+import com.wf.wflib.round.api.ImpactTrigger;
+import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,9 +42,9 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import com.wf.wflib.packs.api.PackException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -83,7 +82,7 @@ class PackLoaderTest {
     static final Predicate<String> MODS = Set.of("minecraft", "neoforge", "mineassault", "wflib")::contains;
 
     static Content load(Path dir) {
-        return PackLoader.link(PackLoader.load(List.of(), dir, MODS));
+        return PackLoader.link(PackTestHost.load(List.of(), dir, MODS));
     }
 
     /** Guns without their semantic rigs (no value equality): every other field compared. */
@@ -199,7 +198,7 @@ class PackLoaderTest {
         Path dir = copy();
         String model = GUNS + "assets/matestg/models/rifle.gltf";
         edit(model, o -> unrole(o, "mag_socket")).accept(dir);
-        PackException missingMount = assertThrows(PackException.class, () -> PackLoader.load(List.of(), dir, MODS));
+        PackException missingMount = assertThrows(PackException.class, () -> PackTestHost.load(List.of(), dir, MODS));
         assertTrue(missingMount.getMessage().contains("mag_socket required because feed.type = detachable magazine"),
                 missingMount.getMessage());
 
@@ -207,7 +206,7 @@ class PackLoaderTest {
             role(o, "mag_socket", RigRole.MAG_SOCKET);
             unrole(o, "eject");
         }).accept(dir);
-        Content unlinked = PackLoader.load(List.of(), dir, MODS);
+        Content unlinked = PackTestHost.load(List.of(), dir, MODS);
         assertEquals("mag_socket", unlinked.semanticRigs().get(rl("matestg:rifle"))
                 .require(RigRole.MAG_SOCKET).gltfNodeName());
         PackException missingEject = assertThrows(PackException.class, () -> PackLoader.link(unlinked));
@@ -277,11 +276,11 @@ class PackLoaderTest {
                  "clip":"inspect","start":0,"end":1,"speed":1}
                 """);
 
-        String before = PackLoader.load(List.of(), pack.getParent(), MODS).packs().getFirst().sha256();
+        String before = PackTestHost.load(List.of(), pack.getParent(), MODS).packs().getFirst().sha256();
         Files.writeString(pack.resolve(motionModel), Files.readString(pack.resolve(motionModel))
                 .replace("\"canonicalFrame\":\"mineassault-v2\"",
                         "\"canonicalFrame\":\"mineassault-v2\",\"provenance\":\"updated\""));
-        String after = PackLoader.load(List.of(), pack.getParent(), MODS).packs().getFirst().sha256();
+        String after = PackTestHost.load(List.of(), pack.getParent(), MODS).packs().getFirst().sha256();
         assertNotEquals(before, after);
     }
 
@@ -364,23 +363,23 @@ class PackLoaderTest {
         Path dir = copy();
         edit(GUNS + "pack.mcmeta", o -> o.getAsJsonObject("mineassault")
                 .addProperty(old, true)).accept(dir);
-        PackException error = assertThrows(PackException.class, () -> PackLoader.load(List.of(), dir, MODS));
+        PackException error = assertThrows(PackException.class, () -> PackTestHost.load(List.of(), dir, MODS));
         assertTrue(error.getMessage().contains(old), error.getMessage());
     }
 
     @Test
     void modelEditChangesTheHandshakeHash() throws IOException {
         Path dir = copy();
-        Content before = PackLoader.load(List.of(), dir, MODS);
+        Content before = PackTestHost.load(List.of(), dir, MODS);
         Path model = dir.resolve("matest_guns/assets/matestg/models/rifle.gltf");
         Files.writeString(model, Files.readString(model) + " ");
-        Content after = PackLoader.load(List.of(), dir, MODS);
+        Content after = PackTestHost.load(List.of(), dir, MODS);
         assertNotEquals(before.packs().get(1).sha256(), after.packs().get(1).sha256());
     }
 
     @Test
     void missingDirIsEmpty() {
-        assertSame(Content.EMPTY, PackLoader.load(List.of(), tmp.resolve("absent"), MODS));
+        assertSame(Content.EMPTY, PackTestHost.load(List.of(), tmp.resolve("absent"), MODS));
     }
 
     @Test
@@ -395,8 +394,8 @@ class PackLoaderTest {
                 z.packs().stream().map(ContentPack::sha256).toList());
         assertEquals(rigless(d), rigless(z));
         assertEquals(d.rounds().keySet(), z.rounds().keySet());
-        assertEquals(ContentPack.Origin.ARCHIVE, z.packs().getFirst().origin());
-        assertEquals(ContentPack.Origin.DIRECTORY, d.packs().getFirst().origin());
+        assertEquals(com.wf.wflib.packs.api.Pack.Origin.ARCHIVE, z.packs().getFirst().origin());
+        assertEquals(com.wf.wflib.packs.api.Pack.Origin.DIRECTORY, d.packs().getFirst().origin());
     }
 
     /** Jar = zip file system; packs under {@code mineassault_packs/<dir>}. */
@@ -420,20 +419,20 @@ class PackLoaderTest {
         return FileSystems.newFileSystem(jar);
     }
 
-    static List<PackLoader.Provider> provider(String mod, FileSystem fs) {
-        return List.of(new PackLoader.Provider(mod, fs.getPath("/mineassault_packs")));
+    static List<PackHost.Provider> provider(String mod, FileSystem fs) {
+        return List.of(new PackHost.Provider(mod, fs.getPath("/mineassault_packs")));
     }
 
     @Test
     void jarLoadsLikeDir() throws IOException {
         try (FileSystem fs = jar("addon", "matest_base", "matest_guns")) {
-            Content b = PackLoader.link(PackLoader.load(provider("addon", fs), tmp.resolve("absent"), MODS));
+            Content b = PackLoader.link(PackTestHost.load(provider("addon", fs), tmp.resolve("absent"), MODS));
             Content d = load(PACKS);
             assertEquals(d.packs().stream().map(ContentPack::sha256).toList(),
                     b.packs().stream().map(ContentPack::sha256).toList());
             assertEquals(rigless(d), rigless(b));
             assertEquals(d.poseSets(), b.poseSets());
-            assertTrue(b.packs().stream().allMatch(p -> p.origin() == ContentPack.Origin.JAR
+            assertTrue(b.packs().stream().allMatch(p -> p.origin() == com.wf.wflib.packs.api.Pack.Origin.JAR
                     && p.mod().equals("addon")));
             assertTrue(d.packs().stream().allMatch(p -> p.mod().isEmpty()));
         }
@@ -445,14 +444,14 @@ class PackLoaderTest {
         Path dir = copy();
         Files.move(dir.resolve("matest_base"), tmp.resolve("moved_base"));
         try (FileSystem fs = jar("addon", "matest_base")) {
-            Content c = PackLoader.load(provider("addon", fs), dir, MODS);
+            Content c = PackTestHost.load(provider("addon", fs), dir, MODS);
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
-            assertEquals(List.of(ContentPack.Origin.JAR, ContentPack.Origin.DIRECTORY),
+            assertEquals(List.of(com.wf.wflib.packs.api.Pack.Origin.JAR, com.wf.wflib.packs.api.Pack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
             assertEquals(34, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
-            Content c = PackLoader.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
+            Content c = PackTestHost.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
                     tmp.resolve("absent"), MODS);
             assertEquals(List.of("a", "b"), c.packs().stream().map(ContentPack::mod).toList());
         }
@@ -463,12 +462,12 @@ class PackLoaderTest {
     void jarPackOwnsItsModNamespace() throws IOException {
         Predicate<String> mods = ns -> MODS.test(ns) || ns.equals("matest");
         try (FileSystem fs = jar("matest", "matest_base")) {
-            assertEquals(List.of("matest.base"), PackLoader.load(provider("matest", fs), tmp.resolve("absent"), mods)
+            assertEquals(List.of("matest.base"), PackTestHost.load(provider("matest", fs), tmp.resolve("absent"), mods)
                     .packs().stream().map(ContentPack::id).toList());
         }
         try (FileSystem fs = jar("other", "matest_base")) {
             PackException e = assertThrows(PackException.class,
-                    () -> PackLoader.load(provider("other", fs), tmp.resolve("absent"), mods));
+                    () -> PackTestHost.load(provider("other", fs), tmp.resolve("absent"), mods));
             assertTrue(e.problems().stream().allMatch(m -> m.endsWith("namespace matest is a mod id")),
                     e.problems().toString());
         }
@@ -478,7 +477,7 @@ class PackLoaderTest {
     void jarIdClashIsAnError() throws IOException {
         try (FileSystem fs = jar("addon", "matest_base")) {
             PackException e = assertThrows(PackException.class,
-                    () -> PackLoader.load(provider("addon", fs), copy(), MODS));
+                    () -> PackTestHost.load(provider("addon", fs), copy(), MODS));
             assertEquals(List.of("matest.base: pack.mcmeta: id matest.base also used by pack matest_base in mod "
                     + "addon's jar (remove matest_base)"), e.problems());
         }
@@ -489,7 +488,7 @@ class PackLoaderTest {
         Path b = tmp.resolve("jarpacks");
         write("stray.zip", "x").accept(b);
         PackException e = assertThrows(PackException.class,
-                () -> PackLoader.load(List.of(new PackLoader.Provider("addon", b)), tmp.resolve("absent"), MODS));
+                () -> PackTestHost.load(List.of(new PackHost.Provider("addon", b)), tmp.resolve("absent"), MODS));
         assertEquals(List.of("mod addon jar: stray.zip: not a pack directory"), e.problems());
     }
 
@@ -930,7 +929,7 @@ class PackLoaderTest {
                 .accept(dir);
         Content c = load(dir);
         PackException e = assertThrows(PackException.class, () -> PackLoader.checkLaunchers(c, id -> false,
-                WarheadRegistry::exists, id -> false, id -> false));
+                Warheads::exists, id -> false, id -> false));
         assertEquals(List.of(
                 "matest.guns: mineassault/matestg/guns/disposable_spent.json: spent: item minecraft:stick unknown",
                 "matest.guns: mineassault/matestg/guns/guided_free.json: guided.missile: WFLib missile preset "
@@ -939,7 +938,7 @@ class PackLoaderTest {
                         + "model wflib:guided_rocket unknown",
                 "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: guided.missile.warhead: warhead "
                         + "wflib:nope unknown"), e.problems().stream().sorted().toList());
-        PackLoader.checkLaunchers(load(PACKS), id -> true, WarheadRegistry::exists, id -> true, id -> true);
+        PackLoader.checkLaunchers(load(PACKS), id -> true, Warheads::exists, id -> true, id -> true);
     }
 
     @Test
@@ -954,10 +953,29 @@ class PackLoaderTest {
         edit(R556, o -> explosive(o, obj("{\"warhead\":\"wflib:not_yet\",\"size\":1}"))).accept(dir);
         ResourceLocation late = rl("wflib:not_yet");
         Content c = load(dir);
-        PackLoader.checkWarheads(c, id -> id.equals(late) || WarheadRegistry.exists(id));
-        PackException e = assertThrows(PackException.class, () -> PackLoader.checkWarheads(c, WarheadRegistry::exists));
+        PackLoader.checkWarheads(c, id -> id.equals(late) || Warheads.exists(id));
+        PackException e = assertThrows(PackException.class, () -> PackLoader.checkWarheads(c, Warheads::exists));
         assertEquals(List.of("matest.base: mineassault/matest/rounds/r556.json: explosive.warhead: warhead "
                 + "wflib:not_yet unknown"), e.problems());
+    }
+
+    @Test
+    void offSystemDefsAreSkipped() {
+        Content all = load(PACKS);
+        Content off = PackLoader.link(PackTestHost.load(List.of(), PACKS, MODS, s -> !s.equals("grenade") && !s.equals("guided")));
+        assertFalse(all.grenades().isEmpty());
+        assertTrue(off.grenades().isEmpty());
+        Set<ResourceLocation> guided = new java.util.HashSet<>();
+        all.guns().forEach((id, g) -> {
+            if (g.guided() != null) {
+                guided.add(id);
+            }
+        });
+        assertEquals(Set.of(rl("matestg:guided_free"), rl("matestg:stinger_placeholder")), guided);
+        Set<ResourceLocation> kept = new java.util.HashSet<>(all.guns().keySet());
+        kept.removeAll(guided);
+        assertEquals(kept, off.guns().keySet());
+        assertTrue(off.packs().stream().noneMatch(p -> p.defs().stream().anyMatch(guided::contains)));
     }
 
     /** WFLib references resolve at link (every mod's ammo registered), not at load; coop default likewise. */
@@ -966,7 +984,7 @@ class PackLoaderTest {
         Path dir = copy();
         String ref = BASE + "mineassault/matest/rounds/ref_ball.json";
         edit(ref, o -> o.addProperty("variant", "wflib:5.56x45/late")).accept(dir);
-        Content c = PackLoader.load(List.of(), dir, MODS);
+        Content c = PackTestHost.load(List.of(), dir, MODS);
         String problem = "matest.base: mineassault/matest/rounds/ref_ball.json: variant: wflib:5.56x45/late unknown (no"
                 + " pack round, not in WFLib)";
         assertTrue(c.unlinked().refs().contains(new Content.WflibRef(problem, rl("wflib:5.56x45/late"), false)),
@@ -974,7 +992,7 @@ class PackLoaderTest {
         assertFalse(c.guns().get(rl("matestg:launcher")).coopReload(), "coop default waits for link");
         PackException e = assertThrows(PackException.class, () -> PackLoader.link(c));
         assertEquals(List.of(problem), e.problems());
-        Content linked = PackLoader.link(PackLoader.load(List.of(), PACKS, MODS));
+        Content linked = PackLoader.link(PackTestHost.load(List.of(), PACKS, MODS));
         assertNull(linked.unlinked());
         assertThrows(IllegalStateException.class, () -> PackLoader.link(linked));
     }
@@ -984,7 +1002,7 @@ class PackLoaderTest {
     void duplicateAmmoIdNamesTheDefFileAndBothSources() {
         Path dir = copy();
         copyFile(R556, BASE + "mineassault/wflib/rounds/5.56x45/ball.json", false).accept(dir);
-        Content c = PackLoader.link(PackLoader.load(List.of(), dir, ns -> false));
+        Content c = PackLoader.link(PackTestHost.load(List.of(), dir, ns -> false));
         PackException e = assertThrows(PackException.class, () -> PackLoader.registerAmmo(c));
         assertTrue(e.problems().contains("matest.base: mineassault/wflib/rounds/5.56x45/ball.json: variant"
                 + " wflib:5.56x45/ball: registered by matest.base and by wflib"), e.problems().toString());
@@ -1060,7 +1078,7 @@ class PackLoaderTest {
         Path dir = copy();
         c.mutate.accept(dir);
         PackException e = assertThrows(PackException.class,
-                () -> PackLoader.checkWarheads(load(dir), WarheadRegistry::exists));
+                () -> PackLoader.checkWarheads(load(dir), Warheads::exists));
         String pack = c.where.startsWith(GUNS) ? "matest.guns" : c.where.startsWith(BASE) ? "matest.base" : "";
         String file = c.where.contains("/") ? c.where.substring(c.where.indexOf('/') + 1) : c.where;
         String prefix = pack.isEmpty() ? file : pack + ": " + file;

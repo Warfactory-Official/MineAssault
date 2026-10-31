@@ -94,7 +94,7 @@ def run(root: Path, request: Path):
     done = subprocess.run([str(root / 'gradlew'), 'test', '--tests', '*MotionTraceTest', '--offline', '-q',
                            f'-PmotionTrace={request}'], cwd=root, env=assetcheck.java_env(), capture_output=True)
     if done.returncode:
-        result = root / 'build/test-results/test/TEST-com.wf.mineassault.client.view.MotionTraceTest.xml'
+        result = root / 'build/test-results/test/TEST-com.wf.mineassault.view.MotionTraceTest.xml'
         failure = ElementTree.parse(result).find('.//failure')
         if failure is None:
             raise RuntimeError(done.stdout.decode() + done.stderr.decode())

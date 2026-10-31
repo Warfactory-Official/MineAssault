@@ -1,7 +1,7 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.barrel.BarrelState;
-import com.wf.wflib.magazine.MagContents;
+import com.wf.wflib.barrel.api.BarrelState;
+import com.wf.wflib.magazine.api.MagContents;
 import it.unimi.dsi.fastutil.HashCommon;
 
 import com.wf.mineassault.attach.Fit;
@@ -9,7 +9,7 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunDef.Action;
 import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.wflib.ammo.AmmoVariant;
+import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
