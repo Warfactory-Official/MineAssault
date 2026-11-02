@@ -69,6 +69,8 @@ FLOOR_POINTS = [(bone, np.array(c, float)) for bone, lo, hi in (
 # idle grip at the face (high ready): -30 => wrist 94 deg off the aim grip, source +10 => 66; pistol walk one-handed
 BLADE = {('rifle', 'hold_upper'): (30.0, -30.0, 'aim'), ('rifle', 'walk_upper'): (15.0, None, None),
          ('pistol', 'hold_upper'): (30.0, None, None), ('pistol', 'walk_upper'): (15.0, None, False)}
+# launcher non-aimed uppers: GAMMA idle / carry draw the tube upright or across the head, grip off the fist
+SHOULDERED = {('rpg', 'hold_upper'), ('rpg', 'walk_upper'), ('rpg', 'run_upper')}
 HEAD_HALF = 4.0
 HEAD_MARGIN = 0.5
 UPPER_BONES = ('torso', 'head', 'right_arm', 'left_arm')
@@ -599,14 +601,18 @@ def write(spec: Path = SPEC):
             anims = {k: old['animations'][k] for k in KEEP if k in old['animations']}
         # loops first: settled one-shots end in their representation
         for name, clip in sorted(clips.items(), key=lambda kv: kv[1]['once']):
+            if (gun, name) in SHOULDERED:
+                clip = clips['aim_upper']
             lower = clip['kind'] == 'lower'
             settle = end = None
             if set_name in SETTLE and clip['once']:
                 hold = 'crouch_upper' if name.startswith('crouch') else 'hold_upper'
+                if (gun, hold) in SHOULDERED:
+                    hold = 'aim_upper'
                 settle = posed(clips[hold]['frames'][0], inv)
                 end = anims[hold]['bones']
-            anims[name] = clip_json(clip, None if lower else gun, data['rest'], name in AIMED,
-                                    CROUCH_LIFT if lower and name.startswith('crouch') else 0.0, settle, end,
+            anims[name] = clip_json(clip, None if lower else gun, data['rest'],
+                                    name in AIMED or (gun, name) in SHOULDERED, CROUCH_LIFT if lower and name.startswith('crouch') else 0.0, settle, end,
                                     blade=blade(clips, inv, gun, name))
             if name == 'hold_lower':
                 neutral_stand(anims[name])

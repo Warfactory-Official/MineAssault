@@ -569,8 +569,9 @@
    "calibre": "fgm_148",
    "rpm": 10,
    "fireModes": [
-    "semi"
-   ],
+        "top",
+        "direct"
+      ],
    "feed": {
     "internal": {
      "capacity": 1,

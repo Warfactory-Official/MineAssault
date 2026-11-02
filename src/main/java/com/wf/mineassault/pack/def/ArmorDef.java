@@ -14,7 +14,8 @@ import java.util.Set;
 public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int durability,
                        Map<ProtectionType, ProtectionRow> protection, double wornFloor, int insertSlots,
                        Set<ProtectionType> accepts, boolean nvgMount, Set<ArmorSlot> occupies,
-                       @org.jetbrains.annotations.Nullable com.wf.wflib.armor.api.exo.ExoSpec exo, boolean selfDress) {
+                       @org.jetbrains.annotations.Nullable com.wf.wflib.armor.api.exo.ExoSpec exo, boolean selfDress,
+                       com.wf.wflib.armor.api.ArmorSounds sounds) {
 
     public enum ArmorSlot implements Named {
         HEAD("head", EquipmentSlot.HEAD), CHEST("chest", EquipmentSlot.CHEST), LEGS("legs", EquipmentSlot.LEGS),
@@ -45,11 +46,11 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
     /** Fixed at item registration: a change needs a restart. */
     public record Frozen(ArmorSlot slot, int durability, ResourceLocation model, boolean nvgMount,
                          Set<ArmorSlot> occupies, java.util.List<Display.Skin> skins, boolean exoBattery,
-                         boolean exoBelt, boolean selfDress) {
+                         boolean exoBelt, boolean selfDress, com.wf.wflib.armor.api.ArmorSounds sounds) {
     }
 
     public Frozen frozen() {
         return new Frozen(slot, durability, display.model(), nvgMount, occupies, display.skins(),
-                exo != null && exo.battery(), exo != null && exo.belt(), selfDress);
+                exo != null && exo.battery(), exo != null && exo.belt(), selfDress, sounds);
     }
 }

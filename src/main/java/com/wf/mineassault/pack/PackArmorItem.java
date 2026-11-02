@@ -44,7 +44,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
             case LEGS -> ArmorItem.Type.LEGGINGS;
             case FEET -> ArmorItem.Type.BOOTS;
         }, def.durability(), def.spec(), def.display().model(), def.nvgMount(),
-                def.occupies().stream().map(o -> o.equipment).collect(java.util.stream.Collectors.toSet()), def.exo(), def.selfDress());
+                def.occupies().stream().map(o -> o.equipment).collect(java.util.stream.Collectors.toSet()), def.exo(), def.selfDress(), def.sounds());
     }
 
     public ArmorDef def() {
