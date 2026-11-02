@@ -48,6 +48,7 @@
       9.0
     ],
     "pip": true,
+    "fullscreen": true,
     "reticle": "mineassault:textures/reticle/mil_hash.png",
     "reticleSize": 412.5,
     "channels": [
@@ -58,6 +59,9 @@
           9.0
         ]
       }
+    ],
+    "sensors": [
+      "thermal"
     ]
   },
   "rear": 216.7

@@ -36,6 +36,8 @@ final class ViewClient {
         }));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, BarrelProbe::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onFrame);
+        NeoForge.EVENT_BUS.addListener(CluScreen::onGui);
+        NeoForge.EVENT_BUS.addListener(CluScreen::onLayer);
         NeoForge.EVENT_BUS.addListener(SpectateView::onTick);
         NeoForge.EVENT_BUS.addListener(ThirdPersonGuns::onTick);
         NeoForge.EVENT_BUS.addListener(PipScope::onFrame);

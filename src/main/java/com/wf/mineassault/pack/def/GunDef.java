@@ -445,7 +445,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     }
 
     public enum FireMode implements Named {
-        SEMI("semi"), AUTO("auto"), BURST("burst");
+        SEMI("semi"), AUTO("auto"), BURST("burst"), TOP("top"), DIRECT("direct");
 
         private final String key;
 

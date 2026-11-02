@@ -10,7 +10,8 @@
   },
   "action": "open",
   "fireModes": [
-    "semi"
+    "top",
+    "direct"
   ],
   "operations": [
     "single_round_load"
@@ -1157,7 +1158,7 @@
     "thirdPerson": {
       "translate": [
         0.15617,
-        0.25167,
+        0.55167,
         -0.26667
       ],
       "rotate": [

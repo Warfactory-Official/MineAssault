@@ -51,7 +51,7 @@ _attachment['hostUnits'] = up.boolean
 _attachment['slots'] = up.mapof(up.enum(*up.SLOTS), up.SLOT)
 _attachment['sight'] = up.obj({'zoom': up.lst(up.num(1), nonempty=True), 'pip': up.boolean, 'reticle': up.rl,
                                'mask': up.rl, 'zeros': up.zeros, 'eyeRelief': up.num(0, lo_open=True),
-                               'reticleSize': up.POS, 'reticleColor': up.RGB, 'collimated': up.boolean,
+                               'reticleSize': up.POS, 'reticleColor': up.RGB, 'collimated': up.boolean, 'fullscreen': up.boolean,
                                'channels': up.lst(up.SIGHT_CHANNEL, nonempty=True),
                                'sensors': up.lst(up.enum('nvg', 'thermal'), unique=True), 'reticleZoom': up.num(1),
                                'rangefinder': up.obj({'mode': up.enum('passive', 'active'), 'maxRange': up.POS},

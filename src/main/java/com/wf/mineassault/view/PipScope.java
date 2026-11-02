@@ -42,6 +42,9 @@ public final class PipScope {
     /** Mode of the shown sight's mount ({@code Mount.sensor}); null => plain. */
     @Nullable
     static CameraMode sensor;
+    /** tan of the screen picture's field stop: 4x => 13 deg, 9x => 6 deg. */
+    private static final float SCREEN_FIELD_TAN = 0.466F;
+    private static boolean fullscreen;
     @Nullable
     private static String label;
     private static final Matrix4f IDENTITY = new Matrix4f();
@@ -79,6 +82,16 @@ public final class PipScope {
     private PipScope() {
     }
 
+    /** Shown sight is {@code fullscreen} this frame ({@link CluScreen} draws it). */
+    static boolean fullscreen() {
+        return fullscreen;
+    }
+
+    /** Fullscreen picture: rectangle of half-size {@code rx, ry} window px at {@code (cx, cy)}. */
+    static void screen(float cx, float cy, float rx, float ry) {
+        LENS.screen(cx, cy, rx, ry, SCREEN_FIELD_TAN, FLEX);
+    }
+
     /** Scope picture drawn this frame. */
     public static boolean shown() {
         return LENS.shown();
@@ -113,6 +126,7 @@ public final class PipScope {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         camPt = e.getPartialTick().getGameTimeDeltaPartialTick(true);
+        fullscreen = false;
         boolean active = p != null && mc.options.getCameraType().isFirstPerson()
                 && LocalGun.ads(e.getPartialTick().getGameTimeDeltaPartialTick(false)) >= MIN_ADS;
         LENS.frame(e.getPartialTick(), active, ClientConfig.SCOPE_RESOLUTION.get(), p, POSE);
@@ -138,6 +152,11 @@ public final class PipScope {
         label = a == null ? null : com.wf.mineassault.aim.client.RangeReadout.label(s, active);
         LENS.select(a, mode, sensor, label == null ? null : LABEL);
         if (a == null) {
+            return;
+        }
+        if (mode.fullscreen()) {
+            fullscreen = true;
+            LocalGun.sightFlex(active, time, FLEX);
             return;
         }
         GemRenderGltfModel model = aims.models[k];

@@ -15,6 +15,7 @@ import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.wflib.armor.api.ArmorSounds;
 import com.wf.mineassault.pack.def.BackpackDef;
 import com.wf.wflib.backpack.api.Backpacks;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -449,10 +450,25 @@ final class DefParser {
         }
         com.wf.wflib.armor.api.exo.ExoSpec exo = ExoParser.parse(definitionObject, s);
         boolean selfDress = definitionObject.bool("selfDress", true);
+        ArmorSounds.Builder sounds = ArmorSounds.builder();
+        definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(java.util.Objects::nonNull)
-                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress);
+                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build());
+    }
+
+    private static JsonIn.Item<ArmorSounds.Cue> armorCue() {
+        return (e, path, s) -> {
+            String k = e.getAsString();
+            for (ArmorSounds.Cue c : ArmorSounds.Cue.values()) {
+                if (c.key.equals(k)) {
+                    return c;
+                }
+            }
+            s.add(path, "armour sound key '" + k + "' invalid");
+            return null;
+        };
     }
 
     static BackpackDef backpack(ResourceLocation id, JsonElement e, Sink s) {
@@ -563,9 +579,13 @@ final class DefParser {
             if (!collimated && pip) {
                 s.add("sight.collimated", "collimated false with pip");
             }
+            boolean fullscreen = sightObject.bool("fullscreen", false);
+            if (fullscreen && !pip) {
+                s.add("sight.fullscreen", "fullscreen without pip");
+            }
             AttachmentDef.Sight defaults = new AttachmentDef.Sight(zoom, pip, sightObject.rl("reticle"), mask,
                     zeros(sightObject), eyeRelief, reticleSize, reticleColor, 0, 0, null,
-                    reticleZoom(sightObject, pip, reticleSize, 0, s), nvgCompatible, collimated);
+                    reticleZoom(sightObject, pip, reticleSize, 0, s), nvgCompatible, collimated, fullscreen);
             sensors = sightObject.list("sensors", named(Sensor.class), false, true);
             if (!sensors.isEmpty() && !pip) {
                 s.add("sight.sensors", "sensors without pip");
@@ -718,7 +738,7 @@ final class DefParser {
         }
         channelObject.end();
         return new AttachmentDef.Sight(zoom, pip, reticle, mask, defaults.zeros(), defaults.eyeRelief(), size, color,
-                yaw, pitch, id, reticleZoom, defaults.nvgCompatible(), collimated);
+                yaw, pitch, id, reticleZoom, defaults.nvgCompatible(), collimated, pip && defaults.fullscreen());
     }
 
     /** {@code reticleZoom}: PiP with a {@code reticleSize} only. */

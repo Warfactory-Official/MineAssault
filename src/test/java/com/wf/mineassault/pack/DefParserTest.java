@@ -4,6 +4,7 @@ import com.wf.wflib.recoil.api.RecoilProfile;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.wflib.armor.api.ArmorSounds;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.wflib.armor.api.ArmorSpec;
 import com.wf.wflib.armor.api.ArmorUnits;
@@ -22,6 +23,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DefParserTest {
@@ -260,6 +262,19 @@ class DefParserTest {
                 """), (path, message) -> errors.add(path + ": " + message));
         assertTrue(errors.isEmpty(), errors.toString());
         assertFalse(a.selfDress());
+    }
+
+    @Test
+    void armorSoundsParse() {
+        var errors = new ArrayList<String>();
+        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""
+                {"slot":"feet","model":"test:models/rig.gltf","durability":10,
+                 "sounds":{"walk":{"event":"test:step","volume":0.5},"hitAbsorbed":{"event":"test:clang"},"bogus":{"event":"test:x"}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertEquals(1, errors.size(), errors.toString());
+        assertEquals(0.5F, a.sounds().get(ArmorSounds.Cue.WALK).volume());
+        assertEquals(ResourceLocation.parse("test:clang"), a.sounds().get(ArmorSounds.Cue.HIT_ABSORBED).event());
+        assertNull(a.sounds().get(ArmorSounds.Cue.JUMP));
     }
 
     @Test

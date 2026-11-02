@@ -4,6 +4,7 @@ import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.missile.api.MissileEntity;
@@ -307,6 +308,10 @@ public final class GuidedServer {
                 .controlId(p.getUUID());
         if (target != null) {
             b.designatedTarget(target.getUUID());
+        }
+        if (p.getMainHandItem().getItem() instanceof GunItem gi && gi.def() == def
+                && Guns.state(p.getMainHandItem()).mode() == GunDef.FireMode.DIRECT) {
+            b.attackStage(FlightStages.rl("direct")).attackProfile(null);
         }
         MissileEntity m = b.build();
         m.moveTo(origin.x, origin.y, origin.z, (float) Math.toDegrees(Math.atan2(-dir.x, dir.z)),

@@ -75,6 +75,11 @@ public final class GuidedClient {
         return def.guided() == null || !def.guided().requireLock() || locked;
     }
 
+    /** 0 no target, 1 seeking, 2 locked. */
+    public static int lockState() {
+        return target < 0 ? 0 : locked ? 2 : 1;
+    }
+
     @Nullable
     private static GuidedDef held() {
         GunItem g = LocalGun.held();
