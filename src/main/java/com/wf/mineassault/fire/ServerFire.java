@@ -348,7 +348,8 @@ public final class ServerFire {
         st.ring.add(t, F4);
         boolean moving = st.moving;
         float air = WalkSway.air(st.onGround, st.landAge);
-        float c0 = spread(def, gs, posture, lo, moving, air, tick), c1 = spread(def, gs, posture, hi, moving, air, tick);
+        float c0 = spread(def, gs, posture, lo, moving, air, tick) * round.coneMul();
+        float c1 = spread(def, gs, posture, hi, moving, air, tick) * round.coneMul();
         float cone = Math.clamp(f.shots().get(i).cone(), Math.min(c0, c1), Math.max(c0, c1));
         long[] keys = launch(p, st, f, i, def, gs, geometry, round, cone, origin, lock);
         if (def.disposable() != null && GunLogic.roundsLeft(def, shot.after()) == 0) {

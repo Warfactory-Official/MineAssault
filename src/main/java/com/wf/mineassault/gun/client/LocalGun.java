@@ -575,7 +575,8 @@ public final class LocalGun {
             sightFlex(geometry.selection(), now(sub), SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, host, round, tmp2);
-            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, air(), mc.level.getGameTime());
+            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, air(), mc.level.getGameTime())
+                    * round.coneMul();
             predict(p, s, w, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
                     SIGHT_FLEX[0], SIGHT_FLEX[1], cone));
