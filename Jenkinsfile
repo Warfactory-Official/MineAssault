@@ -2,7 +2,7 @@
 
 wfBuild(
     repo: 'MineAssault',
-    upstream: ['WfLib/main'],
+    upstream: ['WfLib/main', 'WFMedical/neoforge-1.21.1'],
     jdk: '21',
     branches: ['master'],
     build: 'build --no-daemon --stacktrace',
