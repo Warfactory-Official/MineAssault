@@ -1,0 +1,10 @@
+@Library('wf-ci') _
+
+wfBuild(
+    repo: 'MineAssault',
+    upstream: ['WfLib/main'],
+    jdk: '21',
+    branches: ['master'],
+    build: 'build --no-daemon --stacktrace',
+    publish: 'publish --no-daemon --stacktrace',
+)
