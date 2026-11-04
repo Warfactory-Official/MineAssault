@@ -76,7 +76,7 @@ public final class CookOff {
         KineticPreset preset = KineticPresets.get(rd.id());
         Vec3 look = p.getLookAngle();
         Vec3 origin = ServerFire.clip(p, p.getEyePosition(), look.scale(MUZZLE));
-        float cone = ServerFire.spread(def, s, AhfStance.posture(p), 0, false, now);
+        float cone = ServerFire.spread(def, s, AhfStance.posture(p), 0, false, now) * rd.coneMul();
         double speed = BarrelVelocity.muzzleSpeed(preset, rd, def, s);
         float damage = rd.damagePerKJ() > 0 ? Stats.eval(s, Stat.DAMAGE, def.damageFactor()) : 0;
         Entity root = p.getRootVehicle();

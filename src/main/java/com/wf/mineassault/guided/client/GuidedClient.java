@@ -63,6 +63,7 @@ public final class GuidedClient {
     }
 
     public static void register() {
+        com.wf.mineassault.fire.LockState.source = GuidedClient::lockState;
         FireGates.GATES.register(MineAssault.id("guided_lock"), 0, GuidedClient::mayFire);
         MaHud.OVERLAYS.register(MineAssault.id("lock_brackets"), 0, new Brackets());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, GuidedClient::onTick);
