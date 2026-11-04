@@ -6,5 +6,5 @@ wfBuild(
     jdk: '21',
     branches: ['master'],
     build: 'build --no-daemon --stacktrace',
-    publish: 'publish --no-daemon --stacktrace',
+    publish: 'publish --no-daemon --stacktrace -Dorg.gradle.internal.http.socketTimeout=600000 -Dorg.gradle.internal.http.connectionTimeout=600000',
 )
