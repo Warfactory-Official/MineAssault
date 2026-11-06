@@ -26,7 +26,7 @@ Y = -60
 
 FRAG, SMOKE = "ma_grenades:m67", "ma_grenades:m18_white"
 
-# Per-soldier kit and squad AI order (HarnessBots): role, aim spread (deg), burst/pause ticks, mode, anchor, grenades
+# Per-soldier kit and squad AI order (SoldierAi): role, aim spread (deg), burst/pause ticks, mode, anchor, grenades
 # (hotbar; frags are also used on the AI's own judgement) and fallback posts (a posted soldier who dies comes back
 # at the next one instead of walking into the same sights).
 ROLE = {

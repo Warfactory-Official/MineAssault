@@ -1,4 +1,4 @@
-package com.wf.mineassault.harness;
+package com.wf.mineassault.soldier;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,12 +38,12 @@ final class BotSquad {
         return objective.subtract(forward.scale(back)).add(right.scale(index % 2 == 0 ? -2 : 2));
     }
 
-    static void tick(MinecraftServer server, Map<String, HarnessBots.Bot> bots, long now) {
+    static void tick(MinecraftServer server, Map<String, SoldierAi.Bot> bots, long now) {
         if (now % 10 != 0) return;
-        List<HarnessBots.Bot> living = new ArrayList<>();
+        List<SoldierAi.Bot> living = new ArrayList<>();
         for (var b : bots.values()) {
             ServerPlayer p = server.getPlayerList().getPlayerByName(b.name);
-            if (p == null || !p.isAlive() || !p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake")) continue;
+            if (p == null || !p.isAlive() || !SoldierAi.scripted(p)) continue;
             b.health = BotMedical.condition(p);
             b.patient = "";
             b.rescuer = "";
@@ -54,13 +54,13 @@ final class BotSquad {
 
         // Patient priority and a claimed set prevent a whole squad abandoning its weapons for one casualty.
         Set<String> claimed = new HashSet<>();
-        List<HarnessBots.Bot> patients = living.stream().filter(b -> b.health.needsHelp())
-                .sorted(Comparator.comparingDouble((HarnessBots.Bot b) -> -b.health.urgency())).toList();
+        List<SoldierAi.Bot> patients = living.stream().filter(b -> b.health.needsHelp())
+                .sorted(Comparator.comparingDouble((SoldierAi.Bot b) -> -b.health.urgency())).toList();
         for (var patient : patients) {
             ServerPlayer casualty = server.getPlayerList().getPlayerByName(patient.name);
             if (!patient.health.downed() && !patient.health.hands() && !patient.health.legs()
                     && BotMedical.plan(casualty, casualty) != null) continue;
-            HarnessBots.Bot rescuer = living.stream().filter(b -> b != patient && b.team.equals(patient.team)
+            SoldierAi.Bot rescuer = living.stream().filter(b -> b != patient && b.team.equals(patient.team)
                             && !claimed.contains(b.name) && !b.health.downed() && !b.health.hands() && !b.health.legs()
                             && !b.health.critical() && !b.evading && now >= b.careRetry)
                     .filter(b -> {
@@ -88,7 +88,7 @@ final class BotSquad {
             }
         }
 
-        Map<String, List<HarnessBots.Bot>> squads = new HashMap<>();
+        Map<String, List<SoldierAi.Bot>> squads = new HashMap<>();
         for (var b : living) squads.computeIfAbsent(b.team + ":" + b.squad, k -> new ArrayList<>()).add(b);
         for (var entry : squads.entrySet()) {
             Team team = TEAMS.computeIfAbsent(entry.getKey(), k -> new Team());
@@ -103,7 +103,7 @@ final class BotSquad {
             if (!contact) continue;
             if (now >= team.until || team.movers.isEmpty()) {
                 List<Member> candidates = members.stream().map(b -> new Member(b.name, b.role, b.lastBound,
-                        b.mode == HarnessBots.Mode.ADVANCE && b.anchor != null && !b.health.needsHelp()
+                        b.mode == SoldierAi.Mode.ADVANCE && b.anchor != null && !b.health.needsHelp()
                                 && !b.evading && b.patient.isEmpty() && !b.squadTask.equals("rescue-cover")
                                 && BotTactics.horizontal(server.getPlayerList().getPlayerByName(b.name).position(), b.anchor) > 4))
                         .toList();
@@ -119,15 +119,15 @@ final class BotSquad {
         }
     }
 
-    static void report(MinecraftServer server, Map<String, HarnessBots.Bot> bots, HarnessBots.Bot observer,
-                       String enemy, HarnessBots.Threat contact, long now) {
+    static void report(MinecraftServer server, Map<String, SoldierAi.Bot> bots, SoldierAi.Bot observer,
+                       String enemy, SoldierAi.Threat contact, long now) {
         if (contact.visible < contact.reaction || contact.visible < 8 || now % 10 != 0) return;
         ServerPlayer source = server.getPlayerList().getPlayerByName(observer.name);
         for (var ally : bots.values()) {
             if (ally == observer || !ally.team.equals(observer.team)) continue;
             ServerPlayer p = server.getPlayerList().getPlayerByName(ally.name);
             if (p == null || p.level() != source.level() || p.distanceToSqr(source) > 48 * 48) continue;
-            var remembered = ally.threats.computeIfAbsent(enemy, k -> new HarnessBots.Threat());
+            var remembered = ally.threats.computeIfAbsent(enemy, k -> new SoldierAi.Threat());
             if (remembered.visible > 0 || remembered.seen >= contact.seen) continue;
             remembered.eye = contact.eye;
             remembered.seen = contact.seen;

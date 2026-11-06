@@ -1,4 +1,4 @@
-package com.wf.mineassault.harness;
+package com.wf.mineassault.soldier;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -57,18 +57,21 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
- * Squad AI for Carpet scripted players in a filming world (server thread). Each soldier sees enemies by line of sight
+ * Squad AI for scripted players (server thread): Carpet fakes in a filming world, and {@link SoldierPlayer}s from the
+ * spawn eggs anywhere. Each soldier sees enemies by line of sight
  * only (with a reaction delay), remembers where it last saw them, takes cover against those threats (kneeling hidden,
  * standing or side-stepping to shoot), takes danger-weighted routes, bounds forward while teammates cover, gets
  * suppressed by near misses and hits (stays down, aims worse), suppresses last-seen positions, reloads behind cover,
  * fires real shots through {@link ServerFire#scriptedFire}, and respawns (Carpet disconnects dead fakes) re-armed.
  * Orders set a mode and an anchor: POST (fixed firing post), HOLD (cover near the anchor) or ADVANCE (cover to cover
- * toward the anchor, then hold). An explicit {@code path} is walked first, as scripted movement. Movement goes through
- * Carpet's action pack because Carpet rewrites a fake's movement input every tick.
+ * toward the anchor, then hold). An explicit {@code path} is walked first, as scripted movement. Carpet fakes move through
+ * Carpet's action pack because Carpet rewrites a fake's movement input every tick; soldiers set their own input.
  */
-final class HarnessBots {
+public final class SoldierAi {
     enum Fire {OFF, BURST, AUTO}
 
     enum Mode {POST, HOLD, ADVANCE}
@@ -84,6 +87,10 @@ final class HarnessBots {
         final String name;
         String team = "";
         String role = "rifle";
+        /** Spawn-egg soldier: ticks anywhere, is never respawned, and (if {@link #huntsPlayers}) shoots real players. */
+        boolean soldier, huntsPlayers, hunting;
+        MinecraftServer server;
+        UUID ownerId;
         String squad = "", squadTask = "travel", patient = "", rescuer = "";
         boolean mayAdvance = true, yielding;
         boolean oriented;
@@ -153,14 +160,56 @@ final class HarnessBots {
     private static final float MAX_TURN = 10f, FIRE_CONE = 6f;
     private static final int GIVE_UP_TICKS = 90, FORGET_TICKS = 300, SUPPRESS_TICKS = 80;
 
-    private HarnessBots() {}
+    private SoldierAi() {}
+
+    /** Where the Carpet-scripted filming bots may run; the harness supplies it (default: nowhere). */
+    private static volatile Predicate<MinecraftServer> filming = server -> false;
+
+    public static void filmingGate(Predicate<MinecraftServer> gate) {
+        filming = gate;
+    }
+
+    /** A spawn-egg soldier's bot, owned by {@code server}; replaces any earlier bot of that name. */
+    static Bot soldier(MinecraftServer server, String name, String team, boolean huntsPlayers, UUID owner) {
+        Bot b = new Bot(name);
+        b.soldier = true;
+        b.server = server;
+        b.team = team;
+        b.huntsPlayers = huntsPlayers;
+        b.ownerId = owner;
+        BOTS.put(name.toLowerCase(Locale.ROOT), b);
+        return b;
+    }
+
+    /** The server is going away: its soldiers' orders go with it. */
+    static void forget(MinecraftServer server) {
+        BOTS.values().removeIf(b -> b.soldier && b.server == server);
+    }
+
+    static Bot botOf(String name) {
+        return BOTS.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    static int soldiers() {
+        return (int) BOTS.values().stream().filter(b -> b.soldier).count();
+    }
+
+    /** A player this AI drives: a spawn-egg soldier or a Carpet fake (never a real player). */
+    static boolean scripted(ServerPlayer p) {
+        return p instanceof SoldierPlayer || p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake");
+    }
+
+    /** Soldiers run on the server that spawned them; filming bots only where the harness allows. */
+    private static boolean runsOn(Bot b, MinecraftServer server, boolean filmingServer) {
+        return b.soldier ? b.server == server : filmingServer;
+    }
 
     private static Bot bot(String name) {
         return BOTS.computeIfAbsent(name.toLowerCase(Locale.ROOT), k -> new Bot(name));
     }
 
     /** Merge {@code a} into the named bot's order; only the given keys change. */
-    static JsonObject order(JsonObject a) {
+    public static JsonObject order(JsonObject a) {
         Bot b = bot(a.get("name").getAsString());
         if (a.has("team")) b.team = a.get("team").getAsString();
         if (a.has("role")) b.role = a.get("role").getAsString();
@@ -218,19 +267,19 @@ final class HarnessBots {
         return describe(b);
     }
 
-    static JsonArray status() {
+    public static JsonArray status() {
         JsonArray out = new JsonArray();
         BOTS.values().forEach(b -> out.add(describe(b)));
         return out;
     }
 
-    static JsonArray squad(JsonObject a) {
+    public static JsonArray squad(JsonObject a) {
         String team = a.get("team").getAsString();
         String group = a.has("squad") ? a.get("squad").getAsString() : null;
         Vec3 objective = point(a.getAsJsonArray("anchor"));
         if (!Double.isFinite(objective.lengthSqr())) throw new IllegalArgumentException("Finite anchor required");
         Mode mode = a.has("mode") ? Mode.valueOf(a.get("mode").getAsString().toUpperCase(Locale.ROOT)) : Mode.ADVANCE;
-        var members = BOTS.values().stream().filter(b -> b.team.equals(team) && (group == null || b.squad.equals(group))).toList();
+        var members = BOTS.values().stream().filter(b -> !b.soldier && b.team.equals(team) && (group == null || b.squad.equals(group))).toList();
         if (members.isEmpty()) throw new IllegalArgumentException("No matching scripted squad");
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         Vec3 center = Vec3.ZERO;
@@ -254,21 +303,25 @@ final class HarnessBots {
         return out;
     }
 
-    static String clear() {
-        int n = BOTS.size();
+    /** Drops the filming bots' orders; spawn-egg soldiers keep theirs. */
+    public static String clear() {
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        for (Bot b : BOTS.values()) {
+        int n = 0;
+        for (var it = BOTS.values().iterator(); it.hasNext(); ) {
+            Bot b = it.next();
+            if (b.soldier) continue;
             ServerPlayer p = server == null ? null : server.getPlayerList().getPlayerByName(b.name);
-            if (p != null && p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake")) {
+            if (p != null && scripted(p)) {
                 move(p, 0, 0, false, false);
                 p.setJumping(false);
                 BotMedical.cancel(p);
                 p.getInventory().selected = 0;
                 AhfStance.request(p, StanceRequest.STAND);
             }
+            it.remove();
+            n++;
         }
-        BOTS.clear();
-        BotSquad.clear();
+        if (BOTS.isEmpty()) BotSquad.clear();
         return "cleared " + n + " bots";
     }
 
@@ -354,16 +407,19 @@ final class HarnessBots {
     static void onServerTick(ServerTickEvent.Post e) {
         if (BOTS.isEmpty()) return;
         MinecraftServer server = e.getServer();
-        if (server.isDedicatedServer() || server == FlashbackBridge.replayServer()
-                || !server.getWorldData().getLevelName().startsWith("wf_showcase_")) return;
+        boolean filmingServer = filming.test(server);
         BotSquad.tick(server, BOTS, server.overworld().getGameTime());
-        for (Bot b : BOTS.values()) {
+        for (var it = BOTS.values().iterator(); it.hasNext(); ) {
+            Bot b = it.next();
+            if (!runsOn(b, server, filmingServer)) continue;
             ServerPlayer p = server.getPlayerList().getPlayerByName(b.name);
             if (p == null || !p.isAlive()) {
-                if (p == null) respawn(server, b);
+                if (p == null && b.soldier) it.remove();      // killed or removed: a soldier does not come back
+                else if (p == null) respawn(server, b);
                 continue;
             }
-            if (!p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake")) continue; // never a real player
+            if (!scripted(p)) continue;                        // never a real player
+            if (b.soldier) SoldierBrain.tick(server, p, b);
             if (b.dead > 0) {
                 b.dead = 0;
                 b.arm = b.gun != null;
@@ -430,12 +486,12 @@ final class HarnessBots {
 
     static void onGunshot(ShotFired shot) {
         ServerPlayer source = shot.player;
-        if (BOTS.isEmpty() || source.server.isDedicatedServer() || source.server == FlashbackBridge.replayServer()
-                || !source.server.getWorldData().getLevelName().startsWith("wf_showcase_")) return;
+        if (BOTS.isEmpty()) return;
+        boolean filmingServer = filming.test(source.server);
         Bot shooter = BOTS.get(source.getGameProfile().getName().toLowerCase(Locale.ROOT));
         long now = source.level().getGameTime();
         for (Bot b : BOTS.values()) {
-            if (shooter != null && shooter.team.equals(b.team)) continue;
+            if (!runsOn(b, source.server, filmingServer) || !hostile(b, shooter)) continue;
             ServerPlayer p = source.server.getPlayerList().getPlayerByName(b.name);
             if (p == null || p == source || p.level() != source.level()) continue;
             boolean clear = BotTactics.clearRay(p.serverLevel(), p.getEyePosition(), shot.origin, p);
@@ -452,38 +508,54 @@ final class HarnessBots {
         }
     }
 
+    /** Whether {@code observer} counts {@code other} as an enemy; a null {@code other} is a real player. */
+    private static boolean hostile(Bot observer, Bot other) {
+        return other == null ? observer.huntsPlayers : !other.team.equals(observer.team);
+    }
+
     private static void perceive(MinecraftServer server, ServerPlayer p, Bot b, long now) {
         if (p.hurtTime == 9) b.suppression = Math.min(1, b.suppression + 0.45f);      // hit this tick
         b.suppression = Math.max(0, b.suppression - 0.012f);
         for (Bot other : BOTS.values()) {
             if (other.team.equals(b.team)) continue;
-            ServerPlayer t = server.getPlayerList().getPlayerByName(other.name);
-            String enemy = other.name.toLowerCase(Locale.ROOT);
-            Threat th = b.threats.get(enemy);
-            if (t == null || !t.isAlive() || t.level() != p.level() || t.distanceTo(p) > b.range) {
-                if (th != null) th.visible = 0;
-                continue;
+            observe(p, b, server.getPlayerList().getPlayerByName(other.name), other.name.toLowerCase(Locale.ROOT), now, false);
+        }
+        if (b.huntsPlayers) {
+            for (ServerPlayer t : server.getPlayerList().getPlayers()) {
+                String key = t.getGameProfile().getName().toLowerCase(Locale.ROOT);
+                if (scripted(t) || BOTS.containsKey(key)) continue;
+                observe(p, b, t.isSpectator() || t.isCreative() ? null : t, key, now, true);
             }
-            Vec3 seen = BotSenses.inView(p.getEyePosition(), p.getLookAngle(), t.getEyePosition()) ? seen(p, t) : null;
-            if (seen == null) {
-                if (th != null) th.visible = 0;
-                continue;
-            }
-            if (th == null) {
-                th = new Threat();
-                b.threats.put(enemy, th);
-            }
-            if (th.visible == 0) {
-                // acquisition: farther, crouched, or while suppressed takes longer
-                th.reaction = 2 + (int) (t.distanceTo(p) / 10) + (t.isCrouching() ? 3 : 0)
-                        + (int) (b.suppression * 8) + RNG.nextInt(4);
-            }
-            th.visible++;
-            th.eye = t.getEyePosition();
-            th.seen = now;
-            BotSquad.report(server, BOTS, b, enemy, th, now);
         }
         b.threats.values().removeIf(th -> now - th.seen > FORGET_TICKS);
+    }
+
+    /** Updates {@code b}'s memory of one enemy. {@code spare} = a real player: a downed one is no longer a target. */
+    private static void observe(ServerPlayer p, Bot b, ServerPlayer t, String enemy, long now, boolean spare) {
+        Threat th = b.threats.get(enemy);
+        if (t == null || !t.isAlive() || t.level() != p.level() || t.distanceTo(p) > b.range
+                || spare && BotMedical.condition(t).downed()) {
+            if (th != null) th.visible = 0;
+            return;
+        }
+        Vec3 seen = BotSenses.inView(p.getEyePosition(), p.getLookAngle(), t.getEyePosition()) ? seen(p, t) : null;
+        if (seen == null) {
+            if (th != null) th.visible = 0;
+            return;
+        }
+        if (th == null) {
+            th = new Threat();
+            b.threats.put(enemy, th);
+        }
+        if (th.visible == 0) {
+            // acquisition: farther, crouched, or while suppressed takes longer
+            th.reaction = 2 + (int) (t.distanceTo(p) / 10) + (t.isCrouching() ? 3 : 0)
+                    + (int) (b.suppression * 8) + RNG.nextInt(4);
+        }
+        th.visible++;
+        th.eye = t.getEyePosition();
+        th.seen = now;
+        BotSquad.report(p.server, BOTS, b, enemy, th, now);
     }
 
     private static List<Vec3> threatEyes(Bot b, Vec3 from) {
@@ -823,8 +895,8 @@ final class HarnessBots {
     static void onGrenadeSound(PlayLevelSoundEvent.AtPosition event) {
         if (BOTS.isEmpty() || event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)
                 || event.getSound() == null || event.getSound().value() != Grenades.BOUNCE.get()
-                || level.getServer().isDedicatedServer() || level.getServer() == FlashbackBridge.replayServer()
-                || !level.getServer().getWorldData().getLevelName().startsWith("wf_showcase_")) return;
+                ) return;
+        boolean filmingServer = filming.test(level.getServer());
         Vec3 at = event.getPosition();
         // The sound is emitted during collision, before the charge's position is updated.
         ThrownCharge charge = level.getEntitiesOfClass(ThrownCharge.class, new AABB(at, at).inflate(3),
@@ -832,6 +904,7 @@ final class HarnessBots {
                 .min(Comparator.comparingDouble(c -> c.position().distanceToSqr(at))).orElse(null);
         if (charge == null) return;
         for (Bot b : BOTS.values()) {
+            if (!runsOn(b, level.getServer(), filmingServer)) continue;
             ServerPlayer p = level.getServer().getPlayerList().getPlayerByName(b.name);
             if (p == null || p.level() != level || !p.isAlive()) continue;
             if (friendlySmoke(charge, b)) continue; // the thrower called out smoke to their own squad
@@ -1222,13 +1295,20 @@ final class HarnessBots {
         Vec3 dir = line.scale(1 / len);
         for (Bot other : BOTS.values()) {
             if (other == b || !other.team.equals(b.team)) continue;
-            ServerPlayer t = server.getPlayerList().getPlayerByName(other.name);
-            if (t == null || !t.isAlive() || t.level() != p.level()) continue;
-            Vec3 c = t.position().add(0, t.getBbHeight() * 0.5, 0).subtract(eye);
-            double along = c.dot(dir);
-            if (along > 0 && along < len + 1 && c.subtract(dir.scale(along)).lengthSqr() < 1.44) return true;
+            if (crosses(p, server.getPlayerList().getPlayerByName(other.name), eye, dir, len)) return true;
+        }
+        if (b.huntsPlayers) return false;
+        for (ServerPlayer t : server.getPlayerList().getPlayers()) {          // real players are on the friendlies' side
+            if (!scripted(t) && crosses(p, t, eye, dir, len)) return true;
         }
         return false;
+    }
+
+    private static boolean crosses(ServerPlayer p, ServerPlayer t, Vec3 eye, Vec3 dir, double len) {
+        if (t == null || t == p || !t.isAlive() || t.level() != p.level()) return false;
+        Vec3 c = t.position().add(0, t.getBbHeight() * 0.5, 0).subtract(eye);
+        double along = c.dot(dir);
+        return along > 0 && along < len + 1 && c.subtract(dir.scale(along)).lengthSqr() < 1.44;
     }
 
     /** Chest, else head, visible from the actual eased/leaned eye; hidden bodies need a real lookout first. */
@@ -1244,7 +1324,7 @@ final class HarnessBots {
     // --- equipment ----------------------------------------------------------------------------------------------
 
     /** Main hand = the gun with its first listed magazine full and a round chambered; {@code spares} more full mags. */
-    static String arm(ServerPlayer p, ResourceLocation gunId, int spares) {
+    public static String arm(ServerPlayer p, ResourceLocation gunId, int spares) {
         return arm(p, gunId, spares, List.of());
     }
 
@@ -1296,8 +1376,12 @@ final class HarnessBots {
         }
     }
 
-    /** Carpet action pack input (reflection: no compile dependency on Carpet). */
+    /** Carpet fakes: action pack input (reflection: no compile dependency on Carpet). */
     private static void move(ServerPlayer p, float fwd, float side, boolean sprint, boolean sneak) {
+        if (p instanceof SoldierPlayer soldier) {
+            soldier.drive(fwd, side, sprint, sneak);
+            return;
+        }
         try {
             Object pack = p.getClass().getMethod("getActionPack").invoke(p);
             if (forward == null) {

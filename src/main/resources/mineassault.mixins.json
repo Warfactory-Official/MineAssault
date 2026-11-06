@@ -3,7 +3,11 @@
   "required": true,
   "package": "com.wf.mineassault.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "soldier.ConnectionMixin",
+    "soldier.PlayerListMixin",
+    "soldier.ServerCommonPacketListenerImplMixin"
+  ],
   "client": [
     "aim.LocalPlayerMixin",
     "aim.MouseHandlerMixin",

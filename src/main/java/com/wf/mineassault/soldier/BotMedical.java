@@ -1,4 +1,4 @@
-package com.wf.mineassault.harness;
+package com.wf.mineassault.soldier;
 
 import com.warfactory.medical.body.MedicalProfile;
 import com.warfactory.medical.body.api.MedicalState;

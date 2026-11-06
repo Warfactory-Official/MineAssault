@@ -209,7 +209,7 @@ conquered state, removes the old camp claim (`stage_unclaim`) and re-founds a di
 Export with the HUD: `export_video` with `"hide_gui": false`. Camera: `warforge_camera.py --target 28 -58 9
 --distance 44` (overview) or `--target 27 -58 10 --distance 26 --yaw -60 --pitch 30` (close).
 
-Bots (`stage_bot` / `stage_bots`, `HarnessBots` + `BotTactics`): line-of-sight detection with reaction delay,
+Bots (`stage_bot` / `stage_bots`, `SoldierAi` + `BotTactics`): line-of-sight detection with reaction delay,
 memory of last-seen positions, cover against known threats (kneel hidden, stand or side-step to shoot), danger-
 weighted A* routes, bounding overwatch (at most half a team moving), suppression from near misses/hits (pinned,
 low-crawl, worse aim), MG suppressive fire on last-seen positions, aim that settles on a held target plus burst

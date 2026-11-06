@@ -194,7 +194,7 @@ This section supersedes the historical peeking/grenade-only status below.
 ## Current continuation: MineAssault peeking and a larger combat district
 
 **6 November follow-up:** grenade reactions are implemented in `BotGrenades`,
-`HarnessBots` and `BotTactics.escape`; see
+`SoldierAi` and `BotTactics.escape`; see
 [AI notes](tools/WARFORGE_AI_NOTES.md#grenade-avoidance-6-november-2026) and
 [the operating guide](tools/HARNESS.md#grenade-reactions). Actual sight/landing-sound
 perception, a brief reaction delay, traversable escape routes, combat interruption,

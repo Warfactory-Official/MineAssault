@@ -12,6 +12,7 @@ import com.wf.mineassault.gun.GunSystem;
 import com.wf.mineassault.harness.HarnessSystem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackSystem;
+import com.wf.mineassault.soldier.SoldierSystem;
 import com.wf.mineassault.stance.StanceSystem;
 import com.wf.mineassault.view.ViewSystem;
 import com.wf.wflib.core.api.WFSystems;
@@ -43,6 +44,7 @@ public final class MineAssault {
             new FxSystem(),
             new AnimSystem(),
             new ViewSystem(),
+            new SoldierSystem(),
             new HarnessSystem());
 
     private static volatile Content content = Content.EMPTY;

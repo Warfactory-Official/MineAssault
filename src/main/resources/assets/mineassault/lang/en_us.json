@@ -124,5 +124,11 @@
   "mineassault.tooltip.slot.mount": "Mount: %s",
   "mineassault.light.mode.laser": "Laser",
   "mineassault.light.mode.flashlight": "Flashlight",
-  "mineassault.light.mode.both": "Laser + flashlight"
+  "mineassault.light.mode.both": "Laser + flashlight",
+  "item.mineassault.friendly_soldier_spawn_egg": "Friendly Soldier Spawn Egg",
+  "item.mineassault.friendly_soldier_spawn_egg.tooltip": "Follows you and fights enemy soldiers.",
+  "item.mineassault.enemy_soldier_spawn_egg": "Enemy Soldier Spawn Egg",
+  "item.mineassault.enemy_soldier_spawn_egg.tooltip": "Holds its post and shoots on sight, then hunts what it lost.",
+  "item.mineassault.soldier_egg.blocked": "No room for a soldier there.",
+  "item.mineassault.soldier_egg.cannot_spawn": "Cannot spawn a soldier: the limit is %s, or no gun is installed."
 }

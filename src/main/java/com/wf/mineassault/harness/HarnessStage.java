@@ -1,5 +1,6 @@
 package com.wf.mineassault.harness;
 
+import com.wf.mineassault.soldier.SoldierAi;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
@@ -297,11 +298,11 @@ final class HarnessStage {
             ServerPlayer p = Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayerByName(args.get("name").getAsString());
             if (p != null && !p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake"))
                 throw new IllegalArgumentException("Only scripted players may be directed");
-            return HarnessBots.order(args);
+            return SoldierAi.order(args);
         });
     }
 
-    static JsonArray squad(JsonObject args) { return onServer(() -> HarnessBots.squad(args)); }
+    static JsonArray squad(JsonObject args) { return onServer(() -> SoldierAi.squad(args)); }
 
     static String closeWorld() {
         Minecraft mc = Minecraft.getInstance();
@@ -318,18 +319,18 @@ final class HarnessStage {
     }
 
     static JsonArray bots() {
-        return onServer(HarnessBots::status);
+        return onServer(SoldierAi::status);
     }
 
     static String clearBots() {
-        return onServer(HarnessBots::clear);
+        return onServer(SoldierAi::clear);
     }
 
     static String arm(JsonObject args) {
         return onServer(() -> {
             ServerPlayer p = online(args, "player");
             if (!p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake")) throw new IllegalArgumentException("Only scripted players are armed");
-            return HarnessBots.arm(p, ResourceLocation.parse(args.get("gun").getAsString()), args.has("mags") ? args.get("mags").getAsInt() : 4);
+            return SoldierAi.arm(p, ResourceLocation.parse(args.get("gun").getAsString()), args.has("mags") ? args.get("mags").getAsInt() : 4);
         });
     }
 }

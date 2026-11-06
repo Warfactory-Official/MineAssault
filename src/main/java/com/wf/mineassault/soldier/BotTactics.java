@@ -1,4 +1,4 @@
-package com.wf.mineassault.harness;
+package com.wf.mineassault.soldier;
 
 import com.norwood.ahf.stance.Posture;
 import com.norwood.ahf.stance.StancePose;
@@ -104,7 +104,7 @@ final class BotTactics {
     static Peek peekFrom(ServerLevel level, Entity viewer, BlockPos cell, Vec3 target) {
         Vec3 chest = target.subtract(0, 0.6, 0);
         Vec3 feet = Vec3.atBottomCenterOf(cell);
-        float yaw = HarnessBots.yawOf(chest.subtract(feet));
+        float yaw = SoldierAi.yawOf(chest.subtract(feet));
         for (Posture posture : new Posture[]{Posture.KNEEL, Posture.STAND}) {
             double height = posture == Posture.KNEEL ? 1.0 : STAND_EYE;
             if (sees(level, feet.add(0, height, 0), chest, viewer)) continue;
