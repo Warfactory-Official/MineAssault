@@ -26,7 +26,7 @@ Diffs: [MineAssault](https://github.com/Warfactory-Official/MineAssault/compare/
 2. [Harness operation](tools/HARNESS.md) and [AI design / native checks](tools/WARFORGE_AI_NOTES.md).
 3. [Medical integration behavior and pinned dependencies](https://github.com/Warfactory-Official/WFMedical/blob/warforge-showcase-harness/docs/RAGDOLLS.md).
 
-For AI review, start with `HarnessBots`, `BotSenses`, `BotGrenades`, `BotSquad`,
+For AI review, start with `SoldierAi`, `BotSenses`, `BotGrenades`, `BotSquad`,
 `BotMedical`, `BotMovement` and `BotPeek` in `src/main/java/com/wf/mineassault/harness/`.
 For medical review, start with `MedicalRagdollEntity`, `Ragdolls`, the native
 physics save/restore helper, and the optional mixin guards. Check that live

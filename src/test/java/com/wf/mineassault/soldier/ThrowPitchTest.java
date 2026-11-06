@@ -1,4 +1,4 @@
-package com.wf.mineassault.harness;
+package com.wf.mineassault.soldier;
 
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +21,7 @@ class ThrowPitchTest {
     void arcsLandOnTargetAndPreferALob() {
         for (double dist : new double[]{8, 14, 20, 26}) {
             for (double dy : new double[]{-1.5, 0, 3}) {
-                float pitch = HarnessBots.throwPitch(dist, dy, 0.9);
+                float pitch = SoldierAi.throwPitch(dist, dy, 0.9);
                 assertTrue(Math.abs(landing(pitch, dy, 0.9) - dist) < 0.8, dist + "/" + dy + " pitch " + pitch);
                 if (dist >= 14) assertTrue(pitch <= -20, "lob expected at " + dist + ": " + pitch);   // negative = up
             }

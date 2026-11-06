@@ -1,4 +1,4 @@
-package com.wf.mineassault.harness;
+package com.wf.mineassault.soldier;
 
 import java.util.Random;
 

@@ -1,4 +1,4 @@
-package com.wf.mineassault.harness;
+package com.wf.mineassault.soldier;
 
 import com.norwood.ahf.stance.Posture;
 import net.minecraft.world.phys.Vec3;
