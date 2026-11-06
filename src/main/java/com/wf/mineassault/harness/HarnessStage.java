@@ -293,7 +293,28 @@ final class HarnessStage {
     }
 
     static JsonObject bot(JsonObject args) {
-        return onServer(() -> HarnessBots.order(args));
+        return onServer(() -> {
+            ServerPlayer p = Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayerByName(args.get("name").getAsString());
+            if (p != null && !p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake"))
+                throw new IllegalArgumentException("Only scripted players may be directed");
+            return HarnessBots.order(args);
+        });
+    }
+
+    static JsonArray squad(JsonObject args) { return onServer(() -> HarnessBots.squad(args)); }
+
+    static String closeWorld() {
+        Minecraft mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        onServer(() -> true); // validates local wf_showcase_ world and rejects replays/remote servers
+        var recording = FlashbackBridge.recording(new JsonObject());
+        if (recording.get("recording").getAsBoolean() || recording.get("saving").getAsBoolean())
+            throw new IllegalStateException("Finish the recording and wait for its save before leaving");
+        if (mc.getSingleplayerServer() == server) {
+            mc.level.disconnect();
+            mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
+        }
+        return "Closed filming world through Minecraft's save-and-disconnect path";
     }
 
     static JsonArray bots() {

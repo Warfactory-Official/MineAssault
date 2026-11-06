@@ -48,6 +48,14 @@ def ticks_for(log, beat, seconds, total):
     return max(0, min(total, int(log[beat] + seconds * TPS)))
 
 
+def shot_ticks(log, first, last, total):
+    if first[0] not in log:
+        return None
+    start = ticks_for(log, *first, total)
+    end = ticks_for(log, *last, total) if last[0] in log else ticks_for(log, "S62/end", 0, total)
+    return (start, end) if end - start >= TPS else None
+
+
 def action_centre(port, tick, near, radius=26):
     """Centroid of the cast within {@code radius} of {@code near} at {@code tick} (falls back to {@code near})."""
     seek(port, tick)
@@ -112,6 +120,7 @@ def wait_export(port, timeout=1800):
 
 
 def main():
+    global GAME
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--replay", required=True)
     ap.add_argument("--out", required=True)
@@ -119,7 +128,9 @@ def main():
     ap.add_argument("--reopen", action="store_true", help="open --replay even if a replay is already loaded "
                     "(by default a loaded replay is assumed to be it)")
     ap.add_argument("--port", type=int, default=25583)
+    ap.add_argument("--instance", default="Warforge Harness Dev")
     a = ap.parse_args()
+    GAME = Path.home() / ".local/share/PrismLauncher/instances" / a.instance / "minecraft"
     out = Path(a.out).expanduser()
     if out.exists():
         sys.exit(f"refusing to overwrite {out}")
@@ -142,10 +153,11 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="wf_shots_", dir=out.parent))
     parts = []
     for name, (b0, s0), (b1, s1), first, last in SHOTS:
-        start, end = ticks_for(log, b0, s0, total), ticks_for(log, b1, s1, total)
-        if end - start < 20:
-            print(f"skip {name}: {end - start} ticks", flush=True)
+        span = shot_ticks(log, (b0, s0), (b1, s1), total)
+        if span is None:
+            print(f"skip {name}: unavailable or shorter than one second", flush=True)
             continue
+        start, end = span
         f0 = framing(a.port, first, (start + end) // 2)
         f1 = framing(a.port, last, (start + end) // 2)
         warforge_camera.frame(a.port, *f0, start, end, to=f1)
@@ -156,6 +168,8 @@ def main():
             raise RuntimeError(f"export of {name} produced no file")
         print(f"{name}: ticks {start}..{end} -> {part.name}", flush=True)
         parts.append(part)
+    if not parts:
+        raise RuntimeError("no available shots in this take's beat log")
     listing = work / "parts.txt"
     listing.write_text("".join(f"file '{q}'\n" for q in parts))
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),

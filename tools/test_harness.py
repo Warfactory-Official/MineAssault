@@ -12,6 +12,116 @@ import warforge_camera
 
 
 class HarnessTest(unittest.TestCase):
+    def test_medical_proof_requires_consumption_cover_and_native_revive(self):
+        from warforge_squad_check import check_medical
+        soldier = {'medical_hands': True, 'medical_downed': False, 'position': [0, -60, 0],
+                   'treatments': 2, 'bleeding': 0, 'blood_fraction': 1, 'shots': 8,
+                   'revives': 1, 'revive_attempts': 1, 'state': 'treating-ally'}
+        cases = {'arms-mobile': [{'wf_a1': soldier}, {'wf_a1': {**soldier, 'position': [3, -60, 0]}}],
+                 'self-care': [{'wf_a1': soldier}],
+                 'buddy-revive': [{'wf_a1': {**soldier, 'medical_downed': True, 'effective_posture': 'prone'},
+                                   'wf_a2': soldier, 'wf_a4': soldier},
+                                  {'wf_a1': soldier, 'wf_a2': soldier, 'wf_a4': soldier}]}
+        self.assertEqual(check_medical(cases)['revives'], 1)
+        for case, actor, key, value, message in (
+                ('self-care', 'wf_a1', 'treatments', 0, 'consume supplies'),
+                ('buddy-revive', 'wf_a1', 'effective_posture', 'stand', 'downed/prone'),
+                ('buddy-revive', 'wf_a2', 'revives', 0, 'resuscitation'),
+                ('buddy-revive', 'wf_a4', 'shots', 0, 'cover the treatment')):
+            invalid = json.loads(json.dumps(cases))
+            for frame in invalid[case]:
+                frame[actor][key] = value
+            with self.assertRaisesRegex(RuntimeError, message):
+                check_medical(invalid)
+
+    def test_field_proof_rejects_blind_detection_smoke_and_doorway_failures(self):
+        from warforge_squad_check import check_field
+        soldier = {'threats': 0, 'target': '', 'heard_shots': 0, 'reports': 0,
+                   'grenade_escapes': 0, 'position': [8.5, -60, .5]}
+        cases = {'rear-silent': [{'wf_a1': soldier}],
+                 'rear-gunfire': [{'wf_a1': {**soldier, 'heard_shots': 1, 'target': 'enemy'}}],
+                 'shared-contact': [{'wf_a2': {**soldier, 'reports': 1}}],
+                 'before-smoke': [{'wf_a1': {**soldier, 'target': 'enemy'}}],
+                 'smoke-screen': [{'wf_a1': soldier}],
+                 'doorway': [{'wf_a1': soldier, 'wf_a2': {**soldier, 'position': [-8.5, -60, .5]}}]}
+        self.assertTrue(check_field(cases)['doorway_cleared'])
+        for case, actor, key, value, message in (
+                ('rear-silent', 'wf_a1', 'threats', 1, 'field of view'),
+                ('smoke-screen', 'wf_a1', 'target', 'enemy', 'smoke did not hide'),
+                ('doorway', 'wf_a2', 'position', [0, -60, 0], 'clear the doorway')):
+            invalid = json.loads(json.dumps(cases))
+            invalid[case][0][actor][key] = value
+            with self.assertRaisesRegex(RuntimeError, message):
+                check_field(invalid)
+
+    def test_grenade_check_requires_escape_then_resumption_and_rejects_impossible_detection(self):
+        import warforge_grenades as g
+        sample = {'state': 'stand', 'position': g.START, 'known_grenades': 0,
+                  'grenade_escapes': 0, 'grenade_danger': []}
+        self.assertFalse(g.check([sample], False)['escaped'])
+        with self.assertRaisesRegex(RuntimeError, 'no meaningful escape'):
+            g.check([sample], True)
+        running = {**sample, 'state': 'grenade-escape', 'position': [-7, -60, .5],
+                   'known_grenades': 1, 'grenade_escapes': 1}
+        with self.assertRaisesRegex(RuntimeError, 'did not resume'):
+            g.check([running], True)
+        resumed = {**sample, 'state': 'move', 'grenade_escapes': 1}
+        self.assertTrue(g.check([running, resumed], True)['escaped'])
+        with self.assertRaisesRegex(RuntimeError, 'unseen, silent'):
+            g.check([running], False)
+
+    def test_peek_check_rejects_wall_stalls_and_unstuck_hops(self):
+        import warforge_peek
+        grounded = {"shots": 9, "lean_amount": 1, "position": [-71.5, -60, 1.7], "peek_cycles": 2}
+        self.assertEqual(warforge_peek.check([grounded])["shots"], 9)
+        with self.assertRaisesRegex(RuntimeError, "shots=0"):
+            warforge_peek.check([{**grounded, "shots": 0}])
+        with self.assertRaisesRegex(RuntimeError, "vertical drift=1"):
+            warforge_peek.check([grounded, {**grounded, "position": [-71.5, -59, 1.7]}])
+
+    def test_expanded_city_stays_inside_command_and_chunk_limits(self):
+        import warforge_city
+        x1, z1, x2, z2 = warforge_city.BOUNDS
+        self.assertGreater((x2 - x1 + 1) * (z2 - z1 + 1), 176 * 128 * 1.8)
+        self.assertLessEqual((x2 // 16 - x1 // 16 + 1) * (z2 // 16 - z1 // 16 + 1), 256)
+        for command in warforge_city.City().build():
+            parts = command.split()
+            if parts[0] == "fill":
+                a, b, c, d, e, f = map(int, parts[1:7])
+                self.assertLessEqual((d - a + 1) * (e - b + 1) * (f - c + 1), warforge_city.LIMIT, command)
+
+    def test_city_spawns_objectives_and_flank_doors_have_clearance(self):
+        import warforge_city
+        import warforge_battle
+        boxes = []
+        for command in warforge_city.City().build():
+            parts = command.split()
+            if parts[0] == "fill":
+                boxes.append((*map(int, parts[1:7]), parts[7]))
+            elif parts[0] == "setblock":
+                xyz = tuple(map(int, parts[1:4]))
+                boxes.append((*xyz, *xyz, parts[4]))
+
+        def block(x, y, z):
+            for x1, y1, z1, x2, y2, z2, name in reversed(boxes):
+                if x1 <= x <= x2 and y1 <= y <= y2 and z1 <= z <= z2:
+                    return name
+            return "air"
+
+        scene = warforge_stage.scene(warforge_battle.SCENE)
+        positions = [a["position"] for f in scene["factions"] for a in f["actors"]]
+        positions += [f["spawn"][:3] for f in scene["factions"]]
+        positions += [o["anchor"] for _, _, orders in warforge_battle.BEATS for o in orders if "anchor" in o]
+        positions += [point for _, _, orders in warforge_battle.BEATS for o in orders for point in o.get("path", [])]
+        positions += [[-24, -60, -38], [-37, -60, -32], [-16, -60, -22], [-16, -60, -8],
+                      [40, -60, 24], [40, -60, 19]]
+        positions += [[55, -60 + floor * 4, z] for floor in range(3) for z in (9, 19)]
+        for position in positions:
+            x, y, z = map(math.floor, position)
+            self.assertEqual(block(x, y, z), "air", f"feet blocked: {position}")
+            self.assertEqual(block(x, y + 1, z), "air", f"head blocked: {position}")
+            self.assertNotEqual(block(x, y - 1, z), "air", f"no floor: {position}")
+
     def test_filming_disables_both_minimaps_and_restores_them(self):
         with tempfile.TemporaryDirectory() as directory:
             game = Path(directory)
@@ -61,6 +171,14 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(warforge_shots.ticks_for(log, "siege/start", 100.0, 1000), 1000)
         with self.assertRaises(KeyError):
             warforge_shots.ticks_for(log, "S62/end", 0, 1000)
+
+    def test_shots_end_at_the_real_outcome_when_the_siege_finishes_early(self):
+        import warforge_shots
+        log = {"A/flank+D/fall-back": 600, "S62/end": 800}
+        self.assertEqual(warforge_shots.shot_ticks(log, ("A/flank+D/fall-back", 0),
+                         ("A/frag-courtyard", 0), 900), (600, 800))
+        self.assertIsNone(warforge_shots.shot_ticks(log, ("A/breach+D/upstairs", 0), ("S62/end", 0), 900))
+        self.assertIsNone(warforge_shots.shot_ticks(log, ("S62/end", 0), ("S62/end", 0), 900))
 
     def test_diagonal_camera_points_at_target_with_eye_height(self):
         pose = warforge_camera.camera((10, 82, -5), 20, -45, 35)

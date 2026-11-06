@@ -64,7 +64,7 @@ def main():
     ap.add_argument("--pitch", type=float, default=35)
     ap.add_argument("--start", type=int, required=True)
     ap.add_argument("--end", type=int, required=True)
-    ap.add_argument("--port", type=int, default=25581)
+    ap.add_argument("--port", type=int, default=25583)
     args = ap.parse_args()
     pose = frame(args.port, args.target, args.distance, args.yaw, args.pitch, args.start, args.end)
     print(f"Framed ticks {args.start}..{args.end}: FOV 50, yaw {args.yaw}, pitch {args.pitch}, position {pose['position']}")

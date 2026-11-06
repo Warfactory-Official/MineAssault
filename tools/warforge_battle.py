@@ -30,20 +30,20 @@ FRAG, SMOKE = "ma_grenades:m67", "ma_grenades:m18_white"
 # (hotbar; frags are also used on the AI's own judgement) and fallback posts (a posted soldier who dies comes back
 # at the next one instead of walking into the same sights).
 ROLE = {
-    "WF_A1": {"role": "rifle", "spread": 1.0, "burst": 4, "pause": 12, "mode": "post", "anchor": [20.5, -60, 11.5],
+    "WF_A1": {"role": "rifle", "spread": 2.0, "burst": 4, "pause": 12, "mode": "post", "anchor": [20.5, -60, 11.5],
               "grenades": [FRAG, SMOKE]},
-    "WF_A2": {"role": "rifle", "spread": 1.1, "burst": 5, "pause": 12, "mode": "advance", "anchor": [19.5, -60, 8.5],
+    "WF_A2": {"role": "medic", "spread": 2.2, "burst": 5, "pause": 12, "mode": "advance", "anchor": [19.5, -60, 8.5],
               "grenades": [FRAG]},
-    "WF_A3": {"role": "rifle", "spread": 1.0, "burst": 4, "pause": 12, "mode": "hold", "anchor": [-5.5, -60, 6.5],
+    "WF_A3": {"role": "rifle", "spread": 2.0, "burst": 4, "pause": 12, "mode": "hold", "anchor": [16.5, -60, -4.5],
               "radius": 4, "grenades": [SMOKE, FRAG]},
-    "WF_A4": {"role": "mg", "spread": 1.5, "burst": 10, "pause": 12, "mode": "hold", "anchor": [-3.5, -60, -6.5],
+    "WF_A4": {"role": "mg", "spread": 3.0, "burst": 10, "pause": 12, "mode": "hold", "anchor": [19.5, -60, -5.5],
               "radius": 3},
-    "WF_D1": {"role": "mg", "spread": 1.6, "burst": 7, "pause": 20, "mode": "post",
+    "WF_D1": {"role": "mg", "spread": 3.2, "burst": 7, "pause": 20, "mode": "post",
               "posts": [[39.4, -56, 6.0], [39.4, -52, 6.0]]},
-    "WF_D2": {"role": "rifle", "spread": 1.1, "burst": 4, "pause": 16, "mode": "hold", "radius": 4, "grenades": [FRAG]},
-    "WF_D3": {"role": "marksman", "spread": 0.9, "burst": 3, "pause": 14, "mode": "post",
+    "WF_D2": {"role": "medic", "spread": 2.2, "burst": 4, "pause": 16, "mode": "hold", "radius": 4, "grenades": [FRAG]},
+    "WF_D3": {"role": "marksman", "spread": 1.8, "burst": 3, "pause": 14, "mode": "post",
               "posts": [[39.4, -52, 21.5], [39.4, -56, 21.5]]},
-    "WF_D4": {"role": "rifle", "spread": 1.1, "burst": 4, "pause": 16, "mode": "hold", "radius": 4, "grenades": [FRAG]},
+    "WF_D4": {"role": "rifle", "spread": 2.2, "burst": 4, "pause": 16, "mode": "hold", "radius": 4, "grenades": [FRAG]},
 }
 
 
@@ -60,24 +60,25 @@ BEATS = [
     (2.0, "camp", []),                       # siege camp placed + start request once the leader is there, see take()
     (8.0, "A/firing-line", [
         {"name": "WF_A1", "mode": "advance", "anchor": p(26.5, 15.5)},
-        {"name": "WF_A2", "mode": "advance", "anchor": p(26.5, 9.5)},
-    ]),
-    (10.0, "A/smoke-avenue", [
-        {"name": "WF_A3", "throw": SMOKE, "at": p(25.0, -1.0)},
+        {"name": "WF_A2", "mode": "advance", "anchor": p(19.5, 27.5)},
     ]),
     (13.0, "A/avenue-push", [
-        {"name": "WF_A3", "mode": "advance", "anchor": p(19.5, -2.5)},
-        {"name": "WF_A4", "mode": "advance", "anchor": p(11.0, 0.5)},
+        {"name": "WF_A3", "mode": "advance", "anchor": p(23.5, -1.5)},
+        {"name": "WF_A4", "mode": "advance", "anchor": p(23.5, 2.5)},
     ]),
-    (35.0, "A/flank+D/fall-back", [
-        {"name": "WF_A2", "mode": "advance", "anchor": p(36.5, 22.5)},
-        {"name": "WF_A3", "mode": "advance", "anchor": p(29.0, -1.5)},
+    (20.0, "A/smoke-avenue", [
+        {"name": "WF_A3", "throw": SMOKE, "at": p(13.0, -9.0)},
+    ]),
+    (22.0, "A/flank+D/fall-back", [
+        {"name": "WF_A2", "mode": "advance", "anchor": p(39.5, 27.5)},
+        {"name": "WF_A3", "mode": "advance", "anchor": p(31.5, 3.5)},
+        {"name": "WF_A4", "mode": "hold", "anchor": p(23.5, 2.5)},
         {"name": "WF_D4", "mode": "hold", "anchor": p(41.5, 16.5)},
     ]),
-    (50.0, "A/frag-courtyard", [
+    (36.0, "A/frag-courtyard", [
         {"name": "WF_A1", "throw": FRAG, "at": p(40.5, 14.5)},
     ]),
-    (54.0, "A/breach+D/upstairs", [
+    (44.0, "A/breach+D/upstairs", [
         {"name": "WF_A1", "mode": "advance", "anchor": p(42.5, 14.5)},
         {"name": "WF_A2", "mode": "advance", "anchor": p(42.5, 18.5)},
         {"name": "WF_A3", "mode": "advance", "anchor": p(40.5, 11.5)},
@@ -85,9 +86,9 @@ BEATS = [
         {"name": "WF_D2", "mode": "hold", "anchor": UP1, "radius": 4},
         {"name": "WF_D4", "mode": "hold", "anchor": UP2, "radius": 4},
     ]),
-    (68.0, "A/clear-upstairs", [
-        {"name": "WF_A1", "mode": "advance", "anchor": UP1},
-        {"name": "WF_A3", "mode": "advance", "anchor": UP2},
+    (62.0, "A/clear-upstairs", [
+        {"name": "WF_A1", "mode": "advance", "anchor": UP1, "path": [p(48.5, 10.5), UP1]},
+        {"name": "WF_A3", "mode": "advance", "anchor": UP2, "path": [p(48.5, 10.5), UP2]},
     ]),
 ]
 
@@ -109,7 +110,7 @@ def recorder(port):
     raise RuntimeError("no recording player online")
 
 
-def prepare(port, data, camera):
+def prepare(port, data, camera, fire="burst"):
     """Register every bot with the squad AI: team, kit, respawn point, role, mode and anchor."""
     for faction in data["factions"]:
         for actor in faction["actors"]:
@@ -118,7 +119,8 @@ def prepare(port, data, camera):
             spawn = [x, y, z, actor.get("yaw", faction["yaw"])] if post else faction["spawn"]
             order = {"name": actor["name"], "team": faction["side"], "gun": actor["gun"], "mags": 6, "spawn": spawn,
                      "respawn_ticks": 140 if faction["side"] == "A" else 100, "sprint": True,
-                     "crouch": True, "lean": 0, "fire": "burst", "range": 90, "anchor": [x, y, z], "arm": True,
+                     "crouch": True, "lean": 0, "fire": fire, "range": 90, "anchor": [x, y, z], "arm": True,
+                     "squad": "flank" if actor["name"] in ("WF_A3", "WF_A4") else "main",
                      **ROLE.get(actor["name"], {})}
             call(port, "stage_bot", order)
     # The neutral recorder hovers at the shot's camera, outside both factions, in spectator.
@@ -182,7 +184,7 @@ def run(port, label, record, length, siege=True):
         call(port, "stage_unclaim", {"x": x, "y": y, "z": z})                     # a previous take's camp claim
         call(port, "stage_command", {"command": f"setblock {x} {y} {z} air"})     # ... and its block
         warforge_stage.reset(port, factions)                 # the officer back to its mark
-    prepare(port, data, data["camera"])
+    prepare(port, data, data["camera"], fire="off" if siege else "burst")
     time.sleep(2)                                   # teleports and stance requests settle before the take
     if record:
         call(port, "recording", {"action": "start", "label": label})
@@ -210,6 +212,8 @@ def aim_factors(attack, elapsed, length):
 def take(port, data, record, length, siege):
     start = time.monotonic()
     log = {}
+    telemetry = []
+    sampled = -1.0
 
     def beat(label):
         mark(port, label, record)
@@ -225,12 +229,17 @@ def take(port, data, record, length, siege):
     end = start + length
     while time.monotonic() < end:
         now = time.monotonic() - start
+        if now - sampled >= .5:
+            telemetry.append({"seconds": round(now, 3), "bots": call(port, "stage_bots")})
+            sampled = now
         while pending and pending[0][0] <= now:
             at, label, orders = pending.pop(0)
             if label == "camp":
                 if siege:
                     wait_near(port, data["camp"]["officer"], data["camp"]["pos"], start + 8)
                     sieges = start_siege(port, data["camp"])
+                    for actor in warforge_stage.selected(data["factions"], "all"):
+                        call(port, "stage_bot", {"name": actor["name"], "fire": "burst"})
                     beat("siege/start")
                 continue
             for order in orders:
@@ -273,18 +282,25 @@ def take(port, data, record, length, siege):
         # beat ticks beside the replay, for warforge_shots.py
         replays = GAME / "flashback/replays"
         (replays / (Path(result["replay"]).stem + ".take.json")).write_text(json.dumps(log, indent=2))
+        trace = replays / (Path(result["replay"]).stem + ".bots.json")
+        with trace.open("x") as output:
+            json.dump(telemetry, output, indent=2)
+        result["telemetry"] = str(trace)
     return result
 
 
 def main():
+    global GAME
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=25583)
     ap.add_argument("--label", default="city-siege")
-    ap.add_argument("--length", type=float, default=90.0, help="seconds of action (ends 10 s after the siege does)")
+    ap.add_argument("--instance", default="Warforge Harness Dev")
+    ap.add_argument("--length", type=float, default=120.0, help="seconds of action (ends 10 s after the siege does)")
     ap.add_argument("--no-record", action="store_true")
     ap.add_argument("--no-siege", action="store_true", help="rehearse the fight without placing the camp "
                     "(a real start puts the attackers on Warforge's siege cooldown)")
     a = ap.parse_args()
+    GAME = Path.home() / ".local/share/PrismLauncher/instances" / a.instance / "minecraft"
     print(json.dumps(run(a.port, a.label, not a.no_record, a.length, not a.no_siege), indent=2))
 
 

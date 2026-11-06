@@ -96,11 +96,17 @@ public final class HarnessMcp {
                "description": "Give a scripted player a MineAssault gun with its first magazine full, a chambered round and N spare full magazines (default 4).",
                "inputSchema": {"type":"object","properties":{"player":{"type":"string"},"gun":{"type":"string"},"mags":{"type":"integer"}},"required":["player","gun"]}},
               {"name": "stage_bot",
-               "description": "Merge an order into a scripted player's combat director: team, path [[x,y,z]...], sprint, crouch, lean (-1..1), aim ('auto' | player | [x,y,z]), fire (off|burst|auto), burst/pause ticks, spread degrees, range, spawn [x,y,z,yaw], rejoin path, respawn_ticks, gun, mags, arm. Bots fire real MineAssault shots, reload and respawn.",
+               "description": "Merge an order into a scripted player's combat director: team, squad, role (rifle|medic|mg|marksman), mode (post|hold|advance), anchor [x,y,z], path [[x,y,z]...], sprint, crouch, lean, fire (off|burst|auto), burst/pause ticks, spread, range, spawn [x,y,z,yaw], respawn_ticks, gun, mags, arm, grenades, throw and at. Bots use real shots, finite medical supplies, squad rescue, reloads and respawns.",
                "inputSchema": {"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}},
               {"name": "stage_bots",
                "description": "Combat director state per bot: team, fire mode, waypoints left, current target, last fire verdict, shots, reloads, deaths. Pass clear:true to stop and forget all bots.",
                "inputSchema": {"type":"object","properties":{"clear":{"type":"boolean"}}}},
+              {"name": "stage_squad",
+               "description": "Give registered scripted squad members a shared formation objective. Riflemen take forward slots, medics and machine guns stay behind. Movement, shared contacts and rescue are coordinated automatically. Optional squad filters a fire-team within team.",
+               "inputSchema": {"type":"object","properties":{"team":{"type":"string"},"squad":{"type":"string"},"anchor":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3},"mode":{"type":"string","enum":["advance","hold","post"]}},"required":["team","anchor"]}},
+              {"name": "close_stage_world",
+               "description": "Save and leave a local wf_showcase_ filming world for the title screen. Refuses ordinary saves, remote servers and replays. Finish the current recording first.",
+               "inputSchema": {"type":"object","properties":{}}},
               {"name": "get_status",
                "description": "Game, replay and harness state: screen, whether a level is loaded, fps, the camera/player, Flashback (inReplay, replay name, tick/totalTicks at 20/s, paused, speed, exporting), the flashlight flare counters and the pose trace.",
                "inputSchema": {"type": "object", "properties": {}}},
@@ -453,6 +459,10 @@ public final class HarnessMcp {
                 return text(HarnessStage.arm(a));
             case "stage_bot":
                 return text(HarnessStage.bot(a).toString());
+            case "stage_squad":
+                return text(HarnessStage.squad(a).toString());
+            case "close_stage_world":
+                return text(HarnessStage.closeWorld());
             case "stage_bots":
                 return text(a.has("clear") && a.get("clear").getAsBoolean() ? HarnessStage.clearBots() : HarnessStage.bots().toString());
             case "get_status":

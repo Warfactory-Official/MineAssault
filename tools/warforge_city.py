@@ -20,6 +20,7 @@ import sys
 G = -61            # flat-world grass layer; streets replace it
 Y = G + 1          # first air layer (feet)
 LIMIT = 32768      # commandModificationBlockLimit default
+BOUNDS = (-96, -80, 143, 95)  # 240 x 176; 165 forced chunks, below vanilla's 256-chunk limit
 
 
 class City:
@@ -50,11 +51,12 @@ class City:
 
     # --- ground -----------------------------------------------------------------------------------------------
     def ground(self):
-        self.fill(-64, Y, -48, 111, Y + 95, 79, "air")
-        self.fill(-64, G, -48, 111, G, 79, "smooth_stone")            # sidewalk / plaza base everywhere
-        self.fill(-64, G - 1, -48, 111, G - 1, 79, "stone")
+        x1, z1, x2, z2 = BOUNDS
+        self.fill(x1, Y, z1, x2, Y + 95, z2, "air")
+        self.fill(x1, G, z1, x2, G, z2, "smooth_stone")
+        self.fill(x1, G - 1, z1, x2, G - 1, z2, "stone")
 
-    def road_ew(self, z1, z2, x1=-64, x2=111):
+    def road_ew(self, z1, z2, x1=BOUNDS[0], x2=BOUNDS[2]):
         """Sidewalk 2, road, sidewalk 2; dashed yellow centre, white edge lines, curbs."""
         self.fill(x1, G, z1, x2, G, z2, "smooth_stone")
         self.fill(x1, G, z1 + 2, x2, G, z2 - 2, "gray_concrete")
@@ -64,7 +66,7 @@ class City:
         for x in range(x1, x2 + 1, 6):
             self.fill(x, G, mid, min(x + 2, x2), G, mid, "yellow_concrete")
 
-    def road_ns(self, x1, x2, z1=-48, z2=79):
+    def road_ns(self, x1, x2, z1=BOUNDS[1], z2=BOUNDS[3]):
         self.fill(x1, G, z1, x2, G, z2, "smooth_stone")
         self.fill(x1 + 1, G, z1, x2 - 1, G, z2, "gray_concrete")
         mid = (x1 + x2) // 2
@@ -325,7 +327,7 @@ class City:
         self.set(49, Y + 7, 17, "blue_wool")
         self.set(49, Y + 6, 17, "blue_wool")
         for x, z in ((40, 11), (40, 17)):
-            self.set(x, Y, z, "sea_lantern")
+            self.set(x, G, z, "sea_lantern")
         # front works across the courtyard mouth: sandbags with a gap, wire, hedgehogs
         self.sandbags(36, 10, 36, 12)
         self.sandbags(36, 16, 36, 18)
@@ -341,6 +343,10 @@ class City:
 
     def hq_stairs(self):
         """Courtyard door into the north wing and stairs to its floors 1 and 2 (the squad AI routes through them)."""
+        # Connect both wings through the keep so upstairs defenders can reach ground-floor casualties.
+        for floor in range(3):
+            for z in (9, 19):
+                self.fill(55, Y + floor * 4, z, 56, Y + floor * 4 + 2, z, "air")
         self.fill(48, Y, 9, 49, Y + 2, 9, "air")
         for i, x in enumerate(range(52, 56)):                                   # ground -> floor 1, rising east
             if i:
@@ -392,6 +398,53 @@ class City:
         self.rubble(9, -2, 1)
         self.rubble(52, 1, 1)
 
+    def corner_cover(self, x, z):
+        """Full-height L: a body stays hidden while its leaned head clears either end of the wall."""
+        self.fill(x, Y, z, x, Y + 2, z + 3, "stone_bricks")
+        self.fill(x - 2, Y, z, x, Y + 1, z, "stone_bricks")
+        self.set(x, Y + 3, z, "stone_brick_slab")
+
+    def combat_district(self):
+        """Playable warehouse/market/service approaches; keep the original camp and HQ coordinates valid."""
+        self.road_ew(-60, -53)
+        self.road_ew(81, 88)
+        self.road_ns(-78, -71)
+        self.road_ns(122, 129)
+        self.road_ew(-29, -24, -70, 58)             # market flank, behind the low shops
+        style = ("bricks", "polished_andesite", "smooth_stone", "iron_bars", "stone_slab")
+        self.building(-56, -48, -24, -32, 2, style, street="east", shop=False)
+        self.fill(-24, Y, -39, -24, Y + 2, -36, "air")  # warehouse loading door
+        self.fill(-39, Y, -32, -35, Y + 2, -32, "air")  # second exit to the market lane
+        # Ground-floor loading bays, with two wide aisles and corner cover rather than one open shooting lane.
+        for x in (-51, -44, -35):
+            self.fill(x, Y, -45, x + 2, Y + 1, -43, "barrel[facing=up]")
+            self.fill(x, Y, -35, x + 2, Y + 1, -34, "spruce_planks")
+        # Walkable loading mezzanine, reached by a two-block-wide stair (four 1-block rises).
+        for i in range(4):
+            x = -52 + i
+            if i:
+                self.fill(x, Y, -40, x, Y + i - 1, -39, "bricks")
+            self.fill(x, Y + i, -40, x, Y + i, -39, "brick_stairs[facing=east]")
+        self.fill(-53, Y + 3, -40, -49, Y + 3, -39, "air")
+        self.fill(-48, Y + 4, -39, -48, Y + 5, -37, "air")
+        # Paired shop passages: ground-floor doors on both faces give the flank routes real indoor alternatives.
+        for x1, z1, x2, z2 in ((-24, -22, -8, -8), (15, -22, 28, -8), (39, -22, 52, -8)):
+            x = (x1 + x2) // 2
+            self.fill(x, Y, z1, x + 1, Y + 2, z1, "air")
+            self.fill(x, Y, z2, x + 1, Y + 2, z2, "air")
+            self.fill(x, Y, z1 + 1, x + 1, Y + 2, z2 - 1, "air")
+        # Service flank around the other side of the HQ, with a second courtyard entry.
+        self.fill(39, Y, 24, 41, Y + 2, 24, "air")
+        self.fill(39, Y, 19, 41, Y + 2, 23, "air")
+        for x, z in ((27, 6), (10, -24), (28, -13), (30, 23), (-18, -28)):
+            self.corner_cover(x, z)
+        for x, z in ((-68, -44), (-68, 8), (104, -46), (106, 72)):
+            self.building(x, z, x + 14, z + 12, 2, street="east", damaged=0.2)
+        self.car(-63, -27, "x", "blue", wreck=True)
+        self.car(49, 29, "x", "white", wreck=True)
+        self.barrier(23, 28, 27, 28)
+        self.barrier(40, -28, 44, -28)
+
     def furnish_streets(self):
         for x in range(-60, 108, 12):
             if not (-7 <= x <= 2 or 29 <= x <= 38):
@@ -442,6 +495,7 @@ class City:
         self.hq()
         self.avenue_battle()
         self.furnish_streets()
+        self.combat_district()
         return self.cmds
 
 
@@ -458,7 +512,8 @@ def main():
         return
     # One stage_command per line: a single /function of the whole set fails inside this pack (unexplained
     # "unexpected error"); individually every line succeeds, about 20 s for the set.
-    tool(a.port, "stage_command", {"command": "forceload add -64 -48 111 79"})
+    bounds = " ".join(str(v) for v in BOUNDS)
+    tool(a.port, "stage_command", {"command": f"forceload add {bounds}"})
     failed = []
     for command in cmds:
         result = json.loads(tool(a.port, "stage_command", {"command": command})["content"][0]["text"])
