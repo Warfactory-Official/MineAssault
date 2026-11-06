@@ -377,7 +377,6 @@ class City:
             self.fill(lo + 1, Y, fixed, hi - 1, Y + 2, fixed, "glass_pane")
             self.fill(mid, Y, fixed, mid + 1, Y + 1, fixed, "air")
             self.fill(lo + 1, Y + 3, fixed + out, hi - 1, Y + 3, fixed + out, f"{awning}_wool")
-            self.fill(lo + 1, Y + 2, fixed + out, hi - 1, Y + 2, fixed + out, f"{awning}_carpet")
             self.set(lo + 2, Y + 3, fixed, "sea_lantern")
             self.set(hi - 2, Y + 3, fixed, "sea_lantern")
             return (mid, fixed - out)

@@ -175,7 +175,7 @@ class Interiors:
                  else ["office", "office", "meeting", "office", "office"])
         for i, (ua, ub, va, vb, row, wall_v) in enumerate(listing):
             wood = WOODS[(i + f) % len(WOODS)]
-            self.box(plan, y0 - 1, y0 - 1, ua, va, ub, vb, f"{wood}_planks" if mode == "apartment" else "light_gray_carpet")
+            self.box(plan, y0 - 1, y0 - 1, ua, va, ub, vb, f"{wood}_planks" if mode == "apartment" else "polished_andesite")   # never carpet: the slab layer must stay solid
             door = (ua + ub) // 2
             self.box(plan, y0, y0 + 1, door, wall_v, door, wall_v, "air")         # doorway
             self.put(plan, y0 + 2, door, wall_v, wallb)
@@ -214,7 +214,6 @@ class Interiors:
             self.put(plan, y0 + 1, ua + 2, back, "lantern")
             if free(ub):
                 self.box(plan, y0, y0 + 1, ub, back, ub, back, "bookshelf")
-            self.box(plan, y0, y0, ua + 1, back + sv, min(ua + 2, ub), back + 2 * sv if depth > 3 else back + sv, "red_carpet")
         elif kind == "living" and width >= 4:
             for u in range(ua + 1, min(ub, ua + 4)):
                 if free(u):
