@@ -1,5 +1,5 @@
 {
-  "world": "wf_showcase_city01",
+  "world": "wf_showcase_city02",
   "factions": [
     {
       "side": "A",
@@ -13,9 +13,9 @@
       ],
       "chestplate": "minecraft:golden_chestplate",
       "spawn": [
-        -10.5,
+        -32.5,
         -60,
-        -1.5,
+        -29.5,
         -90
       ],
       "actors": [
@@ -40,18 +40,18 @@
         {
           "name": "WF_A3",
           "position": [
-            -11.5,
+            16.5,
             -60,
-            2.5
+            -4.5
           ],
           "gun": "vics:akm74s"
         },
         {
           "name": "WF_A4",
           "position": [
-            -11.5,
+            19.5,
             -60,
-            -4.5
+            -5.5
           ],
           "gun": "vics:pkm"
         }

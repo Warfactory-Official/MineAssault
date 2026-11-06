@@ -6,8 +6,10 @@ import com.google.gson.JsonObject;
 import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.Posture;
 import com.norwood.ahf.stance.StanceRequest;
+import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.fire.ShotFired;
 import com.wf.mineassault.grenade.GrenadeHandling;
 import com.wf.mineassault.grenade.GrenadeItem;
 import com.wf.mineassault.gun.Bolt;
@@ -21,6 +23,8 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.grenade.api.Grenades;
+import com.wf.wflib.grenade.api.ThrownCharge;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagazineItems;
 import com.wf.wflib.magazine.api.Run;
@@ -29,12 +33,17 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.lang.reflect.Method;
@@ -75,6 +84,20 @@ final class HarnessBots {
         final String name;
         String team = "";
         String role = "rifle";
+        String squad = "", squadTask = "travel", patient = "", rescuer = "";
+        boolean mayAdvance = true, yielding;
+        boolean oriented;
+        boolean mayTreat;
+        boolean medicalRetreat;
+        Vec3 careShelter;
+        float watchYaw;
+        long lastBound = -1000, progressAt, lastShot = -1000, careRetry;
+        int reports, heardShots, stalls, yieldTicks, treatments, revives, reviveAttempts, careCount;
+        String carePatient = "", careAction = "";
+        BotMedical.Plan carePlan;
+        BotMedical.Condition health = BotMedical.Condition.HEALTHY;
+        BlockPos blockedCell;
+        long blockedUntil;
         Mode mode = Mode.HOLD;
         Vec3 anchor;
         int holdRadius = 6;
@@ -94,7 +117,13 @@ final class HarnessBots {
         final Deque<Vec3> route = new ArrayDeque<>();
         BlockPos routeGoal;
         BotTactics.Cover cover;
-        long coverChecked = -1000, arrived = -1000, searched = -1000;
+        BotTactics.Cover peekingCover;
+        final BotPeek peek;
+        final BotGrenades danger = new BotGrenades();
+        boolean evading;
+        long escapePlanned = -1000;
+        int escapes;
+        long coverChecked = -1000, arrived = -1000, searched = -1000, routeChecked = -1000;
         float suppression;
         int firing, resting, dead, down, giveUpAt, still, jitterAge, onTarget, shots, reloads, deaths, thrown;
         List<Vec3> posts = List.of();
@@ -105,19 +134,23 @@ final class HarnessBots {
         Vec3 throwAt;
         int throwPhase = -1, frags;
         long lastFrag = -1000;
-        boolean arm, stanceDirty = true, lastAds, lastLow, moving;
+        boolean arm, stanceDirty = true, lastAds, moving, stepUp;
+        Posture lastPosture = Posture.STAND;
+        float lastLean;
         float jitterYaw, jitterPitch, climb;
         Vec3 lastPos = Vec3.ZERO;
+        Vec3 walkDirection = Vec3.ZERO;
         String target = "", verdict = "", state = "";
 
         Bot(String name) {
             this.name = name;
+            peek = new BotPeek(name.hashCode());
         }
     }
 
     private static final Map<String, Bot> BOTS = new LinkedHashMap<>();
     private static final RandomSource RNG = RandomSource.create(7L);
-    private static final float MAX_TURN = 24f, FIRE_CONE = 6f;
+    private static final float MAX_TURN = 10f, FIRE_CONE = 6f;
     private static final int GIVE_UP_TICKS = 90, FORGET_TICKS = 300, SUPPRESS_TICKS = 80;
 
     private HarnessBots() {}
@@ -131,6 +164,7 @@ final class HarnessBots {
         Bot b = bot(a.get("name").getAsString());
         if (a.has("team")) b.team = a.get("team").getAsString();
         if (a.has("role")) b.role = a.get("role").getAsString();
+        if (a.has("squad")) b.squad = a.get("squad").getAsString();
         if (a.has("mode")) {
             b.mode = Mode.valueOf(a.get("mode").getAsString().toUpperCase(Locale.ROOT));
             b.cover = null;
@@ -190,14 +224,51 @@ final class HarnessBots {
         return out;
     }
 
+    static JsonArray squad(JsonObject a) {
+        String team = a.get("team").getAsString();
+        String group = a.has("squad") ? a.get("squad").getAsString() : null;
+        Vec3 objective = point(a.getAsJsonArray("anchor"));
+        if (!Double.isFinite(objective.lengthSqr())) throw new IllegalArgumentException("Finite anchor required");
+        Mode mode = a.has("mode") ? Mode.valueOf(a.get("mode").getAsString().toUpperCase(Locale.ROOT)) : Mode.ADVANCE;
+        var members = BOTS.values().stream().filter(b -> b.team.equals(team) && (group == null || b.squad.equals(group))).toList();
+        if (members.isEmpty()) throw new IllegalArgumentException("No matching scripted squad");
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        Vec3 center = Vec3.ZERO;
+        int count = 0;
+        for (Bot b : members) {
+            ServerPlayer p = server.getPlayerList().getPlayerByName(b.name);
+            if (p != null) { center = center.add(p.position()); count++; }
+        }
+        Vec3 forward = flat(objective.subtract(count == 0 ? objective.subtract(0, 0, 1) : center.scale(1.0 / count)));
+        if (forward.lengthSqr() == 0) forward = new Vec3(0, 0, 1);
+        JsonArray out = new JsonArray();
+        for (int i = 0; i < members.size(); i++) {
+            Bot b = members.get(i);
+            b.anchor = BotSquad.formation(objective, forward, b.role, i);
+            b.mode = mode;
+            b.cover = null;
+            b.route.clear();
+            b.path.clear();
+            out.add(describe(b));
+        }
+        return out;
+    }
+
     static String clear() {
         int n = BOTS.size();
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         for (Bot b : BOTS.values()) {
             ServerPlayer p = server == null ? null : server.getPlayerList().getPlayerByName(b.name);
-            if (p != null) move(p, 0, 0, false, false);
+            if (p != null && p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake")) {
+                move(p, 0, 0, false, false);
+                p.setJumping(false);
+                BotMedical.cancel(p);
+                p.getInventory().selected = 0;
+                AhfStance.request(p, StanceRequest.STAND);
+            }
         }
         BOTS.clear();
+        BotSquad.clear();
         return "cleared " + n + " bots";
     }
 
@@ -205,6 +276,24 @@ final class HarnessBots {
         JsonObject o = new JsonObject();
         o.addProperty("name", b.name);
         o.addProperty("team", b.team);
+        o.addProperty("squad", b.squad);
+        o.addProperty("squad_task", b.squadTask);
+        o.addProperty("patient", b.patient);
+        o.addProperty("rescuer", b.rescuer);
+        o.addProperty("reports", b.reports);
+        o.addProperty("heard_shots", b.heardShots);
+        o.addProperty("stalls", b.stalls);
+        o.addProperty("yielding", b.yielding);
+        o.addProperty("treatments", b.treatments);
+        o.addProperty("revives", b.revives);
+        o.addProperty("revive_attempts", b.reviveAttempts);
+        o.addProperty("medical_action", b.careAction);
+        o.addProperty("medical_patient", b.carePatient);
+        o.addProperty("medical_downed", b.health.downed());
+        o.addProperty("medical_hands", b.health.hands());
+        o.addProperty("medical_legs", b.health.legs());
+        o.addProperty("blood_fraction", b.health.blood());
+        o.addProperty("bleeding", b.health.bleeding());
         o.addProperty("mode", b.mode.name().toLowerCase(Locale.ROOT));
         o.addProperty("state", b.state);
         o.addProperty("target", b.target);
@@ -217,12 +306,57 @@ final class HarnessBots {
         o.addProperty("throws", b.thrown);
         o.addProperty("offline_ticks", b.dead);
         o.addProperty("downed_ticks", b.down);
+        o.addProperty("peek_phase", b.peek.phase().name().toLowerCase(Locale.ROOT));
+        o.addProperty("peek_cycles", b.peek.cycles());
+        o.addProperty("known_grenades", b.danger.count());
+        o.addProperty("grenade_escapes", b.escapes);
+        JsonArray danger = new JsonArray();
+        o.add("grenade_danger", danger);
+        o.addProperty("lean", b.lastLean);
+        o.addProperty("posture", b.lastPosture.name().toLowerCase(Locale.ROOT));
+        if (b.cover != null) {
+            o.addProperty("cover", b.cover.cell().toShortString());
+            o.addProperty("peek_lean", b.cover.peek().lean());
+        }
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        ServerPlayer p = server == null ? null : server.getPlayerList().getPlayerByName(b.name);
+        if (p != null) {
+            JsonObject supplies = new JsonObject();
+            for (ItemStack stack : p.getInventory().items) {
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                if (!stack.isEmpty() && id.getNamespace().equals("wfmedical"))
+                    supplies.addProperty(id.toString(), (supplies.has(id.toString()) ? supplies.get(id.toString()).getAsInt() : 0) + stack.getCount());
+            }
+            o.add("medical_items", supplies);
+            for (BotGrenades.Notice n : b.danger.reacting(p.serverLevel().getGameTime())) {
+                JsonObject notice = new JsonObject();
+                JsonArray position = new JsonArray();
+                position.add(n.at().x); position.add(n.at().y); position.add(n.at().z);
+                notice.add("position", position);
+                notice.addProperty("sense", n.sense());
+                danger.add(notice);
+            }
+            Vec3 eye = p.getEyePosition();
+            JsonArray at = new JsonArray(), view = new JsonArray();
+            at.add(p.getX()); at.add(p.getY()); at.add(p.getZ());
+            view.add(eye.x); view.add(eye.y); view.add(eye.z);
+            o.add("position", at);
+            o.add("eye", view);
+            StanceState stance = AhfStance.get(p);
+            if (stance != null) {
+                o.addProperty("lean_amount", stance.lean(1));
+                o.addProperty("effective_posture", stance.effective().name().toLowerCase(Locale.ROOT));
+            }
+        }
         return o;
     }
 
     static void onServerTick(ServerTickEvent.Post e) {
         if (BOTS.isEmpty()) return;
         MinecraftServer server = e.getServer();
+        if (server.isDedicatedServer() || server == FlashbackBridge.replayServer()
+                || !server.getWorldData().getLevelName().startsWith("wf_showcase_")) return;
+        BotSquad.tick(server, BOTS, server.overworld().getGameTime());
         for (Bot b : BOTS.values()) {
             ServerPlayer p = server.getPlayerList().getPlayerByName(b.name);
             if (p == null || !p.isAlive()) {
@@ -238,20 +372,31 @@ final class HarnessBots {
                 b.route.clear();
                 b.threats.clear();
                 b.suppression = 0;
+                b.danger.clear();
+                b.evading = false;
+                b.careAction = "";
+                b.carePlan = null;
+                b.carePatient = "";
+                b.oriented = false;
+                b.peek.reset(p.serverLevel().getGameTime());
             }
             if (b.arm) {
                 b.arm = false;
                 arm(p, b.gun, b.mags, b.grenades);
                 b.frags = (int) b.grenades.stream().filter(FRAG::equals).count();
+                BotMedical.kit(p, b.role.equals("medic"));
             }
-            if (Gates.blocked(p)) {
-                // Downed (WFMedical): lie still, then give up through the real give-up path (credits the shooter).
+            b.health = BotMedical.condition(p);
+            if (b.health.downed()) {
                 move(p, 0, 0, false, false);
+                p.setJumping(false);
+                pose(p, b, Posture.PRONE, 0, false);
                 b.moving = false;
                 b.state = "downed";
-                // retried: hands can go out (arms) before WFMedical latches the downed state
-                if (b.down == 0) b.giveUpAt = GIVE_UP_TICKS + RNG.nextInt(60);   // the body lies there 4.5-7.5 s
-                if (++b.down >= b.giveUpAt && b.down % 20 == 0) giveUp(p);
+                BotMedical.cancel(p);
+                // Leave time for approach, bleeding control, blood replacement and the real CPR channel.
+                if (b.down == 0) b.giveUpAt = 1200 + RNG.nextInt(200);
+                if (++b.down >= b.giveUpAt && b.rescuer.isEmpty() && b.down % 100 == 0) giveUp(p);
                 continue;
             }
             b.down = 0;
@@ -283,24 +428,50 @@ final class HarnessBots {
 
     // --- perception -------------------------------------------------------------------------------------------
 
+    static void onGunshot(ShotFired shot) {
+        ServerPlayer source = shot.player;
+        if (BOTS.isEmpty() || source.server.isDedicatedServer() || source.server == FlashbackBridge.replayServer()
+                || !source.server.getWorldData().getLevelName().startsWith("wf_showcase_")) return;
+        Bot shooter = BOTS.get(source.getGameProfile().getName().toLowerCase(Locale.ROOT));
+        long now = source.level().getGameTime();
+        for (Bot b : BOTS.values()) {
+            if (shooter != null && shooter.team.equals(b.team)) continue;
+            ServerPlayer p = source.server.getPlayerList().getPlayerByName(b.name);
+            if (p == null || p == source || p.level() != source.level()) continue;
+            boolean clear = BotTactics.clearRay(p.serverLevel(), p.getEyePosition(), shot.origin, p);
+            if (!BotSenses.hears(p.getEyePosition(), shot.origin, clear)) continue;
+            Threat heard = b.threats.computeIfAbsent(source.getGameProfile().getName().toLowerCase(Locale.ROOT), k -> new Threat());
+            if (heard.visible > 0) continue;
+            // A sound gives an approximate firing location, not a tracked enemy behind a wall.
+            double error = clear ? 1.0 : 3.0;
+            double angle = Math.toRadians(Math.floorMod(b.name.hashCode(), 360));
+            heard.eye = source.getEyePosition().add(Math.cos(angle) * error, 0, Math.sin(angle) * error);
+            heard.seen = now;
+            heard.reaction = 6;
+            b.heardShots++;
+        }
+    }
+
     private static void perceive(MinecraftServer server, ServerPlayer p, Bot b, long now) {
         if (p.hurtTime == 9) b.suppression = Math.min(1, b.suppression + 0.45f);      // hit this tick
         b.suppression = Math.max(0, b.suppression - 0.012f);
         for (Bot other : BOTS.values()) {
             if (other.team.equals(b.team)) continue;
             ServerPlayer t = server.getPlayerList().getPlayerByName(other.name);
+            String enemy = other.name.toLowerCase(Locale.ROOT);
+            Threat th = b.threats.get(enemy);
             if (t == null || !t.isAlive() || t.level() != p.level() || t.distanceTo(p) > b.range) {
+                if (th != null) th.visible = 0;
                 continue;
             }
-            Vec3 seen = seen(p, t);
-            Threat th = b.threats.get(other.name);
+            Vec3 seen = BotSenses.inView(p.getEyePosition(), p.getLookAngle(), t.getEyePosition()) ? seen(p, t) : null;
             if (seen == null) {
                 if (th != null) th.visible = 0;
                 continue;
             }
             if (th == null) {
                 th = new Threat();
-                b.threats.put(other.name, th);
+                b.threats.put(enemy, th);
             }
             if (th.visible == 0) {
                 // acquisition: farther, crouched, or while suppressed takes longer
@@ -310,6 +481,7 @@ final class HarnessBots {
             th.visible++;
             th.eye = t.getEyePosition();
             th.seen = now;
+            BotSquad.report(server, BOTS, b, enemy, th, now);
         }
         b.threats.values().removeIf(th -> now - th.seen > FORGET_TICKS);
     }
@@ -325,10 +497,10 @@ final class HarnessBots {
         double bestD = Double.MAX_VALUE;
         for (Map.Entry<String, Threat> e : b.threats.entrySet()) {
             Threat th = e.getValue();
-            if (th.visible < th.reaction) continue;
+            if (th.visible == 0 || th.visible < th.reaction) continue;
             ServerPlayer t = server.getPlayerList().getPlayerByName(e.getKey());
             if (t == null || !t.isAlive()) continue;
-            double d = t.distanceToSqr(p) * (e.getKey().equals(b.target) ? 0.6 : 1);  // stick with a target
+            double d = t.distanceToSqr(p) * (e.getKey().equalsIgnoreCase(b.target) ? 0.6 : 1);  // stick with a target
             if (d < bestD) {
                 best = t;
                 bestD = d;
@@ -341,7 +513,13 @@ final class HarnessBots {
 
     private static void drive(MinecraftServer server, ServerPlayer p, Bot b) {
         long now = p.serverLevel().getGameTime();
+        if (!b.oriented) {
+            b.watchYaw = p.getYRot();
+            b.oriented = true;
+        }
         perceive(server, p, b, now);
+        if (evadeGrenades(p, b, now)) return;
+        if (medical(server, p, b, now)) return;
         if (b.throwPhase < 0) considerFrag(server, p, b, now);
         if (b.throwPhase >= 0) {
             throwGrenade(p, b);
@@ -353,65 +531,96 @@ final class HarnessBots {
         b.onTarget = b.target.equals(was) && target != null ? b.onTarget + 1 : 0;
 
         // where to stand: scripted path, else the mode's choice
-        Vec3 goal = b.path.isEmpty() ? goal(server, p, b, now) : b.path.peek();
+        Vec3 goal = b.medicalRetreat && !b.threats.isEmpty() || b.path.isEmpty() ? goal(server, p, b, now) : b.path.peek();
         while (!b.path.isEmpty() && at(p, b.path.peek(), 0.45)) b.path.poll();
-        Vec3 step = steer(p, b, goal);
+        if (!java.util.Objects.equals(b.peekingCover, b.cover)) {
+            b.peekingCover = b.cover;
+            b.peek.reset(now);
+        }
+        boolean pinned = b.suppression > 0.75f;
+        boolean busy = GunActions.busy(p) || Gates.blocked(p);
+        boolean nearCover = b.cover != null && BotTactics.horizontal(p.position(), Vec3.atBottomCenterOf(b.cover.cell())) < 2.6;
+        boolean hasThreat = target != null || !b.threats.isEmpty();
+        boolean atHome = goal == null || b.cover != null && at(p, Vec3.atBottomCenterOf(b.cover.cell()), 0.6);
+        b.peek.tick(now, atHome && (hasThreat || b.crouch) && b.path.isEmpty() && b.fire != Fire.OFF,
+                pinned || busy || b.fire == Fire.OFF || !b.path.isEmpty() || goal != null && !nearCover);
+        // A firing position remains the goal until the whole peek ends, not merely until the next burst pause.
+        boolean workingCover = nearCover && b.path.isEmpty();
+        if (workingCover) goal = b.peek.exposed() ? b.cover.peek().feet() : Vec3.atBottomCenterOf(b.cover.cell());
+        // A decimeter short of the planned edge can leave a fully leaned eye behind the wall.
+        Vec3 step = steer(p, b, goal, workingCover ? 0.04 : 0.45);
         boolean arrivedNow = b.moving && step == null;
         b.moving = step != null;
-        if (arrivedNow) b.arrived = now;
-        boolean pinned = b.suppression > 0.75f;
-        boolean sprinting = b.moving && b.sprint && !pinned && (target == null || b.mode == Mode.ADVANCE && !inCover(p, b));
+        if (arrivedNow) {
+            b.arrived = now;
+            b.watchYaw = p.getYRot();
+        }
+        boolean sprinting = b.moving && !workingCover && b.sprint && !pinned && !b.health.sprint()
+                && (target == null || b.mode == Mode.ADVANCE && !inCover(p, b));
 
         // aim: target chest/head, else suppress a fresh last-seen position, else face the route
         Vec3 aim = null;
         if (target != null && !sprinting) aim = seen(p, target);
-        if (aim == null && !sprinting && !b.moving) aim = suppressionPoint(b, now);
+        if (aim == null && !sprinting && (!b.moving || workingCover)) aim = suppressionPoint(b, now);
+        if (aim == null && workingCover && hasThreat) aim = threatEyes(b, p.getEyePosition()).get(0).subtract(0, 0.5, 0);
+        if (aim == null && !b.moving && !b.threats.isEmpty())
+            aim = threatEyes(b, p.getEyePosition()).getFirst().subtract(0, 0.5, 0);
         aimAt(p, b, aim, step, target);
 
-        // stance: in cover kneel while resting/reloading/pinned; stand (or side-step) to shoot
-        boolean busy = GunActions.busy(p);
-        boolean peek = aim != null && b.fire != Fire.OFF && b.resting == 0 && !busy && !pinned;
-        boolean low = !b.moving && !peek && (b.crouch || inCover(p, b));
-        float forward = 0, strafe = 0;
+        boolean peek = b.peek.exposed() && !sprinting;
+        boolean low = !peek && (!b.moving || workingCover) && (b.crouch || workingCover);
         Vec3 dir = step;
-        if (!b.moving && peek && b.cover != null && !b.cover.peek().equals(b.cover.cell())) {
-            dir = flat(Vec3.atBottomCenterOf(b.cover.peek()).subtract(p.position()));       // side-step out
-            if (BotTactics.horizontal(p.position(), Vec3.atBottomCenterOf(b.cover.peek())) < 0.3) dir = null;
-        } else if (!b.moving && !peek && b.cover != null
-                && BotTactics.horizontal(p.position(), Vec3.atBottomCenterOf(b.cover.cell())) > 0.3) {
-            dir = flat(Vec3.atBottomCenterOf(b.cover.cell()).subtract(p.position()));       // back behind cover
-        }
-        if (dir != null) {
-            double s = Math.sin(Math.toRadians(p.getYRot())), c = Math.cos(Math.toRadians(p.getYRot()));
-            strafe = (float) (dir.x * c + dir.z * s);
-            forward = (float) (dir.z * c - dir.x * s);
-        }
-        boolean crawl = b.moving && b.suppression > 0.45f;   // low-crawl through fire
-        move(p, forward, strafe, sprinting, low || crawl);
-        unstick(p, b, dir != null);
+        boolean crawl = b.moving && !workingCover && (b.suppression > 0.45f || b.health.legs());
+        walk(p, b, dir, sprinting, low || crawl, !workingCover);
 
-        boolean ads = aim != null && !b.moving;
-        if (b.stanceDirty || ads != b.lastAds || low != b.lastLow) {
-            b.stanceDirty = false;
-            b.lastAds = ads;
-            b.lastLow = low;
-            AhfStance.request(p, StanceRequest.STAND.withPosture(low ? Posture.KNEEL : Posture.STAND)
-                    .withLean(low ? 0 : b.lean).withAds(ads, 0, 0));
-        }
+        Posture posture = crawl ? Posture.PRONE : peek && workingCover ? b.cover.peek().posture()
+                : low ? Posture.KNEEL : Posture.STAND;
+        float lean = peek ? workingCover ? b.cover.peek().lean() : b.lean : 0;
+        boolean ads = aim != null && peek;
+        pose(p, b, posture, lean, ads);
         boolean clear = aim == null || !friendlyInLine(server, p, b, aim);
         if (!clear) b.verdict = "friendly";
-        boolean onAim = aim != null && Math.abs(Mth.wrapDegrees(yawTo(p, aim) + b.jitterYaw - p.getYRot())) < FIRE_CONE;
-        trigger(server, p, b, aim, clear && !sprinting && !low && onAim, inCover(p, b) || low);
+        Vec3 aimDelta = aim == null ? Vec3.ZERO : aim.subtract(p.getEyePosition());
+        boolean onAim = aim != null && Math.abs(Mth.wrapDegrees(yawTo(p, aim) + b.jitterYaw - p.getYRot())) < FIRE_CONE
+                && Math.abs(-Math.toDegrees(Math.atan2(aimDelta.y, aimDelta.horizontalDistance()))
+                + b.jitterPitch - b.climb - p.getXRot()) < FIRE_CONE;
+        StanceState stance = AhfStance.get(p);
+        boolean settled = stance != null && stance.effective() == posture && stance.blend(1) >= 0.99f
+                && Math.abs(stance.lean(1) - lean) < 0.08f;
+        boolean line = aim != null && BotTactics.sees(p.serverLevel(), p.getEyePosition(), aim, p);
+        trigger(server, p, b, aim, clear && !b.moving && b.peek.settled() && settled && line && onAim,
+                inCover(p, b) || low);
         b.state = (b.moving ? (sprinting ? "rush" : crawl ? "crawl" : "move") : low ? "cover" : peek ? "peek" : "stand")
-                + (pinned ? "/pinned" : "");
+                + (pinned ? "/pinned" : "") + (Gates.blocked(p) ? "/wounded" : "");
     }
 
     /** Where this soldier wants to be now (null = stay). */
     private static Vec3 goal(MinecraftServer server, ServerPlayer p, Bot b, long now) {
         if (b.anchor == null) return null;
-        if (b.mode == Mode.POST) return at(p, b.anchor, 0.6) ? null : b.anchor;
+        if (b.squadTask.equals("rescue-cover") && b.cover == null && b.threats.isEmpty()) return null;
         List<Vec3> eyes = threatEyes(b, p.getEyePosition());
         BlockPos feet = feet(p);
+        if (b.medicalRetreat && !eyes.isEmpty()) {
+            if (b.cover == null && now - b.searched >= 20) {
+                b.searched = now;
+                b.cover = BotTactics.findCover(p.serverLevel(), p, feet, feet, 8, eyes, null, 0, taken(b), false);
+            }
+            if (b.cover != null) return at(p, Vec3.atBottomCenterOf(b.cover.cell()), 0.6)
+                    ? null : Vec3.atBottomCenterOf(b.cover.cell());
+            if (b.careShelter == null) b.careShelter = p.position().add(flat(p.position().subtract(eyes.getFirst())).scale(6));
+            return at(p, b.careShelter, 0.6) ? null : b.careShelter;
+        }
+        if (b.mode == Mode.POST) {
+            if (!at(p, b.anchor, 0.8)) return b.anchor;
+            if (!eyes.isEmpty() && b.peek.hidden() && now - b.coverChecked >= 30) {
+                BotTactics.Peek peek = BotTactics.exposed(p.serverLevel(), feet, eyes, BotTactics.KNEEL_HIGH, p)
+                        ? null : BotTactics.peekFrom(p.serverLevel(), p, feet, eyes.get(0));
+                b.cover = peek == null ? null : new BotTactics.Cover(feet, peek, 0);
+                b.coverChecked = now;
+            }
+            return null;
+        }
+        if (b.cover != null && !b.peek.hidden()) return null;
         if (eyes.isEmpty()) {
             // quiet: ADVANCE walks on, HOLD returns to its anchor
             return at(p, b.anchor, b.mode == Mode.ADVANCE ? 2 : b.holdRadius) ? null : b.anchor;
@@ -449,24 +658,17 @@ final class HarnessBots {
             Vec3 c = Vec3.atBottomCenterOf(b.cover.cell());
             return BotTactics.horizontal(p.position(), c) > 0.5 ? c : null;
         }
-        return null;
+        return b.mode == Mode.ADVANCE && b.mayAdvance && !nearObjective ? toward(p.position(), b.anchor, 7) : null;
     }
 
     /** Bounding overwatch: at most half the team (rounded up, at least one) is on the move. */
     private static boolean mayBound(MinecraftServer server, Bot b, long now) {
-        if (now - b.arrived < 25 + RNG.nextInt(30) || b.suppression > 0.5f) return false;
-        int team = 0, moving = 0;
-        for (Bot o : BOTS.values()) {
-            if (!o.team.equals(b.team) || o.dead > 0) continue;
-            team++;
-            if (o.moving) moving++;
-        }
-        return moving < Math.max(1, team / 2);
+        return b.mayAdvance && now - b.arrived >= 25 && b.suppression <= 0.5f;
     }
 
     private static List<BlockPos> taken(Bot b) {
         List<BlockPos> out = new ArrayList<>();
-        for (Bot o : BOTS.values()) if (o != b && o.cover != null) out.add(o.cover.cell());
+        for (Bot o : BOTS.values()) if (o != b && o.team.equals(b.team) && o.cover != null) out.add(o.cover.cell());
         return out;
     }
 
@@ -486,9 +688,230 @@ final class HarnessBots {
         return best == null ? null : best.eye.subtract(0, 0.5, 0);
     }
 
+    // --- first aid and rescue ---------------------------------------------------------------------------------
+
+    private static boolean medical(MinecraftServer server, ServerPlayer p, Bot b, long now) {
+        if (!BotMedical.present()) return false;
+        b.medicalRetreat = b.health.hands();
+        ServerPlayer previous = b.carePatient.isEmpty() ? null : server.getPlayerList().getPlayerByName(b.carePatient);
+        if (!b.careAction.isEmpty() && !BotMedical.active(p)) {
+            if (b.careAction.equals("revive")) {
+                if (previous != null && !BotMedical.condition(previous).downed()) {
+                    b.revives++;
+                    b.reviveAttempts = 0;
+                } else if (b.reviveAttempts >= 4) b.careRetry = now + 200;
+            } else if (b.carePlan != null && BotMedical.count(p, b.carePlan.item()) < b.careCount) b.treatments++;
+            b.careAction = "";
+            b.carePlan = null;
+            p.getInventory().selected = 0;
+            b.stanceDirty = true;
+            b.careRetry = Math.max(b.careRetry, now + 10);
+        }
+        if (BotMedical.active(p)) {
+            if (p.hurtTime > 0 || b.health.hands() || b.suppression > 0.85f) {
+                BotMedical.cancel(p);
+                b.careAction = "";
+                b.carePlan = null;
+                p.getInventory().selected = 0;
+                b.stanceDirty = true;
+                b.careRetry = now + 30;
+                return false;
+            }
+            move(p, 0, 0, false, true);
+            p.setJumping(false);
+            b.moving = false;
+            if (previous != null && previous != p) aimAt(p, b, previous.position().add(0, 0.5, 0), null, null);
+            pose(p, b, Posture.KNEEL, 0, false);
+            b.state = b.careAction.equals("revive") ? "reviving" : previous == p ? "self-treat" : "treating-ally";
+            return true;
+        }
+        if (b.health.legs() && b.patient.isEmpty() && BotMedical.plan(p, p) == null) {
+            move(p, 0, 0, false, true);
+            p.setJumping(false);
+            b.moving = false;
+            pose(p, b, Posture.PRONE, 0, false);
+            b.state = "wounded-awaiting-medic";
+            return true;
+        }
+        ServerPlayer patient = b.patient.isEmpty() ? p : server.getPlayerList().getPlayerByName(b.patient);
+        if (patient == null || !patient.isAlive() || patient.level() != p.level()) return false;
+        BotMedical.Plan plan = b.health.hands() ? null : BotMedical.plan(p, patient);
+        boolean revive = patient != p && BotMedical.condition(patient).downed() && plan == null;
+        if (plan == null && !revive) return false;
+        boolean self = patient == p;
+        if (self && !b.mayTreat && !b.health.critical()) return false;
+        if (self && !b.health.critical() && !b.threats.isEmpty() && !inCover(p, b)
+                && (b.careShelter == null || !at(p, b.careShelter, 0.6))) {
+            b.medicalRetreat = true;
+            return false;
+        }
+        if (self && (b.health.hands() || now < b.careRetry)) return false;
+        if (!self && p.distanceToSqr(patient) > 2.4 * 2.4) {
+            Vec3 step = steer(p, b, patient.position(), 1.6);
+            if (step == null) {
+                b.careRetry = now + 100;
+                b.patient = "";
+                return false;
+            }
+            aimAt(p, b, null, step, null);
+            pose(p, b, Posture.STAND, 0, false);
+            walk(p, b, step, !b.health.sprint(), false, true);
+            b.state = b.moving ? "rescue-approach" : "rescue-route-blocked";
+            return true;
+        }
+        if (!self && !BotTactics.clearRay(p.serverLevel(), p.getEyePosition(), patient.position().add(0, 0.4, 0), p)) {
+            Vec3 step = steer(p, b, patient.position(), 0.5);
+            if (step == null) {
+                b.careRetry = now + 100;
+                b.patient = "";
+                return false;
+            }
+            aimAt(p, b, null, step, null);
+            walk(p, b, step, false, false, true);
+            b.state = "rescue-approach";
+            return true;
+        }
+        move(p, 0, 0, false, true);
+        p.setJumping(false);
+        b.moving = false;
+        pose(p, b, Posture.KNEEL, 0, false);
+        if (now < b.careRetry || b.health.hands()) {
+            b.state = "medical-wait";
+            return true;
+        }
+        GunActions.cancel(p);
+        if (!b.carePatient.equals(patient.getGameProfile().getName())) b.reviveAttempts = 0;
+        b.carePatient = patient.getGameProfile().getName();
+        if (revive) {
+            p.getInventory().selected = 0;
+            if (BotMedical.revive(p, patient)) {
+                b.reviveAttempts++;
+                b.careAction = "revive";
+                b.state = "reviving";
+            } else b.careRetry = now + 20;
+        } else {
+            BotMedical.equip(p, plan);
+            b.careCount = BotMedical.count(p, plan.item());
+            if (BotMedical.begin(p, patient, plan)) {
+                b.carePlan = plan;
+                b.careAction = plan.item().toString();
+                b.careShelter = null;
+                b.state = self ? "self-treat" : "treating-ally";
+            } else {
+                p.getInventory().selected = 0;
+                b.careRetry = now + 20;
+            }
+        }
+        return true;
+    }
+
     // --- grenades ---------------------------------------------------------------------------------------------
 
     static final ResourceLocation FRAG = ResourceLocation.parse("ma_grenades:m67");
+
+    private static boolean smoke(ThrownCharge charge) {
+        return charge.look().getItem() instanceof GrenadeItem item && item.def().warhead().getPath().contains("smoke");
+    }
+
+    private static boolean friendlySmoke(ThrownCharge charge, Bot observer) {
+        if (!smoke(charge) || !(charge.getOwner() instanceof ServerPlayer owner)) return false;
+        Bot thrower = BOTS.get(owner.getGameProfile().getName().toLowerCase(Locale.ROOT));
+        return thrower != null && thrower.team.equals(observer.team);
+    }
+
+    /** Hearing is driven by an actual grenade bounce, not a continuously audible live entity. */
+    static void onGrenadeSound(PlayLevelSoundEvent.AtPosition event) {
+        if (BOTS.isEmpty() || event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)
+                || event.getSound() == null || event.getSound().value() != Grenades.BOUNCE.get()
+                || level.getServer().isDedicatedServer() || level.getServer() == FlashbackBridge.replayServer()
+                || !level.getServer().getWorldData().getLevelName().startsWith("wf_showcase_")) return;
+        Vec3 at = event.getPosition();
+        // The sound is emitted during collision, before the charge's position is updated.
+        ThrownCharge charge = level.getEntitiesOfClass(ThrownCharge.class, new AABB(at, at).inflate(3),
+                        c -> c.phase() == ThrownCharge.Phase.LIVE).stream()
+                .min(Comparator.comparingDouble(c -> c.position().distanceToSqr(at))).orElse(null);
+        if (charge == null) return;
+        for (Bot b : BOTS.values()) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayerByName(b.name);
+            if (p == null || p.level() != level || !p.isAlive()) continue;
+            if (friendlySmoke(charge, b)) continue; // the thrower called out smoke to their own squad
+            boolean clear = BotTactics.clearRay(level, p.getEyePosition(), at.add(0, 0.1, 0), p);
+            if (BotGrenades.audible(p.getEyePosition(), at, clear, event.getNewVolume())) {
+                b.danger.notice(charge.getUUID(), at, level.getGameTime(), "heard");
+            }
+        }
+    }
+
+    /** Emergency locomotion overrides orders, cover, suppression and firing; orders remain queued. */
+    private static boolean evadeGrenades(ServerPlayer p, Bot b, long now) {
+        ServerLevel level = p.serverLevel();
+        for (ThrownCharge c : level.getEntitiesOfClass(ThrownCharge.class,
+                p.getBoundingBox().inflate(BotGrenades.SIGHT_RANGE), c -> c.phase() == ThrownCharge.Phase.LIVE)) {
+            if (c.getOwner() == p && c.tickCount < 8) continue; // our own outgoing throw is expected
+            Vec3 at = c.position().add(0, 0.06, 0);
+            if (BotGrenades.visible(p.getEyePosition(), p.getLookAngle(), at,
+                    BotTactics.sees(level, p.getEyePosition(), at, p))) {
+                if (smoke(c)) {
+                    b.danger.forget(c.getUUID());
+                    continue;
+                }
+                b.danger.notice(c.getUUID(), at, now, "seen");
+            }
+        }
+        b.danger.expire(now, id -> level.getEntity(id) instanceof ThrownCharge c && c.phase() == ThrownCharge.Phase.LIVE);
+        List<Vec3> hazards = b.danger.reacting(now).stream().map(BotGrenades.Notice::at).toList();
+        boolean safe = BotGrenades.clearance(p.position(), hazards) >= BotGrenades.SAFE_DISTANCE;
+        if (hazards.isEmpty() || !b.evading && safe) {
+            if (b.evading) {
+                b.evading = false;
+                b.route.clear();
+                b.routeGoal = null;
+                b.stanceDirty = true;
+                b.peek.reset(now);
+            }
+            return false;
+        }
+        if (!b.evading) {
+            b.evading = true;
+            b.escapes++;
+            b.escapePlanned = -1000;
+            b.cover = null;
+            b.route.clear();
+            b.routeGoal = null;
+            b.peek.reset(now);
+            b.firing = 0;
+            b.climb = 0;
+            b.target = "";
+            b.onTarget = 0;
+            GunActions.cancel(p);
+            BotMedical.cancel(p);
+            b.careAction = "";
+            b.carePlan = null;
+            if (b.throwPhase >= 0) {
+                GrenadeHandling.command(p, GrenadeHandling.Command.REPIN);
+                b.throwPhase = b.throwPhase <= 20 ? 0 : -1;
+            }
+            p.getInventory().selected = 0;
+        }
+        if (safe) b.route.clear();
+        else if (now - b.escapePlanned >= 8) {
+            b.escapePlanned = now;
+            b.route.clear();
+            b.route.addAll(BotTactics.escape(level, p, feet(p), hazards));
+        }
+        while (!b.route.isEmpty() && at(p, b.route.peek(), 0.45)) b.route.poll();
+        Vec3 next = b.route.peek();
+        Vec3 step = next == null ? null : flat(next.subtract(p.position()));
+        b.moving = step != null;
+        b.stepUp = next != null && next.y > p.getY() + 0.6
+                && BotTactics.horizontal(p.position(), next) < 1.6 && p.onGround();
+        aimAt(p, b, null, step, null);
+        pose(p, b, Posture.STAND, 0, false);
+        walk(p, b, step, !b.health.sprint(), false, true);
+        b.state = safe ? "grenade-safe" : b.moving ? "grenade-escape" : "grenade-blocked";
+        b.verdict = "grenade";
+        return true;
+    }
 
     /** A frag at an enemy who went behind cover a moment ago (not one in plain sight), clear of teammates. */
     private static void considerFrag(MinecraftServer server, ServerPlayer p, Bot b, long now) {
@@ -573,26 +996,41 @@ final class HarnessBots {
     // --- movement ---------------------------------------------------------------------------------------------
 
     /** Next horizontal direction toward {@code goal} along a danger-weighted route, or null when there. */
-    private static Vec3 steer(ServerPlayer p, Bot b, Vec3 goal) {
-        if (goal == null || at(p, goal, 0.45)) {
+    private static Vec3 steer(ServerPlayer p, Bot b, Vec3 goal, double tolerance) {
+        b.stepUp = false;
+        if (goal == null || at(p, goal, tolerance)) {
             b.route.clear();
             b.routeGoal = null;
             return null;
         }
+        if (BotTactics.horizontal(p.position(), goal) < 1 && Math.abs(p.getY() - goal.y) < 0.6) {
+            double distance = BotTactics.horizontal(p.position(), goal);
+            Vec3 delta = new Vec3(goal.x - p.getX(), 0, goal.z - p.getZ());
+            if (p.level().noCollision(p, p.getBoundingBox().expandTowards(delta)))
+                return flat(delta).scale(Math.min(1, distance * 2));
+        }
         BlockPos g = BlockPos.containing(goal);
+        if (g.equals(b.routeGoal) && b.route.isEmpty() && p.level().getGameTime() - b.routeChecked < 20) return null;
         if (!g.equals(b.routeGoal) || b.route.isEmpty() || p.tickCount % 60 == 0) {
+            b.routeChecked = p.level().getGameTime();
             b.routeGoal = g;
             b.route.clear();
-            if (b.path.isEmpty()) {
-                b.route.addAll(BotTactics.route(p.serverLevel(), p, feet(p), g,
-                        threatEyes(b, p.getEyePosition()).stream().limit(2).toList()));
+            List<BlockPos> occupied = new ArrayList<>();
+            if (b.blockedCell != null && p.level().getGameTime() < b.blockedUntil) occupied.add(b.blockedCell);
+            for (Bot ally : BOTS.values()) {
+                if (ally == b || !ally.team.equals(b.team)) continue;
+                ServerPlayer t = p.server.getPlayerList().getPlayerByName(ally.name);
+                if (t != null && t.level() == p.level() && (!ally.moving
+                        || BotMovement.yields(b.name, priority(b), ally.name, priority(ally)))) occupied.add(feet(t));
             }
-            if (b.route.isEmpty()) b.route.add(goal);
+            b.route.addAll(BotTactics.routeAvoiding(p.serverLevel(), p, feet(p), g,
+                    threatEyes(b, p.getEyePosition()).stream().limit(2).toList(), occupied));
+            if (b.route.isEmpty()) return null;
         }
         while (b.route.size() > 1 && at(p, b.route.peek(), 0.5)) b.route.poll();
         Vec3 next = b.route.peek();
         // a step up on the route (stairs take it themselves, a full block needs a hop)
-        if (next.y > p.getY() + 0.6 && BotTactics.horizontal(p.position(), next) < 1.6 && p.onGround()) p.setJumping(true);
+        b.stepUp = next.y > p.getY() + 0.6 && BotTactics.horizontal(p.position(), next) < 1.6 && p.onGround();
         return flat(next.subtract(p.position()));
     }
 
@@ -607,15 +1045,76 @@ final class HarnessBots {
     }
 
     private static void unstick(ServerPlayer p, Bot b, boolean wantsMove) {
-        if (wantsMove && p.position().distanceToSqr(b.lastPos) < 0.0004 && ++b.still > 8) {
-            p.setJumping(true);
+        b.still = wantsMove && p.position().distanceToSqr(b.lastPos) < 0.0004 ? b.still + 1 : 0;
+        boolean stuck = b.still > 8;
+        p.setJumping(wantsMove && b.stepUp); // jump only for a real planned step, never as a wall-stall animation
+        if (stuck) {
             b.still = 0;
+            b.stalls++;
+            b.blockedCell = BlockPos.containing(p.position().add(b.walkDirection.scale(1.1)));
+            b.blockedUntil = p.level().getGameTime() + 60;
             b.route.clear();
-        } else {
-            p.setJumping(false);
-            if (!wantsMove) b.still = 0;
+            b.routeGoal = null;
         }
+        if (p.position().distanceToSqr(b.lastPos) > 0.0004) b.progressAt = p.level().getGameTime();
         b.lastPos = p.position();
+    }
+
+    private static int priority(Bot b) { return b.evading ? 0 : !b.patient.isEmpty() ? 1 : 2; }
+
+    private static void walk(ServerPlayer p, Bot b, Vec3 step, boolean sprint, boolean crouch, boolean allowReroute) {
+        b.yielding = false;
+        if (step != null && allowReroute) for (Bot ally : BOTS.values()) {
+            if (ally == b || !ally.team.equals(b.team)) continue;
+            ServerPlayer t = p.server.getPlayerList().getPlayerByName(ally.name);
+            if (t == null || t.level() != p.level() || Math.abs(t.getY() - p.getY()) > 1.2
+                    || t.position().subtract(p.position()).dot(step) <= 0
+                    || BotTactics.horizontal(p.position().add(step.scale(0.8)), t.position()) >= 0.85) continue;
+            if (!ally.moving || BotMovement.yields(b.name, priority(b), ally.name, priority(ally))) {
+                b.yielding = true;
+                b.yieldTicks++;
+                b.blockedCell = feet(t);
+                b.blockedUntil = p.level().getGameTime() + 40;
+                b.route.clear();
+                b.routeGoal = null;
+                Vec3 avoid = null;
+                if (b.yieldTicks > 8) {
+                    for (Vec3 side : new Vec3[]{new Vec3(-step.z, 0, step.x), new Vec3(step.z, 0, -step.x), step.scale(-1)}) {
+                        Vec3 at = p.position().add(side);
+                        if (BotTactics.walkable(p.serverLevel(), BlockPos.containing(at))
+                                && BotTactics.horizontal(at, t.position()) > 1.2
+                                && p.level().noCollision(p, p.getBoundingBox().expandTowards(side))) {
+                            avoid = side;
+                            break;
+                        }
+                    }
+                }
+                step = avoid;
+                sprint = false;
+                break;
+            }
+        }
+        if (!b.yielding) b.yieldTicks = 0;
+        b.moving = step != null;
+        b.walkDirection = step == null ? Vec3.ZERO : step;
+        float forward = 0, strafe = 0;
+        if (step != null) {
+            double s = Math.sin(Math.toRadians(p.getYRot())), c = Math.cos(Math.toRadians(p.getYRot()));
+            strafe = (float) (step.x * c + step.z * s);
+            forward = (float) (step.z * c - step.x * s);
+        }
+        move(p, forward, strafe, sprint && b.moving, crouch);
+        unstick(p, b, b.moving && allowReroute);
+    }
+
+    private static void pose(ServerPlayer p, Bot b, Posture posture, float lean, boolean ads) {
+        if (!b.stanceDirty && ads == b.lastAds && posture == b.lastPosture && lean == b.lastLean) return;
+        if (AhfStance.request(p, StanceRequest.STAND.withPosture(posture).withLean(lean).withAds(ads, 0, 0))) {
+            b.stanceDirty = false;
+            b.lastAds = ads;
+            b.lastPosture = posture;
+            b.lastLean = lean;
+        } else b.stanceDirty = true;
     }
 
     // --- aiming and firing ------------------------------------------------------------------------------------
@@ -637,6 +1136,9 @@ final class HarnessBots {
             pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())) + b.jitterPitch - b.climb;
         } else if (step != null) {
             yaw = yawOf(step);
+            pitch = 0;
+        } else if (b.threats.isEmpty()) {
+            yaw = BotSenses.scan(b.watchYaw, p.level().getGameTime(), b.name.hashCode());
             pitch = 0;
         }
         float newYaw = p.getYRot() + Mth.clamp(Mth.wrapDegrees(yaw - p.getYRot()), -MAX_TURN, MAX_TURN);
@@ -668,19 +1170,19 @@ final class HarnessBots {
                 b.resting--;
                 return;
             }
-            if (++b.firing > b.burst) {
-                b.firing = 0;
-                b.climb = 0;
-                b.resting = b.pause / 2 + RNG.nextInt(b.pause + 1);
-                return;
-            }
         }
         ServerFire.Verdict v = ServerFire.scriptedFire(p);
         b.verdict = v.name().toLowerCase(Locale.ROOT);
         if (v == ServerFire.Verdict.FIRED) {
             b.shots++;
+            b.lastShot = p.level().getGameTime();
             b.climb += b.role.equals("mg") ? 0.15f : 0.3f;           // muzzle climb within a burst
             suppress(server, p, b, aim);
+            if (b.fire == Fire.BURST && ++b.firing >= b.burst) {
+                b.firing = 0;
+                b.climb = 0;
+                b.resting = b.pause / 2 + RNG.nextInt(b.pause + 1);
+            }
         }
         if (v == ServerFire.Verdict.EMPTY && GunActions.start(p, GunActions.Kind.RELOAD, -1) == GunActions.Result.STARTED) {
             b.reloads++;
@@ -690,16 +1192,19 @@ final class HarnessBots {
     /** Enemies within 3 blocks of the shot line feel it (near misses keep heads down). */
     private static void suppress(MinecraftServer server, ServerPlayer p, Bot b, Vec3 aim) {
         if (aim == null) return;
-        Vec3 eye = p.getEyePosition(), dir = aim.subtract(eye).normalize();
+        Vec3 eye = p.getEyePosition(), dir = p.getLookAngle();
+        var hit = p.serverLevel().clip(new ClipContext(eye, eye.add(dir.scale(b.range)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        double reach = hit.getType() == HitResult.Type.MISS ? b.range : eye.distanceTo(hit.getLocation()) + 1;
         for (Bot o : BOTS.values()) {
             if (o.team.equals(b.team)) continue;
             ServerPlayer t = server.getPlayerList().getPlayerByName(o.name);
             if (t == null || !t.isAlive()) continue;
             Vec3 c = t.getEyePosition().subtract(eye);
             double along = c.dot(dir);
-            if (along > 0 && c.subtract(dir.scale(along)).lengthSqr() < 9) {
+            if (along > 0 && along <= reach && c.subtract(dir.scale(along)).lengthSqr() < 9) {
                 o.suppression = Math.min(1, o.suppression + (b.role.equals("mg") ? 0.09f : 0.06f));
-                Threat th = o.threats.computeIfAbsent(b.name, k -> new Threat());   // they know where it came from
+                Threat th = o.threats.computeIfAbsent(b.name.toLowerCase(Locale.ROOT), k -> new Threat());
                 if (th.eye == null || th.visible == 0) {
                     th.eye = eye;
                     th.seen = p.serverLevel().getGameTime();
@@ -726,9 +1231,9 @@ final class HarnessBots {
         return false;
     }
 
-    /** Chest, else head, of {@code t} as seen from {@code p} standing (a kneeling bot peeks to shoot); null = hidden. */
+    /** Chest, else head, visible from the actual eased/leaned eye; hidden bodies need a real lookout first. */
     private static Vec3 seen(ServerPlayer p, ServerPlayer t) {
-        Vec3 eye = p.position().add(0, BotTactics.STAND_EYE, 0);
+        Vec3 eye = p.getEyePosition();
         for (double f : new double[]{0.7, 0.9}) {
             Vec3 to = t.position().add(0, t.getBbHeight() * f, 0);
             if (BotTactics.sees(p.serverLevel(), eye, to, p)) return to;

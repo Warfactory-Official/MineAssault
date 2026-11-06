@@ -370,6 +370,7 @@ public final class ServerFire {
             p.getInventory().setItem(p.getInventory().selected,
                     spent == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(spent)));
         }
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new ShotFired(p, origin));
         return new Launch(Verdict.FIRED, keys);
     }
 

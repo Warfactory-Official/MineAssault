@@ -29,6 +29,8 @@ public final class HarnessSystem implements MineAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         NeoForge.EVENT_BUS.addListener(RigProbe::onServerTick);
         NeoForge.EVENT_BUS.addListener(HarnessBots::onServerTick);
+        NeoForge.EVENT_BUS.addListener(HarnessBots::onGunshot);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, HarnessBots::onGrenadeSound);
     }
 
     @Override

@@ -1,9 +1,288 @@
 # Warforge showcase — agent handoff
 
-Updated 5 November 2026 (America/Los_Angeles). This is the implementation-status
+## Review branches — 6 November
+
+All showcase source changes are collected under `warforge-showcase-harness`
+in the five participating repositories. Start at
+[the review index](WARFORGE_SHOWCASE_REVIEW.md) for exact commits, bases, diffs,
+validation and scope. This supersedes historical comments below about work
+being uncommitted or requiring permission to push. Main/deployment branches
+remain unchanged.
+
+## Medical ragdolls — installed and verified, 6 November
+
+The unified **Warforge Harness Dev** instance now has Saro's Player Ragdoll
+**2.0.5** and a WFMedical **0.3.3** bridge for the installed Corpse **1.1.13**.
+Implementation is in `/home/overlord/Codebases/WFMedical-neoforge`, not the old
+`WFMedical` directory. Read that repo's `docs/RAGDOLLS.md` for behavior and limits.
+Both optional mods must be installed on client and server to enable the bridge.
+
+Downed players retain their actual medical state/inventory; treatment resolves
+ragdoll clicks to the patient. Recovery removes the proxy and finds standing
+room. Actual death links/reuses the proxy with the native Corpse, whose inventory
+and access rules remain authoritative. Right-click opens its original loot menu,
+including while holding medical supplies. Native poses/UUID links persist.
+Saro's independent death/revive/GUI/commands are gated; its physics/network remain
+active. A narrow native-loader hook fixes NeoForge's plugin-layer JNI loading.
+Initial torso tipping prevents idle bodies from remaining balanced upright.
+
+**415 JUnit tests and 105 native GameTests passed.** New in-world coverage includes
+collapse, medical recovery, native loot transfer exactly once, range refusal,
+actual death reusing the same body, and save/reload. One existing architecture
+failure was corrected by declaring DamageSystem's existing treatment dependency.
+Client filming and a backward seek were checked; the two exported frames at tick
+185 differ by under 0.1/255 mean per channel. The video decodes cleanly (660 frames).
+
+Final native replay: **`2026-11-06T12_18_43.zip`** (`ragdoll-medical-corpse-proof`).
+Final export: `Warforge Archive/warforge-ragdoll-medical-corpse-proof-20261106.mp4`.
+It is an 11-second 720p/60fps diagnostic take, FOV 50, yaw -45/pitch 38, ticks
+30..250. Earlier ragdoll test takes are development evidence; use this final take.
+Screenshots and command results: `Warforge Archive/Notes/ragdoll-proof-20261106_121817/`.
+Installation/backups/check logs: `Warforge Archive/Notes/ragdoll-20261106T120722/`.
+Installed WFMedical SHA-256: `b15d946c01dc5c953d920a07053e2d842602d9749d75a25f5f1f56a80757f084`.
+The original JAR is preserved in the instance's `.codex-backups/ragdoll-20261106T120722/`.
+
+Repeatable clinical recording (start at title screen in the unified instance):
+`python3 tools/ma_mcp.py start --filming --quiet`, then
+`python3 tools/warforge_ragdoll_check.py`. The script creates a new filming world,
+uses forced KO for deterministic setup, records native Flashback phases, asserts
+server pose/Corpse/recovery results, and archives the replay with a hash check.
+The script does not loot the corpse; native GameTests exercise the real menu
+transfer and inventory safety. Native filming worlds remain saved. The user's
+previous city world was saved normally before restarting; session settings were
+restored after final verification.
+
+Known limits: capes/elytra/accessory layers are omitted; fresh offline skins use
+Corpse's fallback. AHF gun anatomy remains the actual patient's downed hit rig,
+not six Bullet limb shapes. Saro's float physics loses joint precision millions
+of blocks from origin, so use near-origin filming sets. Large squad performance
+has not been stress-tested. Update the pinned compatibility hooks before changing
+Saro or Corpse versions. See the review index above for publication status.
+
+## One filming instance — current setup, 6 November
+
+Use **Warforge Harness Dev**, MCP **25583**, for all filming, recording, replay
+editing and native checks. The CLI defaults now select it. All **42** native
+replays from the development/test/internal libraries, their editor states and
+sidecars, and all **10** development/test filming worlds are available there.
+Open **FLASHBACK REPLAYS** on its main menu.
+
+Latest city take: `2026-11-06T06_27_11.zip` (`squad-siege-take04`). Latest medical
+proof: `2026-11-06T06_24_46.zip`. For the all-eight-fire/in-battle revival take,
+choose `2026-11-06T06_18_14.zip` (`squad-siege-take03`). The readable index is
+`minecraft/flashback/LATEST-WARFORGE-RECORDINGS.txt`.
+
+The extra Warforge AI Grenade Dev instance is retired outside Prism's active
+instances folder, preserved intact at `/home/overlord/.local/share/PrismLauncher/instance-backups/Warforge AI Grenade Dev-20261106T111245`.
+Its six filming worlds and complete replay/editor-state library were copied and
+hash-verified first. The original internal production pack is retained. Do not
+create another filming instance. Historical references to port 25584 below are
+provenance, not launch instructions. Native replay ZIP integrity and unique UUIDs
+were checked; older archive editor-state versions were retained separately.
+
+Unified archive copies are under `Warforge Archive/Flashback/Warforge Harness Dev/`.
+Migration receipts and current instructions are in `Warforge Archive/Notes/consolidation-20261106/`.
+
+
+Updated 6 November 2026 (America/Los_Angeles). This is the implementation-status
 entry point. Read [the operating guide](tools/HARNESS.md) for normal usage and the
 linked planning documents for the full shot list and future design. Proposed
 features in those plans are not evidence that they are implemented.
+
+The user’s footage destination is
+`/run/media/overlord/External/The Beginning/Rommie Gear Video Folder/Warforge Archive`.
+Export future footage there using an unused filename. Existing Downloads exports
+have been copied there; originals remain in place. Saved Flashback replays and
+editor states are archived under `Flashback/<instance>/`; supporting documents
+and recording logs are under `Notes/`. `archive-manifest.json` records source
+paths and verified SHA-256 hashes.
+
+## Replay menu access (6 November)
+
+`WFModernCore-1.21.1/src/main/java/com/norwood/wfcore/client/title/TitleMenu.java`
+now adds **FLASHBACK REPLAYS** when Flashback is installed. It opens the native
+browser, keeps Flashback’s incompatible-mod warning/Shift override, and returns
+to the PDA with Back. Compilation and live button/Back checks passed in the
+filming instance. Only the changed `TitleMenu.class` was patched into both
+instances’ existing `wfcore-1.3.1.jar`; other working-tree changes were excluded.
+Original JARs are in each instance’s `.codex-backups/flashback-menu-20261106T091618Z/`.
+A running client must restart to load it. Showcase takes are in **Warforge Harness
+Dev**, while the internal client’s browser lists its own recordings; use native
+**Load replay from file…** to open a replay ZIP from the external archive.
+
+## Current continuation: squad behavior, perception and medical support
+
+The requested AI work is implemented in MineAssault: forward-cone vision,
+smoke-aware targeting, actual gunshot hearing, delayed shared contacts, rotating
+fire-team bounds, movement yielding/replanning, separate mobile injury/downed
+states, finite medical supplies, teammate stabilization and native CPR.
+Read [the current AI notes](tools/WARFORGE_AI_NOTES.md) and
+[the operating guide](tools/HARNESS.md#squad-and-medical-rehearsal-6-november).
+
+Accepted controlled recordings in the external archive:
+
+- `Warforge Showcase - squad medical final check.json`, native
+  `2026-11-06T06_24_46.zip`: mobile arm injury, two consumed self-care items,
+  stopped bleeding/restored blood, successful teammate CPR and 61 covering rounds, with verified effective downed posture.
+- `Warforge Showcase - squad field second check.json`, native
+  `2026-11-06T05_56_53.zip`: rear silence/gunfire distinction, shared contacts,
+  real smoke concealment, safe friendly smoke, opposite doorway crossings without hops.
+- `Warforge Showcase - grenade squad regression.json`, native
+  `2026-11-06T05_57_25.zip`: seen/heard escape plus order resumption; silent unseen
+  control remained unaware. Earlier medical/field takes are calibration. Paused seeking can misleadingly show an upright actor; the final sequential native export was decoded and visually checked for the downed animation.
+
+**31 Java harness tests and 19 Python checks pass.** Full repository tests retain
+the previously documented unrelated architecture failure; this is a focused run.
+New code uses the installed WFMedical API; its source and native CPR chance were
+not changed. Standard treatments are supported; drug-dose planning and casualty
+dragging were not added. Real-player actors remain protected from staging commands.
+
+The historical isolated test instance was **Warforge AI Grenade Dev**, port **25584**; it is now merged into **Warforge Harness Dev**, port **25583**.
+The development JAR is installed with backups in both that instance and
+**Warforge Harness Dev**; restart a running client to load it. The ordinary
+internal instance was not updated by this squad/medical continuation.
+Final built JAR SHA-256: `931c2810f76a86d9a8b820c943040ce19d368a66db15a3a189fccf6466504a18`.
+`close_stage_world` now waits for the native disconnect/save before replying;
+immediate status polling passed after leaving the final clinical world.
+The user's active world was not used as the test set.
+
+The city fixture now stages flankers near the fight, assigns A2/D2 as medics,
+uses distinct main/flank fire-teams, and records `.bots.json` telemetry every
+half-second. There are connecting HQ doors on all three floors. Route search
+ignores superseded queue entries, and rescuers release unavailable routes before
+retrying so they can continue combat. Upstairs beats include the courtyard entry.
+Battle/shot exporters accept `--instance` so sidecars come from the selected client.
+
+
+Accepted full city rehearsal: **2026-11-06T06_18_14.zip**, 120 seconds,
+**275 real rounds, 32 completed item treatments and one successful native teammate
+revival**. Every member of the 4v4 cast fired (A1 55, A2 100, A3 28, A4 49;
+D1 16, D2 4, D3 15, D4 8). No stall recoveries were recorded. Main/flank bounds,
+overwatch, rescue and rescue-cover all occurred. A1/A3 reached upper floors;
+when the medic was impaired, marksman D3 performed the successful resuscitation.
+The siege remained active at the end; this is combat/AI evidence, not a completed
+siege-result demonstration. Detailed half-second telemetry is in the `.bots.json`
+sidecar, with native beat markers in `.take.json`.
+
+Long route proof: `Warforge Showcase - squad city long route check.json` records
+a healthy actor going from [4.5,-60,-3.5] to [50.29,-52,7.02] near its second-floor
+objective, with zero stalls. The earlier local stairs check also passed. City
+rehearsals 01/02 are retained as calibration: late flanker arrival and unavailable
+upper-wing routes were corrected before rehearsal 03. The corrected set opens
+six keep/wing doorways; reapply these if using an older saved city.
+
+
+Final posture-build rehearsal: **2026-11-06T06_27_11.zip**, 120 seconds,
+**281 rounds and 49 completed treatments**. The actual incapacitated stance was
+`downed` in telemetry. No successful revival happened in that random battle;
+the separate final clinical take demonstrates a successful native revive. Earlier
+rehearsal 03 supplies the all-eight-fire and in-battle revival evidence. Preserve
+both takes; outcomes and casualties are gameplay, not scripted.
+
+Delivered native Flashback exports in the archive: **Warforge Showcase - squad
+medical proof.mp4** (36.15 s) and **Warforge Showcase - squad street engagement
+proof.mp4** (21 s, rehearsal 03 ticks 60–480). Both are 1920×1080, 60 fps, H.264
+with AAC audio, FOV 50 and angled cameras. Both decoded without errors. The clinical
+clip's actual export frame was checked for the downed animation; do not judge it
+from a paused seek snapshot alone. Editor-state snapshots, all source ZIPs, beat
+logs, telemetry, build/test logs and a dated checksum manifest are archived.
+The isolated client is stopped and its filming settings restored. Source changes
+are uncommitted; no production/internal-instance update or repository push was made.
+
+This section supersedes the historical peeking/grenade-only status below.
+
+## Current continuation: MineAssault peeking and a larger combat district
+
+**6 November follow-up:** grenade reactions are implemented in `BotGrenades`,
+`HarnessBots` and `BotTactics.escape`; see
+[AI notes](tools/WARFORGE_AI_NOTES.md#grenade-avoidance-6-november-2026) and
+[the operating guide](tools/HARNESS.md#grenade-reactions). Actual sight/landing-sound
+perception, a brief reaction delay, traversable escape routes, combat interruption,
+last-known-position memory and order resumption passed controlled live checks.
+An unseen/silent control caused no response. Proof/trace are in the external archive.
+The isolated test instance is **Warforge AI Grenade Dev**, port **25584**; the
+user's active **Warforge Harness Dev** world was not interrupted. The full squad/medical rehearsal above supersedes this earlier grenade-only status.
+
+This section supersedes the older status updates and first-slice notes below.
+The previous agent committed the city-siege / squad-AI work as **71cecc4**; that
+is the baseline reviewed for this continuation. Existing city cuts, Warforge
+patches and earlier takes were retained. Do not redo that work from scratch.
+
+The user now wants more real MineAssault movement/peeking, slower and less janky
+peek animations, Anomaly/X-Ray AI research, and a larger/more complicated map.
+See [tools/WARFORGE_AI_NOTES.md](tools/WARFORGE_AI_NOTES.md) for source findings,
+reviewed movement problems, changes, build commands and test scope.
+
+Current source changes are uncommitted in **two repositories**:
+
+- MineAssault: `BotPeek` exposure phases, terrain-selected real corner lean,
+  actual-eye visibility/settled firing, actual-round burst counts, calmer aim,
+  covered-path preservation, real prone crawl, corrected step-up/unstuck behavior,
+  replay-server driving guard, expanded city/scenario and repeatable peek check.
+- `/home/overlord/Codebases/Advanced-Hitbox-Framework`: only 1.21.1
+  `StanceLogic.java` and `StanceTransitionTest.java`; lean now takes 10 ticks
+  center-to-side and stand/kneel takes 8 ticks. Rebuild/install **both JARs** in
+  the isolated dev instance. The original internal client is unchanged.
+
+The new set is `wf_showcase_city02`: **240×176 blocks**, 165 forced chunks,
+warehouse/mezzanine, shop passages, alternate HQ entrance and tall corner cover.
+It was built with 3,924 commands and no reported failures. The previous
+`wf_showcase_city01` remains intact. `warforge_battle.py` now defaults to 120 s
+and gives the cast warehouse/market/avenue/service approaches.
+
+Checks: **16 MineAssault Java, 16 Python and 6 AHF transition tests pass**.
+The broader unrelated architecture failure described below has not been fixed.
+The repeatable live check
+`python3 tools/warforge_peek.py --port 25583 --label peek-grounded-final`
+passed: **3 peek cycles, 15 actual shots, full lean, zero vertical foot drift**.
+Its replay is `flashback/replays/2026-11-05T23_13_07.zip` with a matching
+`.peek.json` trace. It uses a temporarily creative target to isolate movement;
+this is not kill/scoring evidence. The script restores survival and resets the
+target's medical state. Do not use potion resistance for this fixture: WFMedical
+can still register wounds despite it.
+
+The earlier calibration replays `22_56_54` and `23_05_17` exposed short-position
+and micro-unstuck-hop problems and are not the final movement proof. Those were
+fixed and the grounded check above passed.
+
+Runtime battle/export results:
+
+- `2026-11-05T23_15_16.zip`: first expanded 4v4 rehearsal. Its sampled trace is
+  `/home/overlord/Downloads/Warforge Showcase - expanded movement trace.json`.
+  A4, D2 and D4 were sampled at full actual lean while not incapacitated; A1 also
+  selected a left lean. The warehouse pair exited into the new market route.
+- `2026-11-05T23_22_50.zip`: revised opening/flank timing. Firing stays off until
+  the real siege starts, so the officer does not get shot during off-camera setup.
+  All requested beat markers through grenade/breach/upstairs were reached; the
+  actual siege ended before the last upstairs order. 188 actual rounds were
+  fired across the cast. A3/A4 did not fire in this particular revised take;
+  flanker route/engagement pacing still needs tuning, not a claim of perfect AI.
+  The take's `.take.json` is beside the ZIP. Full log:
+  `/home/overlord/Downloads/Warforge Showcase - expanded flanks log.txt`.
+- [Deliberate peeking preview](</home/overlord/Downloads/Warforge Showcase - deliberate peeking preview.mp4>):
+  grounded-check replay ticks 15–285, 13.5 s, 1920×1080/60 FPS with audio, clean
+  world view. FOV 50, yaw -135°, pitch 30°, distance 8, target (-71,-59,2).
+- [Expanded city rehearsal with HUD](</home/overlord/Downloads/Warforge Showcase - expanded city rehearsal HUD.mp4>):
+  six moving Flashback shots from the revised take, 68.05 s video,
+  1920×1080/60 FPS with audio. Both MP4s decoded without errors; decoded frames
+  were inspected. Export log is in Downloads as `Warforge Showcase - expanded export log.txt`.
+- [Expanded city layout](</home/overlord/Downloads/Warforge Showcase - expanded city layout.png>):
+  native Flashback screenshot at tick 20 of the revised take, 2560×1440.
+  Camera target (23.5,-56,7.5), distance 190, yaw -45°, pitch 48°, FOV 50.
+
+The shot runner now truncates a shot at the recorded end if a siege concludes
+before its next beat, and skips later unavailable beats rather than crashing.
+Existing source scenes, original internal instance and earlier accepted cuts
+were retained. Current changes have not been committed or published. The dev
+client is stopped; its session settings were restored and the session backup is
+gone. Both updated JARs remain installed in the dev instance.
+
+Next useful work: tune the new flanker routes/encounters (some members spend too
+long traveling/holding), distinguish limb incapacitation from actual downed
+states for bot recovery, and control the visually intrusive claim-border beams
+per shot. The reference-style tactical board and recorded menu presentation
+remain separate unfinished features. Anomaly's full planner was researched,
+not ported.
 
 ## Update 5 November 2026 night: round 2 (shots, pacing, grenades, floors, export fix)
 
@@ -65,8 +344,10 @@ commit, push, publication or modification of the original client was requested.
 ## Workspace and exact stopping point
 
 Repository: `/home/overlord/Codebases/MineAssault`.
-HEAD at handoff: `71d8e27` (`asset inclusions`). **The harness work is uncommitted**,
-including new untracked files. Preserve it; do not reset or clean the working tree.
+HEAD at this continuation: `71cecc4` (city siege, squad AI, Flashback shots).
+The current movement/map continuation is uncommitted, including new files.
+Preserve it; do not reset or clean the working tree. Older sections describe the
+earlier `71d8e27` first-slice state; use the current status above when they differ.
 
 The dev client is **stopped**. Its harness session backup was removed after
 successful restoration. Both JourneyMap minimap profiles were restored to their
@@ -92,9 +373,8 @@ Isolated working instance: **Warforge Harness Dev**. Its game directory is:
 /home/overlord/.local/share/PrismLauncher/instances/Warforge Harness Dev/minecraft
 ```
 
-Use MCP port **25583** for this instance. The CLI still defaults to the original
-instance and port 25581 if not told otherwise: specify `--instance` on start/stop
-and `--port` on calls. The launcher moves its own window to Hyprland workspace 15.
+Use MCP port **25583** for this instance. The CLI and all Warforge filming
+helpers default to this instance and port; explicit overrides remain supported. The launcher moves its own window to Hyprland workspace 15.
 Do not kill other Java/Minecraft clients; an unrelated NTM client was running
 during development. Pack startup typically takes roughly 90–130 seconds.
 
@@ -202,8 +482,9 @@ also passed nine pose-analysis tests but failed the existing `SystemBoundaryTest
 declared system dependency. No change was made to that unrelated code. Do not
 report the entire test suite as passing.
 
-Built JAR: `build/libs/mineassault-0.1.21.jar` (about 165 MB). At handoff, its
-SHA256 and the installed dev JAR's SHA256 both equal:
+Historical first-slice JAR: `build/libs/mineassault-0.1.21.jar` (about 165 MB).
+The following SHA256 identifies the old first-slice build, **not** the current
+rebuilt AI/movement JAR. See the current notes above for builds/install steps:
 
 ```text
 85fa78d56e328cb086cf8b4f5e9744fcf7507bf288194fc0bbcdac1134ddd452
@@ -385,12 +666,13 @@ claims before publishing narration.
 
 ## Pasteable continuation request
 
-> Read `/home/overlord/Codebases/MineAssault/WARFORGE_SHOWCASE_HANDOFF.md` and
-> `tools/HARNESS.md`, inspect the existing uncommitted harness changes, and
-> continue the Warforge filming harness for the existing 1.21.1 internal client.
-> Use the isolated `Warforge Harness Dev` instance, Flashback for all footage,
-> the existing registered 2v2/4v4 cast backend, hidden JourneyMap, FOV 50 and
-> angled pseudo-isometric cameras. Next validate a genuine 2v2 siege with kills,
-> timer and presence changes, then make its HUD/state correct through replay
-> pause, seek and native export. Preserve unrelated user changes and the original
-> client. Clearly distinguish completed runtime checks from proposed features.
+> Read `/home/overlord/Codebases/MineAssault/WARFORGE_SHOWCASE_HANDOFF.md`,
+> `tools/WARFORGE_AI_NOTES.md` and `tools/HARNESS.md`. Continue the existing
+> 1.21.1 filming harness from commit 71cecc4 plus the uncommitted continuation
+> in MineAssault and Advanced-Hitbox-Framework. Keep Flashback, the isolated
+> Warforge Harness Dev instance, hidden JourneyMap, FOV 50 and angled cameras.
+> Real corner peeking, slower shared animation, a larger city and native proof
+> videos now work. Next improve flanker engagement and wounded-bot recovery;
+> some actors travel/hold too long or are limb-incapacitated. Control claim-border
+> overlays per shot. Preserve the original client, unrelated working changes
+> and existing footage. Do not redo completed HUD/siege work described above.

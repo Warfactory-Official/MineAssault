@@ -1,5 +1,8 @@
 package com.wf.mineassault.harness;
 
+import com.norwood.ahf.stance.Posture;
+import com.norwood.ahf.stance.StancePose;
+import com.wf.wflib.grenade.api.SmokeScreens;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +14,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +27,7 @@ import java.util.PriorityQueue;
  */
 final class BotTactics {
     static final double KNEEL_LOW = 0.9, KNEEL_HIGH = 1.3, STAND_EYE = 1.62;
-    private static final int MAX_NODES = 2500;
+    private static final int MAX_NODES = 5000;
     private static final double EXPOSED_COST = 3.5;
 
     private BotTactics() {}
@@ -40,6 +44,10 @@ final class BotTactics {
     }
 
     static boolean sees(ServerLevel level, Vec3 from, Vec3 to, Entity viewer) {
+        return clearRay(level, from, to, viewer) && !SmokeScreens.blocked(level, from, to);
+    }
+
+    static boolean clearRay(ServerLevel level, Vec3 from, Vec3 to, Entity viewer) {
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer))
                 .getType() == HitResult.Type.MISS;
     }
@@ -51,8 +59,10 @@ final class BotTactics {
         return false;
     }
 
-    /** A cover cell and how to shoot from it: {@code peek} is the cell to fire from (== cell: stand up in place). */
-    record Cover(BlockPos cell, BlockPos peek, double score) {}
+    record Peek(Vec3 feet, Posture posture, float lean) {}
+
+    /** A hidden position and a collision-tested firing posture, including MineAssault's actual lean geometry. */
+    record Cover(BlockPos cell, Peek peek, double score) {}
 
     /**
      * Best cover within {@code radius} of {@code center} (same floor as {@code from}) against {@code threats}
@@ -64,7 +74,7 @@ final class BotTactics {
         if (threats.isEmpty()) return null;
         Vec3 primary = threats.get(0);
         double startProgress = toward == null ? 0 : horizontal(Vec3.atBottomCenterOf(from), toward);
-        Cover best = null;
+        List<Cover> candidates = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 if (dx * dx + dz * dz > radius * radius) continue;
@@ -75,32 +85,56 @@ final class BotTactics {
                 if (exposed(level, cell, threats, KNEEL_LOW, viewer) || exposed(level, cell, threats, KNEEL_HIGH, viewer)) {
                     continue;
                 }
-                BlockPos peek = peekFrom(level, viewer, cell, primary);
+                Peek peek = peekFrom(level, viewer, cell, primary);
                 if (peek == null && needPeek) continue;
                 double travel = Math.sqrt(from.distSqr(cell));
-                double score = (peek == null ? 2 : peek.equals(cell) ? 8 : 6) - 0.35 * travel + 0.6 * progress
+                double score = (peek == null ? 2 : peek.lean() != 0 ? 10 : peek.feet().equals(Vec3.atBottomCenterOf(cell)) ? 8 : 6)
+                        - 0.35 * travel + 0.6 * progress
                         - 0.15 * Math.abs(horizontal(Vec3.atBottomCenterOf(cell), primary) - 22); // ~22 blocks is a good fight
-                if (best == null || score > best.score) best = new Cover(cell, peek == null ? cell : peek, score);
+                candidates.add(new Cover(cell,
+                        peek == null ? new Peek(Vec3.atBottomCenterOf(cell), Posture.KNEEL, 0) : peek, score));
             }
         }
-        return best;
+        return candidates.stream().sorted(Comparator.comparingDouble((Cover c) -> -c.score())).limit(6)
+                .filter(c -> from.equals(c.cell()) || !route(level, viewer, from, c.cell(), threats).isEmpty())
+                .findFirst().orElse(null);
     }
 
-    /** The cell to shoot from: stand up in place if that sees {@code target}, else a walkable side-step of 1-2. */
-    static BlockPos peekFrom(ServerLevel level, Entity viewer, BlockPos cell, Vec3 target) {
+    /** Prefer a lean around an edge, then standing over low cover, then an unobstructed side-step. */
+    static Peek peekFrom(ServerLevel level, Entity viewer, BlockPos cell, Vec3 target) {
         Vec3 chest = target.subtract(0, 0.6, 0);
-        if (sees(level, Vec3.atBottomCenterOf(cell).add(0, STAND_EYE, 0), chest, viewer)) return cell;
-        Vec3 d = chest.subtract(Vec3.atBottomCenterOf(cell));
+        Vec3 feet = Vec3.atBottomCenterOf(cell);
+        float yaw = HarnessBots.yawOf(chest.subtract(feet));
+        for (Posture posture : new Posture[]{Posture.KNEEL, Posture.STAND}) {
+            double height = posture == Posture.KNEEL ? 1.0 : STAND_EYE;
+            if (sees(level, feet.add(0, height, 0), chest, viewer)) continue;
+            for (float lean : new float[]{-1, 1}) {
+                Vec3 edge = feet.add(StancePose.localToWorld(new Vec3(0.22 * lean, 0, 0), yaw));
+                Vec3 base = edge.add(0, height, 0), eye = peekEye(edge, posture, lean, yaw);
+                if (level.noCollision(viewer, viewer.getBoundingBox().move(edge.subtract(viewer.position())))
+                        && sees(level, base, eye.add(eye.subtract(base).normalize().scale(0.1)), viewer)
+                        && sees(level, eye, chest, viewer)) return new Peek(edge, posture, lean);
+            }
+        }
+        if (sees(level, feet.add(0, STAND_EYE, 0), chest, viewer)) return new Peek(feet, Posture.STAND, 0);
+        Vec3 d = chest.subtract(feet);
         int sx = (int) Math.signum(-d.z), sz = (int) Math.signum(d.x);   // perpendicular to the threat line
         if (Math.abs(d.x) > Math.abs(d.z)) sx = 0; else sz = 0;
         if (sx == 0 && sz == 0) return null;
         for (int k : new int[]{1, -1, 2, -2}) {
             BlockPos side = cell.offset(sx * k, 0, sz * k);
-            if (walkable(level, side) && sees(level, Vec3.atBottomCenterOf(side).add(0, STAND_EYE, 0), chest, viewer)) {
-                return side;
+            if (walkable(level, side) && straight(level, cell, side)
+                    && sees(level, Vec3.atBottomCenterOf(side).add(0, STAND_EYE, 0), chest, viewer)) {
+                return new Peek(Vec3.atBottomCenterOf(side), Posture.STAND, 0);
             }
         }
         return null;
+    }
+
+    static Vec3 peekEye(Vec3 feet, Posture posture, float lean, float yaw) {
+        double height = posture == Posture.KNEEL ? 1.0 : STAND_EYE;
+        StancePose pose = new StancePose(posture, lean, 0, 0, 0, 0, false);
+        return feet.add(0, height, 0).add(StancePose.localToWorld(pose.eyeOffsetLocal(height), yaw));
     }
 
     /**
@@ -109,28 +143,70 @@ final class BotTactics {
      */
     static List<Vec3> route(ServerLevel level, Entity viewer, BlockPos start, BlockPos goal, List<Vec3> threats) {
         if (start.equals(goal)) return List.of();
+        return route(level, viewer, start, goal, threats, List.of(), List.of());
+    }
+
+    static List<Vec3> routeAvoiding(ServerLevel level, Entity viewer, BlockPos start, BlockPos goal,
+                                    List<Vec3> threats, List<BlockPos> occupied) {
+        if (start.equals(goal)) return List.of();
+        List<Vec3> direct = route(level, viewer, start, goal, threats, List.of(), occupied);
+        if (!direct.isEmpty()) return direct;
+        // A blocked/occupied exact anchor must not make a soldier run into its wall forever.
+        List<BlockPos> alternatives = new ArrayList<>();
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            BlockPos cell = goal.offset(dx, 0, dz);
+            if (!cell.equals(start) && !occupied.contains(cell) && walkable(level, cell)) alternatives.add(cell);
+        }
+        alternatives.sort(Comparator.comparingDouble(c -> c.distSqr(goal) + c.distSqr(start) * 0.05));
+        for (BlockPos cell : alternatives.stream().limit(4).toList()) {
+            List<Vec3> detour = route(level, viewer, start, cell, threats, List.of(), occupied);
+            if (!detour.isEmpty()) return detour;
+        }
+        return List.of();
+    }
+
+    /** Search for reachable safety, including a partial escape when every exit is blocked. */
+    static List<Vec3> escape(ServerLevel level, Entity viewer, BlockPos start, List<Vec3> grenades) {
+        if (grenades.isEmpty()) return List.of();
+        return route(level, viewer, start, null, List.of(), grenades, List.of());
+    }
+
+    private static List<Vec3> route(ServerLevel level, Entity viewer, BlockPos start, BlockPos goal,
+                                    List<Vec3> threats, List<Vec3> grenades, List<BlockPos> occupied) {
+        boolean fleeing = goal == null;
         Map<Long, Double> cost = new HashMap<>();
         Map<Long, Long> parent = new HashMap<>();
         Map<Long, Boolean> danger = new HashMap<>();
         PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
-        long s = start.asLong(), g = goal.asLong();
+        long s = start.asLong(), g = fleeing ? Long.MIN_VALUE : goal.asLong();
         cost.put(s, 0.0);
-        open.add(new double[]{0, s});
+        open.add(new double[]{0, s, 0});
         int expanded = 0;
         long found = Long.MIN_VALUE;
-        while (!open.isEmpty() && expanded++ < MAX_NODES) {
-            long k = (long) open.poll()[1];
-            if (k == g) {
+        double bestClearance = BotGrenades.clearance(Vec3.atBottomCenterOf(start), grenades);
+        while (!open.isEmpty() && expanded < (fleeing ? 1200 : MAX_NODES)) {
+            double[] entry = open.poll();
+            long k = (long) entry[1];
+            if (entry[2] > cost.get(k)) continue; // superseded routes must not consume the search budget
+            expanded++;
+            BlockPos at = BlockPos.of(k);
+            double clearance = fleeing ? BotGrenades.clearance(Vec3.atBottomCenterOf(at), grenades) : 0;
+            if (fleeing && clearance > bestClearance + 0.05) {
+                found = k;
+                bestClearance = clearance;
+            }
+            if (fleeing ? k != s && clearance >= BotGrenades.SAFE_DISTANCE : k == g) {
                 found = k;
                 break;
             }
-            BlockPos at = BlockPos.of(k);
             double base = cost.get(k);
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     if (dx == 0 && dz == 0) continue;
                     for (int dy : new int[]{0, 1, -1}) {
                         BlockPos c = at.offset(dx, dy, dz);
+                        if (occupied.contains(c) && !c.equals(goal) && !c.equals(start)) continue;
+                        if (fleeing && start.distSqr(c) > 18 * 18) continue;
                         if (!walkable(level, c)) continue;
                         if (dy != 0 && (dx != 0 && dz != 0
                                 || dy > 0 && !clear(level, at.above(2))          // head room to step up
@@ -140,11 +216,16 @@ final class BotTactics {
                         long ck = c.asLong();
                         double step = (dx != 0 && dz != 0 ? 1.414 : 1) + (dy != 0 ? 0.6 : 0)
                                 + (danger.computeIfAbsent(ck, q -> exposed(level, c, threats, KNEEL_HIGH, viewer)) ? EXPOSED_COST : 0);
+                        double distance = fleeing ? BotGrenades.clearance(Vec3.atBottomCenterOf(c), grenades) : 0;
+                        if (fleeing) step += 3 / Math.max(1, distance)
+                                + Math.max(0, clearance - distance) * 8;
                         double nc = base + step;
                         if (nc < cost.getOrDefault(ck, Double.MAX_VALUE)) {
                             cost.put(ck, nc);
                             parent.put(ck, k);
-                            open.add(new double[]{nc + Math.sqrt(goal.distSqr(c)) + 2 * Math.abs(goal.getY() - c.getY()), ck});
+                            double remaining = fleeing ? Math.max(0, BotGrenades.SAFE_DISTANCE - distance)
+                                    : Math.sqrt(goal.distSqr(c)) + 2 * Math.abs(goal.getY() - c.getY());
+                            open.add(new double[]{nc + remaining, ck, nc});
                         }
                         break;                                         // one level per column
                     }
@@ -156,18 +237,44 @@ final class BotTactics {
         for (long k = found; k != s; k = parent.get(k)) cells.add(BlockPos.of(k));
         cells.add(start);
         Collections.reverse(cells);
+        // Keep escape turns: a straight shortcut can cross back through the grenade's danger area.
+        if (fleeing) return cells.stream().skip(1).map(Vec3::atBottomCenterOf).toList();
         // string-pull on a level; every change of level is kept as a waypoint
         List<Vec3> out = new ArrayList<>();
         int anchor = 0;
         for (int i = 2; i < cells.size(); i++) {
             BlockPos a = cells.get(anchor), b = cells.get(i);
-            if (a.getY() != b.getY() || cells.get(i - 1).getY() != b.getY() || !straight(level, a, b)) {
+            if (a.getY() != b.getY() || cells.get(i - 1).getY() != b.getY() || !straight(level, a, b)
+                    || !unoccupied(a, b, occupied)
+                    || !threats.isEmpty() && !safeShortcut(level, viewer, a, b, threats)) {
                 out.add(Vec3.atBottomCenterOf(cells.get(i - 1)));
                 anchor = i - 1;
             }
         }
         out.add(Vec3.atBottomCenterOf(cells.get(cells.size() - 1)));
         return out;
+    }
+
+    private static boolean unoccupied(BlockPos a, BlockPos b, List<BlockPos> occupied) {
+        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(a.distSqr(b)) * 2));
+        for (int i = 1; i < steps; i++) {
+            double t = (double) i / steps;
+            Vec3 at = Vec3.atBottomCenterOf(a).lerp(Vec3.atBottomCenterOf(b), t);
+            for (BlockPos cell : occupied) if (Vec3.atBottomCenterOf(cell).distanceToSqr(at) < 1) return false;
+        }
+        return true;
+    }
+
+    /** String-pulling must not erase the safer detour that the exposure-weighted search just selected. */
+    private static boolean safeShortcut(ServerLevel level, Entity viewer, BlockPos a, BlockPos b, List<Vec3> threats) {
+        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(a.distSqr(b)) * 2));
+        for (int i = 1; i < steps; i++) {
+            double t = (double) i / steps;
+            BlockPos cell = BlockPos.containing(a.getX() + 0.5 + (b.getX() - a.getX()) * t,
+                    a.getY(), a.getZ() + 0.5 + (b.getZ() - a.getZ()) * t);
+            if (exposed(level, cell, threats, KNEEL_HIGH, viewer)) return false;
+        }
+        return true;
     }
 
     private static boolean clear(ServerLevel level, BlockPos pos) {

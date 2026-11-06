@@ -172,7 +172,7 @@ def main():
     ap.add_argument("group", nargs="?", default="all")
     ap.add_argument("instruction", nargs="?")
     ap.add_argument("--size", type=int, choices=[2, 4], default=4)
-    ap.add_argument("--port", type=int, default=25581)
+    ap.add_argument("--port", type=int, default=25583)
     ap.add_argument("--scene", help="scene or cast JSON (default scenes/warforge_cast.json)")
     args = ap.parse_args()
     factions = cast(args.size, args.scene)

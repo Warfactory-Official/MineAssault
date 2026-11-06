@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive the MineAssault test harness MCP server (harness/HarnessMcp) from a terminal.
 
-  ma_mcp.py start [--port 25581] [--quiet] [--filming]  enable the harness, launch Prism, wait ready
+  ma_mcp.py start [--port 25583] [--quiet] [--filming]  enable the harness, launch Prism, wait ready
   ma_mcp.py call <tool> ['{json}']      call a tool; text is printed, images are saved under /tmp/ma_mcp/ and the path printed
   ma_mcp.py tools                       list the tools
   ma_mcp.py wait-replay [--timeout S]   until a replay is open and its world is loaded
@@ -11,14 +11,14 @@
   ma_mcp.py wait-save                   until the take ZIP is complete; prints its relative path
   ma_mcp.py stop [--keep]               quit the game and restore pre-session harness settings unless --keep
 
-All commands accept --instance NAME (default the internal 1.21.1 client).
+All commands accept --instance NAME (default Warforge Harness Dev).
 
-Register it for Claude Code with:  claude mcp add --transport http -s user ma-harness http://127.0.0.1:25581/mcp
+Register it for Claude Code with:  claude mcp add --transport http -s user ma-harness http://127.0.0.1:25583/mcp
 (the server only listens while the game runs with the harness enabled)."""
 import argparse, base64, json, os, re, subprocess, sys, time, tomllib, urllib.request
 from pathlib import Path
 
-INSTANCE = "wf2-internal-client-0.1.0-internal.20261017-2139"
+INSTANCE = "Warforge Harness Dev"
 GAME = Path.home() / ".local/share/PrismLauncher/instances" / INSTANCE / "minecraft"
 HARNESS = GAME / "mineassault/harness.json"
 OUT = Path("/tmp/ma_mcp")
@@ -65,7 +65,7 @@ def port_of(a):
     try:
         return json.loads(HARNESS.read_text())["mcp"]
     except Exception:
-        return 25581
+        return 25583
 
 
 def java_running():
