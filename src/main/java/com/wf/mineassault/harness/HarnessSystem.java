@@ -22,12 +22,13 @@ public final class HarnessSystem implements MineAssaultSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("anim", "fx", "view");
+        return Set.of("anim", "fx", "view", "fire", "gun", "pack", "grenade");
     }
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         NeoForge.EVENT_BUS.addListener(RigProbe::onServerTick);
+        NeoForge.EVENT_BUS.addListener(HarnessBots::onServerTick);
     }
 
     @Override

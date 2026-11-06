@@ -59,6 +59,48 @@ public final class HarnessMcp {
 
     private static final String TOOLS = """
             [
+              {"name": "recording",
+               "description": "Flashback take controls in a live world: start with label, mark with label, pause with paused, finish, or status. Finish saves asynchronously; poll status until saving=false and file is present. Rejects overlapping takes and same-tick marker replacement.",
+               "inputSchema": {"type":"object","properties":{"action":{"type":"string","enum":["status","start","mark","pause","finish"]},"label":{"type":"string"},"paused":{"type":"boolean"}}}},
+              {"name": "create_stage_world",
+               "description": "From the title screen, create a new flat local filming world. Never replaces an existing save. Poll get_status until levelLoaded and screen=none.",
+               "inputSchema": {"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}},
+              {"name": "open_stage_world",
+               "description": "From the title screen, reopen an existing wf_showcase_ filming save; does not create or replace worlds. Poll get_status for levelLoaded and screen=none.",
+               "inputSchema": {"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}},
+              {"name": "stage_command",
+               "description": "Run a server console command in a live local singleplayer staging world, optionally with a player's entity/position context. Returns actual command result and feedback. Refuses replays and remote servers.",
+               "inputSchema": {"type":"object","properties":{"command":{"type":"string"},"as_player":{"type":"string"}},"required":["command"]}},
+              {"name": "stage_players",
+               "description": "Actual online server players in the local filming world: stable UUID, scripted-player flag, position, health, equipment and optional Warforge faction/role.",
+               "inputSchema": {"type":"object","properties":{}}},
+              {"name": "stage_faction",
+               "description": "Off-camera local setup: place a real citadel as the named leader and create a Warforge faction through its normal validation. Does not replace existing blocks or faction membership.",
+               "inputSchema": {"type":"object","properties":{"leader":{"type":"string"},"name":{"type":"string"},"colour":{"type":"integer"},"x":{"type":"integer"},"y":{"type":"integer"},"z":{"type":"integer"}},"required":["leader","name","colour","x","y","z"]}},
+              {"name": "stage_place",
+               "description": "A player places an item (siege camp, claim block, ...) through the item's normal placement on the top face below x/y/z. Returns the placed block entity type.",
+               "inputSchema": {"type":"object","properties":{"player":{"type":"string"},"item":{"type":"string"},"x":{"type":"integer"},"y":{"type":"integer"},"z":{"type":"integer"}},"required":["player","item","x","y","z"]}},
+              {"name": "stage_siege",
+               "description": "The officer's Warforge siege start request for the camp at x/y/z toward cardinal (dx, dz), as the camp UI sends it. Returns all sieges (factions, progress, thresholds); an empty list means Warforge refused.",
+               "inputSchema": {"type":"object","properties":{"officer":{"type":"string"},"x":{"type":"integer"},"y":{"type":"integer"},"z":{"type":"integer"},"dx":{"type":"integer"},"dz":{"type":"integer"}},"required":["officer","x","y","z","dx","dz"]}},
+              {"name": "stage_unclaim",
+               "description": "Warforge's server-side removal of the claim at x/y/z (filming world), e.g. a previous take's siege camp; returns removed:false when Warforge refuses (citadel, under siege, no claim).",
+               "inputSchema": {"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"},"z":{"type":"integer"}},"required":["x","y","z"]}},
+              {"name": "stage_resync",
+               "description": "Resend WarForge's time update (next yield / siege day) to all players, e.g. right after a recording starts so the replay contains it.",
+               "inputSchema": {"type":"object","properties":{}}},
+              {"name": "stage_sieges",
+               "description": "Active Warforge sieges: factions, attack/defence progress and thresholds, finished flag.",
+               "inputSchema": {"type":"object","properties":{}}},
+              {"name": "stage_arm",
+               "description": "Give a scripted player a MineAssault gun with its first magazine full, a chambered round and N spare full magazines (default 4).",
+               "inputSchema": {"type":"object","properties":{"player":{"type":"string"},"gun":{"type":"string"},"mags":{"type":"integer"}},"required":["player","gun"]}},
+              {"name": "stage_bot",
+               "description": "Merge an order into a scripted player's combat director: team, path [[x,y,z]...], sprint, crouch, lean (-1..1), aim ('auto' | player | [x,y,z]), fire (off|burst|auto), burst/pause ticks, spread degrees, range, spawn [x,y,z,yaw], rejoin path, respawn_ticks, gun, mags, arm. Bots fire real MineAssault shots, reload and respawn.",
+               "inputSchema": {"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}},
+              {"name": "stage_bots",
+               "description": "Combat director state per bot: team, fire mode, waypoints left, current target, last fire verdict, shots, reloads, deaths. Pass clear:true to stop and forget all bots.",
+               "inputSchema": {"type":"object","properties":{"clear":{"type":"boolean"}}}},
               {"name": "get_status",
                "description": "Game, replay and harness state: screen, whether a level is loaded, fps, the camera/player, Flashback (inReplay, replay name, tick/totalTicks at 20/s, paused, speed, exporting), the flashlight flare counters and the pose trace.",
                "inputSchema": {"type": "object", "properties": {}}},
@@ -103,7 +145,7 @@ public final class HarnessMcp {
                "inputSchema": {"type": "object", "properties": {"file": {"type": "string"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "transparent": {"type": "boolean"}}, "required": ["file"]}},
               {"name": "export_video",
                "description": "Flashback's video export of start_tick..end_tick (default the whole replay) from the current camera, with the editor's last saved export settings (container, codec, encoder, frame rate, audio). Writes file; poll get_status until exporting is false. For checking exported audio and video against the live view.",
-               "inputSchema": {"type": "object", "properties": {"file": {"type": "string"}, "start_tick": {"type": "integer"}, "end_tick": {"type": "integer"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "record_audio": {"type": "boolean"}}, "required": ["file"]}},
+               "inputSchema": {"type": "object", "properties": {"file": {"type": "string"}, "start_tick": {"type": "integer"}, "end_tick": {"type": "integer"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "record_audio": {"type": "boolean"}, "hide_gui": {"type": "boolean"}}, "required": ["file"]}},
               {"name": "send_command",
                "description": "Runs a slash command as the local player (no leading slash), e.g. 'wfcore_thirdperson on'.",
                "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}},
@@ -157,9 +199,7 @@ public final class HarnessMcp {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, HarnessMcp::onShutdown);
         boolean q = quiet;
         Minecraft.getInstance().execute(() -> {
-            if (q) {
-                settings(true, false);
-            }
+            settings(q ? true : null, false);
         });
         Thread thread = new Thread(() -> serve(port), "MA harness MCP");
         thread.setDaemon(true);
@@ -387,6 +427,34 @@ public final class HarnessMcp {
     private static JsonArray call(String name, JsonObject a) throws IOException {
         Minecraft mc = Minecraft.getInstance();
         switch (name) {
+            case "recording":
+                return text(FlashbackBridge.recording(a).toString());
+            case "create_stage_world":
+                return text(HarnessStage.createWorld(a.get("name").getAsString()));
+            case "open_stage_world":
+                return text(HarnessStage.openWorld(a.get("name").getAsString()));
+            case "stage_command":
+                return text(HarnessStage.command(a).toString());
+            case "stage_players":
+                return text(HarnessStage.players().toString());
+            case "stage_faction":
+                return text(HarnessStage.faction(a).toString());
+            case "stage_place":
+                return text(HarnessStage.place(a).toString());
+            case "stage_siege":
+                return text(HarnessStage.siege(a).toString());
+            case "stage_unclaim":
+                return text(HarnessStage.unclaim(a).toString());
+            case "stage_resync":
+                return text(HarnessStage.resync());
+            case "stage_sieges":
+                return text(HarnessStage.sieges().toString());
+            case "stage_arm":
+                return text(HarnessStage.arm(a));
+            case "stage_bot":
+                return text(HarnessStage.bot(a).toString());
+            case "stage_bots":
+                return text(a.has("clear") && a.get("clear").getAsBoolean() ? HarnessStage.clearBots() : HarnessStage.bots().toString());
             case "get_status":
                 return text(status(mc).toString());
             case "list_replays": {
@@ -469,7 +537,8 @@ public final class HarnessMcp {
                         a.has("end_tick") ? a.get("end_tick").getAsInt() : null,
                         a.has("width") ? a.get("width").getAsInt() : null,
                         a.has("height") ? a.get("height").getAsInt() : null,
-                        a.has("record_audio") ? a.get("record_audio").getAsBoolean() : null));
+                        a.has("record_audio") ? a.get("record_audio").getAsBoolean() : null,
+                        a.has("hide_gui") ? a.get("hide_gui").getAsBoolean() : null));
             }
             case "send_command":
                 if (mc.player == null) {
@@ -681,6 +750,7 @@ public final class HarnessMcp {
         fb.addProperty("present", FlashbackBridge.present());
         if (FlashbackBridge.present()) {
             FlashbackBridge.replayStatus().entrySet().forEach(e -> fb.add(e.getKey(), e.getValue()));
+            fb.add("recording", FlashbackBridge.recordingStatus());
         }
         o.add("flashback", fb);
         o.add("flare", flare());

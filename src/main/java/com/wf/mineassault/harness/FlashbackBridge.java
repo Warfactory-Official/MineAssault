@@ -12,6 +12,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
+import java.util.Set;
+import java.util.zip.ZipFile;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -110,6 +114,16 @@ final class FlashbackBridge {
         return (int) call(requireReplay(), "getLocalPlayerId");
     }
 
+    /**
+     * Flashback runs a set export job only while the editor UI is inactive, a flag the UI updates per rendered frame;
+     * with the window on a hidden workspace no frame clears it after the previous export, so the next job would wait.
+     */
+    private static void editorIdle() throws ReflectiveOperationException {
+        Field active = need("editor.ui.ReplayUI").getDeclaredField("activeLastFrame");
+        active.setAccessible(true);
+        active.setBoolean(null, false);
+    }
+
     static boolean exporting() {
         return present() && (boolean) callStatic(FLASHBACK, "isExporting");
     }
@@ -119,7 +133,165 @@ final class FlashbackBridge {
     }
 
     static void openReplay(Path path) {
+        if (recorder() != null || saving) throw new IllegalStateException("Finish and save the active take before opening a replay");
         callStatic(need("Flashback"), "openReplayWorld", path);
+    }
+
+    private static String take;
+    private static Object takeRecorder;
+    private static String savedTake;
+    private static boolean saving;
+    private static Set<Path> beforeSave = Set.of();
+    private static int lastMarkerTick = -1;
+
+    private static Object recorder() {
+        try {
+            return need("Flashback").getField("RECORDER").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Object recorderField(Object recorder, String name) {
+        try {
+            Field field = recorder.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(recorder);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Flashback recorder API changed: " + name, e);
+        }
+    }
+
+    private static String label(JsonObject args) {
+        String label = args.has("label") ? args.get("label").getAsString() : "";
+        if (label.isBlank() || label.length() > 160 || label.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("label must be 1..160 printable characters");
+        }
+        return label;
+    }
+
+    static JsonObject recordingStatus() {
+        JsonObject result = new JsonObject();
+        if (!present()) {
+            result.addProperty("recording", false);
+            return result;
+        }
+        Object recorder = recorder();
+        result.addProperty("recording", recorder != null);
+        result.addProperty("take", take);
+        if (recorder != null) {
+            result.addProperty("paused", (boolean) call(recorder, "isPaused"));
+            result.addProperty("ready", (boolean) call(recorder, "readyToWrite"));
+            result.addProperty("tick", (int) recorderField(recorder, "writtenTicks"));
+        }
+        if (saving) {
+            try (var paths = Files.list(replayFolder())) {
+                for (Path path : paths.filter(p -> p.toString().endsWith(".zip") && !beforeSave.contains(p)).toList()) {
+                    // The async saver may have created the file without finishing the ZIP yet.
+                    try (ZipFile zip = new ZipFile(path.toFile())) {
+                        var metadata = zip.getEntry("metadata.json");
+                        if (metadata == null) continue;
+                        try (var input = zip.getInputStream(metadata)) {
+                            JsonObject meta = com.google.gson.JsonParser.parseString(
+                                    new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                            if (meta.has("name") && take.equals(meta.get("name").getAsString())) {
+                                savedTake = replayFolder().relativize(path).toString();
+                                saving = false;
+                                break;
+                            }
+                        }
+                    } catch (IOException e) {
+                        // Still being written; the caller polls with a deadline.
+                    }
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot inspect saved replay", e);
+            }
+        }
+        result.addProperty("saving", saving);
+        result.addProperty("file", savedTake);
+        return result;
+    }
+
+    static JsonObject recording(JsonObject args) {
+        String action = args.has("action") ? args.get("action").getAsString() : "status";
+        if (action.equals("status")) return recordingStatus();
+        if (replayServer() != null || exporting() || Minecraft.getInstance().level == null) {
+            throw new IllegalStateException("Recording controls require a live world, outside replay/export");
+        }
+        Object recorder = recorder();
+        switch (action) {
+            case "start" -> {
+                recordingStatus();
+                if (recorder != null || saving) throw new IllegalStateException("A recording or save is already active");
+                String name = label(args);
+                callStatic(need("Flashback"), "startRecordingReplay");
+                recorder = recorder();
+                if (recorder == null) throw new IllegalStateException("Flashback refused to start recording; inspect the game notification");
+                take = name;
+                takeRecorder = recorder;
+                savedTake = null;
+                lastMarkerTick = -1;
+                try {
+                    Object meta = recorderField(recorder, "metadata");
+                    meta.getClass().getField("name").set(meta, take);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            case "mark" -> {
+                String description = label(args);
+                if (recorder == null || recorder != takeRecorder || !(boolean) call(recorder, "readyToWrite")) {
+                    throw new IllegalStateException("Recorder is not ready (or is paused)");
+                }
+                int tick = (int) recorderField(recorder, "writtenTicks");
+                if (tick == lastMarkerTick) throw new IllegalStateException("This tick already has a take marker; wait one recording tick");
+                try {
+                    Object marker = need("record.ReplayMarker").getConstructors()[0]
+                            .newInstance(0xFFAA00, null, description);
+                    call(recorder, "addMarker", marker);
+                    lastMarkerTick = tick;
+                } catch (InvocationTargetException e) {
+                    throw unwrap(e);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            case "pause" -> {
+                if (recorder == null || recorder != takeRecorder) throw new IllegalStateException("No harness take is active");
+                callStatic(need("Flashback"), "pauseRecordingReplay", args.get("paused").getAsBoolean());
+            }
+            case "finish" -> {
+                if (recorder == null || recorder != takeRecorder) throw new IllegalStateException("No harness take is active");
+                try {
+                    Files.createDirectories(replayFolder());
+                } catch (IOException e) {
+                    throw new IllegalStateException("Cannot create replay folder", e);
+                }
+                try (var paths = Files.list(replayFolder())) {
+                    beforeSave = paths.collect(java.util.stream.Collectors.toSet());
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                Object controls = field(callStatic(need("Flashback"), "getConfig"), "recordingControls");
+                try {
+                    Field quicksave = controls.getClass().getField("quicksave");
+                    boolean previous = quicksave.getBoolean(controls);
+                    try {
+                        quicksave.setBoolean(controls, true);
+                        callStatic(need("Flashback"), "finishRecordingReplay");
+                        takeRecorder = null;
+                        saving = true;
+                    } finally {
+                        quicksave.setBoolean(controls, previous);
+                    }
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            default -> throw new IllegalArgumentException("action: status | start | mark | pause | finish");
+        }
+        return recordingStatus();
     }
 
     static JsonObject replayStatus() {
@@ -386,6 +558,7 @@ final class FlashbackBridge {
             Field count = need("Utils").getField("exportSequenceCount");
             count.setInt(null, count.getInt(null) + 1);
             Object job = need("exporting.ExportJob").getConstructors()[0].newInstance(settings);
+            editorIdle();
             need("Flashback").getField("EXPORT_JOB").set(null, job);
             return "Exporting tick " + tick + " to " + output;
         } catch (InvocationTargetException e) {
@@ -424,7 +597,7 @@ final class FlashbackBridge {
      * {@code Flashback.EXPORT_JOB}. Poll the status until {@code exporting} is false again.
      */
     static String exportVideo(Path output, Integer start, Integer end, Integer width, Integer height,
-                              Boolean recordAudio) {
+                              Boolean recordAudio, Boolean hideGui) {
         Object rs = requireReplay();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
@@ -456,12 +629,13 @@ final class FlashbackBridge {
             Object settings = ctor.newInstance(null, call(editorState(), "copy"), mc.player.position(),
                     mc.player.getYRot(), mc.player.getXRot(), width != null ? width : resolution[0],
                     height != null ? height : resolution[1], from, to, (double) Math.max(1f, framerate[0]),
-                    (boolean) field(in, "resetRng"), field(in, "container"), codec, encoder, 20000, (boolean) field(in, "transparentBackground"),
-                    (boolean) field(in, "ssaa"), (boolean) field(in, "noGui"), audio, (boolean) field(in, "stereoAudio"),
+                    (boolean) field(in, "resetRng"), field(in, "container"), codec, encoder, 20_000_000, (boolean) field(in, "transparentBackground"),
+                    (boolean) field(in, "ssaa"), hideGui != null ? hideGui : (boolean) field(in, "noGui"), audio, (boolean) field(in, "stereoAudio"),
                     field(in, "audioCodec"), output, null);
             Field count = need("Utils").getField("exportSequenceCount");
             count.setInt(null, count.getInt(null) + 1);
             Object job = need("exporting.ExportJob").getConstructors()[0].newInstance(settings);
+            editorIdle();
             need("Flashback").getField("EXPORT_JOB").set(null, job);
             return "Exporting ticks " + from + ".." + to + " to " + output + (audio ? " (with audio)" : "");
         } catch (InvocationTargetException e) {

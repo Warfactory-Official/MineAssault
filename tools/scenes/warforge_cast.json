@@ -1,0 +1,22 @@
+[
+  {
+    "side": "A", "name": "WFOrange", "colour": 16755200, "yaw": -90,
+    "citadel": [-64, 81, 0], "chestplate": "minecraft:golden_chestplate",
+    "actors": [
+      {"name": "WF_A1", "position": [-60.5, 81, 0.5]},
+      {"name": "WF_A2", "position": [-60.5, 81, 3.5]},
+      {"name": "WF_A3", "position": [-63.5, 81, 6.5]},
+      {"name": "WF_A4", "position": [-66.5, 81, 6.5]}
+    ]
+  },
+  {
+    "side": "D", "name": "WFBlue", "colour": 3381759, "yaw": 90,
+    "citadel": [64, 81, 0], "chestplate": "minecraft:iron_chestplate",
+    "actors": [
+      {"name": "WF_D1", "position": [60.5, 81, 0.5]},
+      {"name": "WF_D2", "position": [60.5, 81, 3.5]},
+      {"name": "WF_D3", "position": [63.5, 81, 6.5]},
+      {"name": "WF_D4", "position": [66.5, 81, 6.5]}
+    ]
+  }
+]
