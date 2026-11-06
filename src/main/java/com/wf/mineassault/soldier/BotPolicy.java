@@ -4,7 +4,7 @@ package com.wf.mineassault.soldier;
 final class BotPolicy {
     /** A soldier throws a frag at most this often (ticks), and its team at most this often between any two throws. */
     static final long FRAG_COOLDOWN = 900, TEAM_FRAG_COOLDOWN = 500;
-    static final long SMOKE_COOLDOWN = 700, TEAM_SMOKE_COOLDOWN = 350;
+    static final long SMOKE_COOLDOWN = 2400, TEAM_SMOKE_COOLDOWN = 1200;
     /** Ticks a contact stays unseen before a soldier considers pushing to it. */
     static final long PUSH_AFTER = 80;
     static final double PUSH_RANGE = 30, PUSH_LEASH = 18;

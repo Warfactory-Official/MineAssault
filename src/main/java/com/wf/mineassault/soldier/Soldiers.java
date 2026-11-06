@@ -148,9 +148,9 @@ public final class Soldiers {
         }
     }
 
-    /** One frag and two smoke grenades, for whichever of them are installed. */
+    /** One frag and one smoke grenade, for whichever of them are installed. */
     private static List<ResourceLocation> grenades() {
-        return java.util.stream.Stream.of(FRAG, SoldierAi.SMOKE, SoldierAi.SMOKE).filter(BuiltInRegistries.ITEM::containsKey).toList();
+        return java.util.stream.Stream.of(FRAG, SoldierAi.SMOKE).filter(BuiltInRegistries.ITEM::containsKey).toList();
     }
 
     private static void wear(ServerPlayer p, Side side) {

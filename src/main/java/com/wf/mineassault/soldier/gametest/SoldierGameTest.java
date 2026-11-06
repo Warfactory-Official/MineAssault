@@ -248,4 +248,18 @@ public final class SoldierGameTest {
         }
         return -1;
     }
+
+    /** Someone in plain sight a few blocks away is shot at within a couple of seconds, not after a cautious peek cycle. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", batch = "soldier_face_to_face", timeoutTicks = 90)
+    public static void anEnemyFiresPromptlyOnSomeoneInPlainSight(GameTestHelper h) {
+        arena(h);
+        ServerPlayer person = person(h, 1, 0);
+        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 8, 0), 90, Soldiers.Side.ENEMY, null);
+        h.assertTrue(foe != null, "spawned");
+        String name = foe.getGameProfile().getName();
+        h.succeedWhen(() -> {
+            h.assertTrue(shots(name) > 0, "enemy has not fired at someone 7 blocks away in the open");
+            clear(h, foe, person);
+        });
+    }
 }
