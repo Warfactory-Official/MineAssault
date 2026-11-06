@@ -5,6 +5,12 @@ import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.MagRef;
+import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.MagFill;
+import com.wf.wflib.magazine.api.MagazineItems;
+import com.wf.wflib.magazine.api.Run;
 import com.wf.mineassault.pack.gametest.PackGameTest;
 import com.wf.mineassault.soldier.SoldierAi;
 import com.wf.mineassault.soldier.SoldierConnection;
@@ -193,5 +199,53 @@ public final class SoldierGameTest {
             h.assertTrue(foe.isAlive() && foe.getY() > 79, "alive at " + foe.position());
             clear(h, foe);
         }).thenSucceed();
+    }
+
+    /** Sets the gun's magazine and every spare magazine to {@code rounds} rounds. */
+    private static void limitAmmunition(ServerPlayer p, int gunRounds, int spareRounds) {
+        for (net.minecraft.world.item.ItemStack stack : p.getInventory().items) {
+            if (!Guns.isMagazine(stack)) continue;
+            var round = MagFill.contents(stack).runs().get(0).round();
+            stack.set(MagazineItems.CONTENTS.get(), new MagContents(java.util.List.of(new Run(round, spareRounds)), 1));
+        }
+        var gun = p.getMainHandItem();
+        var state = Guns.state(gun);
+        var mag = state.mag().orElseThrow();
+        var round = mag.contents().runs().get(0).round();
+        Guns.set(gun, state.withMag(java.util.Optional.of(new MagRef(mag.item(), new MagContents(java.util.List.of(new Run(round, gunRounds)), 1)))));
+    }
+
+    /** Half-empty spares are no reason to reload: a soldier does not swap one for another over and over. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", batch = "soldier_no_reload_loop", timeoutTicks = 400)
+    public static void aSoldierDoesNotReloadIntoAnEquallyEmptyMagazine(GameTestHelper h) {
+        arena(h);
+        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, Soldiers.Side.FRIENDLY, null);
+        h.assertTrue(friend != null, "spawned");
+        String name = friend.getGameProfile().getName();
+        h.startSequence().thenIdle(5).thenExecute(() -> limitAmmunition(friend, 6, 4)).thenIdle(250).thenExecute(() -> {
+            h.assertTrue(reloads(name) == 0, "reloaded " + reloads(name) + " times for nothing");
+            clear(h, friend);
+        }).thenSucceed();
+    }
+
+    /** With a full spare in the pack the same soldier does reload. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", batch = "soldier_reloads", timeoutTicks = 400)
+    public static void aSoldierReloadsIntoAFullMagazine(GameTestHelper h) {
+        arena(h);
+        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, Soldiers.Side.FRIENDLY, null);
+        h.assertTrue(friend != null, "spawned");
+        String name = friend.getGameProfile().getName();
+        h.startSequence().thenIdle(5).thenExecute(() -> limitAmmunition(friend, 3, 30)).thenIdle(250).thenExecute(() -> {
+            h.assertTrue(reloads(name) >= 1 && reloads(name) <= 2, "reloads " + reloads(name));
+            clear(h, friend);
+        }).thenSucceed();
+    }
+
+    private static int reloads(String name) {
+        for (JsonElement e : SoldierAi.status()) {
+            JsonObject o = e.getAsJsonObject();
+            if (o.get("name").getAsString().equals(name)) return o.get("reloads").getAsInt();
+        }
+        return -1;
     }
 }
