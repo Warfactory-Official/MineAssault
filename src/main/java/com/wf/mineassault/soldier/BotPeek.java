@@ -50,6 +50,16 @@ final class BotPeek {
         }
     }
 
+    /** An enemy is in plain sight: stay up and shoot, whatever the cycle was doing. */
+    void engage(long now) {
+        if (phase == Phase.WATCHING) {
+            until = Math.max(until, now + 20);
+        } else if (phase != Phase.ENTERING) {
+            phase = Phase.WATCHING;
+            until = now + 30;
+        }
+    }
+
     boolean exposed() {
         return phase == Phase.ENTERING || phase == Phase.WATCHING;
     }

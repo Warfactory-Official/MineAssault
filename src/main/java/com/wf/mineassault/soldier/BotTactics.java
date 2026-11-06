@@ -26,6 +26,8 @@ import java.util.PriorityQueue;
  * primary threat), and danger-weighted A* routes that prefer cells the threats cannot see.
  */
 final class BotTactics {
+    /** Blocks within which smoke does not stop a soldier seeing someone. */
+    static final double NEAR_SIGHT = 5;
     static final double KNEEL_LOW = 0.9, KNEEL_HIGH = 1.3, STAND_EYE = 1.62;
     private static final int MAX_NODES = 5000;
     private static final double EXPOSED_COST = 3.5;
@@ -44,7 +46,9 @@ final class BotTactics {
     }
 
     static boolean sees(ServerLevel level, Vec3 from, Vec3 to, Entity viewer) {
-        return clearRay(level, from, to, viewer) && !SmokeScreens.blocked(level, from, to);
+        // smoke hides what is beyond it, but anyone within a few blocks is a silhouette: nobody is blind at arm's length
+        return clearRay(level, from, to, viewer) && (from.distanceToSqr(to) <= NEAR_SIGHT * NEAR_SIGHT
+                || !SmokeScreens.blocked(level, from, to));
     }
 
     static boolean clearRay(ServerLevel level, Vec3 from, Vec3 to, Entity viewer) {

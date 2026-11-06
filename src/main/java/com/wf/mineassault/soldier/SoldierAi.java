@@ -24,6 +24,7 @@ import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.grenade.api.Grenades;
+import com.wf.wflib.grenade.api.SmokeScreens;
 import com.wf.wflib.grenade.api.ThrownCharge;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagFill;
@@ -91,7 +92,9 @@ public final class SoldierAi {
         /** Spawn-egg soldier: ticks anywhere, is never respawned, and (if {@link #huntsPlayers}) shoots real players. */
         boolean soldier, huntsPlayers, hunting;
         /** Wants a reload that is worth the time; out of ammunition for good; was falling back to reload or heal. */
-        boolean needReload, dry, retreating;
+        boolean needReload, dry, retreating, engaged;
+        Vec3 targetAnchor;
+        int targetStill;
         int smokes, pushes;
         long lastSmoke = -1000, pushSearched = -1000;
         Vec3 rest, restFor;
@@ -653,7 +656,8 @@ public final class SoldierAi {
         boolean hasThreat = target != null || !b.threats.isEmpty();
         boolean atHome = goal == null || b.cover != null && at(p, Vec3.atBottomCenterOf(b.cover.cell()), 0.6);
         b.peek.tick(now, atHome && (hasThreat || b.crouch) && b.path.isEmpty() && b.fire != Fire.OFF,
-                pinned || busy || b.needReload || b.fire == Fire.OFF || !b.path.isEmpty() || goal != null && !nearCover);
+                !b.engaged && (pinned || busy || b.needReload) || b.fire == Fire.OFF || !b.path.isEmpty()
+                        || goal != null && !nearCover && !b.engaged);
         // A firing position remains the goal until the whole peek ends, not merely until the next burst pause.
         boolean workingCover = nearCover && b.path.isEmpty();
         if (workingCover) goal = b.peek.exposed() ? b.cover.peek().feet() : Vec3.atBottomCenterOf(b.cover.cell());
@@ -666,17 +670,24 @@ public final class SoldierAi {
             b.watchYaw = b.rest != null && b.threats.isEmpty() && at(p, b.rest, 1.0) ? b.restYaw : p.getYRot();
         }
         boolean sprinting = b.moving && !workingCover && b.sprint && !pinned && !b.health.sprint()
-                && (target == null || b.mode == Mode.ADVANCE && !inCover(p, b));
+                && (target == null || b.mode == Mode.ADVANCE && !inCover(p, b) && p.distanceTo(target) > 35);
 
         // aim: target chest/head, else suppress a fresh last-seen position, else face the route
         Vec3 aim = null;
-        if (target != null && !sprinting) aim = seen(p, target);
+        Vec3 seenAim = target != null && !sprinting ? seen(p, target) : null;
+        if (seenAim != null) aim = seenAim;
+        trackStillness(b, target);
         if (aim == null && !sprinting && (!b.moving || workingCover)) aim = suppressionPoint(b, now);
         if (aim == null && workingCover && hasThreat) aim = threatEyes(b, p.getEyePosition()).get(0).subtract(0, 0.5, 0);
         if (aim == null && !b.moving && !b.threats.isEmpty())
             aim = threatEyes(b, p.getEyePosition()).getFirst().subtract(0, 0.5, 0);
         aimAt(p, b, aim, step, target);
 
+        // An enemy in plain sight is shot at now, from wherever this soldier stands: the enemy can see it too, so
+        // hiding first would only give them the shot. It stays up while it has the target, and falls back otherwise.
+        boolean direct = seenAim != null && !b.dry && (!b.needReload || p.distanceTo(target) < 12);
+        b.engaged = direct;
+        if (direct) b.peek.engage(now);
         boolean peek = b.peek.exposed() && !sprinting;
         boolean low = !peek && (!b.moving || workingCover) && (b.crouch || workingCover);
         Vec3 dir = step;
@@ -698,10 +709,25 @@ public final class SoldierAi {
         boolean settled = stance != null && stance.effective() == posture && stance.blend(1) >= 0.99f
                 && Math.abs(stance.lean(1) - lean) < 0.08f;
         boolean line = aim != null && BotTactics.sees(p.serverLevel(), p.getEyePosition(), aim, p);
-        trigger(server, p, b, aim, clear && !b.moving && b.peek.settled() && settled && line && onAim,
-                inCover(p, b) || low);
+        boolean canShoot = direct
+                ? clear && line && onAim && (settled || b.onTarget > 6 || p.distanceTo(target) < 15)
+                : clear && !b.moving && b.peek.settled() && settled && line && onAim;
+        trigger(server, p, b, aim, canShoot, inCover(p, b) || low);
         b.state = (b.moving ? (sprinting ? "rush" : crawl ? "crawl" : "move") : low ? "cover" : peek ? "peek" : "stand")
                 + (pinned ? "/pinned" : "") + (Gates.blocked(p) ? "/wounded" : "");
+    }
+
+    /** How long the target has stayed about where it is: a soldier's aim settles on someone who keeps still. */
+    private static void trackStillness(Bot b, ServerPlayer target) {
+        if (target == null) {
+            b.targetAnchor = null;
+            b.targetStill = 0;
+        } else if (b.targetAnchor != null && target.position().distanceToSqr(b.targetAnchor) < 2.25) {
+            b.targetStill++;
+        } else {
+            b.targetAnchor = target.position();
+            b.targetStill = 0;
+        }
     }
 
     private static Threat freshest(Bot b) {
@@ -1142,12 +1168,17 @@ public final class SoldierAi {
             ServerPlayer c = server.getPlayerList().getPlayerByName(o.name);
             if (c == null || c.level() != p.level() || c.distanceToSqr(p) > 22 * 22) continue;
             Vec3 between = flat(fresh.eye.subtract(c.position()));
-            if (!Double.isNaN(between.x)) at = c.position().add(between.scale(3.5));
+            Vec3 chest = c.position().add(0, 0.5, 0);
+            // only when the enemy can actually see the casualty right now: no point screening what is already hidden
+            if (!Double.isNaN(between.x) && BotTactics.clearRay(p.serverLevel(), fresh.eye, chest, c)
+                    && !SmokeScreens.blocked(p.level(), fresh.eye, chest)) at = c.position().add(between.scale(3.5));
             break;
         }
         double d = BotTactics.horizontal(p.position(), fresh.eye);
         if (at == null && b.squadTask.equals("bound") && b.mode != Mode.POST && fresh.visible > 0 && d >= 12 && d <= 32
-                && b.cover != null && RNG.nextInt(30) == 0) {
+                && b.cover != null && RNG.nextInt(200) == 0 && b.target.isEmpty()
+                && BotTactics.clearRay(p.serverLevel(), fresh.eye, p.getEyePosition(), p)
+                && !SmokeScreens.blocked(p.level(), fresh.eye, p.getEyePosition())) {
             at = p.position().add(toThreat.scale(Math.min(8, d * 0.4)));    // a screen to cross behind
         }
         if (at == null) return;
@@ -1348,8 +1379,9 @@ public final class SoldierAi {
             if (--b.jitterAge <= 0) {
                 // aim quality: settles on a held target, worse when suppressed or the target moves
                 boolean moving = target != null && target.getDeltaMovement().horizontalDistanceSqr() > 0.003;
-                float err = b.spreadDeg * (1 + 1.5f * b.suppression) * (moving ? 1.5f : 1)
-                        * Math.max(0.5f, 2f - 0.05f * b.onTarget) * (target == null ? 1.6f : 1);
+                float err = b.spreadDeg * (1 + 1.5f * b.suppression) * (moving ? 1.5f : 1) * (b.moving ? 1.5f : 1)
+                        * Math.max(0.5f, 2.4f - 0.06f * b.onTarget) * (target == null ? 1.6f : 1)
+                        * Math.max(0.45f, 1f - 0.008f * b.targetStill);
                 b.jitterAge = 5 + RNG.nextInt(6);
                 b.jitterYaw = (float) RNG.nextGaussian() * err;
                 b.jitterPitch = (float) RNG.nextGaussian() * err * 0.6f;
