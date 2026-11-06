@@ -127,7 +127,7 @@ final class BotSquad {
             if (ally == observer || !ally.team.equals(observer.team)) continue;
             ServerPlayer p = server.getPlayerList().getPlayerByName(ally.name);
             if (p == null || p.level() != source.level() || p.distanceToSqr(source) > 48 * 48) continue;
-            var remembered = ally.threats.computeIfAbsent(enemy, k -> new SoldierAi.Threat());
+            var remembered = ally.threats.computeIfAbsent(enemy, k -> SoldierAi.Threat.told());
             if (remembered.visible > 0 || remembered.seen >= contact.seen) continue;
             remembered.eye = contact.eye;
             remembered.seen = contact.seen;

@@ -83,6 +83,15 @@ public final class SoldierAi {
         long seen;
         int visible;
         int reaction;
+        /** Awareness of this person (1 = noticed): builds while they are in view, fades while they are not. */
+        float value = 1f;
+
+        /** A contact known only by report or sound: half-aware, so seeing the person confirms it fast. */
+        static Threat told() {
+            Threat t = new Threat();
+            t.value = 0.8f;
+            return t;
+        }
     }
 
     static final class Bot {
@@ -131,6 +140,8 @@ public final class SoldierAi {
         int mags = 4;
         // perception and state
         final Map<String, Threat> threats = new HashMap<>();
+        /** People glimpsed but not yet noticed. */
+        final Map<String, Threat> glimpses = new HashMap<>();
         final Deque<Vec3> route = new ArrayDeque<>();
         BlockPos routeGoal;
         BotTactics.Cover cover;
@@ -170,7 +181,7 @@ public final class SoldierAi {
     private static final Map<String, Long> TEAM_FRAG = new HashMap<>(), TEAM_SMOKE = new HashMap<>();
     private static final RandomSource RNG = RandomSource.create(7L);
     private static final float MAX_TURN = 10f, FIRE_CONE = 6f;
-    private static final int GIVE_UP_TICKS = 90, FORGET_TICKS = 300, SUPPRESS_TICKS = 80;
+    private static final int GIVE_UP_TICKS = 90, FORGET_TICKS = 300, SUPPRESS_TICKS = 160;
 
     private SoldierAi() {}
 
@@ -516,7 +527,7 @@ public final class SoldierAi {
             if (p == null || p == source || p.level() != source.level()) continue;
             boolean clear = BotTactics.clearRay(p.serverLevel(), p.getEyePosition(), shot.origin, p);
             if (!BotSenses.hears(p.getEyePosition(), shot.origin, clear)) continue;
-            Threat heard = b.threats.computeIfAbsent(source.getGameProfile().getName().toLowerCase(Locale.ROOT), k -> new Threat());
+            Threat heard = b.threats.computeIfAbsent(source.getGameProfile().getName().toLowerCase(Locale.ROOT), k -> Threat.told());
             if (heard.visible > 0) continue;
             // A sound gives an approximate firing location, not a tracked enemy behind a wall.
             double error = clear ? 1.0 : 3.0;
@@ -553,25 +564,37 @@ public final class SoldierAi {
     /** Updates {@code b}'s memory of one enemy. {@code spare} = a real player: a downed one is no longer a target. */
     private static void observe(ServerPlayer p, Bot b, ServerPlayer t, String enemy, long now, boolean spare) {
         Threat th = b.threats.get(enemy);
-        if (t == null || !t.isAlive() || t.level() != p.level() || t.distanceTo(p) > b.range
-                || spare && BotMedical.condition(t).downed()) {
-            if (th != null) th.visible = 0;
+        Threat glimpse = b.glimpses.get(enemy);
+        boolean seeable = t != null && t.isAlive() && t.level() == p.level() && t.distanceTo(p) <= b.range
+                && !(spare && BotMedical.condition(t).downed());
+        Vec3 seen = seeable && BotSenses.inView(p.getEyePosition(), p.getLookAngle(), t.getEyePosition()) ? seen(p, t) : null;
+        if (seen == null) {
+            if (th != null) {
+                th.visible = 0;
+                th.value = Math.max(0f, th.value - BotSenses.FADE);
+            }
+            if (glimpse != null && (glimpse.value -= 0.03f) <= 0) b.glimpses.remove(enemy);
             return;
         }
-        Vec3 seen = BotSenses.inView(p.getEyePosition(), p.getLookAngle(), t.getEyePosition()) ? seen(p, t) : null;
-        if (seen == null) {
+        // Awareness builds: a person who is not yet noticed is not yet a target and their position is not known.
+        Threat track = th != null ? th : glimpse != null ? glimpse : new Threat();
+        if (th == null && glimpse == null) {
+            track.value = 0f;
+            b.glimpses.put(enemy, track);
+        }
+        double speed = t.getDeltaMovement().horizontalDistance();
+        track.value = Math.min(1.5f, track.value + BotSenses.detectionGain(t.distanceTo(p), b.range, speed,
+                t.isCrouching(), b.suppression));
+        if (track.value < 1f) {
             if (th != null) th.visible = 0;
             return;
         }
         if (th == null) {
-            th = new Threat();
-            b.threats.put(enemy, th);
+            b.glimpses.remove(enemy);
+            b.threats.put(enemy, track);
+            th = track;
         }
-        if (th.visible == 0) {
-            // acquisition: farther, crouched, or while suppressed takes longer
-            th.reaction = 2 + (int) (t.distanceTo(p) / 10) + (t.isCrouching() ? 3 : 0)
-                    + (int) (b.suppression * 8) + RNG.nextInt(4);
-        }
+        th.reaction = 2;
         th.visible++;
         th.eye = t.getEyePosition();
         th.seen = now;
@@ -881,7 +904,7 @@ public final class SoldierAi {
     private static Vec3 suppressionPoint(Bot b, long now) {
         if (b.fire == Fire.OFF) return null;
         boolean mg = b.role.equals("mg");
-        if (!mg && (now / 40 + b.name.hashCode()) % 3 != 0) return null;
+        if (!mg && (now / 30 + b.name.hashCode()) % 2 != 0) return null;
         Threat best = null;
         for (Threat t : b.threats.values()) {
             if (now - t.seen < SUPPRESS_TICKS && (best == null || t.seen > best.seen)) best = t;
@@ -1432,10 +1455,14 @@ public final class SoldierAi {
             b.lastShot = p.level().getGameTime();
             b.climb += b.role.equals("mg") ? 0.15f : 0.3f;           // muzzle climb within a burst
             suppress(server, p, b, aim);
-            if (b.fire == Fire.BURST && ++b.firing >= b.burst) {
+            // like the stalkers' queue sizes: long bursts and short breaks up close, short bursts and long breaks far off
+            double range = aim == null ? 30 : aim.distanceTo(p.getEyePosition());
+            int burst = Math.max(1, Math.round(b.burst * (range < 12 ? 1.5f : range < 30 ? 1f : 0.6f)));
+            int pause = Math.round(b.pause * (range < 12 ? 0.4f : range < 30 ? 1f : 1.7f));
+            if (b.fire == Fire.BURST && ++b.firing >= burst) {
                 b.firing = 0;
                 b.climb = 0;
-                b.resting = b.pause / 2 + RNG.nextInt(b.pause + 1);
+                b.resting = pause / 2 + RNG.nextInt(pause + 1);
             }
         }
         if (v == ServerFire.Verdict.EMPTY && b.needReload
@@ -1459,7 +1486,7 @@ public final class SoldierAi {
             double along = c.dot(dir);
             if (along > 0 && along <= reach && c.subtract(dir.scale(along)).lengthSqr() < 9) {
                 o.suppression = Math.min(1, o.suppression + (b.role.equals("mg") ? 0.09f : 0.06f));
-                Threat th = o.threats.computeIfAbsent(b.name.toLowerCase(Locale.ROOT), k -> new Threat());
+                Threat th = o.threats.computeIfAbsent(b.name.toLowerCase(Locale.ROOT), k -> Threat.told());
                 if (th.eye == null || th.visible == 0) {
                     th.eye = eye;
                     th.seen = p.serverLevel().getGameTime();

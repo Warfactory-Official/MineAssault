@@ -19,4 +19,18 @@ class BotSensesTest {
             assertTrue(Math.abs(BotSenses.scan(90, tick + 1, 42) - BotSenses.scan(90, tick, 42)) < 1.4);
         }
     }
+
+    @org.junit.jupiter.api.Test
+    void awarenessBuildsOverTimeAndDependsOnDistanceAndMotion() {
+        assertEquals(1f, BotSenses.detectionGain(3, 80, 0, true, 0));
+        float near = BotSenses.detectionGain(10, 80, 0, false, 0);
+        float far = BotSenses.detectionGain(60, 80, 0, false, 0);
+        float runningFar = BotSenses.detectionGain(60, 80, 0.25, false, 0);
+        float crouched = BotSenses.detectionGain(10, 80, 0, true, 0);
+        float underFire = BotSenses.detectionGain(10, 80, 0, false, 1);
+        org.junit.jupiter.api.Assertions.assertTrue(near < 1 && near > far, "a glimpse is not yet noticed, and nearer is faster");
+        org.junit.jupiter.api.Assertions.assertTrue(runningFar > far, "movement draws the eye");
+        org.junit.jupiter.api.Assertions.assertTrue(crouched < near && underFire < near);
+        org.junit.jupiter.api.Assertions.assertTrue(1 / near > 3 && 1 / near < 14, "noticing a standing person at 10 blocks takes well under a second");
+    }
 }
