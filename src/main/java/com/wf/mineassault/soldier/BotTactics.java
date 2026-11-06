@@ -100,6 +100,72 @@ final class BotTactics {
                 .findFirst().orElse(null);
     }
 
+    record Rest(BlockPos cell, float yaw) {}
+
+    /**
+     * A cell beside a wall (best: in a corner) within {@code radius} of {@code anchor}, facing the open side; null when
+     * the area is open ground. A soldier waiting there is not standing in the middle of the street.
+     */
+    static Rest restSpot(ServerLevel level, Entity viewer, BlockPos anchor, int radius) {
+        Rest best = null;
+        double bestScore = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius) continue;
+                BlockPos cell = anchor.offset(dx, 0, dz);
+                if (!walkable(level, cell)) continue;
+                int walls = 0;
+                double ox = 0, oz = 0;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos n = cell.relative(d);
+                    boolean solid = !level.getBlockState(n).getCollisionShape(level, n).isEmpty()
+                            && !level.getBlockState(n.above()).getCollisionShape(level, n.above()).isEmpty();
+                    if (solid) {
+                        walls++;
+                        ox -= d.getStepX();
+                        oz -= d.getStepZ();
+                    }
+                }
+                if (walls == 0 || walls > 2) continue;                 // open ground, or a dead-end pocket
+                double score = walls * 3 - Math.sqrt(dx * dx + dz * dz) * 0.5;
+                if (best == null || score > bestScore) {
+                    bestScore = score;
+                    best = new Rest(cell, SoldierAi.yawOf(new Vec3(ox, 0, oz)));
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The cell near {@code from} that the fewest threats can see (standing, and kneeling at half weight); null = stay. */
+    static BlockPos leastExposed(ServerLevel level, Entity viewer, BlockPos from, int radius, List<Vec3> threats) {
+        BlockPos best = null;
+        double bestScore = score(level, viewer, from, threats);
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius) continue;
+                BlockPos cell = new BlockPos(from.getX() + dx, from.getY(), from.getZ() + dz);
+                if (!walkable(level, cell)) continue;
+                double s = score(level, viewer, cell, threats) + 0.15 * Math.sqrt(dx * dx + dz * dz);
+                if (s < bestScore - 0.5) {
+                    bestScore = s;
+                    best = cell;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double score(ServerLevel level, Entity viewer, BlockPos cell, List<Vec3> threats) {
+        double s = 0;
+        for (Vec3 t : threats) {
+            Vec3 at = Vec3.atBottomCenterOf(cell);
+            if (sees(level, t, at.add(0, STAND_EYE, 0), viewer)) s += 1;
+            if (sees(level, t, at.add(0, KNEEL_HIGH, 0), viewer)) s += 0.5;
+        }
+        return s;
+    }
+
     /** Prefer a lean around an edge, then standing over low cover, then an unobstructed side-step. */
     static Peek peekFrom(ServerLevel level, Entity viewer, BlockPos cell, Vec3 target) {
         Vec3 chest = target.subtract(0, 0.6, 0);

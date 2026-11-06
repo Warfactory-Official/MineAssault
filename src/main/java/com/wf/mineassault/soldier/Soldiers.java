@@ -109,7 +109,7 @@ public final class Soldiers {
         SoldierAi.Bot b = SoldierAi.soldier(server, name, side.team, side.huntsPlayers, owner == null ? null : owner.getUUID());
         b.gun = gun;
         b.arm = true;
-        b.grenades = List.of(FRAG);
+        b.grenades = grenades();
         b.spawn = at;
         b.spawnYaw = yaw;
         b.anchor = at;
@@ -146,6 +146,11 @@ public final class Soldiers {
             String name = side.prefix + "_" + n;
             if (server.getPlayerList().getPlayerByName(name) == null) return name;
         }
+    }
+
+    /** One frag and two smoke grenades, for whichever of them are installed. */
+    private static List<ResourceLocation> grenades() {
+        return java.util.stream.Stream.of(FRAG, SoldierAi.SMOKE, SoldierAi.SMOKE).filter(BuiltInRegistries.ITEM::containsKey).toList();
     }
 
     private static void wear(ServerPlayer p, Side side) {

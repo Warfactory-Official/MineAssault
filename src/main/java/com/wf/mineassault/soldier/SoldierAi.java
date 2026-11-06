@@ -26,6 +26,7 @@ import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.grenade.api.Grenades;
 import com.wf.wflib.grenade.api.ThrownCharge;
 import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.magazine.api.MagazineItems;
 import com.wf.wflib.magazine.api.Run;
 import net.minecraft.core.BlockPos;
@@ -89,6 +90,12 @@ public final class SoldierAi {
         String role = "rifle";
         /** Spawn-egg soldier: ticks anywhere, is never respawned, and (if {@link #huntsPlayers}) shoots real players. */
         boolean soldier, huntsPlayers, hunting;
+        /** Wants a reload that is worth the time; out of ammunition for good; was falling back to reload or heal. */
+        boolean needReload, dry, retreating;
+        int smokes, pushes;
+        long lastSmoke = -1000, pushSearched = -1000;
+        Vec3 rest, restFor;
+        float restYaw;
         MinecraftServer server;
         UUID ownerId;
         String squad = "", squadTask = "travel", patient = "", rescuer = "";
@@ -156,6 +163,8 @@ public final class SoldierAi {
     }
 
     private static final Map<String, Bot> BOTS = new LinkedHashMap<>();
+    /** Last frag / smoke thrown by each team (game tick), so one team never showers the street. */
+    private static final Map<String, Long> TEAM_FRAG = new HashMap<>(), TEAM_SMOKE = new HashMap<>();
     private static final RandomSource RNG = RandomSource.create(7L);
     private static final float MAX_TURN = 10f, FIRE_CONE = 6f;
     private static final int GIVE_UP_TICKS = 90, FORGET_TICKS = 300, SUPPRESS_TICKS = 80;
@@ -258,6 +267,7 @@ public final class SoldierAi {
             a.getAsJsonArray("grenades").forEach(e -> g.add(ResourceLocation.parse(e.getAsString())));
             b.grenades = g;
             b.frags = (int) g.stream().filter(FRAG::equals).count();
+            b.smokes = (int) g.stream().filter(SMOKE::equals).count();
         }
         if (a.has("throw")) {
             b.throwItem = ResourceLocation.parse(a.get("throw").getAsString());
@@ -357,6 +367,12 @@ public final class SoldierAi {
         o.addProperty("reloads", b.reloads);
         o.addProperty("deaths", b.deaths);
         o.addProperty("throws", b.thrown);
+        o.addProperty("smokes_left", b.smokes);
+        o.addProperty("frags_left", b.frags);
+        o.addProperty("pushes", b.pushes);
+        o.addProperty("retreating", b.retreating);
+        o.addProperty("need_reload", b.needReload);
+        o.addProperty("dry", b.dry);
         o.addProperty("offline_ticks", b.dead);
         o.addProperty("downed_ticks", b.down);
         o.addProperty("peek_phase", b.peek.phase().name().toLowerCase(Locale.ROOT));
@@ -440,6 +456,7 @@ public final class SoldierAi {
                 b.arm = false;
                 arm(p, b.gun, b.mags, b.grenades);
                 b.frags = (int) b.grenades.stream().filter(FRAG::equals).count();
+                b.smokes = (int) b.grenades.stream().filter(SMOKE::equals).count();
                 BotMedical.kit(p, b.role.equals("medic"));
             }
             b.health = BotMedical.condition(p);
@@ -583,6 +600,26 @@ public final class SoldierAi {
 
     // --- decision ---------------------------------------------------------------------------------------------
 
+    /** Rounds in the gun and the fullest magazine that could replace it (0 when there is none). */
+    private static int[] rounds(ServerPlayer p) {
+        ItemStack held = p.getMainHandItem();
+        if (!(held.getItem() instanceof GunItem g)) return new int[]{-1, 0, 0};
+        var state = Guns.state(held);
+        int slot = GunActions.bestMagazine(p.getInventory(), g.def(), state);
+        int spare = slot < 0 ? 0 : MagFill.contents(p.getInventory().items.get(slot)).total();
+        return new int[]{GunLogic.roundsLeft(g.def(), state), spare, capacity(g.def())};
+    }
+
+    private static void ammo(ServerPlayer p, Bot b) {
+        int[] r = rounds(p);
+        if (r[0] < 0) {
+            b.needReload = b.dry = false;
+            return;
+        }
+        b.needReload = BotPolicy.ammoLow(r[0], r[2]) && BotPolicy.worthReloading(r[0], r[2], r[1]);
+        b.dry = BotPolicy.dry(r[0], r[1]);
+    }
+
     private static void drive(MinecraftServer server, ServerPlayer p, Bot b) {
         long now = p.serverLevel().getGameTime();
         if (!b.oriented) {
@@ -590,9 +627,10 @@ public final class SoldierAi {
             b.oriented = true;
         }
         perceive(server, p, b, now);
+        ammo(p, b);
         if (evadeGrenades(p, b, now)) return;
         if (medical(server, p, b, now)) return;
-        if (b.throwPhase < 0) considerFrag(server, p, b, now);
+        considerGrenades(server, p, b, now);
         if (b.throwPhase >= 0) {
             throwGrenade(p, b);
             return;
@@ -609,13 +647,13 @@ public final class SoldierAi {
             b.peekingCover = b.cover;
             b.peek.reset(now);
         }
-        boolean pinned = b.suppression > 0.75f;
+        boolean pinned = b.suppression > 0.75f || b.dry;
         boolean busy = GunActions.busy(p) || Gates.blocked(p);
         boolean nearCover = b.cover != null && BotTactics.horizontal(p.position(), Vec3.atBottomCenterOf(b.cover.cell())) < 2.6;
         boolean hasThreat = target != null || !b.threats.isEmpty();
         boolean atHome = goal == null || b.cover != null && at(p, Vec3.atBottomCenterOf(b.cover.cell()), 0.6);
         b.peek.tick(now, atHome && (hasThreat || b.crouch) && b.path.isEmpty() && b.fire != Fire.OFF,
-                pinned || busy || b.fire == Fire.OFF || !b.path.isEmpty() || goal != null && !nearCover);
+                pinned || busy || b.needReload || b.fire == Fire.OFF || !b.path.isEmpty() || goal != null && !nearCover);
         // A firing position remains the goal until the whole peek ends, not merely until the next burst pause.
         boolean workingCover = nearCover && b.path.isEmpty();
         if (workingCover) goal = b.peek.exposed() ? b.cover.peek().feet() : Vec3.atBottomCenterOf(b.cover.cell());
@@ -625,7 +663,7 @@ public final class SoldierAi {
         b.moving = step != null;
         if (arrivedNow) {
             b.arrived = now;
-            b.watchYaw = p.getYRot();
+            b.watchYaw = b.rest != null && b.threats.isEmpty() && at(p, b.rest, 1.0) ? b.restYaw : p.getYRot();
         }
         boolean sprinting = b.moving && !workingCover && b.sprint && !pinned && !b.health.sprint()
                 && (target == null || b.mode == Mode.ADVANCE && !inCover(p, b));
@@ -666,21 +704,49 @@ public final class SoldierAi {
                 + (pinned ? "/pinned" : "") + (Gates.blocked(p) ? "/wounded" : "");
     }
 
+    private static Threat freshest(Bot b) {
+        Threat best = null;
+        for (Threat t : b.threats.values()) if (t.eye != null && (best == null || t.seen > best.seen)) best = t;
+        return best;
+    }
+
     /** Where this soldier wants to be now (null = stay). */
     private static Vec3 goal(MinecraftServer server, ServerPlayer p, Bot b, long now) {
         if (b.anchor == null) return null;
         if (b.squadTask.equals("rescue-cover") && b.cover == null && b.threats.isEmpty()) return null;
         List<Vec3> eyes = threatEyes(b, p.getEyePosition());
         BlockPos feet = feet(p);
-        if (b.medicalRetreat && !eyes.isEmpty()) {
+        // Healing, reloading or out of ammunition with the enemy about: back off from the corner first, then do it.
+        boolean retreat = b.medicalRetreat || (b.needReload || b.dry) && !eyes.isEmpty();
+        if (retreat && !eyes.isEmpty()) {
+            if (!b.retreating) {
+                b.retreating = true;
+                b.cover = null;
+                b.careShelter = null;
+                b.route.clear();
+            }
+            Vec3 primary = eyes.get(0);
             if (b.cover == null && now - b.searched >= 20) {
                 b.searched = now;
-                b.cover = BotTactics.findCover(p.serverLevel(), p, feet, feet, 8, eyes, null, 0, taken(b), false);
+                Vec3 away = BotTactics.horizontal(p.position(), primary) < 1e-3 ? Vec3.ZERO
+                        : flat(p.position().subtract(primary));
+                boolean near = BotTactics.horizontal(p.position(), primary) < 16;
+                BlockPos centre = near ? BlockPos.containing(p.position().add(away.scale(5))) : feet;
+                b.cover = BotTactics.findCover(p.serverLevel(), p, feet, new BlockPos(centre.getX(), feet.getY(), centre.getZ()),
+                        8, eyes, null, 0, taken(b), false);
+                if (b.cover != null && BotTactics.horizontal(Vec3.atBottomCenterOf(b.cover.cell()), primary)
+                        < BotTactics.horizontal(p.position(), primary) - 1) b.cover = null;   // never toward them
             }
             if (b.cover != null) return at(p, Vec3.atBottomCenterOf(b.cover.cell()), 0.6)
                     ? null : Vec3.atBottomCenterOf(b.cover.cell());
             if (b.careShelter == null) b.careShelter = p.position().add(flat(p.position().subtract(eyes.getFirst())).scale(6));
             return at(p, b.careShelter, 0.6) ? null : b.careShelter;
+        }
+        if (b.retreating) {                                  // done: the corner is contested again, take a fresh look
+            b.retreating = false;
+            b.cover = null;
+            b.careShelter = null;
+            b.route.clear();
         }
         if (b.mode == Mode.POST) {
             if (!at(p, b.anchor, 0.8)) return b.anchor;
@@ -694,9 +760,15 @@ public final class SoldierAi {
         }
         if (b.cover != null && !b.peek.hidden()) return null;
         if (eyes.isEmpty()) {
-            // quiet: ADVANCE walks on, HOLD returns to its anchor
+            // quiet: ADVANCE walks on; HOLD waits by a wall near its anchor, not in the middle of the street
+            if (b.mode == Mode.HOLD) {
+                Vec3 rest = restSpot(p, b);
+                if (rest != null) return at(p, rest, 0.7) ? null : rest;
+            }
             return at(p, b.anchor, b.mode == Mode.ADVANCE ? 2 : b.holdRadius) ? null : b.anchor;
         }
+        Threat fresh = freshest(b);
+        long age = fresh == null ? 0 : now - fresh.seen;
         boolean nearObjective = at(p, b.anchor, 4);
         boolean coverValid = b.cover != null && now - b.coverChecked < 30;
         if (b.cover != null && now - b.coverChecked >= 30) {
@@ -705,16 +777,29 @@ public final class SoldierAi {
             if (BotTactics.exposed(p.serverLevel(), b.cover.cell(), eyes, BotTactics.KNEEL_HIGH, p)) b.cover = null;
             coverValid = b.cover != null;
         }
-        if (b.mode == Mode.ADVANCE && !nearObjective && coverValid && !b.moving && now - b.searched >= 20
-                && mayBound(server, b, now)) {
+        boolean mayBound = mayBound(server, b, now);
+        if (b.mode == Mode.ADVANCE && !nearObjective && coverValid && !b.moving && now - b.searched >= 20 && mayBound) {
             b.searched = now;
             BotTactics.Cover next = BotTactics.findCover(p.serverLevel(), p, feet, feet, 12, eyes, b.anchor, 3,
                     taken(b), true);
             if (next != null) {
                 b.cover = next;
                 b.coverChecked = now;
-            } else if (b.suppression < 0.5f) {
-                return toward(p.position(), b.anchor, 7);                  // no cover ahead: dash forward
+            } else if (b.suppression < 0.5f && age > 100) {
+                return toward(p.position(), b.anchor, 7);                  // no cover ahead and nobody in sight: move up
+            }
+        }
+        // Press the contact: it has not shown itself for a while, so take the next cover toward where it was.
+        if (fresh != null && fresh.visible == 0 && coverValid && !b.moving && now - b.pushSearched >= 25 && mayBound
+                && BotPolicy.shouldPush(now, fresh.seen, BotTactics.horizontal(p.position(), fresh.eye), b.suppression,
+                        !b.needReload && !b.dry, true, BotTactics.horizontal(p.position(), b.anchor), b.holdRadius)) {
+            b.pushSearched = now;
+            BotTactics.Cover next = BotTactics.findCover(p.serverLevel(), p, feet, feet, 12, eyes, fresh.eye, 3, taken(b), true);
+            if (next != null && BotTactics.horizontal(Vec3.atBottomCenterOf(next.cell()), b.anchor)
+                    <= b.holdRadius + BotPolicy.PUSH_LEASH) {
+                b.cover = next;
+                b.coverChecked = now;
+                b.pushes++;
             }
         }
         if (!coverValid && b.cover == null && now - b.searched >= 20) {   // searches cost thousands of rays
@@ -730,7 +815,25 @@ public final class SoldierAi {
             Vec3 c = Vec3.atBottomCenterOf(b.cover.cell());
             return BotTactics.horizontal(p.position(), c) > 0.5 ? c : null;
         }
-        return b.mode == Mode.ADVANCE && b.mayAdvance && !nearObjective ? toward(p.position(), b.anchor, 7) : null;
+        // No cover at all: never stand about in the open, take the least exposed spot near here and wait there.
+        if (b.mode == Mode.ADVANCE && b.mayAdvance && !nearObjective && age > 100) return toward(p.position(), b.anchor, 7);
+        if (now - b.searched >= 20) {
+            b.searched = now;
+            BlockPos spot = BotTactics.leastExposed(p.serverLevel(), p, feet, 5, eyes);
+            b.rest = spot == null ? null : Vec3.atBottomCenterOf(spot);
+        }
+        return b.rest != null && !at(p, b.rest, 0.5) ? b.rest : null;
+    }
+
+    /** A cell beside a wall (best: in a corner) within 4 blocks of the anchor; null in open ground. Cached per anchor. */
+    private static Vec3 restSpot(ServerPlayer p, Bot b) {
+        if (b.restFor == null || b.restFor.distanceToSqr(b.anchor) > 1) {
+            b.restFor = b.anchor;
+            BotTactics.Rest spot = BotTactics.restSpot(p.serverLevel(), p, BlockPos.containing(b.anchor), 4);
+            b.rest = spot == null ? null : Vec3.atBottomCenterOf(spot.cell());
+            b.restYaw = spot == null ? 0 : spot.yaw();
+        }
+        return b.rest;
     }
 
     /** Bounding overwatch: at most half the team (rounded up, at least one) is on the move. */
@@ -880,6 +983,7 @@ public final class SoldierAi {
     // --- grenades ---------------------------------------------------------------------------------------------
 
     static final ResourceLocation FRAG = ResourceLocation.parse("ma_grenades:m67");
+    static final ResourceLocation SMOKE = ResourceLocation.parse("ma_grenades:m18_white");
 
     private static boolean smoke(ThrownCharge charge) {
         return charge.look().getItem() instanceof GrenadeItem item && item.def().warhead().getPath().contains("smoke");
@@ -987,24 +1091,70 @@ public final class SoldierAi {
     }
 
     /** A frag at an enemy who went behind cover a moment ago (not one in plain sight), clear of teammates. */
+    private static void considerGrenades(MinecraftServer server, ServerPlayer p, Bot b, long now) {
+        if (b.throwPhase >= 0 || !b.careAction.isEmpty() || b.evading) return;
+        considerSmoke(server, p, b, now);
+        if (b.throwPhase < 0) considerFrag(server, p, b, now);
+    }
+
+    private static void throwAt(Bot b, ResourceLocation item, Vec3 at) {
+        b.throwItem = item;
+        b.throwAt = at;
+        b.throwPhase = 0;
+    }
+
+    /** A frag on a contact that went to ground out of sight: rare, never close to friends, never from every soldier. */
     private static void considerFrag(MinecraftServer server, ServerPlayer p, Bot b, long now) {
-        if (b.frags <= 0 || now - b.lastFrag < 200 || !b.target.isEmpty() || RNG.nextInt(40) != 0) return;
+        if (b.frags <= 0 || !b.target.isEmpty() || b.suppression > 0.5f || b.needReload
+                || !BotPolicy.cooledDown(now, b.lastFrag, TEAM_FRAG.getOrDefault(b.team, -100000L),
+                        BotPolicy.FRAG_COOLDOWN, BotPolicy.TEAM_FRAG_COOLDOWN) || RNG.nextInt(100) != 0) return;
         for (Threat t : b.threats.values()) {
             long since = now - t.seen;
             double d = BotTactics.horizontal(p.position(), t.eye);
-            if (t.visible > 0 || since < 30 || since > 140 || d < 8 || d > 26) continue;
+            if (t.visible > 0 || since < 40 || since > 140 || d < 10 || d > 24) continue;
             Vec3 at = t.eye.subtract(0, 1.5, 0);
             for (Bot o : BOTS.values()) {
                 ServerPlayer m = o.team.equals(b.team) ? server.getPlayerList().getPlayerByName(o.name) : null;
-                if (m != null && m.position().distanceToSqr(at) < 36) return;   // never near our own
+                if (m != null && m.position().distanceToSqr(at) < 49) return;   // never near our own
             }
-            b.throwItem = FRAG;
-            b.throwAt = at;
-            b.throwPhase = 0;
+            throwAt(b, FRAG, at);
             b.frags--;
             b.lastFrag = now;
+            TEAM_FRAG.put(b.team, now);
             return;
         }
+    }
+
+    /**
+     * Smoke to cover movement: onto the line between a casualty being treated and the enemy, or a little ahead of a
+     * soldier who has the squad's lease to cross open ground with an enemy in sight.
+     */
+    private static void considerSmoke(MinecraftServer server, ServerPlayer p, Bot b, long now) {
+        if (b.smokes <= 0 || b.suppression > 0.7f || b.threats.isEmpty() || !BotPolicy.cooledDown(now, b.lastSmoke,
+                TEAM_SMOKE.getOrDefault(b.team, -100000L), BotPolicy.SMOKE_COOLDOWN, BotPolicy.TEAM_SMOKE_COOLDOWN)) return;
+        Threat fresh = freshest(b);
+        if (fresh == null || now - fresh.seen > 100) return;
+        Vec3 toThreat = flat(fresh.eye.subtract(p.position()));
+        if (Double.isNaN(toThreat.x)) return;
+        Vec3 at = null;
+        for (Bot o : BOTS.values()) {                                      // a downed friend someone is already reaching
+            if (o == b || !o.team.equals(b.team) || !o.health.downed() || o.rescuer.isEmpty()) continue;
+            ServerPlayer c = server.getPlayerList().getPlayerByName(o.name);
+            if (c == null || c.level() != p.level() || c.distanceToSqr(p) > 22 * 22) continue;
+            Vec3 between = flat(fresh.eye.subtract(c.position()));
+            if (!Double.isNaN(between.x)) at = c.position().add(between.scale(3.5));
+            break;
+        }
+        double d = BotTactics.horizontal(p.position(), fresh.eye);
+        if (at == null && b.squadTask.equals("bound") && b.mode != Mode.POST && fresh.visible > 0 && d >= 12 && d <= 32
+                && b.cover != null && RNG.nextInt(30) == 0) {
+            at = p.position().add(toThreat.scale(Math.min(8, d * 0.4)));    // a screen to cross behind
+        }
+        if (at == null) return;
+        throwAt(b, SMOKE, at);
+        b.smokes--;
+        b.lastSmoke = now;
+        TEAM_SMOKE.put(b.team, now);
     }
 
     /** Through the player grenade path: hotbar to the grenade, pin (arm cocked), aim the arc, throw, back to the gun. */
@@ -1233,8 +1383,7 @@ public final class SoldierAi {
             b.firing = 0;
             b.climb = 0;
             // reload behind cover (or when nothing is in the way of doing it)
-            int left = GunLogic.roundsLeft(g.def(), Guns.state(held));
-            if (left * 10 < capacity(g.def()) * 3 && (safe || left == 0)
+            if (b.needReload && (safe || rounds(p)[0] == 0)
                     && GunActions.start(p, GunActions.Kind.RELOAD, -1) == GunActions.Result.STARTED) b.reloads++;
             return;
         }
@@ -1257,7 +1406,8 @@ public final class SoldierAi {
                 b.resting = b.pause / 2 + RNG.nextInt(b.pause + 1);
             }
         }
-        if (v == ServerFire.Verdict.EMPTY && GunActions.start(p, GunActions.Kind.RELOAD, -1) == GunActions.Result.STARTED) {
+        if (v == ServerFire.Verdict.EMPTY && b.needReload
+                && GunActions.start(p, GunActions.Kind.RELOAD, -1) == GunActions.Result.STARTED) {
             b.reloads++;
         }
     }
