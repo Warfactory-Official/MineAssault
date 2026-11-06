@@ -21,7 +21,7 @@ final class BotPolicy {
      * otherwise a soldier would swap one half-empty magazine for another for ever.
      */
     static boolean worthReloading(int left, int capacity, int bestSpare) {
-        return bestSpare > 0 && bestSpare >= left + Math.max(3, capacity / 5);
+        return bestSpare > 0 && (left == 0 || bestSpare >= left + Math.max(3, capacity / 5));
     }
 
     /** Out of ammunition for good: an empty gun and nothing better to put in it. */
