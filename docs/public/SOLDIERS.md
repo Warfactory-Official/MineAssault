@@ -20,6 +20,19 @@ modern-military pack armour when that pack is installed. Names are `Ally_<n>` / 
 Soldiers are not saved: they leave when the server stops, and a dead soldier is removed the next tick (its drops stay).
 At most `Soldiers.CAP` (40) exist at once.
 
+## Judgement (shared with the filming harness)
+- **Reloading** only when the best spare magazine holds clearly more than the one in the gun; a soldier with only
+  half-empty spares keeps what it has, and with an empty gun and nothing to load it is *dry* and stays hidden.
+- **Reload and heal behind cover:** with the enemy about, a soldier hides first, backs off from the corner (never toward
+  the contact) and does it there, then comes back to a fresh position instead of reappearing at the same corner.
+- **Pushing:** a contact that has not shown itself for 4 s, while the soldier is healthy, loaded, not pinned and has the
+  squad's lease to move, is pressed: the next cover nearer to where it was (within 18 blocks of the post).
+- **No open ground:** with no cover in reach a soldier takes the least exposed cell near it; quiet soldiers wait beside a
+  wall or in a corner near their post instead of in the street. Dashing across open ground needs nobody in sight for 5 s.
+- **Grenades:** one frag per soldier per 45 s and per team per 25 s, only at a contact that went to ground 10-24 blocks away
+  and never within 7 blocks of a friend. Smoke (`ma_grenades:m18_white`, two per soldier) goes onto the line between a downed
+  friend being reached and the enemy, or a few blocks ahead of a soldier crossing open ground with an enemy in sight.
+
 ## Limits
 - A server with `pvp=false` makes enemy rounds harmless to people, because the victim refuses damage from another player.
 - Soldiers show in the tab list and chunk-load around themselves like any player.

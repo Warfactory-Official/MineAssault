@@ -260,6 +260,39 @@ class HarnessTest(unittest.TestCase):
         for a, b in zip(small, full):
             self.assertEqual(a["actors"], b["actors"][:2])
 
+    def test_upper_floors_have_rooms_with_doorways_and_open_stairwells(self):
+        import warforge_city
+        import warforge_interiors as wi
+        plan = wi.Plan(-40, 6, -9, 23)                       # the 5-storey office block west of the camp
+        rooms, walls = wi.rooms(plan)
+        self.assertGreaterEqual(len(rooms), 3)
+        for ua, ub, va, vb, row, wall_v in rooms:
+            self.assertGreaterEqual(ub - ua + 1, 3)
+            self.assertGreaterEqual(vb - va + 1, 3)
+        self.assertEqual(plan.stairs_possible(), True)
+        # no ceiling lamp is ever placed in a stairwell hole (it would block the flight)
+        city = warforge_city.City()
+        city.building(-40, 6, -9, 23, 5, street="east")
+        hole_y = [wc for wc in city.cmds if wc.startswith("fill") and wc.endswith(" air")]
+        self.assertTrue(hole_y)
+        lamps = {tuple(map(int, c.split()[1:4])) for c in city.cmds if c.startswith("setblock") and c.endswith("sea_lantern")}
+        self.assertTrue(lamps)
+        for c in hole_y:
+            x1, y1, z1, x2, y2, z2 = map(int, c.split()[1:7])
+            if y1 == y2 and (x2 - x1 + 1) * (z2 - z1 + 1) == 8 and min(x2 - x1, z2 - z1) == 1:   # a 4 x 2 hole
+                for lamp in lamps:
+                    inside = x1 <= lamp[0] <= x2 and lamp[1] == y1 and z1 <= lamp[2] <= z2
+                    self.assertFalse(inside, f"lamp {lamp} in stair hole {c}")
+
+    def test_roads_cross_cleanly_and_are_marked(self):
+        import warforge_city
+        city = warforge_city.City()
+        city.roads()
+        self.assertGreaterEqual(len(city.crossings), 8)
+        zebra = [c for c in city.cmds if c.endswith("white_concrete")]
+        self.assertGreater(len(zebra), 40)
+        self.assertEqual(warforge_city.City.segments(0, 100, [(20, 30), (60, 70)]), [(0, 19), (31, 59), (71, 100)])
+
 
 if __name__ == "__main__":
     unittest.main()
