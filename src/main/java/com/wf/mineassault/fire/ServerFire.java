@@ -256,13 +256,27 @@ public final class ServerFire {
         List<Verdict> out = new ArrayList<>(f.shots().size());
         List<ShotAck> acks = ACKS.computeIfAbsent(p, k -> new ArrayList<>());
         for (int i = 0; i < f.shots().size(); i++) {
-            Launch l = packet != null ? Launch.refused(packet) : fire(p, st, f, i, now);
+            Launch l = packet != null ? Launch.refused(packet) : fire(p, st, f, i, now, false);
             out.add(l.verdict);
             if (acks.size() < ShotAck.Batch.MAX_ACKS) {
                 acks.add(new ShotAck(f.seq() + i, l.verdict == Verdict.FIRED, l.keys));
             }
         }
         return out;
+    }
+
+    /**
+     * Harness: one trigger pull for a scripted (clientless) player along its look, now. Same gun state, ammunition,
+     * cadence, jams, recoil bookkeeping, FX and launch (owner = shooter, so kills are attributed) as a client shot;
+     * skips only the client-input checks (seq, clock, aim residual, sight flex), which have no client to come from.
+     */
+    public static Verdict scriptedFire(ServerPlayer p) {
+        Shooter st = shooter(p);
+        long tick = p.level().getGameTime();
+        Vec3 muzzle = p.getLookAngle().scale(0.5);
+        FireShot f = new FireShot(st.nextSeq++, tick, EntityHistory.broadcastTick(p.serverLevel()), List.of(
+                new FireShot.Shot(0, 0, 0, (float) muzzle.x, (float) muzzle.y, (float) muzzle.z)));
+        return fire(p, st, f, 0, System.nanoTime(), true).verdict;
     }
 
     private record Launch(Verdict verdict, long[] keys) {
@@ -273,7 +287,7 @@ public final class ServerFire {
         }
     }
 
-    private static Launch fire(ServerPlayer p, Shooter st, FireShot f, int i, long nowNanos) {
+    private static Launch fire(ServerPlayer p, Shooter st, FireShot f, int i, long nowNanos, boolean scripted) {
         FireShot.Shot s = f.shots().get(i);
         if (!s.finite()) {
             return Launch.refused(Verdict.MALFORMED);
@@ -311,8 +325,8 @@ public final class ServerFire {
         float hi = st.ads.hi(ADS_JITTER_TICKS, fast);
         long seed = Seeded.playerSeed(p.getUUID());
         SightGeometry geometry = SightGeometry.active(host, hs);
-        if (!aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
-                || !SightDynamics.matches(geometry.selection(), LEAD_LO, LEAD_HI, DRIFT_LO, DRIFT_HI, s.sightYaw(),
+        if (!scripted && !aimOk(p, st, def, t, s, posture, rest, lo, hi, seed)
+                || !scripted && !SightDynamics.matches(geometry.selection(), LEAD_LO, LEAD_HI, DRIFT_LO, DRIFT_HI, s.sightYaw(),
                 s.sightPitch())) {
             return Launch.refused(Verdict.DIRECTION);
         }

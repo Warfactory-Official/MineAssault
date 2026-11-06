@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Drive the MineAssault test harness MCP server (harness/HarnessMcp) from a terminal.
 
-  ma_mcp.py start [--port 25581]       enable the harness, launch the Prism instance on Hyprland workspace 15, wait ready
+  ma_mcp.py start [--port 25581] [--quiet] [--filming]  enable the harness, launch Prism, wait ready
   ma_mcp.py call <tool> ['{json}']      call a tool; text is printed, images are saved under /tmp/ma_mcp/ and the path printed
   ma_mcp.py tools                       list the tools
   ma_mcp.py wait-replay [--timeout S]   until a replay is open and its world is loaded
   ma_mcp.py wait-tick N [--timeout S]   until the replay has landed on tick N (seeks finish asynchronously)
   ma_mcp.py wait-export [--timeout S]   until Flashback's export has finished
-  ma_mcp.py stop [--keep]               quit the game; remove harness.json (so a normal launch has no server) unless --keep
+  ma_mcp.py wait-recording              until the recorder can accept markers
+  ma_mcp.py wait-save                   until the take ZIP is complete; prints its relative path
+  ma_mcp.py stop [--keep]               quit the game and restore pre-session harness settings unless --keep
+
+All commands accept --instance NAME (default the internal 1.21.1 client).
 
 Register it for Claude Code with:  claude mcp add --transport http -s user ma-harness http://127.0.0.1:25581/mcp
 (the server only listens while the game runs with the harness enabled)."""
-import argparse, base64, json, os, subprocess, sys, time, urllib.request
+import argparse, base64, json, os, re, subprocess, sys, time, tomllib, urllib.request
 from pathlib import Path
 
 INSTANCE = "wf2-internal-client-0.1.0-internal.20261017-2139"
@@ -32,7 +36,10 @@ def rpc(port, method, params=None, timeout=200):
 
 
 def tool(port, name, args=None, timeout=200):
-    return rpc(port, "tools/call", {"name": name, "arguments": args or {}}, timeout)
+    result = rpc(port, "tools/call", {"name": name, "arguments": args or {}}, timeout)
+    if result.get("isError"):
+        raise RuntimeError("; ".join(i.get("text", "") for i in result.get("content", []) if i["type"] == "text"))
+    return result
 
 
 def show(result):
@@ -62,12 +69,12 @@ def port_of(a):
 
 
 def java_running():
-    return subprocess.run(["pgrep", "-f", f"^[^ ]*/java .*{INSTANCE}"], capture_output=True).stdout.strip() != b""
+    return bool(game_pids())
 
 
 def game_pids():
     """PIDs of the game's java process only: windows are moved by owner, never by "new since launch"."""
-    out = subprocess.run(["pgrep", "-f", f"^[^ ]*/java .*{INSTANCE}"], capture_output=True, text=True).stdout
+    out = subprocess.run(["pgrep", "-f", f"^[^ ]*/java .*{re.escape(INSTANCE)}"], capture_output=True, text=True).stdout
     return {int(x) for x in out.split()}
 
 
@@ -99,25 +106,121 @@ def hide_until_ready(port, before, timeout):
 
 
 def kill_game():
-    for name in (f"^[^ ]*/java .*{INSTANCE}",):
+    for name in (f"^[^ ]*/java .*{re.escape(INSTANCE)}",):
         subprocess.run(["pkill", "-f", name], capture_output=True)
-    subprocess.run(["pkill", "-x", "zenity"], capture_output=True)
+
+
+def enable_session(game, port, quiet=False, filming=False):
+    """Record exact before/after text so stop never overwrites someone else's subsequent edit."""
+    session = game / "mineassault/harness-session.json"
+    if session.exists():
+        raise RuntimeError("a harness session already exists; run stop to restore it before starting again")
+    system = game / "config/mineassault-systems.toml"
+    before = system.read_text() if system.exists() else None
+    text = before or "[systems]\n"
+    settings = tomllib.loads(text)
+    if "systems" not in settings:
+        text += "\n[systems]\n"
+    section = re.search(r"(?m)^\[systems\][^\n]*(?:\n|$)", text)
+    if section is None:
+        raise RuntimeError("cannot locate [systems] in mineassault-systems.toml")
+    following = re.search(r"(?m)^\[", text[section.end():])
+    end = section.end() + following.start() if following else len(text)
+    body = text[section.end():end]
+    if re.search(r"(?m)^\s*harness\s*=", body):
+        body = re.sub(r"(?m)^(\s*harness\s*=\s*)(?:true|false)", r"\g<1>true", body)
+    else:
+        body = "harness = true\n" + body
+    after = text[:section.end()] + body + text[end:]
+    if tomllib.loads(after)["systems"].get("harness") is not True:
+        raise RuntimeError("could not enable the harness system")
+    trigger = game / "mineassault/harness.json"
+    changes = [
+        {"path": str(system), "before": before, "after": after},
+        {"path": str(trigger), "before": trigger.read_text() if trigger.exists() else None,
+         "after": json.dumps({"mcp": port, "quiet": quiet})},
+    ]
+    if filming:
+        for path in sorted((game / "journeymap/config").glob("*/journeymap.minimap*.config")):
+            before_map = path.read_text()
+            after_map, count = re.subn(r'("enabled"\s*:\s*)"(?:true|false)"', r'\g<1>"false"', before_map)
+            if count != 1:
+                raise RuntimeError(f"cannot disable JourneyMap minimap in {path}")
+            changes.append({"path": str(path), "before": before_map, "after": after_map})
+        # Warforge HUD in replays/exports (absent key = older Warforge, appended); no 24 h new-faction siege grace,
+        # so a freshly staged defender can be sieged on camera; citadels allowed on the flat set (ground y -61);
+        # no cooldown, so a terminated take's attackers can start the next take's siege.
+        for name, key, value in (("warforge-client.toml", "Show HUD in replays", "true"),
+                                 ("warforge-common.toml", "Enable New Faction Siege Grace", "false"),
+                                 ("warforge-common.toml", "Citadel Minimum Y", "-64"),
+                                 ("warforge-common.toml", "Cooldown between sieges after failure", "0")):
+            path = game / "config" / name
+            if not path.exists():
+                continue
+            earlier = next((c for c in changes if c["path"] == str(path)), None)
+            current = earlier["after"] if earlier else path.read_text()
+            after_cfg, count = re.subn(rf'(?m)^(\s*"{re.escape(key)}"\s*=\s*)\S+', rf"\g<1>{value}", current)
+            if count == 0 and name == "warforge-client.toml":
+                after_cfg = current.rstrip("\n") + f'\n"{key}" = {value}\n'
+            elif count != 1:
+                raise RuntimeError(f"cannot set {key} in {path}")
+            if earlier:
+                earlier["after"] = after_cfg
+            else:
+                changes.append({"path": str(path), "before": current, "after": after_cfg})
+    session.parent.mkdir(parents=True, exist_ok=True)
+    session.write_text(json.dumps(changes))
+    for change in changes:
+        path = Path(change["path"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(change["after"])
+
+
+def restore_session(game):
+    session = game / "mineassault/harness-session.json"
+    if not session.exists():
+        return
+    pending = []
+    for change in json.loads(session.read_text()):
+        path = Path(change["path"])
+        current = path.read_text() if path.exists() else None
+        if current == change["before"]:
+            continue
+        if current != change["after"]:
+            print(f"preserving edited file; session backup retained: {path}", file=sys.stderr)
+            pending.append(change)
+        elif change["before"] is None:
+            path.unlink()
+        else:
+            path.write_text(change["before"])
+    if pending:
+        session.write_text(json.dumps(pending))
+    else:
+        session.unlink()
 
 
 def main():
+    global INSTANCE, GAME, HARNESS
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
     ap.add_argument("rest", nargs="*")
     ap.add_argument("--port", type=int)
     ap.add_argument("--timeout", type=int, default=240)
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--quiet", action="store_true", help="mute diagnostics; filming keeps the current audio volume")
+    ap.add_argument("--filming", action="store_true", help="hide both JourneyMap minimaps for this session")
+    ap.add_argument("--instance", default=INSTANCE)
     a = ap.parse_args()
+    INSTANCE = a.instance
+    GAME = Path.home() / ".local/share/PrismLauncher/instances" / INSTANCE / "minecraft"
+    HARNESS = GAME / "mineassault/harness.json"
     port = port_of(a)
     if a.cmd == "start":
         if java_running():
             sys.exit("the game is already running; close it first")
-        HARNESS.parent.mkdir(parents=True, exist_ok=True)
-        HARNESS.write_text(json.dumps({"mcp": port, "quiet": True}))
+        if not GAME.is_dir():
+            sys.exit(f"no such Prism instance: {INSTANCE}")
+        enable_session(GAME, port, a.quiet, a.filming)
         # The game sometimes dies in start-up (a ConcurrentModificationException in UniversalModCore's client-tick
         # event, a race between its loading threads and the render thread): launch again, up to three times.
         for attempt in range(1, 4):
@@ -145,6 +248,7 @@ def main():
                 time.sleep(1)
             time.sleep(5)
         else:
+            restore_session(GAME)
             sys.exit("the game did not start")
         time.sleep(3)
         print(f"ready on port {port}")
@@ -184,6 +288,18 @@ def main():
                 return
             time.sleep(1)
         sys.exit("timed out waiting for the export")
+    elif a.cmd in ("wait-recording", "wait-save"):
+        end = time.monotonic() + a.timeout
+        while time.monotonic() < end:
+            recording = json.loads(tool(port, "recording")["content"][0]["text"])
+            if a.cmd == "wait-recording" and recording.get("recording") and recording.get("ready"):
+                print("recorder ready:", recording.get("tick"))
+                return
+            if a.cmd == "wait-save" and not recording.get("saving") and recording.get("file"):
+                print(recording["file"])
+                return
+            time.sleep(0.5)
+        sys.exit(f"timed out: {a.cmd}")
     elif a.cmd == "stop":
         try:
             tool(port, "quit_game", timeout=10)
@@ -193,11 +309,15 @@ def main():
             if not java_running():
                 break
             time.sleep(1)
-        if not a.keep and HARNESS.exists():
-            HARNESS.unlink()
+        if not a.keep and not java_running():
+            restore_session(GAME)
         print("stopped" if not java_running() else "still running")
     else:
         sys.exit("unknown command")
 
 
-main()
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, ValueError, OSError) as error:
+        sys.exit(str(error))

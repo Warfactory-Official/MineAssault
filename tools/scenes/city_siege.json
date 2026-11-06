@@ -1,0 +1,154 @@
+{
+  "world": "wf_showcase_city01",
+  "factions": [
+    {
+      "side": "A",
+      "name": "WFOrange",
+      "colour": 16755200,
+      "yaw": -90,
+      "citadel": [
+        -58,
+        -60,
+        14
+      ],
+      "chestplate": "minecraft:golden_chestplate",
+      "spawn": [
+        -10.5,
+        -60,
+        -1.5,
+        -90
+      ],
+      "actors": [
+        {
+          "name": "WF_A1",
+          "position": [
+            20.5,
+            -60,
+            11.5
+          ],
+          "gun": "vics:akm"
+        },
+        {
+          "name": "WF_A2",
+          "position": [
+            18.5,
+            -60,
+            8.5
+          ],
+          "gun": "vics:aks74u"
+        },
+        {
+          "name": "WF_A3",
+          "position": [
+            -11.5,
+            -60,
+            2.5
+          ],
+          "gun": "vics:akm74s"
+        },
+        {
+          "name": "WF_A4",
+          "position": [
+            -11.5,
+            -60,
+            -4.5
+          ],
+          "gun": "vics:pkm"
+        }
+      ],
+      "armor": {
+        "head": "mwarchive:armed_forces_of_the_russian_federation/armor/6b47",
+        "chest": "mwarchive:armed_forces_of_the_russian_federation/armor/emruniform_chest",
+        "legs": "mwarchive:armed_forces_of_the_russian_federation/armor/emruniform_legs",
+        "feet": "mwarchive:armed_forces_of_the_russian_federation/armor/emruniform_feet"
+      }
+    },
+    {
+      "side": "D",
+      "name": "WFBlue",
+      "colour": 3381759,
+      "yaw": 90,
+      "citadel": [
+        44,
+        -60,
+        10
+      ],
+      "chestplate": "minecraft:iron_chestplate",
+      "spawn": [
+        47.5,
+        -60,
+        14.5,
+        90
+      ],
+      "actors": [
+        {
+          "name": "WF_D1",
+          "position": [
+            39.4,
+            -56,
+            6.0
+          ],
+          "gun": "vics:pkp",
+          "post": true
+        },
+        {
+          "name": "WF_D2",
+          "position": [
+            38.5,
+            -60,
+            11.5
+          ],
+          "gun": "vics:akm74s"
+        },
+        {
+          "name": "WF_D3",
+          "position": [
+            39.4,
+            -52,
+            21.5
+          ],
+          "gun": "vics:asval",
+          "post": true
+        },
+        {
+          "name": "WF_D4",
+          "position": [
+            31.5,
+            -60,
+            -1.5
+          ],
+          "gun": "vics:malyuk"
+        }
+      ],
+      "armor": {
+        "head": "mwarchive:militarypack-1.0.2__militarypack-1.0.2/armor/ach",
+        "chest": "mwarchive:militarypack-1.0.2__militarypack-1.0.2/armor/ucp_uniform",
+        "legs": "mwarchive:militarypack-1.0.2__militarypack-1.0.2/armor/ucp_uniform_legs",
+        "feet": "mwarchive:bundeswehr/armor/bwuniformdesert_feet"
+      }
+    }
+  ],
+  "camp": {
+    "officer": "WF_A1",
+    "item": "warforge:siegecampblock",
+    "pos": [
+      22,
+      -60,
+      10
+    ],
+    "direction": [
+      1,
+      0
+    ]
+  },
+  "camera": {
+    "target": [
+      28,
+      -58,
+      9
+    ],
+    "distance": 44,
+    "yaw": -45,
+    "pitch": 35
+  }
+}
