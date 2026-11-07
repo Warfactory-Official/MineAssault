@@ -1093,6 +1093,7 @@ public final class LocalGun {
                 anim.play(GunAction.MODE_SWITCH, now);
                 cues(p, w);
                 send(GunActions.Kind.MODE);
+                hudUntil = now + HUD_SHOW_S;
                 free = false;
             }
         }
@@ -1126,13 +1127,16 @@ public final class LocalGun {
         while (GunKeys.SIGHT.consumeClick()) {
             if (ads > 0.5F) {
                 SightControl.cycle(def, s);
+                hudUntil = now + HUD_SHOW_S;
             }
         }
         while (GunKeys.ZERO_UP.consumeClick()) {
             SightControl.zero(def, s, 1);
+            hudUntil = now + HUD_SHOW_S;
         }
         while (GunKeys.ZERO_DOWN.consumeClick()) {
             SightControl.zero(def, s, -1);
+            hudUntil = now + HUD_SHOW_S;
         }
         while (GunKeys.MAGNIFIER.consumeClick()) {
             SightControl.magnifier(s, now);
@@ -1220,7 +1224,7 @@ public final class LocalGun {
         return true;
     }
 
-    private static int acceptedRounds(Inventory inv, GunDef def) {
+    static int acceptedRounds(Inventory inv, GunDef def) {
         int n = 0;
         for (int i = -1; i < inv.items.size(); i++) {
             ItemStack st = i < 0 ? inv.offhand.getFirst() : inv.items.get(i);

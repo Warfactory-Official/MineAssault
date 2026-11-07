@@ -10,13 +10,20 @@ import numpy as np
 
 # ArmViewPose
 SHOULDER = np.array([0.18, -0.20, 0.13])
+STANCE_RIGHT_HIP = np.array([0.16, -0.20, 0.30])
+STANCE_RIGHT_ADS = np.array([0.11, -0.18, 0.32])
+STANCE_LEFT_HIP = np.array([-0.18, -0.20, 0.10])
+STANCE_LEFT_ADS = np.array([-0.18, -0.20, 0.08])
 MAX_REACH = 0.995
 RIGHT_POLE = np.array([0.6, -1.0, 0.2])
 LEFT_POLE = np.array([-0.6, -1.0, 0.2])
 BEND_TAU = 0.05
+BEND_RELAX_TAU = 1.0
+BEND_LOCK = math.radians(30)
 BEND_SPEED = math.radians(600)
 HAND_AXIS_MIN = math.sin(math.radians(3))
 HINT_CONE = math.radians(30)
+HINT_AXIS_FULL = math.sin(math.radians(10))
 ELBOW_HOLD = math.radians(45)
 # ArmLimits.DEFAULT, rad
 ELBOW_IN, ELBOW_OUT, TWIST = math.radians(60), math.radians(150), math.radians(120)
@@ -32,8 +39,8 @@ STAND = np.array([0.12, -0.07, 0.19])
 PISTOL = np.array([0.18, -0.19, -0.42])
 HIP_OFFSET_MAX = 0.1
 PISTOL_REACH = 0.92
-# s per settle step, steps: Bend converges in ~0.5 s (BEND_TAU, BEND_SPEED), winding in 0.6 s per turn
-SETTLE_DT, SETTLE_STEPS = 1 / 60, 180
+# s per settle step, steps: Bend converges in ~5 BEND_RELAX_TAU, winding in 0.6 s per turn
+SETTLE_DT, SETTLE_STEPS = 0.1, 60
 
 
 @dataclass
@@ -81,6 +88,15 @@ class Twist:
 
 def shoulder(left: bool) -> np.ndarray:
     return SHOULDER * (-1 if left else 1, 1, 1)
+
+
+def stance(left: bool, ads: float) -> np.ndarray:
+    hip, aim = (STANCE_LEFT_HIP, STANCE_LEFT_ADS) if left else (STANCE_RIGHT_HIP, STANCE_RIGHT_ADS)
+    return hip + (aim - hip) * ads
+
+
+def rest_shoulder(left: bool, ads: float, pistol: bool) -> np.ndarray:
+    return shoulder(left) if pistol else stance(left, ads)
 
 
 def _cross(a, b):
@@ -152,7 +168,6 @@ def solve(wrist, hand, shoulder_at, pole, hinted, l1, l2, min_reach=0.0, max_rea
         prev = state.dir - np.dot(state.dir, direction) * direction
         if np.dot(prev, prev) > 1e-10:
             start = math.atan2(np.dot(prev, lat), np.dot(prev, perp))
-        rate *= 1 - math.exp(-dt / BEND_TAU)
     to = 0.0
     if hand is not None:
         t = -l2 * hand[:, 1] + wrist - sh
@@ -163,12 +178,17 @@ def solve(wrist, hand, shoulder_at, pole, hinted, l1, l2, min_reach=0.0, max_rea
             to = math.atan2(np.dot(t, lat), np.dot(t, perp))
         elif not hinted:
             rate, to = 0.0, start
-    inward, outward = (HINT_CONE, HINT_CONE) if hinted else (limits.elbow_in, limits.elbow_out)
-    if to < -inward or to > outward:
+        if hinted:
+            to = _hint_target(to, guess / l2)
+    inward, outward = limits.elbow_in, limits.elbow_out
+    if not hinted and (to < -inward or to > outward):
         far = (outward + 2 * math.pi - inward) / 2
         past = (to + 2 * math.pi if to < -inward else to) - far
         to = ((-inward if abs(start + inward) < abs(start - outward) else outward) if abs(past) < ELBOW_HOLD
               else -inward if past > 0 else outward)
+    if held:
+        lock = min(max(2 * abs(to - start) / BEND_LOCK - 1, 0.0), 1.0)
+        rate *= 1 - math.exp(-dt / (BEND_RELAX_TAU + (BEND_TAU - BEND_RELAX_TAU) * lock * lock * (3 - 2 * lock)))
     turn = (to - start) * rate
     if held:
         turn = min(max(turn, -BEND_SPEED * dt), BEND_SPEED * dt)
@@ -190,6 +210,12 @@ def solve(wrist, hand, shoulder_at, pole, hinted, l1, l2, min_reach=0.0, max_rea
     x = (_rotation_to(hand[:, 1], forearm) @ hand)[:, 0]
     twist = math.atan2(np.dot(_cross(hinge, x), forearm), np.dot(hinge, x))
     return Solved(twist, upper, lower, elbow, sh)
+
+
+def _hint_target(to, tilt):
+    a, half = abs(to), math.pi / 2
+    t = min(max((tilt - HAND_AXIS_MIN) / (HINT_AXIS_FULL - HAND_AXIS_MIN), 0.0), 1.0)
+    return math.copysign(min(a, HINT_CONE) if a <= half else HINT_CONE * (2 - a / half), to) * t * t * (3 - 2 * t)
 
 
 def swing(hand, lower) -> float:
@@ -244,10 +270,9 @@ class Arm:
     hinted: bool
 
 
-def settle(wrist, hand, left, hint, l1, l2, min_reach=0.0, limits=Limits()) -> Arm:
-    """Arm held still SETTLE_STEPS x SETTLE_DT from an unset Bend (game: ~0.5 s after the hold is reached);
-    {@code hint}: elbow hint, view space, or None."""
-    sh = shoulder(left)
+def settle(wrist, hand, left, hint, sh, l1, l2, min_reach=0.0, limits=Limits()) -> Arm:
+    """Arm held still SETTLE_STEPS x SETTLE_DT from an unset Bend (game: ~5 s after the hold is reached);
+    {@code hint}: elbow hint, view space, or None; {@code sh}: `rest_shoulder`."""
     pole = hint - sh if hint is not None else LEFT_POLE if left else RIGHT_POLE
     bend, twist = Bend(), Twist()
     dt = 0.0

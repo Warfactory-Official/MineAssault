@@ -1498,7 +1498,8 @@ def solve_live(context):
         hint = frames.get("elbow_" + side)
         arms[side] = armsolve.settle(
             view[:3, :3] @ grip[:3, 3] + view[:3, 3], rotation_of(grip), left,
-            None if hint is None else view[:3, :3] @ hint[:3, 3] + view[:3, 3], upper, forearm,
+            None if hint is None else view[:3, :3] @ hint[:3, 3] + view[:3, 3],
+            armsolve.rest_shoulder(left, scene.mineassault.arms_ads, pistol), upper, forearm,
             armsolve.PISTOL_REACH if pistol else 0.0, limits)
     return view, arms
 

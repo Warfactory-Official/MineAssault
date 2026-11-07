@@ -63,7 +63,9 @@ class ArmSolveParityTest(unittest.TestCase):
                     diag = frame['arms'][side + 'Twist']
                     hand = quaternion_matrix(diag['hand'])
                     dt = 0.0 if i == 0 else 1 / FPS
-                    solved = armsolve.solve(diag['wrist'], hand, armsolve.shoulder(s == 1), np.array(diag['pole']),
+                    ads = request['view']['ads']
+                    rest = armsolve.rest_shoulder(s == 1, ads[min(i, len(ads) - 1)] if isinstance(ads, list) else ads, pistol)
+                    solved = armsolve.solve(diag['wrist'], hand, rest, np.array(diag['pole']),
                                             diag['hinted'], self.l1, self.l2,
                                             armsolve.PISTOL_REACH if pistol else 0.0, armsolve.MAX_REACH, bend, dt)
                     twist.update(solved.twist, armsolve.swing(hand, solved.lower), armsolve.TWIST, dt)
@@ -98,7 +100,7 @@ class ArmSolveParityTest(unittest.TestCase):
                 diag = frame['arms'][side + 'Twist']
                 self.assertTrue(diag['hinted'])
                 wrist, elbow = np.array(diag['wrist']), np.array(diag['elbow'])
-                sh = armsolve.shoulder(side == 'left')
+                sh = np.array(diag['shoulder'])
                 line = (wrist - sh) / np.linalg.norm(wrist - sh)
                 off = lambda v: (v - np.dot(v, line) * line) / np.linalg.norm(v - np.dot(v, line) * line)  # noqa: E731
                 angle = math.degrees(math.acos(np.clip(np.dot(off(elbow - sh), off(np.array(diag['pole']))), -1, 1)))

@@ -317,4 +317,15 @@ class WeaponPoseTest {
         assertTrue(WeaponPose.sprintOffAim(0.01F, 0) > WeaponPose.OFF_AIM_DEG, "one percent still blocks");
         assertEquals(0, WeaponPose.sprintOffAim(0, 0));
     }
+
+    @Test
+    void swingTurnsAboutPivot() {
+        Vector3f pivot = new Vector3f(0.1F, -0.2F, -0.3F);
+        Matrix4f x = WeaponPose.swing(new Matrix4f(), pivot, 2, 0, new Matrix4f());
+        assertEquals(0, x.transformPosition(new Vector3f(pivot)).distance(pivot), 1e-6);
+        assertTrue(x.transformDirection(new Vector3f(0, 0, -1)).x < 0, "yaw + = muzzle left");
+        x = WeaponPose.swing(new Matrix4f(), pivot, 0, 2, new Matrix4f());
+        assertEquals(0, x.transformPosition(new Vector3f(pivot)).distance(pivot), 1e-6);
+        assertTrue(x.transformDirection(new Vector3f(0, 1, 0)).x > 0, "roll + = clockwise");
+    }
 }
