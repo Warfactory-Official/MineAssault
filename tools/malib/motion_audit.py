@@ -1,4 +1,4 @@
-"""Motion audit: every gun of `content/client/ma_defaults_*` x its family actions, bound by the game's own code
+"""Motion audit: every gun of `content/packs/ma_defaults_*` x its family actions, bound by the game's own code
 (MotionTraceTest batch, 60 Hz) -> worst-first reports:
 - elbow jumps: elbow step > JUMP m in one frame and > 4x the wrist's (IK side flip);
 - retarget speed: hand speed (weapon-local, 33 ms windows) past the source's at the same clip time;
@@ -41,7 +41,7 @@ SEQUENCES = [('loadStart', 'charge'), ('loadStart', 'loadLoop'), ('loadLoop', 'l
 
 
 def guns(root: Path, only=None):
-    for pack in sorted((root / 'content/client').glob('ma_defaults_*')):
+    for pack in sorted((root / 'content/packs').glob('ma_defaults_*')):
         for f in sorted(pack.glob('mineassault/*/guns/*.json')):
             d = json.loads(f.read_text())
             if 'animationFamily' in d and 'model' in d and (not only or any(o in str(f) for o in only)):
@@ -329,4 +329,6 @@ def command(root: Path, out: Path, only, top: int, reuse: bool):
     if not reuse:
         run(root, build(root, out, only))
     rows = [analyse(m) for m in json.loads((out / 'meta.json').read_text()) if os.path.exists(m['out'])]
+    if not rows:
+        raise SystemExit(f'motion audit: no traces (only={only})')
     report(rows, top)

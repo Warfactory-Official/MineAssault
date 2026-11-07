@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /**
  * Headless runtime trace of a family motion bound onto a real target: {@code -PmotionTrace=<request.json>} from
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
- * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint (same; absent 0), dt (s per frame; absent => clip time
+ * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint (same; absent 0), dt (same, s per frame; absent => clip time
  * step / speed), pistol, hipOffset, armsGlb}: per frame
  * model -> view matrix ({@link WeaponPose}, eye = {@code cheek}) and player arm joint globals ({@link ArmViewPose},
  * {@link PlayerArms} twist), view space, m. Hand the motion rig does not key => its grip (game: hand override weight 0).
@@ -105,44 +105,79 @@ class MotionTraceTest {
         }
     }
 
-    private static void trace(JsonObject request) throws IOException {
-        JsonObject motionJson = request.getAsJsonObject("motion");
-        JsonObject targetJson = request.getAsJsonObject("target");
-        Loaded motionModel = load(Path.of(motionJson.get("glb").getAsString()));
-        Loaded targetModel = load(Path.of(targetJson.get("glb").getAsString()));
-        MotionRig motionRig = MotionRig.read(motionModel.json(), ModelFrames.read(motionModel.json()));
-        ModelFrames targetFrames = ModelFrames.read(targetModel.json());
-        MotionTargetRig targetRig = MotionTargetRig.read(targetModel.json(), targetFrames);
-        SemanticRig semantic = SemanticRig.read(targetModel.json(), targetFrames);
-        MotionDef definition = new MotionDef(ResourceLocation.parse(motionJson.get("id").getAsString()),
-                ResourceLocation.parse(motionJson.get("family").getAsString()), GunAction.INSPECT,
-                ResourceLocation.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
-                motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
-                motionJson.get("speed").getAsFloat());
-        float metres = targetJson.get("metresPerUnit").getAsFloat();
-        NodeTable table = targetModel.table();
-        Matrix4f[] base = palette(targetModel.layout().size());
-        GltfPose.evaluate(targetModel.layout(), targetModel.clips().get(targetJson.get("idleClip").getAsString()),
-                targetJson.get("idleTime").getAsFloat(), base);
-        MotionBinding.Bound binding = MotionBinding.bind(definition, motionRig, motionModel.layout(),
-                motionModel.clips().get(definition.clip()), targetRig, semantic, table, base, metres);
-        GltfAnimation bound = binding.animation();
-        JsonObject viewJson = request.getAsJsonObject("view");
-        View view = viewJson == null ? null : new View(viewJson, semantic, table, base, metres, binding,
-                definition.speed());
+    /** Bound motion + view of a request, one frame at a time. */
+    static final class Run {
+        final JsonArray clipTimes;
+        final Matrix4f[] base, posed;
+        final NodeTable table;
+        @org.jetbrains.annotations.Nullable
+        final View view;
+        private final int[] handTarget, armHand;
+        private final GltfPaletteLayout layout;
+        private final GltfAnimation bound;
+        private final Vector3f hand = new Vector3f();
 
-        int[] handTarget = {table.slotOfName(targetRig.get(MotionChannel.HAND_RIGHT).gltfNodeName()),
-                table.slotOfName(targetRig.get(MotionChannel.HAND_LEFT).gltfNodeName())};
-        int[] armHand = handTarget.clone();
-        MotionChannel[] handChannels = {MotionChannel.HAND_RIGHT, MotionChannel.HAND_LEFT};
-        RigRole[] grips = {RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT};
-        for (int side = 0; side < 2; side++) {
-            if (!motionRig.channels().containsKey(handChannels[side]) && semantic.get(grips[side]) != null) {
-                armHand[side] = table.slotOfName(semantic.get(grips[side]).gltfNodeName());
+        Run(JsonObject request) throws IOException {
+            JsonObject motionJson = request.getAsJsonObject("motion");
+            JsonObject targetJson = request.getAsJsonObject("target");
+            Loaded motionModel = load(Path.of(motionJson.get("glb").getAsString()));
+            Loaded targetModel = load(Path.of(targetJson.get("glb").getAsString()));
+            MotionRig motionRig = MotionRig.read(motionModel.json(), ModelFrames.read(motionModel.json()));
+            ModelFrames targetFrames = ModelFrames.read(targetModel.json());
+            MotionTargetRig targetRig = MotionTargetRig.read(targetModel.json(), targetFrames);
+            SemanticRig semantic = SemanticRig.read(targetModel.json(), targetFrames);
+            MotionDef definition = new MotionDef(ResourceLocation.parse(motionJson.get("id").getAsString()),
+                    ResourceLocation.parse(motionJson.get("family").getAsString()), GunAction.INSPECT,
+                    ResourceLocation.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
+                    motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
+                    motionJson.get("speed").getAsFloat());
+            float metres = targetJson.get("metresPerUnit").getAsFloat();
+            table = targetModel.table();
+            layout = targetModel.layout();
+            base = palette(layout.size());
+            GltfPose.evaluate(layout, targetModel.clips().get(targetJson.get("idleClip").getAsString()),
+                    targetJson.get("idleTime").getAsFloat(), base);
+            MotionBinding.Bound binding = MotionBinding.bind(definition, motionRig, motionModel.layout(),
+                    motionModel.clips().get(definition.clip()), targetRig, semantic, table, base, metres);
+            bound = binding.animation();
+            JsonObject viewJson = request.getAsJsonObject("view");
+            view = viewJson == null ? null : new View(viewJson, semantic, table, base, metres, binding,
+                    definition.speed());
+            handTarget = new int[]{table.slotOfName(targetRig.get(MotionChannel.HAND_RIGHT).gltfNodeName()),
+                    table.slotOfName(targetRig.get(MotionChannel.HAND_LEFT).gltfNodeName())};
+            armHand = handTarget.clone();
+            MotionChannel[] handChannels = {MotionChannel.HAND_RIGHT, MotionChannel.HAND_LEFT};
+            RigRole[] grips = {RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT};
+            for (int side = 0; side < 2; side++) {
+                if (!motionRig.channels().containsKey(handChannels[side]) && semantic.get(grips[side]) != null) {
+                    armHand[side] = table.slotOfName(semantic.get(grips[side]).gltfNodeName());
+                }
             }
+            posed = palette(layout.size());
+            clipTimes = request.getAsJsonArray("clipTimes");
         }
-        Matrix4f[] posed = palette(targetModel.layout().size());
-        Vector3f hand = new Vector3f();
+
+        JsonObject frame(float t, boolean nodes) {
+            GltfPose.evaluate(layout, bound, t, posed);
+            JsonObject frame = new JsonObject();
+            frame.addProperty("clipTime", t);
+            if (nodes) {
+                JsonArray out = new JsonArray();
+                for (Matrix4f node : posed) out.add(matrix(node));
+                frame.add("nodes", out);
+                JsonArray hands = new JsonArray();
+                for (int side = 0; side < 2; side++) {
+                    hands.add(vector(posed[handTarget[side]].getTranslation(hand)));
+                }
+                frame.add("hands", hands);
+            }
+            if (view != null) view.frame(t, posed, armHand, frame);
+            return frame;
+        }
+    }
+
+    private static void trace(JsonObject request) throws IOException {
+        Run run = new Run(request);
         Gson gson = new Gson();
         // streamed: whole-trace tree / string = heap OOM at long clips x fine rates; .part => no torn trace on failure
         Path target = Path.of(request.get("out").getAsString());
@@ -150,28 +185,13 @@ class MotionTraceTest {
         try (JsonWriter out = gson.newJsonWriter(Files.newBufferedWriter(part))) {
             out.beginObject();
             JsonArray names = new JsonArray();
-            for (int slot = 0; slot < table.nodeCount(); slot++) names.add(table.nodeName(slot));
+            for (int slot = 0; slot < run.table.nodeCount(); slot++) names.add(run.table.nodeName(slot));
             gson.toJson(names, out.name("nodeNames"));
             JsonArray baseOut = new JsonArray();
-            for (Matrix4f node : base) baseOut.add(matrix(node));
+            for (Matrix4f node : run.base) baseOut.add(matrix(node));
             gson.toJson(baseOut, out.name("base"));
             out.name("frames").beginArray();
-            for (var time : request.getAsJsonArray("clipTimes")) {
-                float t = time.getAsFloat();
-                GltfPose.evaluate(targetModel.layout(), bound, t, posed);
-                JsonObject frame = new JsonObject();
-                frame.addProperty("clipTime", t);
-                JsonArray nodes = new JsonArray();
-                for (Matrix4f node : posed) nodes.add(matrix(node));
-                frame.add("nodes", nodes);
-                JsonArray hands = new JsonArray();
-                for (int side = 0; side < 2; side++) {
-                    hands.add(vector(posed[handTarget[side]].getTranslation(hand)));
-                }
-                frame.add("hands", hands);
-                if (view != null) view.frame(t, posed, armHand, frame);
-                gson.toJson(frame, out);
-            }
+            for (var time : run.clipTimes) gson.toJson(run.frame(time.getAsFloat(), true), out);
             out.endArray().endObject();
         }
         Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
@@ -189,15 +209,16 @@ class MotionTraceTest {
         private final boolean anchoredButt;
         private final float[] ads;
         private final float[] sprint;
-        private final float frameDt;
+        private final float[] frameDt;
+        private final boolean pistol;
         private int index;
-        private final PlayerArms.Lengths lengths;
+        final PlayerArms.Lengths lengths;
         private final MotionBinding.Bound binding;
         /** Clip s per game s: twist rates run on game time, forward also for reversed defs. */
         private final float speed;
         private final ForearmTwist[] twistState = {new ForearmTwist(), new ForearmTwist()};
         private final ArmViewPose.Bend[] bend = {new ArmViewPose.Bend(), new ArmViewPose.Bend()};
-        private final float minReach;
+        final float minReach;
         /** ELBOW_RIGHT / ELBOW_LEFT at the idle pose, model units; null none. */
         private final Vector3f[] hint = new Vector3f[2];
         private float last = Float.NaN;
@@ -210,7 +231,7 @@ class MotionTraceTest {
             Vector3f butt = semantic.get(RigRole.BUTT) != null ? point(semantic, table, base, RigRole.BUTT)
                     : point(semantic, table, base, RigRole.GRIP_RIGHT);
             WeaponPose.ads(new Matrix4f().translation(cheek.negate(new Vector3f())), metres, butt, pAds, buttAds);
-            boolean pistol = json.get("pistol").getAsBoolean();
+            pistol = json.get("pistol").getAsBoolean();
             minReach = pistol ? ViewmodelRenderer.PISTOL_REACH : 0;
             JsonArray offset = json.getAsJsonArray("hipOffset");
             Vector3f hip = new Vector3f();
@@ -225,7 +246,7 @@ class MotionTraceTest {
             }
             ads = series(json.get("ads"));
             sprint = json.has("sprint") ? series(json.get("sprint")) : new float[]{0};
-            frameDt = json.has("dt") ? json.get("dt").getAsFloat() : Float.NaN;
+            frameDt = json.has("dt") ? series(json.get("dt")) : null;
             Loaded arms = load(Path.of(json.get("armsGlb").getAsString()));
             NodeTable armTable = arms.table();
             lengths = new PlayerArms.Lengths(armTable.restTranslation(armTable.slotOfName("arm_right_lower"), 1),
@@ -244,8 +265,10 @@ class MotionTraceTest {
         }
 
         void frame(float time, Matrix4f[] posed, int[] handTarget, JsonObject out) {
+            float adsNow = ads[Math.min(index, ads.length - 1)];
+            float stepDt = frameDt == null ? Float.NaN : frameDt[Math.min(index, frameDt.length - 1)];
             new WeaponPose().pose(pAds, buttAds, gripAds, WeaponPose.RUN_PIVOT, pocket,
-                    ads[Math.min(index, ads.length - 1)], sprint[Math.min(index, sprint.length - 1)], 0, 0,
+                    adsNow, sprint[Math.min(index, sprint.length - 1)], 0, 0,
                     new Vector3f(), new Quaternionf(),
                     new Quaternionf(), anchoredButt, x);
             index++;
@@ -257,14 +280,15 @@ class MotionTraceTest {
                 Quaternionf hand = new Quaternionf(drawn).mul(
                         posed[handTarget[side]].getUnnormalizedRotation(new Quaternionf()).normalize());
                 MotionBinding.PoleTrack track = side == 0 ? binding.rightPole() : binding.leftPole();
-                Vector3f shoulder = ArmViewPose.shoulder(side == 1, new Vector3f());
+                Vector3f shoulder = pistol ? ArmViewPose.shoulder(side == 1, new Vector3f())
+                        : ArmViewPose.stance(side == 1, adsNow, new Vector3f());
                 boolean hinted = track == null && hint[side] != null;
                 Vector3f pole = track != null ? x.transformDirection(track.sample(time, new Vector3f()))
                         : hinted ? x.transformPosition(hint[side], new Vector3f()).sub(shoulder)
                         : new Vector3f(side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE);
                 Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
                 Vector3f elbowOut = new Vector3f();
-                float dt = Float.isNaN(last) ? 0 : Float.isNaN(frameDt) ? Math.abs(time - last) / speed : frameDt;
+                float dt = Float.isNaN(last) ? 0 : Float.isNaN(stepDt) ? Math.abs(time - last) / speed : stepDt;
                 float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, hinted, lengths, minReach,
                         ArmViewPose.MAX_REACH, bend[side], dt, upper, lower, elbowOut);
                 twistState[side].update(raw, ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
@@ -279,6 +303,7 @@ class MotionTraceTest {
                 diag.addProperty("hinted", hinted);
                 diag.add("elbow", vector(elbowOut));
                 diag.add("wrist", vector(wrist));
+                diag.add("shoulder", vector(shoulder));
                 JsonArray handOut = new JsonArray();
                 for (float c : new float[]{hand.x, hand.y, hand.z, hand.w}) handOut.add(c);
                 diag.add("hand", handOut);

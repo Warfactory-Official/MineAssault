@@ -102,6 +102,36 @@ public final class ThirdPersonGameTest {
                 .thenSucceed();
     }
 
+    /** Fire clip moves the drawn head, never the eye: standing, KNEEL. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void fireClipLeavesTheEye(GameTestHelper h) {
+        FakePlayer p = stander(h, GunGameTest.RIFLE);
+        double[] eye = new double[1], head = new double[1];
+        Runnable fire = () -> {
+            eye[0] = p.getEyePosition().y - p.getY();
+            head[0] = HumanoidRig.compute(p).head.center().y;
+            GunPoses.playOnce(p, GunPoses.Once.FIRE);
+        };
+        Runnable check = () -> {
+            double e = p.getEyePosition().y - p.getY();
+            h.assertTrue(Math.abs(e - eye[0]) < 1e-6, "eye " + e + " moved from " + eye[0]);
+            h.assertTrue(Math.abs(e - p.getEyeHeight()) < 1e-6, "eye " + e + " != posture eye " + p.getEyeHeight());
+            double d = HumanoidRig.compute(p).head.center().y;
+            h.assertTrue(Math.abs(d - head[0]) > 1e-4, "fire clip left the drawn head at " + d);
+        };
+        h.startSequence()
+                .thenExecute(fire)
+                .thenIdle(3)
+                .thenExecute(check)
+                .thenExecute(() -> h.assertTrue(AhfStance.request(p, req(Posture.KNEEL, 0, Rest.NONE)), "kneel"))
+                .thenIdle(40)
+                .thenExecute(fire)
+                .thenIdle(3)
+                .thenExecute(check)
+                .thenExecute(p::discard)
+                .thenSucceed();
+    }
+
     private static double floor(HumanoidRig.LocalRig rig) {
         double y = Double.MAX_VALUE;
         for (HumanoidRig.LocalRig.Slot s : HumanoidRig.LocalRig.SLOTS) {
