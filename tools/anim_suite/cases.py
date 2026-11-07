@@ -29,6 +29,7 @@ class Case:
     # | ("hit", mode, zone, front, side) with mode "reaction" (stagger) or "flinch"
     script: list[tuple] = field(default_factory=list)
     duration: float = 6.0
+    shots: tuple[float, ...] = ()      # photo times (s); default: evenly spread over the case
     static: bool = True
     tags: tuple[str, ...] = ()
 
@@ -107,13 +108,13 @@ def all_cases() -> list[Case]:
     for posture, lvl in (("STAND", 0), ("KNEEL", 0), ("PRONE", 0)):
         for zone in ZONES:
             cases.append(Case(f"hit/{posture.lower()}-{zone}-stagger", "hit", f"{posture}: stagger, {zone} hit from the front",
-                              posture, lvl, script=[(1.0, ("hit", "reaction", zone, 1.0, 0.0))], duration=4.5, static=False,
+                              posture, lvl, script=[(1.0, ("hit", "reaction", zone, 1.0, 0.0))], duration=4.5, static=False, shots=(1.5, 2.1),
                               tags=("quick",) if posture == "STAND" and zone in ("head", "torso") else ()))
     for name, (front, side) in {"front": (1, 0), "back": (-1, 0), "right": (0, 1), "left": (0, -1)}.items():
         for posture in ("STAND", "KNEEL"):
             cases.append(Case(f"hit/{posture.lower()}-flinch-{name}", "hit", f"{posture}: flinch from the {name}",
                               posture, 0, script=[(1.0, ("hit", "flinch", "torso", float(front), float(side)))],
-                              duration=3.0, static=False))
+                              duration=3.0, static=False, shots=(1.3, 1.6)))
     return cases
 
 

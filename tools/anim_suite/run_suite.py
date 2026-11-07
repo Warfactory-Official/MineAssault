@@ -50,7 +50,8 @@ def run_case(rig, case, out: Path, rows: int, keep_trace: bool = True) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     rig.reset(case)
     events = sorted(case.script, key=lambda e: e[0])
-    shot_at = [case.duration * (k + 0.5) / rows for k in range(rows)]
+    shot_at = list(case.shots) or [case.duration * (k + 0.5) / rows for k in range(rows)]
+    rows = len(shot_at)
     shots = {a: [] for a in rig.ANGLES}
     rig.trace_start()
     t0 = time.monotonic()

@@ -29,12 +29,13 @@ AXES = ("flex", "abduct", "twist")
 
 # Anatomical limits per joint and axis: (low, high) degrees. A joint outside them for a moment is a contortion.
 # flex: + is the natural direction (knee bends back, elbow bends forward, hip and shoulder swing forward).
-# Provisional: measured from the first baseline, then tightened as poses are corrected.
+# Calibrated on the first baseline: hip abduction/twist (low stand's wide stance, the rifle stance's turned legs) and the
+# rifle hold's flared elbow are designed poses that look right on screen, so they sit inside the limits.
 LIMITS = {
-    "hip": {"flex": (-45, 130), "abduct": (-40, 40), "twist": (-50, 50)},
+    "hip": {"flex": (-45, 130), "abduct": (-55, 55), "twist": (-65, 65)},
     "knee": {"flex": (-8, 160), "abduct": (-12, 12), "twist": (-25, 25)},
     "shoulder": {"flex": (-80, 190), "abduct": (-30, 170), "twist": (-90, 90)},
-    "elbow": {"flex": (-8, 160), "abduct": (-15, 15), "twist": (-60, 60)},
+    "elbow": {"flex": (-8, 160), "abduct": (-40, 40), "twist": (-60, 60)},
     "neck": {"flex": (-60, 60), "abduct": (-35, 35), "twist": (-85, 85)},
 }
 # Sign of "natural" flexion per joint (knee flexes opposite to the elbow in the model's z); filled by calibration.
@@ -145,6 +146,11 @@ def metrics(trace: Trace, player: str, t0: float | None = None, t1: float | None
     if p is None:
         raise KeyError(f"{player} not in trace (has {sorted(trace.players)})")
     sel = np.ones(len(p["t"]), bool)
+    models = 1
+    if p["state"].shape[1] > 19:   # a second model drawn for the same player (two draws per frame) is not the body on screen
+        ids, counts = np.unique(p["state"][:, 19], return_counts=True)
+        models = len(ids)
+        sel &= p["state"][:, 19] == ids[counts.argmax()]
     if t0 is not None:
         sel &= p["t"] >= t0
     if t1 is not None:
@@ -153,7 +159,7 @@ def metrics(trace: Trace, player: str, t0: float | None = None, t1: float | None
         raise ValueError(f"{player}: only {int(sel.sum())} frames in the window")
     t = p["t"][sel]
     angles = joint_angles(p["axes"][sel], trace.joints)
-    out = {"frames": int(sel.sum()), "ticks": float(t[-1] - t[0]), "joints": {}}
+    out = {"frames": int(sel.sum()), "ticks": float(t[-1] - t[0]), "models": models, "joints": {}}
     for name, a in angles.items():
         lim = limit_for(name)
         entry = {}
