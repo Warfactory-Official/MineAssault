@@ -68,7 +68,7 @@ def rooms(plan):
 class Interiors:
     def __init__(self, city):
         self.c = city
-        self.lights, self.holes = [], set()
+        self.lights, self.holes, self.flights = [], set(), []
 
     # --- helpers ----------------------------------------------------------------------------------------------
     def put(self, plan, y, u, v, block):
@@ -84,6 +84,10 @@ class Interiors:
         self.lights.append(plan.xz(u, v) + (y,))
 
     def flush_lights(self):
+        """After every floor of a building: carve the stair flights, then place the ceiling lamps around the holes."""
+        for plan, y0, f in self.flights:
+            self.flight(plan, y0, f)
+        self.flights.clear()
         for x, z, y in self.lights:
             if (x, z, y) not in self.holes:
                 self.c.set(x, y, z, "sea_lantern")
@@ -100,9 +104,9 @@ class Interiors:
             self.shop_floor(plan, y0, mode, entrance, stairs_up)
         else:
             self.upper_floor(plan, y0, f, mode)
-        self.ceiling_lights(plan, y0)          # before the flight, whose hole must stay open
+        self.ceiling_lights(plan, y0)
         if stairs_up:
-            self.flight(plan, y0, f)
+            self.flights.append((plan, y0, f))    # carved last: the next floor's slab would fill the hole again
 
     def flight(self, plan, y0, f):
         """Four steps rising toward +u in the hall, alternating sides floor by floor, with the hole above them."""

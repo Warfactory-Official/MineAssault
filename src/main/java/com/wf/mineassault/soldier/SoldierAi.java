@@ -103,7 +103,9 @@ public final class SoldierAi {
         /** Wants a reload that is worth the time; out of ammunition for good; was falling back to reload or heal. */
         boolean needReload, dry, retreating, engaged;
         Vec3 targetAnchor;
-        int targetStill;
+        int targetStill, nudgeTicks;
+        Vec3 nudge = Vec3.ZERO;
+        String stallInfo = "";
         int smokes, pushes;
         long lastSmoke = -1000, pushSearched = -1000;
         Vec3 rest, restFor;
@@ -387,6 +389,7 @@ public final class SoldierAi {
         o.addProperty("retreating", b.retreating);
         o.addProperty("need_reload", b.needReload);
         o.addProperty("dry", b.dry);
+        o.addProperty("last_stall", b.stallInfo);
         o.addProperty("offline_ticks", b.dead);
         o.addProperty("downed_ticks", b.down);
         o.addProperty("peek_phase", b.peek.phase().name().toLowerCase(Locale.ROOT));
@@ -678,12 +681,14 @@ public final class SoldierAi {
         boolean nearCover = b.cover != null && BotTactics.horizontal(p.position(), Vec3.atBottomCenterOf(b.cover.cell())) < 2.6;
         boolean hasThreat = target != null || !b.threats.isEmpty();
         boolean atHome = goal == null || b.cover != null && at(p, Vec3.atBottomCenterOf(b.cover.cell()), 0.6);
-        b.peek.tick(now, atHome && (hasThreat || b.crouch) && b.path.isEmpty() && b.fire != Fire.OFF,
+        b.peek.tick(now, atHome && (hasThreat || b.crouch && !b.soldier) && b.path.isEmpty() && b.fire != Fire.OFF,
                 !b.engaged && (pinned || busy || b.needReload) || b.fire == Fire.OFF || !b.path.isEmpty()
                         || goal != null && !nearCover && !b.engaged);
         // A firing position remains the goal until the whole peek ends, not merely until the next burst pause.
         boolean workingCover = nearCover && b.path.isEmpty();
         if (workingCover) goal = b.peek.exposed() ? b.cover.peek().feet() : Vec3.atBottomCenterOf(b.cover.cell());
+        // Already looking at the enemy from here: there is nothing to gain from stepping out to the lean position.
+        if (workingCover && b.engaged && target != null && seen(p, target) != null) goal = null;
         // A decimeter short of the planned edge can leave a fully leaned eye behind the wall.
         Vec3 step = steer(p, b, goal, workingCover ? 0.04 : 0.45);
         boolean arrivedNow = b.moving && step == null;
@@ -1328,6 +1333,8 @@ public final class SoldierAi {
         if (stuck) {
             b.still = 0;
             b.stalls++;
+            stallInfo(p, b);
+            nudgeFree(p, b);
             b.blockedCell = BlockPos.containing(p.position().add(b.walkDirection.scale(1.1)));
             b.blockedUntil = p.level().getGameTime() + 60;
             b.route.clear();
@@ -1337,10 +1344,38 @@ public final class SoldierAi {
         b.lastPos = p.position();
     }
 
+    /** What the soldier walked into: position, heading and the blocks one step ahead at feet and head height. */
+    private static void stallInfo(ServerPlayer p, Bot b) {
+        Vec3 ahead = p.position().add(b.walkDirection.scale(0.8));
+        BlockPos feet = BlockPos.containing(ahead);
+        b.stallInfo = String.format(Locale.ROOT, "%.1f,%.1f,%.1f dir %.1f,%.1f feet=%s head=%s below=%s", p.getX(), p.getY(), p.getZ(),
+                b.walkDirection.x, b.walkDirection.z, p.level().getBlockState(feet).getBlock().builtInRegistryHolder().key().location().getPath(),
+                p.level().getBlockState(feet.above()).getBlock().builtInRegistryHolder().key().location().getPath(),
+                p.level().getBlockState(feet.below()).getBlock().builtInRegistryHolder().key().location().getPath());
+    }
+
+    /** After a stall: slide sideways (the way with room) for half a second, then the route is searched again. */
+    private static void nudgeFree(ServerPlayer p, Bot b) {
+        Vec3 d = b.walkDirection;
+        if (d.lengthSqr() < 1e-4) return;
+        for (Vec3 side : new Vec3[]{new Vec3(-d.z, 0, d.x), new Vec3(d.z, 0, -d.x), d.scale(-1)}) {
+            if (p.level().noCollision(p, p.getBoundingBox().move(side.normalize().scale(0.6)))) {
+                b.nudge = side.normalize();
+                b.nudgeTicks = 10;
+                return;
+            }
+        }
+    }
+
     private static int priority(Bot b) { return b.evading ? 0 : !b.patient.isEmpty() ? 1 : 2; }
 
     private static void walk(ServerPlayer p, Bot b, Vec3 step, boolean sprint, boolean crouch, boolean allowReroute) {
         b.yielding = false;
+        if (b.nudgeTicks > 0 && step != null) {                 // sliding off whatever it was stuck on
+            b.nudgeTicks--;
+            step = b.nudge;
+            sprint = false;
+        }
         if (step != null && allowReroute) for (Bot ally : BOTS.values()) {
             if (ally == b || !ally.team.equals(b.team)) continue;
             ServerPlayer t = p.server.getPlayerList().getPlayerByName(ally.name);
