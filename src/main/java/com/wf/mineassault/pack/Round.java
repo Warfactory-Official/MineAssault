@@ -65,6 +65,11 @@ public record Round(AmmoVariant variant, Calibre calibre, Map<String, SoundSpec>
         return variant.patternDeg();
     }
 
+    /** x gun cone; 1 when {@code RoundConfig.ammoAccuracy} is off. */
+    public float coneMul() {
+        return variant.effectiveConeMul();
+    }
+
     @Nullable
     public AmmoVariant.Motor motor() {
         return variant.motor();

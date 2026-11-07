@@ -200,6 +200,12 @@ public final class WeaponPose {
                 .translate(-h * pocket.x(), -h * pocket.y(), 0));
     }
 
+    /** {@code x} turned about {@code pivot}: {@code yawDeg} muzzle left, {@code rollDeg} clockwise (shooter's view). */
+    public static Matrix4f swing(Matrix4f x, Vector3fc pivot, float yawDeg, float rollDeg, Matrix4f scratch) {
+        return x.mulLocal(scratch.translation(pivot).rotateY(ViewmodelMath.rad(yawDeg))
+                .rotateZ(-ViewmodelMath.rad(rollDeg)).translate(-pivot.x(), -pivot.y(), -pivot.z()));
+    }
+
     /**
      * Recoil lead rotation {@code total aim^-1}. The pose chooses a capped pivot when a butt anchor exists.
      */

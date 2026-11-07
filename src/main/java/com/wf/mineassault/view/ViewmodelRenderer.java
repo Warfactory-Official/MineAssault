@@ -178,6 +178,10 @@ public final class ViewmodelRenderer {
     private static final float[] CANT = new float[2];
     private static float swayAction = 1;
     private static float swayAt;
+    private static float swayWalk;
+    private static final float[] SWAY_GAIT = {1, 0, 0};
+    private static final float[] STRESS_GAIT = {1, 0, 0};
+    private static final Vector3f SWING = new Vector3f();
 
     // Weapon pose inputs ({@link #prepare}): full-ADS placement, its butt, pocket; def + frame prepared for.
     private static final Matrix4f ALIGNED = new Matrix4f();
@@ -474,12 +478,18 @@ public final class ViewmodelRenderer {
         boolean bobView = mc.options.bobView().get();
         float walk = p.walkDist + (p.walkDist - p.walkDistO) * pt;
         float bob = Mth.lerp(pt, p.oBob, p.bob);
-        swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action),
-                Mth.clamp(now - swayAt, 0, 0.25F));
+        float swayDt = Mth.clamp(now - swayAt, 0, 0.25F);
+        swayAction = ViewBob.approach(swayAction, ViewBob.actionTarget(SAMPLE.action), swayDt);
+        swayWalk = ViewBob.settle(swayWalk, bob, swayDt);
+        ViewBob.gait((float) (p.getX() - p.xo), (float) (p.getZ() - p.zo), p.getYRot(), swayDt, SWAY_GAIT);
         if (ClipCheck.on()) {
-            ViewBob.sway(now * 2 * ClipCheck.STRESS_HZ, 1, 1, SWAY);
+            float stress = now * 2 * ClipCheck.STRESS_HZ;
+            ViewBob.sway(stress, 1, 1, STRESS_GAIT, SWAY);
+            ViewBob.swing(stress, 1, 1, STRESS_GAIT, SWING);
         } else {
-            ViewBob.sway(walk, ViewBob.amplitude(bobView, bob, ads, swayAction, src.stanceFactor()), sprint, SWAY);
+            float swayAmp = ViewBob.amplitude(bobView, swayWalk, ads, swayAction, src.stanceFactor());
+            ViewBob.sway(walk, swayAmp, sprint, SWAY_GAIT, SWAY);
+            ViewBob.swing(walk, swayAmp, sprint, SWAY_GAIT, SWING);
         }
         SWAY.add(src.kick(pt, KICK)).add(src.walkShift(pt, WALK_SHIFT));
         src.offset(mc, pt, OFFSET);
@@ -510,11 +520,14 @@ public final class ViewmodelRenderer {
         ViewProbe.PROBE.handNear = WeaponPose.handNear(adsCut, pull, ads);
         WeaponPose.handProjection(handFov, (float) win.getWidth() / win.getHeight(), ViewProbe.PROBE.handNear, HAND_PROJ);
         m.set(BASE).mul(X);
+        if (SWING.lengthSquared() > 0 && rig.handlingPivot(pistolHold, HANDLING_PIVOT_MODEL)) {
+            WeaponPose.swing(m, m.transformPosition(HANDLING_PIVOT_MODEL, HANDLING_PIVOT_VIEW), SWING.x, SWING.y, ROLL);
+        }
         applyTurnInertia(m, def, s, rig, md, magRig);
         BASE.invertAffine(BASE_INVERSE);
         touch(def, s, rig, now, pt, m);
         rig.resolveArmTargets(ARM_VIEW.set(BASE_INVERSE).mul(m), SAMPLE);
-        solveArms(rig, m);
+        solveArms(rig, m, ads);
         if (mc.level != null) {
             ViewmodelTrace.frame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, pull, tiltDrawn, worldFov,
                     cam.getYRot(), cam.getXRot(), cam.getRoll(), win.getWidth(), win.getHeight(), P_ADS, X, BASE, m,
@@ -843,6 +856,7 @@ public final class ViewmodelRenderer {
                 RUN_NONE, RUN_STILL, RUN_STILL, rig.buttNode >= 0, RUN_HIP);
         boolean hinted = rig.playerArmHintView(0, RUN_VIEW, RUN_HIP, RUN_HINT);
         RUN_HIP.mul(RUN_GRIP);
+        // square, not stance: sprint carry pivot tuned about this elbow
         ArmViewPose.shoulder(false, RUN_SHOULDER);
         ArmViewPose.solve(RUN_HIP.getTranslation(RUN_WRIST), RUN_HIP.getUnnormalizedRotation(RUN_HAND).normalize(),
                 RUN_SHOULDER, hinted ? RUN_HINT.sub(RUN_SHOULDER) : ArmViewPose.RIGHT_POLE, hinted, arms.lengths, 0,
@@ -1010,7 +1024,7 @@ public final class ViewmodelRenderer {
         float e = ViewmodelMath.ease(ads);
         float es = ViewmodelMath.ease(sprint);
         Vector3f sway = ViewBob.sway(p.walkDist, ViewBob.amplitude(Minecraft.getInstance().options.bobView().get(),
-                p.bob, e, swayAction, LocalGun.stanceFactor()), es, TIP);
+                swayWalk, e, swayAction, LocalGun.stanceFactor()), es, SWAY_GAIT, TIP);
         SHOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e,
                 es, pull, tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
         XS.mul(MUZZLE_FRAME).getTranslation(out);
@@ -1289,8 +1303,8 @@ public final class ViewmodelRenderer {
 
     private static final Vector3f CHEEK_END = new Vector3f();
 
-    /** {@link PlayerArms} from {@link ArmViewPose#SHOULDER} to the hand goals on the drawn gun. */
-    private static void solveArms(GunRig rig, Matrix4f renderMatrix) {
+    /** {@link PlayerArms} from the shoulder ({@link ArmViewPose#stance}, pistol: square) to the hand goals on the drawn gun. */
+    private static void solveArms(GunRig rig, Matrix4f renderMatrix, float ads) {
         PlayerArms arms = PlayerArms.get();
         if (arms == null) return;
         ARM_VIEW.set(BASE_INVERSE).mul(renderMatrix).getUnnormalizedRotation(ARM_DRAWN_ROTATION).normalize();
@@ -1299,7 +1313,8 @@ public final class ViewmodelRenderer {
         armSolvedAt = now;
         for (int side = 0; side < 2; side++) {
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, ARM_WRIST[side]);
-            ArmViewPose.shoulder(side == 1, ARM_SHOULDER[side]);
+            if (pistolHold) ArmViewPose.shoulder(side == 1, ARM_SHOULDER[side]);
+            else ArmViewPose.stance(side == 1, ads, ARM_SHOULDER[side]);
             Quaternionf hand = rig.playerArmOriented(side)
                     ? rig.playerArmRotation(side, ARM_DRAWN_ROTATION, ARM_HAND) : null;
             boolean hinted = false;

@@ -85,6 +85,7 @@ final class DefParser {
     private static final Range CHANCE = new Range(0, true, 1, false);
     private static final Range CONE = new Range(0, true, 90, false);
     private static final Range PATTERN = new Range(0, false, 90, true);
+    private static final Range CONE_MUL = new Range(AmmoVariant.MIN_CONE_MUL, false, AmmoVariant.MAX_CONE_MUL, false);
     private static final Range LIGHT = new Range(0, false, 256, false);
     private static final Range FOV = new Range(0, true, 180, false);
 
@@ -156,6 +157,7 @@ final class DefParser {
             pellets = GunDef.MAX_PELLETS;
         }
         float pattern = definitionObject.num("patternDeg", 0, PATTERN);
+        float coneMul = definitionObject.num("coneMul", 1, CONE_MUL);
         int tracer = rgb(definitionObject, "tracer", s, true);
         int tip = rgb(definitionObject, "tip", s, false);
         float light = definitionObject.num("light", 0, LIGHT);
@@ -204,7 +206,7 @@ final class DefParser {
         }
         try {
             return new RoundDef(id, id, new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity,
-                    damagePerKJ, pellets, pattern, tracer, tip, light, pierce, explosive, motor, blockPen, armorPen,
+                    damagePerKJ, pellets, pattern, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPen,
                     effects, look, null),
                     Map.copyOf(sounds), heldModel);
         } catch (IllegalArgumentException x) {

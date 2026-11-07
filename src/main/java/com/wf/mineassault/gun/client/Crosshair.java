@@ -43,6 +43,8 @@ public final class Crosshair {
     /** {@link #shapeState}'s armed weapon. */
     @Nullable
     private static Underbarrel.Armed armed;
+    @Nullable
+    private static Round shapeRound;
     private static float radius = -1;
     private static long lastNanos;
 
@@ -108,6 +110,7 @@ public final class Crosshair {
             shapeState = s;
             armed = Underbarrel.armed(def, s);
             Round r = next(armed.def(), armed.state());
+            shapeRound = r;
             shape = shape(armed.def().crosshair(), r == null ? 1 : r.pellets(), r != null && r.motor() != null,
                     r != null && r.explosive() != null);
         }
@@ -116,7 +119,7 @@ public final class Crosshair {
         }
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
         float cone = ServerFire.spread(armed.def(), armed.state(), AhfStance.posture(p), LocalGun.ads(pt), moving,
-                LocalGun.air(), p.level().getGameTime());
+                LocalGun.air(), p.level().getGameTime()) * (shapeRound == null ? 1 : shapeRound.coneMul());
         var win = Minecraft.getInstance().getWindow();
         float target = Math.max(px(cone, ViewmodelRenderer.worldFovNow(), win.getHeight()) / (float) win.getGuiScale(),
                 MIN_GAP);
