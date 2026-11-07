@@ -293,6 +293,69 @@ class HarnessTest(unittest.TestCase):
         self.assertGreater(len(zebra), 40)
         self.assertEqual(warforge_city.City.segments(0, 100, [(20, 30), (60, 70)]), [(0, 19), (31, 59), (71, 100)])
 
+    def test_every_interior_staircase_leads_up_and_rooms_are_not_sealed(self):
+        """Furniture and walls must never wall off a stair, a doorway or the HQ: checked on the generated blocks."""
+        import warforge_city
+        import warforge_nav
+        from collections import deque
+        recorded = []
+        original = warforge_city.City.building
+
+        def spy(self, x1, z1, x2, z2, floors, *args, **kwargs):
+            result = original(self, x1, z1, x2, z2, floors, *args, **kwargs)
+            recorded.append((x1, z1, x2, z2, floors, kwargs.get("interior", True)))
+            return result
+
+        warforge_city.City.building = spy
+        try:
+            commands = warforge_city.City(11).build()
+        finally:
+            warforge_city.City.building = original
+        grid = warforge_nav.Grid.from_commands(commands, warforge_city.BOUNDS, warforge_city.G)
+        Y = warforge_city.Y
+
+        def flood(start, box):
+            x1, z1, x2, z2 = box
+            seen, todo = {start}, deque([start])
+            while todo:
+                x, y, z = todo.popleft()
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        for dy in (0, 1, -1):
+                            n = (x + dx, y + dy, z + dz)
+                            if (dx or dz) and n not in seen and x1 <= n[0] <= x2 and z1 <= n[2] <= z2 and grid.standable(*n) \
+                                    and not (dx and dz and (dy or not (grid.standable(x + dx, y, z) and grid.standable(x, y, z + dz)))) \
+                                    and not (dy == 1 and grid.kind(x, y + 2, z) != "pass") \
+                                    and not (dy == -1 and grid.kind(n[0], n[1] + 2, n[2]) != "pass"):
+                                seen.add(n)
+                                todo.append(n)
+                                break
+            return seen
+
+        checked = 0
+        for x1, z1, x2, z2, floors, interior in recorded:
+            if not interior or floors < 2:
+                continue
+            start = next((x, Y, z) for x in range((x1 + x2) // 2 - 3, (x1 + x2) // 2 + 4)
+                         for z in range((z1 + z2) // 2 - 3, (z1 + z2) // 2 + 4) if grid.standable(x, Y, z))
+            reached = flood(start, (x1, z1, x2, z2))
+            top = Y + 4 * (floors - 1)
+            self.assertIn(top, {c[1] for c in reached}, f"stairs of {(x1, z1, x2, z2)} do not reach floor {floors}")
+            # at least 80% of the standable cells of each upper floor are reachable (no sealed rooms)
+            for f in range(1, floors):
+                y = Y + 4 * f
+                cells = [(x, y, z) for x in range(x1 + 1, x2) for z in range(z1 + 1, z2) if grid.standable(x, y, z)]
+                got = sum(1 for c in cells if c in reached)
+                self.assertGreaterEqual(got, 0.8 * len(cells), f"floor {f} of {(x1, z1, x2, z2)}: {got}/{len(cells)} reachable")
+            checked += 1
+        self.assertGreaterEqual(checked, 10)
+        # the HQ: from the camp to its courtyard, both upper floors and the staged positions inside
+        import math
+        goals = {(math.floor(x), math.floor(y), math.floor(z)) for x, y, z in
+                 [(39.4, -56, 6.0), (38.5, -60, 11.5), (39.4, -52, 21.5), (45.5, -56, 7.5), (45.5, -52, 7.5)]}
+        found = grid.reachable((20, Y, 11), goals)
+        self.assertEqual(goals - found, set(), "HQ positions cut off from the camp")
+
 
 if __name__ == "__main__":
     unittest.main()

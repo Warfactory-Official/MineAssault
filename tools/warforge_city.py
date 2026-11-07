@@ -622,7 +622,6 @@ class City:
                 self.fill(x, y, 5, x + 1, y, 5, "dark_oak_slab[type=top]")
                 self.set(x, y + 1, 5, "lectern[facing=south]")
                 self.set(x, y, 6, "dark_oak_stairs[facing=south,half=bottom]")
-                self.crates(x + 2, 8) if f == 0 else None
                 self.fill(x, y, 23, x + 1, y, 23, "dark_oak_slab[type=top]")
                 self.set(x + 1, y + 1, 23, "lectern[facing=north]")
                 self.set(x, y, 22, "dark_oak_stairs[facing=north,half=bottom]")
