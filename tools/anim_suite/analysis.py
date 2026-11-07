@@ -28,7 +28,7 @@ JOINTS = {
 AXES = ("flex", "abduct", "twist")
 
 # Anatomical limits per joint and axis: (low, high) degrees. A joint outside them for a moment is a contortion.
-# flex: + is the joint's natural bend for knee/elbow (see calibrate), hip/shoulder/neck swing both ways.
+# flex: + is the natural direction (knee bends back, elbow bends forward, hip and shoulder swing forward).
 # Provisional: measured from the first baseline, then tightened as poses are corrected.
 LIMITS = {
     "hip": {"flex": (-45, 130), "abduct": (-40, 40), "twist": (-50, 50)},
@@ -38,7 +38,8 @@ LIMITS = {
     "neck": {"flex": (-60, 60), "abduct": (-35, 35), "twist": (-85, 85)},
 }
 # Sign of "natural" flexion per joint (knee flexes opposite to the elbow in the model's z); filled by calibration.
-NATURAL_SIGN = {"knee_l": 1, "knee_r": 1, "elbow_l": -1, "elbow_r": -1}
+NATURAL_SIGN = {"knee_l": 1, "knee_r": 1, "elbow_l": -1, "elbow_r": -1,
+                "hip_l": -1, "hip_r": -1, "shoulder_l": -1, "shoulder_r": -1}   # raw: a thigh/arm raised forward reads negative
 
 
 @dataclass
