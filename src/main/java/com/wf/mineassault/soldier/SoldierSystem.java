@@ -4,22 +4,24 @@ import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.soldier.gametest.SoldierGameTest;
+import com.wf.mineassault.fire.ShotFired;
+import com.wf.wflib.soldier.api.SoldierControl;
+import com.wf.wflib.soldier.api.SoldierServices;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.Set;
 
-/** Soldiers that fight with the guns: the squad AI ({@link SoldierAi}) and the spawn eggs that put it in the world. */
+/** Soldiers that fight with the guns: the squad AI (WFLib's {@code soldier} system) and the spawn eggs that put it in the world. */
 public final class SoldierSystem implements MineAssaultSystem {
     /** Set when the item registry opens (this class loads before Minecraft's registries exist in unit tests). */
     public static SoldierEggItem friendlyEgg, enemyEgg;
@@ -38,8 +40,8 @@ public final class SoldierSystem implements MineAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.tests(modBus, SoldierGameTest.class);
         modBus.addListener(RegisterEvent.class, e -> e.register(Registries.ITEM, helper -> {
-            friendlyEgg = new SoldierEggItem(Soldiers.Side.FRIENDLY, new Item.Properties());
-            enemyEgg = new SoldierEggItem(Soldiers.Side.ENEMY, new Item.Properties());
+            friendlyEgg = new SoldierEggItem(SoldierSides.Side.FRIENDLY, new Item.Properties());
+            enemyEgg = new SoldierEggItem(SoldierSides.Side.ENEMY, new Item.Properties());
             helper.register(MineAssault.id("friendly_soldier_spawn_egg"), friendlyEgg);
             helper.register(MineAssault.id("enemy_soldier_spawn_egg"), enemyEgg);
         }));
@@ -49,10 +51,10 @@ public final class SoldierSystem implements MineAssaultSystem {
                 e.accept(enemyEgg);
             }
         });
-        NeoForge.EVENT_BUS.addListener(SoldierAi::onServerTick);
-        NeoForge.EVENT_BUS.addListener(SoldierAi::onGunshot);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SoldierAi::onGrenadeSound);
-        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, e -> Soldiers.removeAll(e.getServer()));
+        SoldierServices.weapon(new MaWeapon());
+        SoldierServices.throwables(new MaThrowables());
+        if (ModList.get().isLoaded("wfmedical")) SoldierServices.medical(new MaMedical());
+        NeoForge.EVENT_BUS.addListener(ShotFired.class, shot -> SoldierControl.shotFired(shot.player, shot.origin));
     }
 
     @Override

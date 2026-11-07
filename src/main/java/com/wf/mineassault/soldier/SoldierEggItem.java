@@ -1,5 +1,6 @@
 package com.wf.mineassault.soldier;
 
+import com.wf.wflib.soldier.api.Soldiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,14 +20,14 @@ import java.util.List;
 
 /** Right-click a block to put a soldier of this side there. */
 public final class SoldierEggItem extends Item {
-    private final Soldiers.Side side;
+    private final SoldierSides.Side side;
 
-    public SoldierEggItem(Soldiers.Side side, Properties properties) {
+    public SoldierEggItem(SoldierSides.Side side, Properties properties) {
         super(properties);
         this.side = side;
     }
 
-    public Soldiers.Side side() {
+    public SoldierSides.Side side() {
         return side;
     }
 
@@ -45,7 +46,8 @@ public final class SoldierEggItem extends Item {
         }
         // a friendly looks where its owner does, an enemy looks back at them
         float yaw = user == null ? 0 : user.getYRot() + (side.huntsPlayers() ? 180 : 0);
-        if (Soldiers.spawn(server, feet, yaw, side, user) == null) {
+        var spec = side.spec();
+        if (spec == null || Soldiers.spawn(server, feet, yaw, spec, user) == null) {
             tell(user, "item.mineassault.soldier_egg.cannot_spawn");
             return InteractionResult.FAIL;
         }

@@ -9,33 +9,30 @@ import com.warfactory.medical.treatment.MedicalActionService;
 import com.warfactory.medical.treatment.MedicalItem;
 import com.warfactory.medical.treatment.Treatment;
 import com.warfactory.medical.treatment.TreatmentService;
+import com.wf.wflib.soldier.api.SoldierMedical;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
 
-/** Optional WFMedical integration: inspect needs, then use the same timed/consuming actions as a player. */
-final class BotMedical {
-    record Condition(boolean downed, boolean hands, boolean legs, boolean sprint, double blood, double bleeding, float pain) {
-        static final Condition HEALTHY = new Condition(false, false, false, false, 1, 0, 0);
-        boolean needsHelp() { return downed || hands || legs || bleeding > 0.01 || blood < 0.85; }
-        boolean critical() { return downed || blood < 0.75 || bleeding > 0.5; }
-        double urgency() { return (downed ? 100 : 0) + bleeding * 10 + (1 - blood) * 20 + (hands || legs ? 10 : 0); }
-    }
-    record Plan(ResourceLocation item, String limb, int slot, double priority) {}
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-    private BotMedical() {}
-
-    static boolean present() { return ModList.get() != null && ModList.get().isLoaded("wfmedical"); }
+/** The soldier AI's first aid through WFMedical: inspect needs, then use the same timed, consuming actions as a player. */
+final class MaMedical implements SoldierMedical {
 
     private static MedicalProfile profile(ServerPlayer p) {
         var data = MedicalAttachments.get(p);
         return data == null ? null : data.getProfile();
     }
 
-    static Condition condition(ServerPlayer p) {
-        if (!present()) return Condition.HEALTHY;
+    @Override
+    public boolean present() {
+        return true;
+    }
+
+    @Override
+    public Condition condition(ServerPlayer p) {
         MedicalProfile profile = profile(p);
         if (profile == null) return Condition.HEALTHY;
         var stats = profile.cached();
@@ -44,27 +41,30 @@ final class BotMedical {
                 profile.getBloodMl() / Math.max(1, profile.getMaxBloodMl()), stats.totalBleeding(), stats.totalPain());
     }
 
-    static boolean active(ServerPlayer p) {
-        return present() && profile(p) != null && profile(p).hasActiveTreatment();
+    @Override
+    public boolean active(ServerPlayer p) {
+        return profile(p) != null && profile(p).hasActiveTreatment();
     }
 
-    static void cancel(ServerPlayer p) {
-        if (present()) MedicalActionService.cancel(p, "bot_interrupted");
+    @Override
+    public void cancel(ServerPlayer p) {
+        MedicalActionService.cancel(p, "bot_interrupted");
     }
 
-    static boolean begin(ServerPlayer actor, ServerPlayer patient, Plan plan) {
-        if (!present() || plan == null) return false;
+    @Override
+    public boolean begin(ServerPlayer actor, ServerPlayer patient, Plan plan) {
         return MedicalActionService.start(actor, plan.item(), plan.limb() == null ? null : LimbType.valueOf(plan.limb()),
                 actor == patient ? -1 : patient.getId());
     }
 
-    static boolean revive(ServerPlayer actor, ServerPlayer patient) {
-        return present() && MedicalActionService.startResuscitation(actor, patient.getId());
+    @Override
+    public boolean revive(ServerPlayer actor, ServerPlayer patient) {
+        return MedicalActionService.startResuscitation(actor, patient.getId());
     }
 
     /** Choose a useful item actually carried by the actor, with haemorrhage/volume before wound repair and CPR. */
-    static Plan plan(ServerPlayer actor, ServerPlayer patient) {
-        if (!present()) return null;
+    @Override
+    public Plan plan(ServerPlayer actor, ServerPlayer patient) {
         MedicalProfile profile = profile(patient);
         if (profile == null) return null;
         Condition condition = condition(patient);
@@ -77,10 +77,10 @@ final class BotMedical {
             if (treatment == null) continue;
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (treatment.action() == TreatmentAction.RESTORE_BLOOD) {
-                if (condition.blood < 0.85) best = better(best, new Plan(id, null, slot, 70 + (1 - condition.blood) * 20));
+                if (condition.blood() < 0.85) best = better(best, new Plan(id, null, slot, 70 + (1 - condition.blood()) * 20));
             } else if (treatment.action() == TreatmentAction.REDUCE_PAIN) {
-                if (condition.pain > 0.3 && profile.getPainSuppression() < treatment.magnitude() - 0.01)
-                    best = better(best, new Plan(id, null, slot, 15 + condition.pain));
+                if (condition.pain() > 0.3 && profile.getPainSuppression() < treatment.magnitude() - 0.01)
+                    best = better(best, new Plan(id, null, slot, 15 + condition.pain()));
             } else for (LimbType limb : LimbType.VALUES) {
                 if (!TreatmentService.canTreatLimb(profile, treatment, limb)) continue;
                 double usefulness = 0;
@@ -103,31 +103,34 @@ final class BotMedical {
         return best;
     }
 
-    private static Plan better(Plan a, Plan b) { return a == null || b.priority > a.priority ? b : a; }
-
-    static void equip(ServerPlayer p, Plan plan) {
-        int slot = plan.slot;
-        if (slot >= 9) {
-            ItemStack displaced = p.getInventory().getItem(6);
-            p.getInventory().setItem(6, p.getInventory().getItem(slot));
-            p.getInventory().setItem(slot, displaced);
-            slot = 6;
-        }
-        p.getInventory().selected = slot;
+    private static Plan better(Plan a, Plan b) {
+        return a == null || b.priority() > a.priority() ? b : a;
     }
 
-    static void kit(ServerPlayer p, boolean medic) {
-        if (!present()) return;
+    @Override
+    public void kit(ServerPlayer p, boolean medic) {
         for (String name : new String[]{"bandage", "splint", "blood_bag", "medkit", "painkillers", "suture_kit"}) {
             var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("wfmedical:" + name)).orElse(null);
             if (item != null) p.getInventory().add(new ItemStack(item, medic ? 4 : 1));
         }
     }
 
-    static int count(ServerPlayer p, ResourceLocation id) {
-        int count = 0;
-        for (ItemStack stack : p.getInventory().items)
-            if (BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(id)) count += stack.getCount();
-        return count;
+    @Override
+    public Map<String, Integer> supplies(ServerPlayer p) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (ItemStack stack : p.getInventory().items) {
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (!stack.isEmpty() && id.getNamespace().equals("wfmedical")) out.merge(id.toString(), stack.getCount(), Integer::sum);
+        }
+        return out;
+    }
+
+    @Override
+    public void giveUp(ServerPlayer p) {
+        try {
+            Class.forName("com.warfactory.medical.body.MedicalEngine").getMethod("giveUp", ServerPlayer.class).invoke(null, p);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("WFMedical give-up unavailable", e);
+        }
     }
 }

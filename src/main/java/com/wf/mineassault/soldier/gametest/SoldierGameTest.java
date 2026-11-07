@@ -12,10 +12,11 @@ import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.magazine.api.MagazineItems;
 import com.wf.wflib.magazine.api.Run;
 import com.wf.mineassault.pack.gametest.PackGameTest;
-import com.wf.mineassault.soldier.SoldierAi;
-import com.wf.mineassault.soldier.SoldierConnection;
-import com.wf.mineassault.soldier.SoldierPlayer;
-import com.wf.mineassault.soldier.Soldiers;
+import com.wf.mineassault.soldier.SoldierSides;
+import com.wf.wflib.soldier.api.SoldierConnection;
+import com.wf.wflib.soldier.api.SoldierControl;
+import com.wf.wflib.soldier.api.SoldierPlayer;
+import com.wf.wflib.soldier.api.Soldiers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -74,7 +75,7 @@ public final class SoldierGameTest {
     }
 
     private static int shots(String name) {
-        for (JsonElement e : SoldierAi.status()) {
+        for (JsonElement e : SoldierControl.status()) {
             JsonObject o = e.getAsJsonObject();
             if (o.get("name").getAsString().equals(name)) return o.get("shots").getAsInt();
         }
@@ -115,8 +116,8 @@ public final class SoldierGameTest {
     public static void soldiersJoinTheServerArmedAndLeaveClean(GameTestHelper h) {
         arena(h);
         MinecraftServer server = h.getLevel().getServer();
-        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, Soldiers.Side.FRIENDLY, null);
-        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 9, 0), 90, Soldiers.Side.ENEMY, null);
+        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, SoldierSides.Side.FRIENDLY.spec(), null);
+        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 9, 0), 90, SoldierSides.Side.ENEMY.spec(), null);
         h.assertTrue(friend != null && foe != null, "spawned " + friend + " / " + foe);
         h.assertTrue(friend instanceof SoldierPlayer && foe instanceof SoldierPlayer, "soldier players");
         h.assertTrue(server.getPlayerList().getPlayers().contains(friend), "friend in the player list");
@@ -130,7 +131,7 @@ public final class SoldierGameTest {
         }).thenIdle(3).thenExecute(() -> {
             h.assertTrue(server.getPlayerList().getPlayerByName("Ally_1") == null, "friend left");
             h.assertTrue(server.getPlayerList().getPlayerByName("Hostile_1") == null, "foe left");
-            h.assertTrue(SoldierAi.status().isEmpty(), "orders left with them: " + SoldierAi.status());
+            h.assertTrue(SoldierControl.status().isEmpty(), "orders left with them: " + SoldierControl.status());
         }).thenSucceed();
     }
 
@@ -139,7 +140,7 @@ public final class SoldierGameTest {
     public static void enemyShootsAndHurtsAPerson(GameTestHelper h) {
         arena(h);
         ServerPlayer person = person(h, 1, 0);
-        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 15, 0), 90, Soldiers.Side.ENEMY, null);
+        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 15, 0), 90, SoldierSides.Side.ENEMY.spec(), null);
         h.assertTrue(foe != null, "spawned");
         String foeName = foe.getGameProfile().getName();
         h.succeedWhen(() -> {
@@ -154,8 +155,8 @@ public final class SoldierGameTest {
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", batch = "soldier_sides", timeoutTicks = 600)
     public static void friendlyAndEnemySoldiersFightEachOther(GameTestHelper h) {
         arena(h);
-        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, Soldiers.Side.FRIENDLY, null);
-        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 15, 0), 90, Soldiers.Side.ENEMY, null);
+        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, SoldierSides.Side.FRIENDLY.spec(), null);
+        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 15, 0), 90, SoldierSides.Side.ENEMY.spec(), null);
         h.assertTrue(friend != null && foe != null, "spawned");
         String friendName = friend.getGameProfile().getName(), foeName = foe.getGameProfile().getName();
         h.succeedWhen(() -> {
@@ -170,7 +171,7 @@ public final class SoldierGameTest {
     public static void friendlyNeverShootsAPerson(GameTestHelper h) {
         arena(h);
         ServerPlayer person = person(h, 9, 0);
-        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, Soldiers.Side.FRIENDLY, null);
+        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, SoldierSides.Side.FRIENDLY.spec(), null);
         h.assertTrue(friend != null, "spawned");
         String friendName = friend.getGameProfile().getName();
         h.startSequence().thenIdle(200).thenExecute(() -> {
@@ -192,7 +193,7 @@ public final class SoldierGameTest {
                 for (int y = 80; y <= 83; y++) nether.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
             }
         }
-        ServerPlayer foe = Soldiers.spawn(nether, new Vec3(0.5, 80, 0.5), 0, Soldiers.Side.ENEMY, null);
+        ServerPlayer foe = Soldiers.spawn(nether, new Vec3(0.5, 80, 0.5), 0, SoldierSides.Side.ENEMY.spec(), null);
         h.assertTrue(foe != null, "spawned");
         h.startSequence().thenIdle(10).thenExecute(() -> {
             h.assertTrue(foe.level() == nether, "level " + foe.level().dimension().location());
@@ -219,7 +220,7 @@ public final class SoldierGameTest {
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", batch = "soldier_no_reload_loop", timeoutTicks = 400)
     public static void aSoldierDoesNotReloadIntoAnEquallyEmptyMagazine(GameTestHelper h) {
         arena(h);
-        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, Soldiers.Side.FRIENDLY, null);
+        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, SoldierSides.Side.FRIENDLY.spec(), null);
         h.assertTrue(friend != null, "spawned");
         String name = friend.getGameProfile().getName();
         h.startSequence().thenIdle(5).thenExecute(() -> limitAmmunition(friend, 6, 4)).thenIdle(250).thenExecute(() -> {
@@ -232,7 +233,7 @@ public final class SoldierGameTest {
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", batch = "soldier_reloads", timeoutTicks = 400)
     public static void aSoldierReloadsIntoAFullMagazine(GameTestHelper h) {
         arena(h);
-        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, Soldiers.Side.FRIENDLY, null);
+        ServerPlayer friend = Soldiers.spawn(h.getLevel(), at(h, 1, 0), -90, SoldierSides.Side.FRIENDLY.spec(), null);
         h.assertTrue(friend != null, "spawned");
         String name = friend.getGameProfile().getName();
         h.startSequence().thenIdle(5).thenExecute(() -> limitAmmunition(friend, 3, 30)).thenIdle(250).thenExecute(() -> {
@@ -242,7 +243,7 @@ public final class SoldierGameTest {
     }
 
     private static int reloads(String name) {
-        for (JsonElement e : SoldierAi.status()) {
+        for (JsonElement e : SoldierControl.status()) {
             JsonObject o = e.getAsJsonObject();
             if (o.get("name").getAsString().equals(name)) return o.get("reloads").getAsInt();
         }
@@ -254,7 +255,7 @@ public final class SoldierGameTest {
     public static void anEnemyFiresPromptlyOnSomeoneInPlainSight(GameTestHelper h) {
         arena(h);
         ServerPlayer person = person(h, 1, 0);
-        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 8, 0), 90, Soldiers.Side.ENEMY, null);
+        ServerPlayer foe = Soldiers.spawn(h.getLevel(), at(h, 8, 0), 90, SoldierSides.Side.ENEMY.spec(), null);
         h.assertTrue(foe != null, "spawned");
         String name = foe.getGameProfile().getName();
         h.succeedWhen(() -> {
