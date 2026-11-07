@@ -1,6 +1,6 @@
 # Soldiers (spawn eggs)
 
-Package `soldier`, system id `soldier` (on by default; requires `pack`, `gun`, `fire`, `grenade`).
+Package `soldier` (eggs, loadouts and the adapters), system id `soldier` (on by default; requires `pack`, `gun`, `fire`, `grenade`). The soldier player and the squad AI live in WFLib (`com.wf.wflib.soldier`, see its `docs/soldiers.md`, which also holds the plan for making them asynchronous); `MaWeapon`, `MaThrowables` and `MaMedical` plug MineAssault's guns, grenades and WFMedical into it.
 
 Two creative-tab spawn eggs put a gun-armed soldier into the world. A soldier is a **real server player with no client**
 (`SoldierPlayer`, in the player list, survival mode), so guns, medical, stance and factions treat it like any player. It is
