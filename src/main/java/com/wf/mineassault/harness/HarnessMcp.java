@@ -167,6 +167,9 @@ public final class HarnessMcp {
               {"name": "pda",
                "description": "Drives WFLib's PDA by reflection: raise (focus the held PDA, as holding use does), terminal (open the Terminal app), line (type a line into the Terminal and submit it), lower. Give wflib:pda and hold it first.",
                "inputSchema": {"type": "object", "properties": {"raise": {"type": "boolean"}, "lower": {"type": "boolean"}, "terminal": {"type": "boolean"}, "line": {"type": "string"}}}},
+              {"name": "respawn",
+               "description": "Clicks Respawn on the death screen (the local player). Reports whether the player was dead.",
+               "inputSchema": {"type": "object", "properties": {}}},
               {"name": "quit_game",
                "description": "Closes the game (settings restored).",
                "inputSchema": {"type": "object", "properties": {}}}
@@ -596,6 +599,13 @@ public final class HarnessMcp {
                 } catch (ReflectiveOperationException e) {
                     throw new IOException("pda: " + e, e);
                 }
+            case "respawn": {
+                boolean dead = mc.player != null && mc.player.isDeadOrDying();
+                if (dead) {
+                    mc.execute(() -> mc.player.respawn());
+                }
+                return text("{\"wasDead\":" + dead + "}");
+            }
             case "quit_game":
                 restore(mc);
                 var integrated = mc.getSingleplayerServer();
