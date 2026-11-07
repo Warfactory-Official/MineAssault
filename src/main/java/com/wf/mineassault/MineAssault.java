@@ -52,6 +52,7 @@ public final class MineAssault {
 
     public MineAssault(IEventBus modBus, ModContainer container, Dist dist) {
         WFSystems.require(MOD_ID, "wflib:packs");
+        WFSystems.require(MOD_ID, "wflib:soldier");
         packs = PackHosts.register(packSpec());
         WFSystems.define(MOD_ID, modBus, container, SYSTEMS);
         if (dist.isClient()) {

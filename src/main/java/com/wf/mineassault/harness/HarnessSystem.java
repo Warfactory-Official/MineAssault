@@ -1,7 +1,7 @@
 package com.wf.mineassault.harness;
 
 import com.wf.mineassault.MineAssaultSystem;
-import com.wf.mineassault.soldier.SoldierAi;
+import com.wf.wflib.soldier.api.SoldierControl;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -30,7 +30,7 @@ public final class HarnessSystem implements MineAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         NeoForge.EVENT_BUS.addListener(RigProbe::onServerTick);
         // Carpet-scripted bots run only in the disposable filming worlds, never in a replay or on a dedicated server.
-        SoldierAi.filmingGate(server -> !server.isDedicatedServer() && server != FlashbackBridge.replayServer()
+        SoldierControl.filmingGate(server -> !server.isDedicatedServer() && server != FlashbackBridge.replayServer()
                 && server.getWorldData().getLevelName().startsWith("wf_showcase_"));
     }
 
