@@ -105,6 +105,13 @@ def hide_until_ready(port, before, timeout):
     return False
 
 
+def harness_rule(on):
+    """Switch the Hyprland rule (hyprland.lua, HARNESS_RULE) that opens the game's window on workspace 15 without focus:
+    on while this tool is launching a game, off again afterwards so the user's own Minecraft is left alone."""
+    subprocess.run(["hyprctl", "dispatch", f"function() HARNESS_RULE:set_enabled({'true' if on else 'false'}) end"],
+                   capture_output=True)
+
+
 def kill_game():
     for name in (f"^[^ ]*/java .*{re.escape(INSTANCE)}",):
         subprocess.run(["pkill", "-f", name], capture_output=True)
@@ -199,6 +206,38 @@ def restore_session(game):
         session.unlink()
 
 
+
+def _launch(a, port):
+    """Start the game (up to three attempts) and wait until its harness answers; exits on failure."""
+    for attempt in range(1, 4):
+        before = {c["address"] for c in clients()}
+        subprocess.Popen(["prismlauncher", "-l", INSTANCE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        launched, ok = time.time(), False
+        while time.time() - launched < min(a.timeout, 240):
+            hide_until_ready(port, before, 2)
+            try:
+                if status(port).get("ready"):
+                    ok = True
+                    break
+            except Exception:
+                pass
+            if time.time() - launched > 45 and not java_running():
+                break  # it died
+            time.sleep(2)
+        if ok:
+            break
+        print(f"attempt {attempt}: the game died or got stuck in start-up", file=sys.stderr)
+        kill_game()
+        for _ in range(60):
+            if not java_running():
+                break
+            time.sleep(1)
+        time.sleep(5)
+    else:
+        restore_session(GAME)
+        sys.exit("the game did not start")
+
+
 def main():
     global INSTANCE, GAME, HARNESS
     ap = argparse.ArgumentParser()
@@ -223,35 +262,16 @@ def main():
         enable_session(GAME, port, a.quiet, a.filming)
         # The game sometimes dies in start-up (a ConcurrentModificationException in UniversalModCore's client-tick
         # event, a race between its loading threads and the render thread): launch again, up to three times.
-        for attempt in range(1, 4):
-            before = {c["address"] for c in clients()}
-            subprocess.Popen(["prismlauncher", "-l", INSTANCE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            launched, ok = time.time(), False
-            while time.time() - launched < min(a.timeout, 240):
-                hide_until_ready(port, before, 2)
-                try:
-                    if status(port).get("ready"):
-                        ok = True
-                        break
-                except Exception:
-                    pass
-                if time.time() - launched > 45 and not java_running():
-                    break  # it died
-                time.sleep(2)
-            if ok:
-                break
-            print(f"attempt {attempt}: the game died or got stuck in start-up", file=sys.stderr)
-            kill_game()
-            for _ in range(60):
-                if not java_running():
-                    break
-                time.sleep(1)
-            time.sleep(5)
-        else:
-            restore_session(GAME)
-            sys.exit("the game did not start")
+        harness_rule(True)
+        try:
+            _launch(a, port)
+        finally:
+            harness_rule(False)
         time.sleep(3)
         print(f"ready on port {port}")
+    elif a.cmd == "call":
+        args = json.loads(a.rest[1]) if len(a.rest) > 1 else {}
+        show(tool(port, a.rest[0], args))
     elif a.cmd == "call":
         args = json.loads(a.rest[1]) if len(a.rest) > 1 else {}
         show(tool(port, a.rest[0], args))
