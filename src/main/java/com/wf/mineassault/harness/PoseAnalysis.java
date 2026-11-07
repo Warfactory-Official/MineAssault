@@ -45,8 +45,8 @@ public final class PoseAnalysis {
                          double[] state) {
         /** {@link #state}: look yaw, head yaw, AHF body yaw, lean, height, side, walk speed, walk pos, vanilla pose, requested posture,
          * level, side target, stamp - game time, entity speed b/t, suspended, flying, spectator,
-         * isLocalPlayer, passenger. */
-        public static final int STATE = 19;
+         * isLocalPlayer, passenger, identity of the drawn model (two models of one player = two draws per frame). */
+        public static final int STATE = 20;
 
         public Sample(String player, double t, int flags, String posture, double bodyYaw, float[] axes) {
             this(player, t, flags, posture, bodyYaw, axes, new double[STATE]);

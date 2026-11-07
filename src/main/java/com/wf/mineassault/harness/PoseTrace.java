@@ -197,7 +197,7 @@ public final class PoseTrace {
                 Math.sqrt(p.getDeltaMovement().x * p.getDeltaMovement().x
                         + p.getDeltaMovement().z * p.getDeltaMovement().z),
                 StanceLogic.suspended(p) ? 1 : 0, p.getAbilities().flying ? 1 : 0, p.isSpectator() ? 1 : 0,
-                p.isLocalPlayer() ? 1 : 0, p.isPassenger() ? 1 : 0};
+                p.isLocalPlayer() ? 1 : 0, p.isPassenger() ? 1 : 0, System.identityHashCode(model)};
         SAMPLES.add(new PoseAnalysis.Sample(p.getGameProfile().getName(), e.level().getGameTime() + pt, flags,
                 st == null ? "NONE" : st.effective().name(), yaw, axes, state));
     }

@@ -29,6 +29,8 @@ def flags(r: dict) -> list[str]:
         out.append("WOBBLE")
     if s["contortion"]["deg"] > CONTORTION:
         out.append("CONTORT")
+    if r.get("metrics", {}).get("models", 1) > 1:
+        out.append("DOUBLE-DRAW")
     if r.get("legacy", {}).get("joint_snap"):
         out.append("SNAP")
     return out
