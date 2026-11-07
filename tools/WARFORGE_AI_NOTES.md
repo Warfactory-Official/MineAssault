@@ -119,7 +119,7 @@ are uncommitted; no production/internal-instance update or repository push was m
 ## Grenade avoidance (6 November 2026)
 
 `BotGrenades` holds only the soldier's confirmed visual/auditory grenade memories.
-`SoldierAi` senses live WFLib grenade entities, handles actual bounce-sound events,
+WFLib `com.wf.wflib.soldier.SoldierAi` senses live WFLib grenade entities, handles actual bounce-sound events,
 and gives emergency locomotion priority over combat and scripted movement.
 `BotTactics.escape` reuses the terrain search, aiming for clearance from every
 known grenade, retaining turns around obstacles and using a reachable partial

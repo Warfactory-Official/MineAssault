@@ -51,7 +51,7 @@ public final class SoldierSystem implements MineAssaultSystem {
                 e.accept(enemyEgg);
             }
         });
-        NeoForge.EVENT_BUS.addListener(SoldierCommands::onRegister);
+        for (SoldierSides.Side side : SoldierSides.Side.values()) SoldierServices.side(side.team, side::spec);
         SoldierServices.weapon(new MaWeapon());
         SoldierServices.throwables(new MaThrowables());
         if (ModList.get().isLoaded("wfmedical")) SoldierServices.medical(new MaMedical());
