@@ -48,7 +48,7 @@ public final class PoseTrace {
     private static final int MAX_SAMPLES = 100_000;
     /** Skin joint per {@link PoseAnalysis#JOINTS} entry. */
     private static final Joint[] TRACKED = {Joint.BODY, Joint.LEFT_LEG, Joint.LEFT_SHIN, Joint.RIGHT_LEG,
-            Joint.RIGHT_SHIN};
+            Joint.RIGHT_SHIN, Joint.HEAD, Joint.LEFT_ARM, Joint.LEFT_FOREARM, Joint.RIGHT_ARM, Joint.RIGHT_FOREARM};
     private static final Matrix4f[] SKIN = new Matrix4f[Joint.VALUES.length];
     private static final Matrix4f M = new Matrix4f();
     private static final Vector3f V = new Vector3f();
@@ -151,6 +151,7 @@ public final class PoseTrace {
         Files.createDirectories(dir);
         String base = "pose-" + STAMP.format(LocalDateTime.now());
         List<String> lines = new ArrayList<>();
+        lines.add(GSON.toJson(Map.of("event", "meta", "joints", PoseAnalysis.JOINTS, "perJoint", PoseAnalysis.PER_JOINT)));
         for (Map<String, Object> m : MARKS) {
             lines.add(GSON.toJson(m));
         }

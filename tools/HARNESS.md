@@ -313,3 +313,7 @@ python3 tools/warforge_battle.py --port 25583 --instance 'Warforge Harness Dev' 
 The battle script writes `.take.json` beat ticks and `.bots.json` regular telemetry
 beside the saved replay in the selected instance. Copy these with the native ZIP
 into the external archive. The title-menu replay browser can open archive ZIPs.
+
+## Animation suite
+
+`tools/anim_suite/` stages a soldier in ~100 poses and movements, traces the rendered joints, photographs four angles and ranks the cases by wobble and contortion; see its README.
