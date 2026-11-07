@@ -129,4 +129,19 @@ class PoseAnalysisTest {
         assertEquals(1, r.count("leg_splay", false));
         assertTrue(r.format().contains("leg_splay [replay]"));
     }
+
+    /** The arms and head are traced and snap-checked like the legs, but never judged by the leg splay/twist rules. */
+    @Test
+    void anArmSnapIsCountedAndAnArmOutIsNotALegSplay() {
+        int rightArm = java.util.Arrays.asList(PoseAnalysis.JOINTS).indexOf("rightArm");
+        List<Sample> s = new ArrayList<>();
+        float[] out = rest();
+        out[rightArm * 6] = 1;      // arm straight out to the side: fine for an arm
+        out[rightArm * 6 + 1] = 0;
+        s.add(at(0, 0, "STAND", 0, rest()));
+        s.add(at(0.5, 0, "STAND", 0, out));
+        PoseAnalysis.Report r = PoseAnalysis.analyze(s);
+        assertEquals(1, r.count("joint_snap", false), r.format());
+        assertEquals(0, r.count("leg_splay", false), r.format());
+    }
 }

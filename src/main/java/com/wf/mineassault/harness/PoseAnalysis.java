@@ -15,7 +15,10 @@ import java.util.Map;
  */
 public final class PoseAnalysis {
     /** Joints sampled per frame, in {@link Sample#axes} order. */
-    public static final String[] JOINTS = {"torso", "leftLeg", "leftShin", "rightLeg", "rightShin"};
+    public static final String[] JOINTS = {"torso", "leftLeg", "leftShin", "rightLeg", "rightShin",
+            "head", "leftArm", "leftForearm", "rightArm", "rightForearm"};
+    /** The leg checks (splay, twist) cover {@code JOINTS[1..LEG_END)}; the arms and head are only traced and snap-checked. */
+    static final int LEG_END = 5;
     /** Floats per joint: the joint's +y axis, then its +z axis, entity-local. */
     public static final int PER_JOINT = 6;
     public static final int FLAG_REPLAY = 1;
@@ -106,7 +109,7 @@ public final class PoseAnalysis {
                 live++;
             }
             if (!s.lying()) {
-                for (int j = 1; j < JOINTS.length; j++) {
+                for (int j = 1; j < LEG_END; j++) {
                     double splay = lateral(s.axes, j);
                     if (Math.abs(splay) > SPLAY_DEG) {
                         out.add(find("leg_splay", s, JOINTS[j], splay));
