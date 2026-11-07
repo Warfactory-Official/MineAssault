@@ -1,15 +1,22 @@
 package com.wf.mineassault.gun.client;
 
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.anim.debug.PoseTuner;
+import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.view.NodePoints;
+import com.wf.wflib.ammo.api.client.AmmoGlyph;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.wflib.barrel.api.BarrelState;
 import com.wf.wflib.core.api.OrderedRegistry;
@@ -21,18 +28,20 @@ import com.wf.wflib.ui.api.UiLayouts;
 import com.wf.wflib.ui.api.WidgetDef;
 import com.wf.wflib.ui.api.widget.Align;
 import com.wf.wflib.ui.api.widget.Point;
+import com.wf.wflib.ui.api.widget.Sized;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static com.wf.wflib.ui.api.Ui.*;
 
 /**
  * MineAssault's HUD: subject {@code gun} (the held gun, null otherwise) and the {@code mineassault:gun}
- * preset = hip crosshair + {@link #OVERLAYS}, ammo silhouettes, debug overlays.
+ * preset = hip crosshair + {@link #OVERLAYS}, ammo readout, key hints, debug overlays.
  */
 public final class MaHud {
     public static final ResourceLocation GUN = MineAssault.id("gun");
@@ -41,6 +50,18 @@ public final class MaHud {
     public static final OrderedRegistry<WidgetDef> OVERLAYS = OrderedRegistry.create("mineassault:hud_overlays");
 
     private static UiInstance instance;
+    private static long memoFrame = -1;
+    private static GunState memoHost;
+    private static GunDef memoDef;
+    private static Underbarrel.Armed memoArmed;
+    private static Map<Slot, Mount> gearTree;
+    private static GunDef gearDef;
+    private static boolean magnifiable;
+    private static boolean light;
+    private static boolean under;
+    private static BarrelState barrelFrom;
+    private static long barrelTime;
+    private static BarrelState barrelNow;
 
     private MaHud() {
     }
@@ -59,31 +80,123 @@ public final class MaHud {
         return p == null || held == null || p.getMainHandItem().getItem() != held ? null : held;
     }
 
-    /** Armed weapon ({@link Underbarrel}) of the held gun. */
-    private static Underbarrel.Armed armed() {
-        return LocalGun.armed(Minecraft.getInstance().player.getMainHandItem());
+    private static void memo() {
+        long frame = UiHud.frame();
+        if (frame == memoFrame) {
+            return;
+        }
+        memoFrame = frame;
+        GunDef def = LocalGun.held().def();
+        GunState host = LocalGun.state(Minecraft.getInstance().player.getMainHandItem());
+        if (host != memoHost || def != memoDef) {
+            memoHost = host;
+            memoDef = def;
+            memoArmed = Underbarrel.armed(def, host);
+        }
+        Map<Slot, Mount> tree = host.attachments();
+        if (tree != gearTree || def != gearDef) {
+            gearTree = tree;
+            gearDef = def;
+            magnifiable = Sights.magnifiable(host);
+            light = WeaponLight.fitted(def, host);
+            under = Underbarrel.path(tree) != null;
+        }
     }
 
-    private static GunState state() {
+    /** Armed weapon ({@link Underbarrel}) of the held gun. */
+    static Underbarrel.Armed armed() {
+        memo();
+        return memoArmed;
+    }
+
+    static GunState state() {
         return armed().state();
     }
 
-    /** Host barrel cooled to now. */
-    private static BarrelState barrel(GunItem g) {
-        LocalPlayer p = Minecraft.getInstance().player;
-        return Guns.state(p.getMainHandItem()).barrel().at(g.def().barrel(), p.level().getGameTime());
+    private static Sights.Sight sight(GunItem g) {
+        memo();
+        List<Sights.Sight> l = SightControl.list(g.def(), memoHost);
+        return l.get(Sights.index(l, memoHost));
     }
 
-    /** Above the seated feed: JAMMED + reload key, heat bar (shown with the ammo HUD or while hazy). */
+    /** Host barrel cooled to now; per tick. */
+    private static BarrelState barrel(GunItem g) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        BarrelState from = Guns.state(p.getMainHandItem()).barrel();
+        long time = p.level().getGameTime();
+        if (from != barrelFrom || time != barrelTime) {
+            barrelFrom = from;
+            barrelTime = time;
+            barrelNow = from.at(g.def().barrel(), time);
+        }
+        return barrelNow;
+    }
+
+    /** Zero + mode dial, loaded rounds, chamber + feed + spares; right-aligned columns. */
+    private static WidgetDef readout() {
+        String white = "alpha(#F2F2EA, gun.alpha)";
+        return when("gun.alpha > 0", place("ui.width - " + GunHud.MARGIN, "ui.height - " + GunHud.MARGIN,
+                Point.BOTTOM_RIGHT, column(GunHud.ROW_GAP, Align.END,
+                        row(2, Align.CENTER, text("{gun.zero} m", white, true, "0.65"), cell(GunHud.DIAL, new GunHud.ModeDial())),
+                        sized(0, GunHud.ROUND_ROW, when("gun.round_kinds > 0", place("0", "0", Point.TOP_RIGHT,
+                                row(3, Align.CENTER, text("{gun.ammo}", white, true, "0.65"),
+                                        repeat("gun.loads", false, 1, new AmmoGlyph(GunHud.ROUND_ROW, "gun.alpha")),
+                                        sized(2, 0, null))))),
+                        row(2, Align.CENTER, new GunHud.ChamberIcon(), new GunHud.Feed(),
+                                cell(GunHud.MAG_H, when("gun.spares >= 0",
+                                        text("{gun.spares}", white, true, "1")))))));
+    }
+
+    private static WidgetDef cell(float h, WidgetDef child) {
+        return new Sized(Integer.toString(GunHud.CELL_W), Float.toString(h), Point.CENTER, false, child);
+    }
+
+    /** Above the readout: JAMMED + reload key, heat bar (shown with the readout or while hazy). */
     private static WidgetDef barrelHud() {
         String vis = "max(gun.alpha, clamp(gun.haze * 3, 0, 1))";
-        return place("ui.width - " + GunHud.MARGIN, "ui.height - " + (GunHud.MARGIN + GunHud.MAIN_H + 4),
+        return place("ui.width - " + GunHud.MARGIN, "ui.height - " + (GunHud.MARGIN + GunHud.READOUT_H + 3),
                 Point.BOTTOM_RIGHT, column(2, Align.END,
                         when("gun.jammed", text("{tr:hud.mineassault.jammed} [{key:key.mineassault.reload}]",
-                                "blink(0.6) ? #FFFF5030 : #FFE8E2C8", true, "1")),
-                        when("gun.heat > 0.02", bar(GunHud.MAIN_W, 3, "gun.heat",
+                                "blink(0.6) ? #FFFF5030 : #FFE8E2C8", true, "0.75")),
+                        when("gun.heat > 0.02", bar(GunHud.CELL_W + 2 + GunHud.MAG_W, 2, "gun.heat",
                                 "alpha(mixc(#E8E2C8, #FF4A20, gun.haze), " + vis + ")",
                                 "alpha(#141412, 0.6 * " + vis + ")"))));
+    }
+
+    private static String hintLabel(String name) {
+        return "{tr:hud.mineassault.hint." + name + "}";
+    }
+
+    private static String key(String name) {
+        return "key.mineassault." + name;
+    }
+
+    /** Bottom left, handling; hidden aiming or riding. */
+    private static WidgetDef handlingHints() {
+        return when("gun.ads < 0.5 && !player.passenger", place(Integer.toString(GunHud.MARGIN),
+                "ui.height - " + GunHud.MARGIN, Point.BOTTOM_LEFT, column(1.5F, Align.START,
+                        keyHint("!gun.disposable", hintLabel("reload"), false, key("reload")),
+                        keyHint("gun.manual", hintLabel("cycle"), false, key("cycle")),
+                        keyHint("gun.modes > 1", hintLabel("mode"), false, key("fire_mode")),
+                        keyHint("!gun.disposable", hintLabel("mag_check"), false, key("mag_check")),
+                        keyHint("gun.slots", hintLabel("attachments"), false, key("attachments")),
+                        keyHint("true", hintLabel("kneel"), false, key("kneel")),
+                        keyHint("true", hintLabel("prone"), false, key("prone")))));
+    }
+
+    /** Above the barrel readout, optics and fitted gear: only keys the current gun answers. */
+    private static WidgetDef gearHints() {
+        return when("!player.passenger", place("ui.width - " + GunHud.MARGIN,
+                "ui.height - " + (GunHud.MARGIN + GunHud.READOUT_H + 16), Point.BOTTOM_RIGHT, column(1.5F, Align.END,
+                        keyHint("gun.zeros > 1", hintLabel("zero"), true, key("zero_up"), key("zero_down")),
+                        keyHint("gun.ads >= 0.5 && gun.sights > 1", hintLabel("sight"), true, key("sight")),
+                        keyHint("gun.ads >= 0.5", hintLabel("breath"), true, key("breath_hold")),
+                        keyHint("gun.magnifiable", hintLabel("magnifier"), true, key("magnifier")),
+                        keyHint("gun.sensors", hintLabel("sensor"), true, key("sight_sensor")),
+                        keyHint("gun.rangefinder", hintLabel("rangefind"), true, key("rangefind")),
+                        keyHint("gun.light", hintLabel("light"), true, key("light")),
+                        keyHint("gun.under", hintLabel("underbarrel"), true, key("underbarrel")),
+                        keyHint("gun.barrel_change", hintLabel("barrel"), true, key("barrel")))));
     }
 
     public static void register() {
@@ -115,9 +228,49 @@ public final class MaHud {
             return (barrel(g).temp() - BarrelState.AMBIENT) / (spec.max() - BarrelState.AMBIENT);
         });
         Signals.num(SUBJECT, "haze", g -> barrel(g).haze());
+        Signals.num(SUBJECT, "zero", g -> sight(g).zeroRange());
+        Signals.num(SUBJECT, "zeros", g -> {
+            Sights.Sight s = sight(g);
+            return s.ranged() > 0 ? 0 : s.zeros().size();
+        });
+        Signals.num(SUBJECT, "sights", g -> {
+            memo();
+            return SightControl.list(g.def(), memoHost).size();
+        });
+        Signals.num(SUBJECT, "round_kinds", g -> GunHud.kinds(state(), armed().def()).size());
+        Signals.items(SUBJECT, "loads", g -> GunHud.kinds(state(), armed().def()), AmmoGlyph.VARIANT);
+        Signals.text(SUBJECT, "ammo", 40, g -> GunHud.names(state(), armed().def()));
+        Signals.num(SUBJECT, "spares", g -> GunHud.spares(Minecraft.getInstance().player, armed().def()));
+        Signals.num(SUBJECT, "modes", g -> armed().def().fireModes().size());
+        Signals.bool(SUBJECT, "disposable", g -> armed().def().disposable() != null);
+        Signals.bool(SUBJECT, "manual", g -> armed().def().action() == GunDef.Action.MANUAL);
+        Signals.bool(SUBJECT, "slots", g -> !g.def().slots().isEmpty());
+        Signals.bool(SUBJECT, "magnifiable", g -> {
+            memo();
+            return magnifiable;
+        });
+        Signals.bool(SUBJECT, "sensors", g -> {
+            Sights.Sight s = sight(g);
+            Mount m = s.path() == null || !s.pip() ? null : Tree.mount(memoHost.attachments(), s.path());
+            return m != null && !m.def().sensors().isEmpty();
+        });
+        Signals.bool(SUBJECT, "rangefinder", g -> {
+            Sights.Sight s = sight(g);
+            Mount m = s.path() == null ? null : Tree.mount(memoHost.attachments(), s.path());
+            return m != null && m.def().rangefinder() != null;
+        });
+        Signals.bool(SUBJECT, "light", g -> {
+            memo();
+            return light;
+        });
+        Signals.bool(SUBJECT, "under", g -> {
+            memo();
+            return under;
+        });
+        Signals.bool(SUBJECT, "barrel_change", g -> g.def().barrel().quickChange());
         UiLayouts.register(layout(GUN, stack(
                 when("gun.present", stack(absolute(stack(overlays())),
-                        new GunHud.Ammo(), barrelHud())),
+                        readout(), barrelHud(), handlingHints(), gearHints())),
                 absolute(stack(new NodePoints.Overlay(), new PoseTuner.Overlay())))));
         UiHud.addSource(UiHud.Layer.MAIN, MineAssault.id("hud_main"), 0, out -> {
             if (Minecraft.getInstance().player == null) {

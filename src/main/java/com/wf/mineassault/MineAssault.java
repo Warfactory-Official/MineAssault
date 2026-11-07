@@ -45,7 +45,8 @@ public final class MineAssault {
             new AnimSystem(),
             new ViewSystem(),
             new SoldierSystem(),
-            new HarnessSystem());
+            new HarnessSystem(),
+            new com.wf.mineassault.labs.LabsSystem());
 
     private static volatile Content content = Content.EMPTY;
     private static PackHost packs;

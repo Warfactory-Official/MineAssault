@@ -240,8 +240,6 @@ public final class SightControl {
         pendingZero = z;
         zeroTicks = 0;
         PacketDistributor.sendToServer(new GunTune(GunTune.Op.ZERO, zeroPath, z, 0));
-        Minecraft.getInstance().player.displayClientMessage(Component.translatable("mineassault.zero",
-                Math.round(sight.zeros().get(z))), true);
     }
 
     /** Mount at {@code path} zeroed at {@code metres} (active rangefinder). */

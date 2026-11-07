@@ -434,11 +434,14 @@ tasks.named('test', Test).configure {
     systemProperty 'mineassault.bench.out', file('build/blend-bench.md').absolutePath
     systemProperty 'mineassault.bench.jar', project.findProperty('benchJar') ?: ''
     systemProperty 'mineassault.motionTrace', project.findProperty('motionTrace') ?: ''
+    systemProperty 'mineassault.armGate', file('src/test/arm-gate.json').absolutePath
+    systemProperty 'mineassault.armGateUpdate', project.hasProperty('armGateUpdate')
+    inputs.dir('content/packs').withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty 'mineassault.checkPacks', project.findProperty('checkPacks') ?: ''
     systemProperty 'mineassault.checkPacksOut', project.findProperty('checkPacksOut') ?: file('build/pack-check.txt').absolutePath
     systemProperty 'mineassault.checkClips', project.findProperty('checkClips') ?: ''
     // file-driven runs read packs / requests Gradle does not track => same property value != same result
-    outputs.upToDateWhen { !['motionTrace', 'checkPacks', 'checkClips'].any { project.hasProperty(it) } }
+    outputs.upToDateWhen { !['motionTrace', 'checkPacks', 'checkClips', 'armGateUpdate'].any { project.hasProperty(it) } }
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'

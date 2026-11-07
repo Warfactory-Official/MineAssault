@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           # repo:workflow:branch. Upstream head run must pass before -SNAPSHOT deps resolve; 3 min grace for it to appear.
-          for up in WfLib:nightly.yml:main Advanced-Hitbox-Framework:nightly.yml:main GemRender:nightly.yml:main; do
+          for up in WfLib:nightly.yml:main Advanced-Hitbox-Framework:nightly.yml:main GemRender:nightly.yml:main WFMedical:nightly.yml:neoforge-1.21.1; do
             IFS=: read -r repo wf branch <<<"$up"
             head=$(gh api "repos/Warfactory-Official/$repo/commits/$branch" -q .sha)
             status=; conclusion=; sha=; url=
@@ -58,4 +58,4 @@ jobs:
         env:
           WARFACTORY_MAVEN_USER: ${{ secrets.WARFACTORY_MAVEN_USER }}
           WARFACTORY_MAVEN_TOKEN: ${{ secrets.WARFACTORY_MAVEN_TOKEN }}
-        run: ./gradlew publish --no-daemon --stacktrace
+        run: ./gradlew publish --no-daemon --stacktrace -Dorg.gradle.internal.http.socketTimeout=600000 -Dorg.gradle.internal.http.connectionTimeout=600000

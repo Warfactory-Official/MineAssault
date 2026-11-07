@@ -31,6 +31,8 @@ SUFFIX = re.compile(r'^(.*)\.\d{3}$')
 DEF_KINDS = ('guns', 'attachments', 'magazines', 'motions', 'rounds', 'grenades')
 # PoseSets.REQUIRED.
 POSE_REQUIRED = ('hold_upper', 'hold_lower')
+# m: player arm at MAX_REACH (0.26 + 0.33) x 0.995; past it + REACH_SLIDE => warned
+ARM_REACH, REACH_SLIDE = 0.587, 0.10
 # deg: |rig.grip_roll| allowed
 GRIP_ROLL = 1.0
 # Role -> (where it goes, hint). Frame roles: meshless empty, -Z forward, +Y up.
@@ -457,6 +459,7 @@ def check_model(path, stamp=None):
             (report.errors if shipped(owner) else report.warnings).extend(where + 'iron sight: ' + m for m in errors)
             report.warnings += [where + 'iron sight: ' + m for m in warnings]
             (report.errors if shipped(owner) else report.warnings).extend(where + m for m in grip_rolls(path, data))
+            report.warnings += [where + m for m in grip_reach(path, data)]
         for skin in data.get('skins', []):
             for key, ref in (('texture', base), ('glow', glow or base)):
                 if key not in skin:
@@ -482,6 +485,34 @@ def iron_sight(path, data):
     """irons.problems of the gun's iron line at its reference pose; none without sight_rear + sight_front."""
     found = irons.check_model(gltf_model.Gltf(path, *buffer_bytes(path)), data, reference.metres_per_unit(data))
     return ([], []) if found is None else irons.problems(found[0])
+
+
+def grip_reach(path, data):
+    """Grips at rest vs arm length, hip + ADS: past REACH_SLIDE beyond reach => shoulder dragged toward the gun.
+    Asset issue: grip / model scale, never the stance."""
+    import numpy as np
+    from malib import armsolve, preview
+    if 'animationFamily' not in data:
+        return []
+    gltf = gltf_model.Gltf(path, *buffer_bytes(path))
+    world = gltf.world()
+    at = {(gltf.extras(i) or {}).get(ROLE): world[i][:3, 3] for i in range(len(gltf.nodes))}
+    if 'cheek' not in at or 'grip_right' not in at:
+        return []
+    pistol = preview.pistol_hold(path, data)
+    mpu = reference.metres_per_unit(data)
+    pocket = armsolve.pocket(pistol, (data.get('pose') or {}).get('hipOffset', [0, 0, 0]))
+    out = []
+    for name, ads in (('hip', 0.0), ('ADS', 1.0)):
+        view = armsolve.view(at['cheek'], at.get('butt', at['grip_right']), mpu, pocket, ads, at['grip_right'] if pistol else None)
+        for side, left in (('right', False), ('left', True)):
+            if f'grip_{side}' not in at:
+                continue
+            reach = np.linalg.norm(view[:3, :3] @ at[f'grip_{side}'] + view[:3, 3] - armsolve.rest_shoulder(left, ads, pistol))
+            past = reach - ARM_REACH
+            if past > REACH_SLIDE:
+                out.append(f'grip_{side} {name} {past:.2f} m past arm reach: shoulder dragged toward the gun')
+    return out
 
 
 def grip_rolls(path, data):
