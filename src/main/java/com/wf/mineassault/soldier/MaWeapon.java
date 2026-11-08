@@ -109,13 +109,14 @@ final class MaWeapon implements SoldierWeapon {
         p.getInventory().items.replaceAll(stack -> ItemStack.EMPTY); // main + hotbar; armour stays
         p.getInventory().selected = 0;
         p.setItemInHand(InteractionHand.MAIN_HAND, gun);
+        // Reserve grenade hotbar slots before adding magazines so a large kit cannot overwrite its own ammunition.
+        for (int i = 0; i < grenades.size() && i < 8; i++) {
+            p.getInventory().setItem(8 - i, new ItemStack(BuiltInRegistries.ITEM.get(grenades.get(i))));
+        }
         for (int i = 0; i < spares; i++) {
             ItemStack spare = new ItemStack(magItem);
             spare.set(MagazineItems.CONTENTS.get(), full);
             p.getInventory().add(spare);
-        }
-        for (int i = 0; i < grenades.size() && i < 8; i++) {
-            p.getInventory().setItem(8 - i, new ItemStack(BuiltInRegistries.ITEM.get(grenades.get(i))));
         }
         return gunId + " + " + spares + "x " + magId + " (" + round.id() + ")";
     }
