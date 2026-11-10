@@ -74,7 +74,9 @@ def java_running():
 
 def game_pids():
     """PIDs of the game's java process only: windows are moved by owner, never by "new since launch"."""
-    out = subprocess.run(["pgrep", "-f", f"^[^ ]*/java .*{re.escape(INSTANCE)}"], capture_output=True, text=True).stdout
+    # Prism-launched games only: another dev client whose classpath merely names the instance's mods folder is not this one.
+    out = subprocess.run(["pgrep", "-f", f"^[^ ]*/java .*{re.escape(INSTANCE)}.*org\\.prismlauncher\\.EntryPoint"],
+                         capture_output=True, text=True).stdout
     return {int(x) for x in out.split()}
 
 
@@ -192,6 +194,11 @@ def restore_session(game):
         path = Path(change["path"])
         current = path.read_text() if path.exists() else None
         if current == change["before"]:
+            continue
+        if current != change["after"] and path.name.startswith("journeymap.minimap"):
+            # JourneyMap rewrites its own minimap config at exit (it flips preferredMapType with the time of day), which
+            # used to leave the session stuck and the next start refused. The minimap is the user's: put it back as it was.
+            path.write_text(change["before"])
             continue
         if current != change["after"]:
             print(f"preserving edited file; session backup retained: {path}", file=sys.stderr)
