@@ -134,6 +134,7 @@ repositories {
 
 configurations.all {
     resolutionStrategy.cacheChangingModulesFor(0, 'seconds')
+    resolutionStrategy.cacheDynamicVersionsFor(0, 'seconds')
 }
 
 configurations {
@@ -160,11 +161,11 @@ dependencies {
     implementation "dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}"
 
     // Both sides (server gun posing); Flywheel inside => run mods/ dirs (installClientMods), not the run classpath.
-    compileOnly "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
-    gemRenderRuntimeJar "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
+    compileOnly "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
+    gemRenderRuntimeJar "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
 
-    testImplementation "com.wf.gemrender:gemrender-1.21.1:${gemrender_version}-SNAPSHOT"
+    testImplementation "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     // NeoForge pins slf4j-api strictly (2.0.9); ArchUnit's 2.0.12 conflicts.
