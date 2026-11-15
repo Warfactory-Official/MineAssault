@@ -6,6 +6,7 @@ import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.Casing;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,7 +15,7 @@ public enum CasingSound {
     NINE_MM("9mm"), R556("556mm"), R762("762mm"), R338("338"), R127("127mm"), SHOTGUN("shotgun"), M209("m209");
 
     /** Soft landings play the {@code m209} {@code _quiet} clips. */
-    private static final java.util.Set<String> SOFT = java.util.Set.of("dirt", "grass", "mud", "water");
+    private static final Set<String> SOFT = Set.of("dirt", "grass", "mud", "water");
 
     private final String key;
 

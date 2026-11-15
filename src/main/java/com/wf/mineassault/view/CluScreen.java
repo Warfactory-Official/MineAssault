@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.wf.mineassault.fire.LockState;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.client.GunKeys;
 import com.wf.mineassault.gun.client.LocalGun;
@@ -67,7 +68,7 @@ public final class CluScreen {
         fade(w / 2F, h / 2F, rx, ry);
         float br = h * 0.062F;
         GunDef.FireMode mode = LocalGun.state(p.getMainHandItem()).mode();
-        int lock = com.wf.mineassault.fire.LockState.source.getAsInt();
+        int lock = LockState.source.getAsInt();
         int level = PipScope.level();
         boolean ir = PipScope.sensor != null;
         button(g, "DAY", w * 0.20F, h * 0.075F, br, !ir ? ON : OFF);

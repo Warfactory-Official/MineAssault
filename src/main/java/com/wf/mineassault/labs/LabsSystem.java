@@ -7,6 +7,7 @@ import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.wflib.labs.api.LabContent;
 import com.wf.wflib.labs.api.LabContents;
+import com.wf.wflib.labs.api.LabLauncher;
 import com.wf.wflib.labs.api.LabLaunchers;
 import com.wf.wflib.labs.api.LabProducers;
 import net.minecraft.resources.ResourceLocation;
@@ -35,7 +36,7 @@ public final class LabsSystem implements MineAssaultSystem {
         LabProducers.register(new GunProducer());
         LabProducers.register(new SustainedProducer());
         LabContents.register(new Content());
-        LabLaunchers.registerLazy(MineAssault.MOD_ID + ":guns", () -> GunConfigs.all().stream().<com.wf.wflib.labs.api.LabLauncher>map(GunLauncher::new).toList());
+        LabLaunchers.registerLazy(MineAssault.MOD_ID + ":guns", () -> GunConfigs.all().stream().<LabLauncher>map(GunLauncher::new).toList());
     }
 
     private static final class Content implements LabContent {

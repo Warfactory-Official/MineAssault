@@ -13,6 +13,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Server half of the takedown lock (client: {@code LocalGun}): hotbar left a gun => no use / attack / fire / gun action
@@ -98,7 +99,7 @@ public final class Switching {
         STATES.clear();
     }
 
-    private static void gate(net.minecraft.world.entity.player.Player p, ICancellableEvent e) {
+    private static void gate(Player p, ICancellableEvent e) {
         if (p instanceof ServerPlayer sp && busy(sp)) {
             e.setCanceled(true);
         }

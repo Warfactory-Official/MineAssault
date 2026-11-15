@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
+import com.wf.mineassault.aim.client.RangeReadout;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.gun.client.LocalGun;
@@ -181,7 +182,7 @@ public final class Reticle {
                     .fma((float) Math.tan(Math.toRadians(FLEX[1])) * C.dot(A), Y);
             halfWidth = halfTan * cDepth * unit;
         }
-        label = com.wf.mineassault.aim.client.RangeReadout.label(s, active);
+        label = RangeReadout.label(s, active);
         if (label != null && !placeLabel()) {
             label = null;
         }
@@ -344,7 +345,7 @@ public final class Reticle {
         BufferUploader.drawWithShader(b.buildOrThrow());
         if (label != null) {
             int c = rgb == AttachmentDef.Sight.WHITE ? PipScope.LABEL_ARGB & 0xFFFFFF : rgb;
-            com.wf.mineassault.aim.client.RangeReadout.draw(label, LABEL_POSE, 0, 0, labelH, a << 24 | c, false);
+            RangeReadout.draw(label, LABEL_POSE, 0, 0, labelH, a << 24 | c, false);
         }
         RenderSystem.disableBlend();
         RenderSystem.enableCull();

@@ -2,6 +2,7 @@ package com.wf.mineassault.attach;
 
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 
@@ -25,7 +26,7 @@ public final class Bipods {
 
     /** Deploy progress per tick: the gun's {@code bipod} clip, else {@link #SECONDS} when fitted, else instant. */
     public static float step(GunDef def, GunState s) {
-        return !def.animations().containsKey(com.wf.mineassault.pack.def.GunAction.BIPOD) && fitted(s)
+        return !def.animations().containsKey(GunAction.BIPOD) && fitted(s)
                 ? 1 / (20 * SECONDS) : GunAnimator.bipodStep(def);
     }
 }

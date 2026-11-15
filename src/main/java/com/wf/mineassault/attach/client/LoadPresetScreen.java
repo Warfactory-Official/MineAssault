@@ -18,6 +18,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Main-hand magazine: primary round kind, optional mix kind every nth / last n, then load (server fills). */
 public final class LoadPresetScreen extends Screen {
@@ -82,7 +83,7 @@ public final class LoadPresetScreen extends Screen {
         }).bounds(x + 180, y + 48, 20, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("mineassault.load.go"), b -> {
             PacketDistributor.sendToServer(new FillMag(kinds.get(primary),
-                    mix < 0 ? java.util.Optional.empty() : java.util.Optional.of(kinds.get(mix)), pattern, count));
+                    mix < 0 ? Optional.empty() : Optional.of(kinds.get(mix)), pattern, count));
             onClose();
         }).bounds(x, y + 76, 200, 20).build());
     }

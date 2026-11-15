@@ -7,6 +7,8 @@ import com.wf.wflib.labs.api.LabContext;
 import com.wf.wflib.labs.api.LabProducer;
 import com.wf.wflib.labs.api.LabSink;
 import com.wf.wflib.labs.api.LabTable;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Barrel heat, spread growth, jam chance and heat-shaped rate over continuous fire at the gun's fastest mode. */
 public final class SustainedProducer implements LabProducer {
@@ -31,7 +33,7 @@ public final class SustainedProducer implements LabProducer {
 
     @Override
     public void produce(LabContext ctx, LabSink sink) {
-        java.util.Set<String> seen = new java.util.HashSet<>();
+        Set<String> seen = new HashSet<>();
         for (GunConfigs.Config c : GunConfigs.all()) {
             if (c.attachment() != null || !seen.add(c.gun().id().toString())) {
                 continue;

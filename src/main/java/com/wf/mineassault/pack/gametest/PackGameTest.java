@@ -54,6 +54,11 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import com.wf.mineassault.fire.gametest.FireGameTest;
 import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.Slot;
+import com.wf.wflib.ammo.api.Ammo;
+import java.util.EnumSet;
+import net.minecraft.world.entity.Entity;
 
 /** Needs {@code src/test/packs} staged into the gametest run (stageGameTestPacks). */
 @PrefixGameTestTemplate(false)
@@ -134,9 +139,9 @@ public final class PackGameTest {
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
     public static void duplicateAmmoIdNamesBothSources(GameTestHelper h) {
         testContent(h);
-        h.assertTrue("matest.base".equals(com.wf.wflib.ammo.api.Ammo.source(R556)), "source " + com.wf.wflib.ammo.api.Ammo.source(R556));
+        h.assertTrue("matest.base".equals(Ammo.source(R556)), "source " + Ammo.source(R556));
         try {
-            com.wf.wflib.ammo.api.Ammo.register(com.wf.wflib.ammo.api.Ammo.variant(R556), "other.pack");
+            Ammo.register(Ammo.variant(R556), "other.pack");
             h.fail("duplicate variant accepted");
         } catch (IllegalStateException e) {
             h.assertTrue(e.getMessage().contains("other.pack") && e.getMessage().contains("matest.base"), e.getMessage());
@@ -202,15 +207,15 @@ public final class PackGameTest {
         GunDef ak = c.guns().get(SHINING_AK);
         h.assertTrue(ak != null, SHINING_AK + " not loaded");
         h.assertTrue(c.packs().stream().anyMatch(p -> p.origin() == Pack.Origin.JAR && p.defs().contains(SHINING_AK)), "not built-in");
-        GunDef.SlotDef sight = ak.slots().get(com.wf.mineassault.pack.def.Slot.SIGHT);
-        GunDef.SlotDef mount = ak.slots().get(com.wf.mineassault.pack.def.Slot.MOUNT);
+        GunDef.SlotDef sight = ak.slots().get(Slot.SIGHT);
+        GunDef.SlotDef mount = ak.slots().get(Slot.MOUNT);
         h.assertTrue(ak.rails().containsKey("top") && "top".equals(sight.rail()) && sight.accepts().size() == 4
                 && mount != null && "top".equals(mount.rail()), "AK rail slots " + ak.slots().keySet());
         h.assertTrue(ak.bipod() && ak.fireModes().size() == 2, "AK bipod / modes");
-        java.util.EnumSet<com.wf.mineassault.pack.def.GunAction> want =
-                java.util.EnumSet.allOf(com.wf.mineassault.pack.def.GunAction.class);
-        want.removeAll(List.of(com.wf.mineassault.pack.def.GunAction.CYCLE,
-                com.wf.mineassault.pack.def.GunAction.BELT_LINK, com.wf.mineassault.pack.def.GunAction.CHARGE));
+        EnumSet<GunAction> want =
+                EnumSet.allOf(GunAction.class);
+        want.removeAll(List.of(GunAction.CYCLE,
+                GunAction.BELT_LINK, GunAction.CHARGE));
         want.removeAll(ak.animations().keySet());
         h.assertTrue(want.isEmpty(), "AK actions missing " + want);
         GunDef pf = c.guns().get(SHINING_PF3);
@@ -225,7 +230,7 @@ public final class PackGameTest {
                     "spent tube in hand: " + s.p().getMainHandItem());
         } finally {
             for (long k : s.acks().isEmpty() ? new long[0] : s.acks().getFirst().roundKeys()) {
-                net.minecraft.world.entity.Entity e = h.getLevel().getEntity((int) k);
+                Entity e = h.getLevel().getEntity((int) k);
                 if (e != null) {
                     e.discard();
                 }
@@ -256,9 +261,9 @@ public final class PackGameTest {
                 ResourceLocation cal = g.feed() instanceof GunDef.Feed.Internal in ? in.calibres().getFirst()
                         : c.magazines().get(g.magazines().getFirst()).calibre();
                 ResourceLocation r = c.rounds().values().stream().map(RoundDef::ref)
-                        .filter(v -> com.wf.wflib.ammo.api.Ammo.variant(v).calibre().equals(cal))
+                        .filter(v -> Ammo.variant(v).calibre().equals(cal))
                         .min(Comparator.comparing(v -> !v.getNamespace().equals(id.getNamespace())))
-                        .orElseGet(() -> com.wf.wflib.ammo.api.Ammo.defaultVariant(cal).id());
+                        .orElseGet(() -> Ammo.defaultVariant(cal).id());
                 FireGameTest.Shooter s = FireGameTest.shooter(h, id);
                 try {
                     GunState st = s.state().withChamber(Optional.of(r), Bolt.READY);
@@ -295,7 +300,7 @@ public final class PackGameTest {
             KineticPreset p = KineticPresets.get(r.id());
             h.assertTrue(p != null, r.id() + " has no WFLib preset");
             h.assertTrue(Math.abs(p.muzzleSpeed() - r.variant().speed() / 20f) < 1e-4, r.id() + " speed");
-            h.assertTrue(Math.abs(p.caliberMm() - com.wf.wflib.ammo.api.Ammo.calibre(r.variant().calibre()).bulletMm())
+            h.assertTrue(Math.abs(p.caliberMm() - Ammo.calibre(r.variant().calibre()).bulletMm())
                     < 1e-4, r.id() + " caliber");
         }
         h.succeed();

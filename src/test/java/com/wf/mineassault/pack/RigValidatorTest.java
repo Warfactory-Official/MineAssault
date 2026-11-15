@@ -315,7 +315,7 @@ class RigValidatorTest {
     @Test
     void bipodCapabilityRequiresBothSupportContacts() {
         var base = CONTENT.guns().get(PackLoaderTest.rl("matestg:launcher"));
-        var bipod = new com.wf.mineassault.pack.def.GunDef(base.id(), base.display(), base.feed(), base.action(),
+        var bipod = new GunDef(base.id(), base.display(), base.feed(), base.action(),
                 base.fireModes(), base.burst(), base.rpm(), base.velocityFactor(), base.damageFactor(), base.barrelMm(), base.spread(),
                 base.recoil(), base.ads(), base.hide(), base.rails(), base.slots(), base.animations(),
                 base.sounds(), base.massKg(), base.coopReload(), true, base.poseSet(), base.flash(), base.parts(),

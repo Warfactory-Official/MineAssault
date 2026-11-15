@@ -18,8 +18,11 @@ import net.minecraft.server.packs.resources.IoSupplier;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -73,7 +76,7 @@ public final class GeneratedModels implements PackResources {
         out.put(id.withPath(p -> "textures/item/" + p + ".png"), fallback(kind));
     }
 
-    private static final Map<String, byte[]> FALLBACK = new java.util.HashMap<>();
+    private static final Map<String, byte[]> FALLBACK = new HashMap<>();
 
     private static byte[] fallback(String kind) {
         return FALLBACK.computeIfAbsent(kind, k -> {
@@ -83,8 +86,8 @@ public final class GeneratedModels implements PackResources {
                     throw new IllegalStateException("missing " + path);
                 }
                 return in.readAllBytes();
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
         });
     }

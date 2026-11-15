@@ -17,8 +17,11 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Contact-relative retarget. Gun: source pivot motion replayed about the target {@code grip_right} contact. Hands: source
@@ -46,7 +49,7 @@ public final class MotionBinding {
     /** m/s: retarget shift change peak between held runs. */
     static final float EASE_SPEED = 1.5F;
     /** Contacts whose frames are hand frames (+Y forearm -> fist, vanilla arm cube axes). */
-    public static final java.util.Set<RigRole> HAND_ORIENTED = java.util.EnumSet.of(RigRole.GRIP_RIGHT,
+    public static final Set<RigRole> HAND_ORIENTED = EnumSet.of(RigRole.GRIP_RIGHT,
             RigRole.GRIP_LEFT);
 
     private MotionBinding() { }
@@ -413,7 +416,7 @@ public final class MotionBinding {
 
     /** Clip key times strictly inside {@code [start, end]} (1e-4 s), plus both ends. */
     static float[] keyTimes(GltfAnimation clip, float start, float end) {
-        java.util.TreeSet<Float> keys = new java.util.TreeSet<>(List.of(start, end));
+        TreeSet<Float> keys = new TreeSet<>(List.of(start, end));
         for (PoseDriver driver : clip.drivers()) {
             float[] times = switch (driver) {
                 case PoseChannel channel -> channel.channel().getKeys();

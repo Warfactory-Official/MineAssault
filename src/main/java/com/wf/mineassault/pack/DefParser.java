@@ -44,6 +44,7 @@ import com.wf.wflib.ammo.api.CalibreKind;
 import com.wf.wflib.ammo.api.CaseMaterial;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.ammo.api.ProjectileLook;
+import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.round.api.ImpactEffects;
 import com.wf.wflib.round.api.ImpactTrigger;
 import net.minecraft.resources.ResourceLocation;
@@ -58,7 +59,9 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -450,13 +453,13 @@ final class DefParser {
         if (nvgMount && !occupies.isEmpty()) {
             s.add("occupies", "with nvgMount");
         }
-        com.wf.wflib.armor.api.exo.ExoSpec exo = ExoParser.parse(definitionObject, s);
+        ExoSpec exo = ExoParser.parse(definitionObject, s);
         boolean selfDress = definitionObject.bool("selfDress", true);
         ArmorSounds.Builder sounds = ArmorSounds.builder();
         definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
-                Set.copyOf(accepts), nvgMount, occupies.stream().filter(java.util.Objects::nonNull)
+                Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
                         .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build());
     }
 
@@ -493,7 +496,7 @@ final class DefParser {
     private static ProtectionType protectionType(JsonElement e, String path, Sink s) {
         String v = JsonIn.string(e, path, s);
         for (ProtectionType t : ProtectionType.VALUES) {
-            if (t.name().toLowerCase(java.util.Locale.ROOT).equals(v)) {
+            if (t.name().toLowerCase(Locale.ROOT).equals(v)) {
                 return t;
             }
         }

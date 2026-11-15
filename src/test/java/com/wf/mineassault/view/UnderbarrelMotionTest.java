@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.gltf.morph.GltfMorphLayout;
 import com.wf.mineassault.pack.MotionBinding;
 import com.wf.mineassault.pack.MotionChannel;
 import com.wf.mineassault.pack.MotionRig;
@@ -80,7 +81,7 @@ class UnderbarrelMotionTest {
         float[] state = table.newScratch();
         table.resetToRest(state);
         Matrix4f[] palette = MotionTraceTest.palette(model.layout().size());
-        GltfPose.evaluate(model.layout(), state, palette, com.wf.gemrender.gltf.morph.GltfMorphLayout.NONE, null,
+        GltfPose.evaluate(model.layout(), state, palette, GltfMorphLayout.NONE, null,
                 new GltfPose.Scratch());
         return palette;
     }
@@ -105,7 +106,7 @@ class UnderbarrelMotionTest {
         float[] state = t.host.table().newScratch();
         t.host.table().resetToRest(state);
         for (var driver : clip.drivers()) driver.apply(time, state);
-        GltfPose.evaluate(t.host.layout(), state, palette, com.wf.gemrender.gltf.morph.GltfMorphLayout.NONE, null,
+        GltfPose.evaluate(t.host.layout(), state, palette, GltfMorphLayout.NONE, null,
                 new GltfPose.Scratch());
         int weapon = t.host.table().slotOfName(t.targets.get(MotionChannel.WEAPON).gltfNodeName());
         int hand = t.host.table().slotOfName(t.targets.get(channel).gltfNodeName());

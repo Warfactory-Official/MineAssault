@@ -25,6 +25,7 @@ import org.joml.Matrix4f;
 import java.util.List;
 import java.util.Locale;
 import com.wf.mineassault.gun.client.LocalGun;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Sight rangefinder ({@code sight.rangefinder}), key {@code rangefind}: ray from the camera along the aim (sway +
@@ -78,7 +79,7 @@ public final class RangeReadout {
             to = block.getLocation();
         }
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(p.level(), p, from, to,
-                new net.minecraft.world.phys.AABB(from, to).inflate(1),
+                new AABB(from, to).inflate(1),
                 e -> !e.isSpectator() && e.isPickable() && e.getRootVehicle() != p.getRootVehicle());
         if (entity != null) {
             return (float) from.distanceTo(entity.getLocation());

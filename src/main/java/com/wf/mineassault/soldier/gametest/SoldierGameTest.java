@@ -17,6 +17,9 @@ import com.wf.wflib.soldier.api.SoldierConnection;
 import com.wf.wflib.soldier.api.SoldierControl;
 import com.wf.wflib.soldier.api.SoldierPlayer;
 import com.wf.wflib.soldier.api.Soldiers;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,12 +38,14 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.item.ItemStack;
 
 /** Soldiers are real server players with a working AI: they join, arm, fight on opposite sides and leave. */
 @PrefixGameTestTemplate(false)
 public final class SoldierGameTest {
     /** Damage the person was dealt (their health bar is WFMedical's business, so count the hits instead). */
-    private static final java.util.Map<UUID, Integer> HITS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> HITS = new ConcurrentHashMap<>();
 
     static {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, LivingIncomingDamageEvent.class,
@@ -204,16 +209,16 @@ public final class SoldierGameTest {
 
     /** Sets the gun's magazine and every spare magazine to {@code rounds} rounds. */
     private static void limitAmmunition(ServerPlayer p, int gunRounds, int spareRounds) {
-        for (net.minecraft.world.item.ItemStack stack : p.getInventory().items) {
+        for (ItemStack stack : p.getInventory().items) {
             if (!Guns.isMagazine(stack)) continue;
             var round = MagFill.contents(stack).runs().get(0).round();
-            stack.set(MagazineItems.CONTENTS.get(), new MagContents(java.util.List.of(new Run(round, spareRounds)), 1));
+            stack.set(MagazineItems.CONTENTS.get(), new MagContents(List.of(new Run(round, spareRounds)), 1));
         }
         var gun = p.getMainHandItem();
         var state = Guns.state(gun);
         var mag = state.mag().orElseThrow();
         var round = mag.contents().runs().get(0).round();
-        Guns.set(gun, state.withMag(java.util.Optional.of(new MagRef(mag.item(), new MagContents(java.util.List.of(new Run(round, gunRounds)), 1)))));
+        Guns.set(gun, state.withMag(Optional.of(new MagRef(mag.item(), new MagContents(List.of(new Run(round, gunRounds)), 1)))));
     }
 
     /** Half-empty spares are no reason to reload: a soldier does not swap one for another over and over. */

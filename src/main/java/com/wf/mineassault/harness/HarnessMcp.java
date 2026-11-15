@@ -7,8 +7,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
+import com.wf.gemrender.particle.ParticleClock;
 import com.wf.mineassault.fx.client.FlashlightFlare;
+import com.wf.mineassault.fx.client.FxWorld;
 import com.wf.mineassault.fx.client.GunFx;
+import com.wf.mineassault.view.SpectateView;
 import com.wf.wflib.audio.api.client.SoundScheduler;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -35,11 +38,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 /**
  * Test harness: a Model Context Protocol server (streamable HTTP, JSON responses) inside the client, so an MCP client
@@ -218,7 +224,7 @@ public final class HarnessMcp {
     /** Harness: RenderFrameEvent.Pre and ClientTickEvent.Pre as seen by an ordinary listener. */
     private static volatile long frames, tickPre;
 
-    private static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
+    private static void onFrame(RenderFrameEvent.Pre e) {
         frames++;
     }
 
@@ -231,7 +237,7 @@ public final class HarnessMcp {
             var f = SoundScheduler.class.getDeclaredField(name);
             f.setAccessible(true);
             Object v = f.get(null);
-            return v instanceof java.util.Collection<?> c ? (Object) c.size() : v;
+            return v instanceof Collection<?> c ? (Object) c.size() : v;
         } catch (ReflectiveOperationException | RuntimeException e) {
             return "n/a";
         }
@@ -255,8 +261,8 @@ public final class HarnessMcp {
         StringBuilder out = new StringBuilder();
         if (a.has("terminal") && a.get("terminal").getAsBoolean()) {
             Class<?> apps = Class.forName("com.wf.wflib.pda.api.client.PdaApps");
-            Object app = apps.getMethod("get", net.minecraft.resources.ResourceLocation.class)
-                    .invoke(null, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("wflib", "terminal"));
+            Object app = apps.getMethod("get", ResourceLocation.class)
+                    .invoke(null, ResourceLocation.fromNamespaceAndPath("wflib", "terminal"));
             client.getMethod("open", Class.forName("com.wf.wflib.pda.api.client.PdaApp")).invoke(null, app);
             out.append("terminal open: ").append(app != null).append('\n');
         }
@@ -516,7 +522,7 @@ public final class HarnessMcp {
                     mc.setCameraEntity(mc.player);
                     return text("camera back on the local player");
                 }
-                for (net.minecraft.world.entity.player.Player q : mc.level.players()) {
+                for (Player q : mc.level.players()) {
                     if (q.getGameProfile().getName().equals(who) || String.valueOf(q.getId()).equals(who)) {
                         mc.setCameraEntity(q);
                         return text("camera on " + q.getGameProfile().getName() + ", holding " + q.getMainHandItem());
@@ -782,9 +788,9 @@ public final class HarnessMcp {
         fx.addProperty("flashes", FxProbe.PROBE.flashes);
         fx.addProperty("casingsSpawned", FxProbe.PROBE.casings);
         fx.addProperty("casingFallbacks", FxProbe.PROBE.fallbacks);
-        fx.addProperty("particlesAlive", com.wf.mineassault.fx.client.FxWorld.alive());
-        fx.addProperty("particleClock", com.wf.gemrender.particle.ParticleClock.seconds());
-        net.minecraft.world.entity.player.Player spec = com.wf.mineassault.view.SpectateView.target();
+        fx.addProperty("particlesAlive", FxWorld.alive());
+        fx.addProperty("particleClock", ParticleClock.seconds());
+        Player spec = SpectateView.target();
         fx.addProperty("spectating", spec == null ? "" : spec.getGameProfile().getName());
         o.add("fx", fx);
         o.addProperty("flywheelFallbacks", flywheelFallbacks());

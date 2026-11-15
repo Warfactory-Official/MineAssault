@@ -16,6 +16,7 @@ import com.wf.wflib.labs.api.LabSink;
 import com.wf.wflib.labs.api.LabTable;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Gun x round x attachment x stance x ads x moving x fire mode. Shot as {@code ServerFire.launch} builds it: muzzle
@@ -73,7 +74,7 @@ public final class GunProducer implements LabProducer {
                             float yaw = Recoil.yawFactor(def.recoil(), ads, posture, Rest.NONE)
                                     * Stats.eval(gs, AttachmentDef.Stat.RECOIL_YAW, 1);
                             sink.row(launcher.id(), def.id().toString(), c.round().toString(),
-                                    c.attachment() == null ? "" : c.attachment().toString(), posture.name().toLowerCase(java.util.Locale.ROOT),
+                                    c.attachment() == null ? "" : c.attachment().toString(), posture.name().toLowerCase(Locale.ROOT),
                                     ads, moving, mode.key(), pack, origin, velocity, rpm, cone, cone * 60.0,
                                     100.0 * Math.tan(Math.toRadians(cone)), rd.pellets(), rd.patternDeg(), scale, pitch, yaw,
                                     def.burst(), def.massKg(), def.barrelMm());

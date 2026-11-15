@@ -52,9 +52,13 @@ import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Every non-first-person context of a pack item with a glTF: gun = idle pose, seated magazine model at MAG_SOCKET.
@@ -269,8 +273,8 @@ public final class PackItemAppearance implements ItemAppearance {
         int main = 0;
         float best = -1;
         for (int i = 0; i < n; i++) {
-            java.util.Arrays.fill(lo[i], Float.POSITIVE_INFINITY);
-            java.util.Arrays.fill(hi[i], Float.NEGATIVE_INFINITY);
+            Arrays.fill(lo[i], Float.POSITIVE_INFINITY);
+            Arrays.fill(hi[i], Float.NEGATIVE_INFINITY);
             b.box(i, box);
             for (int k = 0; k < 8; k++) {
                 palette[b.slot(i)].transformPosition(box[(k & 1) != 0 ? 3 : 0], box[(k & 2) != 0 ? 4 : 1],
@@ -312,8 +316,8 @@ public final class PackItemAppearance implements ItemAppearance {
         }
         System.arraycopy(ulo, 0, out, 0, 3);
         System.arraycopy(uhi, 0, out, 3, 3);
-        java.util.Set<Integer> onBody = new java.util.HashSet<>();
-        java.util.Set<Integer> off = new java.util.TreeSet<>();
+        Set<Integer> onBody = new HashSet<>();
+        Set<Integer> off = new TreeSet<>();
         for (int i = 0; i < n; i++) {
             if (in[i]) {
                 onBody.add(b.slot(i));
@@ -381,7 +385,7 @@ public final class PackItemAppearance implements ItemAppearance {
             return;
         }
         int[] parents = t.parentSlots();
-        java.util.Set<Integer> keep = new java.util.HashSet<>();
+        Set<Integer> keep = new HashSet<>();
         for (int s = spoon; s >= 0; s = parents[s]) {
             keep.add(s);
         }

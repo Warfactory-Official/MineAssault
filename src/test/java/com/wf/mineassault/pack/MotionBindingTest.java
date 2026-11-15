@@ -8,6 +8,7 @@ import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MotionDef;
+import java.util.Arrays;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -46,7 +47,7 @@ class MotionBindingTest {
         String[] names = new String[nodes.size()];
         int[] parents = new int[nodes.size()];
         float[] trs = new float[nodes.size() * NodeTable.TRS_STRIDE];
-        java.util.Arrays.fill(parents, -1);
+        Arrays.fill(parents, -1);
         for (int i = 0; i < nodes.size(); i++) {
             JsonObject node = nodes.get(i).getAsJsonObject();
             names[i] = node.get("name").getAsString();

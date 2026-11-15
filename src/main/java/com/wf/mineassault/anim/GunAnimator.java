@@ -340,7 +340,7 @@ public final class GunAnimator {
     public GunAnimator(GunDef def) {
         this.def = def;
         animations = def.animations();
-        def.layers().entrySet().stream().sorted(Comparator.comparing(java.util.Map.Entry::getKey))
+        def.layers().entrySet().stream().sorted(Comparator.comparing(Map.Entry::getKey))
                 .forEach(e -> stateLayers.add(new LayerState(e.getKey(), e.getValue())));
         for (int i = 0; i < MAX_FADES; i++) {
             fades[i] = new Fade();

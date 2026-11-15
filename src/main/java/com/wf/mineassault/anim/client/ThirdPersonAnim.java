@@ -20,6 +20,7 @@ import dev.kosmx.playerAnim.core.util.Ease;
 import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
+import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -227,7 +228,7 @@ public final class ThirdPersonAnim {
             if (sel == null || o < 0 || bone < 0 || bone > PoseClip.BODY) {
                 return value;
             }
-            java.util.Arrays.fill(v, 0);
+            Arrays.fill(v, 0);
             if (!(bone == PoseClip.BODY && type == TransformType.ROTATION)) {
                 v[o] = value.getX();
                 v[o + 1] = value.getY();

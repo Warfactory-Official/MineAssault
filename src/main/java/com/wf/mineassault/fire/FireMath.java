@@ -1,6 +1,7 @@
 package com.wf.mineassault.fire;
 
 import com.wf.wflib.core.api.Seeded;
+import java.util.Arrays;
 import net.minecraft.world.phys.Vec3;
 
 
@@ -119,7 +120,7 @@ public final class FireMath {
         private final float[] p = new float[RATES];
 
         public void reset() {
-            java.util.Arrays.fill(p, 0);
+            Arrays.fill(p, 0);
         }
 
         public void tick(boolean target, float fast, float slow) {

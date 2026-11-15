@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import org.joml.Vector3d;
 
@@ -14,12 +15,14 @@ import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.zip.ZipFile;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Flashback through its public API, by reflection: Flashback is a separate mod (remapped by Connector, so not a compile
@@ -192,8 +195,8 @@ final class FlashbackBridge {
                         var metadata = zip.getEntry("metadata.json");
                         if (metadata == null) continue;
                         try (var input = zip.getInputStream(metadata)) {
-                            JsonObject meta = com.google.gson.JsonParser.parseString(
-                                    new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                            JsonObject meta = JsonParser.parseString(
+                                    new String(input.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
                             if (meta.has("name") && take.equals(meta.get("name").getAsString())) {
                                 savedTake = replayFolder().relativize(path).toString();
                                 saving = false;
@@ -269,7 +272,7 @@ final class FlashbackBridge {
                     throw new IllegalStateException("Cannot create replay folder", e);
                 }
                 try (var paths = Files.list(replayFolder())) {
-                    beforeSave = paths.collect(java.util.stream.Collectors.toSet());
+                    beforeSave = paths.collect(Collectors.toSet());
                 } catch (IOException e) {
                     throw new IllegalStateException(e);
                 }

@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -138,7 +139,7 @@ public final class PackItems {
         if (!Barrels.live()) {
             return List.of();
         }
-        return ids.stream().map(content.guns()::get).filter(java.util.Objects::nonNull)
+        return ids.stream().map(content.guns()::get).filter(Objects::nonNull)
                 .flatMap(g -> g.barrel().type().stream()).distinct()
                 .map(t -> Barrels.spare(t, BarrelState.NEW)).toList();
     }

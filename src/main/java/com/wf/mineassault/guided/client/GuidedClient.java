@@ -2,6 +2,7 @@ package com.wf.mineassault.guided.client;
 
 import com.wf.gemrender.ui.Canvas;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.fire.LockState;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.client.FireGates;
 import com.wf.mineassault.gun.client.LocalGun;
@@ -63,7 +64,7 @@ public final class GuidedClient {
     }
 
     public static void register() {
-        com.wf.mineassault.fire.LockState.source = GuidedClient::lockState;
+        LockState.source = GuidedClient::lockState;
         FireGates.GATES.register(MineAssault.id("guided_lock"), 0, GuidedClient::mayFire);
         MaHud.OVERLAYS.register(MineAssault.id("lock_brackets"), 0, new Brackets());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, GuidedClient::onTick);

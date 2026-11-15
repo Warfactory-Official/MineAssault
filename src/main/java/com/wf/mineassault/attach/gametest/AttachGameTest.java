@@ -43,6 +43,10 @@ import java.util.Map;
 import java.util.Optional;
 import com.wf.mineassault.fire.gametest.FireGameTest;
 import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.wflib.nvg.api.NvgComponents;
+import com.wf.wflib.nvg.api.NvgContent;
+import com.wf.wflib.nvg.api.NvgState;
+import net.minecraft.world.entity.EquipmentSlot;
 
 import static com.wf.mineassault.fire.gametest.FireGameTest.aim;
 import static com.wf.mineassault.fire.gametest.FireGameTest.cleanUp;
@@ -142,15 +146,15 @@ public final class AttachGameTest {
         FakePlayer p = gunner(h);
         ItemStack gun = p.getMainHandItem();
         GunDef def = ((GunItem) gun.getItem()).def();
-        ItemStack nvg = new ItemStack(com.wf.wflib.nvg.api.NvgContent.NVG_PVS14.get());
-        nvg.set(com.wf.wflib.nvg.api.NvgComponents.STATE.get(), new com.wf.wflib.nvg.api.NvgState(true, false, 0.7f));
-        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, nvg);
+        ItemStack nvg = new ItemStack(NvgContent.NVG_PVS14.get());
+        nvg.set(NvgComponents.STATE.get(), new NvgState(true, false, 0.7f));
+        p.setItemSlot(EquipmentSlot.HEAD, nvg);
         Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:pip_scope"), 0, 0, Map.of()))));
         h.assertTrue(Gates.adsRefused(p, def, Guns.state(gun)), "PiP + goggle down allowed");
         Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 0, 0, Map.of()))));
         h.assertFalse(Gates.adsRefused(p, def, Guns.state(gun)), "red dot refused");
         Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:pip_scope"), 0, 0, Map.of()))));
-        nvg.set(com.wf.wflib.nvg.api.NvgComponents.STATE.get(), new com.wf.wflib.nvg.api.NvgState(false, false, 0.7f));
+        nvg.set(NvgComponents.STATE.get(), new NvgState(false, false, 0.7f));
         h.assertFalse(Gates.adsRefused(p, def, Guns.state(gun)), "goggle up refused");
         h.succeed();
     }

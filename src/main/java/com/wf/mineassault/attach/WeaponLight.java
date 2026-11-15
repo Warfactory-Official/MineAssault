@@ -4,6 +4,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import java.util.Locale;
 
 import java.util.Map;
 
@@ -55,7 +56,7 @@ public final class WeaponLight {
 
         /** Translation key of the action-bar line. */
         public String key() {
-            return "mineassault.light.mode." + name().toLowerCase(java.util.Locale.ROOT);
+            return "mineassault.light.mode." + name().toLowerCase(Locale.ROOT);
         }
     }
 

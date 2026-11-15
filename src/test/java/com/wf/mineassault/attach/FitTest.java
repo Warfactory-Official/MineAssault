@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.joml.Matrix4f;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -178,7 +179,7 @@ public class FitTest {
         AttachmentDef suppressor = base.withSemanticRig(muzzleAttachmentRig());
         Map<Slot, Mount> tree = Map.of(Slot.BARREL, Mount.of(
                 Holder.direct(new AttachmentItem(suppressor)), 0));
-        var muzzle = Muzzles.effectiveMuzzle(canonicalGun, tree, new org.joml.Matrix4f());
+        var muzzle = Muzzles.effectiveMuzzle(canonicalGun, tree, new Matrix4f());
         float attachmentUnitRatio = suppressor.metresPerUnit(0) / canonicalGun.metresPerUnit();
         assertEquals(0.2F, muzzle.m30(), 1e-6F, "the suppressor exit is aligned through MOUNT");
         assertEquals(-attachmentUnitRatio, muzzle.m32(), 1e-6F,

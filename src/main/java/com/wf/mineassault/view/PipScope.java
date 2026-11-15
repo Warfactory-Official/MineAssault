@@ -3,6 +3,7 @@ package com.wf.mineassault.view;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.norwood.ahf.stance.AhfStance;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.mineassault.aim.client.RangeReadout;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.pack.client.ClientConfig;
@@ -48,7 +49,7 @@ public final class PipScope {
     @Nullable
     private static String label;
     private static final Matrix4f IDENTITY = new Matrix4f();
-    private static final PipLens.Label LABEL = (x, y, h) -> com.wf.mineassault.aim.client.RangeReadout.draw(label, IDENTITY,
+    private static final PipLens.Label LABEL = (x, y, h) -> RangeReadout.draw(label, IDENTITY,
             x, y, h, LABEL_ARGB, true);
     private static final float[] OFF = new float[2];
     private static final float[] SHAKE = new float[3];
@@ -149,7 +150,7 @@ public final class PipScope {
         // Saved index past a pack's shortened list => plain.
         sensor = mount == null || mount.sensor() == 0 || mount.sensor() > a.sensors().size() ? null
                 : a.sensors().get(mount.sensor() - 1).mode();
-        label = a == null ? null : com.wf.mineassault.aim.client.RangeReadout.label(s, active);
+        label = a == null ? null : RangeReadout.label(s, active);
         LENS.select(a, mode, sensor, label == null ? null : LABEL);
         if (a == null) {
             return;

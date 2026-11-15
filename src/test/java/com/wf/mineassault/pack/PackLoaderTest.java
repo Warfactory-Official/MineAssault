@@ -6,6 +6,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
@@ -18,6 +19,7 @@ import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.CalibreKind;
 import com.wf.wflib.ammo.api.Casing;
+import com.wf.wflib.packs.api.Pack;
 import com.wf.wflib.round.api.ImpactTrigger;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.resources.ResourceLocation;
@@ -43,6 +45,9 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import com.wf.wflib.packs.api.PackException;
+import java.util.HashMap;
+import java.util.HashSet;
+import org.joml.Vector3f;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -87,7 +92,7 @@ class PackLoaderTest {
 
     /** Guns without their semantic rigs (no value equality): every other field compared. */
     static Map<ResourceLocation, GunDef> rigless(Content c) {
-        Map<ResourceLocation, GunDef> out = new java.util.HashMap<>();
+        Map<ResourceLocation, GunDef> out = new HashMap<>();
         c.guns().forEach((id, g) -> out.put(id, g.withSemanticRig(null)));
         return out;
     }
@@ -182,8 +187,8 @@ class PackLoaderTest {
         assertEquals(1, stanag.coupled());
         GunDef dual = c.guns().get(rl("matestg:dual"));
         assertEquals(new GunDef.Camera("gunModel", 0.5F), dual.parts().camera());
-        assertEquals(java.util.Map.of("mount", 0), dual.parts().roundNodes());
-        assertEquals(java.util.Map.of("mount", 3), dual.parts().shellNodes());
+        assertEquals(Map.of("mount", 0), dual.parts().roundNodes());
+        assertEquals(Map.of("mount", 3), dual.parts().shellNodes());
         assertEquals(List.of("mount"), dual.parts().magazineRender().get(rl("matest:dual")).hide());
         assertEquals(new GunDef.Effects(0.05F, true, 2), dual.effects());
         assertEquals(2, dual.animations().get(GunAction.RELOAD_QUICK).size());
@@ -292,7 +297,7 @@ class PackLoaderTest {
             int grip = slotOf(nodes, "grip_right"), mount = slotOf(nodes, "mount");
             for (var n : nodes) {
                 JsonArray children = n.getAsJsonObject().getAsJsonArray("children");
-                if (children != null) children.remove(new com.google.gson.JsonPrimitive(grip));
+                if (children != null) children.remove(new JsonPrimitive(grip));
             }
             JsonArray children = new JsonArray();
             children.add(grip);
@@ -394,8 +399,8 @@ class PackLoaderTest {
                 z.packs().stream().map(ContentPack::sha256).toList());
         assertEquals(rigless(d), rigless(z));
         assertEquals(d.rounds().keySet(), z.rounds().keySet());
-        assertEquals(com.wf.wflib.packs.api.Pack.Origin.ARCHIVE, z.packs().getFirst().origin());
-        assertEquals(com.wf.wflib.packs.api.Pack.Origin.DIRECTORY, d.packs().getFirst().origin());
+        assertEquals(Pack.Origin.ARCHIVE, z.packs().getFirst().origin());
+        assertEquals(Pack.Origin.DIRECTORY, d.packs().getFirst().origin());
     }
 
     /** Jar = zip file system; packs under {@code mineassault_packs/<dir>}. */
@@ -432,7 +437,7 @@ class PackLoaderTest {
                     b.packs().stream().map(ContentPack::sha256).toList());
             assertEquals(rigless(d), rigless(b));
             assertEquals(d.poseSets(), b.poseSets());
-            assertTrue(b.packs().stream().allMatch(p -> p.origin() == com.wf.wflib.packs.api.Pack.Origin.JAR
+            assertTrue(b.packs().stream().allMatch(p -> p.origin() == Pack.Origin.JAR
                     && p.mod().equals("addon")));
             assertTrue(d.packs().stream().allMatch(p -> p.mod().isEmpty()));
         }
@@ -446,7 +451,7 @@ class PackLoaderTest {
         try (FileSystem fs = jar("addon", "matest_base")) {
             Content c = PackTestHost.load(provider("addon", fs), dir, MODS);
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
-            assertEquals(List.of(com.wf.wflib.packs.api.Pack.Origin.JAR, com.wf.wflib.packs.api.Pack.Origin.DIRECTORY),
+            assertEquals(List.of(Pack.Origin.JAR, Pack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
             assertEquals(34, c.defCount());
         }
@@ -870,11 +875,11 @@ class PackLoaderTest {
     @Test
     void poseParses() {
         Path dir = copy();
-        assertEquals(com.wf.mineassault.pack.def.GunDef.Pose.NONE, load(dir).guns().get(rl("matestg:rifle")).pose());
+        assertEquals(GunDef.Pose.NONE, load(dir).guns().get(rl("matestg:rifle")).pose());
         edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0.01,-0.02,0.03]},\"hold\":\"pistol\"}"))).accept(dir);
         var p = load(dir).guns().get(rl("matestg:rifle")).pose();
-        assertEquals(new org.joml.Vector3f(0.01F, -0.02F, 0.03F), p.hipOffset());
-        assertEquals(com.wf.mineassault.pack.def.GunDef.Hold.PISTOL, p.hold());
+        assertEquals(new Vector3f(0.01F, -0.02F, 0.03F), p.hipOffset());
+        assertEquals(GunDef.Hold.PISTOL, p.hold());
     }
 
     @Test
@@ -882,7 +887,7 @@ class PackLoaderTest {
         Path dir = copy();
         edit(RIFLE, gun -> anim(gun, "fire").addProperty("reverse", true)).accept(dir);
         var segment = load(dir).guns().get(rl("matestg:rifle")).animations()
-                .get(com.wf.mineassault.pack.def.GunAction.FIRE).getFirst();
+                .get(GunAction.FIRE).getFirst();
         assertTrue(segment.reverse());
         assertEquals(0.2F, segment.playbackStart(), 1e-6F);
         assertEquals(0.0F, segment.playbackEnd(), 1e-6F);
@@ -965,14 +970,14 @@ class PackLoaderTest {
         Content off = PackLoader.link(PackTestHost.load(List.of(), PACKS, MODS, s -> !s.equals("grenade") && !s.equals("guided")));
         assertFalse(all.grenades().isEmpty());
         assertTrue(off.grenades().isEmpty());
-        Set<ResourceLocation> guided = new java.util.HashSet<>();
+        Set<ResourceLocation> guided = new HashSet<>();
         all.guns().forEach((id, g) -> {
             if (g.guided() != null) {
                 guided.add(id);
             }
         });
         assertEquals(Set.of(rl("matestg:guided_free"), rl("matestg:stinger_placeholder")), guided);
-        Set<ResourceLocation> kept = new java.util.HashSet<>(all.guns().keySet());
+        Set<ResourceLocation> kept = new HashSet<>(all.guns().keySet());
         kept.removeAll(guided);
         assertEquals(kept, off.guns().keySet());
         assertTrue(off.packs().stream().noneMatch(p -> p.defs().stream().anyMatch(guided::contains)));

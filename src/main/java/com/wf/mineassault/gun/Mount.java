@@ -9,6 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Slot;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -126,14 +127,14 @@ public record Mount(Holder<Item> item, int notch, int zero, float range, int sen
 
     private static float nonNegative(float r) {
         if (!(r >= 0) || Float.isInfinite(r)) {
-            throw new io.netty.handler.codec.DecoderException("bad mount range " + r);
+            throw new DecoderException("bad mount range " + r);
         }
         return r;
     }
 
     private static int nonNegative(int n) {
         if (n < 0) {
-            throw new io.netty.handler.codec.DecoderException("negative mount field " + n);
+            throw new DecoderException("negative mount field " + n);
         }
         return n;
     }

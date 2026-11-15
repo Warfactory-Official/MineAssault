@@ -19,6 +19,7 @@ import org.joml.Matrix4fc;
 import java.util.Map;
 import java.util.WeakHashMap;
 import com.wf.mineassault.view.debug.ClipCheck;
+import com.wf.wflib.ammo.api.client.AmmoModels;
 
 /** Round models on an internal-feed gun's round nodes and held seat. Render thread; one gun at a time. */
 final class HeldRounds {
@@ -102,6 +103,6 @@ final class HeldRounds {
     private static GemRenderGltfModel model(ResourceLocation round, boolean own) {
         RoundDef def = MineAssault.content().rounds().get(round);
         if (def != null && def.heldModel() != null) return GunModels.model(def.heldModel());
-        return own ? com.wf.wflib.ammo.api.client.AmmoModels.cartridge(def != null ? def.variant().id() : round) : null;
+        return own ? AmmoModels.cartridge(def != null ? def.variant().id() : round) : null;
     }
 }

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.def.Flashlight;
+import com.wf.wflib.cam.api.client.FeedPass;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -92,7 +93,7 @@ public final class FlashlightFlare {
         }
         Minecraft mc = Minecraft.getInstance();
         float strength = (float) (double) ClientConfig.FLASHLIGHT_FLARE_STRENGTH.get();
-        if (com.wf.wflib.cam.api.client.FeedPass.active()) {
+        if (FeedPass.active()) {
             return;
         }
         FxProbe.PROBE.offered = SOURCES.size();

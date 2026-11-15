@@ -52,6 +52,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import com.wf.mineassault.pack.gametest.PackGameTest;
+import com.wf.wflib.round.api.KineticPresets;
 
 /** Server gun state machine on a FakePlayer; main hand = slot 0. */
 @PrefixGameTestTemplate(false)
@@ -452,17 +453,17 @@ public final class GunGameTest {
         MagContents belt = new MagContents(List.of(new Run(wBall, 2), new Run(ap(), 2), new Run(wTracer, 2)), 1);
         ItemStack mag = magazine(BELT, belt);
         h.assertTrue(ItemStack.isSameItemSameComponents(mag, magazine(BELT, MagContents.CODEC.parse(
-                h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE),
                 MagContents.CODEC.encodeStart(h.getLevel().registryAccess().createSerializationContext(
-                        net.minecraft.nbt.NbtOps.INSTANCE), belt).getOrThrow()).getOrThrow())), "mixed belt codec");
+                        NbtOps.INSTANCE), belt).getOrThrow()).getOrThrow())), "mixed belt codec");
         Guns.set(p.getMainHandItem(), state(p).withMag(Optional.of(new MagRef(item(BELT.toString()), belt))));
         List<ResourceLocation> fired = new ArrayList<>();
         for (ResourceLocation r; (r = Guns.consumeNextRound(p.getMainHandItem())) != null; ) {
             fired.add(r);
         }
         h.assertTrue(fired.equals(List.of(wTracer, wTracer, ap(), ap(), wBall, wBall)), "order " + fired);
-        h.assertTrue(com.wf.wflib.round.api.KineticPresets.get(wTracer).tracerColor() != 0
-                        && com.wf.wflib.round.api.KineticPresets.get(wBall).tracerColor() == 0,
+        h.assertTrue(KineticPresets.get(wTracer).tracerColor() != 0
+                        && KineticPresets.get(wBall).tracerColor() == 0,
                 "each variant its own preset");
         h.succeed();
     }

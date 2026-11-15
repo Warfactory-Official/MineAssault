@@ -3,6 +3,8 @@ package com.wf.mineassault.pack;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Arrays;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -11,6 +13,7 @@ import org.joml.Vector3f;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.joml.Quaternionf;
 
 /** Rest-pose glTF node frames by slot, model units. Duplicate node names rejected (JSON node references). */
 public final class ModelFrames {
@@ -64,7 +67,7 @@ public final class ModelFrames {
             throw new IllegalArgumentException("glTF has no nodes");
         }
         int[] parent = new int[nodes.size()];
-        java.util.Arrays.fill(parent, -1);
+        Arrays.fill(parent, -1);
         for (int i = 0; i < nodes.size(); i++) {
             JsonObject node = nodes.get(i).getAsJsonObject();
             JsonArray children = node.getAsJsonArray("children");
@@ -82,7 +85,7 @@ public final class ModelFrames {
         Matrix4f[] world = new Matrix4f[nodes.size()];
         Matrix4f[] local = new Matrix4f[nodes.size()];
         Set<String> names = new HashSet<>();
-        List<NodeFrame> resolved = new java.util.ArrayList<>(nodes.size());
+        List<NodeFrame> resolved = new ArrayList<>(nodes.size());
         for (int i = 0; i < nodes.size(); i++) {
             local[i] = local(nodes.get(i).getAsJsonObject());
         }
@@ -113,7 +116,7 @@ public final class ModelFrames {
             throw new IllegalArgumentException("glTF node rotation is degenerate");
         }
         return new Matrix4f().translation(t[0], t[1], t[2])
-                .rotate(new org.joml.Quaternionf(r[0], r[1], r[2], r[3]).normalize())
+                .rotate(new Quaternionf(r[0], r[1], r[2], r[3]).normalize())
                 .scale(s[0], s[1], s[2]);
     }
 
