@@ -4,6 +4,7 @@ import com.wf.mineassault.harness.PoseAnalysis.Sample;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -133,7 +134,7 @@ class PoseAnalysisTest {
     /** The arms and head are traced and snap-checked like the legs, but never judged by the leg splay/twist rules. */
     @Test
     void anArmSnapIsCountedAndAnArmOutIsNotALegSplay() {
-        int rightArm = java.util.Arrays.asList(PoseAnalysis.JOINTS).indexOf("rightArm");
+        int rightArm = Arrays.asList(PoseAnalysis.JOINTS).indexOf("rightArm");
         List<Sample> s = new ArrayList<>();
         float[] out = rest();
         out[rightArm * 6] = 1;      // arm straight out to the side: fine for an arm

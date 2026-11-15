@@ -6,6 +6,7 @@ import com.wf.mineassault.pack.MotionTargetRig;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.ModelFrames;
+import java.util.HashMap;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -48,7 +49,7 @@ class ConstraintSolverTest {
         ConstraintTarget.SemanticFrame target = new ConstraintTarget.SemanticFrame("gun", RigRole.MAG_SOCKET);
         Matrix4f source = new Matrix4f().translation(4, 2, -3).rotateY(0.8F).scale(2);
         Matrix4f current = new Matrix4f().translation(-2, 6, 5).rotateX(-0.3F).scale(1.5F);
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(owner, current, target, source));
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(owner, current, target, source));
 
         compile(List.of(constraint(owner, Constraint.Type.COPY_TRANSFORM, target, 1)), owner, target)
                 .evaluate(frames, new ConstraintSolver.Scratch());
@@ -72,7 +73,7 @@ class ConstraintSolverTest {
         ConstraintTarget.SemanticFrame target = new ConstraintTarget.SemanticFrame("gun", RigRole.GRIP_RIGHT);
         Matrix4f original = new Matrix4f().translation(1, 2, 3).rotateX(0.2F).scale(0.5F);
         Matrix4f source = new Matrix4f().translation(9, -4, 2).rotateY(1.2F).scale(3);
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(owner, original, target, source));
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(owner, original, target, source));
 
         compile(List.of(constraint(owner, Constraint.Type.COPY_ROTATION, target, 1)), owner, target)
                 .evaluate(frames, new ConstraintSolver.Scratch());
@@ -96,7 +97,7 @@ class ConstraintSolverTest {
         Matrix4f targetFrame = new Matrix4f().translation(new Vector3f(from).fma(8, direction))
                 .rotate(targetRotation);
         Matrix4f ownerFrame = new Matrix4f().translation(from);
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(owner, ownerFrame, target, targetFrame));
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(owner, ownerFrame, target, targetFrame));
 
         compile(List.of(constraint(owner, Constraint.Type.AIM, target, 1)), owner, target)
                 .evaluate(frames, new ConstraintSolver.Scratch());
@@ -117,11 +118,11 @@ class ConstraintSolverTest {
         ConstraintTarget.SemanticFrame owner = new ConstraintTarget.SemanticFrame("optic", RigRole.SIGHT_EYE, "main");
         ConstraintTarget.SemanticFrame target = new ConstraintTarget.SemanticFrame("camera", RigRole.ROOT);
         ConstraintSolver.Plan plan = compile(List.of(constraint(owner, Constraint.Type.AIM, target, 1)), owner, target);
-        Map<ConstraintTarget, Matrix4f> coincident = new java.util.HashMap<>(Map.of(owner, frame(0, 0, 0), target,
+        Map<ConstraintTarget, Matrix4f> coincident = new HashMap<>(Map.of(owner, frame(0, 0, 0), target,
                 frame(0, 0, 0)));
         assertThrows(IllegalArgumentException.class, () -> plan.evaluate(coincident, new ConstraintSolver.Scratch()));
 
-        Map<ConstraintTarget, Matrix4f> parallel = new java.util.HashMap<>(Map.of(owner, frame(0, 0, 0), target,
+        Map<ConstraintTarget, Matrix4f> parallel = new HashMap<>(Map.of(owner, frame(0, 0, 0), target,
                 new Matrix4f().translation(0, 0, 1).rotateX((float) Math.PI / 2)));
         assertThrows(IllegalArgumentException.class, () -> plan.evaluate(parallel, new ConstraintSolver.Scratch()));
     }
@@ -131,7 +132,7 @@ class ConstraintSolverTest {
         ConstraintTarget.MotionFrame hand = new ConstraintTarget.MotionFrame("gun", MotionChannel.HAND_LEFT);
         Matrix4f current = frame(1, 2, 3);
         Matrix4f sample = frame(5, 6, 7);
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(hand, current, MAG_GRAB, sample));
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(hand, current, MAG_GRAB, sample));
 
         compile(List.of(constraint(hand, Constraint.Type.TWO_BONE_IK, MAG_GRAB, 0.4F)), hand, MAG_GRAB)
                 .evaluate(frames, new ConstraintSolver.Scratch());
@@ -178,7 +179,7 @@ class ConstraintSolverTest {
         Matrix4f childFrame = frame(0, 0, 0);
         Matrix4f parentFrame = frame(10, 0, 0);
         Matrix4f socketFrame = new Matrix4f().translation(2, 0, 0).rotateY((float) Math.PI / 2);
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(
                 child, childFrame, parent, parentFrame, socket, socketFrame));
         ConstraintSolver.Plan plan = compile(List.of(
                 constraint(child, Constraint.Type.COPY_TRANSFORM, parent, 1),
@@ -208,7 +209,7 @@ class ConstraintSolverTest {
 
     @Test
     void runtimeRejectsNonUniformConstraintFrames() {
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(
                 GUN_SOCKET, frame(0, 0, 0), MAG_MOUNT, new Matrix4f().scaling(1, 2, 1)));
         ConstraintSolver.Plan plan = compile(List.of(
                 constraint(MAG_MOUNT, Constraint.Type.COPY_TRANSFORM, GUN_SOCKET, 1)), MAG_MOUNT, GUN_SOCKET);
@@ -220,7 +221,7 @@ class ConstraintSolverTest {
         ConstraintTarget.MotionFrame owner = new ConstraintTarget.MotionFrame("player", MotionChannel.HAND_LEFT);
         Matrix4f hidden = new Matrix4f().translation(0.3F, -0.1F, -0.6F).scale(0);
         Matrix4f wrist = new Matrix4f().rotationY(0.4F);
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(owner, wrist, GUN_GRIP, hidden));
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(owner, wrist, GUN_GRIP, hidden));
         compile(List.of(constraint(owner, Constraint.Type.TWO_BONE_IK, GUN_GRIP, 1)), owner, GUN_GRIP)
                 .evaluate(frames, new ConstraintSolver.Scratch());
         assertEquals(new Vector3f(0.3F, -0.1F, -0.6F), frames.get(owner).getTranslation(new Vector3f()));
@@ -231,7 +232,7 @@ class ConstraintSolverTest {
     @Test
     void halfWeightCopyRotationIsTheSlerpMidpointAndMirroredFramesAreRejected() {
         ConstraintTarget.SemanticFrame owner = MAG_MOUNT;
-        Map<ConstraintTarget, Matrix4f> frames = new java.util.HashMap<>(Map.of(
+        Map<ConstraintTarget, Matrix4f> frames = new HashMap<>(Map.of(
                 owner, new Matrix4f().translation(1, 2, 3), GUN_SOCKET, new Matrix4f().rotationY(1.2F)));
         ConstraintSolver.Plan plan = compile(List.of(constraint(owner, Constraint.Type.COPY_ROTATION, GUN_SOCKET,
                 0.5F)), owner, GUN_SOCKET);

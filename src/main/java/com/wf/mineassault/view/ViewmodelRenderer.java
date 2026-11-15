@@ -82,6 +82,9 @@ import java.util.Map;
 import com.wf.mineassault.view.debug.BarrelProbe;
 import com.wf.mineassault.view.debug.ClipCheck;
 import com.wf.mineassault.view.debug.ViewmodelTrace;
+import com.wf.wflib.nvg.api.client.NvgClient;
+import com.wf.wflib.nvg.api.client.NvgHand;
+import java.util.Arrays;
 
 /**
  * First-person gun: {@link RenderHandEvent} main hand cancelled, gun submitted to GemRender's HAND pass (flushed at
@@ -1002,7 +1005,7 @@ public final class ViewmodelRenderer {
                 out[n++] = model.layout().nodeTable().slotOfName(a.lensNode(sight));
             }
         }
-        return java.util.Arrays.copyOf(out, n);
+        return Arrays.copyOf(out, n);
     }
 
     /**
@@ -1384,10 +1387,10 @@ public final class ViewmodelRenderer {
         rig.touch(0, TOUCH, right ? hold : 0);
         boolean held = hold > 0 && (launcher ? magHold(def, rig, HOLD)
                 : underPoint(def, s, rig, RigRole.GRIP_LEFT, HOLD));
-        float nvg = com.wf.wflib.nvg.api.client.NvgClient.reach(pt);
+        float nvg = NvgClient.reach(pt);
         if (nvg > 0) {
             rig.touch(NVG_VIEW.set(BASE_INVERSE).mul(m).invertAffine()
-                    .transformPosition(com.wf.wflib.nvg.api.client.NvgHand.BROW, TOUCH), nvg);
+                    .transformPosition(NvgHand.BROW, TOUCH), nvg);
             return;
         }
         float flip = SightControl.flipWeight(now);
@@ -1441,7 +1444,7 @@ public final class ViewmodelRenderer {
     private static final Vector3fc POUCH = new Vector3f(0.06F, -0.28F, 0.08F);
 
     static {
-        java.util.Arrays.setAll(PATH_POINTS, i -> new Vector3f());
+        Arrays.setAll(PATH_POINTS, i -> new Vector3f());
     }
 
     /** Host magazine hold point, gun model space -> {@code out}; false => host has no MAG_SOCKET. */

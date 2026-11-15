@@ -13,6 +13,7 @@ import com.wf.gemrender.gltf.morph.GltfMorphLayout;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.MotionResolver;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -37,6 +38,8 @@ import com.wf.mineassault.pack.MotionChannel;
 import com.wf.mineassault.pack.MotionTargetRig;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
+import java.util.Collections;
+import java.util.WeakHashMap;
 
 /**
  * One gun def's posing core, both sides: {@link GunAnimator.Sample} -> node state -> palette -> hand goals. Client
@@ -401,7 +404,7 @@ public class GunPoser {
 
     /** Rest palette per underbarrel skeleton. */
     private static final Map<GltfSkeleton, Matrix4f[]> RESTS =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * {@code host}'s underbarrel in {@code s} (fitted, armed or not: {@code switchOut} plays disarmed) whose weapon has
@@ -452,8 +455,8 @@ public class GunPoser {
         return new Grip(new GripKey(a.id(), frame), delta);
     }
 
-    private static boolean gripPath(Map<Slot, com.wf.mineassault.gun.Mount> level, List<Slot> path) {
-        for (Map.Entry<Slot, com.wf.mineassault.gun.Mount> e : level.entrySet()) {
+    private static boolean gripPath(Map<Slot, Mount> level, List<Slot> path) {
+        for (Map.Entry<Slot, Mount> e : level.entrySet()) {
             path.add(e.getKey());
             SemanticRig r = e.getValue().def().semanticRig();
             if (r != null && r.has(RigRole.GRIP_LEFT) || gripPath(e.getValue().children(), path)) return true;

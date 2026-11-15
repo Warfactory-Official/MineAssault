@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** {@code exo} block of an armour def. */
@@ -53,8 +54,8 @@ final class ExoParser {
             }
         }
         try {
-            return new ExoSpec(powered, unpowered, draw, parts.stream().filter(java.util.Objects::nonNull).toList(),
-                    battery, belt, Set.copyOf(tags.stream().filter(java.util.Objects::nonNull).toList()));
+            return new ExoSpec(powered, unpowered, draw, parts.stream().filter(Objects::nonNull).toList(),
+                    battery, belt, Set.copyOf(tags.stream().filter(Objects::nonNull).toList()));
         } catch (IllegalArgumentException ex) {
             s.add("exo", ex.getMessage());
             return null;
@@ -99,7 +100,7 @@ final class ExoParser {
                 bs.add(bp, "unknown feature " + v);
                 return null;
             }
-        }, false, true).stream().filter(java.util.Objects::nonNull).toList());
+        }, false, true).stream().filter(Objects::nonNull).toList());
         List<String> limbs = o.list("limbs", (le, lp, ls) -> {
             String v = JsonIn.string(le, lp, ls);
             if (v != null && !LIMBS.contains(v)) {
@@ -107,7 +108,7 @@ final class ExoParser {
                 return null;
             }
             return v;
-        }, false, true).stream().filter(java.util.Objects::nonNull).toList();
+        }, false, true).stream().filter(Objects::nonNull).toList();
         o.end();
         if (id.isEmpty()) {
             return null;

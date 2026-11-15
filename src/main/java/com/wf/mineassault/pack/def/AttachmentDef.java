@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model
@@ -64,8 +65,8 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
 
     /** Rail footprint MOUNT -> MOUNT_END, mm ({@code host}: parent model unit, m). */
     public float mountingFootprintMm(float host) {
-        var mount = semanticRig.require(RigRole.MOUNT).referenceTransform().getTranslation(new org.joml.Vector3f());
-        var end = semanticRig.require(RigRole.MOUNT_END).referenceTransform().getTranslation(new org.joml.Vector3f());
+        var mount = semanticRig.require(RigRole.MOUNT).referenceTransform().getTranslation(new Vector3f());
+        var end = semanticRig.require(RigRole.MOUNT_END).referenceTransform().getTranslation(new Vector3f());
         return mount.distance(end) * metresPerUnit(host) * 1000;
     }
 

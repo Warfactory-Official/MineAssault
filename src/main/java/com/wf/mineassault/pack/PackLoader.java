@@ -23,6 +23,7 @@ import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.core.api.WFLibContent;
 import com.wf.wflib.round.api.ImpactEffects;
 import net.minecraft.resources.ResourceLocation;
@@ -432,7 +433,7 @@ public final class PackLoader {
             if (calibre == null) {
                 calibre = Ammo.calibre(id);
             }
-            if (calibre != null && calibre.casing() != com.wf.wflib.ammo.api.Casing.NONE) {
+            if (calibre != null && calibre.casing() != Casing.NONE) {
                 return true;
             }
         }

@@ -68,6 +68,7 @@ import com.wf.mineassault.view.debug.BarrelProbe;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Casing;
+import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.barrel.api.BarrelState;
 import com.wf.wflib.core.api.Seeded;
@@ -497,7 +498,7 @@ public final class LocalGun {
     private static void recoilShot(GunDef def, GunState s, float now, Posture posture) {
         GunDef.Recoil r = def.recoil();
         float scale = Recoil.shotScale(r, aim.rest, aim.fatigue, recoil.gap(now), air())
-                * (float) com.wf.wflib.armor.api.exo.Exo.recoilMul(Minecraft.getInstance().player);
+                * (float) Exo.recoilMul(Minecraft.getInstance().player);
         recoil.shot(r.profile(), seed, now,
                 Recoil.pitchFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
                 Recoil.yawFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
@@ -1260,7 +1261,7 @@ public final class LocalGun {
         }
         aim.pain = PainSway.intensity(p, false);
         aim.painAmpDeg = PainSway.amplitudeDeg();
-        aim.exoSway = (float) com.wf.wflib.armor.api.exo.Exo.swayMul(p);
+        aim.exoSway = (float) Exo.swayMul(p);
     }
 
     private static float approach(float from, float to, float step) {

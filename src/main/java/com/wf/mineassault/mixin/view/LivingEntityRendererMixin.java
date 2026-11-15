@@ -12,6 +12,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -27,7 +28,7 @@ abstract class LivingEntityRendererMixin {
         if (model instanceof PlayerModel<?> pm) {
             probe.body(e, pose, pm, pt, false);
         }
-        ThirdPersonArmAdapter.State arms = e instanceof net.minecraft.world.entity.player.Player player
+        ThirdPersonArmAdapter.State arms = e instanceof Player player
                 && model instanceof PlayerModel<?> playerModel
                 ? ThirdPersonArmAdapter.prepare(player, playerModel, pose.last().pose()) : null;
         ThirdPersonArmAdapter.drawing(arms == null ? null : e);

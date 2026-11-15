@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.wf.mineassault.gun.GunItem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import org.jetbrains.annotations.Nullable;
@@ -350,7 +351,7 @@ public final class ViewmodelTrace {
 
     @Nullable
     private static GunItemInfo heldInfo(ItemStack stack) {
-        return stack.getItem() instanceof com.wf.mineassault.gun.GunItem gun
+        return stack.getItem() instanceof GunItem gun
                 ? new GunItemInfo(gun.def().id().toString()) : null;
     }
 

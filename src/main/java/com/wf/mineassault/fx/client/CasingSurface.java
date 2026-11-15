@@ -1,17 +1,19 @@
 package com.wf.mineassault.fx.client;
 
+import java.util.IdentityHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Map;
+import net.minecraft.tags.FluidTags;
 
 /** Landing surface of a spent case; {@code key} = clip suffix and {@code casing.<key>} sound key. */
 public enum CasingSurface {
     CONCRETE("concrete"), DIRT("dirt"), GRASS("grass"), METAL("metal"), MUD("mud"), WATER("water"), WOOD("wood");
 
-    private static final Map<SoundType, CasingSurface> BY_SOUND = new java.util.IdentityHashMap<>();
+    private static final Map<SoundType, CasingSurface> BY_SOUND = new IdentityHashMap<>();
 
     static {
         for (SoundType t : new SoundType[]{SoundType.GRASS, SoundType.MOSS, SoundType.MOSS_CARPET, SoundType.AZALEA,
@@ -38,8 +40,8 @@ public enum CasingSurface {
 
     /** Case landed on {@code ground}, or sank (water in its cell or the cell above) => water. */
     public static CasingSurface of(BlockGetter level, BlockPos ground) {
-        if (level.getFluidState(ground).is(net.minecraft.tags.FluidTags.WATER)
-                || level.getFluidState(ground.above()).is(net.minecraft.tags.FluidTags.WATER)) {
+        if (level.getFluidState(ground).is(FluidTags.WATER)
+                || level.getFluidState(ground.above()).is(FluidTags.WATER)) {
             return WATER;
         }
         BlockState b = level.getBlockState(ground);

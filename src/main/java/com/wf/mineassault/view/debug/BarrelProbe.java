@@ -2,6 +2,8 @@ package com.wf.mineassault.view.debug;
 
 import com.wf.mineassault.MineAssault;
 import com.mojang.logging.LogUtils;
+import com.wf.mineassault.fire.Zeroing;
+import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.client.ClientRounds;
 import com.wf.wflib.round.api.client.RoundObserver;
@@ -17,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import com.wf.mineassault.view.ViewmodelRenderer;
+import com.wf.wflib.cam.api.client.FeedPass;
 
 /**
  * Harness ({@link ViewProbe#barrelOn}): per own shot, window px every level frame until the round ends or {@link #TICKS}, against a
@@ -104,14 +107,14 @@ public final class BarrelProbe implements RoundObserver {
             return;
         }
         Vec3 a = aim.normalize(), eye = p.getEyePosition();
-        Vec3 hit = com.wf.mineassault.fire.Zeroing.cross(origin.subtract(eye), dir, a, ViewProbe.PROBE.expectRange,
-                com.wf.mineassault.fire.Zeroing.Flight.of(preset, speed));
+        Vec3 hit = Zeroing.cross(origin.subtract(eye), dir, a, ViewProbe.PROBE.expectRange,
+                Zeroing.Flight.of(preset, speed));
         Vec3 right = a.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(a);
         EXPECT[0] = hit == null ? 1e6F : (float) Math.toDegrees(Math.atan2(hit.dot(right), ViewProbe.PROBE.expectRange)) * 60;
         EXPECT[1] = hit == null ? 1e6F : (float) Math.toDegrees(Math.atan2(hit.dot(up), ViewProbe.PROBE.expectRange)) * 60;
         double deg = Math.toDegrees(Math.atan2(dir.cross(drawnDir).length(), dir.dot(drawnDir)));
         String view = String.format(Locale.ROOT, "fov=%.1f ads=%.2f", ViewmodelRenderer.worldFovNow(),
-                com.wf.mineassault.gun.client.LocalGun.ads(1));
+                LocalGun.ads(1));
         Track t = new Track(seq, drawnMuzzle, drawnDir, origin, dir, speed, preset, deg,
                 (float) origin.distanceTo(drawnMuzzle), view);
         var win = Minecraft.getInstance().getWindow();
@@ -148,7 +151,7 @@ public final class BarrelProbe implements RoundObserver {
     public static void onRenderLevel(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (!ViewProbe.PROBE.barrelOn || e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.player == null
-                || com.wf.wflib.cam.api.client.FeedPass.active()) {
+                || FeedPass.active()) {
             return;
         }
         LEVEL_PV.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());

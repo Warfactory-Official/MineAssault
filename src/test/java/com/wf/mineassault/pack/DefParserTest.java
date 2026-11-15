@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import com.wf.mineassault.gun.ActionTimes;
+import com.wf.wflib.barrel.api.BarrelSpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -40,13 +41,13 @@ class DefParserTest {
 
         assertTrue(errors.isEmpty(), errors.toString());
         assertEquals("main", optic.sight(0).channelId());
-        assertEquals(java.util.List.of(6.5F, 1.35F), optic.sight(0).zoom());
+        assertEquals(List.of(6.5F, 1.35F), optic.sight(0).zoom());
         assertTrue(optic.sight(0).pip());
         assertEquals("side", optic.sight(1).channelId());
         assertFalse(optic.sight(1).pip());
         assertEquals(0.1F, optic.sight(1).misalignmentYaw());
         assertEquals(-0.05F, optic.sight(1).misalignmentPitch());
-        assertEquals(java.util.List.of(100F, 300F), optic.sight(1).zeros());
+        assertEquals(List.of(100F, 300F), optic.sight(1).zeros());
     }
 
     @Test
@@ -91,7 +92,7 @@ class DefParserTest {
                  "ads":{"time":0.2},"massKg":4%s}
                 """;
         var plain = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(gun.formatted("")), sink);
-        assertEquals(com.wf.wflib.barrel.api.BarrelSpec.DEFAULT, plain.def().barrel());
+        assertEquals(BarrelSpec.DEFAULT, plain.def().barrel());
         var qc = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(
                 gun.formatted(",\"barrel\":{\"type\":\"test:mg\",\"perShot\":5,\"swap\":{\"coop\":1}}")), sink);
         assertTrue(errors.isEmpty(), errors.toString());
@@ -166,7 +167,7 @@ class DefParserTest {
                 """), sink);
 
         assertTrue(errors.isEmpty(), errors.toString());
-        assertEquals(java.util.List.of(GunOperation.PUMP, GunOperation.CHARGING_HANDLE), parsed.def().operations());
+        assertEquals(List.of(GunOperation.PUMP, GunOperation.CHARGING_HANDLE), parsed.def().operations());
         assertEquals(ResourceLocation.parse("mwwarzone:ak"), parsed.def().animationFamily());
 
         errors.clear();

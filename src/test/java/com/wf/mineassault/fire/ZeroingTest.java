@@ -5,6 +5,7 @@ import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
 import java.util.function.DoubleUnaryOperator;
+import net.minecraft.util.Mth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -106,12 +107,12 @@ class ZeroingTest {
 
     /** {@code RocketEntity.tick} copied: thrust along the float-rotation look vector after the move, ticks 1..burn. */
     static Vec3 marchRocket(Vec3 from, Vec3 dir, Vec3 aim, double range) {
-        float yRot = (float) (net.minecraft.util.Mth.atan2(-dir.x, dir.z) * net.minecraft.util.Mth.RAD_TO_DEG);
-        float xRot = (float) (net.minecraft.util.Mth.atan2(-dir.y, Math.sqrt(dir.x * dir.x + dir.z * dir.z))
-                * net.minecraft.util.Mth.RAD_TO_DEG);
+        float yRot = (float) (Mth.atan2(-dir.x, dir.z) * Mth.RAD_TO_DEG);
+        float xRot = (float) (Mth.atan2(-dir.y, Math.sqrt(dir.x * dir.x + dir.z * dir.z))
+                * Mth.RAD_TO_DEG);
         float f = xRot * (float) (Math.PI / 180.0), f1 = -yRot * (float) (Math.PI / 180.0);
-        Vec3 nose = new Vec3(net.minecraft.util.Mth.sin(f1) * net.minecraft.util.Mth.cos(f),
-                -net.minecraft.util.Mth.sin(f), net.minecraft.util.Mth.cos(f1) * net.minecraft.util.Mth.cos(f));
+        Vec3 nose = new Vec3(Mth.sin(f1) * Mth.cos(f),
+                -Mth.sin(f), Mth.cos(f1) * Mth.cos(f));
         Vec3 p = from, v = dir.scale(ROCKET.speed());
         for (int age = 1; age < 10_000; age++) {
             Vec3 n = p.add(v);

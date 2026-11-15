@@ -10,6 +10,7 @@ import com.wf.mineassault.grenade.GrenadeSystem;
 import com.wf.mineassault.guided.GuidedSystem;
 import com.wf.mineassault.gun.GunSystem;
 import com.wf.mineassault.harness.HarnessSystem;
+import com.wf.mineassault.labs.LabsSystem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackSystem;
 import com.wf.mineassault.soldier.SoldierSystem;
@@ -46,7 +47,7 @@ public final class MineAssault {
             new ViewSystem(),
             new SoldierSystem(),
             new HarnessSystem(),
-            new com.wf.mineassault.labs.LabsSystem());
+            new LabsSystem());
 
     private static volatile Content content = Content.EMPTY;
     private static PackHost packs;

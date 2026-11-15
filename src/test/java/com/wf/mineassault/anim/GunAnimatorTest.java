@@ -3,6 +3,7 @@ package com.wf.mineassault.anim;
 import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.anim.GunAnimator.Base;
 import com.wf.mineassault.gun.ActionTimes;
+import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunAction;
@@ -480,7 +481,7 @@ class GunAnimatorTest {
         assertEquals(GunAction.FIRE_ADS, at(a, 6.1F).action);
         a.play(GunAction.RELOAD_QUICK, 7);
         assertEquals(GunAction.RELOAD_EMPTY, at(a, 7.5F).action, "reloadQuick -> reloadEmpty");
-        assertEquals(ActionTimes.ticks(with(m), com.wf.mineassault.gun.GunActions.QUICK), 40, "server time = clip");
+        assertEquals(ActionTimes.ticks(with(m), GunActions.QUICK), 40, "server time = clip");
         assertTrue(GunAnimator.reloading(GunAction.RELOAD_QUICK));
         assertEquals(GunAction.FIRE_LAST_ADS, GunAnimator.shotAction(true, true));
         assertEquals(GunAction.FIRE, GunAnimator.shotAction(false, false));

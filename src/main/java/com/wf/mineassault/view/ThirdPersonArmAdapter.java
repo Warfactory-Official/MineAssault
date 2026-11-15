@@ -37,6 +37,7 @@ import org.joml.Vector3fc;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.util.RandomSource;
 
 /**
  * Applies semantic grip targets to third-person player arms without per-axis scaling. Render-thread only: one
@@ -227,7 +228,7 @@ public final class ThirdPersonArmAdapter {
 
     /** Arm cube landmarks of the drawn model part (skin mods may differ from vanilla's). */
     private static ArmSolver.Landmarks landmarks(ModelPart arm) {
-        ModelPart.Cube c = arm.getRandomCube(net.minecraft.util.RandomSource.create(0));
+        ModelPart.Cube c = arm.getRandomCube(RandomSource.create(0));
         return new ArmSolver.Landmarks((c.minX + c.maxX) * 0.5F, (c.minZ + c.maxZ) * 0.5F, c.minY,
                 (c.minY + c.maxY) * 0.5F, c.maxY);
     }

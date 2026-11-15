@@ -30,8 +30,14 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.nio.file.Files;
+import java.util.Collection;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Local filming-world controls; never run against the replay server or a remote multiplayer server. */
 final class HarnessStage {
@@ -149,7 +155,7 @@ final class HarnessStage {
                 try {
                     Object hub = Class.forName("com.flansmod.warforge.common.WarForgeMod").getField("FACTIONS").get(null);
                     Object registry = hub.getClass().getField("registry").get(hub);
-                    Object faction = registry.getClass().getMethod("getFactionOfPlayer", java.util.UUID.class).invoke(registry, p.getUUID());
+                    Object faction = registry.getClass().getMethod("getFactionOfPlayer", UUID.class).invoke(registry, p.getUUID());
                     if (faction != null) {
                         player.addProperty("faction", String.valueOf(FlashbackBridge.call(faction, "getName")));
                         player.addProperty("role", String.valueOf(FlashbackBridge.call(faction, "getRole", p.getUUID())));
@@ -187,10 +193,10 @@ final class HarnessStage {
     }
 
     /** {@code player} places {@code itemId} on the top face below {@code pos} through the item's normal placement. */
-    private static net.minecraft.world.level.block.entity.BlockEntity placeAs(ServerPlayer player, String itemId, BlockPos pos) {
+    private static BlockEntity placeAs(ServerPlayer player, String itemId, BlockPos pos) {
         if (!player.serverLevel().isEmptyBlock(pos)) throw new IllegalArgumentException(itemId + " position is occupied");
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
-        if (item == net.minecraft.world.item.Items.AIR) throw new IllegalStateException("Item is missing: " + itemId);
+        if (item == Items.AIR) throw new IllegalStateException("Item is missing: " + itemId);
         ItemStack previous = player.getMainHandItem();
         try {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
@@ -231,10 +237,10 @@ final class HarnessStage {
             ServerPlayer officer = online(args, "officer");
             Object hub = hub();
             Class<?> dimPos = Class.forName("com.flansmod.warforge.common.util.DimBlockPos");
-            Object camp = dimPos.getConstructor(net.minecraft.resources.ResourceKey.class, int.class, int.class, int.class)
+            Object camp = dimPos.getConstructor(ResourceKey.class, int.class, int.class, int.class)
                     .newInstance(officer.level().dimension(), args.get("x").getAsInt(), args.get("y").getAsInt(), args.get("z").getAsInt());
             FlashbackBridge.call(hub.getClass().getField("siegeService").get(hub), "requestStartSiege", officer, camp,
-                    new net.minecraft.core.Vec3i(args.get("dx").getAsInt(), 0, args.get("dz").getAsInt()));
+                    new Vec3i(args.get("dx").getAsInt(), 0, args.get("dz").getAsInt()));
             return null;
         });
         return sieges();
@@ -246,7 +252,7 @@ final class HarnessStage {
             Object hub = hub();
             var level = Minecraft.getInstance().getSingleplayerServer().overworld();
             Object pos = Class.forName("com.flansmod.warforge.common.util.DimBlockPos")
-                    .getConstructor(net.minecraft.resources.ResourceKey.class, int.class, int.class, int.class)
+                    .getConstructor(ResourceKey.class, int.class, int.class, int.class)
                     .newInstance(level.dimension(), args.get("x").getAsInt(), args.get("y").getAsInt(), args.get("z").getAsInt());
             JsonObject result = new JsonObject();
             result.addProperty("removed", (boolean) FlashbackBridge.call(hub.getClass().getField("claimService").get(hub),
@@ -276,7 +282,7 @@ final class HarnessStage {
             Object hub = hub();
             Object registry = hub.getClass().getField("registry").get(hub);
             JsonArray out = new JsonArray();
-            for (Object siege : (java.util.Collection<?>) FlashbackBridge.call(hub.getClass().getField("sieges").get(hub), "all")) {
+            for (Object siege : (Collection<?>) FlashbackBridge.call(hub.getClass().getField("sieges").get(hub), "all")) {
                 JsonObject o = new JsonObject();
                 for (String side : new String[]{"attackingFaction", "defendingFaction"}) {
                     Object faction = FlashbackBridge.call(registry, "getFaction", siege.getClass().getField(side).get(siege));
@@ -313,7 +319,7 @@ final class HarnessStage {
             throw new IllegalStateException("Finish the recording and wait for its save before leaving");
         if (mc.getSingleplayerServer() == server) {
             mc.level.disconnect();
-            mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
+            mc.disconnect(new TitleScreen());
         }
         return "Closed filming world through Minecraft's save-and-disconnect path";
     }

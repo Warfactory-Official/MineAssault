@@ -5,6 +5,7 @@ import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.GunItem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
@@ -28,7 +29,7 @@ final class LocalView implements ViewSource {
 
     @Override
     public ItemStack equipped(Player p) {
-        return LocalGun.equipped((net.minecraft.client.player.LocalPlayer) p);
+        return LocalGun.equipped((LocalPlayer) p);
     }
 
     @Override

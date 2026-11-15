@@ -13,6 +13,7 @@ import com.wf.mineassault.pack.PackItems;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.armor.api.client.ArmorPieceClient;
+import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -32,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Pack item client extensions: GemRender renderer, GUI icons, worn armour, rifle arm poses. */
@@ -68,8 +70,8 @@ public final class ItemExtensions {
     }
 
     /** Opted-in looks ({@link com.wf.wflib.skin.api.Skinnable}); empty => the model as authored. */
-    private static java.util.List<com.wf.wflib.skin.api.Skinnable.Skin> skins(Item item) {
-        return item instanceof com.wf.wflib.skin.api.Skinnable s ? s.skins() : java.util.List.of();
+    private static List<Skinnable.Skin> skins(Item item) {
+        return item instanceof Skinnable s ? s.skins() : List.of();
     }
 
     /** glTF item's appearance; null => flat item. */

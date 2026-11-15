@@ -32,6 +32,7 @@ import com.wf.mineassault.fx.GunEvent;
 import com.wf.mineassault.fx.GunSound;
 import com.wf.mineassault.fire.ShotAck;
 import com.wf.mineassault.aim.SpreadKey;
+import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.wflib.damage.api.StrikeContext;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
@@ -83,6 +84,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import com.wf.mineassault.pack.gametest.PackGameTest;
 import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.pack.Round;
+import com.wf.wflib.ammo.api.Casing;
 
 import static com.wf.mineassault.gun.gametest.GunGameTest.ap;
 import static com.wf.mineassault.gun.gametest.GunGameTest.ball;
@@ -724,7 +727,7 @@ public final class FireGameTest {
                         h.assertTrue(events(near, s.p).equals(List.of(GunAction.FIRE)), "tracker " + events(near, s.p));
                         h.assertTrue(near.sent.stream().filter(GunEvent.class::isInstance).map(GunEvent.class::cast)
                                 .filter(g -> g.entity() == s.p.getId()).map(GunEvent::casing).toList()
-                                .equals(List.of(com.wf.wflib.ammo.api.Casing.RIFLE)), "fired round's case on the event");
+                                .equals(List.of(Casing.RIFLE)), "fired round's case on the event");
                         h.assertTrue(events(s, s.p).equals(List.of(GunAction.FIRE)), "shooter " + events(s, s.p));
                     } finally {
                         cleanUp(h, near);
@@ -868,8 +871,8 @@ public final class FireGameTest {
                 KineticPreset preset = Rounds.preset(level, key);
                 GunDef def = ((GunItem) s.p.getMainHandItem().getItem()).def();
                 Vec3 zeroed = Zeroing.sighted(def, before, preset, Vec3.directionFromRotation(s.p.getXRot(),
-                        s.p.getYRot()), com.wf.mineassault.gun.BarrelVelocity.muzzleSpeed(preset,
-                        com.wf.mineassault.pack.Round.of(preset.id()), def, before), Vec3.ZERO).dir();
+                        s.p.getYRot()), BarrelVelocity.muzzleSpeed(preset,
+                        Round.of(preset.id()), def, before), Vec3.ZERO).dir();
                 double deg = Math.toDegrees(Math.acos(Math.min(1, Rounds.velocity(level, key).normalize()
                         .dot(zeroed))));
                 worst[0] = Math.max(worst[0], deg);

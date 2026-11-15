@@ -2,6 +2,7 @@ package com.wf.mineassault.fx;
 
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.audio.api.SoundSpec;
+import java.util.LinkedHashMap;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,7 +23,7 @@ public enum GunSoundClass {
     BELT("belt", "mg", "generic");
 
     /** Gun path prefix -> {@code gun.mode.*} variant, ahead of the class default; first match wins. */
-    private static final Map<Pattern, String> MODE_BY_NAME = new java.util.LinkedHashMap<>();
+    private static final Map<Pattern, String> MODE_BY_NAME = new LinkedHashMap<>();
 
     static {
         for (String[] e : new String[][]{{"ak|aek|aks|akm|rk_|rpk", "ak"}, {"galil", "galil"}, {"mp5", "mp5"},

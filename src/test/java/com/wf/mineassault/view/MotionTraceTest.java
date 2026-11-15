@@ -2,6 +2,7 @@ package com.wf.mineassault.view;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonWriter;
@@ -39,8 +40,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
@@ -90,7 +94,7 @@ class MotionTraceTest {
         JsonObject request = JsonParser.parseString(Files.readString(Path.of(REQUEST))).getAsJsonObject();
         if (request.has("batch")) {
             // one bad target must not hide the rest: failures reported together
-            java.util.List<String> failed = new java.util.ArrayList<>();
+            List<String> failed = new ArrayList<>();
             for (var each : request.getAsJsonArray("batch")) {
                 JsonObject one = each.getAsJsonObject();
                 try {
@@ -110,7 +114,7 @@ class MotionTraceTest {
         final JsonArray clipTimes;
         final Matrix4f[] base, posed;
         final NodeTable table;
-        @org.jetbrains.annotations.Nullable
+        @Nullable
         final View view;
         private final int[] handTarget, armHand;
         private final GltfPaletteLayout layout;
@@ -204,7 +208,7 @@ class MotionTraceTest {
         private final Matrix4f pAds = new Matrix4f();
         private final Vector3f buttAds = new Vector3f();
         private final Vector3f pocket = new Vector3f();
-        @org.jetbrains.annotations.Nullable
+        @Nullable
         private final Vector3f gripAds;
         private final boolean anchoredButt;
         private final float[] ads;
@@ -253,7 +257,7 @@ class MotionTraceTest {
                     armTable.restTranslation(armTable.slotOfName("arm_right_fist"), 1));
         }
 
-        private static float[] series(com.google.gson.JsonElement json) {
+        private static float[] series(JsonElement json) {
             if (!json.isJsonArray()) return new float[]{json.getAsFloat()};
             float[] out = new float[json.getAsJsonArray().size()];
             for (int i = 0; i < out.length; i++) out[i] = json.getAsJsonArray().get(i).getAsFloat();

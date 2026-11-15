@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.view.ItemExtensions;
+import java.util.Arrays;
 
 /**
  * Held gun's mount tree: rotatable gun over an inventory-style attachment grid. Slot markers on the gun select a slot;
@@ -460,7 +461,7 @@ public final class AttachScreen extends Screen {
     private void drawMarkers(GuiGraphics g, ItemStack gun, int mx, int my) {
         List<Slot> hover = markerAt(mx, my);
         markers = new float[paths.size() * 2];
-        java.util.Arrays.fill(markers, NO_MARKER);
+        Arrays.fill(markers, NO_MARKER);
         PackItemAppearance app = ItemExtensions.appearance(gun.getItem());
         Matrix4f[] palette = app == null ? null : app.idlePalette();
         GemRenderGltfModel model = app == null ? null : app.model(gun, ItemDisplayContext.GUI);

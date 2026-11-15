@@ -9,12 +9,14 @@ import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.SemanticMount;
+import java.util.EnumSet;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * {@code magazines}: {@code feed.accepts} with tags expanded, pack order; empty for {@link Feed.Internal}.
@@ -46,7 +48,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     }
 
     /** Reload actions with an authored {@code commit}: state applies this far into their clip, s. */
-    public static final java.util.Set<GunAction> COMMITS = java.util.EnumSet.of(GunAction.RELOAD_TACTICAL,
+    public static final Set<GunAction> COMMITS = EnumSet.of(GunAction.RELOAD_TACTICAL,
             GunAction.RELOAD_EMPTY, GunAction.RELOAD_QUICK, GunAction.MAG_IN_TACTICAL, GunAction.MAG_IN_EMPTY);
 
     public static final int MAX_ANIMATION_LAYERS = 8;
@@ -192,7 +194,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
      * first-person elbow / twist limits.
      */
     public record Pose(Vector3fc hipOffset, @Nullable Hold hold, ArmLimits arms) {
-        public static final Pose NONE = new Pose(new org.joml.Vector3f(), null, ArmLimits.DEFAULT);
+        public static final Pose NONE = new Pose(new Vector3f(), null, ArmLimits.DEFAULT);
         /** Bound per axis, m. */
         public static final float HIP_OFFSET_MAX = 0.1F;
     }

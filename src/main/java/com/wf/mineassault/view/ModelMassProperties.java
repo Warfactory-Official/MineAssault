@@ -3,6 +3,7 @@ package com.wf.mineassault.view;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.mineassault.pack.def.MassProperties;
+import java.util.HashMap;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -24,7 +25,7 @@ final class ModelMassProperties {
                                   float metresPerUnit) {
         if (authored != null) return authored;
         Key key = new Key(massKg, metresPerUnit);
-        Map<Key, MassProperties> byConfig = RESOLVED.computeIfAbsent(model, ignored -> new java.util.HashMap<>());
+        Map<Key, MassProperties> byConfig = RESOLVED.computeIfAbsent(model, ignored -> new HashMap<>());
         MassProperties cached = byConfig.get(key);
         if (cached != null) return cached;
         Bounds bounds = bounds(model);

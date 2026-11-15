@@ -29,6 +29,8 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import com.wf.mineassault.attach.Muzzles;
 import com.wf.mineassault.view.debug.ClipCheck;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Fitted attachment models on the posed gun, every context. Frame = parent {@code mount_socket} (rail: rail frame at
@@ -51,7 +53,7 @@ public final class MountRender {
     private static final Matrix4f MOUNT_FRAME = new Matrix4f();
     /** {@link #animate}: mount drawn with {@link #animPalette}; null => rest. */
     @Nullable
-    private static java.util.List<Slot> animPath;
+    private static List<Slot> animPath;
     @Nullable
     private static Matrix4f[] animPalette;
     private static boolean found;
@@ -116,12 +118,12 @@ public final class MountRender {
         }
         FRAME[0].identity();
         level(def, def.semanticRig(), def.metresPerUnit(), s, flip, def.slots(), s.attachments(), gun, 0, pose,
-                light, overlay, pass, aims, null, new java.util.ArrayList<>());
+                light, overlay, pass, aims, null, new ArrayList<>());
     }
 
     /** Mounted models posed as drawn (rest, non-PiP lens zeroed); {@code frame}: model -> gun model space. */
     public interface Visitor {
-        void mount(AttachmentDef attachment, java.util.List<Slot> path, GemRenderGltfModel model, Matrix4f[] rest,
+        void mount(AttachmentDef attachment, List<Slot> path, GemRenderGltfModel model, Matrix4f[] rest,
                    Matrix4fc frame);
     }
 
@@ -136,7 +138,7 @@ public final class MountRender {
         }
         FRAME[0].identity();
         level(def, def.semanticRig(), def.metresPerUnit(), s, flip, def.slots(), s.attachments(), gun, 0, null,
-                0, 0, DirectPass.HAND, null, v, new java.util.ArrayList<>());
+                0, 0, DirectPass.HAND, null, v, new ArrayList<>());
     }
 
     /** Bipod attachments drawn at {@code progress} (deploy, eased) until the next call; 0 => stowed. */
@@ -145,7 +147,7 @@ public final class MountRender {
     }
 
     /** Mount {@code path} drawn with {@code palette} (its model's nodes) until the next call; null => rest. */
-    public static void animate(@Nullable java.util.List<Slot> path, @Nullable Matrix4f[] palette) {
+    public static void animate(@Nullable List<Slot> path, @Nullable Matrix4f[] palette) {
         animPath = path;
         animPalette = palette;
     }
@@ -155,7 +157,7 @@ public final class MountRender {
      * drawn; false => none selected or its model not loaded.
      */
     public static boolean under(GunDef def, GunState state, Matrix4f[] palette, Matrix4f out, RigRole... roles) {
-        java.util.List<Slot> under = Underbarrel.selected(state);
+        List<Slot> under = Underbarrel.selected(state);
         if (under == null) {
             return false;
         }
@@ -181,7 +183,7 @@ public final class MountRender {
 
     /** Armed underbarrel without {@code grip_left} (launcher: left hand holds the host's magazine). */
     public static boolean launcherHold(GunState state) {
-        java.util.List<Slot> under = Underbarrel.selected(state);
+        List<Slot> under = Underbarrel.selected(state);
         return under != null && !Tree.mount(state.attachments(), under).def().semanticRig().has(RigRole.GRIP_LEFT);
     }
 
@@ -193,7 +195,7 @@ public final class MountRender {
     /** Selected {@link Underbarrel}'s model, {@code out} = its frame (model -> gun model space); null => none / unloaded. */
     @Nullable
     public static GemRenderGltfModel underFrame(GunDef def, GunState state, Matrix4f[] palette, Matrix4f out) {
-        java.util.List<Slot> under = Underbarrel.selected(state);
+        List<Slot> under = Underbarrel.selected(state);
         if (under == null) {
             return null;
         }
@@ -219,7 +221,7 @@ public final class MountRender {
             return out;
         }
         out.set(palette[def.semanticRig().require(RigRole.MUZZLE).nodeSlot()]);
-        java.util.List<Slot> exit = Muzzles.muzzlePath(def, state.attachments());
+        List<Slot> exit = Muzzles.muzzlePath(def, state.attachments());
         if (exit != null) {
             visit(def, state, palette, (attachment, path, model, rest, frame) -> {
                 if (path.equals(exit)) {
@@ -234,7 +236,7 @@ public final class MountRender {
                               GunState s, float flip, Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level,
                               Matrix4f[] palette, int depth, @Nullable Matrix4f pose, int light, int overlay,
                               DirectPass pass, @Nullable Aims aims, @Nullable Visitor visit,
-                              java.util.List<Slot> path) {
+                              List<Slot> path) {
         for (Map.Entry<Slot, Mount> entry : level.entrySet()) {
             Slot slot = entry.getKey();
             Mount m = entry.getValue();
@@ -418,7 +420,7 @@ public final class MountRender {
         var table = m.layout().nodeTable();
         int hinge = table.slotOfName(name);
         int[] parents = table.parentSlots();
-        java.util.List<Integer> out = new java.util.ArrayList<>();
+        List<Integer> out = new ArrayList<>();
         for (int i = 0; i < table.nodeCount(); i++) {
             for (int j = i; j >= 0; j = parents[j]) {
                 if (j == hinge) {

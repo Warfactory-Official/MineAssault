@@ -12,6 +12,7 @@ import com.wf.mineassault.view.WeaponPose;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.wflib.cam.api.client.FeedPass;
@@ -175,7 +176,7 @@ public final class WeaponLights {
         }
         sink.spot(x, y, z, dir, up, f.range(), f.inner(), f.outer(), f.color(), f.intensity(),
                 COOKIES.computeIfAbsent(f.cookie(), Lights::cookie), true, f.ir());
-        double spill = Double.isNaN(FxProbe.PROBE.spillTest) ? com.wf.mineassault.pack.client.ClientConfig.FLASHLIGHT_SPILL.get() : FxProbe.PROBE.spillTest;
+        double spill = Double.isNaN(FxProbe.PROBE.spillTest) ? ClientConfig.FLASHLIGHT_SPILL.get() : FxProbe.PROBE.spillTest;
         if (spill > 0 && !f.ir()) {
             sink.spot(x, y, z, dir, up, Math.min(f.range(), Flashlight.SPILL_RANGE), 0,
                     Float.isNaN(FxProbe.PROBE.spillOuterTest) ? Flashlight.SPILL_OUTER : FxProbe.PROBE.spillOuterTest,

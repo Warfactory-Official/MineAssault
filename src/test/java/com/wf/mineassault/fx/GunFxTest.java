@@ -32,7 +32,7 @@ class GunFxTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
 
-    private static GunDef rifle(java.util.Map<String, SoundSpec> sounds, GunDef.Flash flash) {
+    private static GunDef rifle(Map<String, SoundSpec> sounds, GunDef.Flash flash) {
         GunDef r = RIFLE;
         return new GunDef(r.id(), r.display(), r.feed(), r.action(), r.fireModes(), r.burst(), r.rpm(),
                 r.velocityFactor(), r.damageFactor(), r.barrelMm(), r.spread(), r.recoil(), r.ads(), r.hide(), r.rails(), r.slots(),
@@ -69,7 +69,7 @@ class GunFxTest {
         assertSame(hit, GunSoundKeys.hit(RIFLE, HitConfirm.Kind.HIT));
         assertSame(RIFLE.sounds().get("hitHead"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.HEAD));
         assertSame(RIFLE.sounds().get("kill"), GunSoundKeys.hit(RIFLE, HitConfirm.Kind.KILL));
-        java.util.Map<String, SoundSpec> onlyHit = java.util.Map.of("hit", hit);
+        Map<String, SoundSpec> onlyHit = Map.of("hit", hit);
         GunDef plain = rifle(onlyHit, RIFLE.flash());
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.KILL), "no kill, no hitHead => hit");
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.HEAD), "no hitHead => hit");

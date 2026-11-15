@@ -1,5 +1,6 @@
 package com.wf.mineassault.fx.client;
 
+import com.mojang.logging.LogUtils;
 import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.norwood.ahf.config.AhfConfig;
@@ -19,6 +20,7 @@ import com.wf.mineassault.fx.GunSound;
 import com.wf.mineassault.fx.HitConfirm;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.view.SpectateView;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.audio.api.client.Emitter;
 import com.wf.wflib.audio.api.client.Voices;
@@ -190,7 +192,7 @@ public final class GunFx {
 
     public static void onEvent(GunEvent ev) {
         if (FxProbe.PROBE.log) {
-            com.mojang.logging.LogUtils.getLogger().info("MA_EVENT stamp={} entity={} action={} casing={} gameTime={}",
+            LogUtils.getLogger().info("MA_EVENT stamp={} entity={} action={} casing={} gameTime={}",
                     ev.stamp(), ev.entity(), ev.action(), ev.casing(),
                     Minecraft.getInstance().level == null ? -1 : Minecraft.getInstance().level.getGameTime());
         }
@@ -236,7 +238,7 @@ public final class GunFx {
             return;
         }
         Underbarrel.Armed a = Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem()));
-        com.wf.mineassault.view.SpectateView.onAction(p, ev.action());
+        SpectateView.onAction(p, ev.action());
         switch (ev.action()) {
             case FIRE, FIRE_LAST, COOK_OFF -> shot(p, a.def(), a.state(), ev.casing(),
                     ev.action() == GunAction.FIRE_LAST, false, null);

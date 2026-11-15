@@ -16,6 +16,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
+import java.util.Arrays;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
@@ -25,6 +26,7 @@ import org.joml.Vector3fc;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 /** {@link GunPoser} + draw state of one gun def's model: hidden parts, sights, morphs, view-space arm goals. */
 public final class GunRig extends GunPoser {
@@ -139,7 +141,7 @@ public final class GunRig extends GunPoser {
         roundChildren = new int[roundSlots.length][];
         for (int i = 0; i < roundSlots.length; i++) {
             int node = roundSlots[i];
-            roundChildren[i] = java.util.stream.IntStream.range(0, parents.length).filter(c -> parents[c] == node)
+            roundChildren[i] = IntStream.range(0, parents.length).filter(c -> parents[c] == node)
                     .toArray();
         }
         shellSlots = def.parts().shellNodes().keySet().stream().mapToInt(this::require).toArray();
@@ -147,7 +149,7 @@ public final class GunRig extends GunPoser {
         reference = reference(false);
         referenceEmpty = reference(true);
         int seat = -1, held = heldRound;
-        if (held >= 0 && java.util.Arrays.stream(parents).noneMatch(c -> c == held)) {
+        if (held >= 0 && Arrays.stream(parents).noneMatch(c -> c == held)) {
             for (int i = 0; i < roundSlots.length && seat < 0; i++) {
                 if (roundChildren[i].length == 0) seat = roundSlots[i];
             }
@@ -276,7 +278,7 @@ public final class GunRig extends GunPoser {
      * stowed metres away read as a stocked body) left out. Throws => rederived next frame.
      */
     void deriveButt(Matrix4fc aligned) {
-        int[] skip = java.util.stream.IntStream.concat(java.util.Arrays.stream(hidden),
+        int[] skip = IntStream.concat(Arrays.stream(hidden),
                 PackItemAppearance.body(model.bounds(), reference, table, new float[6]).stream()
                         .mapToInt(Integer::intValue)).toArray();
         length = deriveButt(model.bounds(), reference, skip, buttNode, aligned, metres, butt,

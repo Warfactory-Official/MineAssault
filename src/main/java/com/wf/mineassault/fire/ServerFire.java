@@ -37,6 +37,7 @@ import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.recoil.api.ShotLedger;
 import com.wf.wflib.round.api.KineticPreset;
@@ -74,6 +75,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Server half of the fire netcode: validate each {@link FireShot} shot, consume, launch, ack. Server thread only.
@@ -354,7 +356,7 @@ public final class ServerFire {
         st.lastInterval = CycleRate.interval(def, shot.after(), shotSeed);
         float scale = Recoil.shotScale(def.recoil(), rest, WEIGHT ? WeightServer.fatigue(p) : 0, st.ring.gap(t),
                 WalkSway.air(st.onGround, st.landAge));
-        scale *= (float) com.wf.wflib.armor.api.exo.Exo.recoilMul(p);
+        scale *= (float) Exo.recoilMul(p);
         F4[0] = pitch(def, gs, lo, posture, rest, scale);
         F4[1] = yaw(def, gs, lo, posture, rest, scale);
         F4[2] = pitch(def, gs, hi, posture, rest, scale);
@@ -371,7 +373,7 @@ public final class ServerFire {
             p.getInventory().setItem(p.getInventory().selected,
                     spent == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(spent)));
         }
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new ShotFired(p, origin));
+        NeoForge.EVENT_BUS.post(new ShotFired(p, origin));
         return new Launch(Verdict.FIRED, keys);
     }
 
@@ -453,7 +455,7 @@ public final class ServerFire {
         float f0 = Sway.fatigue(rest, fat), f1 = Sway.fatigue(now, fat);
         boolean breathHeld = st.breathHold.active()
                 || p.level().getGameTime() < st.breathSwayGraceUntil;
-        float exo = (float) com.wf.wflib.armor.api.exo.Exo.swayMul(p);
+        float exo = (float) Exo.swayMul(p);
         float exoLo = Math.min(exo, 1), exoHi = Math.max(exo, 1);
         float res = residual(st, t, dx, dy, posture, rest, now, adsLo, adsHi, seed, f0, breathHeld, exoLo, exoHi);
         if (f1 != f0) {
