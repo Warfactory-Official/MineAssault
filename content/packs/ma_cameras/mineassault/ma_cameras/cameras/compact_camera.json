@@ -3,9 +3,9 @@
  "display": {
   "thirdPerson": {
    "translate": [
-    0.08,
+    0.06,
     0.78,
-    -0.45
+    -0.25
    ],
    "rotate": [
     90,

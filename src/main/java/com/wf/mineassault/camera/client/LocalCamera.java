@@ -142,11 +142,11 @@ public final class LocalCamera {
         float r = smooth(lerp(pt, raiseO, raise));
         int w = g.guiWidth();
         int h = g.guiHeight();
+        int fw = Math.min(w, Math.round(h * FRAME));
+        int fh = Math.min(h, Math.round(w / FRAME));
+        int fx = (w - fw) / 2;
+        int fy = (h - fh) / 2;
         if (r > 0.02f) {
-            int fw = Math.min(w, Math.round(h * FRAME));
-            int fh = Math.min(h, Math.round(w / FRAME));
-            int fx = (w - fw) / 2;
-            int fy = (h - fh) / 2;
             int bars = ((int) (r * 255) << 24);
             g.fill(0, 0, w, fy, bars);
             g.fill(0, fy + fh, w, h, bars);
@@ -162,13 +162,14 @@ public final class LocalCamera {
                 int dw = Math.max(CameraHud.WIDTH, 640);
                 int dh = Math.round(dw / FRAME);
                 g.pose().scale(fw / (float) dw, fh / (float) dh, 1.0f);
-                CameraHud.draw(g, CameraHud.Info.of(p, def.fov() / z, z, def.zoomMax(), CameraScreen.shots()), dw, dh);
+                CameraHud.draw(g, CameraHud.Info.of(p, def.fov() / z, z, CameraScreen.shots()), dw, dh);
                 g.pose().popPose();
             }
         }
+        // Scoped in, the flash fills the viewfinder frame; at the hip it is on the back screen only (CameraViewmodel).
         float f = lerp(pt, flashO, flash);
-        if (f > 0.01f) {
-            g.fill(0, 0, w, h, ((int) (f * 150) << 24) | 0xFFFFFF);
+        if (f > 0.01f && r > 0.85f) {
+            g.fill(fx, fy, fx + fw, fy + fh, ((int) (f * 150) << 24) | 0xFFFFFF);
         }
     }
 }
