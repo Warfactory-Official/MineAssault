@@ -3,13 +3,13 @@
  "display": {
   "thirdPerson": {
    "translate": [
-    -0.12,
-    0,
-    -0.08
+    -0.2,
+    0.8,
+    -0.18
    ],
    "rotate": [
-    0,
     90,
+    0,
     0
    ],
    "scale": [

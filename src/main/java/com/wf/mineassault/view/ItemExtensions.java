@@ -181,6 +181,10 @@ public final class ItemExtensions {
         @Nullable
         @Override
         public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+            if (stack.getItem() instanceof PackItem item && item.armsForward()) {
+                // Both arms straight out along the look direction, camera in the hands (a camera is not aimed like a gun).
+                return hand == InteractionHand.MAIN_HAND ? HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
+            }
             if (gun == null || hand != InteractionHand.MAIN_HAND || !(entity instanceof Player p)) {
                 return null;
             }
