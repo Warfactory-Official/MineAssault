@@ -157,6 +157,7 @@ public final class CameraViewmodel {
         int light = e.getPackedLight();
         CameraScreen.request(def.fov() / zoom);
         CameraScreen.readout(zoom, def.zoomMax());
+        CameraScreen.flash(LocalCamera.lerp(pt, LocalCamera.flashO, LocalCamera.flash));
         boolean live = CameraScreen.live();
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                 DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null, new TextureSlots() {
