@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Cameras"
+  },
+  "mineassault": {
+    "id": "ma_cameras"
+  }
+}

@@ -592,6 +592,20 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - Warhead behaviour: WFLib `docs/grenades.md`.
 - Drone bomber racks take item tag `mineassault:drone_droppable` (static, `required: false`): shipped `ma_grenades` m67 / rgd5 / m84 / an_m14 / m18_*. Pack grenades join via a datapack tag. `weight` = payload mass.
 
+## Camera
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `model` | modelRef | semantic rig: `root`, `grip_right` (fist end, +Y forearm -> fist: the right hand on the grip), `grip_left` (the left hand cupping the body); optional nodes `shutter` (dips on a shot) and `lens_1`..`lens_3` (telescoping stages, slid +Z with zoom) | | y |
+| `fov` | float 10..110 | deg, the lens's vertical field of view fully zoomed out = the photo's | 70 | n |
+| `zoomMax` | float >= 1 | FOV divisor reached by scoping in and scrolling | 4 | n |
+| `cooldownTicks` | int >= 0 | between shots | 20 | n |
+| `massKg` | float >= 0 | | 0.3 | n |
+| `display` | display | | | n |
+
+- Hand: LMB = shutter (any time, also while scoped), RMB held = scope in (the view narrows to the photo's field of view and the shooting display fills a 16:9 frame; wheel zooms). The picture is WFLib's photo system (`com.wf.wflib.photo.api.Photos.take`): rendered by the client from the pose the server recorded, saved to the player's gallery (PDA Photos app, printable).
+- Back screen: a material with `extras.textureSlot: "screen"` shows the live view (`CameraScreen`), UVs 0..1 across the face, top-down rows; it is the only slot material a pack model may carry (`cameras` defs only; arms and weapons still refuse them).
+- Pack: `mineassault/<ns>/cameras/<id>.json`; shipped: `ma_cameras` `compact_camera`.
+
 ## Armor
 | field | type | unit | default | req |
 |---|---|---|---|---|

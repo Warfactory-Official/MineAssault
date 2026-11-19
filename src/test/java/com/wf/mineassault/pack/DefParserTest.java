@@ -223,6 +223,24 @@ class DefParserTest {
     }
 
     @Test
+    void cameraDefaultsAndLimits() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var camera = DefParser.camera(ResourceLocation.parse("test:cam"), JsonParser.parseString("{}"), sink);
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(70.0F, camera.fov());
+        assertEquals(4.0F, camera.zoomMax());
+        assertEquals(20, camera.cooldownTicks());
+
+        errors.clear();
+        DefParser.camera(ResourceLocation.parse("test:bad"), JsonParser.parseString(
+                "{\"fov\":5,\"zoomMax\":0.5,\"flash\":true}"), sink);
+        assertTrue(errors.stream().anyMatch(m -> m.startsWith("fov")), errors.toString());
+        assertTrue(errors.stream().anyMatch(m -> m.startsWith("zoomMax")), errors.toString());
+        assertTrue(errors.stream().anyMatch(m -> m.contains("flash")), errors.toString());
+    }
+
+    @Test
     void grenadeFuseNeedsAUnitAndUnknownFieldsFail() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);

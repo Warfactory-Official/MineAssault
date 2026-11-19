@@ -39,6 +39,7 @@ public final class MineAssault {
             new AimSystem(),
             new StanceSystem(),
             new GrenadeSystem(),
+            new com.wf.mineassault.camera.CameraSystem(),
             new FireSystem(),
             new GuidedSystem(),
             new CoopSystem(),

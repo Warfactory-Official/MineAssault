@@ -147,6 +147,16 @@ public final class RigValidator {
         return List.copyOf(errors);
     }
 
+    /** Both hands hold the camera: the right on the grip, the left cupping it. */
+    public static List<String> camera(SemanticRig rig) {
+        List<String> errors = new ArrayList<>();
+        require(rig, errors, RigRole.ROOT, "a camera needs a root");
+        require(rig, errors, RigRole.GRIP_RIGHT, "the right hand holds the camera here");
+        require(rig, errors, RigRole.GRIP_LEFT, "the left hand cups the camera here");
+        frames(rig, errors);
+        return List.copyOf(errors);
+    }
+
     public static List<String> magazine(MagazineDef magazine, SemanticRig rig) {
         List<String> errors = new ArrayList<>();
         require(rig, errors, RigRole.ROOT, "a separate magazine needs a root");
