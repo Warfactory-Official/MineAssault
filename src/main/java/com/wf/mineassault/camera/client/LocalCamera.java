@@ -158,8 +158,11 @@ public final class LocalCamera {
                 float z = lerp(pt, zoomO, zoom);
                 g.pose().pushPose();
                 g.pose().translate(fx, fy, 0);
-                g.pose().scale(fw / (float) CameraHud.WIDTH, fh / (float) CameraHud.HEIGHT, 1.0f);
-                CameraHud.draw(g, CameraHud.Info.of(p, def.fov() / z, z, def.zoomMax(), CameraScreen.shots()));
+                // The display's own pixel size, not the frame's: a 640-wide design space keeps text near vanilla size.
+                int dw = Math.max(CameraHud.WIDTH, 640);
+                int dh = Math.round(dw / FRAME);
+                g.pose().scale(fw / (float) dw, fh / (float) dh, 1.0f);
+                CameraHud.draw(g, CameraHud.Info.of(p, def.fov() / z, z, def.zoomMax(), CameraScreen.shots()), dw, dh);
                 g.pose().popPose();
             }
         }

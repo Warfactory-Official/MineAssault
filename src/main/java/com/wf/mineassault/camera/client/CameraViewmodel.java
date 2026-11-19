@@ -41,7 +41,7 @@ import java.util.Map;
  */
 public final class CameraViewmodel {
     private static final Vector3f LOWERED = new Vector3f(0.10f, -0.70f, -0.30f);
-    private static final Vector3f HIP = new Vector3f(0.13f, -0.12f, -0.50f);
+    private static final Vector3f HIP = new Vector3f(0.13f, -0.09f, -0.55f);
     private static final Vector3f RAISED = new Vector3f(0.0f, -0.02f, -0.22f);
     /** Lens stages out at full zoom, model metres. */
     private static final float[] EXTEND = {0.006f, 0.013f, 0.021f};
