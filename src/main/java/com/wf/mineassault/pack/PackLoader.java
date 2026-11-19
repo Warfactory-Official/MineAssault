@@ -15,6 +15,7 @@ import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.BackpackDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
+import com.wf.mineassault.pack.def.CameraDef;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -51,7 +52,7 @@ import java.util.stream.Stream;
 public final class PackLoader {
     private static final Logger LOG = LogUtils.getLogger();
     static final List<String> TYPES = List.of("calibres", "rounds", "magazines", "guns", "attachments", "motions",
-            "grenades", "armor", "backpacks");
+            "grenades", "armor", "backpacks", "cameras");
     static final String POSES = "player_animator";
     /** Def types registered into WFLib ammo, not as items. */
     static final Set<String> ITEMLESS = Set.of("calibres", "rounds", "motions");
@@ -262,6 +263,7 @@ public final class PackLoader {
                     case "grenades" -> parsed.put(d.id, DefParser.grenade(d.id, d.json, s));
                     case "armor" -> parsed.put(d.id, DefParser.armor(d.id, d.json, s));
                     case "backpacks" -> parsed.put(d.id, DefParser.backpack(d.id, d.json, s));
+                    case "cameras" -> parsed.put(d.id, DefParser.camera(d.id, d.json, s));
                     default -> throw new IllegalStateException(d.type);
                 }
                 String key = "item." + d.id.getNamespace() + "." + d.id.getPath().replace('/', '.');
@@ -321,6 +323,7 @@ public final class PackLoader {
         Map<ResourceLocation, GrenadeDef> grenades = new LinkedHashMap<>();
         Map<ResourceLocation, ArmorDef> armor = new LinkedHashMap<>();
         Map<ResourceLocation, BackpackDef> backpacks = new LinkedHashMap<>();
+        Map<ResourceLocation, CameraDef> cameras = new LinkedHashMap<>();
         parsed.forEach((id, d) -> {
             switch (d) {
                 case Calibre c -> calibres.put(id, c);
@@ -331,6 +334,7 @@ public final class PackLoader {
                 case GrenadeDef g -> grenades.put(id, g);
                 case ArmorDef a -> armor.put(id, a);
                 case BackpackDef b -> backpacks.put(id, b);
+                case CameraDef c -> cameras.put(id, c);
                 case GunDef g -> {
                 }
                 default -> throw new IllegalStateException(d.toString());
@@ -356,7 +360,7 @@ public final class PackLoader {
                 roundSounds(rounds), Collections.unmodifiableMap(mags),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
                 Collections.unmodifiableMap(grenades), Collections.unmodifiableMap(armor), Collections.unmodifiableMap(backpacks),
-                Collections.unmodifiableMap(poseSets(poseSets)), v.semanticRigs(),
+                Collections.unmodifiableMap(cameras), Collections.unmodifiableMap(poseSets(poseSets)), v.semanticRigs(),
                 Collections.unmodifiableMap(motions), v.motionRigs(), v.motionTargets(), v.skeletons(),
                 new Content.Unlinked(v.wflibRefs(), Collections.unmodifiableSet(defaultCoop)));
     }
@@ -410,7 +414,7 @@ public final class PackLoader {
                 : a.withWeapon(MotionResolver.withFamilyMotions(c.motions(), a.weapon()))));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(attachments), c.grenades(), c.armor(),
-                c.backpacks(), c.poseSets(), c.semanticRigs(),
+                c.backpacks(), c.cameras(), c.poseSets(), c.semanticRigs(),
                 c.motions(),
                 c.motionRigs(), c.motionTargets(), c.skeletons(), null);
     }

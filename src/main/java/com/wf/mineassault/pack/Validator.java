@@ -11,6 +11,7 @@ import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.BackpackDef;
+import com.wf.mineassault.pack.def.CameraDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
@@ -150,6 +151,7 @@ final class Validator {
                 case GrenadeDef x -> grenade(r, x, display(r, x.display()));
                 case ArmorDef x -> armor(r, x, display(r, x.display()));
                 case BackpackDef x -> backpack(r, x, display(r, x.display()));
+                case CameraDef x -> camera(r, x, display(r, x.display()));
                 default -> throw new IllegalStateException(d.toString());
             }
         });
@@ -534,7 +536,8 @@ final class Validator {
             String base = null, glow = null;
             for (JsonElement mat : array(g, "materials")) {
                 JsonObject ex = obj(mat, "extras");
-                if (ex != null && ex.has("textureSlot")) {
+                // Only a camera's screen takes a per-draw texture (the live view); arms and weapons do not.
+                if (ex != null && ex.has("textureSlot") && !"cameras".equals(d.type())) {
                     throw new IllegalArgumentException("material extras.textureSlot: arms are not weapon assets");
                 }
             }
@@ -698,6 +701,14 @@ final class Validator {
     }
 
     static final String NVG_SOCKET = "socket_nvg";
+
+    private void camera(RawDef d, CameraDef c, @Nullable Model info) {
+        if (requireModel(d, c.display(), info)) {
+            semanticRigs.put(d.id(), info.semantic);
+            RigValidator.camera(info.semantic).forEach(message ->
+                    err(d, "model " + c.display().model() + ": semantic rig: " + message));
+        }
+    }
 
     private void backpack(RawDef d, BackpackDef b, @Nullable Model info) {
         if (b.display().model() == null) {

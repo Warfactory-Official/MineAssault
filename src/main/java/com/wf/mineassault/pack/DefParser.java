@@ -17,6 +17,7 @@ import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.wflib.armor.api.ArmorSounds;
 import com.wf.mineassault.pack.def.BackpackDef;
+import com.wf.mineassault.pack.def.CameraDef;
 import com.wf.wflib.backpack.api.Backpacks;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
@@ -474,6 +475,23 @@ final class DefParser {
             s.add(path, "armour sound key '" + k + "' invalid");
             return null;
         };
+    }
+
+    static CameraDef camera(ResourceLocation id, JsonElement e, Sink s) {
+        JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
+        Display display = display(definitionObject);
+        float mass = definitionObject.num("massKg", 0.3, Range.NONNEG);
+        float fov = definitionObject.num("fov", CameraDef.DEFAULT_FOV, Range.POS);
+        float zoomMax = definitionObject.num("zoomMax", 4, Range.POS);
+        int cooldown = definitionObject.integer("cooldownTicks", 20, 0);
+        if (fov < 10 || fov > 110) {
+            s.add("fov", fov + " outside 10..110 degrees");
+        }
+        if (zoomMax < 1) {
+            s.add("zoomMax", zoomMax + " below 1 (a divisor of the field of view)");
+        }
+        definitionObject.end();
+        return new CameraDef(id, display, mass, fov, Math.max(1, zoomMax), cooldown);
     }
 
     static BackpackDef backpack(ResourceLocation id, JsonElement e, Sink s) {

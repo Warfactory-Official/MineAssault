@@ -1,0 +1,12 @@
+{
+ "model": "ma_cameras:models/camera/compact_camera.glb",
+ "display": {
+  "thirdPerson": {
+   "scale": [24, 24, 24]
+  }
+ },
+ "massKg": 0.3,
+ "fov": 70,
+ "zoomMax": 4,
+ "cooldownTicks": 20
+}
