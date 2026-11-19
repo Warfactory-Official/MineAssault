@@ -604,7 +604,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 
 - Hand: LMB = shutter (any time, also while scoped), RMB held = scope in (the view narrows to the photo's field of view and the shooting display fills a 16:9 frame; wheel zooms). The picture is WFLib's photo system (`com.wf.wflib.photo.api.Photos.take`): rendered by the client from the pose the server recorded, saved to the player's gallery (PDA Photos app, printable).
 - Back screen: a material with `extras.textureSlot: "screen"` shows the live view (`CameraScreen`), UVs 0..1 across the face, top-down rows; it is the only slot material a pack model may carry (`cameras` defs only; arms and weapons still refuse them).
-- Third person: the two-handed `pistol_default` body set with the camera at the face; `display.thirdPerson` places the model (translate/rotate/scale as for a gun; the first-person size is fixed, not read from it).
+- Third person: both arms straight out along the look direction (vanilla crossbow hold), the camera in front of the chest; `display.thirdPerson` places the model in the arm frame (origin at the shoulder, +Y along the arm; `[-0.2, 0.8, -0.18]` + rotate `[90, 0, 0]` puts the lens forward). The first-person size is fixed, not read from it.
 - Pack: `mineassault/<ns>/cameras/<id>.json`; shipped: `ma_cameras` `compact_camera`.
 
 ## Armor

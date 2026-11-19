@@ -41,7 +41,7 @@ import java.util.Map;
  */
 public final class CameraViewmodel {
     private static final Vector3f LOWERED = new Vector3f(0.10f, -0.70f, -0.30f);
-    private static final Vector3f HIP = new Vector3f(0.13f, -0.09f, -0.55f);
+    private static final Vector3f HIP = new Vector3f(0.13f, -0.06f, -0.65f);
     private static final Vector3f RAISED = new Vector3f(0.0f, -0.02f, -0.22f);
     /** Lens stages out at full zoom, model metres. */
     private static final float[] EXTEND = {0.006f, 0.013f, 0.021f};
@@ -177,7 +177,8 @@ public final class CameraViewmodel {
             Matrix4f g = rig.palette[rig.grip[side]];
             T.transformPosition(g.getTranslation(new Vector3f()), WRIST[side]);
             Quaternionf hand = new Quaternionf(rot).mul(g.getUnnormalizedRotation(new Quaternionf()).normalize());
-            float twist = ArmViewPose.solve(WRIST[side], hand, SHOULDER[side],
+            // No hand frame: the elbow follows reach alone, so the arms run straight out to the body's lower corners.
+            float twist = ArmViewPose.solve(WRIST[side], null, SHOULDER[side],
                     side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE, arms.lengths, UPPER, LOWER, ELBOW);
             arms.pose(side, UPPER, LOWER, twist, ArmViewPose.swing(hand, LOWER), ArmLimits.DEFAULT.twist());
         }

@@ -27,6 +27,11 @@ public final class CameraItem extends Item implements PackItem {
     }
 
     @Override
+    public boolean armsForward() {
+        return true;
+    }
+
+    @Override
     public Display display() {
         return def.display();
     }
