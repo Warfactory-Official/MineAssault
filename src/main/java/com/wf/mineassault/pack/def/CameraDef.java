@@ -11,7 +11,10 @@ public record CameraDef(ResourceLocation id, Display display, float massKg, floa
                         int cooldownTicks) {
     public static final float DEFAULT_FOV = 70.0f;
 
+    /** First-person draw scale of the model (authored in metres; hand items are drawn bigger than life). */
+    private static final float HAND_SCALE = 24.0f;
+
     public float metresPerUnit() {
-        return GunDef.MODEL_METRES_PER_UNIT * (display.thirdPerson() == null ? 1 : display.thirdPerson().scale().x());
+        return GunDef.MODEL_METRES_PER_UNIT * HAND_SCALE;
     }
 }

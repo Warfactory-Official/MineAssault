@@ -1,6 +1,8 @@
 package com.wf.mineassault.camera;
 
+import com.norwood.ahf.hook.AhfHooks;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.camera.client.CameraClient;
 import com.wf.mineassault.pack.PackItems;
@@ -26,7 +28,7 @@ public final class CameraSystem implements MineAssaultSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("pack", "view");
+        return Set.of("pack", "view", "anim");
     }
 
     @Override
@@ -34,6 +36,9 @@ public final class CameraSystem implements MineAssaultSystem {
         modBus.addListener(RegisterEvent.class, e -> e.register(Registries.ITEM, helper -> MineAssault.content()
                 .cameras().values().forEach(d -> PackItems.put(helper, d.id(), new CameraItem(d)))));
         modBus.addListener(RegisterPayloadHandlersEvent.class, CameraSystem::onRegisterPayloads);
+        // Third person: the two-handed pistol hold (arms forward, hands together) with the camera at the face.
+        AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof CameraItem ? PoseSets.PISTOL : null);
+        AhfHooks.addGunAimProgress(1, e -> e.getMainHandItem().getItem() instanceof CameraItem ? 1 : Double.NaN);
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {

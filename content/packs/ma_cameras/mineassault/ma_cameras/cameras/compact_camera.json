@@ -2,7 +2,21 @@
  "model": "ma_cameras:models/camera/compact_camera.glb",
  "display": {
   "thirdPerson": {
-   "scale": [24, 24, 24]
+   "translate": [
+    -0.12,
+    0,
+    -0.08
+   ],
+   "rotate": [
+    0,
+    90,
+    0
+   ],
+   "scale": [
+    32,
+    32,
+    32
+   ]
   }
  },
  "massKg": 0.3,
