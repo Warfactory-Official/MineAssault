@@ -1,5 +1,6 @@
 package com.wf.mineassault.attach.client;
 
+import com.wf.gemrender.ui.SharpTextScreen;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.wf.gemrender.direct.DirectPass;
@@ -57,7 +58,7 @@ import java.util.Arrays;
  * CHEEK -> CHEEK_END. Grid click fits or removes. Every change is a {@link GunTune}; the server's verdict shows in the
  * status line.
  */
-public final class AttachScreen extends Screen {
+public final class AttachScreen extends Screen implements SharpTextScreen {
     private static final int CELL = 20, COLS = 9, TAB_H = 14, MARKER = 4;
     private static final float DRAG_DEG_PER_PX = 0.6F;
     @Nullable
