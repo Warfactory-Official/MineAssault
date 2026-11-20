@@ -1,5 +1,6 @@
 package com.wf.mineassault.attach.client;
 
+import com.wf.gemrender.ui.SharpTextScreen;
 import com.wf.wflib.magazine.api.LoadPreset;
 import com.wf.wflib.magazine.api.Magazine;
 import com.wf.wflib.ammo.api.AmmoItems;
@@ -21,7 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** Main-hand magazine: primary round kind, optional mix kind every nth / last n, then load (server fills). */
-public final class LoadPresetScreen extends Screen {
+public final class LoadPresetScreen extends Screen implements SharpTextScreen {
     private final List<ResourceLocation> kinds = new ArrayList<>();
     private int primary;
     /** -1 = no mix. */
