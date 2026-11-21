@@ -36,8 +36,20 @@ public final class SoldierSystem implements MineAssaultSystem {
         return Set.of("pack", "gun", "fire", "grenade");
     }
 
+    /**
+     * Whether WFLib's soldier system is on. It is off by default and MineAssault does not require it: without it there are no soldier eggs, no
+     * soldier tests and nothing is handed to the squad AI, and every gun still works.
+     */
+    public static boolean soldiers() {
+        return com.wf.wflib.core.api.WFSystems.enabled("wflib:soldier");
+    }
+
     @Override
     public void register(IEventBus modBus, ModContainer container) {
+        if (!soldiers()) {
+            com.mojang.logging.LogUtils.getLogger().info("WFLib's soldiers are off: MineAssault's soldier eggs and squad AI hooks stand down");
+            return;
+        }
         GameTestSetup.tests(modBus, SoldierGameTest.class);
         modBus.addListener(RegisterEvent.class, e -> e.register(Registries.ITEM, helper -> {
             friendlyEgg = new SoldierEggItem(SoldierSides.Side.FRIENDLY, new Item.Properties());
@@ -60,6 +72,7 @@ public final class SoldierSystem implements MineAssaultSystem {
 
     @Override
     public void registerClient(IEventBus modBus) {
+        if (!soldiers()) return;
         modBus.addListener(RegisterColorHandlersEvent.Item.class, e -> {
             e.register((stack, tint) -> FastColor.ARGB32.opaque(tint == 0 ? 0x4B6B3A : 0xD9E3C4), friendlyEgg);
             e.register((stack, tint) -> FastColor.ARGB32.opaque(tint == 0 ? 0x7A2B24 : 0x1E1E1E), enemyEgg);

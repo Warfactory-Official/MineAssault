@@ -27,6 +27,11 @@ public interface PackItem {
         return null;
     }
 
+    /** Third person: both arms straight out along the look direction (a camera), not a gun hold. */
+    default boolean armsForward() {
+        return false;
+    }
+
     default Look look(ItemStack stack) {
         return Look.ASSEMBLED;
     }

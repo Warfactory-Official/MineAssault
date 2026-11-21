@@ -88,6 +88,7 @@ public final class ContentReload {
         ids(out, "grenades", old.grenades().keySet(), fresh.grenades().keySet());
         ids(out, "armor", old.armor().keySet(), fresh.armor().keySet());
         ids(out, "backpacks", old.backpacks().keySet(), fresh.backpacks().keySet());
+        ids(out, "cameras", old.cameras().keySet(), fresh.cameras().keySet());
         if (out.isEmpty()) {
             frozen(old, fresh, out);
         }

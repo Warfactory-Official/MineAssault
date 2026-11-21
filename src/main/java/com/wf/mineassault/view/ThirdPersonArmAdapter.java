@@ -174,6 +174,79 @@ public final class ThirdPersonArmAdapter {
         if (armed == wearer) STATE.apply();
     }
 
+    /** The parts {@link #rigidArmsBegin} rewrote and their authored poses, put back by {@link #rigidArmsEnd}. */
+    private static final ModelPart[] REWRITTEN = new ModelPart[4];
+    private static final net.minecraft.client.model.geom.PartPose[] AUTHORED = new net.minecraft.client.model.geom.PartPose[4];
+    private static final Vector3f EULER = new Vector3f();
+
+    /**
+     * Start of a layer that hangs rigid pieces off the model parts (Golem Core's humanoid layers: NTM: Continuum's armour). AHF draws the body bent: the
+     * head and the arms ride the bent upper torso and the solved arms bend at the elbow, none of which is on the parts. The parts are set to what AHF drew
+     * for the layer: the head and the upper arms (solved or not) to their frames, the body halfway through the bend; AHF's frames are left holding the
+     * drawn arms, forearms too, for a layer that bends its sleeves. Without AHF's body the solved arms point shoulder -> solved wrist.
+     * {@link #rigidArmsEnd} puts the authored poses back (the held item and later layers hang off them).
+     */
+    public static void rigidArmsBegin(LivingEntity wearer, Object parentModel) {
+        if (REWRITTEN[0] != null || !(parentModel instanceof PlayerModel<?> model)) return;
+        com.norwood.ahf.body.BodyMesh mesh = com.norwood.ahf.client.body.BodyRenderer.mesh(model);
+        boolean solved = armed == wearer && STATE.main.arm != null;
+        if (mesh == null && !solved) return;
+        ModelPart[] parts = {model.head, model.body, model.rightArm, model.leftArm};
+        for (int i = 0; i < 4; i++) {
+            REWRITTEN[i] = parts[i];
+            AUTHORED[i] = parts[i].storePose();
+        }
+        if (mesh != null) {
+            // AHF's frames as drawn, the solved arms in them: a layer that bends its sleeves (Continuum's, through the bridge) reads the forearms there
+            if (solved) {
+                STATE.apply();
+                overridden = true;
+            }
+            com.norwood.ahf.client.body.BodyRenderer.pose(model, model, mesh);
+            set(model.head, com.norwood.ahf.client.body.BodyRenderer.frame(com.norwood.ahf.body.BodyMesh.Joint.HEAD));
+            // the body stays on its bone: a layer that cuts its chest at the waist bends the chest itself (Continuum's, through the bridge)
+            set(model.rightArm, com.norwood.ahf.client.body.BodyRenderer.frame(com.norwood.ahf.body.BodyMesh.Joint.RIGHT_ARM));
+            set(model.leftArm, com.norwood.ahf.client.body.BodyRenderer.frame(com.norwood.ahf.body.BodyMesh.Joint.LEFT_ARM));
+        }
+        if (solved && mesh == null) {
+            // without AHF's frames the solved arms are drawn from their authored shoulders (the overrides are model space): back to those, then along the solve
+            restore(STATE.main.arm);
+            followSolvedArm(STATE.main);
+            if (STATE.supportActive) {
+                restore(STATE.support.arm);
+                followSolvedArm(STATE.support);
+            }
+        }
+    }
+
+    private static boolean overridden;
+
+    public static void rigidArmsEnd() {
+        if (overridden) {
+            AhfBody.clear();
+            overridden = false;
+        }
+        for (int i = 0; i < 4; i++) {
+            if (REWRITTEN[i] != null) REWRITTEN[i].loadPose(AUTHORED[i]);
+            REWRITTEN[i] = null;
+        }
+    }
+
+    private static void restore(ModelPart part) {
+        for (int i = 0; i < 4; i++) if (REWRITTEN[i] == part) part.loadPose(AUTHORED[i]);
+    }
+
+    /** A part posed by a model-space frame: {@code ModelPart} is translate(x/16, y/16, z/16) then rotate Z * Y * X. */
+    private static void set(ModelPart part, Matrix4fc frame) {
+        part.x = frame.m30() * 16F;
+        part.y = frame.m31() * 16F;
+        part.z = frame.m32() * 16F;
+        frame.getEulerAnglesZYX(EULER);
+        part.xRot = EULER.x;
+        part.yRot = EULER.y;
+        part.zRot = EULER.z;
+    }
+
     @Nullable
     public static Vec3 solvedRightHandWorld(Player player) {
         return lastContactPlayer == player ? lastRightHandWorld : null;

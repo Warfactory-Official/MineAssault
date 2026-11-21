@@ -102,7 +102,8 @@ public final class PackItems {
                     (accepted.contains(d) ? used : unused).add(d);
                 } else if (content.guns().containsKey(d) || content.magazines().containsKey(d)
                         || content.attachments().containsKey(d) || content.grenades().containsKey(d)
-                        || content.armor().containsKey(d) || content.backpacks().containsKey(d)) {
+                        || content.armor().containsKey(d) || content.backpacks().containsKey(d)
+                        || content.cameras().containsKey(d)) {
                     items.computeIfAbsent(id, k -> new ArrayList<>()).add(d);
                 } else if (content.rounds().containsKey(d) && content.rounds().get(d).adds()) {
                     rounds.computeIfAbsent(id, k -> new ArrayList<>()).add(d);

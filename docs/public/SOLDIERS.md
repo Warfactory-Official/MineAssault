@@ -5,6 +5,10 @@ it: the eggs, what each side is issued, and the adapters that plug MineAssault's
 system (`MaWeapon`, `MaThrowables`, `MaMedical`). The soldier player, the squad AI, the `/soldiers` commands and how they work are
 documented in WFLib's `docs/soldiers.md`.
 
+WFLib's `soldier` system is optional and off by default (WFLib's `wflib-features.toml`, Private Military group). MineAssault does not
+require it: with it off, this system stands down (no eggs, no soldier tests, nothing handed to the squad AI) and every gun still works.
+Turn it on in WFLib's config to get the eggs and soldiers.
+
 | egg | side (`/soldiers spawn <side>`) | behaviour |
 |---|---|---|
 | Friendly Soldier | `friendly` | stays within ~5 blocks of whoever placed it, fights enemy soldiers, never fires at a person |

@@ -1,0 +1,26 @@
+{
+ "model": "ma_cameras:models/camera/compact_camera.glb",
+ "display": {
+  "thirdPerson": {
+   "translate": [
+    0.06,
+    0.78,
+    -0.25
+   ],
+   "rotate": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    32,
+    32,
+    32
+   ]
+  }
+ },
+ "massKg": 0.3,
+ "fov": 70,
+ "zoomMax": 4,
+ "cooldownTicks": 20
+}
