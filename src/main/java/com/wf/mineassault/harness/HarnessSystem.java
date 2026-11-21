@@ -30,7 +30,7 @@ public final class HarnessSystem implements MineAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         NeoForge.EVENT_BUS.addListener(RigProbe::onServerTick);
         // Carpet-scripted bots run only in the disposable filming worlds, never in a replay or on a dedicated server.
-        SoldierControl.filmingGate(server -> !server.isDedicatedServer() && server != FlashbackBridge.replayServer()
+        if (com.wf.mineassault.soldier.SoldierSystem.soldiers()) SoldierControl.filmingGate(server -> !server.isDedicatedServer() && server != FlashbackBridge.replayServer()
                 && server.getWorldData().getLevelName().startsWith("wf_showcase_"));
     }
 

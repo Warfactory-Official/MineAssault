@@ -86,6 +86,13 @@ final class HarnessStage {
         return "Creating " + name;
     }
 
+    /** The scripted-bot tools drive WFLib's soldier AI, which is optional. */
+    private static void needSoldiers() {
+        if (!com.wf.mineassault.soldier.SoldierSystem.soldiers()) {
+            throw new IllegalStateException("WFLib's soldier system is off (wflib-features.toml): scripted bots are unavailable");
+        }
+    }
+
     static <T> T onServer(Callable<T> task) {
         MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
         if (server == null || FlashbackBridge.replayServer() != null) {
@@ -300,6 +307,7 @@ final class HarnessStage {
     }
 
     static JsonObject bot(JsonObject args) {
+        needSoldiers();
         return onServer(() -> {
             ServerPlayer p = Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayerByName(args.get("name").getAsString());
             if (p != null && !p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake"))
@@ -308,7 +316,10 @@ final class HarnessStage {
         });
     }
 
-    static JsonArray squad(JsonObject args) { return onServer(() -> SoldierControl.squad(args)); }
+    static JsonArray squad(JsonObject args) {
+        needSoldiers();
+        return onServer(() -> SoldierControl.squad(args));
+    }
 
     static String closeWorld() {
         Minecraft mc = Minecraft.getInstance();
@@ -325,14 +336,17 @@ final class HarnessStage {
     }
 
     static JsonArray bots() {
+        needSoldiers();
         return onServer(SoldierControl::status);
     }
 
     static String clearBots() {
+        needSoldiers();
         return onServer(SoldierControl::clear);
     }
 
     static String arm(JsonObject args) {
+        needSoldiers();
         return onServer(() -> {
             ServerPlayer p = online(args, "player");
             if (!p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake")) throw new IllegalArgumentException("Only scripted players are armed");
