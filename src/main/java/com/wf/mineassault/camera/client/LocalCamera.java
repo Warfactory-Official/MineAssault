@@ -3,7 +3,11 @@ package com.wf.mineassault.camera.client;
 import com.wf.mineassault.camera.CameraItem;
 import com.wf.mineassault.camera.CameraPayloads;
 import com.wf.mineassault.pack.def.CameraDef;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.wf.wflib.photo.api.client.CameraHud;
+import com.wf.wflib.ui.api.BorrowedTexture;
 import com.wf.wflib.photo.api.client.CameraScreen;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -133,6 +137,21 @@ public final class LocalCamera {
         e.setFOV(Mth.lerp(r, e.getFOV(), window));
     }
 
+    private static final BorrowedTexture HUD_TEXTURE = new BorrowedTexture(com.wf.mineassault.MineAssault.id("camera_viewfinder_hud"));
+    @Nullable
+    private static TextureTarget hudTarget;
+
+    /** The viewfinder's display target, {@code w x h} pixels, made again when the frame changes size. */
+    private static RenderTarget hud(int w, int h) {
+        w = Math.max(1, w);
+        h = Math.max(1, h);
+        if (hudTarget == null || hudTarget.width != w || hudTarget.height != h) {
+            if (hudTarget != null) hudTarget.destroyBuffers();
+            hudTarget = new TextureTarget(w, h, false, Minecraft.ON_OSX);
+        }
+        return hudTarget;
+    }
+
     /** The viewfinder: letterbox to the photo frame, the shooting display inside it, a white flash on the shot. */
     public static void renderOverlay(GuiGraphics g, DeltaTracker delta) {
         if (item == null) {
@@ -156,14 +175,20 @@ public final class LocalCamera {
                 LocalPlayer p = Minecraft.getInstance().player;
                 CameraDef def = item.def();
                 float z = lerp(pt, zoomO, zoom);
-                g.pose().pushPose();
-                g.pose().translate(fx, fy, 0);
-                // The display's own pixel size, not the frame's: a 640-wide design space keeps text near vanilla size.
-                int dw = Math.max(CameraHud.WIDTH, 640);
-                int dh = Math.round(dw / FRAME);
-                g.pose().scale(fw / (float) dw, fh / (float) dh, 1.0f);
-                CameraHud.draw(g, CameraHud.Info.of(p, def.fov() / z, z, CameraScreen.shots()), dw, dh);
-                g.pose().popPose();
+                // WFLib draws the shooting display into a render target: a transparent one the frame's size, laid over the viewfinder.
+                // No flash in the display: the flash below fills the whole viewfinder frame.
+                double scale = Minecraft.getInstance().getWindow().getGuiScale();
+                RenderTarget hud = hud((int) Math.round(fw * scale), (int) Math.round(fh * scale));
+                hud.bindWrite(true);
+                RenderSystem.clearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                RenderSystem.clear(16384, Minecraft.ON_OSX);
+                CameraHud.draw(hud, CameraHud.Info.of(p, def.fov() / z, z, CameraScreen.shots(), 0f));
+                Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+                HUD_TEXTURE.adopt(hud.getColorTextureId());
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
+                g.blit(HUD_TEXTURE.location(), fx, fy, fw, fh, 0.0f, 0.0f, 1, 1, 1, 1);
+                RenderSystem.disableBlend();
             }
         }
         // Scoped in, the flash fills the viewfinder frame; at the hip it is on the back screen only (CameraViewmodel).
