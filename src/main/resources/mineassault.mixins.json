@@ -10,6 +10,7 @@
     "fx.GameRendererMixin",
     "pack.ClientPayloadHandlerMixin",
     "view.HumanoidArmorLayerMixin",
+    "view.GolemHumanoidLayerMixin",
     "view.ItemInHandRendererMixin",
     "view.LivingEntityRendererMixin"
   ],
