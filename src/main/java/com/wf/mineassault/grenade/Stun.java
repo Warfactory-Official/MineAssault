@@ -15,9 +15,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-import java.util.ArrayList;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Stun: a mob held at NoAI (no goals, no movement, no attacks; gravity and knockback still apply) until a game
@@ -33,7 +32,7 @@ public final class Stun {
     /** Marks a NoAI that is ours: saved with the mob, so a stun cut short by an unload is lifted on load. */
     private static final String TAG = "mineassault_stun";
 
-    private static final Map<Mob, Long> UNTIL = new WeakHashMap<>();
+    private static final Map<Mob, Long> UNTIL = new ConcurrentHashMap<>();
 
     private Stun() {
     }
@@ -74,10 +73,14 @@ public final class Stun {
     /** Stun for {@code ticks} from now; longer stun wins. A mob already NoAI by someone else is left alone. */
     public static void apply(Mob mob, int ticks) {
         long until = mob.level().getGameTime() + ticks;
-        if (UNTIL.containsKey(mob)) {
-            UNTIL.merge(mob, until, Math::max);
-        } else if (!mob.isNoAi()) {
-            UNTIL.put(mob, until);
+        if (UNTIL.computeIfPresent(mob, (m, old) -> Math.max(old, until)) != null) {
+            return;
+        }
+        if (!mob.isNoAi()) {
+            if (UNTIL.putIfAbsent(mob, until) != null) {
+                UNTIL.merge(mob, until, Math::max);
+                return;
+            }
             mob.setNoAi(true);
             mob.getPersistentData().putBoolean(TAG, true);
             mob.setTarget(null);
@@ -94,8 +97,9 @@ public final class Stun {
         if (UNTIL.isEmpty()) {
             return;
         }
-        for (Mob mob : new ArrayList<>(UNTIL.keySet())) {
-            if (UNTIL.get(mob) <= mob.level().getGameTime() || mob.isRemoved()) {
+        for (Map.Entry<Mob, Long> en : UNTIL.entrySet()) {
+            Mob mob = en.getKey();
+            if (en.getValue() <= mob.level().getGameTime() || mob.isRemoved()) {
                 lift(mob);
             }
         }

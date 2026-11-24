@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.Collections;
 
 /**
  * Third-person grenade body on AHF's gun layers, both sides (server rig = render). Pose set {@link #SET}; cocked =>
@@ -21,7 +22,7 @@ public final class GrenadePoses {
     /** Set kept after a throw (last grenade => empty hand), ticks: >= every throw clip's stop tick. */
     public static final int THROW_HOLD_TICKS = 20;
 
-    private static final Map<Player, Hand> SERVER = new WeakHashMap<>();
+    private static final Map<Player, Hand> SERVER = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Player, Hand> CLIENT = new WeakHashMap<>();
 
     private static final class Hand {

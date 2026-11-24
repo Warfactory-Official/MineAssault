@@ -214,6 +214,10 @@ public final class CoopReload {
     /** Gunner hit => the assistant's job on them stops. */
     public static void onDamage(LivingDamageEvent.Post e) {
         if (e.getEntity() instanceof ServerPlayer p && p.getMainHandItem().getItem() instanceof GunItem) {
+            if (!p.server.isSameThread()) {
+                p.server.execute(() -> ProbeJobs.cancelOn(p, ProbeJobs.Reason.TARGET_HURT));
+                return;
+            }
             ProbeJobs.cancelOn(p, ProbeJobs.Reason.TARGET_HURT);
         }
     }

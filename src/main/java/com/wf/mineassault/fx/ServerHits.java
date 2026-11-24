@@ -8,12 +8,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Round damage by a gun-holding player -> one {@link HitConfirm} per shooter per tick (pellets fold). Server thread. */
+/** Round damage by a gun-holding player -> one {@link HitConfirm} per shooter per tick (pellets fold). Merge any thread, drain server thread. */
 public final class ServerHits {
-    private static final Map<ServerPlayer, HitConfirm.Kind> TICK = new IdentityHashMap<>();
+    private static final Map<ServerPlayer, HitConfirm.Kind> TICK = new ConcurrentHashMap<>();
 
     private ServerHits() {
     }
@@ -29,7 +29,10 @@ public final class ServerHits {
     }
 
     public static void onServerTick(ServerTickEvent.Post e) {
-        TICK.forEach((p, k) -> PacketDistributor.sendToPlayer(p, new HitConfirm(k)));
-        TICK.clear();
+        for (var it = TICK.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            it.remove();
+            PacketDistributor.sendToPlayer(en.getKey(), new HitConfirm(en.getValue()));
+        }
     }
 }

@@ -56,14 +56,14 @@ public final class ServerGunMotion {
     }
 
     /** {@code p}'s gun step {@code a} stamped {@code stamp} ({@code EntityHistory.broadcastTick}). */
-    public static void event(ServerPlayer p, GunAction a, long stamp) {
+    public static synchronized void event(ServerPlayer p, GunAction a, long stamp) {
         ItemStack stack = held(p);
         if (stack != null) {
             entry(p, (GunItem) stack.getItem(), Guns.state(stack), stamp / 20F).track.event(a, stamp / 20F);
         }
     }
 
-    private static int targets(LivingEntity e, AhfHooks.HandFrame frame, long tick, Vector3f right, Vector3f left) {
+    private static synchronized int targets(LivingEntity e, AhfHooks.HandFrame frame, long tick, Vector3f right, Vector3f left) {
         // Mirrors ThirdPersonArmAdapter.prepare's bail-outs: weapons blocked (DOWNED) / climbing => stance owns arms.
         if (!(e instanceof ServerPlayer p) || p.isInvisible() || AhfStance.weaponsBlocked(p)
                 || AhfStance.climb(p, 1.0F) > 0.0F) {

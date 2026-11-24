@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -48,7 +48,7 @@ public final class GrenadeHandling {
     /** A dropped live grenade's toss, blocks/tick. */
     static final double DROP_SPEED = 0.12;
 
-    private static final Map<UUID, Hold> HOLDS = new HashMap<>();
+    private static final Map<UUID, Hold> HOLDS = new ConcurrentHashMap<>();
 
     private static final class Hold {
         final int slot;
@@ -225,6 +225,10 @@ public final class GrenadeHandling {
 
     public static void onDeath(LivingDeathEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
+            if (!p.server.isSameThread()) {
+                p.server.execute(() -> onDeath(e));
+                return;
+            }
             Hold h = HOLDS.get(p.getUUID());
             if (h != null) {
                 dropLive(p, h);
