@@ -21,6 +21,7 @@ final class ViewClient {
 
     static void register(IEventBus modBus) {
         PoseOverrides.init(FMLPaths.CONFIGDIR.get());
+        com.wf.wflib.cam.api.client.CameraEffects.register(pt -> 1.0f - ViewmodelMath.ease(LocalView.INSTANCE.ads(pt)));
         modBus.addListener(RegisterClientExtensionsEvent.class, ItemExtensions::onClientExtensions);
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(BarrelProbe::register));
         modBus.addListener(GunModels::onReload);
