@@ -35,6 +35,9 @@ import com.wf.mineassault.fx.client.GunSoundEvents;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.Cleaning;
+import com.wf.mineassault.gun.Durability;
+import com.wf.mineassault.gun.Service;
 import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
@@ -70,7 +73,6 @@ import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.audio.api.SoundSpec;
-import com.wf.wflib.barrel.api.BarrelState;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.magazine.api.Magazine;
@@ -146,6 +148,8 @@ public final class LocalGun {
     private static long breathHoldEndsAt;
     private static long breathCooldownUntil;
     private static int burstLeft;
+    /** Misfire this pull: no more shots until the trigger is pressed again. */
+    private static boolean misfired;
     private static final List<FireShot.Shot> SHOTS = new ArrayList<>();
     private static int slot = -1;
     @Nullable
@@ -544,12 +548,13 @@ public final class LocalGun {
         GunState s = armed.state();
         if (press) {
             burstLeft = s.mode() == GunDef.FireMode.BURST ? w.burst() : 1;
+            misfired = false;
         }
         boolean auto = s.mode() == GunDef.FireMode.AUTO;
-        if (!trigger || !auto && burstLeft == 0 || nextShot < clock) {
+        if (!trigger || !auto && burstLeft == 0 || misfired || nextShot < clock) {
             nextShot = Math.max(nextShot, clock);
         }
-        if (!trigger || !auto && burstLeft == 0) {
+        if (!trigger || !auto && burstLeft == 0 || misfired) {
             return;
         }
         if (p.isSprinting()) {
@@ -560,7 +565,7 @@ public final class LocalGun {
         SHOTS.clear();
         while (nextShot < clock + 1 && (auto || burstLeft > 0) && SHOTS.size() < FireShot.MAX_SHOTS) {
             long shotSeed = FireMath.shotSeed(spreadKey, seq + SHOTS.size());
-            GunLogic.Shot sh = GunLogic.fire(w, s, mc.level.getGameTime(), shotSeed);
+            GunLogic.Shot sh = GunLogic.fire(w, s, mc.level.getGameTime(), shotSeed, Durability.client());
             if (sh == null) {
                 SoundSpec dry = s.bolt() == Bolt.JAMMED && w.sounds().containsKey("jam") ? w.sounds().get("jam")
                         : w.sounds().get("dryFire");
@@ -576,8 +581,20 @@ public final class LocalGun {
             sightFlex(geometry.selection(), now(sub), SIGHT_FLEX);
             Round round = Round.of(sh.round());
             Vec3 o = origin(p, def, host, round, tmp2);
-            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, air(), mc.level.getGameTime())
-                    * round.coneMul();
+            float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, air(), mc.level.getGameTime(),
+                    Durability.client()) * round.coneMul();
+            if (sh.misfire()) {
+                // Sent: the server rolls the same seed (MISFIRE ack), both seqs move on.
+                SoundSpec click = w.sounds().get("dryFire");
+                if (click != null) {
+                    GunFx.play(p, click);
+                }
+                SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
+                        SIGHT_FLEX[0], SIGHT_FLEX[1], cone));
+                burstLeft = 0;
+                misfired = true;
+                break;
+            }
             predict(p, s, w, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
                     SIGHT_FLEX[0], SIGHT_FLEX[1], cone));
@@ -622,7 +639,7 @@ public final class LocalGun {
         pred = unacked == 0 || held == null ? null : replay(Minecraft.getInstance().player.getMainHandItem());
     }
 
-    /** Stack state (server's, synced before this tick's acks) with the still-unacked shots consumed + heated: the cycle rate reads the temperature. */
+    /** Stack state (server's, synced before this tick's acks) with the still-unacked shots replayed (same seeds): the cycle rate reads the temperature. */
     @Nullable
     private static GunState replay(ItemStack stack) {
         if (stack.getItem() != held) {
@@ -630,14 +647,14 @@ public final class LocalGun {
         }
         GunState s = Guns.state(stack);
         long now = Minecraft.getInstance().level.getGameTime();
+        boolean on = Durability.client();
         for (int i = 0; i < unacked; i++) {
             Underbarrel.Armed a = Underbarrel.armed(held.def(), s);
-            GunLogic.Shot sh = GunLogic.consume(a.def(), a.state());
+            GunLogic.Shot sh = GunLogic.fire(a.def(), a.state(), now, FireMath.shotSeed(spreadKey, seq - unacked + i), on);
             if (sh == null) {
                 break;
             }
-            BarrelState heated = a.state().barrel().fired(a.def().barrel(), now);
-            s = a.put(s, sh.after().withBarrel(heated));
+            s = a.put(s, sh.after());
         }
         return s;
     }
@@ -687,6 +704,7 @@ public final class LocalGun {
         breathHoldOverrunCooldownTicks = rules.breathHoldOverrunCooldownTicks();
         breathHoldMinStamina = rules.breathHoldMinStamina();
         autoCycle = rules.autoCycle();
+        Durability.client(rules.durability());
     }
 
     public static void onSpreadKey(SpreadKey k) {
@@ -1012,6 +1030,7 @@ public final class LocalGun {
         pred = null;
         triggerWas = true;
         burstLeft = 0;
+        misfired = false;
         seed = Seeded.playerSeed(p.getUUID());
         SightControl.reset();
         if (g == null) {
@@ -1060,8 +1079,28 @@ public final class LocalGun {
                 free = false;
             }
         }
+        while (GunKeys.SERVICE.consumeClick()) {
+            Service.Pick pick = free && !armed.under() && p.getOffhandItem().isEmpty()
+                    ? Service.pick(def, s, p.getInventory().items) : null;
+            if (pick != null) {
+                anim.hold(GunAction.SERVICE, now, Service.ticks(def, pick.role()) / 20F);
+                cues(p, def);
+                send(GunActions.Kind.SERVICE);
+                free = false;
+            }
+        }
+        while (GunKeys.CLEAN.consumeClick()) {
+            if (free && !armed.under() && p.getOffhandItem().isEmpty() && Cleaning.needed(def, s)
+                    && Cleaning.kit(p.getInventory().items) >= 0) {
+                anim.hold(GunAction.SERVICE, now, Cleaning.TICKS / 20F);
+                cues(p, def);
+                send(GunActions.Kind.CLEAN);
+                free = false;
+            }
+        }
         while (GunKeys.BARREL.consumeClick()) {
-            if (free && !armed.under() && def.barrel().quickChange() && GunActions.spare(p, def) != null) {
+            if (free && !armed.under() && def.maintenance().modularBarrel() && def.barrel().quickChange()
+                    && GunActions.spare(p, def) != null) {
                 anim.play(GunAction.BARREL_CHANGE, now);
                 cues(p, def);
                 send(GunActions.Kind.BARREL);

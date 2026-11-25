@@ -15,7 +15,7 @@ import org.joml.Vector3f;
 /**
  * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model
  * units. {@code slots}: nested, never rails. {@code weapon}: underbarrel weapon (internal feed; id + display + rig =
- * the attachment's), fired from its own MUZZLE while selected ({@code Underbarrel}).
+ * the attachment's), fired from its own MUZZLE while selected ({@code Underbarrel}). {@code durability}: suppressors only.
  */
 public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
                             @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
@@ -23,24 +23,42 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                             List<Sight> alternateSights, @Nullable SemanticRig semanticRig,
                             @Nullable MassProperties massProperties, boolean hostUnits, @Nullable Laser laser,
                             List<Sensor> sensors, @Nullable Rangefinder rangefinder,
-                            @Nullable Flashlight flashlight, @Nullable GunDef weapon) {
+                            @Nullable Flashlight flashlight, @Nullable GunDef weapon,
+                            @Nullable Durability durability) {
+
+    public AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
+                         @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
+                         boolean hideFlash, float massKg, float rear, Map<Slot, GunDef.SlotDef> slots,
+                         List<Sight> alternateSights, @Nullable SemanticRig semanticRig,
+                         @Nullable MassProperties massProperties, boolean hostUnits, @Nullable Laser laser,
+                         List<Sensor> sensors, @Nullable Rangefinder rangefinder,
+                         @Nullable Flashlight flashlight, @Nullable GunDef weapon) {
+        this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear, slots,
+                alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight, weapon,
+                suppressor ? Durability.SUPPRESSOR : null);
+    }
+
+    /** Suppressor wear: {@code dp} to 0 condition, {@code wear} points per shot through it. */
+    public record Durability(float dp, float wear) {
+        public static final Durability SUPPRESSOR = new Durability(1000, 0.25F);
+    }
 
     public AttachmentDef withSemanticRig(SemanticRig rig) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
                 slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
-                weapon == null ? null : weapon.withSemanticRig(rig));
+                weapon == null ? null : weapon.withSemanticRig(rig), durability);
     }
 
     public AttachmentDef withWeapon(GunDef weapon) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
                 slots, alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
-                weapon);
+                weapon, durability);
     }
 
     public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
                 slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder, flashlight,
-                weapon);
+                weapon, durability);
     }
 
     public Sight sight(int channel) {

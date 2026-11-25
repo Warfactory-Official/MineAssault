@@ -1,0 +1,9 @@
+{
+  "name": "9x19 tilting-barrel pistol",
+  "members": [
+    "ma_pistols:g17",
+    "ma_pistols:cz75b",
+    "ma_pistols:p226",
+    "ma_pistols:usp"
+  ]
+}

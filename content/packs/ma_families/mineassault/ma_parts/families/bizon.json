@@ -1,0 +1,9 @@
+{
+  "name": "PP-19 Bizon",
+  "members": [
+    "ma_smgs:bizon"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

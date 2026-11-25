@@ -1,0 +1,9 @@
+{
+  "name": "RPD",
+  "members": [
+    "ma_gpmg:rpd"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

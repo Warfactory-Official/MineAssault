@@ -16,7 +16,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 /** S2C server config the client obeys: on login and on every server config (re)load. */
 public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
                           long breathHoldOverrunCooldownTicks, float breathHoldMinStamina,
-                          boolean autoCycle)
+                          boolean autoCycle, boolean durability)
         implements CustomPacketPayload {
     public static final Type<ServerRules> TYPE = new Type<>(MineAssault.id("server_rules"));
     public static final StreamCodec<ByteBuf, ServerRules> CODEC = StreamCodec.composite(
@@ -25,7 +25,15 @@ public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, lon
             ByteBufCodecs.VAR_LONG, ServerRules::breathHoldLimitTicks,
             ByteBufCodecs.VAR_LONG, ServerRules::breathHoldOverrunCooldownTicks,
             ByteBufCodecs.FLOAT, ServerRules::breathHoldMinStamina,
-            ByteBufCodecs.BOOL, ServerRules::autoCycle, ServerRules::new);
+            ByteBufCodecs.VAR_INT, r -> (r.autoCycle ? 1 : 0) | (r.durability ? 2 : 0),
+            (hip, inertia, limit, cooldown, stamina, flags) -> new ServerRules(hip, inertia, limit, cooldown, stamina,
+                    (flags & 1) != 0, (flags & 2) != 0));
+
+    public ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
+                       long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle) {
+        this(hipCrosshair, turnInertiaMultiplier, breathHoldLimitTicks, breathHoldOverrunCooldownTicks,
+                breathHoldMinStamina, autoCycle, true);
+    }
 
     public ServerRules(boolean hipCrosshair, float turnInertiaMultiplier) {
         this(hipCrosshair, turnInertiaMultiplier, BreathHoldTime.DEFAULT_LIMIT_TICKS,
@@ -42,12 +50,12 @@ public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, lon
                 BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_TIME.get(), false),
                 BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_OVERRUN_COOLDOWN.get(), true),
                 ServerConfig.BREATH_HOLD_MIN_STAMINA.get().floatValue(),
-                ServerConfig.CYCLE_ACTION.get() == ServerConfig.Cycle.AUTOMATIC);
+                ServerConfig.CYCLE_ACTION.get() == ServerConfig.Cycle.AUTOMATIC, ServerConfig.DURABILITY.get());
     }
 
     public ServerRulesEvent event() {
         return new ServerRulesEvent(hipCrosshair, turnInertiaMultiplier, breathHoldLimitTicks,
-                breathHoldOverrunCooldownTicks, breathHoldMinStamina, autoCycle);
+                breathHoldOverrunCooldownTicks, breathHoldMinStamina, autoCycle, durability);
     }
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {

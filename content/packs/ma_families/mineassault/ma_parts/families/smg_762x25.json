@@ -1,0 +1,10 @@
+{
+  "name": "7.62x25 open-bolt SMG",
+  "members": [
+    "ma_ww2:ppsh41",
+    "ma_ww2:pps43"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

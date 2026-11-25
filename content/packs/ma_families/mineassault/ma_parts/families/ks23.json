@@ -1,0 +1,9 @@
+{
+  "name": "KS-23",
+  "members": [
+    "ma_shotguns:ks23"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

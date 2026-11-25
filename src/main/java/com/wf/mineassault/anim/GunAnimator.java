@@ -422,6 +422,14 @@ public final class GunAnimator {
         actionEnd = now + steps.getFirst().duration;
     }
 
+    /** {@code a}'s clip if authored, else base held {@code seconds} (server-timed clipless actions). */
+    public void hold(GunAction a, float now, float seconds) {
+        fire = null;
+        start(now, FADE_S);
+        steps.add(set().containsKey(a) ? step(a) : new Step(a, null, seconds));
+        actionEnd = now + steps.getFirst().duration;
+    }
+
     /**
      * {@code other}'s running action (underbarrel's, just started): {@link #under} => its steps resolved here (motions
      * play), else clipless steps (base held as long).

@@ -262,14 +262,14 @@ class GunLogicTest {
     void fireHeatsAndJamsDeterministically() {
         GunDef lmg = gun("matestg:lmg");
         GunState s = withMag(lmg, mag(1, BALL, 50));
-        GunLogic.Shot sh = GunLogic.fire(lmg, s, 0, 7);
+        GunLogic.Shot sh = GunLogic.fire(lmg, s, 0, 7, true);
         assertEquals(BarrelState.AMBIENT + lmg.barrel().perShot(), sh.after().barrel().temp());
         assertEquals(Bolt.READY, sh.after().bolt(), "cold => never jams");
         GunState hot = s.withBarrel(new BarrelState(lmg.barrel().max(), 0, 0));
         int jams = 0;
         for (long seed = 0; seed < 4000; seed++) {
-            Bolt b = GunLogic.fire(lmg, hot, 0, seed).after().bolt();
-            assertEquals(b, GunLogic.fire(lmg, hot, 0, seed).after().bolt(), "same seed, same verdict");
+            Bolt b = GunLogic.fire(lmg, hot, 0, seed, true).after().bolt();
+            assertEquals(b, GunLogic.fire(lmg, hot, 0, seed, true).after().bolt(), "same seed, same verdict");
             jams += b == Bolt.JAMMED ? 1 : 0;
         }
         assertTrue(jams > 60 && jams < 180, "jams " + jams + " at 0.03");
@@ -280,14 +280,14 @@ class GunLogicTest {
         GunDef lmg = gun("matestg:lmg");
         GunState last = withMag(lmg, mag(1, BALL, 1)).withBarrel(new BarrelState(800, 0, 1));
         for (long seed = 0; seed < 500; seed++) {
-            assertEquals(Bolt.READY, GunLogic.fire(lmg, last, 0, seed).after().bolt());
+            assertEquals(Bolt.READY, GunLogic.fire(lmg, last, 0, seed, true).after().bolt());
         }
         GunDef sg = gun("matestg:shotgun");
         assertEquals(GunDef.Action.MANUAL, sg.action());
         GunState pump = GunLogic.chamberIfEmpty(sg, internal(sg, mag(1, BALL, 4)))
                 .withBarrel(new BarrelState(800, 0, 1));
         for (long seed = 0; seed < 500; seed++) {
-            assertEquals(Bolt.SPENT, GunLogic.fire(sg, pump, 0, seed).after().bolt());
+            assertEquals(Bolt.SPENT, GunLogic.fire(sg, pump, 0, seed, true).after().bolt());
         }
     }
 

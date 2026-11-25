@@ -14,6 +14,8 @@ import com.wf.wflib.magazine.api.Run;
 import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.grenade.GrenadeItem;
 import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.PartItem;
+import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.gun.PackMagazineItem;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.mineassault.fire.ShotAck;
@@ -93,10 +95,12 @@ public final class PackGameTest {
         c.grenades().forEach((id, d) -> check(h, id, i -> i instanceof GrenadeItem g && g.def() == d));
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
-        // defs + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
-        long want = Stream.of(c.magazines(), c.guns(), c.attachments(), c.grenades())
+        // defs + part items + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
+        long want = Stream.of(c.magazines(), c.guns(), c.attachments(), c.grenades(), Parts.catalog(c))
                 .flatMap(m -> m.keySet().stream())
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count() + 5;
+        Parts.catalog(c).keySet().forEach(id -> h.assertTrue(BuiltInRegistries.ITEM.get(id) == Parts.items().get(id),
+                id + " part item"));
         h.assertTrue(test == want, "matest items registered: " + test + " != " + want);
         h.assertTrue(BuiltInRegistries.ITEM.get(RIFLE).getDescriptionId().equals("item.matestg.rifle"),
                 "description id");
@@ -127,9 +131,18 @@ public final class PackGameTest {
             Stream.concat(t.items().stream(), t.rounds().stream())
                     .forEach(d -> h.assertTrue(shownDefs.add(d), id + ": " + d + " in two tabs"));
         });
+        CreativeModeTab parts = BuiltInRegistries.CREATIVE_MODE_TAB.get(PackItems.tabId(PackItems.PARTS));
+        h.assertTrue(parts != null, "parts tab not registered");
+        parts.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.DEFAULT_FLAGS, false,
+                h.getLevel().registryAccess()));
+        h.assertTrue(parts.getDisplayItems().size() == Parts.stacks(c).size() && !parts.getDisplayItems().isEmpty(),
+                "parts tab shows " + parts.getDisplayItems().size());
+        h.assertTrue(parts.getDisplayItems().stream().allMatch(s -> s.getItem() instanceof PartItem
+                || s.getItem() instanceof com.wf.mineassault.gun.Cleaning.Kit), "non-part in parts tab");
         for (ContentPack p : c.packs()) {
             p.defs().stream().filter(d -> !c.calibres().containsKey(d)
-                    && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds()) && !c.motions().containsKey(d))
+                    && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds()) && !c.motions().containsKey(d)
+                    && !c.families().containsKey(d))
                     .forEach(d -> h.assertTrue(shownDefs.contains(d), p.id() + ": " + d + " in no tab"));
         }
         h.succeed();

@@ -9,6 +9,7 @@ import com.wf.wflib.fx.api.WFLights;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.view.ThirdPersonGuns;
 import com.wf.mineassault.fx.GunSoundKeys;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.Round;
 import org.jetbrains.annotations.Nullable;
@@ -96,7 +97,7 @@ public final class GunFx {
         } else {
             FxProbe.PROBE.shotsEvent++;
         }
-        boolean suppressed = GunSoundKeys.suppressed(def, state);
+        boolean suppressed = GunSoundKeys.suppressed(def, state, Durability.client());
         if (local) {
             SoundSpec s = GunSoundKeys.fire(def, round, suppressed, last);
             if (s != null) {

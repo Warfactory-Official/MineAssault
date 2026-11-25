@@ -21,6 +21,19 @@ HEAVY = {'rpk': 1.4, 'rpd': 1.3, 'mk12': 1.3, 'mk14': 1.2, 'm110': 1.2, 'sr25': 
 # hand-tuned: gun -> barrel keys, win over the law
 OVERRIDES: dict[str, dict] = {}
 EXCLUDED = {'12ga'}
+# user-detachable barrels, source-backed only (docs/GUN-PARTS.md); absent => fixed barrel. SCAR / MCX Spear (torque wrench), RPD, RPK, ACR, Bren 2 FORBIDDEN
+QUICK_CHANGE = {'m249', 'm60', 'mg42', 'pkm', 'hk21e', 'm240b', 'mg3', 'ultimax', 'bren', 'aug', 'arx160', 'hk433'}
+# swap seconds ~ 3 + 0.3 * mass; coop = 0.4 * self
+SWAP_BASE = 3.0
+SWAP_PER_KG = 0.3
+SWAP_COOP = 0.4
+
+
+def quick_change(ns: str, gun_id: str, mass_kg: float) -> dict:
+    if gun_id not in QUICK_CHANGE:
+        return {}
+    own = round(SWAP_BASE + SWAP_PER_KG * mass_kg, 1)
+    return {'type': f'{ns}:{gun_id}', 'swap': {'self': own, 'coop': round(own * SWAP_COOP, 1)}}
 
 
 def spec(gun_id: str, calibre: str, mass_kg: float) -> dict | None:
@@ -49,6 +62,7 @@ def apply_packs(root: Path, specs: Path, write: bool) -> list[tuple[str, dict, d
         want = spec(path.stem, next(iter(found)), gun['massKg'])
         if want is None:
             continue
+        want = {**want, **quick_change(path.parent.parent.name, path.stem, gun['massKg'])}
         have = gun.get('barrel')
         merged = {**(have or {}), **want}
         if merged == have:

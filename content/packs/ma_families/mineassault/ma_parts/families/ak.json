@@ -1,0 +1,34 @@
+{
+  "name": "AK",
+  "members": [
+    "ma_rifles:akm",
+    "ma_rifles:ak_74m",
+    "ma_rifles:aks_74",
+    "ma_rifles:aks_74u",
+    "ma_rifles:rpk",
+    "ma_lmgs:rpk74m",
+    "ma_assault:ak_101",
+    "ma_assault:ak_102",
+    "ma_assault:ak_104",
+    "ma_assault:ak_105",
+    "ma_assault:ak_107",
+    "ma_assault:ak_108",
+    "ma_assault:ak_109",
+    "ma_assault:ak_12",
+    "ma_assault:ak_12_2012",
+    "ma_assault:ak_200",
+    "ma_assault:ak_201",
+    "ma_assault:ak_202",
+    "ma_assault:ak_203",
+    "ma_assault:ak_205",
+    "ma_assault:aek_971",
+    "ma_assault:aek_972",
+    "ma_assault:an_94",
+    "ma_assault:m70",
+    "ma_assault:rk_62",
+    "ma_assault:type_81"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

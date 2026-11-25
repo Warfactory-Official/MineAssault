@@ -13,6 +13,10 @@ import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunOperation;
+import com.wf.mineassault.pack.def.FamilyDef;
+import com.wf.mineassault.pack.def.Maintenance;
+import com.wf.mineassault.wear.GunClass;
+import com.wf.mineassault.wear.PartRole;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -102,6 +106,56 @@ class DefParserTest {
         DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(
                 gun.formatted(",\"barrel\":{\"max\":5}")), sink);
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("barrel")), errors.toString());
+    }
+
+    @Test
+    void maintenanceFamilyAndSuppressorDurabilityParse() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        String gun = """
+                {"feed":{"magazine":{"accepts":["test:mag"]}},"fireModes":["auto"],"rpm":600,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "ads":{"time":0.2},"massKg":4%s}
+                """;
+        var g = DefParser.gun(ResourceLocation.parse("test:m"), JsonParser.parseString(gun.formatted(
+                ",\"maintenance\":{\"class\":\"rifle_blowback\",\"wear\":0.5,\"swimRate\":0,\"modularBarrel\":true,"
+                        + "\"parts\":{\"spring\":{\"dp\":20,\"curve\":{\"ok\":0.5}}}}")), sink);
+        assertTrue(errors.isEmpty(), errors.toString());
+        Maintenance.Authored m = g.maintenance();
+        assertEquals(GunClass.RIFLE_BLOWBACK, m.gunClass());
+        assertEquals(0.5F, m.wear());
+        assertEquals(0F, m.swimRate());
+        assertNull(m.rainRate());
+        assertTrue(m.modularBarrel());
+        assertEquals(20F, m.parts().get(PartRole.SPRING).dp());
+        assertEquals(0.5F, m.parts().get(PartRole.SPRING).curve().ok());
+        Maintenance r = Maintenance.resolve(g.def(), g.def().id(), null, Maintenance.Authored.NONE, m, null);
+        assertEquals(GunClass.RIFLE_BLOWBACK.roles, r.parts().keySet());
+        assertEquals(20, r.parts().get(PartRole.SPRING).dp());
+        assertEquals(Maintenance.RAIN, r.rainRate());
+        DefParser.gun(ResourceLocation.parse("test:m"), JsonParser.parseString(gun.formatted(
+                ",\"maintenance\":{\"parts\":{\"receiver\":{}}}")), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("maintenance.parts")), errors.toString());
+        errors.clear();
+        FamilyDef f = DefParser.family(ResourceLocation.parse("test:f"), JsonParser.parseString(
+                "{\"name\":\"F\",\"members\":[\"test:a\",\"test:b\"],\"maintenance\":{\"wear\":0.1}}"), sink);
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(List.of(ResourceLocation.parse("test:a"), ResourceLocation.parse("test:b")), f.members());
+        assertEquals(0.1F, f.maintenance().wear());
+        DefParser.family(ResourceLocation.parse("test:f"), JsonParser.parseString("{\"name\":\"F\",\"members\":[]}"), sink);
+        assertFalse(errors.isEmpty(), "empty members");
+        errors.clear();
+        AttachmentDef can = DefParser.attachment(ResourceLocation.parse("test:can"), JsonParser.parseString(
+                "{\"slot\":\"barrel\",\"suppressor\":true,\"durability\":{\"dp\":400}}"), sink);
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(new AttachmentDef.Durability(400, AttachmentDef.Durability.SUPPRESSOR.wear()), can.durability());
+        AttachmentDef plain = DefParser.attachment(ResourceLocation.parse("test:can2"), JsonParser.parseString(
+                "{\"slot\":\"barrel\",\"suppressor\":true}"), sink);
+        assertEquals(AttachmentDef.Durability.SUPPRESSOR, plain.durability());
+        DefParser.attachment(ResourceLocation.parse("test:grip"), JsonParser.parseString(
+                "{\"slot\":\"grip\",\"durability\":{}}"), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("durability without suppressor")), errors.toString());
     }
 
     @Test

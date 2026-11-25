@@ -126,8 +126,9 @@ public final class ReloadGameTest {
             ContentReload.read(host(view));
             h.fail("removed gun accepted");
         } catch (PackException e) {
-            h.assertTrue(e.problems().equals(List.of("restart required: guns: added [], removed [matestg:shotgun]")),
-                    e.problems().toString());
+            h.assertTrue(e.problems().getFirst().equals("restart required: guns: added [], removed [matestg:shotgun]")
+                    && e.problems().size() == 2 && e.problems().get(1).startsWith("restart required: part items")
+                    && e.problems().get(1).contains("matestg:part/shotgun/bolt_group"), e.problems().toString());
         } finally {
             delete(view);
         }

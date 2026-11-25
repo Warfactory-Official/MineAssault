@@ -10,15 +10,18 @@ public final class ServerRulesEvent extends Event {
     private final long breathHoldOverrunCooldownTicks;
     private final float breathHoldMinStamina;
     private final boolean autoCycle;
+    private final boolean durability;
 
     public ServerRulesEvent(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
-                            long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle) {
+                            long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle,
+                            boolean durability) {
         this.hipCrosshair = hipCrosshair;
         this.turnInertiaMultiplier = turnInertiaMultiplier;
         this.breathHoldLimitTicks = breathHoldLimitTicks;
         this.breathHoldOverrunCooldownTicks = breathHoldOverrunCooldownTicks;
         this.breathHoldMinStamina = breathHoldMinStamina;
         this.autoCycle = autoCycle;
+        this.durability = durability;
     }
 
     public boolean hipCrosshair() {
@@ -43,5 +46,10 @@ public final class ServerRulesEvent extends Event {
 
     public boolean autoCycle() {
         return autoCycle;
+    }
+
+    /** Server {@code durability}: part / suppressor wear on. */
+    public boolean durability() {
+        return durability;
     }
 }

@@ -1,0 +1,8 @@
+{
+  "name": "40mm grenade launcher",
+  "members": [
+    "ma_launch:m79",
+    "ma_launch:m320_standalone",
+    "ma_launch:mgl"
+  ]
+}

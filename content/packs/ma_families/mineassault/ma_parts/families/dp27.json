@@ -1,0 +1,9 @@
+{
+  "name": "DP-27",
+  "members": [
+    "ma_ww2:dp27"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

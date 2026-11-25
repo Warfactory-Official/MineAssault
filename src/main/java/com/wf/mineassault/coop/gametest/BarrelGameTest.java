@@ -131,7 +131,7 @@ public final class BarrelGameTest {
         int jams = 0;
         for (long seed = 0; seed < 2000; seed++) {
             GunLogic.Shot sh = GunLogic.fire(def, s.state().withBarrel(new BarrelState(def.barrel().max(), now, 0)),
-                    now, seed);
+                    now, seed, true);
             if (sh.after().bolt() == Bolt.JAMMED) {
                 jams++;
                 h.assertTrue(GunLogic.consume(def, sh.after()) == null, "jammed fired");

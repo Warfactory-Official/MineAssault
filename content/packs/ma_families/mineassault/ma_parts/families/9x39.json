@@ -1,0 +1,13 @@
+{
+  "name": "9x39",
+  "members": [
+    "ma_9x39:9a91",
+    "ma_9x39:sr2",
+    "ma_9x39:sr2m",
+    "ma_9x39:vsk_94",
+    "ma_marksman:vss"
+  ],
+  "maintenance": {
+    "fragility": 1.5
+  }
+}

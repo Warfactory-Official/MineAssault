@@ -1,0 +1,8 @@
+{
+  "name": ".338 bolt-action",
+  "members": [
+    "ma_snipers:awm",
+    "ma_snipers:c14",
+    "ma_snipers:dtsrs"
+  ]
+}

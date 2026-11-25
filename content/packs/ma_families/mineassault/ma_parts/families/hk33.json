@@ -1,0 +1,9 @@
+{
+  "name": "HK33",
+  "members": [
+    "ma_assault:hk33"
+  ],
+  "maintenance": {
+    "class": "rifle_blowback"
+  }
+}

@@ -796,6 +796,11 @@
   },
   "barrel": {
     "perShot": 1.56,
-    "tau": 141
+    "tau": 141,
+    "type": "ma_lmgs:ultimax",
+    "swap": {
+      "self": 4.5,
+      "coop": 1.8
+    }
   }
 }

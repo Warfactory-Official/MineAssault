@@ -1,13 +1,11 @@
 package com.wf.mineassault.fx;
 
 import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.Round;
-import net.minecraft.core.Holder;
-import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -18,17 +16,9 @@ public final class GunSoundKeys {
     private GunSoundKeys() {
     }
 
-    /** Flash {@code suppressed} (integral) or a fitted suppressor. */
-    public static boolean suppressed(GunDef def, GunState s) {
-        if (def.flash() == GunDef.Flash.SUPPRESSED) {
-            return true;
-        }
-        for (Holder<Item> a : s.fitted()) {
-            if (a.value() instanceof AttachmentItem ai && ai.def().suppressor()) {
-                return true;
-            }
-        }
-        return false;
+    /** Flash {@code suppressed} (integral) or a fitted suppressor with condition left ({@link Durability#suppression}). */
+    public static boolean suppressed(GunDef def, GunState s, boolean durability) {
+        return Durability.suppression(def, s, durability).suppressed();
     }
 
     /** Round key before gun key; {@code round} null => gun only. */
@@ -79,10 +69,10 @@ public final class GunSoundKeys {
         return s != null ? s : def.sounds().get("hit");
     }
 
-    /** Suppressor fitted => none. */
+    /** {@code distant}: {@link Durability.Suppression#distant}; 0 => none. Range scaled by the caller. */
     @Nullable
-    public static SoundSpec fireDistant(GunDef def, @Nullable Round round, boolean suppressed) {
-        return suppressed ? null : pick(def, round, "fireDistant");
+    public static SoundSpec fireDistant(GunDef def, @Nullable Round round, float distant) {
+        return distant <= 0 ? null : pick(def, round, "fireDistant");
     }
 
     /**

@@ -8,6 +8,8 @@ import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunDef.Action;
+import com.wf.mineassault.pack.def.Maintenance;
+import com.wf.mineassault.wear.WearMath;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.mineassault.pack.def.Slot;
@@ -29,7 +31,11 @@ public final class GunLogic {
     private GunLogic() {
     }
 
-    public record Shot(ResourceLocation round, GunState after) {
+    /** {@code misfire}: trigger pulled, nothing happened: {@code round} = the one that stayed, {@code after} unchanged. */
+    public record Shot(ResourceLocation round, GunState after, boolean misfire) {
+        public Shot(ResourceLocation round, GunState after) {
+            this(round, after, false);
+        }
     }
 
     /** {@code ejected}: live round thrown out of the chamber, or null. */
@@ -144,18 +150,32 @@ public final class GunLogic {
     }
 
     /**
-     * {@link #consume} + one round's heat at game tick {@code now} + jam roll on {@code seed} (both sides, same seed =>
-     * same verdict). Jam only with a next round to stop on; manual action never.
+     * {@link #consume} + one round's heat at game tick {@code now} + rolls on {@code seed} (both sides, same seed =>
+     * same verdict). {@code durability} ({@link Durability#on}): misfire roll on {@code fire_control} first (nothing
+     * consumed); part wear + suppressor wear applied; jam chance = heat + barrel wear + worn jam roles. Off: heat only.
+     * Jam only with a next round to stop on; manual action never.
      */
     @Nullable
-    public static Shot fire(GunDef def, GunState s, long now, long seed) {
+    public static Shot fire(GunDef def, GunState s, long now, long seed, boolean durability) {
         Shot sh = consume(def, s);
         if (sh == null) {
             return null;
         }
-        BarrelState b = s.barrel().fired(def.barrel(), now);
+        Maintenance m = def.maintenance();
+        if (durability && WearMath.misfireUnit(seed) < PartWear.misfireChance(m, s)) {
+            return new Shot(sh.round(), s, true);
+        }
+        BarrelState b = Durability.heatOnly(s.barrel(), s.barrel().fired(def.barrel(), now), durability);
         GunState after = sh.after().withBarrel(b);
-        if (def.action() != Action.MANUAL && roundsLeft(def, after) > 0 && unit(seed) < b.jamChance(def.barrel())) {
+        float jam;
+        if (durability) {
+            after = PartWear.foul(m, PartWear.apply(m, after, m.wear()));
+            after = after.withTree(Durability.wearSuppressors(after.attachments(), m.fragility()));
+            jam = WearMath.any(after.barrel().jamChance(def.barrel()), PartWear.jamChance(m, after));
+        } else {
+            jam = Durability.effective(b, false).jamChance(def.barrel());
+        }
+        if (def.action() != Action.MANUAL && roundsLeft(def, after) > 0 && unit(seed) < jam) {
             after = after.withChamber(after.chamber(), Bolt.JAMMED);
         }
         return new Shot(sh.round(), after);

@@ -13,6 +13,9 @@ public final class ClientPacks {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) {
             return;
         }
-        event.addRepositorySource(out -> out.accept(GeneratedModels.pack(MineAssault.content())));
+        event.addRepositorySource(out -> {
+            out.accept(GeneratedModels.pack(MineAssault.content()));
+            out.accept(GeneratedModels.spareBarrelPack());
+        });
     }
 }

@@ -8,6 +8,7 @@ import com.wf.mineassault.gun.Busy;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
@@ -66,8 +67,8 @@ public final class CookOff {
         ItemStack gun = p.getMainHandItem();
         GunDef def = ((GunItem) gun.getItem()).def();
         GunState s = Guns.state(gun);
-        GunLogic.Shot shot = GunLogic.fire(def, s, now, p.getRandom().nextLong());
-        if (shot == null) {
+        GunLogic.Shot shot = GunLogic.fire(def, s, now, p.getRandom().nextLong(), Durability.on());
+        if (shot == null || shot.misfire()) {
             return;
         }
         Guns.set(gun, shot.after());

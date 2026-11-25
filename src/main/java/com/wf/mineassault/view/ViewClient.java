@@ -33,6 +33,7 @@ final class ViewClient {
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onServerRules);
         NeoForge.EVENT_BUS.addListener(ContentReloadedEvent.class, e -> Minecraft.getInstance().execute(() -> {
             ItemExtensions.rebuildAppearances();
+            BarrelItems.clear();
             ThirdPersonArmAdapter.clear();
         }));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, BarrelProbe::onRenderLevel);

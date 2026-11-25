@@ -9,6 +9,7 @@ import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
 import com.wf.mineassault.fx.CasingSound;
 import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.GunDef;
@@ -108,18 +109,20 @@ public final class MuzzleFx {
     private MuzzleFx() {
     }
 
-    /** Preset of a shot in state {@code s}: fitted attachments' {@code suppressor} / {@code hideFlash}. */
+    /**
+     * Preset of a shot in state {@code s}: fitted suppressor whose flash stays hidden ({@link Durability#suppression}),
+     * fitted {@code hideFlash}.
+     */
     @Nullable
     static Preset preset(GunDef def, GunState s) {
-        boolean suppressor = false;
         boolean hider = false;
         for (Holder<Item> a : s.fitted()) {
             if (a.value() instanceof AttachmentItem ai) {
-                suppressor |= ai.def().suppressor();
-                hider |= ai.def().hideFlash();
+                hider |= ai.def().hideFlash() && !ai.def().suppressor();
             }
         }
-        return preset(def, suppressor, hider);
+        Durability.Suppression sup = Durability.suppression(def, s, Durability.client());
+        return preset(def, sup.suppressed() && !sup.flash(), hider);
     }
 
     /** Suppressor => {@link #SUPPRESSED}; {@code none} => none; flash hider => no flash (smoke, sparks stay). */

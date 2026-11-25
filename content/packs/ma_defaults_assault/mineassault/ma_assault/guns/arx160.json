@@ -919,6 +919,11 @@
   },
   "barrel": {
     "perShot": 1.97,
-    "tau": 121
+    "tau": 121,
+    "type": "ma_assault:arx160",
+    "swap": {
+      "self": 3.9,
+      "coop": 1.6
+    }
   }
 }

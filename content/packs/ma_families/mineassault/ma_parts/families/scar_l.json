@@ -1,0 +1,11 @@
+{
+  "name": "SCAR-L",
+  "members": [
+    "ma_scar:mk16",
+    "ma_scar:scar16s",
+    "ma_scar:scar_l_gb",
+    "ma_scar:scar_l_nk",
+    "ma_scar:scar_l_tt",
+    "ma_scar:scar_sc"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "SKS",
+  "members": [
+    "ma_marksman:sks",
+    "ma_bullpups:sks"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

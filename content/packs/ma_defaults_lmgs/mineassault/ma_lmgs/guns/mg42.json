@@ -923,6 +923,11 @@
   },
   "barrel": {
     "perShot": 1.42,
-    "tau": 220
+    "tau": 220,
+    "type": "ma_lmgs:mg42",
+    "swap": {
+      "self": 6.5,
+      "coop": 2.6
+    }
   }
 }

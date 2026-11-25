@@ -1,0 +1,9 @@
+{
+  "name": "PKM",
+  "members": [
+    "ma_lmgs:pkm"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

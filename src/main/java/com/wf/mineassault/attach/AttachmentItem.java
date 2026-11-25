@@ -1,6 +1,8 @@
 package com.wf.mineassault.attach;
 
+import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.pack.def.Display;
+import net.minecraft.ChatFormatting;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.Content;
 import net.minecraft.resources.ResourceLocation;
@@ -43,5 +45,10 @@ public final class AttachmentItem extends Item implements PackItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         CompatibilityTooltip.pack(def.id(), tooltip);
+        if (def.durability() != null) {
+            float c = Parts.dp(stack, def.durability().dp()) / def.durability().dp();
+            tooltip.add(Component.translatable("tooltip.mineassault.part.condition", Math.round(c * 100))
+                    .withStyle(c >= 0.6F ? ChatFormatting.GRAY : c >= 0.3F ? ChatFormatting.GOLD : ChatFormatting.RED));
+        }
     }
 }

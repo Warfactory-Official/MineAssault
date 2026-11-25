@@ -52,7 +52,9 @@ public enum GunAction implements Named {
     /** Underbarrel weapon: host -> it selected; ends on its {@link #IDLE}. */
     SWITCH_IN("switchIn"),
     /** Underbarrel weapon: it -> host selected; starts on its {@link #IDLE}, ends on the host's. */
-    SWITCH_OUT("switchOut");
+    SWITCH_OUT("switchOut"),
+    /** Field part swap; clipless => base held for the part's {@code swap} time. */
+    SERVICE("service");
 
     private final String key;
 

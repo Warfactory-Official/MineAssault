@@ -1,6 +1,8 @@
 package com.wf.mineassault.gun;
 
+import com.mojang.serialization.Codec;
 import com.wf.mineassault.MineAssault;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +19,14 @@ public final class GunContent {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GunState>> GUN_STATE =
             COMPONENTS.registerComponentType("gun_state",
                     b -> b.persistent(GunState.CODEC).networkSynchronized(GunState.STREAM_CODEC).cacheEncoding());
+    /** Part / suppressor dp left ({@link Parts}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> DP =
+            COMPONENTS.registerComponentType("dp", b -> b.persistent(Codec.floatRange(0, Float.MAX_VALUE))
+                    .networkSynchronized(ByteBufCodecs.FLOAT));
+    /** Part / suppressor fouling in {@code [0, 1]}, absent = clean ({@link Parts}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> DIRT =
+            COMPONENTS.registerComponentType("dirt", b -> b.persistent(Codec.floatRange(0, 1))
+                    .networkSynchronized(ByteBufCodecs.FLOAT));
     /** Vanilla item entity sizes and tracking. */
     public static final DeferredHolder<EntityType<?>, EntityType<DroppedGear>> DROPPED_GEAR = ENTITIES.register(
             "dropped_gear", () -> EntityType.Builder.<DroppedGear>of(DroppedGear::new, MobCategory.MISC)

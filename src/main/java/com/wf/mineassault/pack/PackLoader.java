@@ -17,6 +17,8 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.FamilyDef;
+import com.wf.mineassault.pack.def.Maintenance;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
@@ -51,10 +53,10 @@ import java.util.stream.Stream;
 public final class PackLoader {
     private static final Logger LOG = LogUtils.getLogger();
     static final List<String> TYPES = List.of("calibres", "rounds", "magazines", "guns", "attachments", "motions",
-            "grenades", "armor", "backpacks");
+            "grenades", "armor", "backpacks", "families");
     static final String POSES = "player_animator";
     /** Def types registered into WFLib ammo, not as items. */
-    static final Set<String> ITEMLESS = Set.of("calibres", "rounds", "motions");
+    static final Set<String> ITEMLESS = Set.of("calibres", "rounds", "motions", "families");
 
     private final List<String> problems = new ArrayList<>();
     private final List<Pack> packs = new ArrayList<>();
@@ -228,6 +230,7 @@ public final class PackLoader {
         Map<ResourceLocation, RawDef> raw = new LinkedHashMap<>();
         Map<ResourceLocation, Object> parsed = new LinkedHashMap<>();
         Map<ResourceLocation, Boolean> coop = new HashMap<>();
+        Map<ResourceLocation, Maintenance.Authored> upkeep = new HashMap<>();
         for (Pack p : packs) {
             Map<String, Integer> skipped = new TreeMap<>();
             for (RawDef d : List.copyOf(p.defs)) {
@@ -257,7 +260,9 @@ public final class PackLoader {
                         if (g.coopReload() != null) {
                             coop.put(d.id, g.coopReload());
                         }
+                        upkeep.put(d.id, g.maintenance());
                     }
+                    case "families" -> parsed.put(d.id, DefParser.family(d.id, d.json, s));
                     case "motions" -> parsed.put(d.id, DefParser.motion(d.id, d.json, s));
                     case "grenades" -> parsed.put(d.id, DefParser.grenade(d.id, d.json, s));
                     case "armor" -> parsed.put(d.id, DefParser.armor(d.id, d.json, s));
@@ -286,10 +291,10 @@ public final class PackLoader {
         }
         check();
         // Cross-references.
-        Validator v = new Validator(this, packs, raw, parsed, tags);
+        Validator v = new Validator(this, packs, raw, parsed, tags, upkeep);
         v.run();
         check();
-        return build(parsed, coop, v, poseSets);
+        return build(parsed, coop, upkeep, v, poseSets);
     }
 
     /** Sounds per variant over every def naming it, load order; per key the first pack wins. */
@@ -310,7 +315,8 @@ public final class PackLoader {
         }
     }
 
-    private Content build(Map<ResourceLocation, Object> parsed, Map<ResourceLocation, Boolean> coop, Validator v,
+    private Content build(Map<ResourceLocation, Object> parsed, Map<ResourceLocation, Boolean> coop,
+                          Map<ResourceLocation, Maintenance.Authored> upkeep, Validator v,
                           Map<ResourceLocation, RawDef> poseSets) {
         Map<ResourceLocation, Calibre> calibres = new LinkedHashMap<>();
         Map<ResourceLocation, RoundDef> rounds = new LinkedHashMap<>();
@@ -321,6 +327,8 @@ public final class PackLoader {
         Map<ResourceLocation, GrenadeDef> grenades = new LinkedHashMap<>();
         Map<ResourceLocation, ArmorDef> armor = new LinkedHashMap<>();
         Map<ResourceLocation, BackpackDef> backpacks = new LinkedHashMap<>();
+        Map<ResourceLocation, FamilyDef> families = new LinkedHashMap<>();
+        Map<ResourceLocation, FamilyDef> familyOf = new HashMap<>();
         parsed.forEach((id, d) -> {
             switch (d) {
                 case Calibre c -> calibres.put(id, c);
@@ -331,6 +339,10 @@ public final class PackLoader {
                 case GrenadeDef g -> grenades.put(id, g);
                 case ArmorDef a -> armor.put(id, a);
                 case BackpackDef b -> backpacks.put(id, b);
+                case FamilyDef f -> {
+                    families.put(id, f);
+                    f.members().forEach(m -> familyOf.put(m, f));
+                }
                 case GunDef g -> {
                 }
                 default -> throw new IllegalStateException(d.toString());
@@ -345,7 +357,12 @@ public final class PackLoader {
                 if (explicit == null) {
                     defaultCoop.add(id);
                 }
-                guns.put(id, g.resolved(magazines, explicit != null && explicit));
+                FamilyDef f = familyOf.get(id);
+                ResourceLocation calibre = g.feed() instanceof GunDef.Feed.Internal in ? in.calibres().getFirst()
+                        : magazines.isEmpty() ? null : mags.get(magazines.getFirst()).calibre();
+                Maintenance m = Maintenance.resolve(g, f == null ? id : f.id(), f == null ? null : f.name(),
+                        f == null ? Maintenance.Authored.NONE : f.maintenance(), upkeep.get(id), calibre);
+                guns.put(id, g.resolved(magazines, explicit != null && explicit).withMaintenance(m));
             }
         });
         List<ContentPack> out = new ArrayList<>();
@@ -356,7 +373,7 @@ public final class PackLoader {
                 roundSounds(rounds), Collections.unmodifiableMap(mags),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(atts),
                 Collections.unmodifiableMap(grenades), Collections.unmodifiableMap(armor), Collections.unmodifiableMap(backpacks),
-                Collections.unmodifiableMap(poseSets(poseSets)), v.semanticRigs(),
+                Collections.unmodifiableMap(families), Collections.unmodifiableMap(poseSets(poseSets)), v.semanticRigs(),
                 Collections.unmodifiableMap(motions), v.motionRigs(), v.motionTargets(), v.skeletons(),
                 new Content.Unlinked(v.wflibRefs(), Collections.unmodifiableSet(defaultCoop)));
     }
@@ -410,7 +427,7 @@ public final class PackLoader {
                 : a.withWeapon(MotionResolver.withFamilyMotions(c.motions(), a.weapon()))));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(attachments), c.grenades(), c.armor(),
-                c.backpacks(), c.poseSets(), c.semanticRigs(),
+                c.backpacks(), c.families(), c.poseSets(), c.semanticRigs(),
                 c.motions(),
                 c.motionRigs(), c.motionTargets(), c.skeletons(), null);
     }

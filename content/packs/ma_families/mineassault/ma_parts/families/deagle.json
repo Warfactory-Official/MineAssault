@@ -1,0 +1,9 @@
+{
+  "name": "Desert Eagle",
+  "members": [
+    "ma_pistols:deagle"
+  ],
+  "maintenance": {
+    "class": "pistol_gas"
+  }
+}

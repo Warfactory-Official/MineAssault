@@ -1,7 +1,6 @@
 package com.wf.mineassault.view;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.norwood.ahf.stance.AhfStance;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
@@ -18,7 +17,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,7 +28,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -45,6 +42,7 @@ public final class ItemExtensions {
     private static final Map<Item, Extensions> EXTENSIONS = new IdentityHashMap<>();
 
     static void onClientExtensions(RegisterClientExtensionsEvent e) {
+        BarrelItems.register(e);
         PackItems.items().values().forEach(item -> {
             Display d = display(item);
             if (d != null && d.model() != null) {
@@ -140,7 +138,7 @@ public final class ItemExtensions {
                     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
                                              MultiBufferSource buffers, int light, int overlay) {
                         if (ctx == ItemDisplayContext.GUI && iconPresent()) {
-                            renderIcon(pose, buffers, icon, light, overlay);
+                            FlatIcon.draw(pose, buffers, icon, light, overlay);
                             return;
                         }
                         if (ThirdPersonGuns.draw(appearance, stack, ctx, pose, light,
@@ -153,23 +151,6 @@ public final class ItemExtensions {
                 };
             }
             return renderer;
-        }
-
-        private static void renderIcon(PoseStack pose, MultiBufferSource buffers, ResourceLocation texture,
-                                       int light, int overlay) {
-            pose.pushPose();
-            pose.translate(0.5, 0.5, 0.5);
-            Matrix4f m = pose.last().pose();
-            VertexConsumer v = buffers.getBuffer(RenderType.entityTranslucent(texture));
-            v.addVertex(m, -0.5F, -0.5F, 0).setColor(-1).setUv(0, 1).setOverlay(overlay)
-                    .setLight(light).setNormal(0, 0, 1);
-            v.addVertex(m, 0.5F, -0.5F, 0).setColor(-1).setUv(1, 1).setOverlay(overlay)
-                    .setLight(light).setNormal(0, 0, 1);
-            v.addVertex(m, 0.5F, 0.5F, 0).setColor(-1).setUv(1, 0).setOverlay(overlay)
-                    .setLight(light).setNormal(0, 0, 1);
-            v.addVertex(m, -0.5F, 0.5F, 0).setColor(-1).setUv(0, 0).setOverlay(overlay)
-                    .setLight(light).setNormal(0, 0, 1);
-            pose.popPose();
         }
 
         @Override

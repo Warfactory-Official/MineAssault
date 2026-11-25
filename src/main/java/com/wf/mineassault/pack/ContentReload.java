@@ -2,6 +2,7 @@ package com.wf.mineassault.pack;
 
 import com.wf.wflib.packs.api.PackHost;
 import com.mojang.logging.LogUtils;
+import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.wflib.missile.api.MissileModels;
@@ -88,6 +89,8 @@ public final class ContentReload {
         ids(out, "grenades", old.grenades().keySet(), fresh.grenades().keySet());
         ids(out, "armor", old.armor().keySet(), fresh.armor().keySet());
         ids(out, "backpacks", old.backpacks().keySet(), fresh.backpacks().keySet());
+        ids(out, "part items (families, roles, barrel calibre / length)", Parts.catalog(old).keySet(),
+                Parts.catalog(fresh).keySet());
         if (out.isEmpty()) {
             frozen(old, fresh, out);
         }

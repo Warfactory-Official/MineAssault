@@ -1,0 +1,7 @@
+{
+  "name": "Anti-materiel single-feed bolt-action",
+  "members": [
+    "ma_snipers:m93",
+    "ma_snipers:trex"
+  ]
+}

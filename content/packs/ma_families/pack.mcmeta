@@ -1,0 +1,27 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Gun part families"
+  },
+  "mineassault": {
+    "id": "ma_families",
+    "requires": [
+      "ma_defaults_9x39",
+      "ma_defaults_assault",
+      "ma_defaults_bolt",
+      "ma_defaults_bullpups",
+      "ma_defaults_gpmg",
+      "ma_defaults_launchers",
+      "ma_defaults_lmgs",
+      "ma_defaults_marksman",
+      "ma_defaults_pistols",
+      "ma_defaults_revolvers",
+      "ma_defaults_rifles",
+      "ma_defaults_scar",
+      "ma_defaults_shotguns",
+      "ma_defaults_smgs",
+      "ma_defaults_snipers",
+      "ma_defaults_ww2"
+    ]
+  }
+}

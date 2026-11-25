@@ -796,6 +796,11 @@
   },
   "barrel": {
     "perShot": 1.62,
-    "tau": 202
+    "tau": 202,
+    "type": "ma_ww2:bren",
+    "swap": {
+      "self": 6.0,
+      "coop": 2.4
+    }
   }
 }

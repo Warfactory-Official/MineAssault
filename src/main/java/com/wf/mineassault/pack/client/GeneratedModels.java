@@ -1,8 +1,12 @@
 package com.wf.mineassault.pack.client;
 
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.gun.BarrelModels;
+import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.wear.PartRole;
+import com.wf.wflib.barrel.api.Barrels;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -33,7 +37,7 @@ import java.util.Set;
  * In-memory resource pack, bottom of the stack (a pack's own files win), per def: glTF model =>
  * {@code models/item/<path>.json = builtin/entity} (vanilla hands the item to its {@code GemRenderItemRenderer}); none
  * => flat {@code item/generated} icon of {@code <ns>:item/<path>}, with a MineAssault silhouette of the def kind at that
- * texture path for packs that ship none.
+ * texture path for packs that ship none. Part items: {@code mineassault:item/part/<role>/<family>}.
  */
 public final class GeneratedModels implements PackResources {
     /** Pack calibre items: WFLib template (GemRender cartridge renderer). */
@@ -62,7 +66,48 @@ public final class GeneratedModels implements PackResources {
         c.grenades().forEach((id, d) -> add(out, id, d.display(), "grenade"));
         c.armor().forEach((id, d) -> add(out, id, d.display(), "armor"));
         c.backpacks().forEach((id, d) -> add(out, id, d.display(), "backpack"));
+        Parts.catalog(c).forEach((id, e) -> out.put(id.withPath(p -> "models/item/" + p + ".json"), part(c, e)));
         return out;
+    }
+
+    /** Barrel with a glTF => entity model; else flat: {@code item/part/<role>/<family>}, else the role's {@code _generic}. */
+    private static byte[] part(Content c, Parts.Entry e) {
+        String role = e.key().role().key();
+        if (e.key().role() == PartRole.BARREL) {
+            return BarrelModels.of(c, e) != null ? BUILTIN_ENTITY : flat("mineassault:item/part/barrel");
+        }
+        String family = e.key().family().getPath();
+        boolean own = GeneratedModels.class.getResource("/assets/mineassault/textures/item/part/" + role + "/" + family
+                + ".png") != null;
+        return flat("mineassault:item/part/" + role + "/" + (own ? family : "_generic"));
+    }
+
+    private static byte[] flat(String texture) {
+        return ("{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"" + texture + "\"}}")
+                .getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Top-priority pack: {@code wflib:spare_barrel} drawn by {@link com.wf.mineassault.view.BarrelItems}. */
+    public static Pack spareBarrelPack() {
+        PackLocationInfo info = new PackLocationInfo(MineAssault.MOD_ID + "/spare_barrel_model",
+                Component.literal("MineAssault spare barrel model"), PackSource.BUILT_IN, Optional.empty());
+        Map<ResourceLocation, byte[]> files = Map.of(Barrels.SPARE_ID.withPath(p -> "models/item/" + p + ".json"),
+                BUILTIN_ENTITY);
+        Pack p = Pack.readMetaAndCreate(info, new Pack.ResourcesSupplier() {
+            @Override
+            public PackResources openPrimary(PackLocationInfo location) {
+                return new GeneratedModels(location, files);
+            }
+
+            @Override
+            public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
+                return new GeneratedModels(location, files);
+            }
+        }, PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Pack.Position.TOP, false));
+        if (p == null) {
+            throw new IllegalStateException("spare barrel model pack unreadable");
+        }
+        return p;
     }
 
     private static void add(Map<ResourceLocation, byte[]> out, ResourceLocation id, Display d, String kind) {

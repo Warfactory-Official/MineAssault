@@ -5,6 +5,7 @@ import com.norwood.ahf.lagcomp.EntityHistory;
 import com.norwood.ahf.pose.GunPoses;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.anim.ServerGunMotion;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -28,9 +29,11 @@ public final class ServerGunFx {
 
     /** {@code event}: {@link GunAction#COOK_OFF} => the shooter's client plays it too (nothing predicted). */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, Round round, GunAction event) {
-        boolean suppressed = GunSoundKeys.suppressed(def, after);
+        Durability.Suppression sup = Durability.suppression(def, after, Durability.on());
+        boolean suppressed = sup.suppressed();
         SoundSpec near = GunSoundKeys.fire3p(def, round, suppressed, last);
-        SoundSpec far = GunSoundKeys.fireDistant(def, round, suppressed);
+        SoundSpec far = GunSoundKeys.fireDistant(def, round, sup.distant());
+        float farRange = far == null ? 0 : far.range() * sup.distant();
         long stamp = EntityHistory.broadcastTick(p.serverLevel());
         if (near != null || far != null) {
             SoundSpec fire = GunSoundKeys.fire(def, round, suppressed, last);
@@ -41,7 +44,7 @@ public final class ServerGunFx {
                 double d = q.distanceTo(p);
                 // Own copy is for a recording: heard from anywhere, so the near sound.
                 SoundSpec s = q == p ? near != null ? near : far
-                        : d <= split ? near : far != null && d <= far.range() ? far : null;
+                        : d <= split ? near : far != null && d <= farRange ? far : null;
                 if (s != null) {
                     PacketDistributor.sendToPlayer(q, new GunSound(p.getId(), s.event(), p.getX(), p.getEyeY(),
                             p.getZ(), s.volume(), s.pitch() + u * s.pitchRandom(), s.range(), seed, stamp));

@@ -4,6 +4,8 @@ import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.wear.PartRole;
+import net.minecraft.network.chat.Component;
 import com.wf.wflib.barrel.api.Barrels;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagFill;
@@ -31,8 +33,13 @@ import java.util.Optional;
  * death, removal => cancelled, nothing applied unless committed.
  */
 public final class GunActions {
-    /** {@code RELOAD} on a jammed weapon runs {@code UNJAM}; {@code BARREL}: self barrel change, host weapon only. */
-    public enum Kind {RELOAD, UNLOAD, CYCLE, MODE, UNJAM, BARREL}
+    /**
+     * {@code RELOAD} on a jammed weapon runs {@code UNJAM}; {@code BARREL}: self barrel change, host weapon,
+     * {@code maintenance.modularBarrel} only; {@code SERVICE}: field part swap ({@link Service}), host weapon, off hand
+     * empty;
+     * {@code CLEAN}: field cleaning ({@link Cleaning}), host weapon, off hand empty, kit in the inventory.
+     */
+    public enum Kind {RELOAD, UNLOAD, CYCLE, MODE, UNJAM, BARREL, SERVICE, CLEAN}
 
     /** {@code CANCELLED}: co-op step on the holder's gun ended unfinished. */
     public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED, CANCELLED}
@@ -65,6 +72,11 @@ public final class GunActions {
         /** RELOAD swap / flip applied when {@link #left} reaches it; {@code < 0} => at the end. */
         int commitLeft = -1;
         boolean committed;
+        /** SERVICE: role + spare slot + stack at start. */
+        @Nullable
+        PartRole role;
+        int partSlot = -1;
+        ItemStack partSnapshot = ItemStack.EMPTY;
 
         Running(Kind kind, int slot, Item gun, Phase phase, int left) {
             this.kind = kind;
@@ -130,8 +142,30 @@ public final class GunActions {
             }
             case RELOAD -> GunLogic.internalFeed(def) ? startLoad(p, g, def, s) : startSwap(p, g, def, s, magSlot);
             case UNJAM -> s.bolt() != Bolt.JAMMED ? null : main(kind, p, g, ActionTimes.ticks(def, UNJAM));
-            case BARREL -> armed.under() || spare(p, def) == null ? null
+            case BARREL -> armed.under() || !def.maintenance().modularBarrel() || spare(p, def) == null ? null
                     : main(kind, p, g, ActionTimes.ticks(def, GunAction.BARREL_CHANGE));
+            case CLEAN -> {
+                int kit = Cleaning.kit(p.getInventory().items);
+                if (armed.under() || !p.getOffhandItem().isEmpty() || kit < 0 || !Cleaning.needed(def, s)) {
+                    yield null;
+                }
+                Running run = main(kind, p, g, Cleaning.TICKS);
+                run.partSlot = kit;
+                run.partSnapshot = p.getInventory().items.get(kit).copy();
+                yield run;
+            }
+            case SERVICE -> {
+                Service.Pick pick = armed.under() || !p.getOffhandItem().isEmpty() ? null
+                        : Service.pick(def, s, p.getInventory().items);
+                if (pick == null) {
+                    yield null;
+                }
+                Running run = main(kind, p, g, Service.ticks(def, pick.role()));
+                run.role = pick.role();
+                run.partSlot = pick.slot();
+                run.partSnapshot = p.getInventory().items.get(pick.slot()).copy();
+                yield run;
+            }
         };
         if (r == null) {
             return Result.REFUSED;
@@ -153,6 +187,7 @@ public final class GunActions {
             case UNLOAD -> r.unloadAction;
             case UNJAM -> GunAction.UNJAM;
             case BARREL -> GunAction.BARREL_CHANGE;
+            case SERVICE, CLEAN -> GunAction.SERVICE;
             case RELOAD -> r.phase != Phase.MAIN ? GunAction.LOAD_START
                     : r.quick ? GunAction.RELOAD_QUICK
                     : r.steps.getFirst();
@@ -393,6 +428,30 @@ public final class GunActions {
                         long now = p.level().getGameTime();
                         set(gun, armed, s.withBarrel(Barrels.exchange(spare, Optional.empty(), s.barrel().at(def.barrel(), now), now).state()));
                         p.getInventory().setChanged();
+                    }
+                    return true;
+                }
+                case CLEAN -> {
+                    ItemStack kit = p.getInventory().items.get(r.partSlot);
+                    if (ItemStack.matches(kit, r.partSnapshot) && p.getOffhandItem().isEmpty()) {
+                        set(gun, armed, Cleaning.clean(def, s));
+                        Cleaning.use(kit);
+                        p.getInventory().setChanged();
+                        p.displayClientMessage(Component.translatable("mineassault.clean.done"), true);
+                    }
+                    return true;
+                }
+                case SERVICE -> {
+                    ItemStack spare = p.getInventory().items.get(r.partSlot);
+                    if (ItemStack.matches(spare, r.partSnapshot) && p.getOffhandItem().isEmpty()) {
+                        float from = PartWear.condition(def.maintenance(), s, r.role);
+                        GunState after = Service.exchange(def, s, r.role, spare);
+                        set(gun, armed, after);
+                        p.getInventory().setChanged();
+                        p.displayClientMessage(Component.translatable("mineassault.service.done",
+                                Component.translatable("tooltip.mineassault.part." + r.role.key()),
+                                Math.round(from * 100),
+                                Math.round(PartWear.condition(def.maintenance(), after, r.role) * 100)), true);
                     }
                     return true;
                 }

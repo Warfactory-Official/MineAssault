@@ -926,7 +926,12 @@
   },
   "barrel": {
     "perShot": 1.48,
-    "tau": 205
+    "tau": 205,
+    "type": "ma_gpmg:hk21e",
+    "swap": {
+      "self": 5.7,
+      "coop": 2.3
+    }
   },
   "slots": {
     "bipod": {

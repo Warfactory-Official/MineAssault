@@ -1093,5 +1093,8 @@
   "barrel": {
     "perShot": 1.26,
     "tau": 114
+  },
+  "maintenance": {
+    "barrelType": "suppressed"
   }
 }

@@ -3,6 +3,7 @@ package com.wf.mineassault.pack;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoItems;
@@ -75,11 +76,18 @@ public final class PackItems {
                             })
                             .build());
                 });
+                if (!Parts.items().isEmpty()) {
+                    helper.register(tabId(PARTS), CreativeModeTab.builder()
+                            .title(Component.translatable("itemGroup.mineassault.parts"))
+                            .icon(() -> new ItemStack(Parts.items().values().iterator().next()))
+                            .displayItems((params, out) -> Parts.stacks(content).forEach(out::accept))
+                            .build());
+                }
             });
         }
     }
 
-    public static final String MAGAZINES = "magazines", MAGAZINES_UNUSED = "magazines_unused";
+    public static final String PARTS = "parts", MAGAZINES = "magazines", MAGAZINES_UNUSED = "magazines_unused";
 
     public record Tab(String title, List<ResourceLocation> items, List<ResourceLocation> rounds) {
     }

@@ -7,6 +7,8 @@ import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.Cleaning;
+import com.wf.mineassault.gun.Service;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
@@ -196,7 +198,9 @@ public final class MaHud {
                         keyHint("gun.rangefinder", hintLabel("rangefind"), true, key("rangefind")),
                         keyHint("gun.light", hintLabel("light"), true, key("light")),
                         keyHint("gun.under", hintLabel("underbarrel"), true, key("underbarrel")),
-                        keyHint("gun.barrel_change", hintLabel("barrel"), true, key("barrel")))));
+                        keyHint("gun.barrel_change", hintLabel("barrel"), true, key("barrel")),
+                        keyHint("gun.service", hintLabel("service"), true, key("service")),
+                        keyHint("gun.clean", hintLabel("clean"), true, key("clean")))));
     }
 
     public static void register() {
@@ -267,7 +271,11 @@ public final class MaHud {
             memo();
             return under;
         });
-        Signals.bool(SUBJECT, "barrel_change", g -> g.def().barrel().quickChange());
+        Signals.bool(SUBJECT, "barrel_change", g -> g.def().barrel().quickChange() && g.def().maintenance().modularBarrel());
+        Signals.bool(SUBJECT, "service", g -> Service.pick(g.def(), Guns.state(Minecraft.getInstance().player.getMainHandItem()),
+                Minecraft.getInstance().player.getInventory().items) != null);
+        Signals.bool(SUBJECT, "clean", g -> Cleaning.needed(g.def(), Guns.state(Minecraft.getInstance().player.getMainHandItem()))
+                && Cleaning.kit(Minecraft.getInstance().player.getInventory().items) >= 0);
         UiLayouts.register(layout(GUN, stack(
                 when("gun.present", stack(absolute(stack(overlays())),
                         readout(), barrelHud(), handlingHints(), gearHints())),

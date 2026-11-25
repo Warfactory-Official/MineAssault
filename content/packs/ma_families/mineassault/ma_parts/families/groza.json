@@ -1,0 +1,9 @@
+{
+  "name": "OTs-14 Groza",
+  "members": [
+    "ma_bullpups:groza"
+  ],
+  "maintenance": {
+    "fragility": 1.5
+  }
+}

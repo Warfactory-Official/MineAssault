@@ -241,6 +241,7 @@ def stageBuiltinPacks = tasks.register('stageBuiltinPacks', Sync) {
 sourceSets.main.resources.srcDir(builtinDir)
 neoForge.runs.named('gameTestServer') {
     systemProperty 'mineassault.gametest.builtinPacks', builtinPacks().keySet().join(',')
+    if (project.hasProperty('gametestOnly')) systemProperty 'mineassault.gametest.only', project.property('gametestOnly')
 }
 tasks.named('processResources').configure { dependsOn stageBuiltinPacks }
 

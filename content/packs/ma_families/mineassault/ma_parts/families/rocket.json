@@ -1,0 +1,8 @@
+{
+  "name": "Rocket launcher",
+  "members": [
+    "ma_launch:rpg7",
+    "ma_launch:smaw",
+    "ma_launch:c90"
+  ]
+}

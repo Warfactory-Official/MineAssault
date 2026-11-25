@@ -81,9 +81,9 @@ class GunFxTest {
     void integralSuppressorIsSuppressed() {
         GunState bare = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
                 RIFLE.fireModes().getFirst(), Map.of());
-        assertFalse(GunSoundKeys.suppressed(RIFLE, bare));
+        assertFalse(GunSoundKeys.suppressed(RIFLE, bare, true));
         GunDef integral = rifle(RIFLE.sounds(), GunDef.Flash.SUPPRESSED);
-        assertTrue(GunSoundKeys.suppressed(integral, bare));
+        assertTrue(GunSoundKeys.suppressed(integral, bare, true));
     }
 
     @Test
@@ -114,8 +114,8 @@ class GunFxTest {
         GunDef shotgun = C.guns().get(ResourceLocation.parse("matestg:shotgun"));
         assertSame(shotgun.sounds().get("fireSuppressed"), GunSoundKeys.fire3p(shotgun, null, true, false),
                 "fireSuppressed before fire3p");
-        assertSame(RIFLE.sounds().get("fireDistant"), GunSoundKeys.fireDistant(RIFLE, null, false));
-        assertNull(GunSoundKeys.fireDistant(RIFLE, null, true), "suppressor => no distant report");
+        assertSame(RIFLE.sounds().get("fireDistant"), GunSoundKeys.fireDistant(RIFLE, null, 1));
+        assertNull(GunSoundKeys.fireDistant(RIFLE, null, 0), "suppressor => no distant report");
     }
 
     /** reloadTactical = [0..1 s at 1x, 1..2.5 at 1.2x]: "reloadTactical.1" plays at the second segment's start. */

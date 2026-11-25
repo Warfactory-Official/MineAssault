@@ -1,0 +1,11 @@
+{
+  "name": "SCAR-H",
+  "members": [
+    "ma_scar:mk17",
+    "ma_scar:mk20_gb",
+    "ma_scar:scar_h_gb",
+    "ma_scar:scar_h_sf",
+    "ma_scar:scar_h_tt",
+    "ma_marksman:scar_h_pr"
+  ]
+}

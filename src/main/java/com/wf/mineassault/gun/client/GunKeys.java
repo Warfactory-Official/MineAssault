@@ -28,8 +28,11 @@ public final class GunKeys {
     public static final KeyMapping LIGHT = key("light", GLFW.GLFW_KEY_BACKSLASH);
     public static final KeyMapping UNDERBARREL = key("underbarrel", GLFW.GLFW_KEY_COMMA);
     public static final KeyMapping BARREL = key("barrel", GLFW.GLFW_KEY_Y);
+    public static final KeyMapping SERVICE = key("service", GLFW.GLFW_KEY_SEMICOLON);
+    public static final KeyMapping CLEAN = key("clean", GLFW.GLFW_KEY_APOSTROPHE);
     private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
-            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD, LIGHT, UNDERBARREL, BARREL};
+            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, LOAD_PRESET, ZOOM, BREATH_HOLD, LIGHT, UNDERBARREL, BARREL,
+            SERVICE, CLEAN};
 
     private GunKeys() {
     }

@@ -1,0 +1,10 @@
+{
+  "name": "MG42",
+  "members": [
+    "ma_lmgs:mg42",
+    "ma_gpmg:mg3"
+  ],
+  "maintenance": {
+    "class": "belt_mg_recoil"
+  }
+}

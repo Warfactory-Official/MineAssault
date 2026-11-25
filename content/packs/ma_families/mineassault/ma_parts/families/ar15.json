@@ -1,0 +1,20 @@
+{
+  "name": "AR-15",
+  "members": [
+    "ma_rifles:m4a1",
+    "ma_rifles:m16a4",
+    "ma_rifles:mk18",
+    "ma_rifles:mk12",
+    "ma_rifles:c8_iur",
+    "ma_rifles:ak_19",
+    "ma_assault:hk416",
+    "ma_assault:hk433",
+    "ma_assault:acr",
+    "ma_assault:arx160",
+    "ma_assault:grot",
+    "ma_assault:beryl",
+    "ma_assault:bren_2",
+    "ma_assault:g95",
+    "ma_assault:type_89"
+  ]
+}

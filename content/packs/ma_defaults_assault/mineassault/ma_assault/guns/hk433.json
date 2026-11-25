@@ -928,6 +928,11 @@
   },
   "barrel": {
     "perShot": 1.83,
-    "tau": 128
+    "tau": 128,
+    "type": "ma_assault:hk433",
+    "swap": {
+      "self": 4.1,
+      "coop": 1.6
+    }
   }
 }

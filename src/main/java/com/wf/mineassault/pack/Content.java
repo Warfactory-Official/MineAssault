@@ -4,6 +4,7 @@ import com.wf.wflib.audio.api.SoundSpec;
 import com.google.gson.JsonObject;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.BackpackDef;
+import com.wf.mineassault.pack.def.FamilyDef;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunDef;
@@ -28,6 +29,7 @@ import java.util.Set;
  * {@code assets/<ns>/player_animator/<path>.json} player-animator files, validated. {@code unlinked}: non-null
  * until {@link PackLoader#link} (WFLib ammo final); unlinked guns' default {@code coopReload} is false.
  * {@code skeletons}: gun + motion model nodes and clips by model id (server gun posing).
+ * {@code families}: part-sharing groups ({@code GunDef.maintenance} already resolved against them).
  */
 public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> calibres,
                       Map<ResourceLocation, RoundDef> rounds,
@@ -35,7 +37,7 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
                       Map<ResourceLocation, MagazineDef> magazines,
                       Map<ResourceLocation, GunDef> guns, Map<ResourceLocation, AttachmentDef> attachments,
                       Map<ResourceLocation, GrenadeDef> grenades, Map<ResourceLocation, ArmorDef> armor,
-                      Map<ResourceLocation, BackpackDef> backpacks,
+                      Map<ResourceLocation, BackpackDef> backpacks, Map<ResourceLocation, FamilyDef> families,
                       Map<ResourceLocation, JsonObject> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,
                       Map<ResourceLocation, MotionDef> motions, Map<ResourceLocation, MotionRig> motionRigs,
                       Map<ResourceLocation, MotionTargetRig> motionTargets,
@@ -43,7 +45,7 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
                       @Nullable Unlinked unlinked) {
 
     public static final Content EMPTY = new Content(List.of(),
-            Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
+            Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
             Map.of(), Map.of(), Map.of(), Map.of(),
             new Unlinked(List.of(), Set.of()));
 

@@ -10,6 +10,7 @@ import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
 import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Underbarrel;
@@ -119,7 +120,8 @@ public final class Crosshair {
         }
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
         float cone = ServerFire.spread(armed.def(), armed.state(), AhfStance.posture(p), LocalGun.ads(pt), moving,
-                LocalGun.air(), p.level().getGameTime()) * (shapeRound == null ? 1 : shapeRound.coneMul());
+                LocalGun.air(), p.level().getGameTime(), Durability.client())
+                * (shapeRound == null ? 1 : shapeRound.coneMul());
         var win = Minecraft.getInstance().getWindow();
         float target = Math.max(px(cone, ViewmodelRenderer.worldFovNow(), win.getHeight()) / (float) win.getGuiScale(),
                 MIN_GAP);

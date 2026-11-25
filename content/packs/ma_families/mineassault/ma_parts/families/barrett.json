@@ -1,0 +1,10 @@
+{
+  "name": "Barrett",
+  "members": [
+    "ma_snipers:m82a1",
+    "ma_snipers:xm109"
+  ],
+  "maintenance": {
+    "class": "semi_am_recoil"
+  }
+}

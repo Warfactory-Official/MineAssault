@@ -22,6 +22,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 <pack>/mineassault/<ns>/grenades/<path>.json                hand grenade
 <pack>/mineassault/<ns>/armor/<path>.json                   worn armour piece (WFLib)
 <pack>/mineassault/<ns>/backpacks/<path>.json               worn backpack (WFLib)
+<pack>/mineassault/<ns>/families/<path>.json                part-sharing gun family (no item; part items derived)
 <pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
 ```
 - Several namespaces per pack allowed; several packs per namespace allowed (lang, sounds.json merge as resource packs).
@@ -54,7 +55,7 @@ Source of truth: `content/packs/<pack-id>/` (tracked: `ma_defaults_*`, `ma_motio
 ## Ids
 - Def id = `<ns>:<path>`; `<path>` = file path under the type dir minus `.json`.
 - `ns` `[a-z0-9_.-]+`, `path` `[a-z0-9_.-/]+`. Uppercase => load error, never lowercased. `ns` = loaded mod id => load error, except the providing mod's own id in its jar packs.
-- Magazine, gun, attachment, grenade, armor, backpack def => one item under its id; calibre, round => WFLib ammo; motion => no item and no lang key. Ids are unique across all types (WFLib ammo: one id space for calibres + variants).
+- Magazine, gun, attachment, grenade, armor, backpack def => one item under its id; calibre, round => WFLib ammo; motion, family => no item and no lang key ([maintenance](#maintenance) part items: generated ids + names). Ids are unique across all types (WFLib ammo: one id space for calibres + variants).
 - RL fields (`calibre`, `variant`, `model`, textures, sound `event`, warheads) same charset.
 - Unknown field, duplicate key => load error. Absent optional field => default.
 
@@ -235,6 +236,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `spent` | RL item | replaces the gun in the hand when spent; unknown after common setup => load error; needs `disposable` | none: consumed | n |
 | `pose` | [pose](#pose) | first-person corrections | none | n |
 | `barrel` | WFLib `BarrelSpec` ([barrels](../../../WF-Ballistics/docs/barrels.md)) | heat -> spread / jams / cook-off (`closed` / `manual` only) / wear; `perShot` degC per round + `tau` s cooling = the per-gun heating modifier (shipped guns: `tools/malib/barrelheat.py`, charge / mass law); `type` = quick-change family (spare barrel item, self + co-op change) | WFLib defaults, fixed barrel | n |
+| `maintenance` | [maintenance](#maintenance) | part wear | class defaults | n |
 
 - First-person arms = WFLib's `wflib:models/arms/player_arms.glb` (generated here) ([internal/RIG_ROADMAP](../internal/RIG_ROADMAP.md) 'Animation authority and player arms'), never the gun's; material `extras.textureSlot` in a weapon model => load error.
 - Magazine: seated one at `mag_socket` (reload with none seated, or clip driving `magazine_drop`: the incoming one). Modelled => its model seated there; else the gun's own nodes, shown / hidden by `hide` + `magazineRender`.
@@ -397,7 +399,8 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `fireAds` | shot at ADS > 0.5; fallback `fire` |
 | `fireLastAds` | last shot at ADS > 0.5; fallback `fireLast` > `fireAds` > `fire` |
 | `unjam` | clear a stoppage (reload key while jammed); fallback `charge`, else 1.5 s base pose; closed / manual: chambered round lost, open: top feed round lost |
-| `barrelChange` | own quick-change barrel swap (barrel key); none => base pose for `barrel.swap.self` |
+| `barrelChange` | own quick-change barrel swap (barrel key; `maintenance.modularBarrel` only); none => base pose for `barrel.swap.self` |
+| `service` | field part swap (service key); none => base pose for the part's `swap` |
 | `barrelAssist` | gunner side of a co-op barrel change; none => base pose for `barrel.swap.coop`; fire refused meanwhile |
 | `selector` | fire-mode lever: additive like `bipod`, `fireModes[i]` at `i / (n-1)` of its length, moves 1 mode per `modeSwitch` length; one clip, needs 2+ `fireModes` |
 | `switchIn` | underbarrel `weapon` only: host -> it armed; trigger, ADS, reload refused while it plays (client) |
@@ -501,6 +504,67 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 - Fire: `requireLock` && !LOCKED => refused, round kept. Else WFLib missile from the eye along the sight line, designated on the lock (none unlocked); round def = the tube's ammunition only (flight from `missile`).
 - `decoyChance`: flares come in salvos; per-flare rolls compound (`1 - (1 - p)^n`: 3 flares at 0.9 => 0.999) and WFLib's per-flare race depends on the target's signature. One roll per salvo keeps p per countermeasure use; salvo = decoys first seen by that missile within 1 s of the salvo's first.
 
+### maintenance
+Gun `maintenance` / family def `maintenance`; precedence gun > family > class. Server config `durability` (default on, synced) off => no wear (shots, rain, swim, barrel heat wear), worn parts and suppressors act new; parts and swaps unchanged.
+
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `class` | class key | roles + default `wear` | derived (below) | n |
+| `wear` | float >= 0 | dp points per shot | class x `fragility` | n |
+| `fragility` | float > 0 | manufacturing tolerance: x default `wear`, `rainRate`, `swimRate`, cleanliness loss; < 1 tolerant (Soviet / Warsaw-bloc 0.7), > 1 fragile (9x39 SP-5/SP-6 line 1.5) | 1 | n |
+| `rainRate`, `swimRate` | float >= 0 | points per s: hotbar / off-hand gun in rain at the eye / in water; applied once per s | 0.004 / 0.05 | n |
+| `barrelType` | string | extra barrel group suffix (integral-suppressor barrel: `suppressed`); absent => `barrel.type` => `quick_<type path>`, else none | none | n |
+| `modularBarrel` | bool | barrel field-replaceable (spare-barrel change, needs `barrel.type`) | `barrel.type` present | n |
+| `parts` | map role -> `{dp: float > 0 = 100, weight: float >= 0, swap: float s >= 0, curve: {ok: (0,1] = 0.6, max: [0,1] = 0.5, k: > 0 = 2}}` | role must be in the class; gun level only outside a multi-member family; one level per family | role defaults | n |
+
+| role | weight | swap s | low condition |
+|---|---:|---:|---|
+| `barrel` | 1 | `barrel.swap.self` | condition `= 1 - BarrelState.wear`; point => `wear += 1/dp`; `barrel.wear.spread` / `.jam` |
+| `bolt_group` | 3 | 5 | jam |
+| `gas_system` | 2 | 6 | jam |
+| `spring` | 2 | 3 | jam |
+| `fire_control` | 1 | 6 | misfire |
+
+| class | roles (B Bg Fc Sp Gs) | wear | barrel ref mm | derived when (first match) |
+|---|---|---:|---:|---|
+| `none` | | 0 | | `disposable` or `guided` |
+| `launcher` | B Fc | 0.05 | 1000 | `flash: launcher` |
+| `revolver` | B Bg Fc | 0.012 | 114 | `feed.internal` + `action: open` + `flash: pistol` |
+| `pistol` | B Bg Fc Sp | 0.024 | 114 | operation `slide` |
+| `pump_shotgun` | B Bg Fc | 0.02 | 500 | `manual` + operation `pump` |
+| `bolt_action` | B Bg Fc | 0.02 | 610 | `manual`, internal feed |
+| `bolt_action_am` | B Bg Fc Sp | 0.04 | 610 | `manual`, magazine feed |
+| `auto_shotgun` | all | 0.03 | 500 | `flash: shotgun` |
+| `belt_mg` | all | 0.012 | 508 | `flash: mg` + `feed.belt` |
+| `lmg` | all | 0.016 | 508 | `flash: mg` |
+| `smg` | B Bg Fc Sp | 0.018 | 250 | `flash: pistol` |
+| `semi_am` | all | 0.04 | 610 | `flash: sniper` |
+| `rifle_gas` | all | 0.024 | 508 | else |
+| `pistol_gas`, `rifle_blowback` | all / B Bg Fc Sp | 0.024 | 114 / 508 | authored only |
+| `semi_am_recoil` | B Bg Fc Sp | 0.04 | 610 | authored only |
+| `belt_mg_recoil`, `belt_mg_blowback` | B Bg Fc Sp | 0.012 | 508 | authored only |
+
+- Per shot: `acc += wear`; each whole point -> role `pick(serial, points)` (seeded, weights) => client + server agree; `serial` assigned by the server on the gun's first inventory tick.
+- Shot: misfire roll (`fire_control` curve) first => click, nothing consumed, ack `MISFIRE`, burst / auto stops until the trigger is pressed again. Jam = `1 - (1 - heat jam)(1 - prod(1 - curve(c)))` over `bolt_group` / `gas_system` / `spring`; `action: manual` never.
+- Rifle gas tuning: bolt group below `ok` after ~5000 rounds (`0.4 * 100 * 9 / 3 / 0.024`).
+- Field swap (key `service`, default `;`): host weapon, off hand empty, lowest-condition non-barrel part with a better part item of its key in the inventory; `swap` s (authored `service` clip wins), cancelled like a reload; exchange: spare item takes the fitted dp. Barrel: `modularBarrel` => spare-barrel change, else workshop only. Receiver: no part, no wear. Underbarrel weapons: no wear.
+- Cleanliness: second counter per non-barrel part (`PartWear.dirt`, 0 clean .. 1 dirty) and per suppressor (`Mount.dirt`), absent = clean. Loss: shot `0.0013` x role share, rain `0.01` / s, swimming `0.05` / s (only while the gun is in a wet hotbar / off-hand slot), x `fragility`. Role shot / wet share: bolt_group 1 / 0.7, gas_system 1.5 / 0.4, fire_control 0.4 / 1.2, spring 0.3 / 0.5; barrel none. Suppressor: 2x a part's shot loss.
+- Failure: part chance `1 - (1 - dpCurve(condition)) * (1 - CLEAN(clean))`, `CLEAN` = `{ok 0.5, max 0.35, k 2}`; same outcome per role as wear (jam roles stop, `fire_control` clicks). Suppressor effective condition `dpCondition * (1 - 0.5 * dirt)`.
+- Clean (key `clean`, default `'`): host weapon, off hand empty, a `mineassault:cleaning_kit` in the inventory (24 uses, 1 per cleaning), something cleaner-able; 8 s, cancelled like a reload; plays the `service` clip. Every part and suppressor cleaned down to its wear: `dirt = min(dirt, 1 - dpCondition)`. Part / suppressor items keep `mineassault:dirt` through swaps and removal. Server `durability` off => no fouling or fouling failures.
+- Part item ids: `<family ns>:part/<family path>/<role>`; barrel `mineassault:part/<barrel group>/barrel/<calibre path>_<length>` (family-independent), calibre = `feed.internal.calibres[0]` / first accepted magazine's, length = `barrelLength / class ref`: `< 0.75` short, `> 1.15` long, else standard. `mineassault:dp` component = dp left (absent => full). Icons: non-barrel `mineassault:item/part/<role>/<family path>.png` (32x32, GAMMA art + source pill label, `tools/part_icons.py`), else `<role>/_generic`. Barrel items: the gun's extracted barrel glTF `<gun model stem>_barrel.glb` beside its model (`tools/barrel_models.py`; entity model, part = first member with a file, `wflib:spare_barrel` = first gun of its `barrel.type`), else flat `item/part/barrel`.
+
+## Family
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `name` | string | part item name prefix | | y |
+| `members` | gun RL[] | non-empty, unique; each gun in <= 1 family; other pack => `requires` | | y |
+| `maintenance` | [maintenance](#maintenance) | members' defaults | none | n |
+
+- Gun in no family => own family (id = gun id, name = gun item name).
+- Family id shares the def id space. Shipped: pack `ma_families` (namespace `ma_parts`), generated by `tools/gun_families.py` (table there; `--count` = part item census).
+- Barrel group = interface by class + suffix: pistol (`pistol`, `pistol_gas`), `revolver`, `smg`, `rifle` (gas, blowback), `bolt` (+ AM), `semi_am` (+ recoil), `pump`, `shotgun`, `mg` (belt, LMG), `launcher_<gun>` (own tube); `_<barrelType>` or `_quick_<barrel.type>` appended. Equal group + calibre + length => one item across families.
+- `/reload` changing the part item id set => restart required.
+
 ### cycle
 | field | type | unit | default | req |
 |---|---|---|---|---|
@@ -549,6 +613,7 @@ inline = `{model: RL = wflib:guided_rocket, warhead: RL = wflib:standard, speed:
 | `flashlight` | `{color: #rrggbb = #fff4e6, range: m > 0 = 48, intensity: > 0 = 500, inner: deg (0,89) = min(6, outer), outer: deg (0,89) = 22, cookie: RL .png = gemrender:textures/light/flashlight.png, ir: bool = false}` | weapon light: GemRender shadowed spot along each `flashlight` frame's -Z (none => `mount`) while the gun's light is on (key `light`, default `\`, server-checked, on the gun stack => others see it); `intensity` ~ E 1 at `sqrt(intensity)` m; `inner > outer` => load error; every non-`ir` weapon light also throws a dim, wide, shadowed spill around its beam (68 deg half angle, 30% of `intensity`, near-field softened, <= 24 m; client option `flashlightSpill`); `ir` => GemRender IR light: only night vision / IR sensors see it; an attachment (or gun) with both `laser` and `flashlight` is a combined unit: the `light` key steps laser -> flashlight -> both (other lasers stay always-on, other lights on / off) | slot `flashlight` => all defaults, else none | n |
 | `slots` | map slot -> slotDef (no `rail`) | nested (piggyback, offset mount) | {} | n |
 | `suppressor` | bool | | false | n |
+| `durability` | `{dp: float > 0 = 1000, wear: float >= 0 = 0.25}` | suppressor only (else load error): `wear` dp per shot through it; condition `c = 1 - used / dp`: `c < 0.6` => `fireDistant` heard to `range * (0.6 - c) / 0.6`, `c < 0.3` => muzzle flash, `c = 0` => unsuppressed (stays fitted). dp on the mount, `mineassault:dp` on the item when removed | suppressor => defaults | n |
 | `hideFlash` | bool | | false | n |
 | `weapon` | [weapon](#weapon) | underbarrel weapon fired from this attachment's `muzzle` | none | n |
 | `massKg` | float >= 0 | | 0 | n |

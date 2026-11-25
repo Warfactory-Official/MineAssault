@@ -2,6 +2,7 @@ package com.wf.mineassault.gun;
 
 import com.wf.mineassault.gun.gametest.ReloadGameTest;
 import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.gun.gametest.WearGameTest;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.gun.client.LocalGun;
 import net.minecraft.network.chat.Component;
@@ -40,7 +41,7 @@ public final class GunSystem implements MineAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.tests(modBus, GunGameTest.class, ReloadGameTest.class);
+        GameTestSetup.tests(modBus, GunGameTest.class, ReloadGameTest.class, WearGameTest.class);
         GunContent.COMPONENTS.register(modBus);
         GunContent.ENTITIES.register(modBus);
         modBus.addListener(RegisterEvent.class, e -> GunItems.register(e, MineAssault.content()));
@@ -62,7 +63,7 @@ public final class GunSystem implements MineAssaultSystem {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("gun-15");
+        PayloadRegistrar r = event.registrar("gun-16");
         r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
             ServerPlayer p = (ServerPlayer) ctx.player();
             PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));

@@ -11,7 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-/** Magazines, guns, backpacks into {@link PackItems}; quick-change barrel types. */
+/** Magazines, guns, backpacks into {@link PackItems}; part items ({@link Parts}); quick-change barrel types. */
 public final class GunItems {
     private GunItems() {
     }
@@ -22,6 +22,7 @@ public final class GunItems {
                 content.magazines().values().forEach(d -> PackItems.put(helper, d.id(), new PackMagazineItem(d)));
                 content.guns().values().forEach(d -> PackItems.put(helper, d.id(), new GunItem(d)));
                 content.backpacks().values().forEach(d -> PackItems.put(helper, d.id(), new PackBackpackItem(d)));
+                Parts.register(helper, content);
             });
             barrelTypes(content);
         }
@@ -29,6 +30,7 @@ public final class GunItems {
 
     public static void onReloaded(ContentReloadedEvent e) {
         barrelTypes(MineAssault.content());
+        Parts.rebind(MineAssault.content());
     }
 
     /** Quick-change gun barrels -> WFLib types, named after the gun. */

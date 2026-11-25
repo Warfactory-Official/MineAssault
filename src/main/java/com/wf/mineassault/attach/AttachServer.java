@@ -7,6 +7,7 @@ import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.GunItem;
@@ -94,6 +95,10 @@ public final class AttachServer {
             return no(why);
         }
         Mount m = Mount.of(st.getItemHolder(), Tree.slot(def, s.attachments(), path).rail() == null ? 0 : notch);
+        AttachmentDef.Durability d = a.def().durability();
+        if (d != null) {
+            m = m.withUsed(d.dp() - Parts.dp(st, d.dp())).withDirt(Parts.dirt(st));
+        }
         st.shrink(1);
         inv.setChanged();
         return ok(s.withAttachments(Tree.with(s.attachments(), path, m)));
@@ -124,9 +129,17 @@ public final class AttachServer {
         return ok(WeaponLight.fitted(def, out) ? out : out.withLight(false).withLaserOff(false));
     }
 
-    /** Mount items + underbarrel rounds (chamber included). */
+    /** Mount items (dp left on worn ones) + underbarrel rounds (chamber included). */
     private static void give(ServerPlayer p, Mount m) {
-        p.getInventory().placeItemBackInInventory(new ItemStack(m.item()));
+        ItemStack st = new ItemStack(m.item());
+        AttachmentDef.Durability d = m.def().durability();
+        if (d != null && m.used() > 0) {
+            st.set(Parts.DP.get(), Math.max(0, d.dp() - m.used()));
+        }
+        if (d != null && m.dirt() > 0) {
+            st.set(Parts.DIRT.get(), m.dirt());
+        }
+        p.getInventory().placeItemBackInInventory(st);
         new PlayerRounds(p).give(m.rounds().runs());
         m.chamber().ifPresent(r -> new PlayerRounds(p).give(r, 1));
         m.children().values().forEach(c -> give(p, c));

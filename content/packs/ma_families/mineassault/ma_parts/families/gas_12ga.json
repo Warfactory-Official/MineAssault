@@ -1,0 +1,8 @@
+{
+  "name": "12ga box-fed gas shotgun",
+  "members": [
+    "ma_shotguns:saiga12",
+    "ma_shotguns:vepr12",
+    "ma_shotguns:aa12"
+  ]
+}

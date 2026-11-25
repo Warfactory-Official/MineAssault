@@ -1,0 +1,11 @@
+{
+  "name": "SVD",
+  "members": [
+    "ma_marksman:svd",
+    "ma_marksman:svds",
+    "ma_marksman:svdk"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

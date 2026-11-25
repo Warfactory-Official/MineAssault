@@ -3,6 +3,11 @@ package com.wf.mineassault.pack;
 
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.barrel.api.BarrelSpec;
+import com.wf.mineassault.pack.def.FamilyDef;
+import com.wf.mineassault.pack.def.Maintenance;
+import com.wf.mineassault.wear.Curve;
+import com.wf.mineassault.wear.GunClass;
+import com.wf.mineassault.wear.PartRole;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.view.api.ArmLimits;
 import com.mojang.serialization.JsonOps;
@@ -106,7 +111,7 @@ final class DefParser {
     }
 
     /** The parsed gun and an optional explicit {@code coopReload} setting; null keeps the loader's default rule. */
-    record ParsedGun(GunDef def, @Nullable Boolean coopReload) {
+    record ParsedGun(GunDef def, @Nullable Boolean coopReload, Maintenance.Authored maintenance) {
     }
 
     // ------------------------------------------------------------------ display
@@ -644,10 +649,21 @@ final class DefParser {
         Laser laser = laser(definitionObject, s);
         Flashlight flashlight = flashlight(definitionObject, slot, s);
         GunDef weapon = weapon(id, display, definitionObject, s);
+        AttachmentDef.Durability durability = suppressor ? AttachmentDef.Durability.SUPPRESSOR : null;
+        JsonObjectReader durabilityObject = definitionObject.obj("durability");
+        if (durabilityObject != null) {
+            if (!suppressor) {
+                s.add("durability", "durability without suppressor");
+            }
+            durability = new AttachmentDef.Durability(
+                    durabilityObject.num("dp", AttachmentDef.Durability.SUPPRESSOR.dp(), Range.POS),
+                    durabilityObject.num("wear", AttachmentDef.Durability.SUPPRESSOR.wear(), Range.NONNEG));
+            durabilityObject.end();
+        }
         definitionObject.end();
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
                 massKg, rear, slots, alternateSights, null, massProperties, hostUnits, laser, sensors,
-                rangefinder, flashlight, weapon);
+                rangefinder, flashlight, weapon, durability);
     }
 
     @Nullable
@@ -948,6 +964,7 @@ final class DefParser {
         Map<GunAction, Float> commits = commits(definitionObject, animations, s);
         BarrelSpec barrel = barrel(definitionObject, s);
         GunDef.Cycle cycle = cycle(definitionObject, modes, s);
+        Maintenance.Authored maintenance = maintenance(definitionObject.obj("maintenance"));
         definitionObject.end();
         boolean internal = feed instanceof GunDef.Feed.Internal;
         if (guided != null && !internal) {
@@ -990,7 +1007,7 @@ final class DefParser {
                 recoil, ads, hide, rails, slots, Map.copyOf(animations), Map.copyOf(sounds), massKg,
                 false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
                 sprintState[0], pose, null, layers, massProperties, operations, animationFamily, commits, Map.of(), barrel, cycle);
-        return new ParsedGun(def, coop);
+        return new ParsedGun(def, coop, maintenance);
     }
 
     static MotionDef motion(ResourceLocation id, JsonElement e, Sink s) {
@@ -1465,6 +1482,53 @@ final class DefParser {
 
     private static <E extends Enum<E> & Named> JsonIn.Item<E> named(Class<E> type) {
         return (e, path, s) -> JsonIn.choice(e, path, s, type, null);
+    }
+
+    // ------------------------------------------------------------------ maintenance
+
+    /** Gun / family {@code maintenance} block; absent => {@link Maintenance.Authored#NONE}. */
+    static Maintenance.Authored maintenance(@Nullable JsonObjectReader o) {
+        if (o == null) {
+            return Maintenance.Authored.NONE;
+        }
+        Maintenance.Authored m = new Maintenance.Authored(o.choice("class", GunClass.class, null),
+                optNum(o, "wear", Range.NONNEG), optNum(o, "rainRate", Range.NONNEG),
+                optNum(o, "swimRate", Range.NONNEG), o.optBool("modularBarrel"),
+                Map.copyOf(o.map("parts", named(PartRole.class), DefParser::partOverride)),
+                o.has("barrelType") ? o.reqStr("barrelType") : null, optNum(o, "fragility", Range.POS));
+        o.end();
+        return m;
+    }
+
+    @Nullable
+    private static Float optNum(JsonObjectReader o, String key, Range r) {
+        return o.has(key) ? o.num(key, 0, r) : null;
+    }
+
+    private static Maintenance.PartOverride partOverride(JsonElement e, String path, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, path, s);
+        Curve curve = null;
+        JsonObjectReader c = o.obj("curve");
+        if (c != null) {
+            float ok = c.num("ok", Curve.DEFAULT.ok(), new Range(0, true, 1, false));
+            float max = c.num("max", Curve.DEFAULT.max(), Range.UNIT);
+            float k = c.num("k", Curve.DEFAULT.k(), Range.POS);
+            c.end();
+            curve = ok > 0 && k > 0 ? new Curve(ok, Math.clamp(max, 0, 1), k) : Curve.DEFAULT;
+        }
+        Maintenance.PartOverride p = new Maintenance.PartOverride(optNum(o, "dp", Range.POS),
+                optNum(o, "weight", Range.NONNEG), optNum(o, "swap", Range.NONNEG), curve);
+        o.end();
+        return p;
+    }
+
+    static FamilyDef family(ResourceLocation id, JsonElement e, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, "", s);
+        String name = o.reqStr("name");
+        List<ResourceLocation> members = o.reqList("members", JsonIn::rl, true, true);
+        Maintenance.Authored m = maintenance(o.obj("maintenance"));
+        o.end();
+        return new FamilyDef(id, name == null ? "" : name, members, m);
     }
 
     // ------------------------------------------------------------------ tag

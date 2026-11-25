@@ -931,7 +931,12 @@
   },
   "barrel": {
     "perShot": 1.39,
-    "tau": 213
+    "tau": 213,
+    "type": "ma_lmgs:m60",
+    "swap": {
+      "self": 6.0,
+      "coop": 2.4
+    }
   },
   "slots": {
     "bipod": {

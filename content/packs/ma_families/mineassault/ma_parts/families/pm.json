@@ -1,0 +1,9 @@
+{
+  "name": "PM",
+  "members": [
+    "ma_pistols:pm"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

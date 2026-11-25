@@ -16,6 +16,10 @@ import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.FamilyDef;
+import com.wf.mineassault.pack.def.Maintenance;
+import com.wf.mineassault.wear.GunClass;
+import com.wf.mineassault.wear.PartRole;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
@@ -87,10 +91,13 @@ final class Validator {
     private final Map<ResourceLocation, GltfSkeleton> skeletons = new HashMap<>();
     private final Map<Pack, Set<String>> closures = new HashMap<>();
     private final List<Content.WflibRef> wflibRefs = new ArrayList<>();
+    private final Map<ResourceLocation, Maintenance.Authored> upkeep;
 
     Validator(PackLoader loader, List<Pack> packs, Map<ResourceLocation, RawDef> raw,
-              Map<ResourceLocation, Object> defs, Map<ResourceLocation, Tag> tags) {
+              Map<ResourceLocation, Object> defs, Map<ResourceLocation, Tag> tags,
+              Map<ResourceLocation, Maintenance.Authored> upkeep) {
         this.loader = loader;
+        this.upkeep = upkeep;
         this.packs = packs;
         this.raw = raw;
         this.defs = defs;
@@ -150,10 +157,67 @@ final class Validator {
                 case GrenadeDef x -> grenade(r, x, display(r, x.display()));
                 case ArmorDef x -> armor(r, x, display(r, x.display()));
                 case BackpackDef x -> backpack(r, x, display(r, x.display()));
+                case FamilyDef x -> {
+                }
                 default -> throw new IllegalStateException(d.toString());
             }
         });
         validateMotionFamilies();
+        validateFamilies();
+    }
+
+    /**
+     * Members: existing guns, reachable ({@code requires}), one family each. {@code parts} on one level only (family
+     * or member); part roles within the member's class.
+     */
+    private void validateFamilies() {
+        Map<ResourceLocation, FamilyDef> of = new HashMap<>();
+        defs.forEach((id, d) -> {
+            if (!(d instanceof FamilyDef f)) {
+                return;
+            }
+            RawDef r = raw.get(id);
+            for (ResourceLocation m : f.members()) {
+                RawDef g = raw.get(m);
+                if (g == null || !g.type().equals("guns")) {
+                    err(r, "members: " + m + " is not a gun");
+                    continue;
+                }
+                ref(r, "members " + m, g.pack());
+                FamilyDef prev = of.putIfAbsent(m, f);
+                if (prev != null) {
+                    err(r, "members: " + m + " also in family " + prev.id());
+                }
+            }
+        });
+        upkeep.forEach((id, a) -> {
+            if (!(defs.get(id) instanceof GunDef g)) {
+                return;
+            }
+            FamilyDef f = of.get(id);
+            if (f != null && !a.parts().isEmpty() && !f.maintenance().parts().isEmpty()) {
+                err(raw.get(id), "maintenance.parts: family " + f.id() + " sets parts; one level only");
+            }
+            if (f != null && !a.parts().isEmpty() && f.members().size() > 1) {
+                err(raw.get(id), "maintenance.parts: shared family " + f.id() + " part items; set parts on the family");
+            }
+            Maintenance.Authored fam = f == null ? Maintenance.Authored.NONE : f.maintenance();
+            GunClass c = a.gunClass() != null ? a.gunClass() : fam.gunClass() != null ? fam.gunClass()
+                    : Maintenance.derive(g);
+            for (PartRole role : a.parts().keySet()) {
+                if (!c.roles.contains(role)) {
+                    err(raw.get(id), "maintenance.parts." + role.key() + ": not a " + c.key() + " role " + c.roles);
+                }
+            }
+            if (f != null) {
+                for (PartRole role : fam.parts().keySet()) {
+                    if (!c.roles.contains(role)) {
+                        err(raw.get(f.id()), "maintenance.parts." + role.key() + ": member " + id + " class "
+                                + c.key() + " lacks it");
+                    }
+                }
+            }
+        });
     }
 
     private void motion(RawDef d, MotionDef motion) {

@@ -1,0 +1,9 @@
+{
+  "name": "HK21",
+  "members": [
+    "ma_gpmg:hk21e"
+  ],
+  "maintenance": {
+    "class": "belt_mg_blowback"
+  }
+}

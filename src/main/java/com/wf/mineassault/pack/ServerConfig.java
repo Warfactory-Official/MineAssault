@@ -14,6 +14,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.DoubleValue BREATH_HOLD_MIN_STAMINA;
     public static final ModConfigSpec.EnumValue<Cycle> CYCLE_ACTION;
     public static final ModConfigSpec.DoubleValue FLASHBANG_STUN_SECONDS;
+    public static final ModConfigSpec.BooleanValue DURABILITY;
 
     public enum Cycle {AUTOMATIC, MANUAL}
 
@@ -37,6 +38,9 @@ public final class ServerConfig {
         FLASHBANG_STUN_SECONDS = b.comment("Seconds a mob that sees an M84 flashbang (mineassault:flashbang warhead) is stunned: "
                         + "no AI, movement or attacks; 0 disables the stun.")
                 .defineInRange("flashbangStunSeconds", 5.0, 0.0, 120.0);
+        DURABILITY = b.comment("Gun part and suppressor wear: shots, rain, swimming, barrel heat wear, and the jams, misfires "
+                        + "and lost suppression it causes; off => none applied and worn parts act new; synced.")
+                .define("durability", true);
         SPEC = b.build();
     }
 

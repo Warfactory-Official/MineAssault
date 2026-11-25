@@ -1,0 +1,9 @@
+{
+  "name": "AR-10",
+  "members": [
+    "ma_rifles:ar10a4",
+    "ma_marksman:sr25",
+    "ma_marksman:m110",
+    "ma_marksman:hk417"
+  ]
+}

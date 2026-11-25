@@ -1,0 +1,9 @@
+{
+  "name": "Test rifle",
+  "members": ["matestg:rifle", "matestg:carbine"],
+  "maintenance": {
+    "parts": {
+      "bolt_group": {"dp": 80, "swap": 1}
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Bolt-action rifle",
+  "members": [
+    "ma_bolt:kar98k",
+    "ma_bolt:mosin",
+    "ma_snipers:m1903a1",
+    "ma_snipers:r700"
+  ]
+}

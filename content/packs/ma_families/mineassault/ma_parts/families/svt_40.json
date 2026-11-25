@@ -1,0 +1,9 @@
+{
+  "name": "SVT-40",
+  "members": [
+    "ma_ww2:svt_40"
+  ],
+  "maintenance": {
+    "fragility": 0.7
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "G3",
+  "members": [
+    "ma_marksman:g3"
+  ],
+  "maintenance": {
+    "class": "rifle_blowback"
+  }
+}

@@ -19,6 +19,7 @@ import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.Busy;
 import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.gun.Gates;
@@ -108,7 +109,7 @@ public final class ServerFire {
     private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
 
     public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, ORIGIN, EMPTY,
-        NO_LOCK, JAMMED}
+        NO_LOCK, JAMMED, MISFIRE}
 
     private static final Map<UUID, Shooter> SHOOTERS = new HashMap<>();
     private static final Map<ServerPlayer, List<ShotAck>> ACKS = new IdentityHashMap<>();
@@ -345,9 +346,12 @@ public final class ServerFire {
         }
         long tick = p.level().getGameTime();
         long shotSeed = FireMath.shotSeed(st.spreadKey, f.seq() + i);
-        GunLogic.Shot shot = GunLogic.fire(def, gs, tick, shotSeed);
+        GunLogic.Shot shot = GunLogic.fire(def, gs, tick, shotSeed, Durability.on());
         if (shot == null) {
             return Launch.refused(gs.bolt() == Bolt.JAMMED ? Verdict.JAMMED : Verdict.EMPTY);
+        }
+        if (shot.misfire()) {
+            return Launch.refused(Verdict.MISFIRE);
         }
         Guns.set(gun, armed.put(hs, shot.after()));
         Round round = Round.of(shot.round());
@@ -487,9 +491,15 @@ public final class ServerFire {
         return spread(def, gs, posture, ads, moving, 0, now);
     }
 
-    /** {@link #spread} widened by {@code air} ({@link WalkSway#air}). */
+    /** {@link #spread} widened by {@code air} ({@link WalkSway#air}); server toggle. */
     public static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving, float air,
                                long now) {
+        return spread(def, gs, posture, ads, moving, air, now, Durability.on());
+    }
+
+    /** {@code durability}: {@link Durability#on} server side, {@link Durability#client} on the client. */
+    public static float spread(GunDef def, GunState gs, Posture posture, float ads, boolean moving, float air,
+                               long now, boolean durability) {
         GunDef.Spread sp = def.spread();
         float base = moving ? sp.move() : switch (posture) {
             case STAND -> sp.stand();
@@ -497,7 +507,7 @@ public final class ServerFire {
             case PRONE, DOWNED -> sp.prone();
         };
         return Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads) * (1 + WalkSway.AIR_SPREAD * air)
-                + gs.barrel().at(def.barrel(), now).spread(def.barrel());
+                + Durability.effective(gs.barrel().at(def.barrel(), now), durability).spread(def.barrel());
     }
 
     /** Harness (single player reads it): last launch {@code {aim, zeroed, spread, origin}}, world. */

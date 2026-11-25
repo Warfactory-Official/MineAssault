@@ -1,0 +1,7 @@
+{
+  "name": ".45 closed-bolt SMG",
+  "members": [
+    "ma_smgs:ump45",
+    "ma_smgs:vector"
+  ]
+}
