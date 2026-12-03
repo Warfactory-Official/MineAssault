@@ -5,7 +5,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Collections;
 import java.util.Comparator;
@@ -18,10 +21,26 @@ public final class SemanticRig {
     private final Map<RigRole, RigNode> roles;
     private final Map<String, SemanticInterface> interfaces;
     private final Map<RigRole, Float> travel;
-    @Nullable private final Float magLength;
+    @Nullable private final Float wellDepth;
+    @Nullable private final Vector3fc magBase, wellHinge;
+    @Nullable private final Selector selector;
+    @Nullable private final Press press;
+
+    /**
+     * {@code selector} node extras: lever turned {@code detents[mode]} deg about local {@code axis} (rest = mode 0's),
+     * {@code paddles} = lever tips a hand works, local units. Procedural lever + mode switch (no clips).
+     */
+    public record Selector(Vector3fc axis, float[] detents, List<Vector3fc> paddles) { }
+
+    /**
+     * {@code mag_release} node {@code extras.mineassaultPress}: pressed = rest {@code * T(move) * R(axis, turn deg)}
+     * (local units / axes); button {@code move}, lever {@code turn} + {@code axis}.
+     */
+    public record Press(Vector3fc move, float turn, Vector3fc axis) { }
 
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
-                        Map<RigRole, Float> travel, @Nullable Float magLength) {
+                        Map<RigRole, Float> travel, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
+                        @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press) {
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
         this.roles = Collections.unmodifiableMap(roleCopy);
@@ -29,7 +48,23 @@ public final class SemanticRig {
         EnumMap<RigRole, Float> travelCopy = new EnumMap<>(RigRole.class);
         travelCopy.putAll(travel);
         this.travel = Collections.unmodifiableMap(travelCopy);
-        this.magLength = magLength;
+        this.magBase = magBase;
+        this.wellDepth = wellDepth;
+        this.wellHinge = wellHinge;
+        this.selector = selector;
+        this.press = press;
+    }
+
+    /** {@link Press} data; null => none (authored release channel, if any). */
+    @Nullable
+    public Press press() {
+        return press;
+    }
+
+    /** {@link Selector} data; null => none (lever clip, if any). */
+    @Nullable
+    public Selector selector() {
+        return selector;
     }
 
     /** Role node {@code extras.mineassaultTravel}: factor on family motion part translation; absent => 1. */
@@ -37,10 +72,31 @@ public final class SemanticRig {
         return travel.getOrDefault(role, 1F);
     }
 
-    /** {@code mag_socket} node {@code extras.mineassaultMagLength}: seated magazine, lips -> base, metres; absent => null. */
+    /**
+     * {@code mag_socket} node {@code extras.mineassaultMagBase}: seated magazine floor plate centre, socket axes, metres
+     * (curved magazine => off -Y); absent => null.
+     */
     @Nullable
-    public Float magLength() {
-        return magLength;
+    public Vector3fc magBase() {
+        return magBase;
+    }
+
+    /**
+     * {@code mag_socket} node {@code extras.mineassaultWellDepth}: magwell walls below the lips, metres; family magazine
+     * motion slides along socket -Y until the lips clear it ({@link MotionBinding}); absent => null.
+     */
+    @Nullable
+    public Float wellDepth() {
+        return wellDepth;
+    }
+
+    /**
+     * {@code mag_socket} node {@code extras.mineassaultWellHinge}: rocking well (AK), the magazine's turn about socket X
+     * through this point (socket axes, metres) is kept inside {@link #wellDepth}; absent => straight slide.
+     */
+    @Nullable
+    public Vector3fc wellHinge() {
+        return wellHinge;
     }
 
     public boolean isEmpty() {
@@ -99,7 +155,10 @@ public final class SemanticRig {
         Map<RigRole, RigNode> roles = new EnumMap<>(RigRole.class);
         Map<String, Map<RigRole, RigNode>> grouped = new LinkedHashMap<>();
         Map<RigRole, Float> travel = new EnumMap<>(RigRole.class);
-        Float magLength = null;
+        Float wellDepth = null;
+        Vector3fc magBase = null, wellHinge = null;
+        Selector selector = null;
+        Press press = null;
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonElement e = nodes.get(slot);
             JsonObject node = e.getAsJsonObject();
@@ -146,14 +205,46 @@ public final class SemanticRig {
                 }
                 travel.put(role, t.getAsFloat());
             }
-            if (extras.has("mineassaultMagLength")) {
-                JsonElement l = extras.get("mineassaultMagLength");
+            if (extras.has("mineassaultMagBase")) {
+                if (role != RigRole.MAG_SOCKET) {
+                    throw new IllegalArgumentException("mineassaultMagBase only on mag_socket, not " + name);
+                }
+                magBase = vector(extras.getAsJsonArray("mineassaultMagBase"), name);
+            }
+            if (extras.has("mineassaultWellDepth")) {
+                JsonElement l = extras.get("mineassaultWellDepth");
                 if (role != RigRole.MAG_SOCKET || !l.isJsonPrimitive() || !l.getAsJsonPrimitive().isNumber()
                         || !(l.getAsFloat() > 0) || !Float.isFinite(l.getAsFloat())) {
-                    throw new IllegalArgumentException("mineassaultMagLength must be a positive number on mag_socket, not "
+                    throw new IllegalArgumentException("mineassaultWellDepth must be a positive number on mag_socket, not "
                             + name);
                 }
-                magLength = l.getAsFloat();
+                wellDepth = l.getAsFloat();
+            }
+            if (extras.has("mineassaultWellHinge")) {
+                if (role != RigRole.MAG_SOCKET || !extras.has("mineassaultWellDepth")) {
+                    throw new IllegalArgumentException("mineassaultWellHinge only beside mineassaultWellDepth on mag_socket, not "
+                            + name);
+                }
+                wellHinge = vector(extras.getAsJsonArray("mineassaultWellHinge"), name);
+            }
+            if (extras.has("mineassaultPress")) {
+                if (role != RigRole.MAG_RELEASE) {
+                    throw new IllegalArgumentException("mineassaultPress only on mag_release, not " + name);
+                }
+                JsonObject p = extras.getAsJsonObject("mineassaultPress");
+                Vector3f move = p.has("move") ? vector(p.getAsJsonArray("move"), name) : new Vector3f();
+                float turn = p.has("turn") ? p.get("turn").getAsFloat() : 0;
+                Vector3f axis = p.has("axis") ? vector(p.getAsJsonArray("axis"), name).normalize() : new Vector3f(1, 0, 0);
+                if (move.lengthSquared() == 0 && turn == 0) {
+                    throw new IllegalArgumentException("mineassaultPress needs move or turn on " + name);
+                }
+                press = new Press(move, turn, axis);
+            }
+            if (extras.has("mineassaultDetents")) {
+                if (role != RigRole.SELECTOR) {
+                    throw new IllegalArgumentException("mineassaultDetents only on the selector, not " + name);
+                }
+                selector = selector(extras, name);
             }
             RigNode value = new RigNode(role, name, slot, source.parent(), source.local(), frame, node.has("mesh"));
             if (interfaceId == null) {
@@ -199,7 +290,25 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, magLength);
+        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press);
+    }
+
+    private static Selector selector(JsonObject extras, String name) {
+        JsonArray detents = extras.getAsJsonArray("mineassaultDetents");
+        float[] deg = new float[detents.size()];
+        for (int i = 0; i < deg.length; i++) deg[i] = detents.get(i).getAsFloat();
+        if (deg.length < 2) throw new IllegalArgumentException("mineassaultDetents needs 2+ modes on " + name);
+        Vector3f axis = vector(extras.getAsJsonArray("mineassaultSelectorAxis"), name);
+        if (!(axis.length() > 0.5F)) throw new IllegalArgumentException("mineassaultSelectorAxis not unit on " + name);
+        List<Vector3fc> paddles = new ArrayList<>();
+        JsonArray raw = extras.getAsJsonArray("mineassaultPaddles");
+        if (raw != null) for (JsonElement p : raw) paddles.add(vector(p.getAsJsonArray(), name));
+        return new Selector(axis.normalize(), deg, List.copyOf(paddles));
+    }
+
+    private static Vector3f vector(@Nullable JsonArray a, String name) {
+        if (a == null || a.size() != 3) throw new IllegalArgumentException("vector needs [x, y, z] on " + name);
+        return new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
     }
 
     private static boolean repeatable(RigRole role) {

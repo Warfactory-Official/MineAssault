@@ -10,7 +10,7 @@ import numpy as np
 
 from malib.axes import source_to_canonical_basis
 from malib.gltf import Gltf, Writer, decompose, translation
-from malib.rig import ROOT, Pose, load_def, mag_length, metres_per_unit
+from malib.rig import ROOT, Pose, load_def, mag_base, metres_per_unit
 
 CANONICAL_FRAME = 'mineassault-v2'
 PIVOT = 'grip_right'
@@ -51,6 +51,62 @@ def ease_splices(times, series, splices):
                 (ta, ra, sa), (tb, rb, sb) = samples[index - 1], samples[index]
                 out.insert(index, (ta + (tb - ta) * f, slerp(ra, rb, f), sa + (sb - sa) * f))
     return np.array(out_times), out_series
+
+
+TIME_REF = re.compile(r'([A-Za-z_]\w*)(\.end)?([+-][\d.]+)?')
+SOUND_REF = re.compile(r'([A-Za-z]+)\.([A-Za-z_]\w*)((?:\.\d+)?)')
+
+
+def segment_index(spec: dict, action: str, name: str) -> int:
+    names = [s.get('name') for s in spec['actions'][action]]
+    if names.count(name) != 1:
+        raise ValueError(f'{action}: {names.count(name)} segments named {name!r}')
+    return names.index(name)
+
+
+def segment_time(spec: dict, action: str, ref) -> float:
+    """Time ref -> source s: number as is; `<name>[.end][+-s]` = start (end) of `action`'s segment `name` + offset."""
+    if not isinstance(ref, str):
+        return ref
+    m = TIME_REF.fullmatch(ref)
+    if m is None:
+        raise ValueError(f'{action}: bad time ref {ref!r}')
+    segment = spec['actions'][action][segment_index(spec, action, m[1])]
+    return segment['end' if m[2] else 'start'] + float(m[3] or 0)
+
+
+def resolved(spec: dict, action: str) -> dict:
+    """Copy of `spec`, `action`'s time refs ({@link segment_time}) -> source s: parts (theirs + byAction) keys /
+    restAt / hide, reaches keys, commits, bridges."""
+    spec = json.loads(json.dumps(spec))
+    t = lambda ref: segment_time(spec, action, ref)
+
+    def part(p: dict):
+        if 'keys' in p:
+            p['keys'] = [[t(a), *rest] for a, *rest in p['keys']]
+        if 'restAt' in p:
+            p['restAt'] = [[t(a), t(b)] for a, b in p['restAt']]
+        if 'hide' in p:
+            p['hide'] = [t(v) for v in p['hide']]
+    for p in spec['source'].get('parts', {}).values():
+        if isinstance(p, dict) and action in p.get('actions', [action]):
+            part(p)
+            part(p.get('byAction', {}).get(action, {}))
+    for r in spec.get('reaches', {}).get(action, ()):
+        r['keys'] = [[t(a), w] for a, w in r['keys']]
+    if action in spec.get('commits', {}):
+        spec['commits'][action] = t(spec['commits'][action])
+    for channel, span in spec.get('bridges', {}).get(action, {}).items():
+        spec['bridges'][action][channel] = [t(v) for v in span]
+    return spec
+
+
+def sound_key(spec: dict, key: str) -> str:
+    """Gun sound key `<action>.<segment name>[.k]` -> `<action>.<index>[.k]`; others as is."""
+    m = SOUND_REF.fullmatch(key)
+    if m is None or m[1] not in spec['actions']:
+        return key
+    return f'{m[1]}.{segment_index(spec, m[1], m[2])}{m[3]}'
 
 
 def window(segments: list) -> dict:
@@ -95,7 +151,7 @@ class Source:
     """
 
     def __init__(self, spec: dict, action: str):
-        self.spec = spec
+        spec = self.spec = resolved(spec, action)
         self.action = action
         source = spec['source']
         self.gltf = Gltf(ROOT / source['model'])
@@ -278,6 +334,7 @@ def reach(hand, spec: dict, contact, time: float):
 def extract(spec: dict, action: str) -> tuple[bytes, dict]:
     """Motion GLB + motion def for {@code action} of {@code spec}; translations in metres, pivot-relative."""
     source = Source(spec, action)
+    spec = source.spec
     metres = source.metres
     frames = list(source.frames())
     pivot_inverse = np.linalg.inv(source.pivot())
@@ -342,10 +399,12 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             extras['mineassaultMotionOrigin'] = [float(v) for v in origin]
         mag = spec['source']['contacts'].get('mag_socket', {})
         if channel in ('magazine', 'magazine_drop') and 'meshes' in mag:
-            to_weapon = np.linalg.inv(source.reference.node(spec['source']['weapon']))
+            weapon = source.reference.node(spec['source']['weapon'])  # insert axis: weapon frame
             points = source.reference.mesh_points(mag['meshes'])
-            seated = (np.c_[points, np.ones(len(points))] @ to_weapon.T)[:, :3]
-            extras['mineassaultMotionMagLength'] = mag_length(seated, metres, mag.get('insert', '+Y'))
+            seated = (np.c_[points, np.ones(len(points))] @ np.linalg.inv(weapon).T)[:, :3]
+            base = (weapon @ np.r_[mag_base(seated, mag.get('insert', '+Y')), 1])[:3]
+            extras['mineassaultMotionMagBase'] = [float(v) for v in
+                                                  pivot_inverse[:3, :3] @ (base - source.part_origin(channel)) * metres]
         doc['nodes'].append({'name': f'motion_{channel}', 'extras': extras})
     for role, frame in contacts.items():
         doc['nodes'][0]['children'].append(len(doc['nodes']))

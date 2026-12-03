@@ -124,6 +124,10 @@ public final class RigValidator {
         requireDeclaredOperation(gun, rig, errors, GunOperation.SLIDE, RigRole.SLIDE);
         requireDeclaredOperation(gun, rig, errors, GunOperation.TRIGGER, RigRole.TRIGGER);
         requireDeclaredOperation(gun, rig, errors, GunOperation.SELECTOR, RigRole.SELECTOR);
+        if (rig.selector() != null && rig.selector().detents().length != gun.fireModes().size()) {
+            errors.add("selector mineassaultDetents " + rig.selector().detents().length + " != fireModes "
+                    + gun.fireModes().size());
+        }
         emitter(gun.parts().laser() != null, rig, errors, RigRole.LASER);
         emitter(gun.parts().flashlight() != null, rig, errors, RigRole.FLASHLIGHT);
         if (!rig.interfaces(RigRole.BELT_GUIDE).isEmpty() && !(gun.feed() instanceof GunDef.Feed.Belt)) {

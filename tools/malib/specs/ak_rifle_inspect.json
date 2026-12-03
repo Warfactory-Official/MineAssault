@@ -1,141 +1,67 @@
 {
-  "actions": {
-    "inspect": [
-      {
-        "clip": "animations",
-        "start": 6.541667,
-        "end": 12.95833,
-        "speed": 1.2
-      }
-    ]
+ "actions": {
+  "inspect": [{"clip": "animations", "start": 6.541667, "end": 12.95833, "speed": 1.2}]
+ },
+ "bind": "family",
+ "realLengthM": 0.88,
+ "motion": {"pack": "content/packs/ma_motions", "family": "ma_motions:ak_rifle"},
+ "source": {
+  "model": "content/T1/mwwarzone.warzone0.1/assets/mwwarzone/models/warzone0.1/guns/mwakm.glb",
+  "def": "content/T1/mwwarzone.warzone0.1/mineassault/mwwarzone/guns/warzone0.1/wz.akm.json",
+  "forward": "+X",
+  "up": "+Y",
+  "weapon": "tag_sling",
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
+  "contacts": {
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "mag_socket": {"meshes": ["ammoModel"], "feature": "feed_lips"}
   },
-  "bind": "family",
-  "realLengthM": 0.88,
-  "motion": {
-    "pack": "content/packs/ma_motions",
-    "family": "ma_motions:ak_rifle"
+  "body": {
+   "meshes": ["gunModel", "slideModel", "trigger_Cube.011", "selector", "mag_eject_Cube.014", "ammoModel"],
+   "exclude": ["mount", "tachand"],
+   "parts": {
+    "handguard": {"meshes": ["guard"]},
+    "magazine": {"meshes": ["ammoModel"]},
+    "trigger": {"meshes": ["trigger_Cube.011"]}
+   }
   },
-  "source": {
-    "model": "content/T1/mwwarzone.warzone0.1/assets/mwwarzone/models/warzone0.1/guns/mwakm.glb",
-    "def": "content/T1/mwwarzone.warzone0.1/mineassault/mwwarzone/guns/warzone0.1/wz.akm.json",
-    "forward": "+X",
-    "up": "+Y",
-    "weapon": "tag_sling",
-    "hands": {
-      "hand_right": "rightArmModel",
-      "hand_left": "leftArmModel"
-    },
-    "contacts": {
-      "grip_right": {
-        "hand": "hand_right"
-      },
-      "grip_left": {
-        "hand": "hand_left"
-      },
-      "mag_socket": {
-        "meshes": [
-          "ammoModel"
-        ],
-        "feature": "feed_lips"
-      }
-    },
-    "body": {
-      "meshes": [
-        "gunModel",
-        "slideModel",
-        "trigger_Cube.011",
-        "selector",
-        "mag_eject_Cube.014",
-        "ammoModel"
-      ],
-      "exclude": [
-        "mount",
-        "tachand"
-      ],
-      "parts": {
-        "handguard": {
-          "meshes": [
-            "guard"
-          ]
-        },
-        "magazine": {
-          "meshes": [
-            "ammoModel"
-          ]
-        },
-        "trigger": {
-          "meshes": [
-            "trigger_Cube.011"
-          ]
-        }
-      }
-    },
-    "parts": {
-      "magazine": {
-        "node": "ammoModel",
-        "origin": "mag_socket"
-      }
-    }
+  "parts": {"magazine": {"node": "ammoModel", "origin": "mag_socket"}}
+ },
+ "target": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "model": "assets/tz_tacz/models/gun/ak47.glb",
+  "def": "mineassault/tz_tacz/guns/gun/ak47.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "root",
+  "body": {
+   "meshes": ["AKM"],
+   "exclude": [
+    "mount",
+    "mag_extended_1",
+    "mag_extended_2",
+    "mag_extended_3",
+    "oem_stock_heavy",
+    "oem_stock_light",
+    "oem_stock_tactical",
+    "ar_stock_adapter",
+    "bullet_in_barrel",
+    "additional_magazine",
+    "lefthand"
+   ],
+   "parts": {
+    "handguard": {"meshes": ["handguard2"]},
+    "magazine": {"meshes": ["mag_standard"]},
+    "trigger": {"meshes": ["trigger2"]}
+   }
   },
-  "target": {
-    "pack": "content/T1/tz_tacz.tacz_default_gun",
-    "model": "assets/tz_tacz/models/gun/ak47.glb",
-    "def": "mineassault/tz_tacz/guns/gun/ak47.json",
-    "forward": "-Z",
-    "up": "+Y",
-    "weapon": "root",
-    "body": {
-      "meshes": [
-        "AKM"
-      ],
-      "exclude": [
-        "mount",
-        "mag_extended_1",
-        "mag_extended_2",
-        "mag_extended_3",
-        "oem_stock_heavy",
-        "oem_stock_light",
-        "oem_stock_tactical",
-        "ar_stock_adapter",
-        "bullet_in_barrel",
-        "additional_magazine",
-        "lefthand"
-      ],
-      "parts": {
-        "handguard": {
-          "meshes": [
-            "handguard2"
-          ]
-        },
-        "magazine": {
-          "meshes": [
-            "mag_standard"
-          ]
-        },
-        "trigger": {
-          "meshes": [
-            "trigger2"
-          ]
-        }
-      }
-    },
-    "contactParent": "AKM",
-    "contacts": {
-      "grip_right": {
-        "arm": "rightArmModel"
-      },
-      "grip_left": {
-        "arm": "leftArmModel"
-      },
-      "mag_socket": {
-        "meshes": [
-          "mag_standard"
-        ],
-        "feature": "feed_lips"
-      }
-    }
-  },
-  "drop": [
-    "inspectEmpty"
-  ]
+  "contactParent": "AKM",
+  "contacts": {
+   "grip_right": {"arm": "rightArmModel"},
+   "grip_left": {"arm": "leftArmModel"},
+   "mag_socket": {"meshes": ["mag_standard"], "feature": "feed_lips"}
+  }
+ },
+ "drop": ["inspectEmpty"]
 }

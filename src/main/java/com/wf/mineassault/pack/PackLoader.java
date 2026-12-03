@@ -435,10 +435,11 @@ public final class PackLoader {
         Map<ResourceLocation, GunDef> guns = new LinkedHashMap<>();
         c.guns().forEach((id, g) -> guns.put(id, recoil(MotionResolver.withFamilyMotions(c.motions(),
                 c.unlinked().defaultCoop().contains(id)
-                        ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g), c)));
+                        ? g.resolved(g.magazines(), defaultCoop(g, g.magazines(), c.rounds(), c.magazines())) : g,
+                proceduralSelector(c, id)), c)));
         Map<ResourceLocation, AttachmentDef> attachments = new LinkedHashMap<>();
         c.attachments().forEach((id, a) -> attachments.put(id, a.weapon() == null ? a
-                : a.withWeapon(recoil(MotionResolver.withFamilyMotions(c.motions(), a.weapon()), c))));
+                : a.withWeapon(recoil(MotionResolver.withFamilyMotions(c.motions(), a.weapon(), false), c))));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(attachments), c.grenades(), c.armor(),
                 c.backpacks(), c.families(), c.poseSets(), c.semanticRigs(),
@@ -454,6 +455,11 @@ public final class PackLoader {
     }
 
     /** {@link RecoilPhysics#link} on the default variant of the gun's first calibre. */
+    private static boolean proceduralSelector(Content c, ResourceLocation id) {
+        SemanticRig rig = c.semanticRigs().get(id);
+        return rig != null && rig.selector() != null;
+    }
+
     private static GunDef recoil(GunDef g, Content c) {
         ResourceLocation calibre = g.feed() instanceof GunDef.Feed.Internal in ? in.calibres().getFirst()
                 : g.magazines().isEmpty() ? null : c.magazines().get(g.magazines().getFirst()).calibre();

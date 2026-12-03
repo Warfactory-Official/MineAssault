@@ -15,6 +15,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from malib import specfmt
 from malib import motion, stalker_hud
 from malib.rig import ROOT
 
@@ -133,7 +134,7 @@ def resolve() -> dict:
             'gunOgfs': find_ogfs(roots, weapon, gun_omfs),
             'missing': sorted(({idle[0], sprint[0]} - hands.keys()) | ({idle[1], sprint[1]} - guns.keys()))}
     spec['weapons'] = weapons
-    SPEC.write_text(json.dumps(spec, indent=1) + '\n')
+    specfmt.save(SPEC, spec)
     return weapons
 
 

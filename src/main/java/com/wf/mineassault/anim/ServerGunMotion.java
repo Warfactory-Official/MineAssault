@@ -43,7 +43,7 @@ public final class ServerGunMotion {
     private static final Matrix4f FRAME = new Matrix4f();
     private static final Matrix4f IDENTITY = new Matrix4f();
     private static final Vector3f ZERO = new Vector3f(), GRIP = new Vector3f(), MAIN = new Vector3f(),
-            SUPPORT = new Vector3f();
+            SUPPORT = new Vector3f(), LEFT_GRIP = new Vector3f();
 
     private static final class Entry {
         GunItem held;
@@ -97,21 +97,25 @@ public final class ServerGunMotion {
         HumanoidArm arm = stack == p.getMainHandItem() ? p.getMainArm() : p.getMainArm().getOpposite();
         HeldPose.thirdPerson(item.def().display().thirdPerson(), arm == HumanoidArm.LEFT, frame.heldItem(arm, FRAME));
         int mask = 0;
-        // Left shoulder: as ThirdPersonArmAdapter, the other arm takes the grip_right hand; right-side bolt work stays
-        // on the right arm
+        // Left shoulder: as ThirdPersonArmAdapter, the other arm takes the grip_right hand; side bolt work stays on that
+        // side's arm
         HumanoidArm mainArm = left ? arm.getOpposite() : arm;
         Vector3fc main = poser.hand(0);
         boolean grip = left && main != null && poser.rightGrip(GRIP);
         float work = grip ? poser.rightWork(false) : 0, hold = grip ? poser.rightWork(true) : 0;
+        Vector3fc support = poser.hand(1);
+        boolean leftGrip = left && main != null && support != null && poser.leftGrip(LEFT_GRIP);
+        float leftWork = leftGrip ? poser.leftWork(false) : 0, leftHold = leftGrip ? poser.leftWork(true) : 0;
         if (main != null) {
-            FRAME.transformPosition(MAIN.set(main).lerp(GRIP, hold), mainArm == HumanoidArm.RIGHT ? right : leftHand);
+            MAIN.set(main).lerp(GRIP, hold);
+            if (leftWork > 0) MAIN.lerp(support, leftWork);
+            FRAME.transformPosition(MAIN, mainArm == HumanoidArm.RIGHT ? right : leftHand);
             mask |= 1 << mainArm.ordinal();
         }
-        Vector3fc support = poser.hand(1);
         if (support != null || work > 0) {
             HumanoidArm other = mainArm.getOpposite();
             if (support == null) SUPPORT.set(main);
-            else SUPPORT.set(support).lerp(main, work);
+            else SUPPORT.set(support).lerp(main, work).lerp(LEFT_GRIP, leftHold);
             FRAME.transformPosition(SUPPORT, other == HumanoidArm.RIGHT ? right : leftHand);
             mask |= 1 << other.ordinal();
         }

@@ -36,14 +36,8 @@
  },
  "weapons": {
   "wpn_ak74": {
-   "idle": {
-    "hands": "ak_hand_idle",
-    "gun": "ak_idle"
-   },
-   "sprint": {
-    "hands": "ak_hand_sprint",
-    "gun": "ak_idle"
-   },
+   "idle": {"hands": "ak_hand_idle", "gun": "ak_idle"},
+   "sprint": {"hands": "ak_hand_sprint", "gun": "ak_idle"},
    "speed": 1.1,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/421- AK Family Reanimation - NickolasNikova/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_ak_hud_hands_animation.omf"
@@ -60,14 +54,8 @@
    "missing": []
   },
   "wpn_fal": {
-   "idle": {
-    "hands": "fn_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "fn_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "fn_idle", "gun": "idle"},
+   "sprint": {"hands": "fn_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/348- FN F2000 Remodel and Reanimation - SeDzhiMol/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_hands_animation_fn2000.omf"
@@ -86,14 +74,8 @@
    "missing": []
   },
   "wpn_g3": {
-   "idle": {
-    "hands": "g3_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "g3_sprint_v2",
-    "gun": "idle"
-   },
+   "idle": {"hands": "g3_idle", "gun": "idle"},
+   "sprint": {"hands": "g3_sprint_v2", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/69- AWAR - JCesarN/gamedata/meshes/anomaly_weapons/hud_hands_animation/animation_update.omf",
@@ -112,14 +94,8 @@
    "missing": []
   },
   "wpn_g36": {
-   "idle": {
-    "hands": "g36k_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "g36k_idle_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "g36k_idle", "gun": "idle"},
+   "sprint": {"hands": "g36k_idle_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/_blender_work/unpacked_weapons_base/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_g36_hud_animation.omf"
@@ -140,14 +116,8 @@
    "missing": []
   },
   "wpn_g43": {
-   "idle": {
-    "hands": "gxx_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "gxx_idle_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "gxx_idle", "gun": "idle"},
+   "sprint": {"hands": "gxx_idle_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/_blender_work/unpacked_weapons_base/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_m4_hud_animation.omf"
@@ -165,14 +135,8 @@
    "missing": []
   },
   "wpn_k98": {
-   "idle": {
-    "hands": "jadey_kar_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "jadey_kar_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "jadey_kar_idle", "gun": "idle"},
+   "sprint": {"hands": "jadey_kar_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/278- Kar 98 Remodel and Reanimation - JadeyMoyaison/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_kar98k_hud_hands_animation.omf"
@@ -189,14 +153,8 @@
    "missing": []
   },
   "wpn_l85": {
-   "idle": {
-    "hands": "l85_b_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "l85_b_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "l85_b_idle", "gun": "idle"},
+   "sprint": {"hands": "l85_b_sprint", "gun": "idle"},
    "speed": 1.2,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/71- Weapons Reanimation and Rebalance - Blindside/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_l85_hud_animation.omf"
@@ -215,14 +173,8 @@
    "missing": []
   },
   "wpn_m24": {
-   "idle": {
-    "hands": "m24_hand_idle",
-    "gun": "m24_idle"
-   },
-   "sprint": {
-    "hands": "m24_hand_sprint",
-    "gun": "m24_idle"
-   },
+   "idle": {"hands": "m24_hand_idle", "gun": "m24_idle"},
+   "sprint": {"hands": "m24_hand_sprint", "gun": "m24_idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/461- GAMMA Immaculate Munitions Pack GIMP - andtheherois/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_m24_hud_hand_animation.omf"
@@ -241,14 +193,8 @@
    "missing": []
   },
   "wpn_m249": {
-   "idle": {
-    "hands": "m249_hand_idle",
-    "gun": "m249_idle"
-   },
-   "sprint": {
-    "hands": "m249_hand_sprint",
-    "gun": "m249_idle"
-   },
+   "idle": {"hands": "m249_hand_idle", "gun": "m249_idle"},
+   "sprint": {"hands": "m249_hand_sprint", "gun": "m249_idle"},
    "speed": 1.1,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/351- M249 Reanimation - NickolasNikova/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_m249_hud_hand_animation.omf"
@@ -268,14 +214,8 @@
    "missing": []
   },
   "wpn_m4": {
-   "idle": {
-    "hands": "m4_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "m4_idle_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "m4_idle", "gun": "idle"},
+   "sprint": {"hands": "m4_idle_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/_blender_work/unpacked_weapons_base/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_lr300_hud_animation.omf"
@@ -293,14 +233,8 @@
    "missing": []
   },
   "wpn_m79": {
-   "idle": {
-    "hands": "lancew_m79_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "lancew_m79_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "lancew_m79_idle", "gun": "idle"},
+   "sprint": {"hands": "lancew_m79_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/_blender_work/unpacked_weapons_base/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_val_hud_animation.omf"
@@ -318,14 +252,8 @@
    "missing": []
   },
   "wpn_m82": {
-   "idle": {
-    "hands": "barret_m82_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "barret_m82_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "barret_m82_idle", "gun": "idle"},
+   "sprint": {"hands": "barret_m82_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/_blender_work/unpacked_weapons_base/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_svu_hud_animation.omf"
@@ -343,14 +271,8 @@
    "missing": []
   },
   "wpn_m98b": {
-   "idle": {
-    "hands": "m98b_new_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "m98b_new_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "m98b_new_idle", "gun": "idle"},
+   "sprint": {"hands": "m98b_new_sprint", "gun": "idle"},
    "speed": 1.1,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/461- GAMMA Immaculate Munitions Pack GIMP - andtheherois/gamedata/meshes/anomaly_weapons/hud_hands_animation/new_m98b_hud_hand_animation.omf"
@@ -371,14 +293,8 @@
    "missing": []
   },
   "wpn_mac10": {
-   "idle": {
-    "hands": "mac-10_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "mac-10_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "mac-10_idle", "gun": "idle"},
+   "sprint": {"hands": "mac-10_sprint", "gun": "idle"},
    "speed": 1.05,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/487- MAC10 Quality Control - SoulCrystal/gamedata/meshes/anomaly_weapons/hud_hands_animation/mac10hands.omf"
@@ -390,19 +306,11 @@
     "/home/rawhav0kk/games/gamma/GAMMA/mods/71- Weapons Reanimation and Rebalance - Blindside/gamedata/meshes/anomaly_weapons/wpn_ak74/wpn_ak74_hud.ogf",
     "/home/rawhav0kk/games/gamma/_blender_work/unpacked_weapons_base/meshes/anomaly_weapons/wpn_ak74/wpn_ak74_hud.ogf"
    ],
-   "missing": [
-    "idle"
-   ]
+   "missing": ["idle"]
   },
   "wpn_mk14": {
-   "idle": {
-    "hands": "lancew_m14_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "m14_sprint_v2",
-    "gun": "idle"
-   },
+   "idle": {"hands": "lancew_m14_idle", "gun": "idle"},
+   "sprint": {"hands": "m14_sprint_v2", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/69- AWAR - JCesarN/gamedata/meshes/anomaly_weapons/hud_hands_animation/animation_update.omf",
@@ -420,14 +328,8 @@
    "missing": []
   },
   "wpn_mp5": {
-   "idle": {
-    "hands": "hand_mp5_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "hand_mp5_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "hand_mp5_idle", "gun": "idle"},
+   "sprint": {"hands": "hand_mp5_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/410- 3DSS for GAMMA - Redotix99 & Andtheherois & party50/gamedata/meshes/anomaly_weapons/hud_hands_animation/mp5_kmack_hud_hands_animation.omf"
@@ -447,14 +349,8 @@
    "missing": []
   },
   "wpn_p90": {
-   "idle": {
-    "hands": "lancew_p90_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "p90_sprint_v2",
-    "gun": "idle"
-   },
+   "idle": {"hands": "lancew_p90_idle", "gun": "idle"},
+   "sprint": {"hands": "p90_sprint_v2", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/69- AWAR - JCesarN/gamedata/meshes/anomaly_weapons/hud_hands_animation/animation_update.omf",
@@ -477,14 +373,8 @@
    "missing": []
   },
   "wpn_remington870": {
-   "idle": {
-    "hands": "870_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "870_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "870_idle", "gun": "idle"},
+   "sprint": {"hands": "870_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/461- GAMMA Immaculate Munitions Pack GIMP - andtheherois/gamedata/meshes/anomaly_weapons/hud_hands_animation/z_870_hands_animations.omf"
@@ -504,14 +394,8 @@
    "missing": []
   },
   "wpn_rpd": {
-   "idle": {
-    "hands": "rpd_hand_idle",
-    "gun": "rpd_idle"
-   },
-   "sprint": {
-    "hands": "rpd_hand_sprint",
-    "gun": "rpd_idle"
-   },
+   "idle": {"hands": "rpd_hand_idle", "gun": "rpd_idle"},
+   "sprint": {"hands": "rpd_hand_sprint", "gun": "rpd_idle"},
    "speed": 1.1,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/353- RPD Reanimation - NickolasNikova/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_rpd_hud_hand_animation.omf"
@@ -530,14 +414,8 @@
    "missing": []
   },
   "wpn_rpg7": {
-   "idle": {
-    "hands": "rpg7_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "rpg7_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "rpg7_idle", "gun": "idle"},
+   "sprint": {"hands": "rpg7_sprint", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/410- 3DSS for GAMMA - Redotix99 & Andtheherois & party50/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_rpg7_hud_animation.omf"
@@ -555,14 +433,8 @@
    "missing": []
   },
   "wpn_rpk": {
-   "idle": {
-    "hands": "rpk_new_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "rpk_new_sprint",
-    "gun": "idle"
-   },
+   "idle": {"hands": "rpk_new_idle", "gun": "idle"},
+   "sprint": {"hands": "rpk_new_sprint", "gun": "idle"},
    "speed": 1.1,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/406- Random RPK Reanimation - Firebreath/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_rpk_new_hand_hud_animation.omf",
@@ -583,14 +455,8 @@
    "missing": []
   },
   "wpn_scar": {
-   "idle": {
-    "hands": "lancew_scar_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "lancew_scar_sprint_v2",
-    "gun": "idle"
-   },
+   "idle": {"hands": "lancew_scar_idle", "gun": "idle"},
+   "sprint": {"hands": "lancew_scar_sprint_v2", "gun": "idle"},
    "speed": 1.0,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/69- AWAR - JCesarN/gamedata/meshes/anomaly_weapons/hud_hands_animation/animation_update.omf",
@@ -609,14 +475,8 @@
    "missing": []
   },
   "wpn_sks": {
-   "idle": {
-    "hands": "blnd_sks_idle_arms",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "blnd_sks_sprint_arms",
-    "gun": "idle"
-   },
+   "idle": {"hands": "blnd_sks_idle_arms", "gun": "idle"},
+   "sprint": {"hands": "blnd_sks_sprint_arms", "gun": "idle"},
    "speed": 1.2,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/71- Weapons Reanimation and Rebalance - Blindside/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_hand_sks_hud_animation.omf"
@@ -634,14 +494,8 @@
    "missing": []
   },
   "wpn_spas12": {
-   "idle": {
-    "hands": "wpn_spas12_new_idle",
-    "gun": "idle"
-   },
-   "sprint": {
-    "hands": "wpn_spas12_new_sprint_less_wavy",
-    "gun": "idle"
-   },
+   "idle": {"hands": "wpn_spas12_new_idle", "gun": "idle"},
+   "sprint": {"hands": "wpn_spas12_new_sprint_less_wavy", "gun": "idle"},
    "speed": 1.2,
    "handMotions": [
     "/home/rawhav0kk/games/gamma/GAMMA/mods/405- IWP Benelli - frostychun/gamedata/meshes/anomaly_weapons/hud_hands_animation/wpn_benelli_m1014_hand_hud_animation.omf",

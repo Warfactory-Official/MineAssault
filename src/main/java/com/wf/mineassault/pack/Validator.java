@@ -267,7 +267,9 @@ final class Validator {
         validateUnderFamilies(motions);
         for (Object value : defs.values()) {
             if (!(value instanceof GunDef gun) || gun.animationFamily() == null) continue;
-            var linked = MotionResolver.withFamilyMotions(motions, gun).animations();
+            SemanticRig gunRig = semanticRigs.get(gun.id());
+            var linked = MotionResolver.withFamilyMotions(motions, gun, gunRig != null && gunRig.selector() != null)
+                    .animations();
             for (String key : gun.sounds().keySet()) {
                 var m = DefParser.SEGMENT_SOUND.matcher(key);
                 if (!m.matches()) continue;

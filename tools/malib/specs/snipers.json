@@ -4,56 +4,30 @@
  "namespace": "ma_snipers",
  "creator": "du1701",
  "description": "MA defaults: Sniper and anti-materiel rifles",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "families": {
   "bolt": {
    "spec": "bolt_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/kar98.json",
-   "parts": {
-    "trigger": "trigger$"
-   },
+   "parts": {"trigger": "trigger$"},
    "grab": "right_end",
-   "grips": {
-    "trigger": "Trigger",
-    "muzzle": "socket_muzzle"
-   },
-   "operations": [
-    "bolt_manipulation",
-    "single_round_load",
-    "trigger"
-   ],
+   "grips": {"trigger": "Trigger", "muzzle": "socket_muzzle"},
+   "operations": ["bolt_manipulation", "single_round_load", "trigger"],
    "action": "manual",
    "flash": "sniper",
-   "loadSocket": {
-    "ahead": 0.081,
-    "below": 0.01
-   },
+   "loadSocket": {"ahead": 0.081, "below": 0.01},
    "round": "round_1"
   },
   "bolt_rail": {
    "spec": "bolt_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/kar98.json",
-   "parts": {
-    "trigger": "trigger$"
-   },
+   "parts": {"trigger": "trigger$"},
    "grab": "right_end",
-   "grips": {
-    "trigger": "Trigger",
-    "muzzle": "socket_muzzle"
-   },
-   "operations": [
-    "bolt_manipulation",
-    "single_round_load",
-    "trigger"
-   ],
+   "grips": {"trigger": "Trigger", "muzzle": "socket_muzzle"},
+   "operations": ["bolt_manipulation", "single_round_load", "trigger"],
    "action": "manual",
    "flash": "sniper",
-   "loadSocket": {
-    "ahead": 0.081,
-    "below": 0.01
-   },
+   "loadSocket": {"ahead": 0.081, "below": 0.01},
    "round": "round_1",
    "optic_hides": "mbus3 (rear|front) sight",
    "slots": {
@@ -83,33 +57,19 @@
     ],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight"
-   ]
+   "railSlots": ["sight"]
   },
   "bolt50": {
    "spec": "bolt_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m95.json",
    "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/kar98.json",
-   "parts": {
-    "trigger": "trigger$"
-   },
+   "parts": {"trigger": "trigger$"},
    "grab": "right_end",
-   "grips": {
-    "trigger": "Trigger",
-    "muzzle": "socket_muzzle"
-   },
-   "operations": [
-    "bolt_manipulation",
-    "single_round_load",
-    "trigger"
-   ],
+   "grips": {"trigger": "Trigger", "muzzle": "socket_muzzle"},
+   "operations": ["bolt_manipulation", "single_round_load", "trigger"],
    "action": "manual",
    "flash": "sniper",
-   "loadSocket": {
-    "ahead": 0.081,
-    "below": 0.01
-   },
+   "loadSocket": {"ahead": 0.081, "below": 0.01},
    "round": "round_1",
    "optic_hides": "mbus3 (rear|front) sight",
    "slots": {
@@ -139,26 +99,15 @@
     ],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight"
-   ]
+   "railSlots": ["sight"]
   },
   "m95": {
    "spec": "m95_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m95.json",
-   "parts": {
-    "trigger": "trigger$"
-   },
+   "parts": {"trigger": "trigger$"},
    "grab": "right_end",
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt_manipulation",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt_manipulation", "trigger"],
    "action": "manual",
    "flash": "sniper",
    "optic_hides": "mbus3 (rear|front) sight",
@@ -190,30 +139,16 @@
     ],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight"
-   ]
+   "railSlots": ["sight"]
   },
   "bullpup": {
    "spec": "bullpup_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m107.json",
    "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/aug.json",
-   "parts": {
-    "charging_handle": "charging handle$",
-    "bolt": "bolt$",
-    "trigger": "trigger$"
-   },
+   "parts": {"charging_handle": "charging handle$", "bolt": "bolt$", "trigger": "trigger$"},
    "grab": "right_end",
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "charging_handle",
-    "bolt",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["charging_handle", "bolt", "trigger"],
    "action": "closed",
    "flash": "sniper",
    "eyeBehind": 0.07,
@@ -245,25 +180,15 @@
     ],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight"
-   ]
+   "railSlots": ["sight"]
   },
   "m107": {
    "spec": "m107_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m107.json",
-   "parts": {
-    "trigger": "trigger$"
-   },
+   "parts": {"trigger": "trigger$"},
    "grab": "right_end",
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle"
-   },
-   "operations": [
-    "charging_handle",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle"},
+   "operations": ["charging_handle", "trigger"],
    "flash": "sniper",
    "optic_hides": "mbus3 (rear|front) sight",
    "slots": {
@@ -293,25 +218,15 @@
     ],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight"
-   ]
+   "railSlots": ["sight"]
   },
   "awp": {
    "spec": "awp_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ai_awp.json",
-   "parts": {
-    "trigger": "trigger$"
-   },
+   "parts": {"trigger": "trigger$"},
    "grab": "right_end",
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle"
-   },
-   "operations": [
-    "bolt_manipulation",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle"},
+   "operations": ["bolt_manipulation", "trigger"],
    "action": "manual",
    "flash": "sniper",
    "optic_hides": "mbus3 (rear|front) sight",
@@ -342,137 +257,37 @@
     ],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight"
-   ]
+   "railSlots": ["sight"]
   }
  },
  "calibres": {
-  "12.7x108": {
-   "round": null
-  },
-  "12.7x99": {
-   "round": null
-  },
-  "14.5x114": {
-   "round": null
-  },
-  "20x82": {
-   "round": null
-  },
-  "25x59b": {
-   "round": null
-  },
-  "7.62x51": {
-   "round": null
-  },
-  "7.62x63": {
-   "round": null
-  },
-  "8.6x70": {
-   "round": null
-  },
-  "12.7x55": {
-   "round": null
-  }
+  "12.7x108": {"round": null},
+  "12.7x99": {"round": null},
+  "14.5x114": {"round": null},
+  "20x82": {"round": null},
+  "25x59b": {"round": null},
+  "7.62x51": {"round": null},
+  "7.62x63": {"round": null},
+  "8.6x70": {"round": null},
+  "12.7x55": {"round": null}
  },
  "magazines": {
-  "8.6x70_5_awm": {
-   "model": "awm",
-   "capacity": 5,
-   "name": ".338 Lapua AWM magazine (5)",
-   "massKg": 0.2
-  },
-  "7.62x51_10_l96": {
-   "model": "l96a1",
-   "capacity": 10,
-   "name": "7.62x51 L96A1 magazine (10)",
-   "massKg": 0.25
-  },
-  "7.62x51_10_m24": {
-   "model": "m24a2",
-   "capacity": 10,
-   "name": "7.62x51 M24A2 magazine (10)",
-   "massKg": 0.25
-  },
-  "8.6x70_5_c14": {
-   "model": "c14",
-   "capacity": 5,
-   "name": ".338 Lapua C14 magazine (5)",
-   "massKg": 0.2
-  },
-  "7.62x51_10_cs5": {
-   "model": "cs5",
-   "capacity": 10,
-   "name": "7.62x51 CS5 magazine (10)",
-   "massKg": 0.2
-  },
-  "12.7x99_10_m82": {
-   "model": "m82a1",
-   "capacity": 10,
-   "name": ".50 BMG M82 magazine (10)",
-   "massKg": 1.0
-  },
-  "12.7x99_7_hecate": {
-   "model": "hecate2",
-   "capacity": 7,
-   "name": ".50 BMG Hecate II magazine (7)",
-   "massKg": 0.9
-  },
-  "25x59b_5_xm109": {
-   "model": "xm109",
-   "capacity": 5,
-   "name": "25x59mmB XM109 magazine (5)",
-   "massKg": 1.2
-  },
-  "12.7x108_5_lynx": {
-   "model": "gm6_lynx",
-   "capacity": 5,
-   "name": "12.7x108 GM6 Lynx magazine (5)",
-   "massKg": 0.8
-  },
-  "20x82_3_ntw20": {
-   "model": "ntw20",
-   "capacity": 3,
-   "name": "20x82mm NTW-20 magazine (3)",
-   "massKg": 1.5
-  },
-  "7.62x51_6_wa2000": {
-   "model": "wa2000",
-   "capacity": 6,
-   "name": "7.62x51 WA2000 magazine (6)",
-   "massKg": 0.25
-  },
-  "8.6x70_5_dtsrs": {
-   "model": "dtsrs",
-   "capacity": 5,
-   "name": ".338 Lapua DT SRS magazine (5)",
-   "massKg": 0.25
-  },
-  "12.7x99_5_as50": {
-   "model": "as50",
-   "capacity": 5,
-   "name": ".50 BMG AS50 magazine (5)",
-   "massKg": 0.9
-  },
-  "12.7x99_10_ba50": {
-   "model": "ba50",
-   "capacity": 10,
-   "name": ".50 BMG BA50 magazine (10)",
-   "massKg": 1.5
-  },
-  "12.7x108_5_osv96": {
-   "model": "osv96",
-   "capacity": 5,
-   "name": "12.7x108 OSV-96 magazine (5)",
-   "massKg": 1.1
-  },
-  "12.7x55_5_vks": {
-   "model": "vks",
-   "capacity": 5,
-   "name": "12.7x55 VKS magazine (5)",
-   "massKg": 0.8
-  },
+  "8.6x70_5_awm": {"model": "awm", "capacity": 5, "name": ".338 Lapua AWM magazine (5)", "massKg": 0.2},
+  "7.62x51_10_l96": {"model": "l96a1", "capacity": 10, "name": "7.62x51 L96A1 magazine (10)", "massKg": 0.25},
+  "7.62x51_10_m24": {"model": "m24a2", "capacity": 10, "name": "7.62x51 M24A2 magazine (10)", "massKg": 0.25},
+  "8.6x70_5_c14": {"model": "c14", "capacity": 5, "name": ".338 Lapua C14 magazine (5)", "massKg": 0.2},
+  "7.62x51_10_cs5": {"model": "cs5", "capacity": 10, "name": "7.62x51 CS5 magazine (10)", "massKg": 0.2},
+  "12.7x99_10_m82": {"model": "m82a1", "capacity": 10, "name": ".50 BMG M82 magazine (10)", "massKg": 1.0},
+  "12.7x99_7_hecate": {"model": "hecate2", "capacity": 7, "name": ".50 BMG Hecate II magazine (7)", "massKg": 0.9},
+  "25x59b_5_xm109": {"model": "xm109", "capacity": 5, "name": "25x59mmB XM109 magazine (5)", "massKg": 1.2},
+  "12.7x108_5_lynx": {"model": "gm6_lynx", "capacity": 5, "name": "12.7x108 GM6 Lynx magazine (5)", "massKg": 0.8},
+  "20x82_3_ntw20": {"model": "ntw20", "capacity": 3, "name": "20x82mm NTW-20 magazine (3)", "massKg": 1.5},
+  "7.62x51_6_wa2000": {"model": "wa2000", "capacity": 6, "name": "7.62x51 WA2000 magazine (6)", "massKg": 0.25},
+  "8.6x70_5_dtsrs": {"model": "dtsrs", "capacity": 5, "name": ".338 Lapua DT SRS magazine (5)", "massKg": 0.25},
+  "12.7x99_5_as50": {"model": "as50", "capacity": 5, "name": ".50 BMG AS50 magazine (5)", "massKg": 0.9},
+  "12.7x99_10_ba50": {"model": "ba50", "capacity": 10, "name": ".50 BMG BA50 magazine (10)", "massKg": 1.5},
+  "12.7x108_5_osv96": {"model": "osv96", "capacity": 5, "name": "12.7x108 OSV-96 magazine (5)", "massKg": 1.1},
+  "12.7x55_5_vks": {"model": "vks", "capacity": 5, "name": "12.7x55 VKS magazine (5)", "massKg": 0.8},
   "14.5x114_5_alligator": {
    "model": "alligator",
    "capacity": 5,
@@ -481,14 +296,8 @@
   }
  },
  "attachments": [
-  {
-   "id": "ma_attachments",
-   "pack": "content/packs/ma_attachments"
-  },
-  {
-   "id": "ma_sniper_optics",
-   "pack": "content/packs/ma_sniper_optics"
-  }
+  {"id": "ma_attachments", "pack": "content/packs/ma_attachments"},
+  {"id": "ma_sniper_optics", "pack": "content/packs/ma_sniper_optics"}
  ],
  "guns": {
   "awm": {
@@ -502,63 +311,25 @@
    "massKg": 6.9,
    "calibre": "8.6x70",
    "rpm": 40,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/8.6x70_5_awm"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/8.6x70_5_awm"]}
    },
    "pieces": {
     "awm trigger": {
      "node": "^awm small parts$",
-     "box": [
-      [
-       -15,
-       -22,
-       246
-      ],
-      [
-       -6,
-       14,
-       264
-      ]
-     ]
+     "box": [[-15, -22, 246], [-6, 14, 264]]
     },
     "awm bolt": {
      "node": "^awm small parts$",
-     "box": [
-      [
-       -23,
-       19,
-       105
-      ],
-      [
-       47,
-       80,
-       291
-      ]
-     ]
+     "box": [[-23, 19, 105], [47, 80, 291]]
     }
    },
-   "parts": {
-    "trigger": "^awm trigger$"
-   },
+   "parts": {"trigger": "^awm trigger$"},
    "boltGroup": "^awm bolt$",
    "rail": "^awm receiver$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 235,
-     "front": 60
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:awm_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 235, "front": 60}},
+   "defaults": {"sight": "ma_sniper_optics:awm_scope"}
   },
   "l96a1": {
    "recoil": {"mechanism": "manual", "device": "flash_hider", "character": "ma_recoil:bolt"},
@@ -570,31 +341,15 @@
    "massKg": 6.5,
    "calibre": "7.62x51",
    "rpm": 45,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/7.62x51_10_l96"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/7.62x51_10_l96"]}
    },
-   "parts": {
-    "trigger": "^l96 trigger$"
-   },
+   "parts": {"trigger": "^l96 trigger$"},
    "boltGroup": "^l96 bolt",
    "rail": "^l96 receiver$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 205,
-     "front": 35
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:l96_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 205, "front": 35}},
+   "defaults": {"sight": "ma_sniper_optics:l96_scope"}
   },
   "m24a2": {
    "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
@@ -607,63 +362,25 @@
    "massKg": 5.5,
    "calibre": "7.62x51",
    "rpm": 45,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/7.62x51_10_m24"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/7.62x51_10_m24"]}
    },
    "pieces": {
     "m24 trigger": {
      "node": "^m24 receiver$",
-     "box": [
-      [
-       -7,
-       -20,
-       177
-      ],
-      [
-       -1,
-       8,
-       202
-      ]
-     ]
+     "box": [[-7, -20, 177], [-1, 8, 202]]
     },
     "m24 bolt": {
      "node": "^m24 receiver$",
-     "box": [
-      [
-       -16,
-       7,
-       171
-      ],
-      [
-       38,
-       65,
-       210
-      ]
-     ]
+     "box": [[-16, 7, 171], [38, 65, 210]]
     }
    },
-   "parts": {
-    "trigger": "^m24 trigger$"
-   },
+   "parts": {"trigger": "^m24 trigger$"},
    "boltGroup": "^m24 bolt$",
    "rail": "^m24 receiver$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 160,
-     "front": -5
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:m24_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 160, "front": -5}},
+   "defaults": {"sight": "ma_sniper_optics:m24_scope"}
   },
   "c14": {
    "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:bolt"},
@@ -675,32 +392,15 @@
    "massKg": 6.9,
    "calibre": "8.6x70",
    "rpm": 40,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/8.6x70_5_c14"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/8.6x70_5_c14"]}
    },
-   "parts": {
-    "trigger": "^c14 trigger$"
-   },
+   "parts": {"trigger": "^c14 trigger$"},
    "boltGroup": "^c14 bolt",
    "rail": "^c14 rail$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 265,
-     "front": 60
-    },
-    "align": false
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:c14_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 265, "front": 60}, "align": false},
+   "defaults": {"sight": "ma_sniper_optics:c14_scope"}
   },
   "cs5": {
    "recoil": {"mechanism": "manual", "device": "flash_hider", "character": "ma_recoil:bolt"},
@@ -713,48 +413,21 @@
    "massKg": 5.4,
    "calibre": "7.62x51",
    "rpm": 45,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/7.62x51_10_cs5"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/7.62x51_10_cs5"]}
    },
    "pieces": {
     "cs5 trigger": {
      "node": "^cs5 parts\\.body$",
-     "box": [
-      [
-       -12,
-       -20,
-       141
-      ],
-      [
-       -1,
-       12,
-       154
-      ]
-     ]
+     "box": [[-12, -20, 141], [-1, 12, 154]]
     }
    },
-   "parts": {
-    "trigger": "^cs5 trigger$"
-   },
+   "parts": {"trigger": "^cs5 trigger$"},
    "boltGroup": "\\.bolt$",
    "rail": "^cs5 upper\\.body$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 175,
-     "front": -30
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:cs5_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 175, "front": -30}},
+   "defaults": {"sight": "ma_sniper_optics:cs5_scope"}
   },
   "r700": {
    "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
@@ -766,45 +439,16 @@
    "massKg": 3.6,
    "calibre": "7.62x51",
    "rpm": 60,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 4,
-     "calibres": [
-      "wflib:7.62x51"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 4, "calibres": ["wflib:7.62x51"], "perRound": true}
    },
-   "parts": {
-    "trigger": "^r700 trigger$"
-   },
+   "parts": {"trigger": "^r700 trigger$"},
    "boltGroup": "^r700 bolt",
    "rail": "^r700 receiver$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 140,
-     "front": 10
-    }
-   },
-   "frames": {
-    "rail_end": [
-     -12.7,
-     85.5,
-     0.0
-    ],
-    "grip_right": [
-     10.9,
-     -14.8,
-     182.2
-    ]
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:r700_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 140, "front": 10}},
+   "frames": {"rail_end": [-12.7, 85.5, 0.0], "grip_right": [10.9, -14.8, 182.2]},
+   "defaults": {"sight": "ma_sniper_optics:r700_scope"}
   },
   "m1903a1": {
    "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
@@ -817,40 +461,15 @@
    "massKg": 3.94,
    "calibre": "7.62x63",
    "rpm": 60,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 5,
-     "calibres": [
-      "wflib:7.62x63"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 5, "calibres": ["wflib:7.62x63"], "perRound": true}
    },
-   "parts": {
-    "trigger": "^m1903 trigger$"
-   },
+   "parts": {"trigger": "^m1903 trigger$"},
    "boltGroup": "^m1903 bolt",
-   "round": {
-    "gun": "r700",
-    "part": "round_1",
-    "scale": 1.19
-   },
-   "irons": {
-    "window": [
-     0.46,
-     0.54
-    ],
-    "front": [
-     0,
-     0.03
-    ]
-   },
-   "ads": {
-    "zoom": 1.33
-   }
+   "round": {"gun": "r700", "part": "round_1", "scale": 1.19},
+   "irons": {"window": [0.46, 0.54], "front": [0, 0.03]},
+   "ads": {"zoom": 1.33}
   },
   "m82a1": {
    "recoil": {"mechanism": "short_recoil", "device": "big_brake", "character": "ma_recoil:amr"},
@@ -862,60 +481,21 @@
    "massKg": 14.0,
    "calibre": "12.7x99",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/12.7x99_10_m82"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/12.7x99_10_m82"]}
    },
    "pieces": {
     "m82 trigger": {
      "node": "^m82 receiver$",
-     "box": [
-      [
-       -35,
-       -34,
-       302
-      ],
-      [
-       -23,
-       4,
-       321
-      ]
-     ]
+     "box": [[-35, -34, 302], [-23, 4, 321]]
     }
    },
-   "parts": {
-    "charging_handle": "^m82 charging handle$",
-    "trigger": "^m82 trigger$"
-   },
+   "parts": {"charging_handle": "^m82 charging handle$", "trigger": "^m82 trigger$"},
    "rail": "^m82 receiver$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 305,
-     "front": -182
-    }
-   },
-   "frames": {
-    "rail_start": [
-     -29.2,
-     101.4,
-     317
-    ],
-    "rail_end": [
-     -29.2,
-     101.4,
-     -243
-    ]
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:m82_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 305, "front": -182}},
+   "frames": {"rail_start": [-29.2, 101.4, 317], "rail_end": [-29.2, 101.4, -243]},
+   "defaults": {"sight": "ma_sniper_optics:m82_scope"}
   },
   "hecate2": {
    "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:amr"},
@@ -927,31 +507,15 @@
    "massKg": 13.8,
    "calibre": "12.7x99",
    "rpm": 35,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/12.7x99_7_hecate"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/12.7x99_7_hecate"]}
    },
-   "parts": {
-    "trigger": "^hecate trigger$"
-   },
+   "parts": {"trigger": "^hecate trigger$"},
    "boltGroup": "^hecate bolt",
    "rail": "^hecate upper$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 300,
-     "front": -90
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:hecate_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 300, "front": -90}},
+   "defaults": {"sight": "ma_sniper_optics:hecate_scope"}
   },
   "trex": {
    "recoil": {"mechanism": "manual", "device": "big_brake", "character": "ma_recoil:amr"},
@@ -963,46 +527,16 @@
    "massKg": 23.0,
    "calibre": "14.5x114",
    "rpm": 20,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 1,
-     "calibres": [
-      "wflib:14.5x114"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 1, "calibres": ["wflib:14.5x114"], "perRound": true}
    },
-   "parts": {
-    "trigger": "^trex trigger$"
-   },
+   "parts": {"trigger": "^trex trigger$"},
    "boltGroup": "^trex bolt",
    "rail": "^trex receiver$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 630,
-     "front": 400
-    },
-    "align": false
-   },
-   "frames": {
-    "cheek": [
-     -0.2,
-     195,
-     720
-    ],
-    "eject": [
-     25,
-     95.2,
-     530
-    ]
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:trex_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 630, "front": 400}, "align": false},
+   "frames": {"cheek": [-0.2, 195, 720], "eject": [25, 95.2, 530]},
+   "defaults": {"sight": "ma_sniper_optics:trex_scope"}
   },
   "xm109": {
    "recoil": {"mechanism": "short_recoil", "device": "big_brake", "character": "ma_recoil:amr"},
@@ -1015,31 +549,14 @@
    "massKg": 20.9,
    "calibre": "25x59b",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/25x59b_5_xm109"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/25x59b_5_xm109"]}
    },
-   "parts": {
-    "charging_handle": "^xm109 charging handle$",
-    "trigger": "^xm109 trigger$"
-   },
+   "parts": {"charging_handle": "^xm109 charging handle$", "trigger": "^xm109 trigger$"},
    "rail": "^barrett xm109 ampr 1 barrett xm109 ampr 1 material$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 185,
-     "front": -70
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:xm109_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 185, "front": -70}},
+   "defaults": {"sight": "ma_sniper_optics:xm109_scope"}
   },
   "gm6_lynx": {
    "recoil": {"mechanism": "long_recoil", "device": "brake", "character": "ma_recoil:amr"},
@@ -1052,44 +569,15 @@
    "massKg": 11.5,
    "calibre": "12.7x108",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/12.7x108_5_lynx"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/12.7x108_5_lynx"]}
    },
-   "parts": {
-    "charging_handle": "^lynx charging handle$",
-    "bolt": "^lynx bolt$",
-    "trigger": "^lynx trigger$"
-   },
+   "parts": {"charging_handle": "^lynx charging handle$", "bolt": "^lynx bolt$", "trigger": "^lynx trigger$"},
    "rail": "^gm6 lynx 1 gm6 lynx 1 material$",
-   "frames": {
-    "rail_start": [
-     0,
-     118.5,
-     248
-    ],
-    "rail_end": [
-     0,
-     118.5,
-     -222
-    ]
-   },
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 235,
-     "front": -200
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:lynx_scope"
-   }
+   "frames": {"rail_start": [0, 118.5, 248], "rail_end": [0, 118.5, -222]},
+   "irons": {"buis": {"set": "mbus3", "rear": 235, "front": -200}},
+   "defaults": {"sight": "ma_sniper_optics:lynx_scope"}
   },
   "ntw20": {
    "recoil": {"mechanism": "manual", "device": "big_brake", "character": "ma_recoil:amr"},
@@ -1102,79 +590,29 @@
    "massKg": 31.0,
    "calibre": "20x82",
    "rpm": 20,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/20x82_3_ntw20"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/20x82_3_ntw20"]}
    },
    "pieces": {
     "ntw trigger": {
      "node": "^ntw receiver$",
-     "box": [
-      [
-       -7,
-       -114,
-       464
-      ],
-      [
-       4,
-       -72,
-       477
-      ]
-     ]
+     "box": [[-7, -114, 464], [4, -72, 477]]
     },
     "ntw bolt": {
      "node": "^ntw receiver$",
-     "box": [
-      [
-       -28,
-       -42,
-       280
-      ],
-      [
-       71,
-       22,
-       530
-      ]
-     ]
+     "box": [[-28, -42, 280], [71, 22, 530]]
     },
     "ntw bolt knob": {
      "node": "^ntw stock$",
-     "box": [
-      [
-       60,
-       -59,
-       476
-      ],
-      [
-       98,
-       -27,
-       510
-      ]
-     ]
+     "box": [[60, -59, 476], [98, -27, 510]]
     }
    },
-   "parts": {
-    "trigger": "^ntw trigger$"
-   },
+   "parts": {"trigger": "^ntw trigger$"},
    "boltGroup": "^ntw bolt",
    "rail": "^ntw mount$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 305,
-     "front": 195
-    },
-    "align": false
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:ntw20_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 305, "front": 195}, "align": false},
+   "defaults": {"sight": "ma_sniper_optics:ntw20_scope"}
   },
   "wa2000": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
@@ -1187,32 +625,14 @@
    "massKg": 6.17,
    "calibre": "7.62x51",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/7.62x51_6_wa2000"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/7.62x51_6_wa2000"]}
    },
-   "parts": {
-    "charging_handle": "\\.charginghandle$",
-    "bolt": "\\.bolt$",
-    "trigger": "28\\.body$"
-   },
+   "parts": {"charging_handle": "\\.charginghandle$", "bolt": "\\.bolt$", "trigger": "28\\.body$"},
    "rail": "32\\.body$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 130,
-     "front": -357
-    }
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:wa2000_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 130, "front": -357}},
+   "defaults": {"sight": "ma_sniper_optics:wa2000_scope"}
   },
   "dtsrs": {
    "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:bolt"},
@@ -1225,32 +645,15 @@
    "massKg": 5.9,
    "calibre": "8.6x70",
    "rpm": 45,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/8.6x70_5_dtsrs"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/8.6x70_5_dtsrs"]}
    },
-   "parts": {
-    "trigger": "^dtsrs trigger$"
-   },
+   "parts": {"trigger": "^dtsrs trigger$"},
    "boltGroup": "^dtsrs bolt",
    "rail": "^dtsrs rail$",
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 180,
-     "front": -300
-    },
-    "align": false
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:dtsrs_scope"
-   }
+   "irons": {"buis": {"set": "mbus3", "rear": 180, "front": -300}, "align": false},
+   "defaults": {"sight": "ma_sniper_optics:dtsrs_scope"}
   },
   "m93": {
    "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:amr"},
@@ -1263,60 +666,22 @@
    "massKg": 11.7,
    "calibre": "12.7x108",
    "rpm": 40,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 5,
-     "calibres": [
-      "wflib:12.7x108"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 5, "calibres": ["wflib:12.7x108"], "perRound": true}
    },
    "pieces": {
     "m93 trigger": {
      "node": "^m93 body$",
-     "box": [
-      [
-       -40,
-       -40,
-       250
-      ],
-      [
-       40,
-       20,
-       450
-      ]
-     ]
+     "box": [[-40, -40, 250], [40, 20, 450]]
     }
    },
-   "parts": {
-    "trigger": "^m93 trigger$"
-   },
+   "parts": {"trigger": "^m93 trigger$"},
    "boltGroup": "^m93 bolt$",
    "rail": "^m93 rail$",
-   "round": {
-    "gun": "r700",
-    "part": "round_1",
-    "scale": 1.7
-   },
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 300,
-     "front": 60
-    },
-    "align": false
-   },
-   "frames": {
-    "grip_right": [
-     23.4,
-     9.6,
-     505.9
-    ]
-   }
+   "round": {"gun": "r700", "part": "round_1", "scale": 1.7},
+   "irons": {"buis": {"set": "mbus3", "rear": 300, "front": 60}, "align": false},
+   "frames": {"grip_right": [23.4, 9.6, 505.9]}
   },
   "as50": {
    "recoil": {"mechanism": "short_stroke", "device": "brake", "character": "ma_recoil:amr"},
@@ -1330,33 +695,13 @@
    "massKg": 14.1,
    "calibre": "12.7x99",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
-   "triggerAt": [
-    -6.3,
-    -41.1,
-    288.0
-   ],
-   "parts": {
-    "trigger": "^trigger$",
-    "charging_handle": "\\.(bolt)$"
-   },
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 158,
-     "front": -292
-    },
-    "align": false
-   },
+   "fireModes": ["semi"],
+   "triggerAt": [-6.3, -41.1, 288.0],
+   "parts": {"trigger": "^trigger$", "charging_handle": "\\.(bolt)$"},
+   "irons": {"buis": {"set": "mbus3", "rear": 158, "front": -292}, "align": false},
    "cheekFromButt": 0.23,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/12.7x99_5_as50"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/12.7x99_5_as50"]}
    },
    "slots": {
     "sight": [
@@ -1387,16 +732,8 @@
     "barrel": "*"
    },
    "railSlots": [],
-   "frames": {
-    "mount_socket:sight": [
-     8.1,
-     108.5,
-     198.5
-    ]
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:as50_scope"
-   }
+   "frames": {"mount_socket:sight": [8.1, 108.5, 198.5]},
+   "defaults": {"sight": "ma_sniper_optics:as50_scope"}
   },
   "ba50": {
    "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:amr"},
@@ -1410,33 +747,14 @@
    "massKg": 13.6,
    "calibre": "12.7x99",
    "rpm": 40,
-   "fireModes": [
-    "semi"
-   ],
-   "triggerAt": [
-    24.1,
-    -24.1,
-    287.5
-   ],
+   "fireModes": ["semi"],
+   "triggerAt": [24.1, -24.1, 287.5],
    "boltGroup": "\\.(bolt\\ move|bolt\\ rotate)$",
-   "parts": {
-    "trigger": "^trigger$"
-   },
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 176,
-     "front": -274
-    },
-    "align": false
-   },
+   "parts": {"trigger": "^trigger$"},
+   "irons": {"buis": {"set": "mbus3", "rear": 176, "front": -274}, "align": false},
    "cheekFromButt": 0.23,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/12.7x99_10_ba50"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/12.7x99_10_ba50"]}
    },
    "slots": {
     "sight": [
@@ -1467,16 +785,8 @@
     "barrel": "*"
    },
    "railSlots": [],
-   "frames": {
-    "mount_socket:sight": [
-     27.3,
-     108.1,
-     288.0
-    ]
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:ba50_scope"
-   }
+   "frames": {"mount_socket:sight": [27.3, 108.1, 288.0]},
+   "defaults": {"sight": "ma_sniper_optics:ba50_scope"}
   },
   "osv96": {
    "recoil": {"mechanism": "short_stroke", "device": "brake", "character": "ma_recoil:amr"},
@@ -1490,37 +800,14 @@
    "massKg": 12.9,
    "calibre": "12.7x108",
    "rpm": 180,
-   "fireModes": [
-    "semi"
-   ],
-   "triggerAt": [
-    -19.4,
-    -51.8,
-    451.3
-   ],
-   "parts": {
-    "trigger": "^trigger$",
-    "charging_handle": "\\.(bolt)$"
-   },
-   "irons": {
-    "window": [
-     0.6108,
-     0.6279
-    ],
-    "front": [
-     0.1261,
-     0.1414
-    ],
-    "notch": true
-   },
+   "fireModes": ["semi"],
+   "triggerAt": [-19.4, -51.8, 451.3],
+   "parts": {"trigger": "^trigger$", "charging_handle": "\\.(bolt)$"},
+   "irons": {"window": [0.6108, 0.6279], "front": [0.1261, 0.1414], "notch": true},
    "optic_hides": "mbus3 (rear|front) sight|\\.(frontsight|rearsight)$",
    "cheekFromButt": 0.23,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/12.7x108_5_osv96"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/12.7x108_5_osv96"]}
    },
    "slots": {
     "sight": [
@@ -1550,13 +837,7 @@
     "barrel": "*"
    },
    "railSlots": [],
-   "frames": {
-    "mount_socket:sight": [
-     -19.4,
-     62.1,
-     390.0
-    ]
-   }
+   "frames": {"mount_socket:sight": [-19.4, 62.1, 390.0]}
   },
   "vks": {
    "recoil": {"mechanism": "manual", "device": "flash_hider", "character": "ma_recoil:bolt"},
@@ -1570,37 +851,15 @@
    "massKg": 7,
    "calibre": "12.7x55",
    "rpm": 30,
-   "fireModes": [
-    "semi"
-   ],
-   "triggerAt": [
-    -8.1,
-    -23.5,
-    85.8
-   ],
+   "fireModes": ["semi"],
+   "triggerAt": [-8.1, -23.5, 85.8],
    "boltGroup": "\\.(bolt|boltlock)$",
-   "parts": {
-    "trigger": "^trigger$"
-   },
-   "irons": {
-    "window": [
-     0.7311,
-     0.7512
-    ],
-    "front": [
-     0.3983,
-     0.4159
-    ],
-    "notch": true
-   },
+   "parts": {"trigger": "^trigger$"},
+   "irons": {"window": [0.7311, 0.7512], "front": [0.3983, 0.4159], "notch": true},
    "optic_hides": "mbus3 (rear|front) sight|\\.(frontsight|rearsight)$",
    "cheekFromButt": 0.23,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/12.7x55_5_vks"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/12.7x55_5_vks"]}
    },
    "slots": {
     "sight": [
@@ -1630,13 +889,7 @@
     "barrel": "*"
    },
    "railSlots": [],
-   "frames": {
-    "mount_socket:sight": [
-     -8.1,
-     64.9,
-     145.0
-    ]
-   }
+   "frames": {"mount_socket:sight": [-8.1, 64.9, 145.0]}
   },
   "alligator": {
    "recoil": {"mechanism": "manual", "device": "big_brake", "character": "ma_recoil:amr"},
@@ -1650,33 +903,14 @@
    "massKg": 25,
    "calibre": "14.5x114",
    "rpm": 20,
-   "fireModes": [
-    "semi"
-   ],
-   "triggerAt": [
-    -25.0,
-    -3.9,
-    617.4
-   ],
+   "fireModes": ["semi"],
+   "triggerAt": [-25.0, -3.9, 617.4],
    "boltGroup": "\\.(bolt)$",
-   "parts": {
-    "trigger": "^trigger$"
-   },
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 350,
-     "front": -150
-    },
-    "align": false
-   },
+   "parts": {"trigger": "^trigger$"},
+   "irons": {"buis": {"set": "mbus3", "rear": 350, "front": -150}, "align": false},
    "cheekFromButt": 0.23,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_snipers:mag/14.5x114_5_alligator"
-     ]
-    }
+    "magazine": {"accepts": ["ma_snipers:mag/14.5x114_5_alligator"]}
    },
    "slots": {
     "sight": [
@@ -1707,16 +941,8 @@
     "barrel": "*"
    },
    "railSlots": [],
-   "frames": {
-    "mount_socket:sight": [
-     -25.6,
-     109.7,
-     568.1
-    ]
-   },
-   "defaults": {
-    "sight": "ma_sniper_optics:alligator_scope"
-   }
+   "frames": {"mount_socket:sight": [-25.6, 109.7, 568.1]},
+   "defaults": {"sight": "ma_sniper_optics:alligator_scope"}
   }
  }
 }

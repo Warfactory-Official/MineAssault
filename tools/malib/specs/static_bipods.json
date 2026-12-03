@@ -1,219 +1,75 @@
 {
- "ma_snipers:gm6_lynx": {
-  "legs": "bipod (leg|button)",
-  "hinge": [
-   0,
-   38,
-   -253
-  ]
- },
- "ma_snipers:xm109": {
-  "legs": "bipod leg",
-  "hinge": [
-   0,
-   52.7,
-   -279
-  ]
- },
+ "ma_snipers:gm6_lynx": {"legs": "bipod (leg|button)", "hinge": [0, 38, -253]},
+ "ma_snipers:xm109": {"legs": "bipod leg", "hinge": [0, 52.7, -279]},
  "ma_snipers:trex": {
   "pieces": {
    "bipod leg right": {
     "node": "^trex bipod (legs|feet)$",
-    "box": [
-     [
-      35,
-      -170,
-      -35
-     ],
-     [
-      160,
-      75,
-      50
-     ]
-    ]
+    "box": [[35, -170, -35], [160, 75, 50]]
    },
    "bipod leg left": {
     "node": "^trex bipod (legs|feet)$",
-    "box": [
-     [
-      -160,
-      -170,
-      -35
-     ],
-     [
-      -35,
-      75,
-      50
-     ]
-    ]
+    "box": [[-160, -170, -35], [-35, 75, 50]]
    }
   },
   "legs": "^bipod leg",
-  "hinge": [
-   0,
-   62,
-   6.5
-  ]
+  "hinge": [0, 62, 6.5]
  },
  "ma_snipers:m93": {
   "pieces": {
    "bipod leg right": {
     "rawNode": "^(m93 body|Object_7)$",
-    "box": [
-     [
-      20,
-      -170,
-      145
-     ],
-     [
-      110,
-      75,
-      250
-     ]
-    ]
+    "box": [[20, -170, 145], [110, 75, 250]]
    },
    "bipod leg left": {
     "rawNode": "^(m93 body|Object_7)$",
-    "box": [
-     [
-      -110,
-      -170,
-      145
-     ],
-     [
-      -20,
-      75,
-      250
-     ]
-    ]
+    "box": [[-110, -170, 145], [-20, 75, 250]]
    }
   },
   "legs": "^bipod leg",
-  "hinge": [
-   0,
-   66,
-   173
-  ]
+  "hinge": [0, 66, 173]
  },
  "ma_snipers:ntw20": {
   "pieces": {
    "bipod leg right": {
     "rawNode": "^ntw (barrel|receiver|small parts)$",
-    "box": [
-     [
-      3,
-      -140,
-      -145
-     ],
-     [
-      80,
-      -45,
-      165
-     ]
-    ]
+    "box": [[3, -140, -145], [80, -45, 165]]
    },
    "bipod leg left": {
     "rawNode": "^ntw (barrel|receiver|small parts)$",
-    "box": [
-     [
-      -80,
-      -140,
-      -145
-     ],
-     [
-      -3,
-      -45,
-      165
-     ]
-    ]
+    "box": [[-80, -140, -145], [-3, -45, 165]]
    }
   },
   "legs": "^bipod leg",
-  "hinge": [
-   0,
-   -95,
-   130
-  ],
+  "hinge": [0, -95, 130],
   "fold": "forward"
  },
  "ma_gpmg:mg3": {
   "pieces": {
    "bipod leg right": {
     "node": "^mg3 side$",
-    "box": [
-     [
-      8.6,
-      -45,
-      -428
-     ],
-     [
-      60,
-      9,
-      -130
-     ]
-    ]
+    "box": [[8.6, -45, -428], [60, 9, -130]]
    },
    "bipod leg left": {
     "node": "^mg3 side$",
-    "box": [
-     [
-      -40,
-      -45,
-      -428
-     ],
-     [
-      8.4,
-      9,
-      -130
-     ]
-    ]
+    "box": [[-40, -45, -428], [8.4, 9, -130]]
    }
   },
   "legs": "^bipod leg",
-  "hinge": [
-   8.5,
-   -20,
-   -428
-  ]
+  "hinge": [8.5, -20, -428]
  },
  "ma_bullpups:l86a2": {
   "pieces": {
    "bipod leg right": {
     "rawNode": "^Object_(6|10)$",
-    "box": [
-     [
-      4.5,
-      -45,
-      -380
-     ],
-     [
-      30,
-      0,
-      -195
-     ]
-    ]
+    "box": [[4.5, -45, -380], [30, 0, -195]]
    },
    "bipod leg left": {
     "rawNode": "^Object_(6|10)$",
-    "box": [
-     [
-      -22,
-      -45,
-      -380
-     ],
-     [
-      3.5,
-      0,
-      -195
-     ]
-    ]
+    "box": [[-22, -45, -380], [3.5, 0, -195]]
    }
   },
   "legs": "^bipod leg",
-  "hinge": [
-   4,
-   -20,
-   -390
-  ]
+  "hinge": [4, -20, -390]
  }
 }

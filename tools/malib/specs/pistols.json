@@ -4,46 +4,25 @@
  "namespace": "ma_pistols",
  "creator": "du1701",
  "description": "MA defaults: Pistols",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "families": {
   "pistol": {
    "spec": "pistol_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/glock_17.json",
-   "parts": {
-    "slide": "\\bslide( \\(80s\\))?$",
-    "trigger": "\\btrigg?a( \\(80s\\))?$"
-   },
-   "operations": [
-    "slide",
-    "trigger"
-   ],
+   "parts": {"slide": "\\bslide( \\(80s\\))?$", "trigger": "\\btrigg?a( \\(80s\\))?$"},
+   "operations": ["slide", "trigger"],
    "action": "closed",
    "flash": "pistol",
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle"
-   },
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle"},
    "eyeBehind": 0.36
   }
  },
  "calibres": {
-  "11.43x23": {
-   "round": null
-  },
-  "12.7x33": {
-   "round": null
-  },
-  "7.62x25": {
-   "round": null
-  },
-  "9x18": {
-   "round": null
-  },
-  "9x19": {
-   "round": null
-  }
+  "11.43x23": {"round": null},
+  "12.7x33": {"round": null},
+  "7.62x25": {"round": null},
+  "9x18": {"round": null},
+  "9x19": {"round": null}
  },
  "guns": {
   "g17": {
@@ -56,15 +35,10 @@
    "massKg": 0.71,
    "calibre": "9x19",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "irons": "rear[ _]sight$",
    "creator": "notcplkerry",
-   "parts": {
-    "slide": "^slide$",
-    "trigger": "^trigger$"
-   }
+   "parts": {"slide": "^slide$", "trigger": "^trigger$"}
   },
   "m1911a1": {
    "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
@@ -76,15 +50,10 @@
    "massKg": 1.1,
    "calibre": "11.43x23",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "irons": "rear[ _]sight$",
    "creator": "notcplkerry",
-   "parts": {
-    "slide": "^slide$",
-    "trigger": "^trigger$"
-   }
+   "parts": {"slide": "^slide$", "trigger": "^trigger$"}
   },
   "cz75b": {
    "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
@@ -96,21 +65,8 @@
    "massKg": 1.0,
    "calibre": "9x19",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
-   "irons": {
-    "window": [
-     0.78,
-     0.83
-    ],
-    "front": [
-     0.0,
-     0.05
-    ],
-    "level": true,
-    "atTip": true
-   }
+   "fireModes": ["semi"],
+   "irons": {"window": [0.78, 0.83], "front": [0.0, 0.05], "level": true, "atTip": true}
   },
   "usp": {
    "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
@@ -122,20 +78,8 @@
    "massKg": 0.75,
    "calibre": "9x19",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
-   "irons": {
-    "window": [
-     0.81,
-     0.89
-    ],
-    "front": [
-     0.0,
-     0.1
-    ],
-    "level": true
-   }
+   "fireModes": ["semi"],
+   "irons": {"window": [0.81, 0.89], "front": [0.0, 0.1], "level": true}
   },
   "pm": {
    "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:pistol"},
@@ -147,24 +91,9 @@
    "massKg": 0.73,
    "calibre": "9x18",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
-   "parts": {
-    "slide": "^slide$",
-    "trigger": "^trigger$"
-   },
-   "irons": {
-    "window": [
-     0.81,
-     0.83
-    ],
-    "front": [
-     0.02,
-     0.06
-    ],
-    "level": true
-   },
+   "fireModes": ["semi"],
+   "parts": {"slide": "^slide$", "trigger": "^trigger$"},
+   "irons": {"window": [0.81, 0.83], "front": [0.02, 0.06], "level": true},
    "creator": "notcplkerry"
   },
   "tt33": {
@@ -177,24 +106,9 @@
    "massKg": 0.85,
    "calibre": "7.62x25",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
-   "parts": {
-    "slide": "slide & bolt$",
-    "trigger": "trigga$"
-   },
-   "irons": {
-    "window": [
-     0.83,
-     0.88
-    ],
-    "front": [
-     0.05,
-     0.1
-    ],
-    "level": true
-   }
+   "fireModes": ["semi"],
+   "parts": {"slide": "slide & bolt$", "trigger": "trigga$"},
+   "irons": {"window": [0.83, 0.88], "front": [0.05, 0.1], "level": true}
   },
   "p226": {
    "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
@@ -206,20 +120,8 @@
    "massKg": 0.96,
    "calibre": "9x19",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
-   "irons": {
-    "window": [
-     0.83,
-     0.88
-    ],
-    "front": [
-     0.03,
-     0.08
-    ],
-    "level": true
-   }
+   "fireModes": ["semi"],
+   "irons": {"window": [0.83, 0.88], "front": [0.03, 0.08], "level": true}
   },
   "deagle": {
    "recoil": {"mechanism": "gas_pistol", "device": "bare", "character": "ma_recoil:pistol"},
@@ -231,20 +133,8 @@
    "massKg": 2.0,
    "calibre": "12.7x33",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
-   "irons": {
-    "window": [
-     0.81,
-     0.85
-    ],
-    "front": [
-     0.0,
-     0.05
-    ],
-    "level": true
-   }
+   "fireModes": ["semi"],
+   "irons": {"window": [0.81, 0.85], "front": [0.0, 0.05], "level": true}
   },
   "m9": {
    "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
@@ -256,75 +146,22 @@
    "massKg": 0.95,
    "calibre": "9x19",
    "rpm": 400,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "irons": "rear[ _]sight$",
    "creator": "notcplkerry",
-   "parts": {
-    "slide": "^slide$",
-    "trigger": "^trigger$"
-   }
+   "parts": {"slide": "^slide$", "trigger": "^trigger$"}
   }
  },
  "magazines": {
-  "9x19_17_g17": {
-   "model": "g17",
-   "capacity": 17,
-   "massKg": 0.1,
-   "name": "Glock 17 Gen 5 magazine (17)"
-  },
-  "11.43x23_7_m1911a1": {
-   "model": "m1911a1",
-   "capacity": 7,
-   "massKg": 0.1,
-   "name": "Colt M1911A1 magazine (7)"
-  },
-  "9x19_15_m9": {
-   "model": "m9",
-   "capacity": 15,
-   "massKg": 0.1,
-   "name": "Beretta M9 magazine (15)"
-  },
-  "9x19_16_cz75b": {
-   "model": "cz75b",
-   "capacity": 16,
-   "massKg": 0.1,
-   "name": "CZ 75 B magazine (16)"
-  },
-  "9x19_15_usp": {
-   "model": "usp",
-   "capacity": 15,
-   "massKg": 0.1,
-   "name": "HK USP magazine (15)"
-  },
-  "9x18_8_pm": {
-   "model": "pm",
-   "capacity": 8,
-   "massKg": 0.1,
-   "name": "Makarov PM magazine (8)"
-  },
-  "7.62x25_8_tt33": {
-   "model": "tt33",
-   "capacity": 8,
-   "massKg": 0.1,
-   "name": "TT-33 magazine (8)"
-  },
-  "9x19_15_p226": {
-   "model": "p226",
-   "capacity": 15,
-   "massKg": 0.1,
-   "name": "SIG Sauer P226 magazine (15)"
-  },
-  "12.7x33_7_deagle": {
-   "model": "deagle",
-   "capacity": 7,
-   "massKg": 0.1,
-   "name": "Desert Eagle Mark XIX magazine (7)"
-  }
+  "9x19_17_g17": {"model": "g17", "capacity": 17, "massKg": 0.1, "name": "Glock 17 Gen 5 magazine (17)"},
+  "11.43x23_7_m1911a1": {"model": "m1911a1", "capacity": 7, "massKg": 0.1, "name": "Colt M1911A1 magazine (7)"},
+  "9x19_15_m9": {"model": "m9", "capacity": 15, "massKg": 0.1, "name": "Beretta M9 magazine (15)"},
+  "9x19_16_cz75b": {"model": "cz75b", "capacity": 16, "massKg": 0.1, "name": "CZ 75 B magazine (16)"},
+  "9x19_15_usp": {"model": "usp", "capacity": 15, "massKg": 0.1, "name": "HK USP magazine (15)"},
+  "9x18_8_pm": {"model": "pm", "capacity": 8, "massKg": 0.1, "name": "Makarov PM magazine (8)"},
+  "7.62x25_8_tt33": {"model": "tt33", "capacity": 8, "massKg": 0.1, "name": "TT-33 magazine (8)"},
+  "9x19_15_p226": {"model": "p226", "capacity": 15, "massKg": 0.1, "name": "SIG Sauer P226 magazine (15)"},
+  "12.7x33_7_deagle": {"model": "deagle", "capacity": 7, "massKg": 0.1, "name": "Desert Eagle Mark XIX magazine (7)"}
  },
- "attachments": {
-  "id": "ma_attachments",
-  "pack": "content/packs/ma_attachments"
- }
+ "attachments": {"id": "ma_attachments", "pack": "content/packs/ma_attachments"}
 }

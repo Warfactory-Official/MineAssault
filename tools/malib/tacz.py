@@ -384,7 +384,9 @@ def motion_targets(pack: Path, spec: dict, verify: bool) -> list[dict]:
                 del sounds[key]
         else:
             animations[action] = segments
+    from malib.motion import sound_key
     for key, source_key in spec.get('sounds', {}).items():
+        key = sound_key(spec, key)
         if key not in sounds:
             sounds[key] = sounds[source_key]
     for action in spec.get('drop', ()):

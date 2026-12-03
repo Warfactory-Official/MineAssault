@@ -465,6 +465,9 @@ def check_model(path, stamp=None):
             (report.errors if shipped(owner) else report.warnings).extend(where + m for m in grip_rolls(path, data))
             report.warnings += [where + m for m in grip_reach(path, data)]
             report.warnings += [where + m for m in butt_problems(path, data)]
+            rig_errors, rig_warnings = gun_rig(path, data)
+            (report.errors if shipped(owner) else report.warnings).extend(where + m for m in rig_errors)
+            report.warnings += [where + m for m in rig_warnings]
             report.notes.append(f'{where}third person set {pose_set(data, "butt" in roles_of(gltf))}')
             barrel = path.with_name(path.stem + '_barrel.glb')
             report.notes.append(f'{where}barrel item model ' + (barrel.name if barrel.is_file() else
@@ -485,9 +488,70 @@ def check_model(path, stamp=None):
 
 
 def shipped(pack):
-    """Pack linked from content/client."""
-    client = Path(__file__).resolve().parents[2] / 'content' / 'client'
-    return Path(pack).resolve() in {p.resolve() for p in client.iterdir()} if client.is_dir() else False
+    """Pack under content/packs or linked from content/client."""
+    content = Path(__file__).resolve().parents[2] / 'content'
+    pack = Path(pack).resolve()
+    client = content / 'client'
+    return pack.parent == (content / 'packs').resolve() or (
+        client.is_dir() and pack in {p.resolve() for p in client.iterdir()})
+
+
+# gun_rig, mm / mrad: fist end (grip_right) to the trigger (mesh bounds, else node); iron line yaw vs the bore
+TRIGGER_WARN, TRIGGER_ERROR = 50.0, 100.0
+YAW_ERROR = 3.0
+OFFSET_SIGHTS = 5.0  # mm eye beside the bore
+MOVING_PARTS = ('bolt', 'charging_handle', 'selector', 'mag_release', 'slide', 'hammer')
+
+
+def gun_rig(path, data):
+    """(errors, warnings): right fist off the trigger; fire modes > 1 without selector data (role + op + detents);
+    moving part role without mesh; iron line yawed off the bore (frame on a hood ear: picture centred, line not)."""
+    import numpy as np
+    errors, warnings = [], []
+    if 'animationFamily' not in data:
+        return errors, warnings
+    gltf = gltf_model.Gltf(path, *buffer_bytes(path))
+    world = gltf.world()
+    mm = reference.metres_per_unit(data) * 1000
+    roles = {}
+    for slot in range(len(gltf.nodes)):
+        extras = gltf.extras(slot) or {}
+        if extras.get(ROLE) and 'mineassaultInterface' not in extras:
+            roles.setdefault(extras[ROLE], slot)
+    to_root = np.linalg.inv(world[roles['root']]) if 'root' in roles else np.eye(4)
+    if 'trigger' in roles and 'grip_right' in roles:
+        fist = (to_root @ world[roles['grip_right']])[:3, 3] * mm
+        points = gltf.subtree_points(roles['trigger'], world, frame=world[roles['root']], used=True) * mm \
+            if 'root' in roles else np.zeros((0, 3))
+        meshed = len(points) and np.ptp(points[:, 2]) < 150
+        if meshed:
+            gap = float(np.linalg.norm(fist - np.clip(fist, points.min(0), points.max(0))))
+        else:
+            gap = float(np.linalg.norm(fist - (to_root @ world[roles['trigger']])[:3, 3] * mm))
+        what = 'trigger' if meshed else 'meshless trigger node (node or fist misplaced)'
+        if gap > TRIGGER_ERROR:
+            errors.append(f'right fist {gap:.0f} mm off the {what} (gun-edit grip-trigger / frame trigger)')
+        elif gap > TRIGGER_WARN:
+            warnings.append(f'right fist {gap:.0f} mm off the {what}')
+    modes = data.get('fireModes', [])
+    lever = (gltf.extras(roles['selector']) or {}) if 'selector' in roles else {}
+    if len(modes) > 1 and not ('selector' in data.get('operations', []) and 'mineassaultDetents' in lever):
+        warnings.append(f'fire modes {modes}: selector not rigged (role selector + op + mineassaultDetents; '
+                        f'gun-edit selector / selector-data)')
+    elif 'mineassaultDetents' in lever and not lever.get('mineassaultPaddles'):
+        warnings.append('selector: no paddle (fused or atypical lever): lever turns, no hand on it')
+    for role in MOVING_PARTS:
+        if role in roles and not len(gltf.subtree_points(roles[role], world, used=True)):
+            warnings.append(f'{role}: no mesh under the role node (moves nothing visible)')
+    found = irons.check_model(gltf, data, mm / 1000)
+    if found and abs(found[0].get('yaw_mrad') or 0.0) > YAW_ERROR:
+        report = found[0]
+        message = f"iron line yaw {report['yaw_mrad']:+.1f} mrad off the bore"
+        if abs(report.get('side_mm') or 0.0) > OFFSET_SIGHTS:  # sights beside the bore (EM-2): toe-in by design
+            warnings.append(f"{message}, eye {report['side_mm']:+.1f} mm beside it (offset sights)")
+        else:
+            errors.append(message + ' (frame on a hood ear? gun-edit irons)')
+    return errors, warnings
 
 
 def iron_sight(path, data):

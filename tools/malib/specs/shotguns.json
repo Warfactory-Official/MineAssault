@@ -4,39 +4,18 @@
  "namespace": "ma_shotguns",
  "creator": "du1701",
  "description": "MA defaults: Shotguns",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "families": {
   "pump": {
    "spec": "pump_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/spas_12.json",
-   "parts": {
-    "pump": "\\bpomp$",
-    "bolt": "\\bbolt$",
-    "trigger": "\\btrigger$"
-   },
-   "operations": [
-    "pump",
-    "bolt",
-    "single_round_load",
-    "trigger"
-   ],
+   "parts": {"pump": "\\bpomp$", "bolt": "\\bbolt$", "trigger": "\\btrigger$"},
+   "operations": ["pump", "bolt", "single_round_load", "trigger"],
    "action": "manual",
    "flash": "shotgun",
-   "irons": {
-    "window": [
-     0.4,
-     0.55
-    ]
-   },
-   "loadSocket": {
-    "tube": "pump"
-   },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle"
-   },
+   "irons": {"window": [0.4, 0.55]},
+   "loadSocket": {"tube": "pump"},
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle"},
    "round": "round_1",
    "handguard": "\\bpomp$",
    "gripAt": 0.5
@@ -44,31 +23,13 @@
   "semi": {
    "spec": "semi_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m1014.json",
-   "parts": {
-    "bolt": "\\bbolt$",
-    "trigger": "\\btrigga$"
-   },
-   "operations": [
-    "bolt",
-    "single_round_load",
-    "trigger"
-   ],
+   "parts": {"bolt": "\\bbolt$", "trigger": "\\btrigga$"},
+   "operations": ["bolt", "single_round_load", "trigger"],
    "action": "closed",
    "flash": "shotgun",
-   "irons": {
-    "window": [
-     0.4,
-     0.55
-    ]
-   },
-   "loadSocket": {
-    "ahead": 0.106,
-    "below": 0.052
-   },
-   "grips": {
-    "trigger": "Trigger",
-    "muzzle": "socket_muzzle"
-   },
+   "irons": {"window": [0.4, 0.55]},
+   "loadSocket": {"ahead": 0.106, "below": 0.052},
+   "grips": {"trigger": "Trigger", "muzzle": "socket_muzzle"},
    "round": "round_1",
    "handguard": "handguard$",
    "gripAt": 0.5
@@ -76,15 +37,9 @@
   "ak": {
    "spec": "ak_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/aa12.json",
-   "parts": {
-    "charging_handle": "\\bbolt( carrier)?$",
-    "trigger": "\\btrigga$|\\btrigger$"
-   },
+   "parts": {"charging_handle": "\\bbolt( carrier)?$", "trigger": "\\btrigga$|\\btrigger$"},
    "grab": "right_end",
-   "operations": [
-    "charging_handle",
-    "trigger"
-   ],
+   "operations": ["charging_handle", "trigger"],
    "handguard": "handguard",
    "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
    "flash": "shotgun",
@@ -94,27 +49,13 @@
    "spec": "auto_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/aa12.json",
    "grab": "right_end",
-   "parts": {
-    "charging_handle": "reload handle$",
-    "trigger": "\\btrigga$"
-   },
-   "operations": [
-    "charging_handle",
-    "trigger"
-   ],
+   "parts": {"charging_handle": "reload handle$", "trigger": "\\btrigga$"},
+   "operations": ["charging_handle", "trigger"],
    "action": "open",
    "flash": "shotgun"
   }
  },
- "calibres": {
-  "12ga": {
-   "round": "12g",
-   "variant": "wflib:12ga/buck"
-  },
-  "23x75r": {
-   "round": null
-  }
- },
+ "calibres": {"12ga": {"round": "12g", "variant": "wflib:12ga/buck"}, "23x75r": {"round": null}},
  "guns": {
   "spas12": {
    "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
@@ -126,17 +67,9 @@
    "massKg": 4.4,
    "calibre": "12ga",
    "rpm": 200,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 7,
-     "calibres": [
-      "wflib:12ga"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 7, "calibres": ["wflib:12ga"], "perRound": true}
    }
   },
   "ks23": {
@@ -150,74 +83,26 @@
    "massKg": 3.85,
    "calibre": "23x75r",
    "rpm": 100,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 3,
-     "calibres": [
-      "wflib:23x75r"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 3, "calibres": ["wflib:23x75r"], "perRound": true}
    },
    "pieces": {
     "trigger": {
      "node": "^object 21\\.body$",
-     "box": [
-      [
-       -6,
-       -5,
-       153
-      ],
-      [
-       6,
-       22,
-       170
-      ]
-     ]
+     "box": [[-6, -5, 153], [6, 22, 170]]
     }
    },
-   "parts": {
-    "pump": "^pump$",
-    "trigger": "^trigger$"
-   },
+   "parts": {"pump": "^pump$", "trigger": "^trigger$"},
    "boltGroup": "^object (18|20)\\.pump$",
    "handguard": "^object 22\\.pump$",
-   "round": {
-    "gun": "spas12",
-    "part": "round_1",
-    "scale": 1.33
-   },
-   "irons": {
-    "window": [
-     0.55,
-     0.57
-    ],
-    "notch": true
-   },
+   "round": {"gun": "spas12", "part": "round_1", "scale": 1.33},
+   "irons": {"window": [0.55, 0.57], "notch": true},
    "frames": {
-    "grip_left": [
-     -37.29,
-     24.92,
-     -135.81
-    ],
-    "grip_right": [
-     4.62,
-     6.47,
-     155.92
-    ],
-    "muzzle": [
-     0.04,
-     70.83,
-     -520.0
-    ],
-    "pump_grab": [
-     -37.29,
-     24.92,
-     -135.57
-    ]
+    "grip_left": [-37.29, 24.92, -135.81],
+    "grip_right": [4.62, 6.47, 155.92],
+    "muzzle": [0.04, 70.83, -520.0],
+    "pump_grab": [-37.29, 24.92, -135.57]
    }
   },
   "rem870": {
@@ -230,84 +115,22 @@
    "massKg": 3.6,
    "calibre": "12ga",
    "rpm": 200,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 4,
-     "calibres": [
-      "wflib:12ga"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 4, "calibres": ["wflib:12ga"], "perRound": true}
    },
-   "parts": {
-    "pump": "pump forend$",
-    "bolt": "\\bbolt$",
-    "trigger": "\\btrigga$"
-   },
+   "parts": {"pump": "pump forend$", "bolt": "\\bbolt$", "trigger": "\\btrigga$"},
    "handguard": "pump forend$",
-   "loadSocket": {
-    "ahead": 0.211,
-    "below": 0.039
-   },
-   "irons": {
-    "window": [
-     0.4,
-     0.55
-    ],
-    "front": [
-     0.0,
-     0.03
-    ],
-    "align": false,
-    "atTip": true
-   },
+   "loadSocket": {"ahead": 0.211, "below": 0.039},
+   "irons": {"window": [0.4, 0.55], "front": [0.0, 0.03], "align": false, "atTip": true},
    "frames": {
-    "cheek": [
-     0.09,
-     76.29,
-     234.96
-    ],
-    "grip_left": {
-     "at": [
-      16.63,
-      17.5,
-      -117.59
-     ],
-     "rotation": [
-      -0.1391,
-      0.751,
-      -0.5294,
-      0.3693
-     ]
-    },
-    "grip_right": [
-     0.58,
-     0.3,
-     214.34
-    ],
-    "muzzle": [
-     0.05,
-     63.63,
-     -530.0
-    ],
-    "pump_grab": [
-     -27.39,
-     24.87,
-     -108.91
-    ],
-    "sight_front": [
-     0.0,
-     78.38,
-     -520.83
-    ],
-    "sight_rear": [
-     0.0,
-     78.38,
-     46.12
-    ]
+    "cheek": [0.09, 76.29, 234.96],
+    "grip_left": {"at": [16.63, 17.5, -117.59], "rotation": [-0.1391, 0.751, -0.5294, 0.3693]},
+    "grip_right": [0.58, 0.3, 214.34],
+    "muzzle": [0.05, 63.63, -530.0],
+    "pump_grab": [-27.39, 24.87, -108.91],
+    "sight_front": [0.0, 78.38, -520.83],
+    "sight_rear": [0.0, 78.38, 46.12]
    }
   },
   "m4super90": {
@@ -320,17 +143,9 @@
    "massKg": 3.82,
    "calibre": "12ga",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "internal": {
-     "capacity": 7,
-     "calibres": [
-      "wflib:12ga"
-     ],
-     "perRound": true
-    }
+    "internal": {"capacity": 7, "calibres": ["wflib:12ga"], "perRound": true}
    }
   },
   "saiga12": {
@@ -343,9 +158,7 @@
    "massKg": 3.6,
    "calibre": "12ga",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "handguard": null
   },
   "vepr12": {
@@ -358,16 +171,8 @@
    "massKg": 4.2,
    "calibre": "12ga",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
-   "frames": {
-    "sight_front": [
-     -8.03,
-     93.59,
-     -249.72
-    ]
-   }
+   "fireModes": ["semi"],
+   "frames": {"sight_front": [-8.03, 93.59, -249.72]}
   },
   "aa12": {
    "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:shotgun"},
@@ -379,53 +184,14 @@
    "massKg": 5.2,
    "calibre": "12ga",
    "rpm": 300,
-   "fireModes": [
-    "auto",
-    "semi"
-   ],
-   "irons": {
-    "window": [
-     0.665,
-     0.71
-    ],
-    "front": [
-     0.15,
-     0.23
-    ],
-    "notch": true
-   },
-   "frames": {
-    "sight_rear": [
-     -0.87,
-     151.23,
-     184.28
-    ],
-    "grip_right": [
-     -9.6,
-     -56.7,
-     135.8
-    ]
-   }
+   "fireModes": ["auto", "semi"],
+   "irons": {"window": [0.665, 0.71], "front": [0.15, 0.23], "notch": true},
+   "frames": {"sight_rear": [-0.87, 151.23, 184.28], "grip_right": [-9.6, -56.7, 135.8]}
   }
  },
  "magazines": {
-  "12ga_8": {
-   "model": "saiga12",
-   "capacity": 8,
-   "massKg": 0.25,
-   "name": "12ga magazine (8)"
-  },
-  "12ga_10": {
-   "model": "vepr12",
-   "capacity": 10,
-   "massKg": 0.3,
-   "name": "12ga magazine (10)"
-  },
-  "12ga_8_aa12": {
-   "model": "aa12",
-   "capacity": 8,
-   "massKg": 0.3,
-   "name": "12ga AA-12 box magazine (8)"
-  }
+  "12ga_8": {"model": "saiga12", "capacity": 8, "massKg": 0.25, "name": "12ga magazine (8)"},
+  "12ga_10": {"model": "vepr12", "capacity": 10, "massKg": 0.3, "name": "12ga magazine (10)"},
+  "12ga_8_aa12": {"model": "aa12", "capacity": 8, "massKg": 0.3, "name": "12ga AA-12 box magazine (8)"}
  }
 }

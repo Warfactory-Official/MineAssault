@@ -70,20 +70,31 @@ final class ShoulderSwap {
     private static final Quaternionf LINE = new Quaternionf(), TURN = new Quaternionf();
 
     /**
-     * Mirror plane, gun space, for {@link #pose(Matrix4f, Matrix4fc, float)}'s {@code rest} (rest x plane): gun's own
-     * (hip) -> sight eye frame {@code pAds}^-1 (ADS) by {@code ads}. Full ADS => move = identity => sight picture ==
-     * right shoulder for any sight offset / yaw / cant; gun plane at ADS => off-centre sight off the axis (HK417,
-     * Hecate II).
+     * Mirror plane, gun space, for {@link #pose(Matrix4f, Matrix4fc, float)}'s {@code rest} (rest x plane): bore plane
+     * through {@code bore} (hip) -> sight eye frame {@code pAds}^-1 (ADS) by {@code ads}. Full ADS => move = identity =>
+     * sight picture == right shoulder for any sight offset / yaw / cant; gun plane at ADS => off-centre sight off the
+     * axis (HK417, Hecate II). Arms + body motion mirror about the same plane ({@link #mirror}).
      */
-    static Matrix4f plane(Matrix4fc pAds, float ads, Matrix4f out) {
-        pAds.invertAffine(out).getTranslation(EYE).mul(ads);
+    static Matrix4f plane(Matrix4fc pAds, float ads, Vector3fc bore, Matrix4f out) {
+        pAds.invertAffine(out).getTranslation(EYE).sub(bore).mul(ads).add(bore);
         out.getUnnormalizedRotation(LINE).normalize();
         return out.translationRotate(EYE.x, EYE.y, EYE.z, TURN.identity().slerp(LINE, ads));
     }
 
-    /** S m S. At w = 1, S {@link #pose} S = the right-shoulder pose: arm frames, poles, hints read through it. */
+    /** S m S. */
     static Matrix4f mirrorX(Matrix4f m) {
         return GunPoser.mirrorX(m);
+    }
+
+    private static final Matrix4f PLANE_INV = new Matrix4f();
+
+    /**
+     * S {@code m} M, M = {@code plane} S {@code plane}^-1 (model reflection about {@link #plane}). At w = 1, mirror of
+     * the {@link #pose}d gun = the right-shoulder pose: arm frames, poles, hints read through it => a hand on contact h
+     * lands on the drawn gun's M h.
+     */
+    static Matrix4f mirror(Matrix4f m, Matrix4fc plane) {
+        return mirrorX(m.mul(plane)).mul(plane.invertAffine(PLANE_INV));
     }
 
     /**

@@ -45,7 +45,7 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.0745,
+        -0.07773,
         0.74302,
         -0.02624
       ],
@@ -292,12 +292,5 @@
   "barrel": {
     "perShot": 1.74,
     "tau": 126
-  },
-  "animations": {
-    "selector": {
-      "clip": "selector",
-      "start": 0,
-      "end": 0.2
-    }
   }
 }

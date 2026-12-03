@@ -469,7 +469,7 @@ tasks.named('test', Test).configure {
     systemProperty 'mineassault.bench.jar', project.findProperty('benchJar') ?: ''
     systemProperty 'mineassault.motionTrace', project.findProperty('motionTrace') ?: ''
     systemProperty 'mineassault.armGate', file('src/test/arm-gate.json').absolutePath
-    systemProperty 'mineassault.armGateUpdate', project.hasProperty('armGateUpdate')
+    systemProperty 'mineassault.armGateUpdate', project.hasProperty('armGateUpdate') ? (project.property('armGateUpdate') ?: 'all') : ''
     inputs.dir('content/packs').withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty 'mineassault.checkPacks', project.findProperty('checkPacks') ?: ''
     systemProperty 'mineassault.checkPacksOut', project.findProperty('checkPacksOut') ?: file('build/pack-check.txt').absolutePath

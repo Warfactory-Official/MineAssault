@@ -13,8 +13,11 @@ import java.util.Map;
 public final class MotionResolver {
     private MotionResolver() { }
 
-    /** {@code gun} with its family's motions added (link time: server timing and client playback agree). */
-    public static GunDef withFamilyMotions(Map<ResourceLocation, MotionDef> motions, GunDef gun) {
+    /**
+     * {@code gun} with its family's motions added (link time: server timing and client playback agree).
+     * {@code selector}: rig {@link SemanticRig#selector} => family {@code modeSwitch} skipped (procedural).
+     */
+    public static GunDef withFamilyMotions(Map<ResourceLocation, MotionDef> motions, GunDef gun, boolean selector) {
         if (gun.animationFamily() == null) return gun;
         EnumMap<GunAction, Float> borrowedTails = new EnumMap<>(GunAction.class);
         gun.animations().forEach((action, segs) -> {
@@ -32,7 +35,8 @@ public final class MotionResolver {
         tails.putAll(borrowedTails);
         boolean sprint = false;
         for (MotionDef motion : motions.values()) {
-            if (!motion.family().equals(gun.animationFamily()) || merged.containsKey(motion.action())) continue;
+            if (!motion.family().equals(gun.animationFamily()) || merged.containsKey(motion.action())
+                    || selector && motion.action() == GunAction.MODE_SWITCH) continue;
             merged.put(motion.action(), motion.segments());
             sprint |= motion.action() == GunAction.SPRINT;
             if (motion.commit() != null) commits.putIfAbsent(motion.action(), motion.commit());

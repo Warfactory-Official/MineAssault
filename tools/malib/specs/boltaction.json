@@ -1,118 +1,61 @@
 {
-  "pack": "ma_defaults_bolt",
-  "tab": "[MA] Marksman & Snipers",
-  "namespace": "ma_bolt",
-  "creator": "du1701",
-  "description": "MA defaults: Bolt-action rifles",
-  "requires": [
-    "ma_synth"
-  ],
-  "families": {
-    "bolt": {
-      "spec": "bolt_family",
-      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/kar98.json",
-      "parts": {
-        "trigger": "trigga$|trigger$"
-      },
-      "grab": "right_end",
-      "grips": {
-        "trigger": "Trigger",
-        "muzzle": "socket_muzzle"
-      },
-      "operations": [
-        "bolt_manipulation",
-        "single_round_load",
-        "trigger"
-      ],
-      "action": "manual",
-      "flash": "sniper",
-      "loadSocket": {
-        "ahead": 0.081,
-        "below": 0.01
-      },
-      "round": "round_1"
-    }
-  },
-  "calibres": {
-    "7.92x57": {
-      "round": "792x57"
-    },
-    "7.62x54r": {
-      "round": "762x54"
-    }
-  },
-  "guns": {
-    "kar98k": {
-      "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
-      "family": "bolt",
-      "model": "low-poly-kar98k-mauser-karabiner-98k-9e17d39d",
-      "name": "Karabiner 98k",
-      "lengthM": 1.11,
-      "barrelMm": 600,
-      "massKg": 3.9,
-      "calibre": "7.92x57",
-      "rpm": 60,
-      "fireModes": [
-        "semi"
-      ],
-      "boltGroup": "^bolt$|idk for bolt",
-      "irons": {
-        "window": [
-          0.36,
-          0.47
-        ]
-      },
-      "ads": {
-        "zoom": 1.33
-      },
-      "feed": {
-        "internal": {
-          "capacity": 5,
-          "calibres": [
-            "wflib:7.92x57"
-          ],
-          "perRound": true
-        }
-      }
-    },
-    "mosin": {
-      "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
-      "family": "bolt",
-      "model": "low-poly-mosin-nagant-1891-30-2eb25ee9",
-      "name": "Mosin-Nagant M91/30",
-      "lengthM": 1.232,
-      "barrelMm": 730,
-      "massKg": 4.0,
-      "calibre": "7.62x54r",
-      "rpm": 60,
-      "fireModes": [
-        "semi"
-      ],
-      "boltGroup": "bolt head|bolt body",
-      "irons": {
-        "window": [
-          0.495,
-          0.505
-        ],
-        "hood": true,
-        "front": [
-          0,
-          0.04
-        ],
-        "align": false
-      },
-      "ads": {
-        "zoom": 1.33
-      },
-      "feed": {
-        "internal": {
-          "capacity": 5,
-          "calibres": [
-            "wflib:7.62x54r"
-          ],
-          "perRound": true
-        }
-      }
-    }
+ "pack": "ma_defaults_bolt",
+ "tab": "[MA] Marksman & Snipers",
+ "namespace": "ma_bolt",
+ "creator": "du1701",
+ "description": "MA defaults: Bolt-action rifles",
+ "requires": ["ma_synth"],
+ "families": {
+  "bolt": {
+   "spec": "bolt_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/kar98.json",
+   "parts": {"trigger": "trigga$|trigger$"},
+   "grab": "right_end",
+   "grips": {"trigger": "Trigger", "muzzle": "socket_muzzle"},
+   "operations": ["bolt_manipulation", "single_round_load", "trigger"],
+   "action": "manual",
+   "flash": "sniper",
+   "loadSocket": {"ahead": 0.081, "below": 0.01},
+   "round": "round_1"
   }
+ },
+ "calibres": {"7.92x57": {"round": "792x57"}, "7.62x54r": {"round": "762x54"}},
+ "guns": {
+  "kar98k": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
+   "family": "bolt",
+   "model": "low-poly-kar98k-mauser-karabiner-98k-9e17d39d",
+   "name": "Karabiner 98k",
+   "lengthM": 1.11,
+   "barrelMm": 600,
+   "massKg": 3.9,
+   "calibre": "7.92x57",
+   "rpm": 60,
+   "fireModes": ["semi"],
+   "boltGroup": "^bolt$|idk for bolt",
+   "irons": {"window": [0.36, 0.47]},
+   "ads": {"zoom": 1.33},
+   "feed": {
+    "internal": {"capacity": 5, "calibres": ["wflib:7.92x57"], "perRound": true}
+   }
+  },
+  "mosin": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
+   "family": "bolt",
+   "model": "low-poly-mosin-nagant-1891-30-2eb25ee9",
+   "name": "Mosin-Nagant M91/30",
+   "lengthM": 1.232,
+   "barrelMm": 730,
+   "massKg": 4.0,
+   "calibre": "7.62x54r",
+   "rpm": 60,
+   "fireModes": ["semi"],
+   "boltGroup": "bolt head|bolt body",
+   "irons": {"window": [0.495, 0.505], "hood": true, "front": [0, 0.04], "align": false},
+   "ads": {"zoom": 1.33},
+   "feed": {
+    "internal": {"capacity": 5, "calibres": ["wflib:7.62x54r"], "perRound": true}
+   }
+  }
+ }
 }

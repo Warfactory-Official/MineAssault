@@ -1,0 +1,798 @@
+"""Shipped default guns (content/packs/ma_defaults_*: glb + def = source; spec `guns` entries only seed new guns) edited
+by named ops: all-or-nothing, backed up, journaled (specs/gun_edits/<pack>.jsonl), gun checks before / after.
+Positions: root frame, mm (+Y up, -Z forward)."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+
+import numpy as np
+
+from malib import assetcheck, irons
+from malib.gltf import decompose, quaternion_from_rotation, quaternion_matrix
+from malib.rig import ROOT, front_end, left_end, load_def, metres_per_unit, rear_end, right_end
+
+PACKS = ROOT / 'content/packs'
+JOURNAL = Path(__file__).resolve().parent / 'specs/gun_edits'
+BACKUP = ROOT / 'build/gun-edit-backups'
+FEATURES = {'left_end': left_end, 'right_end': right_end, 'rear_end': rear_end, 'front_end': front_end,
+            'centre': lambda p: (p.min(0) + p.max(0)) / 2}
+SPECS = Path(__file__).resolve().parent / 'specs'
+# selector: lever tip side-plane angle (deg about +X, 0 = rear) detents; mode targets along rear -> down -> forward
+DETENTS = (-90.0, 0.0, 90.0, 180.0)
+MODE_DEG = {'semi': 90.0, 'burst': 135.0, 'auto': 180.0}
+# grip_right fist end vs the trigger guard opening (rear z, top y), mm: pistol grip / straight wrist
+TRIGGER_HOLD = {'pg': (-12.0, -36.0), 'sw': (-15.0, -25.0)}
+
+
+class Gun:
+    """One shipped gun (`gun` or `<pack short name>/<gun>`): def + Body of its glb, written back atomically."""
+
+    def __init__(self, gun: str):
+        from malib.sketchfab import Body
+        pack, _, name = gun.rpartition('/')
+        found = sorted(PACKS.glob(f'ma_defaults_{pack or "*"}/mineassault/*/guns/{name}.json'))
+        if len(found) != 1:
+            raise SystemExit(f'gun {gun}: {len(found)} defs under {PACKS}/ma_defaults_* (<pack>/<gun> picks one)')
+        self.id, self.def_path = name, found[0]
+        self.pack = next(p for p in self.def_path.parents if p.parent == PACKS)
+        self.definition = json.loads(self.def_path.read_text())
+        ns, rel = self.definition['model'].split(':', 1)
+        self.glb = self.pack / 'assets' / ns / rel
+        self.body = Body(self.glb, metres_per_unit(load_def(self.def_path)))
+        self.mm = self.body.metres * 1000
+        self.extra: dict[Path, bytes] = {}  # other pack files an op rewrote (magazine models)
+
+    # root frame <-> nodes
+    def slot(self, role: str) -> int:
+        role, _, interface = role.partition(':')
+        hits = [i for i, n in enumerate(self.body.doc['nodes']) if self.body.role(n) == role
+                and (n.get('extras') or {}).get('mineassaultInterface') == (interface or None)]
+        if len(hits) != 1:
+            raise ValueError(f'{self.id}: {len(hits)} nodes with role {role}{":" + interface if interface else ""}')
+        return hits[0]
+
+    def to_root(self, slot: int) -> np.ndarray:
+        w = self.body.scene.world
+        return np.linalg.inv(w[self.body.root]) @ w[slot]
+
+    def parent(self, slot: int) -> int:
+        return self.body.scene.parents[slot]
+
+    def at(self, slot: int) -> np.ndarray:
+        return self.to_root(slot)[:3, 3] * self.mm
+
+    def place(self, slot: int, at_mm):
+        """Node origin -> `at_mm` (root frame), rotation / scale kept."""
+        self.body.trs(slot)
+        local = np.linalg.inv(self.to_root(self.parent(slot))) @ np.r_[np.asarray(at_mm, float) / self.mm, 1]
+        self.body.doc['nodes'][slot]['translation'] = local[:3].tolist()
+        self.body.rescan()
+
+    def points(self, slots) -> np.ndarray:
+        return self.body.points(slots) * self.mm
+
+    def wrap(self, slots: list[int], name: str, role: str, pivot_mm) -> int:
+        """New root child `name` (role) at `pivot_mm`; `slots` moved under it, world kept."""
+        from malib.sketchfab import reparent
+        pivot = np.asarray(pivot_mm, float) / self.mm
+        node = self.body.frame(name, role, pivot)
+        slot = len(self.body.doc['nodes']) - 1
+        for s in slots:
+            reparent(self.body, s, node, pivot)
+        self.body.rescan()
+        for s in slots:
+            self.body.trs(s)
+        return slot
+
+    def clip(self, name: str, tracks):
+        """Animation `name` replaced: [(slot, path, times, values)] LINEAR."""
+        samplers, channels = [], []
+        for slot, path, times, values in tracks:
+            samplers.append({'input': self.body.floats(times, 'SCALAR'),
+                             'output': self.body.floats(values, 'VEC4' if path == 'rotation' else 'VEC3'),
+                             'interpolation': 'LINEAR'})
+            channels.append({'sampler': len(samplers) - 1, 'target': {'node': slot, 'path': path}})
+        animations = self.body.doc.setdefault('animations', [])
+        animations[:] = [a for a in animations if a.get('name') != name]
+        animations.append({'name': name, 'samplers': samplers, 'channels': channels})
+
+    def turned(self, slot: int, axis, deg: float) -> list[float]:
+        """Local rotation of `slot` turned `deg` about root-frame `axis` through its origin."""
+        self.body.trs(slot)
+        node = self.body.doc['nodes'][slot]
+        rest = self.to_root(slot)[:3, :3]
+        local_axis = (rest / np.linalg.norm(rest, axis=0)).T @ np.asarray(axis, float)
+        local_axis /= np.linalg.norm(local_axis)
+        a = np.radians(deg)
+        q = np.r_[local_axis * np.sin(a / 2), np.cos(a / 2)]
+        return quaternion_from_rotation(quaternion_matrix(node.get('rotation', [0, 0, 0, 1]))
+                                        @ quaternion_matrix(q)).tolist()
+
+    def checks(self) -> tuple[list[str], list[str]]:
+        data = self.definition
+        errors, warnings = assetcheck.iron_sight(self.glb, data)
+        rig_errors, rig_warnings = assetcheck.gun_rig(self.glb, data)
+        return errors + rig_errors, warnings + rig_warnings
+
+    def write(self):
+        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+        for path, data in ((self.glb, self.body.encode()),
+                           (self.def_path, (json.dumps(self.definition, indent=2, ensure_ascii=False) + '\n').encode()),
+                           *self.extra.items()):
+            backup = BACKUP / stamp / path.relative_to(PACKS)
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, backup)
+            tmp = path.with_name(path.name + '.tmp')
+            tmp.write_bytes(data)
+            os.replace(tmp, path)
+
+
+# ops: (gun, **args) -> human summary; the Gun is written only when every op of the call succeeded and checks hold
+
+def op_frame(gun: Gun, role: str, at=None, by=None, rotation=None, like=None):
+    """Role frame moved; `role:interface` absent => created at `at` (fixed sight mount of a built-in optic)."""
+    base, _, interface = role.partition(':')
+    if interface and not any(gun.body.role(n) == base and (n.get('extras') or {}).get('mineassaultInterface') == interface
+                             for n in gun.body.doc['nodes']):
+        gun.body.frame(f'ma_{base}_{interface}', base, np.asarray(at, float) / gun.mm, interface=interface)
+        gun.body.rescan()
+        return f'{role} created at {at}'
+    slot = gun.slot(role)
+    before = gun.at(slot)
+    out = role
+    if at is not None or by is not None:
+        target = np.asarray(at, float) if at is not None else before + np.asarray(by, float)
+        gun.place(slot, target)
+        out += f' {np.round(before, 2).tolist()} -> {np.round(target, 2).tolist()}'
+    if like is not None:  # `like` gun id: that gun's root-frame rotation of the same role (family sibling)
+        other = Gun(like)
+        R = other.to_root(other.slot(role))[:3, :3]
+        rotation = quaternion_from_rotation(R / np.linalg.norm(R, axis=0)).tolist()
+    if rotation is not None:  # root-frame quaternion [x, y, z, w]
+        gun.body.trs(slot)
+        parent = gun.to_root(gun.parent(slot))[:3, :3]
+        local = (parent / np.linalg.norm(parent, axis=0)).T @ quaternion_matrix(rotation)[:3, :3]
+        gun.body.doc['nodes'][slot]['rotation'] = quaternion_from_rotation(local).tolist()
+        gun.body.rescan()
+        out += f' rotation {np.round(rotation, 4).tolist()}' + (f' (as {like})' if like else '')
+    return out
+
+
+def op_part(gun: Gun, role: str, nodes=None, pivot=None, pivot_at='centre', grab=None, op=None):
+    """`nodes` (Body.find patterns) wrapped under new `ma_<role>`; no `nodes`: existing role node re-pivoted (children
+    world kept). `grab` feature => grab frame (charging_grab / <role>_grab) on the part's points; `op` => def operation added."""
+    body = gun.body
+    if nodes:
+        slots = body.find(nodes)
+        if not slots:
+            raise ValueError(f'{gun.id}: {nodes} matched nothing')
+        if any(body.role(n) == role for n in body.doc['nodes']):
+            raise ValueError(f'{gun.id}: role {role} exists; re-pivot it without --nodes')
+        pts = gun.points(slots)
+        centre = np.asarray(pivot, float) if pivot is not None else FEATURES[pivot_at](pts)
+        slot = gun.wrap(slots, f'ma_{role}', role, centre)
+    else:
+        slot = gun.slot(role)
+        children = list(body.doc['nodes'][slot].get('children', []))
+        pts = gun.points([slot])
+        centre = np.asarray(pivot, float) if pivot is not None else FEATURES[pivot_at](pts)
+        kept = {c: gun.to_root(c) for c in children}
+        gun.place(slot, centre)
+        frame = gun.to_root(slot)
+        for c in children:
+            body.trs(c)
+            t, r, s = decompose(np.linalg.inv(frame) @ kept[c])
+            body.doc['nodes'][c].update(translation=t.tolist(), rotation=r.tolist(), scale=s.tolist())
+        body.rescan()
+    out = f'{role} at {np.round(centre, 2).tolist()} over {len(pts)} points'
+    if grab:
+        name = 'charging_grab' if role == 'charging_handle' else f'{role}_grab'
+        existing = [i for i, n in enumerate(body.doc['nodes']) if body.role(n) == name]
+        at = FEATURES[grab](gun.points([slot]))
+        if existing:
+            gun.place(existing[0], at)
+        else:
+            body.frame(f'ma_{name}', name, at / gun.mm)
+            body.rescan()
+        out += f'; {name} {grab} {np.round(at, 2).tolist()}'
+    if op and op not in gun.definition['operations']:
+        gun.definition['operations'].append(op)
+        out += f'; op {op}'
+    return out
+
+
+def mode_angles(modes: list[str]) -> list[float]:
+    """Detent per mode: auto / burst alone take the forward stop."""
+    return [180.0 if (m == 'auto' and 'burst' not in modes) or (m == 'burst' and 'auto' not in modes)
+            else MODE_DEG.get(m, 90.0) for m in modes]
+
+
+def op_selector(gun: Gun, node: str | None = None, pivot=None, axis='x', degs=None):
+    """Lever (`node` pattern; none => existing `selector` role) under `ma_selector` at `pivot` (default: node origin
+    when on its mesh, else centre), rest = first fire mode; `degs` default: tip angle snapped to a detent, modes along
+    rear -> down -> forward (axis y: rotary disc, 90 deg steps). Writes `selector_data` (no clips)."""
+    body, d = gun.body, gun.definition
+    modes = d.get('fireModes', [])
+    if len(modes) < 2:
+        raise ValueError(f'{gun.id}: fireModes {modes}: nothing to select')
+    if node:
+        slots = body.find(node)
+        if len(slots) != 1:
+            raise ValueError(f'{gun.id}: /{node}/ matched {[body.names[i] for i in slots]}, need one')
+        lever = slots[0]
+        pts = gun.points([lever])
+        origin = gun.at(lever)
+        inside = np.all((origin >= pts.min(0) - 1) & (origin <= pts.max(0) + 1))
+        hub = np.asarray(pivot, float) if pivot is not None else origin if inside else FEATURES['centre'](pts)
+        sel = gun.wrap([lever], 'ma_selector', 'selector', hub)
+    else:
+        sel = gun.slot('selector')
+        hub = gun.at(sel) if pivot is None else np.asarray(pivot, float)
+        if pivot is not None:
+            op_part(gun, 'selector', pivot=hub)
+        pts = gun.points([sel])
+    vector = {'x': (1.0, 0.0, 0.0), 'y': (0.0, 1.0, 0.0)}[axis]
+    if degs is None:
+        if axis == 'y':
+            degs = [90.0 * i for i in range(len(modes))]
+        else:
+            tip = pts[np.argmax(np.linalg.norm((pts - hub)[:, 1:], axis=1))] - hub
+            phi = float(np.degrees(np.arctan2(-tip[1], tip[2])))
+            snap = min(DETENTS, key=lambda a: abs((phi - a + 180) % 360 - 180))
+            base = -90.0 if snap == -90.0 else 0.0
+            degs = [a + base - snap for a in mode_angles(modes)]
+    if len(degs) != len(modes):
+        raise ValueError(f'{gun.id}: {len(degs)} angles for modes {modes}')
+    body.doc['nodes'][sel]['rotation'] = gun.turned(sel, vector, degs[0])
+    body.rescan()
+    rest = gun.to_root(sel)[:3, :3]
+    local = (rest / np.linalg.norm(rest, axis=0)).T @ np.asarray(vector)
+    if 'selector' not in d['operations']:
+        d['operations'].append('selector')
+    return f'selector hub {np.round(hub, 1).tolist()} modes {modes} deg {degs}; ' + \
+        selector_data(gun, sel, local / np.linalg.norm(local), [a - degs[0] for a in degs])
+
+
+# paddle = lever tip on one side of the bore reaching >= this share of the longest tip (AK axle stub 20 / 105 mm),
+# >= PADDLE_MM off the axis (TKB-408: no lever mesh)
+PADDLE_SHARE, PADDLE_MM = 0.5, 8.0
+
+
+def selector_data(gun: Gun, sel: int, axis, detents) -> str:
+    """Selector node extras `mineassaultSelectorAxis` (local), `mineassaultDetents` (deg per fire mode),
+    `mineassaultPaddles` (lever tip per bore side, local units; `PADDLE_SHARE`, `PADDLE_MM`); baked `selector` /
+    `mode_switch` clips + def `animations.selector` / `modeSwitch` removed (procedural at runtime)."""
+    body, d = gun.body, gun.definition
+    hub, bore = gun.at(sel), gun.at(gun.slot('breech'))
+    R = gun.to_root(sel)[:3, :3]
+    axr = (R / np.linalg.norm(R, axis=0)) @ np.asarray(axis, float)
+    pts = gun.points([sel])
+    rel = pts - hub
+    reach = np.linalg.norm(rel - np.outer(rel @ axr, axr), axis=1)
+    tips = []
+    for side in (1, -1):
+        m = np.sign(pts[:, 0] - bore[0]) == side
+        if m.any():
+            tips.append((float(reach[m].max()), pts[m][np.argmax(reach[m])]))
+    longest = max((r for r, _ in tips), default=0.0)
+    inv = np.linalg.inv(gun.to_root(sel))
+    paddles = [(inv @ np.r_[p / gun.mm, 1])[:3].round(6).tolist() for r, p in tips if r >= max(PADDLE_SHARE * longest, PADDLE_MM)]
+    extras = body.doc['nodes'][sel].setdefault('extras', {})
+    extras['mineassaultSelectorAxis'] = np.round(np.asarray(axis, float), 6).tolist()
+    extras['mineassaultDetents'] = [round(float(a), 3) for a in detents]
+    extras['mineassaultPaddles'] = paddles
+    body.doc['animations'] = [a for a in body.doc.get('animations', []) if a.get('name') not in ('selector', 'mode_switch')]
+    if not body.doc['animations']:
+        del body.doc['animations']
+    for key in ('selector', 'modeSwitch'):
+        d.get('animations', {}).pop(key, None)
+    if 'animations' in d and not d['animations']:
+        del d['animations']
+    body.rescan()
+    return f'detents {extras["mineassaultDetents"]} axis {extras["mineassaultSelectorAxis"]} paddles {len(paddles)}'
+
+
+def op_selector_data(gun: Gun):
+    """Baked `selector` clip -> `selector_data`: axis + detents = clip rotation at mode / (n - 1) vs mode 0."""
+    from malib.gltf import Gltf, sample_track
+    seg = (gun.definition.get('animations') or {}).get('selector')
+    if seg is None:
+        raise ValueError(f'{gun.id}: no animations.selector')
+    sel, n = gun.slot('selector'), len(gun.definition['fireModes'])
+    t, v, interp = Gltf(gun.glb).animation(seg['clip'])[(sel, 'rotation')]
+    qs = [np.asarray(sample_track(t, v, seg['start'] + (seg['end'] - seg['start']) * k / (n - 1), interp), float)
+          for k in range(n)]
+    r0 = quaternion_matrix(qs[0])[:3, :3]
+    turns = [r0.T @ quaternion_matrix(q)[:3, :3] for q in qs]
+    angles, axes = [], []
+    for m in turns:
+        a = float(np.degrees(np.arccos(np.clip((np.trace(m) - 1) / 2, -1, 1))))
+        w = np.array([m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1]])
+        axes.append(w / np.linalg.norm(w) if np.linalg.norm(w) > 1e-9 else None)
+        angles.append(a)
+    axis = next((x for x in axes if x is not None), None)
+    if axis is None:
+        raise ValueError(f'{gun.id}: selector clip never turns')
+    detents = [0.0 if x is None else a * float(np.sign(x @ axis)) for a, x in zip(angles, axes)]
+    if any(x is not None and abs(abs(x @ axis) - 1) > 1e-3 for x in axes):
+        raise ValueError(f'{gun.id}: selector clip turns about several axes')
+    gun.body.trs(sel)
+    gun.body.doc['nodes'][sel]['rotation'] = [float(c) for c in qs[0]]
+    gun.body.rescan()
+    return selector_data(gun, sel, axis, detents)
+
+
+def op_irons(gun: Gun, rear=None, front=None, centre: bool = True):
+    """sight_rear / sight_front: given mm, else (`centre`) moved onto the bore's vertical plane, then irons.align
+    (aperture centre, post top). Centring first escapes a frame seated on a hood ear (picture centred, line yawed)."""
+    rs, fs = gun.slot('sight_rear'), gun.slot('sight_front')
+    before = gun.at(rs), gun.at(fs)
+    for slot, given in ((rs, rear), (fs, front)):
+        if given is not None:
+            gun.place(slot, given)
+    roles = {r: gun.at(gun.slot(r)) / gun.mm for r in ('breech', 'muzzle', 'cheek')
+             if any(gun.body.role(n) == r for n in gun.body.doc['nodes'])}
+    if centre and 'breech' in roles and 'muzzle' in roles:
+        b, m = roles['breech'], roles['muzzle']
+        for slot, given in ((rs, rear), (fs, front)):
+            if given is None:
+                p = gun.at(slot) / gun.mm
+                x = b[0] + (m[0] - b[0]) * (p[2] - b[2]) / (m[2] - b[2])
+                gun.place(slot, np.r_[x, p[1:]] * gun.mm)
+    if rear is not None and front is not None:  # both given: placed as is (rear wider than the check window)
+        return (f'rear {np.round(before[0], 2).tolist()} -> {np.round(gun.at(rs), 2).tolist()}, front '
+                f'{np.round(before[1], 2).tolist()} -> {np.round(gun.at(fs), 2).tolist()}')
+    up = gun.to_root(rs)[:3, 1]
+    r, f, report, passes = irons.align(drawn_mesh(gun), gun.at(rs) / gun.mm, up / np.linalg.norm(up),
+                                       gun.at(fs) / gun.mm, roles.get('cheek'), roles.get('breech'), roles.get('muzzle'),
+                                       gun.body.metres, move_rear=rear is None, move_front=front is None,
+                                       front_kind=(gun.body.doc['nodes'][fs].get('extras') or {}).get(irons.FRONT_KEY,
+                                                                                                     'post'))
+    gun.place(rs, r * gun.mm)
+    gun.place(fs, f * gun.mm)
+    return (f'rear {np.round(before[0], 2).tolist()} -> {np.round(r * gun.mm, 2).tolist()}, front '
+            f'{np.round(before[1], 2).tolist()} -> {np.round(f * gun.mm, 2).tolist()}; pitch '
+            f'{report.get("pitch_mrad", float("nan")):+.2f} yaw {report.get("yaw_mrad", float("nan")):+.2f} mrad, '
+            f'{passes} passes')
+
+
+def drawn_mesh(gun: Gun) -> irons.Mesh:
+    """Root-frame triangles minus def `hide` subtrees (as the game and irons.check_model draw it)."""
+    sc, doc = gun.body.scene, gun.body.doc
+    hidden = {d for name in gun.definition.get('hide', ()) for slot, n in enumerate(doc['nodes'])
+              if n.get('name') == name for d in sc.subtree(slot)}
+    tris = [sc.positions(slot, prim)[sc.triangles(prim).reshape(-1, 3)] for slot in sc.subtree(gun.body.root)
+            if 'mesh' in sc.nodes[slot] and slot not in hidden for prim in doc['meshes'][sc.nodes[slot]['mesh']]['primitives']]
+    return irons.Mesh(np.concatenate(tris), ['mesh'] * sum(len(t) for t in tris))
+
+
+def guard_opening(gun: Gun) -> dict:
+    """Trigger guard opening in the side view (z, y mm): flood fill from just above the trigger's lowest point, mesh
+    slice 2 px/mm. -> {rear, top, front, bottom}; ValueError when the guard is open / missing."""
+    from PIL import Image, ImageDraw
+    scale = 2.0
+    trigger = gun.slot('trigger')
+    owned = set(gun.body.scene.subtree(trigger))
+    s = gun.body.scene
+    t = np.concatenate([s.positions(slot, prim)[s.triangles(prim).reshape(-1, 3)]
+                        for slot in s.subtree(gun.body.root) if 'mesh' in s.nodes[slot] and slot not in owned
+                        for prim in s.doc['meshes'][s.nodes[slot]['mesh']]['primitives']]) * gun.mm
+    pts = gun.points([trigger])
+    seed = pts[np.argmin(pts[:, 1])] if len(pts) > 1 and np.ptp(pts[:, 2]) < 150 else gun.at(trigger)
+    z0, y0, width, height = seed[2] - 200, seed[1] - 200, int(450 * scale), int(330 * scale)
+    image = Image.new('L', (width, height), 0)
+    draw = ImageDraw.Draw(image)
+    px = lambda z, y: ((z - z0) * scale, height - 1 - (y - y0) * scale)  # noqa: E731
+    near = (t[:, :, 2].max(1) > z0) & (t[:, :, 2].min(1) < z0 + 450) & (t[:, :, 1].max(1) > y0) \
+        & (t[:, :, 1].min(1) < y0 + 330)
+    for tri in t[near]:
+        draw.polygon([px(v[2], v[1]) for v in tri], fill=255)
+    sx, sy = (int(v) for v in px(seed[2], seed[1] + 1.0))
+    a = np.array(image)
+    empty = np.argwhere(a == 0)
+    if not len(empty):
+        raise ValueError(f'{gun.id}: no opening near the trigger')
+    sy, sx = empty[np.argmin(np.hypot(empty[:, 0] - sy, empty[:, 1] - sx))]
+    ImageDraw.floodfill(image, (int(sx), int(sy)), 128)
+    ys, xs = np.nonzero(np.array(image) == 128)
+    if xs.min() == 0 or xs.max() == width - 1 or ys.min() == 0 or ys.max() == height - 1:
+        raise ValueError(f'{gun.id}: trigger guard open in the side view')
+    z, y = z0 + xs / scale, y0 + (height - 1 - ys) / scale
+    rear = z.max()
+    return {'rear': float(rear), 'top': float(y[z > rear - 8].max()), 'front': float(z.min()), 'bottom': float(y.min())}
+
+
+def op_grip_trigger(gun: Gun, style: str = 'pg'):
+    """grip_right fist end -> TRIGGER_HOLD[style] off the guard opening's rear-top corner; x kept."""
+    hole = guard_opening(gun)
+    slot = gun.slot('grip_right')
+    before = gun.at(slot)
+    dz, dy = TRIGGER_HOLD[style]
+    target = np.array([before[0], hole['top'] + dy, hole['rear'] + dz])
+    gun.place(slot, target)
+    return f'grip_right {np.round(before, 1).tolist()} -> {np.round(target, 1).tolist()} (guard {hole})'
+
+
+def op_def(gun: Gun, path: str, value):
+    """Def value at dotted `path` (null => removed)."""
+    keys = path.split('.')
+    node = gun.definition
+    for k in keys[:-1]:
+        node = node.setdefault(k, {})
+    if value is None:
+        node.pop(keys[-1], None)
+    else:
+        node[keys[-1]] = value
+    return f'def {path} = {json.dumps(value)}'
+
+
+def op_drop(gun: Gun, material: str):
+    """Primitives whose material name matches `material` removed (a node left with none: mesh dropped)."""
+    doc = gun.body.doc
+    hit = {i for i, m in enumerate(doc.get('materials', [])) if re.search(material, m.get('name') or '')}
+    if not hit:
+        raise ValueError(f'{gun.id}: no material /{material}/')
+    dropped = 0
+    for mesh in doc['meshes']:
+        kept = [p for p in mesh['primitives'] if p.get('material') not in hit]
+        dropped += len(mesh['primitives']) - len(kept)
+        mesh['primitives'] = kept
+    for node in doc['nodes']:
+        if 'mesh' in node and not doc['meshes'][node['mesh']]['primitives']:
+            del node['mesh']
+    gun.body.rescan()
+    return f'{dropped} primitives of /{material}/ dropped'
+
+
+def op_turn(gun: Gun, nodes, deg: float, about, axis='y'):
+    """Subtrees of `nodes` (Body.find) turned `deg` about root-frame `axis` through `about` mm (mesh modelled
+    backwards: StG 44 / MP38 barrel at +Z => 180 about y)."""
+    from malib.gltf import compose
+    slots = gun.body.find(nodes)
+    if not slots:
+        raise ValueError(f'{gun.id}: {nodes} matched nothing')
+    vector = {'x': (1.0, 0, 0), 'y': (0, 1.0, 0), 'z': (0, 0, 1.0)}[axis] if isinstance(axis, str) else axis
+    v = np.asarray(vector, float) / np.linalg.norm(vector)
+    a = np.radians(deg)
+    turn = compose(np.zeros(3), np.r_[v * np.sin(a / 2), np.cos(a / 2)], np.ones(3))
+    centre = np.asarray(about, float) / gun.mm
+    M = np.eye(4)
+    M[:3, 3] = centre
+    M = M @ turn
+    M[:3, 3] -= turn[:3, :3] @ centre
+    for slot in slots:
+        node = gun.body.doc['nodes'][slot]
+        local = np.linalg.inv(gun.to_root(gun.parent(slot))) @ M @ gun.to_root(slot)
+        for key in ('matrix', 'translation', 'rotation', 'scale'):
+            node.pop(key, None)
+        node['matrix'] = local.T.reshape(-1).tolist()
+    gun.body.rescan()
+    return f'{[gun.body.names[s] for s in slots]} turned {deg} deg about {axis} through {about}'
+
+
+def op_cut(gun: Gun, box, nodes=None, islands=False):
+    """Triangles wholly inside `box` [[lo], [hi]] (root mm) removed from every mesh (or the `nodes` matches): the
+    built-in optic cut out to its own attachment (attachments spec `within` = same box). `islands`: welded islands
+    whose vertex centroid is inside, whole (`withinIslands`; XM8 ISM clamp wraps the rail it sits on)."""
+    body, sc = gun.body, gun.body.scene
+    lo, hi = (np.asarray(v, float) for v in box)
+    only = set(body.find(nodes)) if nodes else None
+    if only == set():
+        raise ValueError(f'{gun.id}: {nodes} matched nothing')
+    removed = 0
+    for slot in sc.subtree(body.root):
+        node = body.doc['nodes'][slot]
+        if 'mesh' not in node or (only is not None and slot not in only):
+            continue
+        for prim in body.doc['meshes'][node['mesh']]['primitives']:
+            tri = sc.triangles(prim).reshape(-1, 3)
+            p = sc.positions(slot, prim) * gun.mm
+            inside = island_mask(tri, p, lo, hi) if islands else np.all((p[tri] >= lo) & (p[tri] <= hi), axis=(1, 2))
+            if inside.any():
+                if sum(1 for n in body.doc['nodes'] if n.get('mesh') == node['mesh']) > 1:
+                    raise ValueError(f'{gun.id}: mesh {node["mesh"]} shared; cut would hit its other users')
+                prim['indices'] = body.indices(tri[~inside])
+                removed += int(inside.sum())
+    body.rescan()
+    return f'{removed} triangles inside {box} removed'
+
+
+def island_mask(tri: np.ndarray, p: np.ndarray, lo, hi) -> np.ndarray:
+    """Triangles of welded islands whose vertex centroid lies in [lo, hi]."""
+    from malib.sketchfab_attachments import components
+    mask = np.zeros(len(tri), bool)
+    for faces in components(tri, p):
+        c = p[np.unique(tri[faces])].mean(0)
+        if np.all((c >= lo) & (c <= hi)):
+            mask[faces] = True
+    return mask
+
+
+def op_move(gun: Gun, nodes, by):
+    """Nodes matching `nodes` (Body.find) translated `by` mm (root frame), subtrees with them."""
+    slots = gun.body.find(nodes)
+    if not slots:
+        raise ValueError(f'{gun.id}: {nodes} matched nothing')
+    for slot in slots:
+        gun.place(slot, gun.at(slot) + np.asarray(by, float))
+    return f'{len(slots)} nodes {[gun.body.names[s] for s in slots]} moved {by} mm'
+
+
+RIGID = ('mbus3', 'kac_micro')  # grafted stock irons: placed, never deformed
+
+
+def _accessor(gun: Gun, index: int) -> tuple[np.ndarray, int]:
+    doc, a = gun.body.doc, gun.body.doc['accessors'][index]
+    view = doc['bufferViews'][a['bufferView']]
+    width = {'VEC3': 3, 'VEC4': 4}[a['type']]
+    if a['componentType'] != 5126 or view.get('byteStride', 4 * width) != 4 * width or a.get('sparse'):
+        raise ValueError(f'{gun.id}: accessor {index} not tight float {a["type"]}')
+    at = view.get('byteOffset', 0) + a.get('byteOffset', 0)
+    return np.frombuffer(bytes(gun.body.binary[at:at + a['count'] * width * 4]), '<f4').reshape(-1, width).astype(
+        np.float64), at
+
+
+def op_scale(gun: Gun, factor, axis: str = 'x'):
+    """Model stretched along `axis` by `factor` about the bore (muzzle line), root frame: vertex data (positions,
+    normals, tangents), node origins, translation keys; RIGID grafts only re-placed; display.thirdPerson re-seated on the
+    moved grip. Galil 1 / 1.38, Type 81 1 / 1.67 (barrel section w / h)."""
+    from grenades import third_person
+    body, doc = gun.body, gun.body.doc
+    k = 'xyz'.index(axis)
+    bore = gun.at(gun.slot('muzzle')) / gun.mm
+    A = np.eye(4)
+    A[k, k] = factor
+    A[k, 3] = bore[k] * (1 - factor)
+    old_grip = gun.at(gun.slot('grip_right')) / gun.mm
+    world = {sl: gun.to_root(sl) for sl in body.scene.subtree(body.root)}
+    order = [sl for sl in body.scene.subtree(body.root) if sl != body.root]
+    new = {body.root: world[body.root]}
+    for sl in order:  # parents first (subtree is pre-order)
+        w = world[sl].copy()
+        w[:3, 3] = (A @ np.r_[w[:3, 3], 1])[:3]
+        new[sl] = w
+        local = np.linalg.inv(new[gun.parent(sl)]) @ w
+        node = doc['nodes'][sl]
+        if 'matrix' in node:
+            node['matrix'] = local.T.reshape(-1).tolist()
+        else:
+            node['translation'] = local[:3, 3].tolist()
+    rigid = {sl for sl in order if any(body.names[sl].startswith(r) or body.names[a].startswith(r)
+                                       for r in RIGID for a in [sl, *self_and_ancestors(gun, sl)])}
+    done: dict[int, np.ndarray] = {}
+    for sl in order:
+        node = doc['nodes'][sl]
+        if 'mesh' not in node or sl in rigid:
+            continue
+        T = np.linalg.inv(new[sl]) @ A @ world[sl]  # node local -> new node local
+        mesh = doc['meshes'][node['mesh']]
+        accessors = [acc for prim in mesh['primitives'] for name, acc in prim['attributes'].items()
+                     if name in ('POSITION', 'NORMAL', 'TANGENT')]
+        if any(acc in done and not np.allclose(done[acc], T) for acc in accessors):
+            raise ValueError(f'{gun.id}: mesh {node["mesh"]} shared under different transforms')
+        linear, normal = T[:3, :3], np.linalg.inv(T[:3, :3]).T
+        for prim in mesh['primitives']:
+            for name, acc in prim['attributes'].items():
+                if name not in ('POSITION', 'NORMAL', 'TANGENT') or acc in done:
+                    continue
+                values, at = _accessor(gun, acc)
+                if name == 'POSITION':
+                    values = values @ linear.T + T[:3, 3]
+                    doc['accessors'][acc].update(min=values.min(0).tolist(), max=values.max(0).tolist())
+                else:
+                    xyz = values[:, :3] @ (normal if name == 'NORMAL' else linear).T
+                    values[:, :3] = xyz / np.maximum(np.linalg.norm(xyz, axis=1, keepdims=True), 1e-12)
+                body.binary[at:at + values.size * 4] = values.astype('<f4').tobytes()
+                done[acc] = T
+    for animation in doc.get('animations', []):
+        for channel in animation['channels']:
+            sl = channel['target']['node']
+            if channel['target']['path'] != 'translation' or sl == body.root:
+                continue
+            acc = animation['samplers'][channel['sampler']]['output']
+            values, at = _accessor(gun, acc)
+            parent = gun.parent(sl)
+            M = np.linalg.inv(new[parent]) @ A @ world[parent]
+            values = values @ M[:3, :3].T + M[:3, 3]
+            body.binary[at:at + values.size * 4] = values.astype('<f4').tobytes()
+            doc['accessors'][acc].update(min=values.min(0).tolist(), max=values.max(0).tolist())
+    body.rescan()
+    third = gun.definition['display']['thirdPerson']
+    hand = third['scale'][0]
+    before, after = third_person(old_grip, hand), third_person(gun.at(gun.slot('grip_right')) / gun.mm, hand)
+    third['translate'] = [round(t + a - b, 5) for t, a, b in zip(third['translate'], after['translate'],
+                                                                 before['translate'])]
+    return f'{axis} x {factor:.4f} about the bore; {len(done)} accessors, rigid {sorted(body.names[s] for s in rigid)}'
+
+
+def self_and_ancestors(gun: Gun, slot: int) -> list[int]:
+    out = []
+    while slot != gun.body.root and slot in gun.body.scene.parents and gun.body.scene.parents[slot] >= 0:
+        slot = gun.body.scene.parents[slot]
+        out.append(slot)
+    return out
+
+
+def op_mag_scale(gun: Gun, factor, mag: str, axis: str = 'x'):
+    """Magazine `mag` (id) model stretched along `axis` by `factor` about its `mount` (feed lips): clearance in a well
+    modelled flush round it (SIG 550: coplanar walls fight, rock-in cuts through)."""
+    from malib.glbedit import Glb
+    ns, path = mag.split(':', 1)
+    found = sorted(PACKS.glob(f'*/mineassault/{ns}/magazines/{path}.json'))
+    if len(found) != 1:
+        raise ValueError(f'magazine {mag}: {len(found)} defs')
+    definition = json.loads(found[0].read_text())
+    pack = next(p for p in found[0].parents if p.parent == PACKS)
+    file = pack / 'assets' / definition['model'].replace(':', '/', 1)
+    glb = Glb(file)
+    from malib.gltf import Gltf
+    model = Gltf(file)
+    world = model.world()
+    mount = next(i for i, n in enumerate(glb.nodes) if (n.get('extras') or {}).get('mineassaultRole') == 'mount')
+    k = 'xyz'.index(axis)
+    A = np.eye(4)
+    A[k, k] = factor
+    A = world[mount] @ A @ np.linalg.inv(world[mount])  # about the mount, in its axes
+    done = set()
+    for slot, node in enumerate(glb.nodes):
+        if 'mesh' not in node:
+            continue
+        T = np.linalg.inv(world[slot]) @ A @ world[slot]
+        for prim in glb.doc['meshes'][node['mesh']]['primitives']:
+            for name in ('POSITION', 'NORMAL'):
+                acc = prim['attributes'].get(name)
+                if acc is None or acc in done:
+                    continue
+                a = glb.doc['accessors'][acc]
+                view = glb.doc['bufferViews'][a['bufferView']]
+                at = view.get('byteOffset', 0) + a.get('byteOffset', 0)
+                values = np.frombuffer(bytes(glb.binary[at:at + a['count'] * 12]), '<f4').reshape(-1, 3).astype(float)
+                if name == 'POSITION':
+                    values = values @ T[:3, :3].T + T[:3, 3]
+                    a.update(min=values.min(0).tolist(), max=values.max(0).tolist())
+                else:
+                    values = values @ np.linalg.inv(T[:3, :3])
+                    values /= np.maximum(np.linalg.norm(values, axis=1, keepdims=True), 1e-12)
+                glb.binary[at:at + values.size * 4] = values.astype('<f4').tobytes()
+                done.add(acc)
+    gun.extra[file] = glb.encode()
+    return f'{mag} {axis} x {factor} about its mount ({len(done)} accessors); {file.name}'
+
+
+def op_extras(gun: Gun, role: str, key: str, value):
+    """Role node extras `key` = `value` (null => removed); e.g. sight_front `frontSight` (irons.FRONT_KINDS)."""
+    extras = gun.body.doc['nodes'][gun.slot(role)].setdefault('extras', {})
+    if value is None:
+        extras.pop(key, None)
+    else:
+        extras[key] = value
+    return f'{role} extras {key} = {json.dumps(value)}'
+
+
+def op_well(gun: Gun, rock: bool, depth=None):
+    """mag_socket `mineassaultWellDepth` (measured unless `depth` mm), `mineassaultMagBase` (first accepted
+    magazine) + `rock` => `mineassaultWellHinge` at its front lug (AK rock-in), else removed (straight slide); metres,
+    socket axes."""
+    from malib import magwell
+    m = magwell.measure(gun.glb, gun.definition, PACKS)
+    d = m['depth'] if depth is None else float(depth)
+    if not d > 0:
+        raise ValueError(f'{gun.id}: no walled well measured round {m["mag"]}')
+    extras = gun.body.doc['nodes'][gun.slot('mag_socket')].setdefault('extras', {})
+    extras['mineassaultWellDepth'] = round(d / 1000, 4)
+    extras['mineassaultMagBase'] = [round(v / 1000, 4) for v in m['base']]
+    extras.pop('mineassaultMagLength', None)
+    if rock:
+        extras['mineassaultWellHinge'] = [round(v / 1000, 4) for v in m['hinge']]
+    else:
+        extras.pop('mineassaultWellHinge', None)
+    return (f'well {d:.1f} mm (measured {m["depth"]:.1f} round {m["mag"]}, base {[round(v, 1) for v in m["base"]]})'
+            + (f', hinge {[round(v, 1) for v in m["hinge"]]} mm' if rock else ', slide'))
+
+
+def op_mag_base(gun: Gun):
+    """mag_socket `mineassaultMagBase`: first accepted magazine's floor plate centre, socket axes, metres."""
+    from malib import magwell
+    from malib.rig import mag_base
+    mag_id = gun.definition['feed']['magazine']['accepts'][0]
+    base = [round(float(v) / 1000, 4) for v in mag_base(magwell.surface(magwell.magazine(mag_id, PACKS)))]
+    extras = gun.body.doc['nodes'][gun.slot('mag_socket')].setdefault('extras', {})
+    extras['mineassaultMagBase'] = base
+    extras.pop('mineassaultMagLength', None)
+    return f'mag base {[round(v * 1000, 1) for v in base]} mm ({mag_id})'
+
+
+def op_release(gun: Gun, move=None, turn=None, axis=None):
+    """mag_release `mineassaultPress` from root-frame `move` mm (button) and / or `turn` deg about root-frame `axis`
+    (lever), written in the node's local units / axes."""
+    slot = gun.slot('mag_release')
+    rest = gun.to_root(slot)
+    press = {}
+    if move is not None:
+        local = np.linalg.inv(rest[:3, :3]) @ (np.asarray(move, float) / gun.mm)
+        press['move'] = [round(float(v), 6) for v in local]
+    if turn is not None:
+        a = np.linalg.inv(rest[:3, :3]) @ np.asarray(axis, float)
+        press['turn'] = float(turn)
+        press['axis'] = [round(float(v), 6) for v in a / np.linalg.norm(a)]
+    if not press:
+        raise ValueError(f'{gun.id}: release needs move or turn')
+    gun.body.doc['nodes'][slot].setdefault('extras', {})['mineassaultPress'] = press
+    return f'mag_release press {press}'
+
+
+OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
+       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release}
+
+
+def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:
+    """[{op, ...args}] on one gun; checks before / after; new errors => nothing written unless `force`; journaled
+    unless replayed."""
+    gun = Gun(gun_id)
+    before = gun.checks()
+    log = [f'{gun.id} ({gun.pack.name})']
+    for o in ops:
+        args = {k: v for k, v in o.items() if k != 'op'}
+        log.append(f'  {o["op"]}: ' + OPS[o['op']](gun, **args))
+    if not write:
+        return log + ['  dry run: nothing written']
+    gun.write()
+    after = gun.checks()
+    new = [e for e in after[0] if e not in before[0]]
+    log += [f'  check error: {e}' for e in after[0]] + [f'  check warning: {w}' for w in after[1] if w not in before[1]]
+    fixed = [e for e in before[0] if e not in after[0]]
+    log += [f'  fixed: {e}' for e in fixed]
+    if new and not force:
+        restore_last(gun)
+        return log + [f'  REVERTED: {len(new)} new check error(s) (--force keeps)']
+    if not journal:
+        return log + ['  written (replay)']
+    JOURNAL.mkdir(parents=True, exist_ok=True)
+    with open(JOURNAL / f'{gun.pack.name}.jsonl', 'a') as out:
+        for o in ops:
+            out.write(json.dumps({'gun': gun.id, **o, 'time': datetime.now(timezone.utc).isoformat(timespec='seconds')})
+                          + '\n')
+    return log + ['  written; arm gate: gradlew test --tests *ArmGateTest -ParmGateUpdate=' + gun.id]
+
+
+def restore_last(gun: Gun):
+    latest = max(p for p in BACKUP.iterdir() if (p / gun.def_path.relative_to(PACKS)).exists())
+    for path in (gun.glb, gun.def_path, *gun.extra):
+        shutil.copy2(latest / path.relative_to(PACKS), path)
+
+
+def replay(pack: str, guns: list[str], write: bool) -> list[str]:
+    """Journal ops of `pack` (every gun, or `guns`) re-applied in order (after a rebuild of the pack)."""
+    out = []
+    entries = [json.loads(l) for l in (JOURNAL / f'{pack}.jsonl').read_text().splitlines() if l.strip()]
+    for gun in dict.fromkeys(e['gun'] for e in entries):
+        if guns and gun not in guns:
+            continue
+        ops = [{k: v for k, v in e.items() if k not in ('gun', 'time')} for e in entries if e['gun'] == gun]
+        out += apply(gun, ops, write, force=True, journal=False)
+    return out
+
+
+def check_command(guns: list[str], quiet: bool) -> bool:
+    clean = True
+    for path in sorted(PACKS.glob('ma_defaults_*/mineassault/*/guns/*.json')):
+        if guns and path.stem not in guns:
+            continue
+        definition = json.loads(path.read_text())
+        if 'model' not in definition:
+            continue
+        pack = next(p for p in path.parents if p.parent == PACKS)
+        glb = pack / 'assets' / definition['model'].replace(':', '/', 1)
+        errors, warnings = assetcheck.iron_sight(glb, definition)
+        rig_errors, rig_warnings = assetcheck.gun_rig(glb, definition)
+        errors, warnings = errors + rig_errors, warnings + rig_warnings
+        clean &= not errors
+        if errors or (warnings and not quiet):
+            print(f'{pack.name[len("ma_defaults_"):]}/{path.stem}: ' + '; '.join(
+                [f'ERROR {e}' for e in errors] + ([] if quiet else [f'warn {w}' for w in warnings])))
+    return clean

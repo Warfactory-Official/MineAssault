@@ -1,176 +1,50 @@
 {
  "actions": {
-  "draw": [
-   {
-    "clip": "draw",
-    "start": 0.0,
-    "end": 0.7
-   }
-  ],
+  "draw": [{"clip": "draw", "start": 0.0, "end": 0.7}],
   "reloadTactical": [
-   {
-    "clip": "reload_tactical",
-    "start": 0.0,
-    "end": 0.5417
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5417,
-    "end": 1.0833
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.0833,
-    "end": 2.25
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 2.25,
-    "end": 2.9583
-   }
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.5417},
+   {"clip": "reload_tactical", "start": 0.5417, "end": 1.0833},
+   {"clip": "reload_tactical", "start": 1.0833, "end": 2.25},
+   {"clip": "reload_tactical", "start": 2.25, "end": 2.9583}
   ],
   "reloadEmpty": [
-   {
-    "clip": "reload_empty",
-    "start": 0.0,
-    "end": 0.5
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.5,
-    "end": 1.625
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.625,
-    "end": 2.625
-   }
+   {"clip": "reload_empty", "start": 0.0, "end": 0.5},
+   {"clip": "reload_empty", "start": 0.5, "end": 1.625},
+   {"clip": "reload_empty", "start": 1.625, "end": 2.625}
   ],
   "unload": [
-   {
-    "clip": "reload_tactical",
-    "start": 0.0,
-    "end": 0.5417
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5417,
-    "end": 1.0833
-   }
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.5417},
+   {"clip": "reload_tactical", "start": 0.5417, "end": 1.0833}
   ],
   "loadStart": [
-   {
-    "clip": "reload_empty",
-    "start": 0.4167,
-    "end": 1.625
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.625,
-    "end": 1.8333
-   }
+   {"clip": "reload_empty", "start": 0.4167, "end": 1.625},
+   {"clip": "reload_empty", "start": 1.625, "end": 1.8333}
   ],
-  "charge": [
-   {
-    "clip": "reload_empty",
-    "start": 1.8333,
-    "end": 2.625
-   }
-  ],
-  "idleEmpty": [
-   {
-    "clip": "static_bolt_caught",
-    "start": 0.0,
-    "end": 0.0
-   }
-  ],
-  "fire": [
-   {
-    "clip": "shoot",
-    "start": 0.0,
-    "end": 0.0667
-   }
-  ],
-  "fireLast": [
-   {
-    "clip": "shoot2",
-    "start": 0.0,
-    "end": 0.0333
-   },
-   {
-    "clip": "shoot2",
-    "start": 0.0333,
-    "end": 0.8333
-   }
-  ],
-  "inspect": [
-   {
-    "clip": "inspect",
-    "start": 0.0,
-    "end": 7.35
-   }
-  ],
-  "inspectEmpty": [
-   {
-    "clip": "inspect",
-    "start": 0.0,
-    "end": 7.35
-   }
-  ]
+  "charge": [{"clip": "reload_empty", "start": 1.8333, "end": 2.625}],
+  "idleEmpty": [{"clip": "static_bolt_caught", "start": 0.0, "end": 0.0}],
+  "fire": [{"clip": "shoot", "start": 0.0, "end": 0.0667}],
+  "fireLast": [{"clip": "shoot2", "start": 0.0, "end": 0.0333}, {"clip": "shoot2", "start": 0.0333, "end": 0.8333}],
+  "inspect": [{"clip": "inspect", "start": 0.0, "end": 7.35}],
+  "inspectEmpty": [{"clip": "inspect", "start": 0.0, "end": 7.35}]
  },
- "reversed": {
-  "takedown": "draw"
- },
+ "reversed": {"takedown": "draw"},
  "realLengthM": 1.107,
- "motion": {
-  "pack": "content/packs/ma_motions_garand",
-  "family": "ma_motions_garand:garand"
- },
+ "motion": {"pack": "content/packs/ma_motions_garand", "family": "ma_motions_garand:garand"},
  "source": {
   "model": "content/T1/tz_ww.ww_enlisted/assets/tz_ww/models/gun/m1g.glb",
   "def": "content/T1/tz_ww.ww_enlisted/mineassault/tz_ww/guns/gun/m1g.json",
   "forward": "-Z",
   "up": "+Y",
   "weapon": "m1",
-  "reference": {
-   "clip": "draw",
-   "time": 0.7
-  },
-  "hands": {
-   "hand_right": "rightArmModel",
-   "hand_left": "leftArmModel"
-  },
+  "reference": {"clip": "draw", "time": 0.7},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
   "contacts": {
-   "grip_right": {
-    "hand": "hand_right"
-   },
-   "grip_left": {
-    "hand": "hand_left"
-   },
-   "mag_socket": {
-    "meshes": [
-     "cube"
-    ],
-    "feature": "feed_lips",
-    "insert": "-Y"
-   },
-   "charging_grab": {
-    "meshes": [
-     "charger"
-    ],
-    "feature": "right_end"
-   }
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "mag_socket": {"meshes": ["cube"], "feature": "feed_lips", "insert": "-Y"},
+   "charging_grab": {"meshes": ["charger"], "feature": "right_end"}
   },
-  "body": {
-   "meshes": [
-    "m1"
-   ],
-   "exclude": [
-    "attachment_adapter",
-    "mount",
-    "constraint"
-   ]
-  },
+  "body": {"meshes": ["m1"], "exclude": ["attachment_adapter", "mount", "constraint"]},
   "parts": {
    "charging_handle": "charger",
    "bolt": "bolt2",
@@ -178,100 +52,35 @@
     "node": "ammoModel",
     "origin": "mag_socket",
     "byAction": {
-     "unload": {
-      "node": "additional_magazine",
-      "reference": {
-       "clip": "reload_tactical",
-       "time": 0.0
-      }
-     },
-     "fireLast": {
-      "node": "cube",
-      "hide": [
-       0.4167,
-       0.8333
-      ]
-     },
-     "idleEmpty": {
-      "node": "cube",
-      "hide": [
-       0.0,
-       1.0
-      ]
-     },
-     "inspectEmpty": {
-      "node": "cube",
-      "hide": [
-       0.0,
-       7.35
-      ]
-     }
+     "unload": {"node": "additional_magazine", "reference": {"clip": "reload_tactical", "time": 0.0}},
+     "fireLast": {"node": "cube", "hide": [0.4167, 0.8333]},
+     "idleEmpty": {"node": "cube", "hide": [0.0, 1.0]},
+     "inspectEmpty": {"node": "cube", "hide": [0.0, 7.35]}
     }
    },
    "magazine_drop": {
     "node": "additional_magazine",
     "origin": "mag_socket",
-    "reference": {
-     "clip": "reload_tactical",
-     "time": 0.0
-    },
-    "actions": [
-     "reloadEmpty",
-     "reloadTactical"
-    ]
+    "reference": {"clip": "reload_tactical", "time": 0.0},
+    "actions": ["reloadEmpty", "reloadTactical"]
    },
    "trigger": {
-    "pull": [
-     0.0,
-     0.0,
-     0.004
-    ],
-    "keys": [
-     [
-      0.0,
-      1.0
-     ],
-     [
-      0.05,
-      1.0
-     ],
-     [
-      0.1,
-      0.0
-     ]
-    ],
-    "actions": [
-     "fire",
-     "fireLast"
-    ]
+    "pull": [0.0, 0.0, 0.004],
+    "keys": [[0.0, 1.0], [0.05, 1.0], [0.1, 0.0]],
+    "actions": ["fire", "fireLast"]
    }
   }
  },
  "foley": {
   "pack": "content/T1/tz_ww.ww_enlisted",
   "namespace": "tz_ww",
-  "prefix": [
-   "m1garand/",
-   "m1/"
-  ],
+  "prefix": ["m1garand/", "m1/"],
   "description": "[MA] M1 Garand en-bloc family motions (TACZ Enlisted M1 Garand)",
   "credits": "# Credit required\n\n- `models/motions/garand/*.glb`, `sounds/m1garand/*.ogg`: TACZ gun pack \"Enlisted Gunpack\" (`ww`) M1 Garand (`m1g`) clips + foley (`m1/`: M1 Carbine fire), extracted by `tools/ma.py motion-extract garand_family`. License: CC BY-NC-ND 4.0.",
   "cuts": {
-   "unload": {
-    "sound": "reloadTactical",
-    "start": 0.0,
-    "end": 1.0833
-   },
-   "loadStart": {
-    "sound": "reloadEmpty",
-    "start": 0.4167,
-    "end": 1.8333
-   },
-   "charge": {
-    "sound": "reloadEmpty",
-    "start": 1.8333,
-    "end": 2.625
-   }
+   "unload": {"sound": "reloadTactical", "start": 0.0, "end": 1.0833},
+   "loadStart": {"sound": "reloadEmpty", "start": 0.4167, "end": 1.8333},
+   "charge": {"sound": "reloadEmpty", "start": 1.8333, "end": 2.625}
   }
  },
  "sounds": {
@@ -289,27 +98,11 @@
   "loadStart": "loadStart",
   "charge": "charge"
  },
- "commits": {
-  "reloadTactical": 2.25,
-  "reloadEmpty": 1.625
- },
+ "commits": {"reloadTactical": 2.25, "reloadEmpty": 1.625},
  "tails": {},
  "partsOnly": {
-  "fire": [
-   "charging_handle",
-   "bolt",
-   "trigger"
-  ],
-  "fireLast": [
-   "charging_handle",
-   "bolt",
-   "trigger",
-   "magazine"
-  ],
-  "idleEmpty": [
-   "charging_handle",
-   "bolt",
-   "magazine"
-  ]
+  "fire": ["charging_handle", "bolt", "trigger"],
+  "fireLast": ["charging_handle", "bolt", "trigger", "magazine"],
+  "idleEmpty": ["charging_handle", "bolt", "magazine"]
  }
 }

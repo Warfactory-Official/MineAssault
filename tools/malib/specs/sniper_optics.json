@@ -3,9 +3,7 @@
  "tab": "[MA] Attachments",
  "namespace": "ma_sniper_optics",
  "description": "MA defaults: Sniper optics",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "attachments": {
   "awm_scope": {
    "source": "prepared_goldbergr/awm-low-poly-00f1e5c3",
@@ -14,34 +12,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Schmidt & Bender PM II 5-25x56",
-   "lens": {
-    "disc": true
-   },
+   "lens": {"disc": true},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 1.1,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      5.0,
-      25.0
-     ],
+     "zoom": [5.0, 25.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        5.0,
-        25.0
-       ]
-      }
+      {"id": "main", "zoom": [5.0, 25.0]}
      ]
     }
    },
@@ -54,34 +37,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Schmidt & Bender 6x42 (L96A1)",
-   "lens": {
-    "material": "^.*\\| material_7$",
-    "pick": "rear",
-    "dropOthers": true
-   },
+   "lens": {"material": "^.*\\| material_7$", "pick": "rear", "dropOthers": true},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.7,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      6.0
-     ],
+     "zoom": [6.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        6.0
-       ]
-      }
+      {"id": "main", "zoom": [6.0]}
      ]
     }
    },
@@ -94,33 +62,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Leupold Mk 4 LR/T M1 10x40",
-   "lens": {
-    "material": "Glass",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.65,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      10.0
-     ],
+     "zoom": [10.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        10.0
-       ]
-      }
+      {"id": "main", "zoom": [10.0]}
      ]
     }
    },
@@ -133,35 +87,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Schmidt & Bender PM II 3-12x50",
-   "lens": {
-    "material": "glass",
-    "pick": "rear"
-   },
+   "lens": {"material": "glass", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.95,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      3.0,
-      12.0
-     ],
+     "zoom": [3.0, 12.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.0,
-        12.0
-       ]
-      }
+      {"id": "main", "zoom": [3.0, 12.0]}
      ]
     }
    }
@@ -173,35 +111,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Nightforce NXS 5.5-22x50",
-   "lens": {
-    "material": "Material\\.013",
-    "pick": "rear"
-   },
+   "lens": {"material": "Material\\.013", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.9,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      5.5,
-      22.0
-     ],
+     "zoom": [5.5, 22.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        5.5,
-        22.0
-       ]
-      }
+      {"id": "main", "zoom": [5.5, 22.0]}
      ]
     }
    }
@@ -213,35 +135,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Leupold VX-3 3.5-10x40",
-   "lens": {
-    "material": "material_4",
-    "pick": "rear"
-   },
+   "lens": {"material": "material_4", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.4,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      3.5,
-      10.0
-     ],
+     "zoom": [3.5, 10.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.5,
-        10.0
-       ]
-      }
+      {"id": "main", "zoom": [3.5, 10.0]}
      ]
     }
    },
@@ -254,33 +160,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Leupold Mk 4 16x40",
-   "lens": {
-    "material": "material_3",
-    "pick": "rear"
-   },
+   "lens": {"material": "material_3", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.6,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      16.0
-     ],
+     "zoom": [16.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        16.0
-       ]
-      }
+      {"id": "main", "zoom": [16.0]}
      ]
     }
    }
@@ -292,35 +184,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Schmidt & Bender PM II 5-25x56 (Hecate)",
-   "lens": {
-    "material": "\\| glass$",
-    "pick": "rear"
-   },
+   "lens": {"material": "\\| glass$", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 1.1,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      5.0,
-      25.0
-     ],
+     "zoom": [5.0, 25.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        5.0,
-        25.0
-       ]
-      }
+      {"id": "main", "zoom": [5.0, 25.0]}
      ]
     }
    },
@@ -333,35 +209,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Nightforce ATACR 7-35x56",
-   "lens": {
-    "material": "\\| glass$",
-    "pick": "rear"
-   },
+   "lens": {"material": "\\| glass$", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 1.2,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      7.0,
-      35.0
-     ],
+     "zoom": [7.0, 35.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        7.0,
-        35.0
-       ]
-      }
+      {"id": "main", "zoom": [7.0, 35.0]}
      ]
     }
    }
@@ -373,35 +233,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Leupold VX-4HD 4-16x50 + BORS",
-   "lens": {
-    "material": "Glass_1",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass_1", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 1.2,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      4.0,
-      16.0
-     ],
+     "zoom": [4.0, 16.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        4.0,
-        16.0
-       ]
-      }
+      {"id": "main", "zoom": [4.0, 16.0]}
      ]
     }
    },
@@ -414,33 +258,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Leupold Mk 4 LR/T M1 10x40 (Lynx)",
-   "lens": {
-    "material": "Glass_1",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass_1", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.65,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      10.0
-     ],
+     "zoom": [10.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        10.0
-       ]
-      }
+      {"id": "main", "zoom": [10.0]}
      ]
     }
    },
@@ -453,50 +283,23 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Lynx LX3 2.5-15x50",
-   "lens": {
-    "material": "Glass_1",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass_1", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 1.0,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      2.5,
-      15.0
-     ],
+     "zoom": [2.5, 15.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        2.5,
-        15.0
-       ]
-      }
+      {"id": "main", "zoom": [2.5, 15.0]}
      ]
     }
    },
-   "frames": {
-    "mount": [
-     -0.2,
-     12.6,
-     47.5
-    ],
-    "mount_end": [
-     -0.2,
-     12.6,
-     -74.5
-    ]
-   },
+   "frames": {"mount": [-0.2, 12.6, 47.5], "mount_end": [-0.2, 12.6, -74.5]},
    "drop": "Scope_1_Material_1"
   },
   "wa2000_scope": {
@@ -506,35 +309,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Schmidt & Bender 2.5-10x56 (WA2000)",
-   "lens": {
-    "material": "Material.013",
-    "pick": "rear"
-   },
+   "lens": {"material": "Material.013", "pick": "rear"},
    "eyeMm": 90,
    "span": true,
    "def": {
     "massKg": 0.9,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      2.5,
-      10.0
-     ],
+     "zoom": [2.5, 10.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        2.5,
-        10.0
-       ]
-      }
+      {"id": "main", "zoom": [2.5, 10.0]}
      ]
     }
    }
@@ -545,35 +332,20 @@
    "scale": 0.003010425514347447,
    "kind": "sight",
    "slot": "sight",
-   "lens": {
-    "disc": true
-   },
+   "lens": {"disc": true},
    "eyeMm": 90,
    "span": true,
    "name": "Rifle scope 3.5-10x40 (BA50)",
    "def": {
     "massKg": 0.6,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      3.5,
-      10.0
-     ],
+     "zoom": [3.5, 10.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.5,
-        10.0
-       ]
-      }
+      {"id": "main", "zoom": [3.5, 10.0]}
      ]
     }
    }
@@ -584,35 +356,20 @@
    "scale": 0.0015525988508727103,
    "kind": "sight",
    "slot": "sight",
-   "lens": {
-    "disc": true
-   },
+   "lens": {"disc": true},
    "eyeMm": 90,
    "span": true,
    "name": "Rifle scope 5-25x56 (AS50)",
    "def": {
     "massKg": 1.1,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      5.0,
-      25.0
-     ],
+     "zoom": [5.0, 25.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        5.0,
-        25.0
-       ]
-      }
+      {"id": "main", "zoom": [5.0, 25.0]}
      ]
     }
    }
@@ -623,35 +380,20 @@
    "scale": 0.009954537626659049,
    "kind": "sight",
    "slot": "sight",
-   "lens": {
-    "disc": true
-   },
+   "lens": {"disc": true},
    "eyeMm": 90,
    "span": true,
    "name": "Rifle scope 3-12x50 (Alligator)",
    "def": {
     "massKg": 0.9,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      3.0,
-      12.0
-     ],
+     "zoom": [3.0, 12.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.0,
-        12.0
-       ]
-      }
+      {"id": "main", "zoom": [3.0, 12.0]}
      ]
     }
    }
@@ -662,35 +404,20 @@
    "scale": 1.0360747262185956,
    "kind": "sight",
    "slot": "sight",
-   "lens": {
-    "disc": true
-   },
+   "lens": {"disc": true},
    "eyeMm": 90,
    "span": true,
    "name": "Rifle scope 5-25x56 (SRS)",
    "def": {
     "massKg": 1.0,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.25
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.25}},
     "sight": {
-     "zoom": [
-      5.0,
-      25.0
-     ],
+     "zoom": [5.0, 25.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        5.0,
-        25.0
-       ]
-      }
+      {"id": "main", "zoom": [5.0, 25.0]}
      ]
     }
    }

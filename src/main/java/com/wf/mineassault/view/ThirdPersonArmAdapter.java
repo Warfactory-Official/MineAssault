@@ -59,7 +59,8 @@ public final class ThirdPersonArmAdapter {
     private static final Matrix4f ENTITY_INVERSE = new Matrix4f();
     private static final Matrix4f ITEM_TO_ENTITY = new Matrix4f();
     private static final Matrix4f GRIP = new Matrix4f();
-    private static final Vector3f WRIST = new Vector3f(), WORK_GRIP = new Vector3f();
+    private static final Vector3f WRIST = new Vector3f(), WORK_GRIP = new Vector3f(),
+            LEFT_GRIP = new Vector3f();
     /** Last {@link #prepare}, per arm (0 right, 1 left): hand goal, gun model units; drawn wrist, camera-relative. */
     private static final Vector3f[] CONTACT_GOAL = {new Vector3f(), new Vector3f()},
             CONTACT_WRIST = {new Vector3f(), new Vector3f()};
@@ -136,22 +137,26 @@ public final class ThirdPersonArmAdapter {
         boolean leftMain = mainSide == HumanoidArm.LEFT;
         int supportArm = leftMain ? 0 : 1;
         Vector3fc mainHand = posed ? ThirdPersonGuns.hand(0) : null;
-        // Left shoulder, gun unreflected: right arm works the right-side bolt / charging handle, left holds the grip
+        // Left shoulder, gun unreflected: right arm works the right-side bolt / charging handle, left holds the grip;
+        // left arm works a left-side one, right holds the handguard
         boolean work = mainHand != null && ThirdPersonAnim.leftShoulder();
         float hold = work ? ThirdPersonGuns.rightWork(WORK_GRIP, true) : 0;
         float rightWork = work ? ThirdPersonGuns.rightWork(WORK_GRIP, false) : 0;
+        Vector3fc supportHand = posed ? ThirdPersonGuns.hand(1) : null;
+        float leftWork = work && supportHand != null ? ThirdPersonGuns.leftWork(LEFT_GRIP, false) : 0;
+        float leftHold = work && supportHand != null ? ThirdPersonGuns.leftWork(LEFT_GRIP, true) : 0;
         if (mainHand != null) {
             MAIN_GOAL.set(mainHand).lerp(WORK_GRIP, hold);
+            if (leftWork > 0) MAIN_GOAL.lerp(supportHand, leftWork);
         } else {
             GRIP.getTranslation(MAIN_GOAL);
         }
         CONTACT_GOAL[leftMain ? 1 : 0].set(MAIN_GOAL);
         ITEM_TO_ENTITY.transformPosition(MAIN_GOAL);
         // Missing support grip (rest baseline) => the authored body pose keeps that arm, as in HandConstraints.
-        Vector3fc supportHand = posed ? ThirdPersonGuns.hand(1) : null;
         boolean supportGoal = supportHand != null;
         if (supportGoal) {
-            SUPPORT_GOAL.set(supportHand);
+            SUPPORT_GOAL.set(supportHand).lerp(LEFT_GRIP, leftHold);
             STATE.supportActive = true;
         } else {
             supportGoal = appearance.idleFrame(stack, context, RigRole.GRIP_LEFT, GRIP) != null;

@@ -3,40 +3,24 @@
  "tab": "[MA] Attachments",
  "namespace": "ma_attachments",
  "description": "MA defaults: Attachments",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "attachments": {
   "romeo_8t": {
    "source": "prepared_goldbergr/romeo-8t-red-dot-low-poly-ff8c7f0a",
    "kind": "sight",
    "slot": "sight",
    "name": "SIG Romeo 8T Red Dot",
-   "lens": {
-    "material": "Glass",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass", "pick": "rear"},
    "eyeMm": 60,
    "def": {
     "massKg": 0.31,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 0.95
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 0.95}},
     "sight": {
-     "zoom": [
-      1.0
-     ],
+     "zoom": [1.0],
      "reticle": "mineassault:textures/reticle/red_dot.png",
      "reticleSize": 8,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0]}
      ]
     }
    }
@@ -47,31 +31,18 @@
    "slot": "sight",
    "name": "EOTech HWS XPS2",
    "flip": true,
-   "lens": {
-    "material": "Glass"
-   },
+   "lens": {"material": "Glass"},
    "drop": "Reticle",
    "eyeMm": 60,
    "def": {
     "massKg": 0.32,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 0.95
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 0.95}},
     "sight": {
-     "zoom": [
-      1.0
-     ],
+     "zoom": [1.0],
      "reticle": "mineassault:textures/reticle/holo.png",
      "reticleSize": 80,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0]}
      ]
     }
    }
@@ -81,32 +52,18 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Trijicon TA33 ACOG 3x30",
-   "lens": {
-    "material": "Glass",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass", "pick": "rear"},
    "eyeMm": 40,
    "def": {
     "massKg": 0.43,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.1
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.1}},
     "sight": {
-     "zoom": [
-      3.0
-     ],
+     "zoom": [3.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/acog.png",
      "reticleSize": 400,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.0
-       ]
-      }
+      {"id": "main", "zoom": [3.0]}
      ]
     }
    }
@@ -116,33 +73,19 @@
    "kind": "sight",
    "slot": "sight",
    "name": "Trijicon ACOG 3.5x35",
-   "lens": {
-    "material": "Glass",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass", "pick": "rear"},
    "drop": "Reticle",
    "eyeMm": 40,
    "def": {
     "massKg": 0.4,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.1
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.1}},
     "sight": {
-     "zoom": [
-      3.5
-     ],
+     "zoom": [3.5],
      "pip": true,
      "reticle": "mineassault:textures/reticle/acog.png",
      "reticleSize": 400,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.5
-       ]
-      }
+      {"id": "main", "zoom": [3.5]}
      ]
     }
    }
@@ -153,35 +96,18 @@
    "slot": "sight",
    "name": "Elcan SpecterDR 1-4x",
    "lengthMm": 195,
-   "lens": {
-    "material": "glass",
-    "pick": "rear",
-    "dropOthers": true
-   },
+   "lens": {"material": "glass", "pick": "rear", "dropOthers": true},
    "eyeMm": 45,
    "def": {
     "massKg": 0.65,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.1
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.1}},
     "sight": {
-     "zoom": [
-      1.0,
-      4.0
-     ],
+     "zoom": [1.0, 4.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/acog.png",
      "reticleSize": 400,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0,
-        4.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0, 4.0]}
      ]
     }
    }
@@ -192,34 +118,18 @@
    "slot": "sight",
    "name": "EOTech Vudu 1-6x24",
    "flip": true,
-   "lens": {
-    "material": "Glass",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass", "pick": "rear"},
    "eyeMm": 70,
    "def": {
     "massKg": 0.62,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.15
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.15}},
     "sight": {
-     "zoom": [
-      1.0,
-      6.0
-     ],
+     "zoom": [1.0, 6.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_tree.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0,
-        6.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0, 6.0]}
      ]
     }
    }
@@ -230,34 +140,18 @@
    "slot": "sight",
    "name": "Nightforce ATACR 1-8x24",
    "flip": true,
-   "lens": {
-    "material": "Glass",
-    "pick": "rear"
-   },
+   "lens": {"material": "Glass", "pick": "rear"},
    "eyeMm": 70,
    "def": {
     "massKg": 0.79,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.2
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.2}},
     "sight": {
-     "zoom": [
-      1.0,
-      8.0
-     ],
+     "zoom": [1.0, 8.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0,
-        8.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0, 8.0]}
      ]
     }
    },
@@ -269,40 +163,20 @@
    "slot": "sight",
    "name": "Vortex XM157 1-8x",
    "lengthMm": 260,
-   "lens": {
-    "material": "\\| glass$",
-    "pick": "rear",
-    "dropOthers": true
-   },
+   "lens": {"material": "\\| glass$", "pick": "rear", "dropOthers": true},
    "drop": "reticle",
    "eyeMm": 70,
    "def": {
     "massKg": 1.0,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.2
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.2}},
     "sight": {
-     "zoom": [
-      1.0,
-      8.0
-     ],
+     "zoom": [1.0, 8.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/mil_tree.png",
      "reticleSize": 412.5,
-     "rangefinder": {
-      "mode": "active",
-      "maxRange": 1500
-     },
+     "rangefinder": {"mode": "active", "maxRange": 1500},
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0,
-        8.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0, 8.0]}
      ]
     }
    }
@@ -313,39 +187,19 @@
    "slot": "sight",
    "name": "PSO-1 4x24",
    "flip": true,
-   "shift": {
-    "xMm": 16.0,
-    "ramp": [
-     56,
-     64
-    ]
-   },
-   "lens": {
-    "material": "Glass",
-    "pick": "rear"
-   },
+   "shift": {"xMm": 16.0, "ramp": [56, 64]},
+   "lens": {"material": "Glass", "pick": "rear"},
    "eyeMm": 60,
    "def": {
     "massKg": 0.6,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.15
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.15}},
     "sight": {
-     "zoom": [
-      4.0
-     ],
+     "zoom": [4.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/pso1.png",
      "reticleSize": 180,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        4.0
-       ]
-      }
+      {"id": "main", "zoom": [4.0]}
      ]
     }
    }
@@ -356,11 +210,7 @@
    "slot": "barrel",
    "name": "Gemtech Tundra Suppressor",
    "flip": true,
-   "def": {
-    "massKg": 0.4,
-    "suppressor": true,
-    "hideFlash": true
-   }
+   "def": {"massKg": 0.4, "suppressor": true, "hideFlash": true}
   },
   "velos_lbp": {
    "source": "prepared_goldbergr/silencerco-velos-lbp-5-56-suppressor-low-poly-f0eb0ba7",
@@ -368,11 +218,7 @@
    "slot": "barrel",
    "name": "SilencerCo Velos LBP 5.56",
    "flip": true,
-   "def": {
-    "massKg": 0.45,
-    "suppressor": true,
-    "hideFlash": true
-   }
+   "def": {"massKg": 0.45, "suppressor": true, "hideFlash": true}
   },
   "suppressor": {
    "source": "prepared_goldbergr/suppressor-low-poly-8129360b",
@@ -380,22 +226,14 @@
    "slot": "barrel",
    "name": "Suppressor",
    "flip": true,
-   "def": {
-    "massKg": 0.5,
-    "suppressor": true,
-    "hideFlash": true
-   }
+   "def": {"massKg": 0.5, "suppressor": true, "hideFlash": true}
   },
   "pbs1": {
    "source": "prepared_notcplkerry/low-poly-pbs-1-suppressor-765c230d",
    "kind": "barrel",
    "slot": "barrel",
    "name": "PBS-1 Suppressor",
-   "def": {
-    "massKg": 0.2,
-    "suppressor": true,
-    "hideFlash": true
-   }
+   "def": {"massKg": 0.2, "suppressor": true, "hideFlash": true}
   },
   "pbs4": {
    "source": "prepared_417000/1p63-pbs-4-on-aks-74u-low-poly-cede2fb7",
@@ -404,11 +242,7 @@
    "kind": "barrel",
    "slot": "barrel",
    "name": "PBS-4 Suppressor",
-   "def": {
-    "massKg": 0.3,
-    "suppressor": true,
-    "hideFlash": true
-   }
+   "def": {"massKg": 0.3, "suppressor": true, "hideFlash": true}
   },
   "1p63": {
    "source": "prepared_417000/1p63-pbs-4-on-aks-74u-low-poly-cede2fb7",
@@ -418,49 +252,19 @@
    "slot": "sight",
    "name": "1P63 Obzor",
    "drop": "3DGeom~1(29|3[012])_",
-   "lens": {
-    "material": "3DGeom~133_"
-   },
-   "shift": {
-    "xMm": 9.5,
-    "ramp": [
-     32,
-     56
-    ]
-   },
-   "frames": {
-    "mount": [
-     -28.4,
-     30.25,
-     142.3
-    ],
-    "mount_end": [
-     -28.4,
-     30.25,
-     60.7
-    ]
-   },
+   "lens": {"material": "3DGeom~133_"},
+   "shift": {"xMm": 9.5, "ramp": [32, 56]},
+   "frames": {"mount": [-28.4, 30.25, 142.3], "mount_end": [-28.4, 30.25, 60.7]},
    "eyeMm": 60,
    "def": {
     "massKg": 0.5,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.0
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.0}},
     "sight": {
-     "zoom": [
-      1.0
-     ],
+     "zoom": [1.0],
      "reticle": "ma_attachments:textures/reticle/1p63.png",
      "reticleSize": 152,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0]}
      ]
     }
    }
@@ -474,28 +278,9 @@
    "bandMm": 12,
    "def": {
     "massKg": 0.06,
-    "modifiers": {
-     "recoilPitch": {
-      "multiplier": 0.95
-     },
-     "adsTime": {
-      "multiplier": 0.97
-     }
-    }
+    "modifiers": {"recoilPitch": {"multiplier": 0.95}, "adsTime": {"multiplier": 0.97}}
    },
-   "hold": {
-    "at": [
-     30.8,
-     -23.5,
-     -75.0
-    ],
-    "rotation": [
-     -0.0226,
-     0.6968,
-     -0.4856,
-     0.5274
-    ]
-   }
+   "hold": {"at": [30.8, -23.5, -75.0], "rotation": [-0.0226, 0.6968, -0.4856, 0.5274]}
   },
   "m203": {
    "source": "prepared_goldbergr/m203-grenade-launcher-rail-mounted-low-poly-782a36ec",
@@ -504,130 +289,43 @@
    "name": "M203 Grenade Launcher",
    "flip": true,
    "drop": "Round",
-   "groups": {
-    "barrel": "Barrel 1",
-    "trigger": "Trigger 1",
-    "leaf": "Leaf Sight Part",
-    "sightbase": "Leaf Sight 1"
-   },
+   "groups": {"barrel": "Barrel 1", "trigger": "Trigger 1", "leaf": "Leaf Sight Part", "sightbase": "Leaf Sight 1"},
    "clips": "m203",
    "bandMm": 8,
    "def": {
     "massKg": 1.36,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.15
-     },
-     "recoilPitch": {
-      "multiplier": 0.9
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.15}, "recoilPitch": {"multiplier": 0.9}},
     "weapon": {
      "feed": {
-      "internal": {
-       "capacity": 1,
-       "calibres": [
-        "wflib:40x46"
-       ],
-       "perRound": false
-      }
+      "internal": {"capacity": 1, "calibres": ["wflib:40x46"], "perRound": false}
      },
      "action": "open",
      "rpm": 60,
-     "ballistics": {
-      "barrelLength": 305
-     },
-     "spread": {
-      "stand": 1.5,
-      "kneel": 1.0,
-      "prone": 0.5,
-      "move": 2.5,
-      "ads": 0.2
-     },
+     "ballistics": {"barrelLength": 305},
+     "spread": {"stand": 1.5, "kneel": 1.0, "prone": 0.5, "move": 2.5, "ads": 0.2},
      "recoil": {
       "pitch": [
-       {
-        "time": 0,
-        "value": [
-         6,
-         8
-        ]
-       }
+       {"time": 0, "value": [6, 8]}
       ],
       "yaw": [
-       {
-        "time": 0,
-        "value": [
-         -1,
-         1
-        ]
-       }
+       {"time": 0, "value": [-1, 1]}
       ]
      },
      "flash": "launcher",
-     "ads": {
-      "zeros": [
-       50,
-       100,
-       150,
-       200,
-       250
-      ],
-      "ladder": "wflib:40x46/he"
-     },
+     "ads": {"zeros": [50, 100, 150, 200, 250], "ladder": "wflib:40x46/he"},
      "sounds": {
-      "fire": {
-       "event": "ma_stalker:launcher/fire",
-       "range": 64
-      },
-      "fireDistant": {
-       "event": "ma_stalker:launcher/fire_distant",
-       "range": 400
-      },
-      "dryFire": {
-       "event": "ma_stalker:launcher/dry",
-       "range": 16
-      },
-      "casing": {
-       "event": "ma_synth:casing_shotgun",
-       "range": 16
-      },
-      "loadStart": {
-       "event": "ma_synth:bolt",
-       "range": 16
-      },
-      "loadEnd": {
-       "event": "ma_synth:round_in",
-       "range": 16
-      }
+      "fire": {"event": "ma_stalker:launcher/fire", "range": 64},
+      "fireDistant": {"event": "ma_stalker:launcher/fire_distant", "range": 400},
+      "dryFire": {"event": "ma_stalker:launcher/dry", "range": 16},
+      "casing": {"event": "ma_synth:casing_shotgun", "range": 16},
+      "loadStart": {"event": "ma_synth:bolt", "range": 16},
+      "loadEnd": {"event": "ma_synth:round_in", "range": 16}
      }
     }
    },
    "span": true,
-   "frames": {
-    "muzzle": [
-     9.36,
-     -75.55,
-     -197.4
-    ],
-    "sight_rear": [
-     9.5,
-     83.5,
-     84.1
-    ],
-    "sight_front": [
-     9.5,
-     79.0,
-     -12.0
-    ]
-   },
-   "slides": {
-    "sight_rear": [
-     0,
-     0.987,
-     -0.16
-    ]
-   }
+   "frames": {"muzzle": [9.36, -75.55, -197.4], "sight_rear": [9.5, 83.5, 84.1], "sight_front": [9.5, 79.0, -12.0]},
+   "slides": {"sight_rear": [0, 0.987, -0.16]}
   },
   "gp25": {
    "source": "prepared_du1701/low-poly-gp-25-8dbdec74",
@@ -639,138 +337,44 @@
    "scale": 0.0994535,
    "def": {
     "massKg": 1.5,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.15
-     },
-     "recoilPitch": {
-      "multiplier": 0.9
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.15}, "recoilPitch": {"multiplier": 0.9}},
     "weapon": {
      "feed": {
-      "internal": {
-       "capacity": 1,
-       "calibres": [
-        "wflib:vog25"
-       ],
-       "perRound": false
-      }
+      "internal": {"capacity": 1, "calibres": ["wflib:vog25"], "perRound": false}
      },
      "action": "open",
      "rpm": 60,
-     "ballistics": {
-      "barrelLength": 205
-     },
-     "spread": {
-      "stand": 1.5,
-      "kneel": 1.0,
-      "prone": 0.5,
-      "move": 2.5,
-      "ads": 0.2
-     },
+     "ballistics": {"barrelLength": 205},
+     "spread": {"stand": 1.5, "kneel": 1.0, "prone": 0.5, "move": 2.5, "ads": 0.2},
      "recoil": {
       "pitch": [
-       {
-        "time": 0,
-        "value": [
-         6,
-         8
-        ]
-       }
+       {"time": 0, "value": [6, 8]}
       ],
       "yaw": [
-       {
-        "time": 0,
-        "value": [
-         -1,
-         1
-        ]
-       }
+       {"time": 0, "value": [-1, 1]}
       ]
      },
      "flash": "launcher",
-     "ads": {
-      "zeros": [
-       50,
-       100,
-       150,
-       200,
-       250,
-       300,
-       350,
-       400
-      ],
-      "ladder": "wflib:vog25/he"
-     },
+     "ads": {"zeros": [50, 100, 150, 200, 250, 300, 350, 400], "ladder": "wflib:vog25/he"},
      "sounds": {
-      "fire": {
-       "event": "ma_stalker:launcher/fire",
-       "range": 64
-      },
-      "fireDistant": {
-       "event": "ma_stalker:launcher/fire_distant",
-       "range": 400
-      },
-      "dryFire": {
-       "event": "ma_stalker:launcher/dry",
-       "range": 16
-      },
-      "loadStart": {
-       "event": "ma_stalker:launcher/gp25/loadstart",
-       "range": 16
-      }
+      "fire": {"event": "ma_stalker:launcher/fire", "range": 64},
+      "fireDistant": {"event": "ma_stalker:launcher/fire_distant", "range": 400},
+      "dryFire": {"event": "ma_stalker:launcher/dry", "range": 16},
+      "loadStart": {"event": "ma_stalker:launcher/gp25/loadstart", "range": 16}
      }
     }
    },
-   "colors": {
-    "material": [
-     0.03,
-     0.03,
-     0.03,
-     1.0
-    ]
-   },
+   "colors": {"material": [0.03, 0.03, 0.03, 1.0]},
    "frames": {
-    "mount": [
-     8.5,
-     50,
-     169
-    ],
-    "muzzle": [
-     8.5,
-     -7.5,
-     -154
-    ],
-    "grab": [
-     8.5,
-     -34,
-     -110
-    ],
-    "grip_right": [
-     8.5,
-     -25,
-     95
-    ],
-    "sight_rear": [
-     -29.5,
-     51.0,
-     -31.5
-    ],
-    "sight_front": [
-     -28.6,
-     53.0,
-     -167.0
-    ]
+    "mount": [8.5, 50, 169],
+    "muzzle": [8.5, -7.5, -154],
+    "grab": [8.5, -34, -110],
+    "grip_right": [8.5, -25, 95],
+    "sight_rear": [-29.5, 51.0, -31.5],
+    "sight_front": [-28.6, 53.0, -167.0]
    },
    "clips": "gp25",
-   "slides": {
-    "sight_rear": [
-     0,
-     1,
-     0
-    ]
-   }
+   "slides": {"sight_rear": [0, 1, 0]}
   },
   "peq15": {
    "source": "prepared_du1701/low-poly-urg-i-socom-3533ef82",
@@ -779,21 +383,11 @@
    "kind": "laser",
    "slot": "laser",
    "name": "AN/PEQ-15 ATPIAL",
-   "beamMm": [
-    0,
-    10
-   ],
+   "beamMm": [0, 10],
    "def": {
     "massKg": 0.22,
-    "laser": {
-     "color": "#ff2a1a",
-     "range": 128
-    },
-    "modifiers": {
-     "spread": {
-      "multiplier": 0.9
-     }
-    }
+    "laser": {"color": "#ff2a1a", "range": 128},
+    "modifiers": {"spread": {"multiplier": 0.9}}
    },
    "clampMm": 30
   },
@@ -807,28 +401,9 @@
    "bandMm": 4,
    "def": {
     "massKg": 0.07,
-    "modifiers": {
-     "recoilPitch": {
-      "multiplier": 0.93
-     },
-     "adsTime": {
-      "multiplier": 1.02
-     }
-    }
+    "modifiers": {"recoilPitch": {"multiplier": 0.93}, "adsTime": {"multiplier": 1.02}}
    },
-   "hold": {
-    "at": [
-     9.2,
-     -32.0,
-     -112.7
-    ],
-    "rotation": [
-     -0.0716,
-     0.745,
-     -0.6605,
-     -0.0604
-    ]
-   }
+   "hold": {"at": [9.2, -32.0, -112.7], "rotation": [-0.0716, 0.745, -0.6605, -0.0604]}
   },
   "surefire_rc2": {
    "source": "prepared_du1701/low-poly-urg-i-socom-3533ef82",
@@ -837,11 +412,7 @@
    "kind": "barrel",
    "slot": "barrel",
    "name": "SureFire SOCOM556-RC2",
-   "def": {
-    "massKg": 0.48,
-    "suppressor": true,
-    "hideFlash": true
-   }
+   "def": {"massKg": 0.48, "suppressor": true, "hideFlash": true}
   },
   "m203_classic": {
    "source": "prepared_du1701/low-poly-m203-894134d7",
@@ -849,101 +420,38 @@
    "slot": "grip",
    "name": "M203A1 Grenade Launcher",
    "lengthMm": 380,
-   "groups": {
-    "barrel": "Object_1[27] ",
-    "trigger": "Object_2[02] "
-   },
+   "groups": {"barrel": "Object_1[27] ", "trigger": "Object_2[02] "},
    "clips": "m203",
    "bandMm": 4,
    "span": true,
    "def": {
     "massKg": 1.36,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.15
-     },
-     "recoilPitch": {
-      "multiplier": 0.9
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.15}, "recoilPitch": {"multiplier": 0.9}},
     "weapon": {
      "feed": {
-      "internal": {
-       "capacity": 1,
-       "calibres": [
-        "wflib:40x46"
-       ],
-       "perRound": false
-      }
+      "internal": {"capacity": 1, "calibres": ["wflib:40x46"], "perRound": false}
      },
      "action": "open",
      "rpm": 60,
-     "ballistics": {
-      "barrelLength": 305
-     },
-     "spread": {
-      "stand": 1.5,
-      "kneel": 1.0,
-      "prone": 0.5,
-      "move": 2.5,
-      "ads": 0.2
-     },
+     "ballistics": {"barrelLength": 305},
+     "spread": {"stand": 1.5, "kneel": 1.0, "prone": 0.5, "move": 2.5, "ads": 0.2},
      "recoil": {
       "pitch": [
-       {
-        "time": 0,
-        "value": [
-         6,
-         8
-        ]
-       }
+       {"time": 0, "value": [6, 8]}
       ],
       "yaw": [
-       {
-        "time": 0,
-        "value": [
-         -1,
-         1
-        ]
-       }
+       {"time": 0, "value": [-1, 1]}
       ]
      },
      "flash": "launcher",
-     "ads": {
-      "zeros": [
-       50,
-       100,
-       150,
-       200,
-       250
-      ],
-      "ladder": "wflib:40x46/he"
-     },
+     "ads": {"zeros": [50, 100, 150, 200, 250], "ladder": "wflib:40x46/he"},
      "sounds": {
-      "fire": {
-       "event": "ma_stalker:launcher/fire",
-       "range": 64
-      },
-      "fireDistant": {
-       "event": "ma_stalker:launcher/fire_distant",
-       "range": 400
-      },
-      "dryFire": {
-       "event": "ma_stalker:launcher/dry",
-       "range": 16
-      },
-      "casing": {
-       "event": "ma_synth:casing_shotgun",
-       "range": 16
-      },
-      "loadStart": {
-       "event": "ma_synth:bolt",
-       "range": 16
-      },
-      "loadEnd": {
-       "event": "ma_synth:round_in",
-       "range": 16
-      }
+      "fire": {"event": "ma_stalker:launcher/fire", "range": 64},
+      "fireDistant": {"event": "ma_stalker:launcher/fire_distant", "range": 400},
+      "dryFire": {"event": "ma_stalker:launcher/dry", "range": 16},
+      "casing": {"event": "ma_synth:casing_shotgun", "range": 16},
+      "loadStart": {"event": "ma_synth:bolt", "range": 16},
+      "loadEnd": {"event": "ma_synth:round_in", "range": 16}
      }
     }
    },
@@ -953,53 +461,18 @@
      "keep": "Leaf Sight",
      "group": "leaf",
      "flip": true,
-     "shift": [
-      -9.24,
-      83.5,
-      -25.2
-     ],
-     "color": [
-      0.06,
-      0.06,
-      0.06,
-      1.0
-     ]
+     "shift": [-9.24, 83.5, -25.2],
+     "color": [0.06, 0.06, 0.06, 1.0]
     }
    ],
    "frames": {
-    "mount": [
-     0.12,
-     50.5,
-     113.0
-    ],
-    "mount_end": [
-     0.12,
-     50.5,
-     -66.3
-    ],
-    "muzzle": [
-     0.12,
-     0.62,
-     -190.0
-    ],
-    "sight_rear": [
-     0.26,
-     167.0,
-     58.9
-    ],
-    "sight_front": [
-     0.26,
-     162.5,
-     -37.2
-    ]
+    "mount": [0.12, 50.5, 113.0],
+    "mount_end": [0.12, 50.5, -66.3],
+    "muzzle": [0.12, 0.62, -190.0],
+    "sight_rear": [0.26, 167.0, 58.9],
+    "sight_front": [0.26, 162.5, -37.2]
    },
-   "slides": {
-    "sight_rear": [
-     0,
-     0.987,
-     -0.16
-    ]
-   }
+   "slides": {"sight_rear": [0, 0.987, -0.16]}
   },
   "masterkey": {
    "source": "prepared_goldbergr/kac-masterkey-low-poly-d7302bdd",
@@ -1009,149 +482,51 @@
    "name": "KAC Masterkey",
    "flip": true,
    "drop": "Material_7$",
-   "groups": {
-    "pump": "Material_3$"
-   },
+   "groups": {"pump": "Material_3$"},
    "cut": [
-    [
-     [
-      -16,
-      28,
-      -115
-     ],
-     [
-      16,
-      82,
-      -70
-     ]
-    ]
+    [[-16, 28, -115], [16, 82, -70]]
    ],
    "frames": {
-    "mount": [
-     0,
-     30,
-     100
-    ],
-    "mount_end": [
-     0,
-     30,
-     -100
-    ],
-    "muzzle": [
-     0,
-     10.5,
-     -269
-    ],
-    "pump_grab": [
-     0,
-     -53,
-     -157
-    ],
-    "grip_left": [
-     0,
-     -50,
-     -150
-    ],
-    "grip_right": [
-     0,
-     -55,
-     225
-    ],
-    "grab": [
-     0,
-     -45,
-     140
-    ],
-    "eject": [
-     14,
-     12,
-     90
-    ]
+    "mount": [0, 30, 100],
+    "mount_end": [0, 30, -100],
+    "muzzle": [0, 10.5, -269],
+    "pump_grab": [0, -53, -157],
+    "grip_left": [0, -50, -150],
+    "grip_right": [0, -55, 225],
+    "grab": [0, -45, 140],
+    "eject": [14, 12, 90]
    },
-   "parents": {
-    "pump_grab": "pump",
-    "grip_left": "pump"
-   },
+   "parents": {"pump_grab": "pump", "grip_left": "pump"},
    "clips": "shotgun",
    "clipGroup": "pump",
    "def": {
     "massKg": 1.1,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.1
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.1}},
     "weapon": {
      "feed": {
-      "internal": {
-       "capacity": 3,
-       "calibres": [
-        "wflib:12ga"
-       ]
-      }
+      "internal": {"capacity": 3, "calibres": ["wflib:12ga"]}
      },
      "action": "manual",
      "rpm": 120,
-     "ballistics": {
-      "barrelLength": 210
-     },
-     "spread": {
-      "stand": 3.6,
-      "kneel": 3.6,
-      "prone": 3.45,
-      "move": 3.65,
-      "ads": 3.45
-     },
+     "ballistics": {"barrelLength": 210},
+     "spread": {"stand": 3.6, "kneel": 3.6, "prone": 3.45, "move": 3.65, "ads": 3.45},
      "recoil": {
       "pitch": [
-       {
-        "time": 0,
-        "value": [
-         8,
-         10
-        ]
-       }
+       {"time": 0, "value": [8, 10]}
       ],
       "yaw": [
-       {
-        "time": 0,
-        "value": [
-         -1.5,
-         1.5
-        ]
-       }
+       {"time": 0, "value": [-1.5, 1.5]}
       ]
      },
      "flash": "shotgun",
      "sounds": {
-      "fire": {
-       "event": "ma_synth:fire.shotgun",
-       "range": 64
-      },
-      "fireDistant": {
-       "event": "ma_synth:fire_distant.shotgun",
-       "range": 320
-      },
-      "dryFire": {
-       "event": "ma_synth:dry_fire",
-       "range": 16
-      },
-      "casing": {
-       "event": "ma_synth:casing_shotgun",
-       "range": 16
-      },
-      "cycle": {
-       "event": "ma_synth:bolt",
-       "range": 16
-      },
-      "loadLoop": {
-       "event": "ma_synth:round_in",
-       "range": 16
-      },
-      "loadEnd": {
-       "event": "ma_synth:bolt",
-       "range": 16
-      }
+      "fire": {"event": "ma_synth:fire.shotgun", "range": 64},
+      "fireDistant": {"event": "ma_synth:fire_distant.shotgun", "range": 320},
+      "dryFire": {"event": "ma_synth:dry_fire", "range": 16},
+      "casing": {"event": "ma_synth:casing_shotgun", "range": 16},
+      "cycle": {"event": "ma_synth:bolt", "range": 16},
+      "loadLoop": {"event": "ma_synth:round_in", "range": 16},
+      "loadEnd": {"event": "ma_synth:bolt", "range": 16}
      }
     }
    }
@@ -1164,190 +539,55 @@
    "name": "M320 Grenade Launcher Module",
    "drop": "Material_7$|40mm_Grenade",
    "cut": [
-    [
-     [
-      -60,
-      -999,
-      -250
-     ],
-     [
-      60,
-      -40,
-      150
-     ]
-    ]
+    [[-60, -999, -250], [60, -40, 150]]
    ],
    "pieces": {
     "barrel": [
-     [
-      [
-       -26,
-       -37,
-       -200
-      ],
-      [
-       32,
-       15,
-       58
-      ]
-     ]
+     [[-26, -37, -200], [32, 15, 58]]
     ]
    },
-   "hinge": {
-    "group": "barrel",
-    "at": [
-     -25,
-     -11,
-     -190
-    ],
-    "axis": [
-     0,
-     -1,
-     0
-    ]
-   },
+   "hinge": {"group": "barrel", "at": [-25, -11, -190], "axis": [0, -1, 0]},
    "frames": {
-    "mount": [
-     5.9,
-     30,
-     10
-    ],
-    "mount_end": [
-     5.9,
-     30,
-     -146
-    ],
-    "muzzle": [
-     5.9,
-     -10.9,
-     -198
-    ],
-    "grab": [
-     5.9,
-     -36,
-     -120
-    ],
-    "eject": [
-     5.9,
-     -10.9,
-     35
-    ],
-    "grip_right": [
-     5.9,
-     -55,
-     -110
-    ],
-    "sight_rear": [
-     -39.5,
-     106,
-     -12
-    ],
-    "sight_front": [
-     -39.5,
-     104,
-     -175
-    ]
+    "mount": [5.9, 30, 10],
+    "mount_end": [5.9, 30, -146],
+    "muzzle": [5.9, -10.9, -198],
+    "grab": [5.9, -36, -120],
+    "eject": [5.9, -10.9, 35],
+    "grip_right": [5.9, -55, -110],
+    "sight_rear": [-39.5, 106, -12],
+    "sight_front": [-39.5, 104, -175]
    },
-   "parents": {
-    "eject": "barrel"
-   },
-   "slides": {
-    "sight_rear": [
-     0,
-     1,
-     0
-    ]
-   },
+   "parents": {"eject": "barrel"},
+   "slides": {"sight_rear": [0, 1, 0]},
    "clips": "m320",
    "def": {
     "massKg": 1.5,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.15
-     },
-     "recoilPitch": {
-      "multiplier": 0.9
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.15}, "recoilPitch": {"multiplier": 0.9}},
     "weapon": {
      "feed": {
-      "internal": {
-       "capacity": 1,
-       "calibres": [
-        "wflib:40x46"
-       ],
-       "perRound": false
-      }
+      "internal": {"capacity": 1, "calibres": ["wflib:40x46"], "perRound": false}
      },
      "action": "open",
      "rpm": 60,
-     "ballistics": {
-      "barrelLength": 279
-     },
-     "spread": {
-      "stand": 1.5,
-      "kneel": 1.0,
-      "prone": 0.5,
-      "move": 2.5,
-      "ads": 0.2
-     },
+     "ballistics": {"barrelLength": 279},
+     "spread": {"stand": 1.5, "kneel": 1.0, "prone": 0.5, "move": 2.5, "ads": 0.2},
      "recoil": {
       "pitch": [
-       {
-        "time": 0,
-        "value": [
-         6,
-         8
-        ]
-       }
+       {"time": 0, "value": [6, 8]}
       ],
       "yaw": [
-       {
-        "time": 0,
-        "value": [
-         -1,
-         1
-        ]
-       }
+       {"time": 0, "value": [-1, 1]}
       ]
      },
      "flash": "launcher",
-     "ads": {
-      "zeros": [
-       50,
-       100,
-       150,
-       200,
-       250,
-       300
-      ],
-      "ladder": "wflib:40x46/he"
-     },
+     "ads": {"zeros": [50, 100, 150, 200, 250, 300], "ladder": "wflib:40x46/he"},
      "sounds": {
-      "fire": {
-       "event": "ma_stalker:launcher/fire",
-       "range": 64
-      },
-      "fireDistant": {
-       "event": "ma_stalker:launcher/fire_distant",
-       "range": 400
-      },
-      "dryFire": {
-       "event": "ma_stalker:launcher/dry",
-       "range": 16
-      },
-      "casing": {
-       "event": "ma_synth:casing_shotgun",
-       "range": 16
-      },
-      "loadStart": {
-       "event": "ma_stalker:launcher/m320/loadstart",
-       "range": 16
-      },
-      "loadEnd": {
-       "event": "ma_stalker:launcher/m320/loadend",
-       "range": 16
-      }
+      "fire": {"event": "ma_stalker:launcher/fire", "range": 64},
+      "fireDistant": {"event": "ma_stalker:launcher/fire_distant", "range": 400},
+      "dryFire": {"event": "ma_stalker:launcher/dry", "range": 16},
+      "casing": {"event": "ma_synth:casing_shotgun", "range": 16},
+      "loadStart": {"event": "ma_stalker:launcher/m320/loadstart", "range": 16},
+      "loadEnd": {"event": "ma_stalker:launcher/m320/loadend", "range": 16}
      }
     }
    },
@@ -1357,26 +597,12 @@
    "source": "prepared_veightyfive/low-poly-ak-104-e43dc886",
    "keep": "zenit_klesch_2d_20",
    "scale": 0.1623,
-   "within": [
-    [
-     -20,
-     -20,
-     -250
-    ],
-    [
-     50,
-     40,
-     -155
-    ]
-   ],
+   "within": [[-20, -20, -250], [50, 40, -155]],
    "roll": 180,
    "kind": "flashlight",
    "slot": "flashlight",
    "name": "Zenit Klesch-2D",
-   "def": {
-    "massKg": 0.15,
-    "flashlight": {}
-   },
+   "def": {"massKg": 0.15, "flashlight": {}},
    "clampMm": 22
   },
   "weapon_light": {
@@ -1386,10 +612,7 @@
    "kind": "flashlight",
    "slot": "flashlight",
    "name": "Tactical Weapon Light",
-   "def": {
-    "massKg": 0.12,
-    "flashlight": {}
-   }
+   "def": {"massKg": 0.12, "flashlight": {}}
   },
   "pk_as": {
    "source": "prepared_417000/as-val-vss-sr-3m-dd18ecdd",
@@ -1400,55 +623,22 @@
    "slot": "sight",
    "name": "PK-AS",
    "drop": "Mesh77_",
-   "lens": {
-    "material": "AntiqueWhite_5|material_19",
-    "pick": "rear",
-    "dropOthers": true
-   },
-   "frames": {
-    "mount": [
-     181.4,
-     36.5,
-     -23.2
-    ],
-    "mount_end": [
-     181.4,
-     36.5,
-     -115.8
-    ]
-   },
+   "lens": {"material": "AntiqueWhite_5|material_19", "pick": "rear", "dropOthers": true},
+   "frames": {"mount": [181.4, 36.5, -23.2], "mount_end": [181.4, 36.5, -115.8]},
    "eyeMm": 60,
    "def": {
     "massKg": 0.5,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.0
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.0}},
     "sight": {
-     "zoom": [
-      1.0
-     ],
+     "zoom": [1.0],
      "reticle": "ma_attachments:textures/reticle/pk_as.png",
      "reticleSize": 193,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0]}
      ]
     }
    },
-   "shift": {
-    "xMm": 24.3,
-    "ramp": [
-     27,
-     47
-    ],
-    "yMm": 11.0
-   }
+   "shift": {"xMm": 24.3, "ramp": [27, 47], "yMm": 11.0}
   },
   "okp7": {
    "source": "prepared_417000/as-val-vss-sr-3m-dd18ecdd",
@@ -1459,57 +649,22 @@
    "slot": "sight",
    "name": "OKP-7",
    "drop": "Mesh5_",
-   "lens": {
-    "material": "AntiqueWhite_5"
-   },
-   "frames": {
-    "mount": [
-     -241.5,
-     36.5,
-     -91.0
-    ],
-    "mount_end": [
-     -241.5,
-     36.5,
-     -142.7
-    ]
-   },
+   "lens": {"material": "AntiqueWhite_5"},
+   "frames": {"mount": [-241.5, 36.5, -91.0], "mount_end": [-241.5, 36.5, -142.7]},
    "eyeMm": 60,
    "def": {
     "massKg": 0.25,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.0
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.0}},
     "sight": {
-     "zoom": [
-      1.0
-     ],
+     "zoom": [1.0],
      "reticle": "ma_attachments:textures/reticle/okp7.png",
      "reticleSize": 272,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0]}
      ]
     }
    },
-   "shift": {
-    "xMm": 13.3,
-    "yMm": 15.0,
-    "ramp": [
-     30,
-     41
-    ],
-    "xRamp": [
-     53,
-     58
-    ]
-   }
+   "shift": {"xMm": 13.3, "yMm": 15.0, "ramp": [30, 41], "xRamp": [53, 58]}
   },
   "ekp_8_15": {
    "source": "prepared_417000/as-val-vss-sr-3m-dd18ecdd",
@@ -1520,30 +675,17 @@
    "slot": "sight",
    "name": "EKP-8-15 Kobra",
    "drop": "Mesh136_|Mesh134_M_0137_Black|Mesh130_",
-   "lens": {
-    "material": "AntiqueWhite_2"
-   },
+   "lens": {"material": "AntiqueWhite_2"},
    "eyeMm": 60,
    "def": {
     "massKg": 0.25,
-    "modifiers": {
-     "adsTime": {
-      "multiplier": 1.0
-     }
-    },
+    "modifiers": {"adsTime": {"multiplier": 1.0}},
     "sight": {
-     "zoom": [
-      1.0
-     ],
+     "zoom": [1.0],
      "reticle": "ma_attachments:textures/reticle/ekp_8_15.png",
      "reticleSize": 80,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        1.0
-       ]
-      }
+      {"id": "main", "zoom": [1.0]}
      ]
     }
    }
@@ -1552,54 +694,25 @@
    "source": "prepared_du1701/low-poly-hk-g36-402e5944",
    "keep": "carry handle",
    "scale": 0.10003705075954059,
-   "within": [
-    [
-     -20,
-     62,
-     104
-    ],
-    [
-     20,
-     121,
-     232
-    ]
-   ],
+   "within": [[-20, 62, 104], [20, 121, 232]],
    "kind": "sight",
    "slot": "sight",
    "name": "G36 ZF 3x + reflex",
-   "lens": {
-    "material": "\\| glass$",
-    "pick": "rear"
-   },
-   "frames": {
-    "mount": [
-     -0.4,
-     63,
-     165
-    ]
-   },
+   "lens": {"material": "\\| glass$", "pick": "rear"},
+   "frames": {"mount": [-0.4, 63, 165]},
    "eyeMm": 60,
    "def": {
     "massKg": 0.3,
     "sight": {
-     "zoom": [
-      3.0
-     ],
+     "zoom": [3.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/g36_zf.png",
      "reticleSize": 240,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.0
-       ]
-      },
+      {"id": "main", "zoom": [3.0]},
       {
        "id": "dot",
-       "zoom": [
-        1.0
-       ],
+       "zoom": [1.0],
        "pip": false,
        "reticle": "mineassault:textures/reticle/red_dot.png",
        "reticleSize": 8
@@ -1607,22 +720,32 @@
      ]
     }
    },
-   "parts": [
-    {
-     "part": "optic_1",
-     "interface": "dot",
-     "lens": "^glass$",
-     "drop": "^red_emission$"
+   "parts": [{"part": "optic_1", "interface": "dot", "lens": "^glass$", "drop": "^red_emission$"}],
+   "colors": {"orange_emission": [1.0, 0.55, 0.1, 1.0]}
+  },
+  "xm8_ism": {
+   "source": "prepared_tastytony/low-poly-hk-xm8-67812c3d",
+   "keep": "body_00",
+   "scale": 0.009254352575409202,
+   "within": [[-30, 84, 30], [30, 145, 170]],
+   "kind": "sight",
+   "slot": "sight",
+   "name": "XM8 ISM",
+   "lens": {"disc": true},
+   "frames": {"mount": [-2.0, 80.0, 100.0]},
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.25,
+    "sight": {
+     "zoom": [1.0],
+     "reticle": "mineassault:textures/reticle/red_dot.png",
+     "reticleSize": 8,
+     "channels": [
+      {"id": "main", "zoom": [1.0]}
+     ]
     }
-   ],
-   "colors": {
-    "orange_emission": [
-     1.0,
-     0.55,
-     0.1,
-     1.0
-    ]
-   }
+   },
+   "withinIslands": true
   }
  }
 }

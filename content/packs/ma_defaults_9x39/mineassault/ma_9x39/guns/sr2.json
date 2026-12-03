@@ -296,16 +296,6 @@
     "tau": 98
   },
   "animations": {
-    "selector": {
-      "clip": "selector",
-      "start": 0,
-      "end": 0.2
-    },
-    "modeSwitch": {
-      "clip": "mode_switch",
-      "start": 0,
-      "end": 0.25
-    },
     "reloadTactical": [
       {
         "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",

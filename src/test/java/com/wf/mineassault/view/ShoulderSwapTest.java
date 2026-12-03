@@ -45,7 +45,7 @@ class ShoulderSwapTest {
 
     @Test
     void fullAdsSightPictureMatchesTheRightShoulder() {
-        Matrix4f ads = ads(), rest = new Matrix4f(ads).mul(ShoulderSwap.plane(ads, 1, new Matrix4f()));
+        Matrix4f ads = ads(), rest = new Matrix4f(ads).mul(ShoulderSwap.plane(ads, 1, new Vector3f(), new Matrix4f()));
         Matrix4f swayed = turn().mul(ads());
         Matrix4f left = ShoulderSwap.pose(new Matrix4f(ads), rest, 1);
         assertTrue(left.equals(ads, 1e-5F), left + " != " + ads + " rest " + rest);
@@ -56,9 +56,24 @@ class ShoulderSwapTest {
         assertTrue(eye.length() > 0.01F, eye::toString);
     }
 
+    /** Bore 25 mm left of model x = 0: mirrored hand on a contact lands on the drawn gun's mirror of it about the bore. */
+    @Test
+    void armsMirrorAboutTheBorePlane() {
+        Matrix4f x = rest();
+        Vector3f bore = new Vector3f(-0.025F / 0.337F, 0.05F, -0.2F);
+        Matrix4f plane = ShoulderSwap.plane(ads(), 0, bore, new Matrix4f());
+        assertTrue(plane.equals(new Matrix4f().translation(bore), 1e-6F), plane::toString);
+        Matrix4f drawn = ShoulderSwap.pose(new Matrix4f(x), new Matrix4f(x).mul(plane), 1);
+        Vector3f grip = new Vector3f(-0.06F / 0.337F, -0.1F, -0.4F);
+        Vector3f wrist = ShoulderSwap.mirror(new Matrix4f(drawn), plane).transformPosition(new Vector3f(grip));
+        wrist.x = -wrist.x;
+        Vector3f onGun = drawn.transformPosition(new Vector3f(2 * bore.x - grip.x, grip.y, grip.z));
+        assertTrue(wrist.distance(onGun) < 1e-5F, wrist + " != " + onGun);
+    }
+
     @Test
     void hipPlaneIsTheGunPlane() {
-        assertTrue(ShoulderSwap.plane(ads(), 0, new Matrix4f()).equals(new Matrix4f(), 1e-6F));
+        assertTrue(ShoulderSwap.plane(ads(), 0, new Vector3f(), new Matrix4f()).equals(new Matrix4f(), 1e-6F));
     }
 
     @Test
@@ -84,6 +99,28 @@ class ShoulderSwapTest {
         assertTrue(relAfter.equals(relBefore, 1e-5F), relAfter + " != " + relBefore);
         Matrix4f magMirrored = ShoulderSwap.mirrorX(new Matrix4f(magMove)).mul(magRest);
         assertTrue(palette[2].equals(magMirrored, 1e-5F), palette[2] + " != " + magMirrored);
+    }
+
+    @Test
+    void roundCarriedByTheWorkingRightHandFollowsTheBody() {
+        Matrix4f rest = new Matrix4f().translation(0.1F, 0.2F, -0.3F).rotateY(0.2F);
+        Matrix4f move = new Matrix4f().translation(0.05F, -0.02F, 0.01F).rotateY(0.3F).rotateZ(0.4F);
+        Matrix4f roundRest = new Matrix4f(rest).translate(0, 0.05F, 0.1F);
+        Matrix4f roundMove = new Matrix4f().translation(0.15F, 0.1F, 0.05F).rotateZ(0.5F);
+        Matrix4f round = new Matrix4f(roundMove).mul(roundRest);
+        Matrix4f[] restInverse = GunPoser.restInverses(new Matrix4f[]{rest, roundRest}, new int[]{-1, 0});
+        boolean[] free = GunPoser.free(new int[]{-1, 0}, 1);
+        Matrix4f fix = new Matrix4f();
+        Matrix4f[] worked = {new Matrix4f(move).mul(rest), new Matrix4f(round)};
+        GunPoser.mirrorBody(worked, 0, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(), fix, new Vector3f(),
+                free, 1, 0);
+        Matrix4f rigid = new Matrix4f(round).mulLocal(fix);
+        assertTrue(worked[1].equals(rigid, 1e-5F), worked[1] + " != " + rigid);
+        Matrix4f[] idle = {new Matrix4f(move).mul(rest), new Matrix4f(round)};
+        GunPoser.mirrorBody(idle, 0, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(), new Matrix4f(),
+                new Vector3f(), free, 0, 0);
+        Matrix4f mirrored = ShoulderSwap.mirrorX(new Matrix4f(roundMove)).mul(roundRest);
+        assertTrue(idle[1].equals(mirrored, 1e-5F), idle[1] + " != " + mirrored);
     }
 
     @Test

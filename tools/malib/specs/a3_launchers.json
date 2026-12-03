@@ -1,142 +1,208 @@
 {
-  "out": "build/a3_launchers",
-  "map": {
-    "rpg": {
-      "draw": "moves/launcher AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWlnrDnon x2",
-      "takedown": "moves/launcher AmovPercMstpSrasWlnrDnon_AmovPercMstpSnonWnonDnon x2 (own clip, not draw reversed)",
-      "sprint": "moves/launcher AmovPercMevaSlowWlnrDf (loop)",
-      "loadStart": "gestures LauncherMagazineReloadStand (full; round carried by left hand pick 0.7 s -> insert 1.5 s)",
-      "inspect, inspectEmpty": "moves/launcher AidlPercMstpSrasWlnrDnon_G01 / _G02 (idle sway, hands rigid on the tube); AinvPerc* inventory clips REJECTED: left hand leaves the tube, 148-179 deg roll",
-      "idle, aim, fire": "none in A3 (aim = procedural base, recoil = engine); family has no such clips",
-      "loadStart.kneel": "LauncherMagazineReloadKneel == Stand (identical dump); no MA stance split"
-    },
-    "gl": {
-      "draw": "moves/rifle AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWrflDnon x2",
-      "takedown": "moves/rifle AmovPercMstpSrasWrflDnon_AmovPercMstpSnonWnonDnon x2",
-      "sprint": "moves/rifle AmovPercMevaSlowWrflDf (loop)",
-      "loadStart": "gestures GestureReloadMXUGL (breech hinge on hand events; no round part, as before)",
-      "inspect, inspectEmpty": "moves/rifle AidlPercMstpSrasWrflDnon_G01 [0, 3] s, end re-seated on the hold (G04 weapon check [0, 7] REJECTED: gun leaves the view 4 s)"
-    },
-    "ugl": {
-      "loadStart": "gestures GestureReloadMk20UGL [0, 2.1] s (pump open, grenade carried by left hand)",
-      "loadEnd": "gestures GestureReloadMk20UGL [2.1, 3.0] s (pump close)",
-      "kept STALKER": "idle aim fire draw takedown switchIn switchOut unload unjam inspect inspectEmpty: no A3 UGL clip (A3 UGL aim/draw = plain rifle hold)"
-    }
+ "out": "build/a3_launchers",
+ "map": {
+  "rpg": {
+   "draw": "moves/launcher AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWlnrDnon x2",
+   "takedown": "moves/launcher AmovPercMstpSrasWlnrDnon_AmovPercMstpSnonWnonDnon x2 (own clip, not draw reversed)",
+   "sprint": "moves/launcher AmovPercMevaSlowWlnrDf (loop)",
+   "loadStart": "gestures LauncherMagazineReloadStand (full; round carried by left hand pick 0.7 s -> insert 1.5 s)",
+   "inspect, inspectEmpty": "moves/launcher AidlPercMstpSrasWlnrDnon_G01 / _G02 (idle sway, hands rigid on the tube); AinvPerc* inventory clips REJECTED: left hand leaves the tube, 148-179 deg roll",
+   "idle, aim, fire": "none in A3 (aim = procedural base, recoil = engine); family has no such clips",
+   "loadStart.kneel": "LauncherMagazineReloadKneel == Stand (identical dump); no MA stance split"
   },
-  "families": {
-    "rpg": {
-      "motion": {"pack": "content/packs/ma_motions_rpg", "family": "ma_motions_rpg:rpg"},
-      "realLengthM": 0.95,
-      "reversed": {},
-      "a3": {
-        "reference": {"animation": "idle", "time": 0.0},
-        "animations": {
-          "idle": {"clip": "moves/launcher/AmovPercMstpSrasWlnrDnon", "hold": 0.1},
-          "draw": {"clip": "moves/launcher/AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWlnrDnon"},
-          "takedown": {"clip": "moves/launcher/AmovPercMstpSrasWlnrDnon_AmovPercMstpSnonWnonDnon"},
-          "sprint": {"clip": "moves/launcher/AmovPercMevaSlowWlnrDf"},
-          "load_start": {"clip": "gestures/LauncherMagazineReloadStand", "align": {"fade": 0.3},
-            "events": {"pick": 0.7, "insert": 1.5}},
-          "inspect": {"clip": "moves/launcher/AidlPercMstpSrasWlnrDnon_G01"},
-          "inspect_empty": {"clip": "moves/launcher/AidlPercMstpSrasWlnrDnon_G02"}
-        },
-        "actions": {
-          "draw": {"animations": [{"animation": "draw", "rate": 2.0}]},
-          "takedown": {"animations": [{"animation": "takedown", "rate": 2.0}]},
-          "sprint": {"animations": [{"animation": "sprint", "rate": 1.5}]},
-          "loadStart": {"animations": [{"animation": "load_start"}]},
-          "inspect": {"animations": [{"animation": "inspect"}]},
-          "inspectEmpty": {"animations": [{"animation": "inspect_empty"}]}
-        },
-        "source_contacts": {
-          "grip_right": {"hand": "hand_right"},
-          "grip_left": {"hand": "hand_left"},
-          "load_socket": {"node": "load_socket"}
-        },
-        "contacts": {
-          "load_socket": {"hand": "left", "animation": "load_start", "time": "insert", "point": true}
-        },
-        "parts": {
-          "round": {"carry": {"hand": "left", "pick": "pick", "insert": "insert"}, "animation": "load_start",
-            "origin": "load_socket", "actions": ["loadStart"]}
-        }
-      }
-    },
-    "gl": {
-      "motion": {"pack": "content/packs/ma_motions_gl", "family": "ma_motions_gl:break"},
-      "realLengthM": 1.05,
-      "a3": {
-        "reference": {"animation": "idle", "time": 0.0},
-        "animations": {
-          "idle": {"clip": "moves/rifle/AmovPercMstpSrasWrflDnon", "hold": 0.1},
-          "draw": {"clip": "moves/rifle/AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWrflDnon", "align": {"fade": 0.3}},
-          "takedown": {"clip": "moves/rifle/AmovPercMstpSrasWrflDnon_AmovPercMstpSnonWnonDnon", "align": {"fade": 0.3}},
-          "sprint": {"clip": "moves/rifle/AmovPercMevaSlowWrflDf", "align": {"fade": 1000}},
-          "load_start": {"clip": "gestures/GestureReloadMXUGL", "align": {"fade": 0.2},
-            "events": {"open0": 0.05, "open1": 0.35, "insert": 1.1, "close0": 1.3, "close1": 1.6}},
-          "inspect": {"clip": "moves/rifle/AidlPercMstpSrasWrflDnon_G01", "from": 0.0, "to": 3.0, "align": {"fade": 0.6}}
-        },
-        "actions": {
-          "draw": {"animations": [{"animation": "draw", "rate": 2.0}]},
-          "takedown": {"animations": [{"animation": "takedown", "rate": 2.0}]},
-          "sprint": {"animations": [{"animation": "sprint"}]},
-          "loadStart": {"animations": [{"animation": "load_start"}]},
-          "inspect": {"animations": [{"animation": "inspect"}]},
-          "inspectEmpty": {"animations": [{"animation": "inspect"}]}
-        },
-        "source_contacts": {
-          "grip_right": {"hand": "hand_right"},
-          "grip_left": {"hand": "hand_left"},
-          "load_socket": {"node": "load_socket"}
-        },
-        "contacts": {
-          "load_socket": {"hand": "left", "animation": "load_start", "time": "insert", "point": true}
-        },
-        "parts": {
-          "chamber": {"hinge": {"axis": [-1, 0, 0], "turn": [-1, 0, 0], "origin": [-0.008179, 0.047814, -0.113067],
-              "keys": [["open0", 0], ["open1", 52], ["close0", 52], ["close1", 0]]},
-            "animation": "load_start", "actions": ["loadStart"]}
-        }
-      }
-    },
-    "ugl": {
-      "motion": {"pack": "content/packs/ma_motions_ugl", "family": "ma_motions_ugl:slide"},
-      "a3": {
-        "reference": {"animation": "idle", "time": 0.0},
-        "animations": {
-          "idle": {"clip": "moves/rifle/AmovPercMstpSrasWrflDnon", "hold": 0.1},
-          "load_start": {"clip": "gestures/GestureReloadMk20UGL", "from": 0.0, "to": 2.1, "align": {"fade": 0.2},
-            "events": {"open0": 0.15, "open1": 0.55, "pump": 0.45, "pick": 0.9, "insert": 1.6}},
-          "load_end": {"clip": "gestures/GestureReloadMk20UGL", "from": 2.1, "to": 3.0, "align": {"fade": 0.2},
-            "events": {"close0": 0.1, "close1": 0.5}}
-        },
-        "actions": {
-          "loadStart": {"animations": [{"animation": "load_start"}]},
-          "loadEnd": {"animations": [{"animation": "load_end"}]}
-        },
-        "source_contacts": {
-          "grip_right": {"hand": "hand_right"},
-          "grip_left": {"hand": "hand_left"},
-          "under:grip_right": {"node": "c_under_grip_right", "oriented": true},
-          "under:grip_left": {"node": "c_under_grip_left", "oriented": true},
-          "under:pump_grab": {"node": "c_pump_grab"},
-          "under:load_socket": {"node": "c_load_socket"}
-        },
-        "contacts": {
-          "c_under_grip_right": {"hand": "right", "animation": "idle", "time": 0.0},
-          "c_under_grip_left": {"hand": "left", "animation": "idle", "time": 0.0},
-          "c_pump_grab": {"hand": "left", "animation": "load_start", "time": "pump", "point": true},
-          "c_load_socket": {"hand": "left", "animation": "load_start", "time": "insert", "point": true}
-        },
-        "parts": {
-          "under:pump": {"slide": {"travel": [0, 0, -0.118], "origin": [-0.031310, 0.019973, -0.343856], "byAnimation": {
-              "load_start": {"keys": [["open0", 0], ["open1", 1]]},
-              "load_end": {"keys": [["close0", 1], ["close1", 0]]}}},
-            "actions": ["loadStart", "loadEnd"]},
-          "under:round": {"carry": {"hand": "left", "pick": "pick", "insert": "insert"}, "animation": "load_start",
-            "origin": "under:load_socket", "actions": ["loadStart"]}
-        }
-      }
-    }
+  "gl": {
+   "draw": "moves/rifle AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWrflDnon x2",
+   "takedown": "moves/rifle AmovPercMstpSrasWrflDnon_AmovPercMstpSnonWnonDnon x2",
+   "sprint": "moves/rifle AmovPercMevaSlowWrflDf (loop)",
+   "loadStart": "gestures GestureReloadMXUGL (breech hinge on hand events; no round part, as before)",
+   "inspect, inspectEmpty": "moves/rifle AidlPercMstpSrasWrflDnon_G01 [0, 3] s, end re-seated on the hold (G04 weapon check [0, 7] REJECTED: gun leaves the view 4 s)"
+  },
+  "ugl": {
+   "loadStart": "gestures GestureReloadMk20UGL [0, 2.1] s (pump open, grenade carried by left hand)",
+   "loadEnd": "gestures GestureReloadMk20UGL [2.1, 3.0] s (pump close)",
+   "kept STALKER": "idle aim fire draw takedown switchIn switchOut unload unjam inspect inspectEmpty: no A3 UGL clip (A3 UGL aim/draw = plain rifle hold)"
   }
+ },
+ "families": {
+  "rpg": {
+   "motion": {"pack": "content/packs/ma_motions_rpg", "family": "ma_motions_rpg:rpg"},
+   "realLengthM": 0.95,
+   "reversed": {},
+   "a3": {
+    "reference": {"animation": "idle", "time": 0.0},
+    "animations": {
+     "idle": {"clip": "moves/launcher/AmovPercMstpSrasWlnrDnon", "hold": 0.1},
+     "draw": {"clip": "moves/launcher/AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWlnrDnon"},
+     "takedown": {"clip": "moves/launcher/AmovPercMstpSrasWlnrDnon_AmovPercMstpSnonWnonDnon"},
+     "sprint": {"clip": "moves/launcher/AmovPercMevaSlowWlnrDf"},
+     "load_start": {
+      "clip": "gestures/LauncherMagazineReloadStand",
+      "align": {"fade": 0.3},
+      "events": {"pick": 0.7, "insert": 1.5}
+     },
+     "inspect": {"clip": "moves/launcher/AidlPercMstpSrasWlnrDnon_G01"},
+     "inspect_empty": {"clip": "moves/launcher/AidlPercMstpSrasWlnrDnon_G02"}
+    },
+    "actions": {
+     "draw": {
+      "animations": [{"animation": "draw", "rate": 2.0}]
+     },
+     "takedown": {
+      "animations": [{"animation": "takedown", "rate": 2.0}]
+     },
+     "sprint": {
+      "animations": [{"animation": "sprint", "rate": 1.5}]
+     },
+     "loadStart": {
+      "animations": [{"animation": "load_start"}]
+     },
+     "inspect": {
+      "animations": [{"animation": "inspect"}]
+     },
+     "inspectEmpty": {
+      "animations": [{"animation": "inspect_empty"}]
+     }
+    },
+    "source_contacts": {
+     "grip_right": {"hand": "hand_right"},
+     "grip_left": {"hand": "hand_left"},
+     "load_socket": {"node": "load_socket"}
+    },
+    "contacts": {"load_socket": {"hand": "left", "animation": "load_start", "time": "insert", "point": true}},
+    "parts": {
+     "round": {
+      "carry": {"hand": "left", "pick": "pick", "insert": "insert"},
+      "animation": "load_start",
+      "origin": "load_socket",
+      "actions": ["loadStart"]
+     }
+    }
+   }
+  },
+  "gl": {
+   "motion": {"pack": "content/packs/ma_motions_gl", "family": "ma_motions_gl:break"},
+   "realLengthM": 1.05,
+   "a3": {
+    "reference": {"animation": "idle", "time": 0.0},
+    "animations": {
+     "idle": {"clip": "moves/rifle/AmovPercMstpSrasWrflDnon", "hold": 0.1},
+     "draw": {"clip": "moves/rifle/AmovPercMstpSnonWnonDnon_AmovPercMstpSrasWrflDnon", "align": {"fade": 0.3}},
+     "takedown": {"clip": "moves/rifle/AmovPercMstpSrasWrflDnon_AmovPercMstpSnonWnonDnon", "align": {"fade": 0.3}},
+     "sprint": {"clip": "moves/rifle/AmovPercMevaSlowWrflDf", "align": {"fade": 1000}},
+     "load_start": {
+      "clip": "gestures/GestureReloadMXUGL",
+      "align": {"fade": 0.2},
+      "events": {"open0": 0.05, "open1": 0.35, "insert": 1.1, "close0": 1.3, "close1": 1.6}
+     },
+     "inspect": {"clip": "moves/rifle/AidlPercMstpSrasWrflDnon_G01", "from": 0.0, "to": 3.0, "align": {"fade": 0.6}}
+    },
+    "actions": {
+     "draw": {
+      "animations": [{"animation": "draw", "rate": 2.0}]
+     },
+     "takedown": {
+      "animations": [{"animation": "takedown", "rate": 2.0}]
+     },
+     "sprint": {
+      "animations": [{"animation": "sprint"}]
+     },
+     "loadStart": {
+      "animations": [{"animation": "load_start"}]
+     },
+     "inspect": {
+      "animations": [{"animation": "inspect"}]
+     },
+     "inspectEmpty": {
+      "animations": [{"animation": "inspect"}]
+     }
+    },
+    "source_contacts": {
+     "grip_right": {"hand": "hand_right"},
+     "grip_left": {"hand": "hand_left"},
+     "load_socket": {"node": "load_socket"}
+    },
+    "contacts": {"load_socket": {"hand": "left", "animation": "load_start", "time": "insert", "point": true}},
+    "parts": {
+     "chamber": {
+      "hinge": {
+       "axis": [-1, 0, 0],
+       "turn": [-1, 0, 0],
+       "origin": [-0.008179, 0.047814, -0.113067],
+       "keys": [["open0", 0], ["open1", 52], ["close0", 52], ["close1", 0]]
+      },
+      "animation": "load_start",
+      "actions": ["loadStart"]
+     }
+    }
+   }
+  },
+  "ugl": {
+   "motion": {"pack": "content/packs/ma_motions_ugl", "family": "ma_motions_ugl:slide"},
+   "a3": {
+    "reference": {"animation": "idle", "time": 0.0},
+    "animations": {
+     "idle": {"clip": "moves/rifle/AmovPercMstpSrasWrflDnon", "hold": 0.1},
+     "load_start": {
+      "clip": "gestures/GestureReloadMk20UGL",
+      "from": 0.0,
+      "to": 2.1,
+      "align": {"fade": 0.2},
+      "events": {"open0": 0.15, "open1": 0.55, "pump": 0.45, "pick": 0.9, "insert": 1.6}
+     },
+     "load_end": {
+      "clip": "gestures/GestureReloadMk20UGL",
+      "from": 2.1,
+      "to": 3.0,
+      "align": {"fade": 0.2},
+      "events": {"close0": 0.1, "close1": 0.5}
+     }
+    },
+    "actions": {
+     "loadStart": {
+      "animations": [{"animation": "load_start"}]
+     },
+     "loadEnd": {
+      "animations": [{"animation": "load_end"}]
+     }
+    },
+    "source_contacts": {
+     "grip_right": {"hand": "hand_right"},
+     "grip_left": {"hand": "hand_left"},
+     "under:grip_right": {"node": "c_under_grip_right", "oriented": true},
+     "under:grip_left": {"node": "c_under_grip_left", "oriented": true},
+     "under:pump_grab": {"node": "c_pump_grab"},
+     "under:load_socket": {"node": "c_load_socket"}
+    },
+    "contacts": {
+     "c_under_grip_right": {"hand": "right", "animation": "idle", "time": 0.0},
+     "c_under_grip_left": {"hand": "left", "animation": "idle", "time": 0.0},
+     "c_pump_grab": {"hand": "left", "animation": "load_start", "time": "pump", "point": true},
+     "c_load_socket": {"hand": "left", "animation": "load_start", "time": "insert", "point": true}
+    },
+    "parts": {
+     "under:pump": {
+      "slide": {
+       "travel": [0, 0, -0.118],
+       "origin": [-0.03131, 0.019973, -0.343856],
+       "byAnimation": {
+        "load_start": {
+         "keys": [["open0", 0], ["open1", 1]]
+        },
+        "load_end": {
+         "keys": [["close0", 1], ["close1", 0]]
+        }
+       }
+      },
+      "actions": ["loadStart", "loadEnd"]
+     },
+     "under:round": {
+      "carry": {"hand": "left", "pick": "pick", "insert": "insert"},
+      "animation": "load_start",
+      "origin": "under:load_socket",
+      "actions": ["loadStart"]
+     }
+    }
+   }
+  }
+ }
 }

@@ -1,414 +1,221 @@
 {
-  "pack": "ma_defaults_rifles",
-  "tab": "[MA] Rifles",
-  "namespace": "ma_rifles",
-  "creator": "du1701",
-  "description": "MA defaults: Rifles",
-  "requires": [
-    "ma_synth"
-  ],
-  "families": {
-    "ak": {
-      "spec": "ak_family",
-      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
-      "parts": {
-        "charging_handle": "\\bbolt( carrier)?$",
-        "trigger": "\\btrigga$|\\btrigger$"
-      },
-      "grab": "right_end",
-      "operations": [
-        "charging_handle",
-        "trigger"
-      ],
-      "handguard": "handguard",
-      "slots": {
-        "barrel": "*",
-        "grip": [
-          "gp25"
-        ]
-      },
-      "underbarrel": 0.293
-    },
-    "ar": {
-      "spec": "ar_family",
-      "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m4a1.json",
-      "parts": {
-        "charging_handle": "charging handle$",
-        "bolt": "\\bbolt( carrier)?$",
-        "trigger": "\\btrigga$|\\btrigger$",
-        "mag_release": "(?<!ma )\\bmag (catch|release)( [lr])?$|^magrelease$"
-      },
-      "grab": "rear_end",
-      "operations": [
-        "charging_handle",
-        "bolt",
-        "trigger"
-      ],
-      "irons": "carry handle|iron sights?$|back iron sight|rear iron sight",
-      "rail": "\\bupper",
-      "optic_hides": "carry handle|iron sights?$|back iron sight|rear iron sight",
-      "handguard": "handguard",
-      "gripAt": 0.3,
-      "slots": {
-        "sight": [
-          "romeo_8t",
-          "eotech_xps2",
-          "ta33_acog",
-          "ta11_acog",
-          "elcan_specterdr",
-          "vudu",
-          "atacr",
-          "xm157"
-        ],
-        "rail_top": [
-          "peq15",
-          "klesch_2d",
-          "weapon_light"
-        ],
-        "barrel": "*",
-        "grip": [
-          "m203",
-          "m203_classic",
-          "m320",
-          "masterkey"
-        ]
-      },
-      "railSlots": [
-        "sight",
-        "rail_top"
-      ]
-    }
+ "pack": "ma_defaults_rifles",
+ "tab": "[MA] Rifles",
+ "namespace": "ma_rifles",
+ "creator": "du1701",
+ "description": "MA defaults: Rifles",
+ "requires": ["ma_synth"],
+ "families": {
+  "ak": {
+   "spec": "ak_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
+   "parts": {"charging_handle": "\\bbolt( carrier)?$", "trigger": "\\btrigga$|\\btrigger$"},
+   "grab": "right_end",
+   "operations": ["charging_handle", "trigger"],
+   "handguard": "handguard",
+   "slots": {"barrel": "*", "grip": ["gp25"]},
+   "underbarrel": 0.293
   },
-  "calibres": {
-    "7.62x39": {
-      "round": "762x39",
-      "hud": "tz_tacz:mag/7.62x39_30"
-    },
-    "5.45x39": {
-      "round": "545x39",
-      "hud": "tz_tacz:mag/7.62x39_30"
-    },
-    "5.56x45": {
-      "round": "556x45",
-      "hud": "tz_tacz:mag/5.56x45_30"
-    },
-    "7.62x51": {
-      "round": "308",
-      "hud": "tz_tacz:mag/7.62x39_30"
-    }
-  },
-  "magazines": {
-    "7.62x39_30": {
-      "model": "akm",
-      "capacity": 30,
-      "name": "7.62x39 magazine (30)"
-    },
-    "7.62x39_40": {
-      "model": "rpk",
-      "capacity": 40,
-      "name": "7.62x39 magazine (40)"
-    },
-    "5.45x39_30": {
-      "model": "ak_74m",
-      "capacity": 30,
-      "name": "5.45x39 magazine (30)"
-    },
-    "5.56x45_30": {
-      "model": "m4a1",
-      "capacity": 30,
-      "name": "5.56x45 STANAG magazine (30)"
-    },
-    "5.56x45_30_pmag": {
-      "model": "mk18",
-      "capacity": 30,
-      "name": "5.56x45 polymer magazine (30)"
-    },
-    "5.56x45_30_ak": {
-      "model": "ak_19",
-      "capacity": 30,
-      "name": "5.56x45 AK-19 magazine (30)"
-    },
-    "7.62x51_20": {
-      "model": "ar10a4",
-      "capacity": 20,
-      "name": "7.62x51 magazine (20)",
-      "massKg": 0.4
-    }
-  },
-  "guns": {
-    "akm": {
-      "recoil": {"mechanism": "long_stroke", "device": "slant_comp", "character": "ma_recoil:ak_slant", "feel": 1.05},
-      "model": "low-poly-akm-9da84344",
-      "name": "AKM",
-      "lengthM": 0.88,
-      "barrelMm": 415,
-      "massKg": 3.1,
-      "calibre": "7.62x39",
-      "rpm": 600,
-      "family": "ak",
-      "leaf": {
-        "window": [
-          0.408,
-          0.4746
-        ],
-        "above": [
-          0.0396,
-          0.0527
-        ]
-      },
-      "ads": {
-        "zeros": [
-          100,
-          200,
-          300,
-          400,
-          500,
-          600,
-          700,
-          800,
-          900,
-          1000
-        ],
-        "ladder": "wflib:7.62x39/ball"
-      }
-    },
-    "ak_74m": {
-      "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
-      "model": "low-poly-ak-74m-5aec5caf",
-      "name": "AK-74M",
-      "lengthM": 0.943,
-      "barrelMm": 415,
-      "massKg": 3.4,
-      "calibre": "5.45x39",
-      "rpm": 650,
-      "family": "ak",
-      "leaf": {
-        "window": [
-          0.4381,
-          0.5015
-        ],
-        "above": [
-          0.0385,
-          0.0517
-        ]
-      },
-      "ads": {
-        "zeros": [
-          100,
-          200,
-          300,
-          400,
-          500,
-          600,
-          700,
-          800,
-          900,
-          1000
-        ],
-        "ladder": "wflib:5.45x39/ball"
-      }
-    },
-    "aks_74": {
-      "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
-      "model": "low-poly-aks-74-0ef0540b",
-      "name": "AKS-74",
-      "lengthM": 0.94,
-      "barrelMm": 415,
-      "massKg": 3.0,
-      "calibre": "5.45x39",
-      "rpm": 650,
-      "family": "ak",
-      "leaf": {
-        "window": [
-          0.4489,
-          0.5137
-        ],
-        "above": [
-          0.0391,
-          0.0524
-        ]
-      },
-      "ads": {
-        "zeros": [
-          100,
-          200,
-          300,
-          400,
-          500,
-          600,
-          700,
-          800,
-          900,
-          1000
-        ],
-        "ladder": "wflib:5.45x39/ball"
-      }
-    },
-    "aks_74u": {
-      "recoil": {"mechanism": "long_stroke", "device": "booster", "character": "ma_recoil:ak", "feel": 1.1},
-      "model": "low-poly-aks-74u-25c9702f",
-      "name": "AKS-74U",
-      "lengthM": 0.73,
-      "barrelMm": 206,
-      "massKg": 2.7,
-      "calibre": "5.45x39",
-      "rpm": 700,
-      "family": "ak",
-      "ads": {
-        "zeros": [
-          350,
-          500
-        ]
-      }
-    },
-    "ak_19": {
-      "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
-      "model": "low-poly-ak-19-ab301629",
-      "name": "AK-19",
-      "lengthM": 0.94,
-      "barrelMm": 415,
-      "massKg": 3.35,
-      "calibre": "5.56x45",
-      "rpm": 700,
-      "family": "ak"
-    },
-    "rpk": {
-      "recoil": {"mechanism": "long_stroke", "device": "slant_comp", "character": "ma_recoil:ak_slant", "feel": 1.05},
-      "model": "low-poly-rpk-7-62-628d823c",
-      "name": "RPK",
-      "lengthM": 1.04,
-      "barrelMm": 590,
-      "massKg": 4.8,
-      "calibre": "7.62x39",
-      "rpm": 600,
-      "family": "ak",
-      "bipod": {
-        "hinge": "bipod axes",
-        "left": "bipod left leg",
-        "right": "bipod right leg",
-        "deg": 90,
-        "splayDeg": 12,
-        "seconds": 0.5
-      },
-      "leaf": {
-        "window": [
-          0.5013,
-          0.5631
-        ],
-        "above": [
-          0.0287,
-          0.0432
-        ],
-        "notch": true
-      },
-      "ads": {
-        "zeros": [
-          100,
-          200,
-          300,
-          400,
-          500,
-          600,
-          700,
-          800,
-          900,
-          1000
-        ],
-        "ladder": "wflib:7.62x39/ball"
-      }
-    },
-    "m4a1": {
-      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
-      "family": "ar",
-      "model": "low-poly-colt-m4a1-c0313e9f",
-      "name": "M4A1",
-      "lengthM": 0.838,
-      "barrelMm": 368,
-      "massKg": 3.0,
-      "calibre": "5.56x45",
-      "rpm": 800
-    },
-    "m16a4": {
-      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
-      "family": "ar",
-      "model": "low-poly-fn-m16a4-941339d6",
-      "name": "M16A4",
-      "lengthM": 1.003,
-      "barrelMm": 508,
-      "massKg": 3.4,
-      "calibre": "5.56x45",
-      "rpm": 800,
-      "fireModes": [
-        "semi",
-        "burst"
-      ],
-      "burst": 3,
-      "railExtension": "handguard"
-    },
-    "mk18": {
-      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
-      "family": "ar",
-      "model": "low-poly-dd-mk18-6658011f",
-      "name": "Mk 18 Mod 1",
-      "lengthM": 0.762,
-      "barrelMm": 262,
-      "massKg": 2.9,
-      "calibre": "5.56x45",
-      "rpm": 850,
-      "railExtension": "handguard",
-      "frames": {
-        "grip_right": [
-          -9.9,
-          -47.9,
-          78.5
-        ]
-      }
-    },
-    "mk12": {
-      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
-      "family": "ar",
-      "model": "low-poly-bcm-mk12-b597cbe2",
-      "name": "Mk 12 SPR",
-      "lengthM": 0.953,
-      "barrelMm": 457,
-      "massKg": 4.5,
-      "calibre": "5.56x45",
-      "rpm": 700,
-      "fireModes": [
-        "semi"
-      ],
-      "railExtension": "top rail|handguard"
-    },
-    "c8_iur": {
-      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
-      "family": "ar",
-      "model": "low-poly-c8-iur-0204eaad",
-      "name": "C8 IUR",
-      "lengthM": 0.865,
-      "barrelMm": 400,
-      "massKg": 3.3,
-      "calibre": "5.56x45",
-      "rpm": 900,
-      "handguard": "\\bupper"
-    },
-    "ar10a4": {
-      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:battle"},
-      "family": "ar",
-      "model": "low-poly-armalite-ar-10a4-d9f2e5ac",
-      "name": "AR-10A4",
-      "lengthM": 1.05,
-      "barrelMm": 508,
-      "massKg": 4.3,
-      "calibre": "7.62x51",
-      "rpm": 650,
-      "fireModes": [
-        "semi"
-      ],
-      "railExtension": "handguard"
-    }
-  },
-  "attachments": {
-    "id": "ma_attachments",
-    "pack": "content/packs/ma_attachments"
+  "ar": {
+   "spec": "ar_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m4a1.json",
+   "parts": {
+    "charging_handle": "charging handle$",
+    "bolt": "\\bbolt( carrier)?$",
+    "trigger": "\\btrigga$|\\btrigger$",
+    "mag_release": "(?<!ma )\\bmag (catch|release)( [lr])?$|^magrelease$"
+   },
+   "grab": "rear_end",
+   "operations": ["charging_handle", "bolt", "trigger"],
+   "irons": "carry handle|iron sights?$|back iron sight|rear iron sight",
+   "rail": "\\bupper",
+   "optic_hides": "carry handle|iron sights?$|back iron sight|rear iron sight",
+   "handguard": "handguard",
+   "gripAt": 0.3,
+   "slots": {
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "barrel": "*",
+    "grip": ["m203", "m203_classic", "m320", "masterkey"]
+   },
+   "railSlots": ["sight", "rail_top"]
   }
+ },
+ "calibres": {
+  "7.62x39": {"round": "762x39", "hud": "tz_tacz:mag/7.62x39_30"},
+  "5.45x39": {"round": "545x39", "hud": "tz_tacz:mag/7.62x39_30"},
+  "5.56x45": {"round": "556x45", "hud": "tz_tacz:mag/5.56x45_30"},
+  "7.62x51": {"round": "308", "hud": "tz_tacz:mag/7.62x39_30"}
+ },
+ "magazines": {
+  "7.62x39_30": {"model": "akm", "capacity": 30, "name": "7.62x39 magazine (30)"},
+  "7.62x39_40": {"model": "rpk", "capacity": 40, "name": "7.62x39 magazine (40)"},
+  "5.45x39_30": {"model": "ak_74m", "capacity": 30, "name": "5.45x39 magazine (30)"},
+  "5.56x45_30": {"model": "m4a1", "capacity": 30, "name": "5.56x45 STANAG magazine (30)"},
+  "5.56x45_30_pmag": {"model": "mk18", "capacity": 30, "name": "5.56x45 polymer magazine (30)"},
+  "5.56x45_30_ak": {"model": "ak_19", "capacity": 30, "name": "5.56x45 AK-19 magazine (30)"},
+  "7.62x51_20": {"model": "ar10a4", "capacity": 20, "name": "7.62x51 magazine (20)", "massKg": 0.4}
+ },
+ "guns": {
+  "akm": {
+   "recoil": {"mechanism": "long_stroke", "device": "slant_comp", "character": "ma_recoil:ak_slant", "feel": 1.05},
+   "model": "low-poly-akm-9da84344",
+   "name": "AKM",
+   "lengthM": 0.88,
+   "barrelMm": 415,
+   "massKg": 3.1,
+   "calibre": "7.62x39",
+   "rpm": 600,
+   "family": "ak",
+   "leaf": {"window": [0.408, 0.4746], "above": [0.0396, 0.0527]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:7.62x39/ball"}
+  },
+  "ak_74m": {
+   "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
+   "model": "low-poly-ak-74m-5aec5caf",
+   "name": "AK-74M",
+   "lengthM": 0.943,
+   "barrelMm": 415,
+   "massKg": 3.4,
+   "calibre": "5.45x39",
+   "rpm": 650,
+   "family": "ak",
+   "leaf": {"window": [0.4381, 0.5015], "above": [0.0385, 0.0517]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.45x39/ball"}
+  },
+  "aks_74": {
+   "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
+   "model": "low-poly-aks-74-0ef0540b",
+   "name": "AKS-74",
+   "lengthM": 0.94,
+   "barrelMm": 415,
+   "massKg": 3.0,
+   "calibre": "5.45x39",
+   "rpm": 650,
+   "family": "ak",
+   "leaf": {"window": [0.4489, 0.5137], "above": [0.0391, 0.0524]},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.45x39/ball"}
+  },
+  "aks_74u": {
+   "recoil": {"mechanism": "long_stroke", "device": "booster", "character": "ma_recoil:ak", "feel": 1.1},
+   "model": "low-poly-aks-74u-25c9702f",
+   "name": "AKS-74U",
+   "lengthM": 0.73,
+   "barrelMm": 206,
+   "massKg": 2.7,
+   "calibre": "5.45x39",
+   "rpm": 700,
+   "family": "ak",
+   "ads": {"zeros": [350, 500]}
+  },
+  "ak_19": {
+   "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
+   "model": "low-poly-ak-19-ab301629",
+   "name": "AK-19",
+   "lengthM": 0.94,
+   "barrelMm": 415,
+   "massKg": 3.35,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "family": "ak"
+  },
+  "rpk": {
+   "recoil": {"mechanism": "long_stroke", "device": "slant_comp", "character": "ma_recoil:ak_slant", "feel": 1.05},
+   "model": "low-poly-rpk-7-62-628d823c",
+   "name": "RPK",
+   "lengthM": 1.04,
+   "barrelMm": 590,
+   "massKg": 4.8,
+   "calibre": "7.62x39",
+   "rpm": 600,
+   "family": "ak",
+   "bipod": {
+    "hinge": "bipod axes",
+    "left": "bipod left leg",
+    "right": "bipod right leg",
+    "deg": 90,
+    "splayDeg": 12,
+    "seconds": 0.5
+   },
+   "leaf": {"window": [0.5013, 0.5631], "above": [0.0287, 0.0432], "notch": true},
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:7.62x39/ball"}
+  },
+  "m4a1": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
+   "family": "ar",
+   "model": "low-poly-colt-m4a1-c0313e9f",
+   "name": "M4A1",
+   "lengthM": 0.838,
+   "barrelMm": 368,
+   "massKg": 3.0,
+   "calibre": "5.56x45",
+   "rpm": 800
+  },
+  "m16a4": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
+   "family": "ar",
+   "model": "low-poly-fn-m16a4-941339d6",
+   "name": "M16A4",
+   "lengthM": 1.003,
+   "barrelMm": 508,
+   "massKg": 3.4,
+   "calibre": "5.56x45",
+   "rpm": 800,
+   "fireModes": ["semi", "burst"],
+   "burst": 3,
+   "railExtension": "handguard"
+  },
+  "mk18": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
+   "family": "ar",
+   "model": "low-poly-dd-mk18-6658011f",
+   "name": "Mk 18 Mod 1",
+   "lengthM": 0.762,
+   "barrelMm": 262,
+   "massKg": 2.9,
+   "calibre": "5.56x45",
+   "rpm": 850,
+   "railExtension": "handguard",
+   "frames": {"grip_right": [-9.9, -47.9, 78.5]}
+  },
+  "mk12": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
+   "family": "ar",
+   "model": "low-poly-bcm-mk12-b597cbe2",
+   "name": "Mk 12 SPR",
+   "lengthM": 0.953,
+   "barrelMm": 457,
+   "massKg": 4.5,
+   "calibre": "5.56x45",
+   "rpm": 700,
+   "fireModes": ["semi"],
+   "railExtension": "top rail|handguard"
+  },
+  "c8_iur": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
+   "family": "ar",
+   "model": "low-poly-c8-iur-0204eaad",
+   "name": "C8 IUR",
+   "lengthM": 0.865,
+   "barrelMm": 400,
+   "massKg": 3.3,
+   "calibre": "5.56x45",
+   "rpm": 900,
+   "handguard": "\\bupper"
+  },
+  "ar10a4": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:battle"},
+   "family": "ar",
+   "model": "low-poly-armalite-ar-10a4-d9f2e5ac",
+   "name": "AR-10A4",
+   "lengthM": 1.05,
+   "barrelMm": 508,
+   "massKg": 4.3,
+   "calibre": "7.62x51",
+   "rpm": 650,
+   "fireModes": ["semi"],
+   "railExtension": "handguard"
+  }
+ },
+ "attachments": {"id": "ma_attachments", "pack": "content/packs/ma_attachments"}
 }

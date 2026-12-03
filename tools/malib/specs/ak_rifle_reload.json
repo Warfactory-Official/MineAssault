@@ -1,218 +1,105 @@
 {
-  "actions": {
-    "unload": [
-      {
-        "clip": "reload_tactical",
-        "start": 0.0,
-        "end": 0.35
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 0.35,
-        "end": 1.0
-      }
-    ],
-    "loadStart": [
-      {
-        "clip": "reload_tactical",
-        "start": 0.9,
-        "end": 1.4
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 1.4,
-        "end": 1.5
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 1.5,
-        "end": 2.0
-      }
-    ],
-    "reloadTactical": [
-      {
-        "clip": "reload_tactical",
-        "start": 0.0,
-        "end": 0.35
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 0.35,
-        "end": 0.9
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 0.9,
-        "end": 1.4
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 1.4,
-        "end": 1.5
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 1.5,
-        "end": 2.0
-      }
-    ],
-    "charge": [
-      {
-        "clip": "reload_empty",
-        "start": 1.75,
-        "end": 2.05
-      },
-      {
-        "clip": "reload_empty",
-        "start": 2.05,
-        "end": 2.6
-      }
-    ]
-  },
-  "bind": "own",
-  "sounds": {
-    "unload.0": "reloadTactical.0",
-    "unload.1": "reloadTactical.1",
-    "loadStart.0": "reloadTactical.2",
-    "loadStart.1": "reloadTactical.3",
-    "loadStart.2": "reloadTactical.4",
-    "charge.0": "reloadEmpty.6",
-    "charge.1": "reloadEmpty.7"
-  },
-  "drop": [
-    "reloadEmpty"
+ "actions": {
+  "unload": [
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.35},
+   {"clip": "reload_tactical", "start": 0.35, "end": 1.0}
   ],
-  "realLengthM": 0.88,
-  "motion": {
-    "pack": "content/packs/ma_motions",
-    "family": "ma_motions:ak_rifle"
+  "loadStart": [
+   {"clip": "reload_tactical", "start": 0.9, "end": 1.4},
+   {"clip": "reload_tactical", "start": 1.4, "end": 1.5},
+   {"clip": "reload_tactical", "start": 1.5, "end": 2.0}
+  ],
+  "reloadTactical": [
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.35},
+   {"clip": "reload_tactical", "start": 0.35, "end": 0.9},
+   {"clip": "reload_tactical", "start": 0.9, "end": 1.4},
+   {"clip": "reload_tactical", "start": 1.4, "end": 1.5},
+   {"clip": "reload_tactical", "start": 1.5, "end": 2.0}
+  ],
+  "charge": [{"clip": "reload_empty", "start": 1.75, "end": 2.05}, {"clip": "reload_empty", "start": 2.05, "end": 2.6}]
+ },
+ "bind": "own",
+ "sounds": {
+  "unload.0": "reloadTactical.0",
+  "unload.1": "reloadTactical.1",
+  "loadStart.0": "reloadTactical.2",
+  "loadStart.1": "reloadTactical.3",
+  "loadStart.2": "reloadTactical.4",
+  "charge.0": "reloadEmpty.6",
+  "charge.1": "reloadEmpty.7"
+ },
+ "drop": ["reloadEmpty"],
+ "realLengthM": 0.88,
+ "motion": {"pack": "content/packs/ma_motions", "family": "ma_motions:ak_rifle"},
+ "source": {
+  "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/ak47.glb",
+  "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "AKM",
+  "reference": {"clip": "static_idle", "time": 0.0},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
+  "contacts": {
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "mag_socket": {"meshes": ["mag_standard"], "feature": "feed_lips"}
   },
-  "source": {
-    "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/ak47.glb",
-    "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
-    "forward": "-Z",
-    "up": "+Y",
-    "weapon": "AKM",
-    "reference": {
-      "clip": "static_idle",
-      "time": 0.0
-    },
-    "hands": {
-      "hand_right": "rightArmModel",
-      "hand_left": "leftArmModel"
-    },
-    "contacts": {
-      "grip_right": {
-        "hand": "hand_right"
-      },
-      "grip_left": {
-        "hand": "hand_left"
-      },
-      "mag_socket": {
-        "meshes": [
-          "mag_standard"
-        ],
-        "feature": "feed_lips"
-      }
-    },
-    "body": {
-      "meshes": [
-        "AKM"
-      ],
-      "exclude": [
-        "mount",
-        "mag_extended_1",
-        "mag_extended_2",
-        "mag_extended_3",
-        "oem_stock_heavy",
-        "oem_stock_light",
-        "oem_stock_tactical",
-        "ar_stock_adapter",
-        "bullet_in_barrel",
-        "additional_magazine",
-        "lefthand"
-      ],
-      "parts": {
-        "handguard": {
-          "meshes": [
-            "handguard2"
-          ]
-        },
-        "magazine": {
-          "meshes": [
-            "mag_standard"
-          ]
-        },
-        "trigger": {
-          "meshes": [
-            "trigger2"
-          ]
-        }
-      }
-    },
-    "parts": {
-      "magazine": {
-        "node": "mag_standard",
-        "origin": "mag_socket"
-      }
-    }
+  "body": {
+   "meshes": ["AKM"],
+   "exclude": [
+    "mount",
+    "mag_extended_1",
+    "mag_extended_2",
+    "mag_extended_3",
+    "oem_stock_heavy",
+    "oem_stock_light",
+    "oem_stock_tactical",
+    "ar_stock_adapter",
+    "bullet_in_barrel",
+    "additional_magazine",
+    "lefthand"
+   ],
+   "parts": {
+    "handguard": {"meshes": ["handguard2"]},
+    "magazine": {"meshes": ["mag_standard"]},
+    "trigger": {"meshes": ["trigger2"]}
+   }
   },
-  "target": {
-    "pack": "content/T1/tz_tacz.tacz_default_gun",
-    "model": "assets/tz_tacz/models/gun/ak47.glb",
-    "def": "mineassault/tz_tacz/guns/gun/ak47.json",
-    "forward": "-Z",
-    "up": "+Y",
-    "weapon": "root",
-    "body": {
-      "meshes": [
-        "AKM"
-      ],
-      "exclude": [
-        "mount",
-        "mag_extended_1",
-        "mag_extended_2",
-        "mag_extended_3",
-        "oem_stock_heavy",
-        "oem_stock_light",
-        "oem_stock_tactical",
-        "ar_stock_adapter",
-        "bullet_in_barrel",
-        "additional_magazine",
-        "lefthand"
-      ],
-      "parts": {
-        "handguard": {
-          "meshes": [
-            "handguard2"
-          ]
-        },
-        "magazine": {
-          "meshes": [
-            "mag_standard"
-          ]
-        },
-        "trigger": {
-          "meshes": [
-            "trigger2"
-          ]
-        }
-      }
-    },
-    "contactParent": "AKM",
-    "contacts": {
-      "grip_right": {
-        "arm": "rightArmModel"
-      },
-      "grip_left": {
-        "arm": "leftArmModel"
-      },
-      "mag_socket": {
-        "meshes": [
-          "mag_standard"
-        ],
-        "feature": "feed_lips"
-      }
-    }
+  "parts": {"magazine": {"node": "mag_standard", "origin": "mag_socket"}}
+ },
+ "target": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "model": "assets/tz_tacz/models/gun/ak47.glb",
+  "def": "mineassault/tz_tacz/guns/gun/ak47.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "root",
+  "body": {
+   "meshes": ["AKM"],
+   "exclude": [
+    "mount",
+    "mag_extended_1",
+    "mag_extended_2",
+    "mag_extended_3",
+    "oem_stock_heavy",
+    "oem_stock_light",
+    "oem_stock_tactical",
+    "ar_stock_adapter",
+    "bullet_in_barrel",
+    "additional_magazine",
+    "lefthand"
+   ],
+   "parts": {
+    "handguard": {"meshes": ["handguard2"]},
+    "magazine": {"meshes": ["mag_standard"]},
+    "trigger": {"meshes": ["trigger2"]}
+   }
+  },
+  "contactParent": "AKM",
+  "contacts": {
+   "grip_right": {"arm": "rightArmModel"},
+   "grip_left": {"arm": "leftArmModel"},
+   "mag_socket": {"meshes": ["mag_standard"], "feature": "feed_lips"}
   }
+ }
 }

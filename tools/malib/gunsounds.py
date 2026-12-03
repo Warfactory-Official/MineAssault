@@ -18,6 +18,7 @@ import subprocess
 import numpy as np
 from pathlib import Path
 
+from malib import specfmt
 from malib import policy
 from malib.rig import ROOT
 
@@ -334,7 +335,7 @@ def launchers(builder: Builder, src: Path) -> list[str]:
                 target[k] = spec_of(target.get(k), k, event, RANGE.get(k, HANDLING_RANGE))
         path.write_text(json.dumps(att, indent=2, ensure_ascii=False) + '\n')
         report.append(f'{l}: {sorted(events)}')
-    ATTACHMENT_SPEC.write_text(json.dumps(spec, indent=1, ensure_ascii=False) + '\n')
+    specfmt.save(ATTACHMENT_SPEC, spec)
     return report
 
 

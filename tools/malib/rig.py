@@ -171,10 +171,12 @@ def feed_lips(points: np.ndarray, metres: float, axis: str = '+Y') -> np.ndarray
     return out
 
 
-def mag_length(points: np.ndarray, metres: float, axis: str = '+Y') -> float:
-    """Lips -> base extent along insertion `axis`, metres: motion `mineassaultMotionMagLength`."""
+def mag_base(points: np.ndarray, axis: str = '+Y', share: float = 0.05) -> np.ndarray:
+    """Floor plate centre: mean of `points` within `share` of the extent from the far end of insertion `axis` (insert
+    `+Y` => base at min y); curved magazines => off the lips' axis."""
     k = 'XYZ'.index(axis[1])
-    return float((points[:, k].max() - points[:, k].min()) * metres)
+    v = points[:, k] if axis[0] == '+' else -points[:, k]
+    return points[v <= v.min() + share * (v.max() - v.min())].mean(0)
 
 
 def right_end(points: np.ndarray) -> np.ndarray:

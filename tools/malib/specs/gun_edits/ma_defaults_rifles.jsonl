@@ -1,0 +1,34 @@
+{"gun": "ak_19", "op": "selector-data", "time": "2026-12-03T12:49:53+00:00"}
+{"gun": "ak_74m", "op": "selector-data", "time": "2026-12-03T12:50:05+00:00"}
+{"gun": "akm", "op": "selector-data", "time": "2026-12-03T12:50:17+00:00"}
+{"gun": "aks_74", "op": "selector-data", "time": "2026-12-03T12:50:30+00:00"}
+{"gun": "aks_74u", "op": "selector-data", "time": "2026-12-03T12:50:45+00:00"}
+{"gun": "c8_iur", "op": "selector-data", "time": "2026-12-03T12:51:03+00:00"}
+{"gun": "m16a4", "op": "selector-data", "time": "2026-12-03T12:51:12+00:00"}
+{"gun": "m4a1", "op": "selector-data", "time": "2026-12-03T12:51:25+00:00"}
+{"gun": "mk18", "op": "selector-data", "time": "2026-12-03T12:51:41+00:00"}
+{"gun": "rpk", "op": "selector-data", "time": "2026-12-03T12:51:45+00:00"}
+{"gun": "ak_74m", "op": "well", "rock": true, "time": "2026-12-03T14:30:17+00:00"}
+{"gun": "akm", "op": "well", "rock": true, "time": "2026-12-03T14:30:29+00:00"}
+{"gun": "aks_74", "op": "well", "rock": true, "time": "2026-12-03T14:30:42+00:00"}
+{"gun": "aks_74u", "op": "well", "rock": true, "time": "2026-12-03T14:30:57+00:00"}
+{"gun": "rpk", "op": "well", "rock": true, "time": "2026-12-03T14:31:01+00:00"}
+{"gun": "ak_19", "op": "well", "rock": false, "time": "2026-12-03T14:31:58+00:00"}
+{"gun": "ak_74m", "op": "well", "rock": true, "time": "2026-12-03T14:46:13+00:00"}
+{"gun": "akm", "op": "well", "rock": true, "time": "2026-12-03T14:46:25+00:00"}
+{"gun": "aks_74", "op": "well", "rock": true, "time": "2026-12-03T14:46:38+00:00"}
+{"gun": "aks_74u", "op": "well", "rock": true, "time": "2026-12-03T14:46:53+00:00"}
+{"gun": "rpk", "op": "well", "rock": true, "time": "2026-12-03T14:46:57+00:00"}
+{"gun": "ak_19", "op": "well", "rock": false, "time": "2026-12-03T14:47:54+00:00"}
+{"gun": "ak_74m", "op": "well", "rock": true, "time": "2026-12-03T15:00:44+00:00"}
+{"gun": "akm", "op": "well", "rock": true, "time": "2026-12-03T15:00:56+00:00"}
+{"gun": "aks_74", "op": "well", "rock": true, "time": "2026-12-03T15:01:09+00:00"}
+{"gun": "aks_74u", "op": "well", "rock": true, "time": "2026-12-03T15:01:24+00:00"}
+{"gun": "rpk", "op": "well", "rock": true, "time": "2026-12-03T15:01:28+00:00"}
+{"gun": "ak_19", "op": "well", "rock": false, "time": "2026-12-03T15:02:25+00:00"}
+{"gun": "ar10a4", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:07:37+00:00"}
+{"gun": "c8_iur", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:07:56+00:00"}
+{"gun": "m16a4", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:08:05+00:00"}
+{"gun": "m4a1", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:08:18+00:00"}
+{"gun": "mk12", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:08:37+00:00"}
+{"gun": "mk18", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:08:53+00:00"}

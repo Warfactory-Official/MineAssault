@@ -1,956 +1,250 @@
 {
-"9a91": {
-"fire": "9a91",
-"handling": "9a91",
-"sd": "939"
-},
-"aa12": {
-"fire": "_shotgun",
-"handling": null,
-"sd": "shotgun"
-},
-"aai_acr": {
-"fire": "m4",
-"handling": "m4a1",
-"sd": "556"
-},
-"acr": {
-"fire": "m4",
-"handling": "m4a1",
-"sd": "556"
-},
-"aek_971": {
-"fire": "aek",
-"handling": "aek971",
-"sd": "545",
-"dry": "ma_motions_ak:dry_fire"
-},
-"aek_972": {
-"fire": "aek",
-"handling": "aek971",
-"sd": "939",
-"dry": "ma_motions_ak:dry_fire"
-},
-"ak_101": {
-"fire": "ak74",
-"handling": "ak101",
-"sd": "556"
-},
-"ak_102": {
-"fire": "ak74",
-"handling": "ak102",
-"sd": "556"
-},
-"ak_104": {
-"fire": "akm",
-"handling": "ak104",
-"sd": "762_warsaw"
-},
-"ak_105": {
-"fire": "ak74",
-"handling": "ak105",
-"sd": "545"
-},
-"ak_107": {
-"fire": "ak74",
-"handling": "ak74",
-"sd": "545"
-},
-"ak_108": {
-"fire": "ak74",
-"handling": "ak101",
-"sd": "556"
-},
-"ak_109": {
-"fire": "akm",
-"handling": "ak104",
-"sd": "762_warsaw"
-},
-"ak_12": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "545",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_12_2012": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "545",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_19": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "556",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_200": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "545",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_201": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "556",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_202": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "762_warsaw",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_203": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "762_warsaw",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_205": {
-"fire": "ak12",
-"handling": "ak12",
-"sd": "545",
-"sounds": {
-"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
-"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
-}
-},
-"ak_74m": {
-"fire": "ak74",
-"handling": "ak74",
-"sd": "545"
-},
-"akm": {
-"fire": "akm",
-"handling": "ak47m",
-"sd": "762_warsaw"
-},
-"aks_74": {
-"fire": "ak74",
-"handling": "aks74",
-"sd": "545"
-},
-"aks_74u": {
-"fire": "aks74u",
-"handling": "aks74u",
-"sd": "545"
-},
-"an_94": {
-"fire": "abakan",
-"handling": "abakan",
-"sd": "545"
-},
-"ar10a4": {
-"fire": "sr25",
-"handling": null,
-"sd": "762_nato"
-},
-"arx160": {
-"fire": "m16",
-"handling": null,
-"sd": "556"
-},
-"aug": {
-"fire": "aug",
-"handling": "aug",
-"sd": "556"
-},
-"awm": {
-"fire": "awm",
-"handling": "l96a1",
-"sd": "awm"
-},
-"bar": {
-"fire": "m14",
-"handling": null,
-"sd": "762_nato"
-},
-"beryl": {
-"fire": "ak74",
-"handling": null,
-"sd": "556"
-},
-"bizon": {
-"fire": "bizon",
-"handling": "bizon",
-"sd": "9mm"
-},
-"bren": {
-"fire": "m14",
-"handling": null,
-"sd": "762_nato"
-},
-"bren_2": {
-"fire": "m16",
-"handling": null,
-"sd": "556"
-},
-"c14": {
-"fire": "_sniper",
-"handling": null,
-"sd": "r700"
-},
-"c8_iur": {
-"fire": "m4",
-"handling": "m4a1",
-"sd": "556"
-},
-"colt9mm": {
-"fire": "mp5",
-"handling": "mp5",
-"sd": "smg9"
-},
-"colt_python": {
-"fire": "_pistol",
-"handling": "gp100",
-"sd": "9mm"
-},
-"colt_python_2020": {
-"fire": "_pistol",
-"handling": "gp100",
-"sd": "9mm"
-},
-"cs5": {
-"fire": "_sniper",
-"handling": null,
-"sd": "r700"
-},
-"cz75b": {
-"fire": "cz75",
-"handling": "cz75",
-"sd": "9mm"
-},
-"deagle": {
-"fire": "deagle",
-"handling": "deagle",
-"sd": "big"
-},
-"dp27": {
-"fire": "pkm",
-"handling": null,
-"sd": null
-},
-"dtsrs": {
-"fire": "_sniper_big",
-"handling": null,
-"sd": "big"
-},
-"em2": {
-"fire": "fal",
-"handling": "fnfal",
-"sd": "762_nato"
-},
-"f2000": {
-"fire": "f2000",
-"handling": "fn2000",
-"sd": "556"
-},
-"fal": {
-"fire": "fal",
-"handling": "fnfal",
-"sd": "762_nato"
-},
-"famas": {
-"fire": "famas",
-"handling": "famas",
-"sd": "556"
-},
-"fg42": {
-"fire": "k98",
-"handling": null,
-"sd": null
-},
-"g17": {
-"fire": "glock",
-"handling": "glock",
-"sd": "9mm"
-},
-"g3": {
-"fire": "g3",
-"handling": "g3",
-"sd": "762_nato"
-},
-"g36": {
-"fire": "g36",
-"handling": "g36",
-"sd": "556"
-},
-"g36c": {
-"fire": "g36c",
-"handling": "g36c",
-"sd": "556"
-},
-"g41": {
-"fire": "sks",
-"handling": null,
-"sd": null
-},
-"g43": {
-"fire": "svt40",
-"handling": "g43",
-"sd": "762_nato"
-},
-"g95": {
-"fire": "g36",
-"handling": "g36",
-"sd": "556"
-},
-"galil": {
-"fire": "galil",
-"handling": "galil",
-"sd": "556"
-},
-"gm6_lynx": {
-"fire": "AMR",
-"handling": null,
-"sd": "big"
-},
-"grot": {
-"fire": "m4",
-"handling": "grot",
-"sd": "556"
-},
-"groza": {
-"fire": "groza",
-"handling": "groza",
-"sd": "939"
-},
-"hecate2": {
-"fire": "m82",
-"handling": "m82",
-"sd": "big"
-},
-"hk21e": {
-"fire": "g3",
-"handling": null,
-"sd": "762_nato"
-},
-"hk33": {
-"fire": "m16",
-"handling": null,
-"sd": "556"
-},
-"hk416": {
-"fire": "m4",
-"handling": "hk416",
-"sd": "556"
-},
-"hk417": {
-"fire": "g3",
-"handling": "hk417",
-"sd": "762_nato"
-},
-"hk433": {
-"fire": "m4",
-"handling": "hk416",
-"sd": "556"
-},
-"kar98k": {
-"fire": "k98",
-"handling": "kar98k",
-"sd": null
-},
-"kochevnik": {
-"fire": "ak74",
-"handling": null,
-"sd": "545"
-},
-"ks23": {
-"fire": "_shotgun",
-"handling": "ks23",
-"sd": "shotgun"
-},
-"l85a2": {
-"fire": "l85",
-"handling": "l85",
-"sd": "556"
-},
-"l85a3": {
-"fire": "l85",
-"handling": "l85",
-"sd": "556"
-},
-"l86a2": {
-"fire": "l85",
-"handling": "l85",
-"sd": "556"
-},
-"l96a1": {
-"fire": "l96",
-"handling": "l96a1",
-"sd": "awm"
-},
-"lewis": {
-"fire": "m60",
-"handling": null,
-"sd": null
-},
-"m110": {
-"fire": "sr25",
-"handling": "wpn_sr25new",
-"sd": "762_nato"
-},
-"m14": {
-"fire": "m14",
-"handling": "m14",
-"sd": "762_nato"
-},
-"m14_du": {
-"fire": "m14",
-"handling": "m14",
-"sd": "762_nato"
-},
-"m16a4": {
-"fire": "m16",
-"handling": "m16_series",
-"sd": "556"
-},
-"m1903a1": {
-"fire": "k98",
-"handling": null,
-"sd": null
-},
-"m1911a1": {
-"fire": "1911",
-"handling": "colt1911",
-"sd": "45"
-},
-"m1_carbine": {
-"fire": "sks",
-"handling": null,
-"sd": null
-},
-"m1_garand": {
-"fire": "m14",
-"handling": null,
-"sd": "762_nato"
-},
-"m21": {
-"fire": "m14",
-"handling": "m21",
-"sd": "762_nato"
-},
-"m240b": {
-"fire": "m60",
-"handling": null,
-"sd": null
-},
-"m249": {
-"fire": "m249",
-"handling": "m249",
-"sd": null
-},
-"m24a2": {
-"fire": "r700",
-"handling": "m24",
-"sd": "r700"
-},
-"m3": {
-"fire": "ump",
-"handling": null,
-"sd": "smg45"
-},
-"m4a1": {
-"fire": "m4",
-"handling": "m4a1",
-"sd": "556"
-},
-"m4super90": {
-"fire": "_shotgun",
-"handling": "benelli_m4",
-"sd": "shotgun"
-},
-"m60": {
-"fire": "m60",
-"handling": "m60",
-"sd": null
-},
-"m70": {
-"fire": "akm",
-"handling": null,
-"sd": "762_warsaw"
-},
-"m82a1": {
-"fire": "m82",
-"handling": "m82",
-"sd": "big"
-},
-"m9": {
-"fire": "beretta",
-"handling": "beretta",
-"sd": "9mm"
-},
-"m93": {
-"fire": "_pistol",
-"handling": null,
-"sd": "9mm"
-},
-"mac10": {
-"fire": "ump",
-"handling": "mac10",
-"sd": "smg45"
-},
-"malyuk": {
-"fire": "ak74",
-"handling": null,
-"sd": "545"
-},
-"mas38": {
-"fire": "mp5",
-"handling": null,
-"sd": "9mm"
-},
-"mcx_spear": {
-"fire": "scar",
-"handling": null,
-"sd": "762_nato"
-},
-"mcx_spear_assaulter": {
-"fire": "scar",
-"handling": null,
-"sd": "762_nato"
-},
-"mdr": {
-"fire": "mtar",
-"handling": "mdr",
-"sd": "556"
-},
-"mg3": {
-"fire": "pkm",
-"handling": null,
-"sd": null
-},
-"mg42": {
-"fire": "pkm",
-"handling": null,
-"sd": null
-},
-"mk12": {
-"fire": "m4",
-"handling": null,
-"sd": "556"
-},
-"mk14": {
-"fire": "m14",
-"handling": "m14",
-"sd": "762_nato"
-},
-"mk16": {
-"fire": "scar",
-"handling": "scar",
-"sd": "556"
-},
-"mk17": {
-"fire": "scar",
-"handling": "scar",
-"sd": "762_nato"
-},
-"mk18": {
-"fire": "m4",
-"handling": "m4a1",
-"sd": "556"
-},
-"mk20_gb": {
-"fire": "scar",
-"handling": "scar",
-"sd": "762_nato"
-},
-"mkr": {
-"fire": "m4",
-"handling": null,
-"sd": "556"
-},
-"mosin": {
-"fire": "mosin",
-"handling": "mosin",
-"sd": null
-},
-"mp38": {
-"fire": "mp5",
-"handling": null,
-"sd": "9mm"
-},
-"mp40": {
-"fire": "mp5",
-"handling": null,
-"sd": "9mm"
-},
-"mp5a3": {
-"fire": "mp5",
-"handling": "mp5",
-"sd": "mp5sd"
-},
-"mp5k": {
-"fire": "mp5",
-"handling": "mp5",
-"sd": "mp5sd"
-},
-"mp7a1": {
-"fire": "p90",
-"handling": "mp7",
-"sd": "smg9"
-},
-"ntw20": {
-"fire": "AMR",
-"handling": null,
-"sd": "big"
-},
-"owen": {
-"fire": "mp5",
-"handling": null,
-"sd": "9mm"
-},
-"p226": {
-"fire": "p226",
-"handling": "sig220",
-"sd": "9mm"
-},
-"p90": {
-"fire": "p90",
-"handling": "p90",
-"sd": "smg9"
-},
-"pdr_c": {
-"fire": "p90",
-"handling": null,
-"sd": "556"
-},
-"pkm": {
-"fire": "pkm",
-"handling": "pkm",
-"sd": null
-},
-"pm": {
-"fire": "pm",
-"handling": "pm",
-"sd": "9_2"
-},
-"pps43": {
-"fire": "bizon",
-"handling": "ppsh41",
-"sd": "9mm"
-},
-"ppsh41": {
-"fire": "bizon",
-"handling": "ppsh41",
-"sd": "9mm"
-},
-"python_nk": {
-"fire": "_pistol",
-"handling": "gp100",
-"sd": "9mm"
-},
-"qbz95": {
-"fire": "m16",
-"handling": null,
-"sd": "556"
-},
-"r700": {
-"fire": "r700",
-"handling": "remington700",
-"sd": "r700"
-},
-"rem870": {
-"fire": "pump",
-"handling": "mossberg590a1",
-"sd": "shotgun"
-},
-"rfb": {
-"fire": "g3",
-"handling": null,
-"sd": "762_nato"
-},
-"rhino": {
-"fire": "_pistol",
-"handling": "gp100",
-"sd": "9mm"
-},
-"rk_62": {
-"fire": "akm",
-"handling": null,
-"sd": "762_warsaw"
-},
-"rm277": {
-"fire": "scar",
-"handling": null,
-"sd": "762_nato"
-},
-"rpd": {
-"fire": "rpk",
-"handling": "rpd",
-"sd": null
-},
-"rpk": {
-"fire": "rpk",
-"handling": "rpk",
-"sd": null
-},
-"rpk74m": {
-"fire": "rpk",
-"handling": "rpk74",
-"sd": null
-},
-"saiga12": {
-"fire": "saiga",
-"handling": "saiga",
-"sd": "shotgun"
-},
-"sar21": {
-"fire": "f2000",
-"handling": null,
-"sd": "556"
-},
-"scar16s": {
-"fire": "scar",
-"handling": "scar",
-"sd": "556"
-},
-"scar_h_gb": {
-"fire": "scar",
-"handling": "scar",
-"sd": "762_nato"
-},
-"scar_h_pr": {
-"fire": "scar",
-"handling": "scar",
-"sd": "762_nato"
-},
-"scar_h_sf": {
-"fire": "scar",
-"handling": "scar",
-"sd": "762_nato"
-},
-"scar_h_tt": {
-"fire": "scar",
-"handling": "scar",
-"sd": "762_nato"
-},
-"scar_l_gb": {
-"fire": "scar",
-"handling": "scar",
-"sd": "556"
-},
-"scar_l_nk": {
-"fire": "scar",
-"handling": "scar",
-"sd": "556"
-},
-"scar_l_tt": {
-"fire": "scar",
-"handling": "scar",
-"sd": "556"
-},
-"scar_sc": {
-"fire": "scar",
-"handling": "scar",
-"sd": "556"
-},
-"sg_550": {
-"fire": "sg550",
-"handling": "sig550",
-"sd": "556"
-},
-"sg_551": {
-"fire": "sg550",
-"handling": "sig550",
-"sd": "556"
-},
-"sg_552": {
-"fire": "sg552",
-"handling": "sig552",
-"sd": "556"
-},
-"sg_553": {
-"fire": "sg552",
-"handling": "sig552",
-"sd": "556"
-},
-"sks": {
-"fire": "sks",
-"handling": "sks",
-"sd": "762_warsaw"
-},
-"spas12": {
-"fire": "pump",
-"handling": "spas12",
-"sd": "shotgun"
-},
-"sr2": {
-"fire": "mp5",
-"handling": null,
-"sd": "smg9"
-},
-"sr25": {
-"fire": "sr25",
-"handling": "wpn_sr25new",
-"sd": "762_nato"
-},
-"sr2m": {
-"fire": "mp5",
-"handling": "sr2m",
-"sd": "smg9"
-},
-"sten": {
-"fire": "mp5",
-"handling": null,
-"sd": "9mm"
-},
-"stg44": {
-"fire": "akm",
-"handling": "stg44",
-"sd": "762_warsaw"
-},
-"svd": {
-"fire": "svd",
-"handling": "svd",
-"sd": "svd"
-},
-"svdk": {
-"fire": "svd",
-"handling": "svd",
-"sd": "svd"
-},
-"svds": {
-"fire": "svd",
-"handling": "svds",
-"sd": "svd"
-},
-"svt_40": {
-"fire": "svt40",
-"handling": "svt40",
-"sd": "762_nato"
-},
-"tavor": {
-"fire": "mtar",
-"handling": "mtar21",
-"sd": "556"
-},
-"thompson": {
-"fire": "ump",
-"handling": "thompson",
-"sd": "smg45"
-},
-"tkb0146": {
-"fire": "9a91",
-"handling": null,
-"sd": "939"
-},
-"tkb408": {
-"fire": "groza",
-"handling": null,
-"sd": "939"
-},
-"trex": {
-"fire": "_rifle",
-"handling": null,
-"sd": null
-},
-"tt33": {
-"fire": "tt33",
-"handling": "tt33",
-"sd": "9_2"
-},
-"type100": {
-"fire": "mp5",
-"handling": null,
-"sd": "9mm"
-},
-"type_81": {
-"fire": "type63",
-"handling": "type63",
-"sd": "762_warsaw"
-},
-"type_89": {
-"fire": "mtar",
-"handling": null,
-"sd": "556"
-},
-"ultimax": {
-"fire": "m249",
-"handling": null,
-"sd": null
-},
-"ump45": {
-"fire": "ump",
-"handling": "ump45",
-"sd": "45"
-},
-"usp": {
-"fire": "usp",
-"handling": "usp45",
-"sd": "45"
-},
-"vector": {
-"fire": "ump",
-"handling": "vector_new",
-"sd": "smg45"
-},
-"vepr12": {
-"fire": "saiga",
-"handling": "vepr",
-"sd": "shotgun"
-},
-"vhs2": {
-"fire": "famas",
-"handling": null,
-"sd": "556"
-},
-"vsk_94": {
-"fire": "vssk",
-"handling": "vsk94",
-"sd": "vssk"
-},
-"vss": {
-"fire": "vssk",
-"handling": "vss_val_iwt",
-"sd": "vssk"
-},
-"vz61": {
-"fire": "bizon",
-"handling": "vz61",
-"sd": "9mm"
-},
-"vz_58": {
-"fire": "akm",
-"handling": null,
-"sd": "762_warsaw"
-},
-"wa2000": {
-"fire": "sr25",
-"handling": "wa2000",
-"sd": "762_nato"
-},
-"xm109": {
-"fire": "AMR",
-"handling": null,
-"sd": "big"
-},
-"xm8": {
-"fire": "g36",
-"handling": "xm8",
-"sd": "556"
-}
+ "9a91": {"fire": "9a91", "handling": "9a91", "sd": "939"},
+ "aa12": {"fire": "_shotgun", "handling": null, "sd": "shotgun"},
+ "aai_acr": {"fire": "m4", "handling": "m4a1", "sd": "556"},
+ "acr": {"fire": "m4", "handling": "m4a1", "sd": "556"},
+ "aek_971": {"fire": "aek", "handling": "aek971", "sd": "545", "dry": "ma_motions_ak:dry_fire"},
+ "aek_972": {"fire": "aek", "handling": "aek971", "sd": "939", "dry": "ma_motions_ak:dry_fire"},
+ "ak_101": {"fire": "ak74", "handling": "ak101", "sd": "556"},
+ "ak_102": {"fire": "ak74", "handling": "ak102", "sd": "556"},
+ "ak_104": {"fire": "akm", "handling": "ak104", "sd": "762_warsaw"},
+ "ak_105": {"fire": "ak74", "handling": "ak105", "sd": "545"},
+ "ak_107": {"fire": "ak74", "handling": "ak74", "sd": "545"},
+ "ak_108": {"fire": "ak74", "handling": "ak101", "sd": "556"},
+ "ak_109": {"fire": "akm", "handling": "ak104", "sd": "762_warsaw"},
+ "ak_12": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "545",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_12_2012": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "545",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_19": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "556",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_200": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "545",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_201": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "556",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_202": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "762_warsaw",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_203": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "762_warsaw",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_205": {
+  "fire": "ak12",
+  "handling": "ak12",
+  "sd": "545",
+  "sounds": {
+   "reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+   "reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+  }
+ },
+ "ak_74m": {"fire": "ak74", "handling": "ak74", "sd": "545"},
+ "akm": {"fire": "akm", "handling": "ak47m", "sd": "762_warsaw"},
+ "aks_74": {"fire": "ak74", "handling": "aks74", "sd": "545"},
+ "aks_74u": {"fire": "aks74u", "handling": "aks74u", "sd": "545"},
+ "an_94": {"fire": "abakan", "handling": "abakan", "sd": "545"},
+ "ar10a4": {"fire": "sr25", "handling": null, "sd": "762_nato"},
+ "arx160": {"fire": "m16", "handling": null, "sd": "556"},
+ "aug": {"fire": "aug", "handling": "aug", "sd": "556"},
+ "awm": {"fire": "awm", "handling": "l96a1", "sd": "awm"},
+ "bar": {"fire": "m14", "handling": null, "sd": "762_nato"},
+ "beryl": {"fire": "ak74", "handling": null, "sd": "556"},
+ "bizon": {"fire": "bizon", "handling": "bizon", "sd": "9mm"},
+ "bren": {"fire": "m14", "handling": null, "sd": "762_nato"},
+ "bren_2": {"fire": "m16", "handling": null, "sd": "556"},
+ "c14": {"fire": "_sniper", "handling": null, "sd": "r700"},
+ "c8_iur": {"fire": "m4", "handling": "m4a1", "sd": "556"},
+ "colt9mm": {"fire": "mp5", "handling": "mp5", "sd": "smg9"},
+ "colt_python": {"fire": "_pistol", "handling": "gp100", "sd": "9mm"},
+ "colt_python_2020": {"fire": "_pistol", "handling": "gp100", "sd": "9mm"},
+ "cs5": {"fire": "_sniper", "handling": null, "sd": "r700"},
+ "cz75b": {"fire": "cz75", "handling": "cz75", "sd": "9mm"},
+ "deagle": {"fire": "deagle", "handling": "deagle", "sd": "big"},
+ "dp27": {"fire": "pkm", "handling": null, "sd": null},
+ "dtsrs": {"fire": "_sniper_big", "handling": null, "sd": "big"},
+ "em2": {"fire": "fal", "handling": "fnfal", "sd": "762_nato"},
+ "f2000": {"fire": "f2000", "handling": "fn2000", "sd": "556"},
+ "fal": {"fire": "fal", "handling": "fnfal", "sd": "762_nato"},
+ "famas": {"fire": "famas", "handling": "famas", "sd": "556"},
+ "fg42": {"fire": "k98", "handling": null, "sd": null},
+ "g17": {"fire": "glock", "handling": "glock", "sd": "9mm"},
+ "g3": {"fire": "g3", "handling": "g3", "sd": "762_nato"},
+ "g36": {"fire": "g36", "handling": "g36", "sd": "556"},
+ "g36c": {"fire": "g36c", "handling": "g36c", "sd": "556"},
+ "g41": {"fire": "sks", "handling": null, "sd": null},
+ "g43": {"fire": "svt40", "handling": "g43", "sd": "762_nato"},
+ "g95": {"fire": "g36", "handling": "g36", "sd": "556"},
+ "galil": {"fire": "galil", "handling": "galil", "sd": "556"},
+ "gm6_lynx": {"fire": "AMR", "handling": null, "sd": "big"},
+ "grot": {"fire": "m4", "handling": "grot", "sd": "556"},
+ "groza": {"fire": "groza", "handling": "groza", "sd": "939"},
+ "hecate2": {"fire": "m82", "handling": "m82", "sd": "big"},
+ "hk21e": {"fire": "g3", "handling": null, "sd": "762_nato"},
+ "hk33": {"fire": "m16", "handling": null, "sd": "556"},
+ "hk416": {"fire": "m4", "handling": "hk416", "sd": "556"},
+ "hk417": {"fire": "g3", "handling": "hk417", "sd": "762_nato"},
+ "hk433": {"fire": "m4", "handling": "hk416", "sd": "556"},
+ "kar98k": {"fire": "k98", "handling": "kar98k", "sd": null},
+ "kochevnik": {"fire": "ak74", "handling": null, "sd": "545"},
+ "ks23": {"fire": "_shotgun", "handling": "ks23", "sd": "shotgun"},
+ "l85a2": {"fire": "l85", "handling": "l85", "sd": "556"},
+ "l85a3": {"fire": "l85", "handling": "l85", "sd": "556"},
+ "l86a2": {"fire": "l85", "handling": "l85", "sd": "556"},
+ "l96a1": {"fire": "l96", "handling": "l96a1", "sd": "awm"},
+ "lewis": {"fire": "m60", "handling": null, "sd": null},
+ "m110": {"fire": "sr25", "handling": "wpn_sr25new", "sd": "762_nato"},
+ "m14": {"fire": "m14", "handling": "m14", "sd": "762_nato"},
+ "m14_du": {"fire": "m14", "handling": "m14", "sd": "762_nato"},
+ "m16a4": {"fire": "m16", "handling": "m16_series", "sd": "556"},
+ "m1903a1": {"fire": "k98", "handling": null, "sd": null},
+ "m1911a1": {"fire": "1911", "handling": "colt1911", "sd": "45"},
+ "m1_carbine": {"fire": "sks", "handling": null, "sd": null},
+ "m1_garand": {"fire": "m14", "handling": null, "sd": "762_nato"},
+ "m21": {"fire": "m14", "handling": "m21", "sd": "762_nato"},
+ "m240b": {"fire": "m60", "handling": null, "sd": null},
+ "m249": {"fire": "m249", "handling": "m249", "sd": null},
+ "m24a2": {"fire": "r700", "handling": "m24", "sd": "r700"},
+ "m3": {"fire": "ump", "handling": null, "sd": "smg45"},
+ "m4a1": {"fire": "m4", "handling": "m4a1", "sd": "556"},
+ "m4super90": {"fire": "_shotgun", "handling": "benelli_m4", "sd": "shotgun"},
+ "m60": {"fire": "m60", "handling": "m60", "sd": null},
+ "m70": {"fire": "akm", "handling": null, "sd": "762_warsaw"},
+ "m82a1": {"fire": "m82", "handling": "m82", "sd": "big"},
+ "m9": {"fire": "beretta", "handling": "beretta", "sd": "9mm"},
+ "m93": {"fire": "_pistol", "handling": null, "sd": "9mm"},
+ "mac10": {"fire": "ump", "handling": "mac10", "sd": "smg45"},
+ "malyuk": {"fire": "ak74", "handling": null, "sd": "545"},
+ "mas38": {"fire": "mp5", "handling": null, "sd": "9mm"},
+ "mcx_spear": {"fire": "scar", "handling": null, "sd": "762_nato"},
+ "mcx_spear_assaulter": {"fire": "scar", "handling": null, "sd": "762_nato"},
+ "mdr": {"fire": "mtar", "handling": "mdr", "sd": "556"},
+ "mg3": {"fire": "pkm", "handling": null, "sd": null},
+ "mg42": {"fire": "pkm", "handling": null, "sd": null},
+ "mk12": {"fire": "m4", "handling": null, "sd": "556"},
+ "mk14": {"fire": "m14", "handling": "m14", "sd": "762_nato"},
+ "mk16": {"fire": "scar", "handling": "scar", "sd": "556"},
+ "mk17": {"fire": "scar", "handling": "scar", "sd": "762_nato"},
+ "mk18": {"fire": "m4", "handling": "m4a1", "sd": "556"},
+ "mk20_gb": {"fire": "scar", "handling": "scar", "sd": "762_nato"},
+ "mkr": {"fire": "m4", "handling": null, "sd": "556"},
+ "mosin": {"fire": "mosin", "handling": "mosin", "sd": null},
+ "mp38": {"fire": "mp5", "handling": null, "sd": "9mm"},
+ "mp40": {"fire": "mp5", "handling": null, "sd": "9mm"},
+ "mp5a3": {"fire": "mp5", "handling": "mp5", "sd": "mp5sd"},
+ "mp5k": {"fire": "mp5", "handling": "mp5", "sd": "mp5sd"},
+ "mp7a1": {"fire": "p90", "handling": "mp7", "sd": "smg9"},
+ "ntw20": {"fire": "AMR", "handling": null, "sd": "big"},
+ "owen": {"fire": "mp5", "handling": null, "sd": "9mm"},
+ "p226": {"fire": "p226", "handling": "sig220", "sd": "9mm"},
+ "p90": {"fire": "p90", "handling": "p90", "sd": "smg9"},
+ "pdr_c": {"fire": "p90", "handling": null, "sd": "556"},
+ "pkm": {"fire": "pkm", "handling": "pkm", "sd": null},
+ "pm": {"fire": "pm", "handling": "pm", "sd": "9_2"},
+ "pps43": {"fire": "bizon", "handling": "ppsh41", "sd": "9mm"},
+ "ppsh41": {"fire": "bizon", "handling": "ppsh41", "sd": "9mm"},
+ "python_nk": {"fire": "_pistol", "handling": "gp100", "sd": "9mm"},
+ "qbz95": {"fire": "m16", "handling": null, "sd": "556"},
+ "r700": {"fire": "r700", "handling": "remington700", "sd": "r700"},
+ "rem870": {"fire": "pump", "handling": "mossberg590a1", "sd": "shotgun"},
+ "rfb": {"fire": "g3", "handling": null, "sd": "762_nato"},
+ "rhino": {"fire": "_pistol", "handling": "gp100", "sd": "9mm"},
+ "rk_62": {"fire": "akm", "handling": null, "sd": "762_warsaw"},
+ "rm277": {"fire": "scar", "handling": null, "sd": "762_nato"},
+ "rpd": {"fire": "rpk", "handling": "rpd", "sd": null},
+ "rpk": {"fire": "rpk", "handling": "rpk", "sd": null},
+ "rpk74m": {"fire": "rpk", "handling": "rpk74", "sd": null},
+ "saiga12": {"fire": "saiga", "handling": "saiga", "sd": "shotgun"},
+ "sar21": {"fire": "f2000", "handling": null, "sd": "556"},
+ "scar16s": {"fire": "scar", "handling": "scar", "sd": "556"},
+ "scar_h_gb": {"fire": "scar", "handling": "scar", "sd": "762_nato"},
+ "scar_h_pr": {"fire": "scar", "handling": "scar", "sd": "762_nato"},
+ "scar_h_sf": {"fire": "scar", "handling": "scar", "sd": "762_nato"},
+ "scar_h_tt": {"fire": "scar", "handling": "scar", "sd": "762_nato"},
+ "scar_l_gb": {"fire": "scar", "handling": "scar", "sd": "556"},
+ "scar_l_nk": {"fire": "scar", "handling": "scar", "sd": "556"},
+ "scar_l_tt": {"fire": "scar", "handling": "scar", "sd": "556"},
+ "scar_sc": {"fire": "scar", "handling": "scar", "sd": "556"},
+ "sg_550": {"fire": "sg550", "handling": "sig550", "sd": "556"},
+ "sg_551": {"fire": "sg550", "handling": "sig550", "sd": "556"},
+ "sg_552": {"fire": "sg552", "handling": "sig552", "sd": "556"},
+ "sg_553": {"fire": "sg552", "handling": "sig552", "sd": "556"},
+ "sks": {"fire": "sks", "handling": "sks", "sd": "762_warsaw"},
+ "spas12": {"fire": "pump", "handling": "spas12", "sd": "shotgun"},
+ "sr2": {"fire": "mp5", "handling": null, "sd": "smg9"},
+ "sr25": {"fire": "sr25", "handling": "wpn_sr25new", "sd": "762_nato"},
+ "sr2m": {"fire": "mp5", "handling": "sr2m", "sd": "smg9"},
+ "sten": {"fire": "mp5", "handling": null, "sd": "9mm"},
+ "stg44": {"fire": "akm", "handling": "stg44", "sd": "762_warsaw"},
+ "svd": {"fire": "svd", "handling": "svd", "sd": "svd"},
+ "svdk": {"fire": "svd", "handling": "svd", "sd": "svd"},
+ "svds": {"fire": "svd", "handling": "svds", "sd": "svd"},
+ "svt_40": {"fire": "svt40", "handling": "svt40", "sd": "762_nato"},
+ "tavor": {"fire": "mtar", "handling": "mtar21", "sd": "556"},
+ "thompson": {"fire": "ump", "handling": "thompson", "sd": "smg45"},
+ "tkb0146": {"fire": "9a91", "handling": null, "sd": "939"},
+ "tkb408": {"fire": "groza", "handling": null, "sd": "939"},
+ "trex": {"fire": "_rifle", "handling": null, "sd": null},
+ "tt33": {"fire": "tt33", "handling": "tt33", "sd": "9_2"},
+ "type100": {"fire": "mp5", "handling": null, "sd": "9mm"},
+ "type_81": {"fire": "type63", "handling": "type63", "sd": "762_warsaw"},
+ "type_89": {"fire": "mtar", "handling": null, "sd": "556"},
+ "ultimax": {"fire": "m249", "handling": null, "sd": null},
+ "ump45": {"fire": "ump", "handling": "ump45", "sd": "45"},
+ "usp": {"fire": "usp", "handling": "usp45", "sd": "45"},
+ "vector": {"fire": "ump", "handling": "vector_new", "sd": "smg45"},
+ "vepr12": {"fire": "saiga", "handling": "vepr", "sd": "shotgun"},
+ "vhs2": {"fire": "famas", "handling": null, "sd": "556"},
+ "vsk_94": {"fire": "vssk", "handling": "vsk94", "sd": "vssk"},
+ "vss": {"fire": "vssk", "handling": "vss_val_iwt", "sd": "vssk"},
+ "vz61": {"fire": "bizon", "handling": "vz61", "sd": "9mm"},
+ "vz_58": {"fire": "akm", "handling": null, "sd": "762_warsaw"},
+ "wa2000": {"fire": "sr25", "handling": "wa2000", "sd": "762_nato"},
+ "xm109": {"fire": "AMR", "handling": null, "sd": "big"},
+ "xm8": {"fire": "g36", "handling": "xm8", "sd": "556"}
 }

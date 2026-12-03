@@ -24,6 +24,23 @@ class SemanticRigTest {
     }
 
     @Test
+    void selectorExtrasCarryAxisDetentsAndPaddles() {
+        SemanticRig rig = read("""
+                {"nodes":[{"name":"r","children":[1],"extras":{"mineassaultRole":"root"}},
+                  {"name":"lever","extras":{"mineassaultRole":"selector","mineassaultSelectorAxis":[-2,0,0],
+                   "mineassaultDetents":[0,25,50],"mineassaultPaddles":[[0.1,0.2,0.3]]}}]}
+                """);
+        SemanticRig.Selector sel = rig.selector();
+        assertEquals(-1, sel.axis().x(), 1e-6F, "normalized");
+        assertEquals(3, sel.detents().length);
+        assertEquals(0.3F, sel.paddles().getFirst().z(), 1e-6F);
+        assertThrows(IllegalArgumentException.class, () -> read("""
+                {"nodes":[{"name":"r","extras":{"mineassaultRole":"root","mineassaultDetents":[0,25],
+                  "mineassaultSelectorAxis":[1,0,0]}}]}
+                """), "detents off the selector");
+    }
+
+    @Test
     void metadataBindsRolesToWorldFramesWithoutUsingNamesAsRoles() {
         JsonObject gltf = JsonParser.parseString(MODEL).getAsJsonObject();
         assertTrue(SemanticRig.hasMetadata(gltf));

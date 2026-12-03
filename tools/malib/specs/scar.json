@@ -4,10 +4,7 @@
  "namespace": "ma_scar",
  "creator": "du1701",
  "description": "MA defaults: SCAR family",
- "requires": [
-  "ma_synth",
-  "ma_defaults_rifles"
- ],
+ "requires": ["ma_synth", "ma_defaults_rifles"],
  "families": {
   "scar_h": {
    "spec": "scar_family",
@@ -17,40 +14,17 @@
     "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
     "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
    },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
    "irons": "rear iron sight$|rearsight$|rear sight$",
    "rail": "upper receiver$|\\bupper$",
    "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
-    "rail_top": [
-     "peq15",
-     "klesch_2d",
-     "weapon_light"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight",
-    "rail_top"
-   ]
+   "railSlots": ["sight", "rail_top"]
   },
   "scar_l": {
    "spec": "scar_family",
@@ -60,40 +34,17 @@
     "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
     "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
    },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
    "irons": "rear iron sight$|rearsight$|rear sight$",
    "rail": "upper receiver$|\\bupper$",
    "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
-    "rail_top": [
-     "peq15",
-     "klesch_2d",
-     "weapon_light"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight",
-    "rail_top"
-   ]
+   "railSlots": ["sight", "rail_top"]
   },
   "scar_l_hg": {
    "spec": "scar_family",
@@ -103,42 +54,19 @@
     "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
     "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
    },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
    "irons": "rear iron sight$|rearsight$|rear sight$",
    "rail": "upper receiver$|\\bupper$",
    "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
    "handguard": "handguard",
    "gripAt": 0.4,
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
-    "rail_top": [
-     "peq15",
-     "klesch_2d",
-     "weapon_light"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight",
-    "rail_top"
-   ]
+   "railSlots": ["sight", "rail_top"]
   },
   "scar_h_tt": {
    "spec": "scar_family",
@@ -148,40 +76,17 @@
     "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
     "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
    },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
    "irons": "rear iron sight$|rearsight$|rear sight$",
    "rail": "object 29\\.body$",
    "optic_hides": "frontsight$|rear sight$",
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
-    "rail_top": [
-     "peq15",
-     "klesch_2d",
-     "weapon_light"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight",
-    "rail_top"
-   ]
+   "railSlots": ["sight", "rail_top"]
   },
   "scar_l_tt": {
    "spec": "scar_family",
@@ -191,40 +96,17 @@
     "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
     "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
    },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
    "irons": "rear iron sight$|rearsight$|rear sight$",
    "rail": "object 31\\.body$",
    "optic_hides": "frontsight$|rear sight$",
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
-    "rail_top": [
-     "peq15",
-     "klesch_2d",
-     "weapon_light"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight",
-    "rail_top"
-   ]
+   "railSlots": ["sight", "rail_top"]
   },
   "scar_h_sf": {
    "spec": "scar_family",
@@ -234,154 +116,60 @@
     "bolt": "(?<!ma )\\bbolt carrier( group)?$|(?<!ma )\\bbolt$",
     "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
    },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
-   "irons": {
-    "buis": {
-     "set": "mbus3",
-     "rear": 270,
-     "front": -250
-    }
-   },
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
+   "irons": {"buis": {"set": "mbus3", "rear": 270, "front": -250}},
    "rail": "\\bmain$",
    "optic_hides": "mbus3 (rear|front) sight",
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight"
-   ],
+   "railSlots": ["sight"],
    "flash": "suppressed"
   },
   "scar_h_gb": {
    "spec": "scar_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
    "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
-   "parts": {
-    "bolt": "gb bolt$",
-    "trigger": "^trigger$"
-   },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
+   "parts": {"bolt": "gb bolt$", "trigger": "^trigger$"},
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
    "irons": "gb rsight$",
    "rail": "^object$",
    "optic_hides": "gb (r|f)sight$",
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
-    "rail_top": [
-     "peq15",
-     "klesch_2d",
-     "weapon_light"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight",
-    "rail_top"
-   ]
+   "railSlots": ["sight", "rail_top"]
   },
   "scar_l_gb": {
    "spec": "scar_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_l.json",
    "soundReference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
-   "parts": {
-    "bolt": "gb bolt$",
-    "trigger": "^trigger$"
-   },
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle",
-    "offset": true
-   },
-   "operations": [
-    "bolt",
-    "trigger"
-   ],
+   "parts": {"bolt": "gb bolt$", "trigger": "^trigger$"},
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
+   "operations": ["bolt", "trigger"],
    "irons": "gb rsight$",
    "rail": "^object$",
    "optic_hides": "gb (r|f)sight$",
    "slots": {
-    "sight": [
-     "romeo_8t",
-     "eotech_xps2",
-     "ta33_acog",
-     "ta11_acog",
-     "elcan_specterdr",
-     "vudu",
-     "atacr",
-     "xm157"
-    ],
-    "rail_top": [
-     "peq15",
-     "klesch_2d",
-     "weapon_light"
-    ],
+    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
-   "railSlots": [
-    "sight",
-    "rail_top"
-   ]
+   "railSlots": ["sight", "rail_top"]
   }
  },
- "calibres": {
-  "7.62x51": {
-   "round": null
-  },
-  "5.56x45": {
-   "round": null
-  }
- },
+ "calibres": {"7.62x51": {"round": null}, "5.56x45": {"round": null}},
  "magazines": {
-  "7.62x51_20_scarh": {
-   "model": "mk17",
-   "capacity": 20,
-   "name": "7.62x51 SCAR-H magazine (20)",
-   "massKg": 0.23
-  }
+  "7.62x51_20_scarh": {"model": "mk17", "capacity": 20, "name": "7.62x51 SCAR-H magazine (20)", "massKg": 0.23}
  },
  "attachments": [
-  {
-   "id": "ma_attachments",
-   "pack": "content/packs/ma_attachments"
-  },
-  {
-   "id": "ma_sniper_optics",
-   "pack": "content/packs/ma_sniper_optics"
-  }
+  {"id": "ma_attachments", "pack": "content/packs/ma_attachments"},
+  {"id": "ma_sniper_optics", "pack": "content/packs/ma_sniper_optics"}
  ],
  "guns": {
   "mk17": {
@@ -395,34 +183,10 @@
    "calibre": "7.62x51",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_scar:mag/7.62x51_20_scarh"
-     ]
-    }
+    "magazine": {"accepts": ["ma_scar:mag/7.62x51_20_scarh"]}
    },
-   "irons": {
-    "window": [
-     0.7,
-     0.77
-    ],
-    "front": [
-     0.26,
-     0.29
-    ]
-   },
-   "frames": {
-    "sight_rear": [
-     -11,
-     130,
-     244.9
-    ],
-    "grip_right": [
-     5.5,
-     -62.5,
-     161.5
-    ]
-   }
+   "irons": {"window": [0.7, 0.77], "front": [0.26, 0.29]},
+   "frames": {"sight_rear": [-11, 130, 244.9], "grip_right": [5.5, -62.5, 161.5]}
   },
   "mk16": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
@@ -435,35 +199,10 @@
    "calibre": "5.56x45",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_rifles:mag/5.56x45_30",
-      "ma_rifles:mag/5.56x45_30_pmag"
-     ]
-    }
+    "magazine": {"accepts": ["ma_rifles:mag/5.56x45_30", "ma_rifles:mag/5.56x45_30_pmag"]}
    },
-   "irons": {
-    "window": [
-     0.68,
-     0.75
-    ],
-    "front": [
-     0.23,
-     0.27
-    ]
-   },
-   "frames": {
-    "sight_rear": [
-     -10.4,
-     123,
-     202.5
-    ],
-    "grip_right": [
-     5.9,
-     -62.3,
-     127.6
-    ]
-   }
+   "irons": {"window": [0.68, 0.75], "front": [0.23, 0.27]},
+   "frames": {"sight_rear": [-10.4, 123, 202.5], "grip_right": [5.9, -62.3, 127.6]}
   },
   "scar16s": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
@@ -475,24 +214,11 @@
    "massKg": 3.3,
    "calibre": "5.56x45",
    "rpm": 600,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_rifles:mag/5.56x45_30",
-      "ma_rifles:mag/5.56x45_30_pmag"
-     ]
-    }
+    "magazine": {"accepts": ["ma_rifles:mag/5.56x45_30", "ma_rifles:mag/5.56x45_30_pmag"]}
    },
-   "frames": {
-    "grip_right": [
-     5.6,
-     -64.9,
-     155.1
-    ]
-   }
+   "frames": {"grip_right": [5.6, -64.9, 155.1]}
   },
   "scar_sc": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
@@ -505,45 +231,14 @@
    "calibre": "5.56x45",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_rifles:mag/5.56x45_30",
-      "ma_rifles:mag/5.56x45_30_pmag"
-     ]
-    }
+    "magazine": {"accepts": ["ma_rifles:mag/5.56x45_30", "ma_rifles:mag/5.56x45_30_pmag"]}
    },
-   "irons": {
-    "window": [
-     0.71,
-     0.8
-    ],
-    "front": [
-     0.11,
-     0.17
-    ],
-    "align": false
-   },
+   "irons": {"window": [0.71, 0.8], "front": [0.11, 0.17], "align": false},
    "frames": {
-    "sight_rear": [
-     -9.34,
-     143.41,
-     174.0
-    ],
-    "sight_front": [
-     -9.34,
-     142.57,
-     -228.0
-    ],
-    "cheek": [
-     -9.3,
-     144.4,
-     280
-    ],
-    "grip_right": [
-     7,
-     -67.1,
-     87.8
-    ]
+    "sight_rear": [-9.34, 143.41, 174.0],
+    "sight_front": [-9.34, 142.57, -228.0],
+    "cheek": [-9.3, 144.4, 280],
+    "grip_right": [7, -67.1, 87.8]
    }
   },
   "scar_l_nk": {
@@ -558,33 +253,11 @@
    "calibre": "5.56x45",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_rifles:mag/5.56x45_30",
-      "ma_rifles:mag/5.56x45_30_pmag"
-     ]
-    }
+    "magazine": {"accepts": ["ma_rifles:mag/5.56x45_30", "ma_rifles:mag/5.56x45_30_pmag"]}
    },
-   "irons": {
-    "window": [
-     0.69,
-     0.75
-    ],
-    "front": [
-     0.27,
-     0.31
-    ]
-   },
-   "slots": {
-    "barrel": "*"
-   },
-   "frames": {
-    "grip_right": [
-     18.6,
-     -58.5,
-     140.6
-    ]
-   }
+   "irons": {"window": [0.69, 0.75], "front": [0.27, 0.31]},
+   "slots": {"barrel": "*"},
+   "frames": {"grip_right": [18.6, -58.5, 140.6]}
   },
   "scar_h_tt": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
@@ -598,52 +271,18 @@
    "calibre": "7.62x51",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_scar:mag/7.62x51_20_scarh"
-     ]
-    }
+    "magazine": {"accepts": ["ma_scar:mag/7.62x51_20_scarh"]}
    },
-   "triggerAt": [
-    8,
-    -28,
-    125
-   ],
+   "triggerAt": [8, -28, 125],
    "pieces": {
     "rear sight": {
      "node": "^object 23\\.body$",
-     "box": [
-      [
-       -20,
-       95,
-       195
-      ],
-      [
-       30,
-       135,
-       220
-      ]
-     ],
+     "box": [[-20, 95, 195], [30, 135, 220]],
      "exact": true
     }
    },
-   "irons": {
-    "window": [
-     0.68,
-     0.72
-    ],
-    "front": [
-     0.22,
-     0.27
-    ]
-   },
-   "frames": {
-    "grip_right": [
-     24.2,
-     -61,
-     128.5
-    ]
-   }
+   "irons": {"window": [0.68, 0.72], "front": [0.22, 0.27]},
+   "frames": {"grip_right": [24.2, -61, 128.5]}
   },
   "scar_l_tt": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
@@ -657,53 +296,18 @@
    "calibre": "5.56x45",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_rifles:mag/5.56x45_30",
-      "ma_rifles:mag/5.56x45_30_pmag"
-     ]
-    }
+    "magazine": {"accepts": ["ma_rifles:mag/5.56x45_30", "ma_rifles:mag/5.56x45_30_pmag"]}
    },
-   "triggerAt": [
-    7.6,
-    -25,
-    78
-   ],
+   "triggerAt": [7.6, -25, 78],
    "pieces": {
     "rear sight": {
      "node": "^object 28\\.body$",
-     "box": [
-      [
-       -20,
-       95,
-       145
-      ],
-      [
-       30,
-       135,
-       190
-      ]
-     ],
+     "box": [[-20, 95, 145], [30, 135, 190]],
      "exact": true
     }
    },
-   "irons": {
-    "window": [
-     0.66,
-     0.7
-    ],
-    "front": [
-     0.2,
-     0.25
-    ]
-   },
-   "frames": {
-    "grip_right": [
-     23.9,
-     -59.5,
-     85.6
-    ]
-   }
+   "irons": {"window": [0.66, 0.7], "front": [0.2, 0.25]},
+   "frames": {"grip_right": [23.9, -59.5, 85.6]}
   },
   "scar_h_sf": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
@@ -717,19 +321,9 @@
    "calibre": "7.62x51",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_scar:mag/7.62x51_20_scarh"
-     ]
-    }
+    "magazine": {"accepts": ["ma_scar:mag/7.62x51_20_scarh"]}
    },
-   "frames": {
-    "grip_right": [
-     5.5,
-     -44.6,
-     196.2
-    ]
-   }
+   "frames": {"grip_right": [5.5, -44.6, 196.2]}
   },
   "scar_h_gb": {
    "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
@@ -743,91 +337,33 @@
    "calibre": "7.62x51",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_scar:mag/7.62x51_20_scarh"
-     ]
-    }
+    "magazine": {"accepts": ["ma_scar:mag/7.62x51_20_scarh"]}
    },
-   "triggerAt": [
-    6,
-    -30,
-    110
-   ],
+   "triggerAt": [6, -30, 110],
    "pieces": {
     "gb_mag": {
      "node": "^object$",
-     "box": [
-      [
-       -30,
-       -145,
-       -25
-      ],
-      [
-       30,
-       37,
-       70
-      ]
-     ],
+     "box": [[-30, -145, -25], [30, 37, 70]],
      "drop": true
     },
     "gb_fsight": {
      "node": "^object$",
-     "box": [
-      [
-       -25,
-       60,
-       -295
-      ],
-      [
-       25,
-       145,
-       -240
-      ]
-     ]
+     "box": [[-25, 60, -295], [25, 145, -240]]
     },
     "gb_rsight": {
      "node": "^object$",
-     "box": [
-      [
-       -25,
-       83,
-       160
-      ],
-      [
-       30,
-       140,
-       206
-      ]
-     ]
+     "box": [[-25, 83, 160], [30, 140, 206]]
     },
     "gb_bolt": {
      "node": "^object$",
-     "box": [
-      [
-       18,
-       28,
-       80
-      ],
-      [
-       45,
-       52,
-       106
-      ]
-     ]
+     "box": [[18, 28, 80], [45, 52, 106]]
     }
    },
-   "magSocket": [
-    6,
-    31,
-    24
-   ],
-   "frames": {"sight_front": [6.44, 131.17, -247.29], "sight_rear": [6.44, 131.89, 197.81], 
-    "grip_right": [
-     23,
-     -56,
-     120
-    ]
+   "magSocket": [6, 31, 24],
+   "frames": {
+    "sight_front": [6.44, 131.17, -247.29],
+    "sight_rear": [6.44, 131.89, 197.81],
+    "grip_right": [23, -56, 120]
    }
   },
   "scar_l_gb": {
@@ -842,92 +378,33 @@
    "calibre": "5.56x45",
    "rpm": 600,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_rifles:mag/5.56x45_30",
-      "ma_rifles:mag/5.56x45_30_pmag"
-     ]
-    }
+    "magazine": {"accepts": ["ma_rifles:mag/5.56x45_30", "ma_rifles:mag/5.56x45_30_pmag"]}
    },
-   "triggerAt": [
-    6,
-    -19,
-    77
-   ],
-   "magSocket": [
-    6,
-    41,
-    -9
-   ],
+   "triggerAt": [6, -19, 77],
+   "magSocket": [6, 41, -9],
    "pieces": {
     "gb_mag": {
      "node": "^object$",
-     "box": [
-      [
-       -10,
-       -155,
-       -52
-      ],
-      [
-       25,
-       43,
-       38
-      ]
-     ],
+     "box": [[-10, -155, -52], [25, 43, 38]],
      "drop": true
     },
     "gb_fsight": {
      "node": "^object$",
-     "box": [
-      [
-       -10,
-       88,
-       -300
-      ],
-      [
-       25,
-       155,
-       -260
-      ]
-     ]
+     "box": [[-10, 88, -300], [25, 155, -260]]
     },
     "gb_rsight": {
      "node": "^object$",
-     "box": [
-      [
-       -15,
-       93,
-       125
-      ],
-      [
-       30,
-       146,
-       175
-      ]
-     ]
+     "box": [[-15, 93, 125], [30, 146, 175]]
     },
     "gb_bolt": {
      "node": "^object$",
-     "box": [
-      [
-       18,
-       38,
-       45
-      ],
-      [
-       45,
-       62,
-       72
-      ]
-     ]
+     "box": [[18, 38, 45], [45, 62, 72]]
     }
    },
-   "frames": {"sight_front": [6.32, 140.89, -282.82], "sight_rear": [6.32, 141.64, 163.81], 
-    "grip_right": [
-     22.3,
-     -46.5,
-     86
-    ]
+   "frames": {
+    "sight_front": [6.32, 140.89, -282.82],
+    "sight_rear": [6.32, 141.64, 163.81],
+    "grip_right": [22.3, -46.5, 86]
    }
   },
   "mk20_gb": {
@@ -941,99 +418,33 @@
    "massKg": 4.8,
    "calibre": "7.62x51",
    "rpm": 300,
-   "fireModes": [
-    "semi"
-   ],
+   "fireModes": ["semi"],
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_scar:mag/7.62x51_20_scarh"
-     ]
-    }
+    "magazine": {"accepts": ["ma_scar:mag/7.62x51_20_scarh"]}
    },
-   "triggerAt": [
-    5,
-    -25,
-    182
-   ],
-   "magSocket": [
-    6,
-    31,
-    95
-   ],
+   "triggerAt": [5, -25, 182],
+   "magSocket": [6, 31, 95],
    "pieces": {
     "gb_mag": {
      "node": "^object$",
-     "box": [
-      [
-       -12,
-       -140,
-       50
-      ],
-      [
-       25,
-       33,
-       140
-      ]
-     ],
+     "box": [[-12, -140, 50], [25, 33, 140]],
      "drop": true
     },
     "gb_fsight": {
      "node": "^object$",
-     "box": [
-      [
-       -8,
-       85,
-       -345
-      ],
-      [
-       20,
-       135,
-       -312
-      ]
-     ]
+     "box": [[-8, 85, -345], [20, 135, -312]]
     },
     "gb_rsight": {
      "node": "^object$",
-     "box": [
-      [
-       -15,
-       86,
-       232
-      ],
-      [
-       28,
-       142,
-       280
-      ]
-     ]
+     "box": [[-15, 86, 232], [28, 142, 280]]
     },
     "gb_bolt": {
      "node": "^object$",
-     "box": [
-      [
-       17,
-       33,
-       152
-      ],
-      [
-       42,
-       56,
-       188
-      ]
-     ]
+     "box": [[17, 33, 152], [42, 56, 188]]
     }
    },
-   "slots": {
-    "barrel": "*"
-   },
-   "frames": {
-    "grip_right": [
-     21.5,
-     -52.5,
-     193
-    ]
-   }
+   "slots": {"barrel": "*"},
+   "frames": {"grip_right": [21.5, -52.5, 193]}
   }
  }
 }

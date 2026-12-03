@@ -3,9 +3,7 @@
  "tab": "[MA] Attachments",
  "namespace": "ma_launcher_optics",
  "description": "MA defaults: Launcher optics",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "attachments": {
   "smaw_mk42": {
    "source": "prepared_goldbergr/mk-153-smaw-low-poly-80934549",
@@ -13,45 +11,19 @@
    "slot": "sight",
    "name": "Mk 42 Mod 0 3.8x",
    "scale": 1.0,
-   "within": [
-    [
-     -120,
-     141,
-     -330
-    ],
-    [
-     -40,
-     216,
-     5
-    ]
-   ],
-   "lens": {
-    "disc": true
-   },
+   "within": [[-120, 141, -330], [-40, 216, 5]],
+   "lens": {"disc": true},
    "eyeMm": 60,
-   "frames": {
-    "mount": [
-     -80,
-     141,
-     -180
-    ]
-   },
+   "frames": {"mount": [-80, 141, -180]},
    "def": {
     "massKg": 0.9,
     "sight": {
-     "zoom": [
-      3.8
-     ],
+     "zoom": [3.8],
      "pip": true,
      "reticle": "mineassault:textures/reticle/pso1.png",
      "reticleSize": 180,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        3.8
-       ]
-      }
+      {"id": "main", "zoom": [3.8]}
      ]
     }
    }
@@ -62,46 +34,19 @@
    "slot": "sight",
    "name": "C90-CR sight",
    "scale": 0.8007479066742542,
-   "within": [
-    [
-     -104,
-     -5,
-     -224
-    ],
-    [
-     0,
-     104,
-     -52
-    ]
-   ],
-   "lens": {
-    "material": "Material_8$",
-    "pick": "rear"
-   },
+   "within": [[-104, -5, -224], [0, 104, -52]],
+   "lens": {"material": "Material_8$", "pick": "rear"},
    "eyeMm": 60,
-   "frames": {
-    "mount": [
-     -50,
-     25,
-     -180
-    ]
-   },
+   "frames": {"mount": [-50, 25, -180]},
    "def": {
     "massKg": 0.3,
     "sight": {
-     "zoom": [
-      2.0
-     ],
+     "zoom": [2.0],
      "pip": true,
      "reticle": "mineassault:textures/reticle/pso1.png",
      "reticleSize": 180,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        2.0
-       ]
-      }
+      {"id": "main", "zoom": [2.0]}
      ]
     }
    }
@@ -113,52 +58,21 @@
    "name": "Javelin CLU",
    "scale": 1.0,
    "keep": "/ Object_(5|6|10|11) \\|",
-   "within": [
-    [
-     -360,
-     -520,
-     -620
-    ],
-    [
-     340,
-     80,
-     -170
-    ]
-   ],
-   "lens": {
-    "material": "Scope_",
-    "pick": "rear"
-   },
+   "within": [[-360, -520, -620], [340, 80, -170]],
+   "lens": {"material": "Scope_", "pick": "rear"},
    "eyeMm": 25,
-   "frames": {
-    "mount": [
-     -60,
-     40,
-     -400
-    ]
-   },
+   "frames": {"mount": [-60, 40, -400]},
    "def": {
     "massKg": 6.4,
     "sight": {
-     "zoom": [
-      4.0,
-      9.0
-     ],
+     "zoom": [4.0, 9.0],
      "pip": true,
      "fullscreen": true,
-     "sensors": [
-      "thermal"
-     ],
+     "sensors": ["thermal"],
      "reticle": "mineassault:textures/reticle/mil_hash.png",
      "reticleSize": 412.5,
      "channels": [
-      {
-       "id": "main",
-       "zoom": [
-        4.0,
-        9.0
-       ]
-      }
+      {"id": "main", "zoom": [4.0, 9.0]}
      ]
     }
    }

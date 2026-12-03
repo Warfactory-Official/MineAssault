@@ -1,227 +1,66 @@
 {
  "actions": {
-  "draw": [
-   {
-    "clip": "draw",
-    "start": 0.0,
-    "end": 0.475
-   }
-  ],
-  "idleEmpty": [
-   {
-    "clip": "static_bolt_caught",
-    "start": 0.0,
-    "end": 0.0
-   }
-  ],
+  "draw": [{"clip": "draw", "start": 0.0, "end": 0.475}],
+  "idleEmpty": [{"clip": "static_bolt_caught", "start": 0.0, "end": 0.0}],
   "reloadTactical": [
-   {
-    "clip": "reload_tactical",
-    "start": 0.0,
-    "end": 0.2
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.2,
-    "end": 1.2666
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.2666,
-    "end": 1.5
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.5,
-    "end": 1.8333
-   }
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.2},
+   {"clip": "reload_tactical", "start": 0.2, "end": 1.2666},
+   {"clip": "reload_tactical", "start": 1.2666, "end": 1.5},
+   {"clip": "reload_tactical", "start": 1.5, "end": 1.8333}
   ],
   "reloadEmpty": [
-   {
-    "clip": "reload_empty",
-    "start": 0.0,
-    "end": 0.5333
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.5333,
-    "end": 0.9667
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.9667,
-    "end": 1.2667
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.2667,
-    "end": 1.7333
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.7333,
-    "end": 2.0
-   },
-   {
-    "clip": "reload_empty",
-    "start": 2.0,
-    "end": 2.4
-   }
+   {"clip": "reload_empty", "start": 0.0, "end": 0.5333},
+   {"clip": "reload_empty", "start": 0.5333, "end": 0.9667},
+   {"clip": "reload_empty", "start": 0.9667, "end": 1.2667},
+   {"clip": "reload_empty", "start": 1.2667, "end": 1.7333},
+   {"clip": "reload_empty", "start": 1.7333, "end": 2.0},
+   {"clip": "reload_empty", "start": 2.0, "end": 2.4}
   ],
   "unload": [
-   {
-    "clip": "reload_tactical",
-    "start": 0.0,
-    "end": 0.2
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.2,
-    "end": 0.8333
-   }
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.2},
+   {"clip": "reload_tactical", "start": 0.2, "end": 0.8333}
   ],
   "loadStart": [
-   {
-    "clip": "reload_empty",
-    "start": 0.0,
-    "end": 0.5333
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.5333,
-    "end": 0.9667
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.9667,
-    "end": 1.2667
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.2667,
-    "end": 1.4333
-   }
+   {"clip": "reload_empty", "start": 0.0, "end": 0.5333},
+   {"clip": "reload_empty", "start": 0.5333, "end": 0.9667},
+   {"clip": "reload_empty", "start": 0.9667, "end": 1.2667},
+   {"clip": "reload_empty", "start": 1.2667, "end": 1.4333}
   ],
   "charge": [
-   {
-    "clip": "reload_empty",
-    "start": 1.4333,
-    "end": 1.7333
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.7333,
-    "end": 2.0
-   },
-   {
-    "clip": "reload_empty",
-    "start": 2.0,
-    "end": 2.4
-   }
+   {"clip": "reload_empty", "start": 1.4333, "end": 1.7333},
+   {"clip": "reload_empty", "start": 1.7333, "end": 2.0},
+   {"clip": "reload_empty", "start": 2.0, "end": 2.4}
   ],
-  "inspect": [
-   {
-    "clip": "inspect",
-    "start": 0.0,
-    "end": 7.35
-   }
-  ],
-  "inspectEmpty": [
-   {
-    "clip": "inspect_empty",
-    "start": 0.0,
-    "end": 11.55
-   }
-  ],
-  "inspectUnloaded": [
-   {
-    "clip": "inspect",
-    "start": 0.0,
-    "end": 7.35
-   }
-  ],
+  "inspect": [{"clip": "inspect", "start": 0.0, "end": 7.35}],
+  "inspectEmpty": [{"clip": "inspect_empty", "start": 0.0, "end": 11.55}],
+  "inspectUnloaded": [{"clip": "inspect", "start": 0.0, "end": 7.35}],
   "inspectUnloadedEmpty": [
-   {
-    "clip": "inspect_empty",
-    "start": 0.0,
-    "end": 4.8083
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 10.9,
-    "end": 11.55,
-    "blend": 0.4
-   }
+   {"clip": "inspect_empty", "start": 0.0, "end": 4.8083},
+   {"clip": "inspect_empty", "start": 10.9, "end": 11.55, "blend": 0.4}
   ],
-  "fire": [
-   {
-    "clip": "shoot",
-    "start": 0.0,
-    "end": 0.2
-   }
-  ],
-  "fireLast": [
-   {
-    "clip": "shoot",
-    "start": 0.0,
-    "end": 0.0167
-   }
-  ],
-  "drawEmpty": [
-   {
-    "clip": "draw",
-    "start": 0.0,
-    "end": 0.475
-   }
-  ]
+  "fire": [{"clip": "shoot", "start": 0.0, "end": 0.2}],
+  "fireLast": [{"clip": "shoot", "start": 0.0, "end": 0.0167}],
+  "drawEmpty": [{"clip": "draw", "start": 0.0, "end": 0.475}]
  },
- "reversed": {
-  "takedown": "draw",
-  "takedownEmpty": "drawEmpty"
- },
+ "reversed": {"takedown": "draw", "takedownEmpty": "drawEmpty"},
  "realLengthM": 1.118,
- "motion": {
-  "pack": "content/packs/ma_motions_m14",
-  "family": "ma_motions_m14:m14"
- },
+ "motion": {"pack": "content/packs/ma_motions_m14", "family": "ma_motions_m14:m14"},
  "source": {
   "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/mk14.glb",
   "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/mk14.json",
   "forward": "-Z",
   "up": "+Y",
   "weapon": "mk14",
-  "reference": {
-   "clip": "static_idle",
-   "time": 0.0
-  },
-  "hands": {
-   "hand_right": "rightArmModel",
-   "hand_left": "leftArmModel"
-  },
+  "reference": {"clip": "static_idle", "time": 0.0},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
   "contacts": {
-   "grip_right": {
-    "hand": "hand_right"
-   },
-   "grip_left": {
-    "hand": "hand_left"
-   },
-   "mag_socket": {
-    "meshes": [
-     "mag_standard"
-    ],
-    "feature": "feed_lips"
-   },
-   "charging_grab": {
-    "meshes": [
-     "charger"
-    ],
-    "feature": "right_end"
-   }
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "mag_socket": {"meshes": ["mag_standard"], "feature": "feed_lips"},
+   "charging_grab": {"meshes": ["charger"], "feature": "right_end"}
   },
   "body": {
-   "meshes": [
-    "mk14"
-   ],
+   "meshes": ["mk14"],
    "exclude": [
     "mount",
     "mag_extended_1",
@@ -233,88 +72,40 @@
     "additional_magazine"
    ],
    "parts": {
-    "magazine": {
-     "meshes": [
-      "mag_standard"
-     ]
-    },
-    "trigger": {
-     "meshes": [
-      "trigger2"
-     ]
-    }
+    "magazine": {"meshes": ["mag_standard"]},
+    "trigger": {"meshes": ["trigger2"]}
    }
   },
   "parts": {
    "charging_handle": {
     "node": "charger",
     "byAction": {
-     "drawEmpty": {
-      "hold": {
-       "clip": "static_bolt_caught",
-       "time": 0.0
-      }
-     }
+     "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0.0}}
     }
    },
    "bolt": {
     "node": "bolt2",
     "byAction": {
-     "drawEmpty": {
-      "hold": {
-       "clip": "static_bolt_caught",
-       "time": 0.0
-      }
-     }
+     "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0.0}}
     }
    },
    "magazine": {
     "node": "mag_standard",
     "origin": "mag_socket",
     "byAction": {
-     "drawEmpty": {
-      "hold": {
-       "clip": "static_bolt_caught",
-       "time": 0.0
-      }
-     }
+     "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0.0}}
     }
    },
    "magazine_drop": {
     "node": "additional_magazine",
     "origin": "mag_socket",
-    "reference": {
-     "clip": "reload_empty",
-     "time": 0.0
-    },
-    "actions": [
-     "reloadEmpty"
-    ]
+    "reference": {"clip": "reload_empty", "time": 0.0},
+    "actions": ["reloadEmpty"]
    },
    "trigger": {
-    "pull": [
-     0.0,
-     0.0,
-     0.004
-    ],
-    "keys": [
-     [
-      0.0,
-      1.0
-     ],
-     [
-      0.1,
-      1.0
-     ],
-     [
-      0.18,
-      0.0
-     ]
-    ],
-    "actions": [
-     "fire",
-     "fireLast"
-    ]
+    "pull": [0.0, 0.0, 0.004],
+    "keys": [[0.0, 1.0], [0.1, 1.0], [0.18, 0.0]],
+    "actions": ["fire", "fireLast"]
    }
   }
  },
@@ -322,33 +113,14 @@
   "pack": "content/T1/tz_tacz.tacz_default_gun",
   "namespace": "tz_tacz",
   "prefix": "mk14/",
-  "events": [
-   "dry_fire",
-   "fire_select"
-  ],
+  "events": ["dry_fire", "fire_select"],
   "description": "[MA] M14 family motions (TACZ Mk14)",
   "credits": "# Credit required\n\n- `models/motions/m14/*.glb`, `sounds/mk14/*.ogg`: TACZ default gun pack `tacz_default_gun` Mk14 (`gun/mk14`) clips + foley, extracted by `tools/ma.py motion-extract m14_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0.",
   "cuts": {
-   "unload": {
-    "sound": "reloadTactical",
-    "start": 0.0,
-    "end": 0.8333
-   },
-   "loadStart": {
-    "sound": "reloadEmpty",
-    "start": 0.0,
-    "end": 1.4333
-   },
-   "charge": {
-    "sound": "reloadEmpty",
-    "start": 1.4333,
-    "end": 2.4
-   },
-   "inspectUnloadedEmpty": {
-    "sound": "inspectEmpty",
-    "start": 0.0,
-    "end": 4.8083
-   }
+   "unload": {"sound": "reloadTactical", "start": 0.0, "end": 0.8333},
+   "loadStart": {"sound": "reloadEmpty", "start": 0.0, "end": 1.4333},
+   "charge": {"sound": "reloadEmpty", "start": 1.4333, "end": 2.4},
+   "inspectUnloadedEmpty": {"sound": "inspectEmpty", "start": 0.0, "end": 4.8083}
   }
  },
  "sounds": {
@@ -373,23 +145,7 @@
   "drawEmpty": "draw",
   "takedownEmpty": "holster"
  },
- "commits": {
-  "reloadTactical": 1.5,
-  "reloadEmpty": 1.3333
- },
- "tails": {
-  "reloadTactical": 0.2
- },
- "partsOnly": {
-  "fire": [
-   "charging_handle",
-   "bolt",
-   "trigger"
-  ],
-  "fireLast": [
-   "charging_handle",
-   "bolt",
-   "trigger"
-  ]
- }
+ "commits": {"reloadTactical": 1.5, "reloadEmpty": 1.3333},
+ "tails": {"reloadTactical": 0.2},
+ "partsOnly": {"fire": ["charging_handle", "bolt", "trigger"], "fireLast": ["charging_handle", "bolt", "trigger"]}
 }

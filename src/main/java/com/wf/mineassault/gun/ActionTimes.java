@@ -2,6 +2,7 @@ package com.wf.mineassault.gun;
 
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.GunOperation;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -29,11 +30,18 @@ public final class ActionTimes {
         return FALLBACK_S.getOrDefault(a, 0f);
     }
 
-    /** Barrel change: {@code barrel.swap} self / coop; else {@link #fallbackSeconds(GunAction)}. */
+    /** Procedural mode switch (rig selector data, no clip): reach + drag + release, s. */
+    public static final float SELECTOR_SWITCH_S = 0.4F;
+
+    /**
+     * Barrel change: {@code barrel.swap} self / coop; mode switch with operation {@code selector}:
+     * {@link #SELECTOR_SWITCH_S}; else {@link #fallbackSeconds(GunAction)}.
+     */
     public static float fallbackSeconds(GunDef def, GunAction a) {
         return switch (a) {
             case BARREL_CHANGE -> def.barrel().swap().self();
             case BARREL_ASSIST -> def.barrel().swap().coop();
+            case MODE_SWITCH -> def.operations().contains(GunOperation.SELECTOR) ? SELECTOR_SWITCH_S : 0;
             default -> fallbackSeconds(a);
         };
     }

@@ -4,59 +4,34 @@
  "namespace": "ma_lmgs",
  "creator": "du1701",
  "description": "MA defaults: Light machine guns",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "families": {
   "belt": {
    "spec": "belt_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m249.json",
    "grab": "right_end",
-   "operations": [
-    "charging_handle",
-    "trigger"
-   ],
+   "operations": ["charging_handle", "trigger"],
    "action": "open",
    "flash": "mg",
    "feed": "belt",
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle"
-   }
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle"}
   },
   "lmg": {
    "spec": "lmg_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpk.json",
    "grab": "right_end",
-   "operations": [
-    "charging_handle",
-    "trigger"
-   ],
+   "operations": ["charging_handle", "trigger"],
    "action": "closed",
    "flash": "mg",
-   "grips": {
-    "trigger": "trigger2",
-    "muzzle": "socket_muzzle",
-    "left": "mag_socket"
-   }
+   "grips": {"trigger": "trigger2", "muzzle": "socket_muzzle", "left": "mag_socket"}
   }
  },
  "calibres": {
-  "5.56x45": {
-   "round": null
-  },
-  "7.62x51": {
-   "round": null
-  },
-  "7.62x54r": {
-   "round": null
-  },
-  "7.92x57": {
-   "round": null
-  },
-  "5.45x39": {
-   "round": null
-  }
+  "5.56x45": {"round": null},
+  "7.62x51": {"round": null},
+  "7.62x54r": {"round": null},
+  "7.92x57": {"round": null},
+  "5.45x39": {"round": null}
  },
  "magazines": {
   "5.56x45_200_belt": {
@@ -65,9 +40,7 @@
    "feed": "belt",
    "massKg": 0.5,
    "name": "5.56x45 belt box (200)",
-   "link": {
-    "gun": "m249"
-   }
+   "link": {"gun": "m249"}
   },
   "5.56x45_50_loose": {
    "gun": "m249",
@@ -76,9 +49,7 @@
    "maxLinks": 4,
    "massKg": 0.16,
    "name": "5.56x45 belt (50, links)",
-   "link": {
-    "gun": "m249"
-   }
+   "link": {"gun": "m249"}
   },
   "7.62x51_100_belt": {
    "model": "m60",
@@ -86,10 +57,7 @@
    "feed": "belt",
    "massKg": 0.4,
    "name": "7.62x51 belt pouch (100)",
-   "link": {
-    "gun": "m249",
-    "scale": 1.24
-   }
+   "link": {"gun": "m249", "scale": 1.24}
   },
   "7.62x51_50_loose": {
    "gun": "m60",
@@ -98,10 +66,7 @@
    "maxLinks": 4,
    "massKg": 0.18,
    "name": "7.62x51 belt (50, links)",
-   "link": {
-    "gun": "m249",
-    "scale": 1.24
-   }
+   "link": {"gun": "m249", "scale": 1.24}
   },
   "7.62x54r_100_belt": {
    "model": "pkm",
@@ -109,10 +74,7 @@
    "feed": "belt",
    "massKg": 0.9,
    "name": "7.62x54R belt box (100)",
-   "link": {
-    "gun": "m249",
-    "scale": 1.34
-   }
+   "link": {"gun": "m249", "scale": 1.34}
   },
   "7.62x54r_50_loose": {
    "gun": "pkm",
@@ -121,10 +83,7 @@
    "maxLinks": 4,
    "massKg": 0.2,
    "name": "7.62x54R belt (50, links)",
-   "link": {
-    "gun": "m249",
-    "scale": 1.34
-   }
+   "link": {"gun": "m249", "scale": 1.34}
   },
   "7.92x57_50_belt": {
    "model": "mg42",
@@ -132,10 +91,7 @@
    "feed": "belt",
    "massKg": 0.6,
    "name": "7.92x57 belt drum (50)",
-   "link": {
-    "gun": "m249",
-    "scale": 1.41
-   }
+   "link": {"gun": "m249", "scale": 1.41}
   },
   "7.92x57_50_loose": {
    "gun": "mg42",
@@ -144,23 +100,10 @@
    "maxLinks": 4,
    "massKg": 0.2,
    "name": "7.92x57 belt (50, links)",
-   "link": {
-    "gun": "m249",
-    "scale": 1.41
-   }
+   "link": {"gun": "m249", "scale": 1.41}
   },
-  "5.45x39_45": {
-   "model": "rpk74m",
-   "capacity": 45,
-   "massKg": 0.25,
-   "name": "5.45x39 magazine (45)"
-  },
-  "5.56x45_100_drum": {
-   "model": "ultimax",
-   "capacity": 100,
-   "massKg": 0.9,
-   "name": "5.56x45 Ultimax drum (100)"
-  }
+  "5.45x39_45": {"model": "rpk74m", "capacity": 45, "massKg": 0.25, "name": "5.45x39 magazine (45)"},
+  "5.56x45_100_drum": {"model": "ultimax", "capacity": 100, "massKg": 0.9, "name": "5.56x45 Ultimax drum (100)"}
  },
  "guns": {
   "m249": {
@@ -174,51 +117,17 @@
    "massKg": 7.5,
    "calibre": "5.56x45",
    "rpm": 800,
-   "fireModes": [
-    "auto"
-   ],
-   "parts": {
-    "charging_handle": "^charginghandle$",
-    "trigger": "^trigger$"
-   },
-   "triggerAt": [
-    0,
-    -40,
-    121
-   ],
+   "fireModes": ["auto"],
+   "parts": {"charging_handle": "^charginghandle$", "trigger": "^trigger$"},
+   "triggerAt": [0, -40, 121],
    "cover": "^topcover$",
-   "irons": {
-    "window": [
-     0.68,
-     0.76
-    ]
-   },
+   "irons": {"window": [0.68, 0.76]},
    "frames": {
-    "sight_rear": [
-     -6.4,
-     93.6,
-     249.2
-    ],
-    "sight_front": [
-     -6.4,
-     94.0,
-     -307.7
-    ],
-    "cheek": [
-     -6.4,
-     93.5,
-     346.8
-    ],
-    "belt_guide_1": [
-     -62.53,
-     47.03,
-     47.16
-    ],
-    "belt_guide_2": [
-     -68.45,
-     -2.65,
-     47.16
-    ]
+    "sight_rear": [-6.4, 93.6, 249.2],
+    "sight_front": [-6.4, 94.0, -307.7],
+    "cheek": [-6.4, 93.5, 346.8],
+    "belt_guide_1": [-62.53, 47.03, 47.16],
+    "belt_guide_2": [-68.45, -2.65, 47.16]
    },
    "belt": "^bullet$"
   },
@@ -232,20 +141,10 @@
    "massKg": 10.5,
    "calibre": "7.62x51",
    "rpm": 550,
-   "fireModes": [
-    "auto"
-   ],
-   "parts": {
-    "charging_handle": "^m60 charging handle$",
-    "trigger": "^m60 trigga$"
-   },
+   "fireModes": ["auto"],
+   "parts": {"charging_handle": "^m60 charging handle$", "trigger": "^m60 trigga$"},
    "cover": "^m60 cover$",
-   "irons": {
-    "window": [
-     0.56,
-     0.6
-    ]
-   },
+   "irons": {"window": [0.56, 0.6]},
    "bipod": {
     "hinge": "(?i)bipod base$",
     "left": "(?i)bipod l leg$",
@@ -255,21 +154,9 @@
     "seconds": 0.5
    },
    "frames": {
-    "belt_feed": [
-     -0.46,
-     24.22,
-     174.64
-    ],
-    "belt_guide_1": [
-     -62.91,
-     21.22,
-     174.64
-    ],
-    "belt_guide_2": [
-     -69.17,
-     -84.51,
-     174.64
-    ]
+    "belt_feed": [-0.46, 24.22, 174.64],
+    "belt_guide_1": [-62.91, 21.22, 174.64],
+    "belt_guide_2": [-69.17, -84.51, 174.64]
    }
   },
   "pkm": {
@@ -282,38 +169,15 @@
    "massKg": 7.5,
    "calibre": "7.62x54r",
    "rpm": 700,
-   "fireModes": [
-    "auto"
-   ],
-   "parts": {
-    "charging_handle": "^handle$",
-    "trigger": "^trigger$"
-   },
+   "fireModes": ["auto"],
+   "parts": {"charging_handle": "^handle$", "trigger": "^trigger$"},
    "cover": "^upper$",
-   "irons": {
-    "window": [
-     0.42,
-     0.46
-    ],
-    "level": true
-   },
+   "irons": {"window": [0.42, 0.46], "level": true},
    "beltSide": "right",
    "frames": {
-    "sight_front": [
-     -9.65,
-     92.1,
-     -525.81
-    ],
-    "belt_guide_1": [
-     22.53,
-     28.45,
-     137.7
-    ],
-    "belt_guide_2": [
-     64.5,
-     -11.97,
-     137.7
-    ]
+    "sight_front": [-9.65, 92.1, -525.81],
+    "belt_guide_1": [22.53, 28.45, 137.7],
+    "belt_guide_2": [64.5, -11.97, 137.7]
    }
   },
   "mg42": {
@@ -326,40 +190,18 @@
    "massKg": 11.6,
    "calibre": "7.92x57",
    "rpm": 1200,
-   "fireModes": [
-    "auto"
-   ],
-   "parts": {
-    "charging_handle": "^mg42 charging handle$",
-    "trigger": "^mg42 trigga$"
-   },
+   "fireModes": ["auto"],
+   "parts": {"charging_handle": "^mg42 charging handle$", "trigger": "^mg42 trigga$"},
    "cover": "^mg42 cover$",
-   "irons": {
-    "window": [
-     0.48,
-     0.52
-    ]
-   },
+   "irons": {"window": [0.48, 0.52]},
    "frames": {
-    "belt_feed": [
-     -14.42,
-     36.26,
-     175.59
-    ],
-    "belt_guide_1": [
-     -92.38,
-     33.26,
-     175.59
-    ],
-    "belt_guide_2": [
-     -92.38,
-     -18.74,
-     175.59
-    ]
+    "belt_feed": [-14.42, 36.26, 175.59],
+    "belt_guide_1": [-92.38, 33.26, 175.59],
+    "belt_guide_2": [-92.38, -18.74, 175.59]
    }
   },
   "rpk74m": {
-   "frames": {"sight_front": [-10.61, 93.95, -481.08], "sight_rear": [-10.60, 92.46, 24.35]},
+   "frames": {"sight_front": [-10.61, 93.95, -481.08], "sight_rear": [-10.6, 92.46, 24.35]},
    "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:belt"},
    "family": "lmg",
    "creator": "notcplkerry",
@@ -370,20 +212,9 @@
    "massKg": 5.46,
    "calibre": "5.45x39",
    "rpm": 600,
-   "fireModes": [
-    "auto",
-    "semi"
-   ],
-   "parts": {
-    "charging_handle": "^bolt carrier$",
-    "trigger": "^trigger$"
-   },
-   "irons": {
-    "window": [
-     0.5,
-     0.54
-    ]
-   },
+   "fireModes": ["auto", "semi"],
+   "parts": {"charging_handle": "^bolt carrier$", "trigger": "^trigger$"},
+   "irons": {"window": [0.5, 0.54]},
    "bipod": {
     "hinge": "(?i)bipods[ _]base$",
     "left": "(?i)bipod[ _]l$",
@@ -392,20 +223,7 @@
     "splayDeg": 12,
     "seconds": 0.5
    },
-   "ads": {
-    "zeros": [
-     100,
-     200,
-     300,
-     400,
-     500,
-     600,
-     700,
-     800,
-     900,
-     1000
-    ]
-   }
+   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]}
   },
   "ultimax": {
    "recoil": {"mechanism": "long_recoil", "device": "flash_hider", "character": "ma_recoil:belt"},
@@ -418,30 +236,12 @@
    "massKg": 4.9,
    "calibre": "5.56x45",
    "rpm": 500,
-   "fireModes": [
-    "auto",
-    "semi"
-   ],
+   "fireModes": ["auto", "semi"],
    "action": "open",
-   "parts": {
-    "charging_handle": "^charginghandle$",
-    "trigger": "^trigger$"
-   },
-   "triggerAt": [
-    5.9,
-    -23,
-    160
-   ],
-   "irons": {
-    "window": [
-     0.7,
-     0.76
-    ]
-   }
+   "parts": {"charging_handle": "^charginghandle$", "trigger": "^trigger$"},
+   "triggerAt": [5.9, -23, 160],
+   "irons": {"window": [0.7, 0.76]}
   }
  },
- "attachments": {
-  "id": "ma_attachments",
-  "pack": "content/packs/ma_attachments"
- }
+ "attachments": {"id": "ma_attachments", "pack": "content/packs/ma_attachments"}
 }

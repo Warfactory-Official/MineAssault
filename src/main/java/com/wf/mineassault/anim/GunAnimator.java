@@ -53,6 +53,8 @@ public final class GunAnimator {
         public float weight = 1;
         @Nullable
         public GunAction action;
+        /** s into {@link #action}'s step; clipless steps too (procedural mode switch). */
+        public float actionElapsed;
         /** Outgoing layers, newest first; weights sum to {@code 1 - weight}. */
         public int fromCount;
         public final String[] fromClip = new String[MAX_FADES];
@@ -65,6 +67,8 @@ public final class GunAnimator {
         @Nullable
         public String selectorClip;
         public float selectorTime;
+        /** Selector position, fire-mode index (fractional while moving) ({@link #layers}). */
+        public float selectorMode;
         /** Named persistent state layers, in stable name order. */
         public int stateLayerCount;
         public final String[] stateLayerName = new String[MAX_STATE_LAYERS];
@@ -173,6 +177,7 @@ public final class GunAnimator {
             out.bipodTime = layer.time;
         }
         segs = animations.get(GunAction.SELECTOR);
+        out.selectorMode = mode;
         out.selectorClip = null;
         if (segs != null && mode > 0) {
             at(segs, mode / (def.fireModes().size() - 1) * GunDef.Segment.seconds(segs), false, layer);
@@ -321,10 +326,9 @@ public final class GunAnimator {
         return s > 0 ? 1 / (20 * s) : 1;
     }
 
-    /** Selector per tick, fire-mode index units: one mode per {@code modeSwitch} clip, instant without one. */
+    /** Selector per tick, fire-mode index units: one mode per {@code modeSwitch} ({@link ActionTimes}), else instant. */
     public static float selectorStep(GunDef def) {
-        List<GunDef.Segment> segs = def.animations().get(GunAction.MODE_SWITCH);
-        float s = segs == null ? 0 : GunDef.Segment.seconds(segs);
+        float s = ActionTimes.ticks(def, GunAction.MODE_SWITCH) / 20F;
         return s > 0 ? 1 / (20 * s) : Float.MAX_VALUE;
     }
 
@@ -809,6 +813,7 @@ public final class GunAnimator {
             e -= c.duration;
         }
         out.action = s.action;
+        out.actionElapsed = e;
         if (s.segs == null) {
             out.clip = null;
             out.speed = 0;

@@ -324,12 +324,5 @@
   "barrel": {
     "perShot": 1.91,
     "tau": 119
-  },
-  "animations": {
-    "selector": {
-      "clip": "selector",
-      "start": 0,
-      "end": 0.2
-    }
   }
 }

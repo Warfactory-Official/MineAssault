@@ -1,0 +1,150 @@
+{"gun": "g95", "op": "irons", "time": "2026-12-03T10:30:01+00:00"}
+{"gun": "galil", "op": "irons", "time": "2026-12-03T10:30:04+00:00"}
+{"gun": "type_89", "op": "irons", "time": "2026-12-03T10:30:09+00:00"}
+{"gun": "vz_58", "op": "irons", "rear": [-9.7, 80.9, -45.0], "front": [-9.7, 74.7, -402.3], "time": "2026-12-03T10:36:54+00:00"}
+{"gun": "vz_58", "op": "irons", "rear": [-9.7, 80.9, -45.0], "time": "2026-12-03T10:36:54+00:00"}
+{"gun": "type_89", "op": "extras", "role": "charging_handle", "key": "mineassaultTravel", "value": 0.6, "time": "2026-12-03T10:44:54+00:00"}
+{"gun": "type_81", "op": "scale", "factor": 0.5988, "time": "2026-12-03T10:46:18+00:00"}
+{"gun": "sg_550", "op": "mag-scale", "mag": "ma_assault:mag/5.56x45_30_sig", "factor": 0.96, "time": "2026-12-03T10:50:53+00:00"}
+{"gun": "sg_550", "op": "extras", "role": "mag_socket", "key": "mineassaultWellDepth", "value": 0.038, "time": "2026-12-03T11:28:31+00:00"}
+{"gun": "sg_551", "op": "extras", "role": "mag_socket", "key": "mineassaultWellDepth", "value": 0.038, "time": "2026-12-03T11:28:36+00:00"}
+{"gun": "sg_552", "op": "extras", "role": "mag_socket", "key": "mineassaultWellDepth", "value": 0.038, "time": "2026-12-03T11:28:45+00:00"}
+{"gun": "sg_553", "op": "extras", "role": "mag_socket", "key": "mineassaultWellDepth", "value": 0.038, "time": "2026-12-03T11:28:47+00:00"}
+{"gun": "xm8", "op": "frame", "role": "mount_socket:sight", "at": [-2, 80, 100], "time": "2026-12-03T11:45:20+00:00"}
+{"gun": "xm8", "op": "def", "path": "slots.sight", "value": {"accepts": ["ma_attachments:xm8_ism"], "default": "ma_attachments:xm8_ism", "placement": {"ma_attachments:xm8_ism": {"hide": ["mbus3 rear sight 0", "mbus3 front sight 0"]}}}, "time": "2026-12-03T11:45:20+00:00"}
+{"gun": "xm8", "op": "cut", "box": [[-30, 84, 30], [30, 145, 170]], "nodes": "raw:body_00$", "islands": true, "time": "2026-12-03T11:45:20+00:00"}
+{"gun": "xm8", "op": "move", "nodes": "mbus3", "by": [0, -49.3, 0], "time": "2026-12-03T11:45:20+00:00"}
+{"gun": "xm8", "op": "frame", "role": "sight_rear", "by": [0, -49.3, 0], "time": "2026-12-03T11:45:20+00:00"}
+{"gun": "xm8", "op": "frame", "role": "sight_front", "by": [0, -49.3, 0], "time": "2026-12-03T11:45:20+00:00"}
+{"gun": "xm8", "op": "irons", "centre": false, "time": "2026-12-03T11:45:20+00:00"}
+{"gun": "aai_acr", "op": "selector-data", "time": "2026-12-03T12:44:19+00:00"}
+{"gun": "acr", "op": "selector-data", "time": "2026-12-03T12:44:22+00:00"}
+{"gun": "aek_971", "op": "selector-data", "time": "2026-12-03T12:44:31+00:00"}
+{"gun": "aek_972", "op": "selector-data", "time": "2026-12-03T12:44:34+00:00"}
+{"gun": "ak_101", "op": "selector-data", "time": "2026-12-03T12:44:40+00:00"}
+{"gun": "ak_102", "op": "selector-data", "time": "2026-12-03T12:44:45+00:00"}
+{"gun": "ak_104", "op": "selector-data", "time": "2026-12-03T12:44:51+00:00"}
+{"gun": "ak_105", "op": "selector-data", "time": "2026-12-03T12:44:57+00:00"}
+{"gun": "ak_107", "op": "selector-data", "time": "2026-12-03T12:44:59+00:00"}
+{"gun": "ak_108", "op": "selector-data", "time": "2026-12-03T12:45:01+00:00"}
+{"gun": "ak_109", "op": "selector-data", "time": "2026-12-03T12:45:07+00:00"}
+{"gun": "ak_12", "op": "selector-data", "time": "2026-12-03T12:45:15+00:00"}
+{"gun": "ak_200", "op": "selector-data", "time": "2026-12-03T12:45:23+00:00"}
+{"gun": "ak_201", "op": "selector-data", "time": "2026-12-03T12:45:31+00:00"}
+{"gun": "ak_202", "op": "selector-data", "time": "2026-12-03T12:45:42+00:00"}
+{"gun": "ak_203", "op": "selector-data", "time": "2026-12-03T12:45:50+00:00"}
+{"gun": "ak_205", "op": "selector-data", "time": "2026-12-03T12:46:01+00:00"}
+{"gun": "an_94", "op": "selector-data", "time": "2026-12-03T12:46:03+00:00"}
+{"gun": "arx160", "op": "selector-data", "time": "2026-12-03T12:46:10+00:00"}
+{"gun": "bren_2", "op": "selector-data", "time": "2026-12-03T12:46:13+00:00"}
+{"gun": "g36", "op": "selector-data", "time": "2026-12-03T12:46:21+00:00"}
+{"gun": "g36c", "op": "selector-data", "time": "2026-12-03T12:46:22+00:00"}
+{"gun": "g95", "op": "selector-data", "time": "2026-12-03T12:46:32+00:00"}
+{"gun": "galil", "op": "selector-data", "time": "2026-12-03T12:46:33+00:00"}
+{"gun": "hk33", "op": "selector-data", "time": "2026-12-03T12:46:35+00:00"}
+{"gun": "hk416", "op": "selector-data", "time": "2026-12-03T12:46:41+00:00"}
+{"gun": "m70", "op": "selector-data", "time": "2026-12-03T12:46:45+00:00"}
+{"gun": "mcx_spear", "op": "selector-data", "time": "2026-12-03T12:46:54+00:00"}
+{"gun": "mcx_spear_assaulter", "op": "selector-data", "time": "2026-12-03T12:47:02+00:00"}
+{"gun": "rk_62", "op": "selector-data", "time": "2026-12-03T12:47:05+00:00"}
+{"gun": "sg_550", "op": "selector-data", "time": "2026-12-03T12:47:12+00:00"}
+{"gun": "sg_551", "op": "selector-data", "time": "2026-12-03T12:47:17+00:00"}
+{"gun": "sg_552", "op": "selector-data", "time": "2026-12-03T12:47:25+00:00"}
+{"gun": "sg_553", "op": "selector-data", "time": "2026-12-03T12:47:27+00:00"}
+{"gun": "type_81", "op": "selector-data", "time": "2026-12-03T12:47:28+00:00"}
+{"gun": "vz_58", "op": "selector-data", "time": "2026-12-03T12:47:31+00:00"}
+{"gun": "xm8", "op": "selector-data", "time": "2026-12-03T12:47:33+00:00"}
+{"gun": "aek_971", "op": "well", "rock": true, "time": "2026-12-03T14:28:01+00:00"}
+{"gun": "aek_972", "op": "well", "rock": true, "time": "2026-12-03T14:28:04+00:00"}
+{"gun": "ak_101", "op": "well", "rock": true, "time": "2026-12-03T14:28:10+00:00"}
+{"gun": "ak_102", "op": "well", "rock": true, "time": "2026-12-03T14:28:15+00:00"}
+{"gun": "ak_104", "op": "well", "rock": true, "time": "2026-12-03T14:28:21+00:00"}
+{"gun": "ak_105", "op": "well", "rock": true, "time": "2026-12-03T14:28:27+00:00"}
+{"gun": "ak_107", "op": "well", "rock": true, "time": "2026-12-03T14:28:29+00:00"}
+{"gun": "ak_108", "op": "well", "rock": true, "time": "2026-12-03T14:28:32+00:00"}
+{"gun": "ak_109", "op": "well", "rock": true, "time": "2026-12-03T14:28:38+00:00"}
+{"gun": "ak_12", "op": "well", "rock": true, "time": "2026-12-03T14:28:46+00:00"}
+{"gun": "ak_12_2012", "op": "well", "rock": true, "time": "2026-12-03T14:28:50+00:00"}
+{"gun": "ak_200", "op": "well", "rock": true, "time": "2026-12-03T14:28:58+00:00"}
+{"gun": "ak_201", "op": "well", "rock": true, "time": "2026-12-03T14:29:06+00:00"}
+{"gun": "ak_202", "op": "well", "rock": true, "time": "2026-12-03T14:29:17+00:00"}
+{"gun": "ak_203", "op": "well", "rock": true, "time": "2026-12-03T14:29:25+00:00"}
+{"gun": "ak_205", "op": "well", "rock": true, "time": "2026-12-03T14:29:36+00:00"}
+{"gun": "an_94", "op": "well", "rock": true, "time": "2026-12-03T14:29:38+00:00"}
+{"gun": "galil", "op": "well", "rock": true, "time": "2026-12-03T14:29:40+00:00"}
+{"gun": "m70", "op": "well", "rock": true, "time": "2026-12-03T14:29:44+00:00"}
+{"gun": "rk_62", "op": "well", "rock": true, "time": "2026-12-03T14:29:46+00:00"}
+{"gun": "type_81", "op": "well", "rock": true, "time": "2026-12-03T14:29:48+00:00"}
+{"gun": "vz_58", "op": "well", "rock": true, "time": "2026-12-03T14:29:51+00:00"}
+{"gun": "sg_550", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:31:21+00:00"}
+{"gun": "sg_551", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:31:26+00:00"}
+{"gun": "sg_552", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:31:34+00:00"}
+{"gun": "sg_553", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:31:36+00:00"}
+{"gun": "arx160", "op": "well", "rock": false, "time": "2026-12-03T14:31:43+00:00"}
+{"gun": "beryl", "op": "well", "rock": false, "time": "2026-12-03T14:31:46+00:00"}
+{"gun": "type_89", "op": "well", "rock": false, "time": "2026-12-03T14:31:48+00:00"}
+{"gun": "aek_971", "op": "well", "rock": true, "time": "2026-12-03T14:43:58+00:00"}
+{"gun": "aek_972", "op": "well", "rock": true, "time": "2026-12-03T14:44:00+00:00"}
+{"gun": "ak_101", "op": "well", "rock": true, "time": "2026-12-03T14:44:06+00:00"}
+{"gun": "ak_102", "op": "well", "rock": true, "time": "2026-12-03T14:44:12+00:00"}
+{"gun": "ak_104", "op": "well", "rock": true, "time": "2026-12-03T14:44:17+00:00"}
+{"gun": "ak_105", "op": "well", "rock": true, "time": "2026-12-03T14:44:23+00:00"}
+{"gun": "ak_107", "op": "well", "rock": true, "time": "2026-12-03T14:44:25+00:00"}
+{"gun": "ak_108", "op": "well", "rock": true, "time": "2026-12-03T14:44:28+00:00"}
+{"gun": "ak_109", "op": "well", "rock": true, "time": "2026-12-03T14:44:34+00:00"}
+{"gun": "ak_12", "op": "well", "rock": true, "time": "2026-12-03T14:44:42+00:00"}
+{"gun": "ak_12_2012", "op": "well", "rock": true, "time": "2026-12-03T14:44:46+00:00"}
+{"gun": "ak_200", "op": "well", "rock": true, "time": "2026-12-03T14:44:53+00:00"}
+{"gun": "ak_201", "op": "well", "rock": true, "time": "2026-12-03T14:45:01+00:00"}
+{"gun": "ak_202", "op": "well", "rock": true, "time": "2026-12-03T14:45:13+00:00"}
+{"gun": "ak_203", "op": "well", "rock": true, "time": "2026-12-03T14:45:21+00:00"}
+{"gun": "ak_205", "op": "well", "rock": true, "time": "2026-12-03T14:45:32+00:00"}
+{"gun": "an_94", "op": "well", "rock": true, "time": "2026-12-03T14:45:34+00:00"}
+{"gun": "galil", "op": "well", "rock": true, "time": "2026-12-03T14:45:35+00:00"}
+{"gun": "m70", "op": "well", "rock": true, "time": "2026-12-03T14:45:39+00:00"}
+{"gun": "rk_62", "op": "well", "rock": true, "time": "2026-12-03T14:45:41+00:00"}
+{"gun": "type_81", "op": "well", "rock": true, "time": "2026-12-03T14:45:43+00:00"}
+{"gun": "vz_58", "op": "well", "rock": true, "time": "2026-12-03T14:45:46+00:00"}
+{"gun": "sg_550", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:47:16+00:00"}
+{"gun": "sg_551", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:47:21+00:00"}
+{"gun": "sg_552", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:47:30+00:00"}
+{"gun": "sg_553", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T14:47:31+00:00"}
+{"gun": "arx160", "op": "well", "rock": false, "time": "2026-12-03T14:47:39+00:00"}
+{"gun": "beryl", "op": "well", "rock": false, "time": "2026-12-03T14:47:42+00:00"}
+{"gun": "type_89", "op": "well", "rock": false, "time": "2026-12-03T14:47:44+00:00"}
+{"gun": "aek_971", "op": "well", "rock": true, "time": "2026-12-03T14:58:30+00:00"}
+{"gun": "aek_972", "op": "well", "rock": true, "time": "2026-12-03T14:58:32+00:00"}
+{"gun": "ak_101", "op": "well", "rock": true, "time": "2026-12-03T14:58:38+00:00"}
+{"gun": "ak_102", "op": "well", "rock": true, "time": "2026-12-03T14:58:44+00:00"}
+{"gun": "ak_104", "op": "well", "rock": true, "time": "2026-12-03T14:58:49+00:00"}
+{"gun": "ak_105", "op": "well", "rock": true, "time": "2026-12-03T14:58:55+00:00"}
+{"gun": "ak_107", "op": "well", "rock": true, "time": "2026-12-03T14:58:57+00:00"}
+{"gun": "ak_108", "op": "well", "rock": true, "time": "2026-12-03T14:59:00+00:00"}
+{"gun": "ak_109", "op": "well", "rock": true, "time": "2026-12-03T14:59:06+00:00"}
+{"gun": "ak_12", "op": "well", "rock": true, "time": "2026-12-03T14:59:14+00:00"}
+{"gun": "ak_12_2012", "op": "well", "rock": true, "time": "2026-12-03T14:59:18+00:00"}
+{"gun": "ak_200", "op": "well", "rock": true, "time": "2026-12-03T14:59:25+00:00"}
+{"gun": "ak_201", "op": "well", "rock": true, "time": "2026-12-03T14:59:33+00:00"}
+{"gun": "ak_202", "op": "well", "rock": true, "time": "2026-12-03T14:59:44+00:00"}
+{"gun": "ak_203", "op": "well", "rock": true, "time": "2026-12-03T14:59:52+00:00"}
+{"gun": "ak_205", "op": "well", "rock": true, "time": "2026-12-03T15:00:03+00:00"}
+{"gun": "an_94", "op": "well", "rock": true, "time": "2026-12-03T15:00:05+00:00"}
+{"gun": "galil", "op": "well", "rock": true, "time": "2026-12-03T15:00:07+00:00"}
+{"gun": "m70", "op": "well", "rock": true, "time": "2026-12-03T15:00:11+00:00"}
+{"gun": "rk_62", "op": "well", "rock": true, "time": "2026-12-03T15:00:13+00:00"}
+{"gun": "type_81", "op": "well", "rock": true, "time": "2026-12-03T15:00:14+00:00"}
+{"gun": "vz_58", "op": "well", "rock": true, "time": "2026-12-03T15:00:18+00:00"}
+{"gun": "sg_550", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T15:01:47+00:00"}
+{"gun": "sg_551", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T15:01:52+00:00"}
+{"gun": "sg_552", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T15:02:01+00:00"}
+{"gun": "sg_553", "op": "well", "rock": true, "depth": 38, "time": "2026-12-03T15:02:02+00:00"}
+{"gun": "arx160", "op": "well", "rock": false, "time": "2026-12-03T15:02:10+00:00"}
+{"gun": "beryl", "op": "well", "rock": false, "time": "2026-12-03T15:02:13+00:00"}
+{"gun": "type_89", "op": "well", "rock": false, "time": "2026-12-03T15:02:15+00:00"}
+{"gun": "g36", "op": "mag-base", "time": "2026-12-03T15:02:42+00:00"}
+{"gun": "g36c", "op": "mag-base", "time": "2026-12-03T15:02:44+00:00"}
+{"gun": "xm8", "op": "mag-base", "time": "2026-12-03T15:02:46+00:00"}
+{"gun": "g95", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:06:40+00:00"}
+{"gun": "hk416", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:06:46+00:00"}
+{"gun": "mcx_spear", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:06:54+00:00"}
+{"gun": "mcx_spear_assaulter", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:07:03+00:00"}

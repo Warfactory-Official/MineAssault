@@ -2,6 +2,7 @@ package com.wf.mineassault.view;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wf.gemrender.gltf.GltfPose;
@@ -33,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 1P arm ratchet, every default gun x side against {@code src/test/arm-gate.json}: settled hip / ADS hold, injected bob +
  * kick, every family motion. Worse than baseline + {@link #TOLERANCE} => fails; gun absent from the baseline: worst
- * baseline value of that side. Intended change: {@code gradlew test --tests *ArmGateTest -ParmGateUpdate}, diff reviewed.
+ * baseline value of that side. Intended change: {@code gradlew test --tests *ArmGateTest -ParmGateUpdate}, diff reviewed;
+ * {@code -ParmGateUpdate=<gun>,...} ({@code ns:gun} or {@code gun}) measures and rewrites only those guns' rows.
  */
 class ArmGateTest {
     private static final Path PACKS = Path.of(System.getProperty("mineassault.contentPacks", "content/packs"));
@@ -69,10 +71,29 @@ class ArmGateTest {
     }
 
     private static void run() throws IOException {
+        String update = System.getProperty("mineassault.armGateUpdate", "");
+        List<String> only = update.isEmpty() || update.equals("all") ? List.of() : List.of(update.split(","));
         Map<String, Map<String, Float>> measured = new TreeMap<>();
-        for (Path file : guns()) measure(file, measured);
+        for (Path file : guns()) {
+            String id = file.getParent().getParent().getFileName() + ":" + file.getFileName().toString().replace(".json", "");
+            if (only.isEmpty() || only.stream().anyMatch(g -> id.equals(g) || id.endsWith(":" + g))) measure(file, measured);
+        }
+        if (!only.isEmpty()) {
+            if (measured.size() != 2 * only.size()) throw new IOException("armGateUpdate guns " + only + " -> rows " + measured.keySet());
+            JsonObject out = JsonParser.parseString(Files.readString(BASELINE)).getAsJsonObject();
+            Map<String, JsonElement> rows = new TreeMap<>(out.asMap());
+            measured.forEach((row, metrics) -> {
+                JsonObject values = new JsonObject();
+                metrics.forEach((k, v) -> values.addProperty(k, Math.round(v * 1000) / 1000F));
+                rows.put(row, values);
+            });
+            JsonObject sorted = new JsonObject();
+            rows.forEach(sorted::add);
+            Files.writeString(BASELINE, new GsonBuilder().setPrettyPrinting().create().toJson(sorted) + "\n");
+            return;
+        }
         assertTrue(measured.size() > 200, "gun x side rows: " + measured.size());
-        if (Boolean.getBoolean("mineassault.armGateUpdate")) {
+        if (!update.isEmpty()) {
             JsonObject out = new JsonObject();
             measured.forEach((row, metrics) -> {
                 JsonObject values = new JsonObject();
@@ -225,7 +246,7 @@ class ArmGateTest {
         JsonObject motionJson = new JsonObject();
         motionJson.addProperty("glb", asset(motion.get("model").getAsString()).toString());
         motionJson.addProperty("id", motion.get("family").getAsString() + "/" + motion.get("stem").getAsString());
-        for (String key : new String[]{"family", "model", "clip", "start", "end"}) motionJson.add(key, motion.get(key));
+        for (String key : new String[]{"family", "action", "model", "clip", "start", "end"}) motionJson.add(key, motion.get(key));
         float speed = motion.has("speed") ? motion.get("speed").getAsFloat() : 1;
         motionJson.addProperty("speed", speed);
         JsonObject target = new JsonObject();

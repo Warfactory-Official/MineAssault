@@ -25,7 +25,7 @@ class MotionResolverTest {
                 ResourceLocation.parse("test:models/motion.glb"), "inspect", 0, 2, 1);
         var motions = Map.of(motion.id(), motion);
 
-        var resolved = MotionResolver.withFamilyMotions(motions, member);
+        var resolved = MotionResolver.withFamilyMotions(motions, member, false);
         assertEquals("@motion/test:motion/ak_inspect", resolved.animations().get(GunAction.INSPECT).getFirst().clip());
         assertEquals(2F, resolved.animations().get(GunAction.INSPECT).getFirst().end());
         GunAnimator animator = new GunAnimator(resolved);
@@ -38,7 +38,7 @@ class MotionResolverTest {
         exact.putAll(member.animations());
         exact.put(GunAction.INSPECT, List.of(new GunDef.Segment("gun_inspect", 0, 1, 1)));
         var exactMember = member.withAnimations(exact);
-        assertEquals("gun_inspect", MotionResolver.withFamilyMotions(motions, exactMember).animations()
+        assertEquals("gun_inspect", MotionResolver.withFamilyMotions(motions, exactMember, false).animations()
                 .get(GunAction.INSPECT).getFirst().clip());
     }
 
@@ -49,12 +49,12 @@ class MotionResolverTest {
                 .withAnimations(Map.of());
         var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_sprint"), family, GunAction.SPRINT,
                 ResourceLocation.parse("test:models/sprint.glb"), "sprint", 0, 0.8F, 1.1F);
-        var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member);
+        var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false);
         assertEquals(GunDef.Sprint.FAMILY, resolved.sprint());
         assertEquals(motion.clipKey(), resolved.animations().get(GunAction.SPRINT).getFirst().clip());
 
         var own = member.withAnimations(Map.of(GunAction.SPRINT, List.of(new GunDef.Segment("gun_sprint", 0, 1, 1))));
-        assertEquals(GunDef.Sprint.BASE, MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), own).sprint());
+        assertEquals(GunDef.Sprint.BASE, MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), own, false).sprint());
     }
 
     @Test
@@ -66,7 +66,7 @@ class MotionResolverTest {
                 ResourceLocation.parse("test:models/draw.glb"), "draw", 0, 0.35F, 1, List.of(0.05F), null, 0, true);
         assertEquals(List.of(new GunDef.Segment(motion.clipKey(), 0.05F, 0.35F, 1, true),
                         new GunDef.Segment(motion.clipKey(), 0, 0.05F, 1, true)),
-                MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member).animations()
+                MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false).animations()
                         .get(GunAction.TAKEDOWN));
     }
 
@@ -77,7 +77,7 @@ class MotionResolverTest {
                 .withAnimations(Map.of());
         var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
                 ResourceLocation.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(0.35F, 0.9F));
-        var segments = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member).animations()
+        var segments = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false).animations()
                 .get(GunAction.RELOAD_TACTICAL);
         assertEquals(List.of(new GunDef.Segment(motion.clipKey(), 0, 0.35F, 1), new GunDef.Segment(motion.clipKey(),
                 0.35F, 0.9F, 1), new GunDef.Segment(motion.clipKey(), 0.9F, 2, 1)), segments);
@@ -90,7 +90,7 @@ class MotionResolverTest {
                 .withAnimations(Map.of(), Map.of(), Map.of());
         var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
                 ResourceLocation.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(), 1.5F, 0.4F);
-        var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member);
+        var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false);
         assertEquals(0.4F, resolved.tails().get(GunAction.RELOAD_TACTICAL));
         assertEquals(1.5F, resolved.commits().get(GunAction.RELOAD_TACTICAL));
         GunAnimator animator = new GunAnimator(resolved);

@@ -10,9 +10,11 @@ import numpy as np
 
 from glb_format import chunks, encode
 from grenades import third_person, MW_UNIT
+from malib import specfmt
 from malib import barrelheat, irons, mounts, picatinny, policy
 from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation, quaternion_matrix
 from malib.motion import HANDS, canonical_matrix, cut_sound, foley_event, load_spec
+from malib.motion import sound_key as sound_key_of
 from malib.rig import (ROOT, Pose, front_end, left_end, load_def, loops, metres_per_unit, rear_end, right_end, section,
                        standard_grip, stock_probe)
 from malib.rig import feed_lips as rig_feed_lips
@@ -1615,7 +1617,8 @@ def family_setup(spec: dict) -> dict:
         # `soundReference`: handling foley of the motion source; fire sounds stay the reference gun's
         handling = json.loads((ROOT / f['soundReference']).read_text()) if 'soundReference' in f else reference
         sounds = {}
-        for sound_key, source_key in motion['sounds'].items():
+        for named, source_key in motion['sounds'].items():
+            sound_key = sound_key_of(motion, named)
             if isinstance(source_key, dict):  # literal gun sound (keyed families: no foley pack of their own)
                 sounds[sound_key] = source_key
                 continue
@@ -2170,7 +2173,7 @@ def rails_command(guns: list[str], write: bool) -> dict:
             report[f'{view.name}/{gun_id}'] = {k: v['accepts'] if v else None for k, v in slots.items()
                                                if k.startswith('rail_') or v is None}
     if write:
-        mounts.SPEC.write_text(json.dumps(spec, indent=1) + '\n')
+        specfmt.save(mounts.SPEC, spec)
     return report
 
 

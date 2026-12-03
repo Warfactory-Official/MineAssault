@@ -208,6 +208,20 @@ def main():
     rails.add_argument('guns', nargs='*', help='gun ids (default: all)')
     rails.add_argument('--write', action='store_true')
 
+    edit = commands.add_parser('gun-edit', help='shipped default gun glb + def <- ops (malib/gunedit.py OPS), all-or-nothing, '
+                               'checked before / after, journaled in specs/gun_edits; dry run without --write')
+    edit.add_argument('gun', nargs='?', help='gun id')
+    edit.add_argument('ops', nargs='*', type=json.loads, help='op objects, e.g. \'{"op": "frame", "role": "grip_left", '
+                      '"by": [0, 0, -20]}\'')
+    edit.add_argument('--file', type=Path, help='JSON {gun: [ops]} applied gun by gun')
+    edit.add_argument('--replay', metavar='PACK', help='re-apply the pack journal (after a pack rebuild)')
+    edit.add_argument('--write', action='store_true')
+    edit.add_argument('--force', action='store_true', help='keep the result despite new check errors')
+    gun_check = commands.add_parser('gun-check', help='default guns: iron sight + rig checks (trigger hand, selector, '
+                                    'moving parts, line vs bore); exit 1 on errors')
+    gun_check.add_argument('guns', nargs='*', help='gun ids (default: all)')
+    gun_check.add_argument('--quiet', action='store_true', help='guns with errors only')
+
     gun_sounds = commands.add_parser('gun-sounds', help='STALKER gun sound folders -> ma_sounds_stalker pack + default gun sounds')
     gun_sounds.add_argument('src', type=Path, nargs='?', default=ROOT / 'sound-temp' / 'guns')
     commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots) + arm test skin')
@@ -362,6 +376,22 @@ def main():
         from malib import sketchfab
         for written in sketchfab.sight_hides_command(args.guns, args.out):
             print(written)
+    elif args.command == 'gun-edit':
+        from malib import gunedit
+        if args.replay:
+            lines = gunedit.replay(args.replay, [args.gun] if args.gun else [], args.write)
+            print('\n'.join(lines))
+        else:
+            jobs = json.loads(args.file.read_text()) if args.file else {args.gun: args.ops}
+            lines = []
+            for gun, ops in jobs.items():  # printed per gun: a later gun's failure keeps earlier reports
+                done = gunedit.apply(gun, ops, args.write, args.force)
+                print('\n'.join(done), flush=True)
+                lines += done
+        sys.exit(1 if any('REVERTED' in line for line in lines) else 0)
+    elif args.command == 'gun-check':
+        from malib import gunedit
+        sys.exit(0 if gunedit.check_command(args.guns, args.quiet) else 1)
     elif args.command == 'sketchfab-rails':
         from malib import sketchfab
         print(json.dumps(sketchfab.rails_command(args.guns, args.write), indent=1))

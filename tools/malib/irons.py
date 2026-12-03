@@ -30,6 +30,7 @@ POST_WIDTH_AT = 1e-3  # m below the post top: width
 POST_CENTRE_AT = 2.5e-4  # m below the post top: centre
 POST_SLANT = 0.25  # centre drift per depth under the top beyond which a peak is an edge, not a post
 POST_SLANT_AT = (5e-4, 1.5e-3)  # m under the top: levels compared for the drift
+FRONT_HOOD = 0.03  # m before sight_front: nearest layer there = front sight (hood, bead), not a rear sight
 FRONT_REACH = 0.3  # m beyond sight_front still front sight (hood, ears)
 POST_SOLID = 3e-3  # m of material under a top edge for it to be a post (a hood arc is thinner)
 POST_GROOVE = 1e-3  # m: narrower dips in the post profile are grooves in one post top
@@ -47,7 +48,7 @@ ALIGN_PASSES = 8
 ALIGN_DONE = 2e-6  # m largest frame move that ends alignment
 CHUNK = 1 << 21  # ray x triangle pairs per batch
 FRONT_KEY = 'frontSight'  # sight_front node extras: FRONT_KINDS item, default post (tools only; game ignores it)
-FRONT_KINDS = ('post', 'ring')
+FRONT_KINDS = ('post', 'ring', 'none')  # none: no sights modelled (M134); frames = nominal aim line, not checked
 
 
 def unit(v):
@@ -215,6 +216,10 @@ def rear_sight(view):
     # Nearest layer per direction (the rear sight hides what lies beyond it); median over directions that see one.
     nearest = depth.min(axis=1)
     view.rear_depth = float(np.median(nearest[np.isfinite(nearest)]))
+    if view.front is not None and view.rear_depth > float(np.dot(np.subtract(view.front, view.at), view.f)) \
+            - FRONT_HOOD / view.mpu:
+        # nearest layer = the front sight (rear wider than WINDOW: UMP45 U) => no rear sight seen, not a hood "aperture"
+        return {'status': 'none'}
     limit = view.rear_depth + REAR_DEPTH / view.mpu
     rear = depth < limit
     found = rear.any(axis=1)
@@ -871,7 +876,7 @@ def check_model(model, definition, mpu, lift=0.0):
     except ValueError:
         pose, world = None, model.world()
     frames = model_frames(model, world)
-    if 'sight_rear' not in frames or 'sight_front' not in frames:
+    if 'sight_rear' not in frames or 'sight_front' not in frames or model_front_kind(model) == 'none':
         return None
     if (definition.get('ads') or {}).get('ladder'):
         world = ladder_level(model, world, frames, lift)

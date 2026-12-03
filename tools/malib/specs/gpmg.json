@@ -4,36 +4,20 @@
  "namespace": "ma_gpmg",
  "creator": "tastytony",
  "description": "MA defaults: General-purpose machine guns",
- "requires": [
-  "ma_synth",
-  "ma_defaults_lmgs"
- ],
+ "requires": ["ma_synth", "ma_defaults_lmgs"],
  "families": {
   "belt": {
    "spec": "belt_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m249.json",
    "grab": "right_end",
-   "operations": [
-    "charging_handle",
-    "trigger"
-   ],
+   "operations": ["charging_handle", "trigger"],
    "action": "open",
    "flash": "mg",
    "feed": "belt",
-   "grips": {
-    "trigger": "trigger",
-    "muzzle": "socket_muzzle"
-   }
+   "grips": {"trigger": "trigger", "muzzle": "socket_muzzle"}
   }
  },
- "calibres": {
-  "7.62x51": {
-   "round": null
-  },
-  "7.62x39": {
-   "round": null
-  }
- },
+ "calibres": {"7.62x51": {"round": null}, "7.62x39": {"round": null}},
  "magazines": {
   "7.62x51_100_belt": {
    "duplicateOf": "ma_lmgs:mag/7.62x51_100_belt",
@@ -42,9 +26,7 @@
    "feed": "belt",
    "massKg": 0.5,
    "name": "7.62x51 belt box (100)",
-   "link": {
-    "gun": "m240b"
-   }
+   "link": {"gun": "m240b"}
   },
   "7.62x51_50_drum": {
    "model": "mg3",
@@ -52,9 +34,7 @@
    "feed": "belt",
    "massKg": 0.4,
    "name": "7.62x51 belt drum (50)",
-   "link": {
-    "gun": "mg3"
-   }
+   "link": {"gun": "mg3"}
   },
   "7.62x51_100_hk": {
    "model": "hk21e",
@@ -62,9 +42,7 @@
    "feed": "belt",
    "massKg": 0.5,
    "name": "7.62x51 HK belt box (100)",
-   "link": {
-    "gun": "hk21e"
-   }
+   "link": {"gun": "hk21e"}
   },
   "7.62x51_50_loose": {
    "duplicateOf": "ma_lmgs:mag/7.62x51_50_loose",
@@ -74,9 +52,7 @@
    "maxLinks": 4,
    "massKg": 0.18,
    "name": "7.62x51 belt (50, links)",
-   "link": {
-    "gun": "m240b"
-   }
+   "link": {"gun": "m240b"}
   },
   "7.62x39_100_drum": {
    "model": "rpd",
@@ -84,10 +60,7 @@
    "feed": "belt",
    "massKg": 0.6,
    "name": "7.62x39 RPD drum (100)",
-   "link": {
-    "gun": "m240b",
-    "scale": 0.79
-   }
+   "link": {"gun": "m240b", "scale": 0.79}
   },
   "7.62x39_50_loose": {
    "gun": "rpd",
@@ -96,10 +69,7 @@
    "maxLinks": 4,
    "massKg": 0.14,
    "name": "7.62x39 belt (50, links)",
-   "link": {
-    "gun": "m240b",
-    "scale": 0.79
-   }
+   "link": {"gun": "m240b", "scale": 0.79}
   }
  },
  "guns": {
@@ -113,43 +83,13 @@
    "massKg": 12.5,
    "calibre": "7.62x51",
    "rpm": 750,
-   "fireModes": [
-    "auto"
-   ],
-   "parts": {
-    "charging_handle": "^charginghandle$",
-    "trigger": "^trigger$"
-   },
-   "triggerAt": [
-    16,
-    -25,
-    252
-   ],
+   "fireModes": ["auto"],
+   "parts": {"charging_handle": "^charginghandle$", "trigger": "^trigger$"},
+   "triggerAt": [16, -25, 252],
    "cover": "^topcover$",
    "belt": "^bullet$",
-   "irons": {
-    "window": [
-     0.75,
-     0.79
-    ],
-    "front": [
-     0.05,
-     0.09
-    ],
-    "level": true
-   },
-   "frames": {
-    "belt_guide_1": [
-     -43.33,
-     53.31,
-     79.2
-    ],
-    "belt_guide_2": [
-     -54.71,
-     -35.03,
-     79.2
-    ]
-   }
+   "irons": {"window": [0.75, 0.79], "front": [0.05, 0.09], "level": true},
+   "frames": {"belt_guide_1": [-43.33, 53.31, 79.2], "belt_guide_2": [-54.71, -35.03, 79.2]}
   },
   "mg3": {
    "recoil": {"mechanism": "short_recoil", "device": "flash_hider", "character": "ma_recoil:belt"},
@@ -162,84 +102,26 @@
    "massKg": 11.5,
    "calibre": "7.62x51",
    "rpm": 1100,
-   "fireModes": [
-    "auto"
-   ],
+   "fireModes": ["auto"],
    "belt": "^mg3 beltlinks",
-   "irons": {
-    "window": [
-     0.47,
-     0.51
-    ],
-    "front": [
-     0.1,
-     0.14
-    ]
-   },
+   "irons": {"window": [0.47, 0.51], "front": [0.1, 0.14]},
    "pieces": {
     "mg3 cover": {
      "node": "^mg3 hull$",
-     "box": [
-      [
-       -50,
-       60,
-       55
-      ],
-      [
-       50,
-       100,
-       295
-      ]
-     ]
+     "box": [[-50, 60, 55], [50, 100, 295]]
     },
     "mg3 handle": {
      "node": "^mg3 hull$",
-     "box": [
-      [
-       40,
-       15,
-       -30
-      ],
-      [
-       75,
-       75,
-       75
-      ]
-     ]
+     "box": [[40, 15, -30], [75, 75, 75]]
     },
     "mg3 trigger": {
      "node": "^mg3 trim$",
-     "box": [
-      [
-       0,
-       -46,
-       190
-      ],
-      [
-       18,
-       3,
-       235
-      ]
-     ]
+     "box": [[0, -46, 190], [18, 3, 235]]
     }
    },
-   "parts": {
-    "charging_handle": "^mg3 handle$",
-    "trigger": "^mg3 trigger$"
-   },
+   "parts": {"charging_handle": "^mg3 handle$", "trigger": "^mg3 trigger$"},
    "cover": "^mg3 cover$",
-   "frames": {
-    "belt_guide_1": [
-     -53.55,
-     55.3,
-     121.62
-    ],
-    "belt_guide_2": [
-     -53.55,
-     -11.07,
-     121.62
-    ]
-   }
+   "frames": {"belt_guide_1": [-53.55, 55.3, 121.62], "belt_guide_2": [-53.55, -11.07, 121.62]}
   },
   "hk21e": {
    "recoil": {"mechanism": "delayed", "device": "flash_hider", "character": "ma_recoil:belt"},
@@ -252,14 +134,8 @@
    "massKg": 9.3,
    "calibre": "7.62x51",
    "rpm": 800,
-   "fireModes": [
-    "auto",
-    "semi"
-   ],
-   "parts": {
-    "charging_handle": "^cocking lever$",
-    "trigger": "^trigger$"
-   },
+   "fireModes": ["auto", "semi"],
+   "parts": {"charging_handle": "^cocking lever$", "trigger": "^trigger$"},
    "cover": "^feed mech top plate$",
    "belt": "^cartridge$",
    "bipod": {
@@ -270,18 +146,7 @@
     "splayDeg": 12,
     "seconds": 0.5
    },
-   "irons": {
-    "window": [
-     0.69,
-     0.75
-    ],
-    "front": [
-     0.12,
-     0.16
-    ],
-    "hood": true,
-    "level": true
-   }
+   "irons": {"window": [0.69, 0.75], "front": [0.12, 0.16], "hood": true, "level": true}
   },
   "rpd": {
    "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:belt"},
@@ -294,41 +159,17 @@
    "massKg": 7.4,
    "calibre": "7.62x39",
    "rpm": 700,
-   "fireModes": [
-    "auto"
-   ],
-   "parts": {
-    "charging_handle": "rpd reload handle$",
-    "trigger": "rpd trigga$"
-   },
+   "fireModes": ["auto"],
+   "parts": {"charging_handle": "rpd reload handle$", "trigger": "rpd trigga$"},
    "cover": "rpd top cover$",
-   "irons": {
-    "window": [
-     0.58,
-     0.62
-    ],
-    "front": [
-     0.0,
-     0.03
-    ],
-    "notch": true
-   },
-   "frames": {"sight_front": [-3.28, 88.08, -498.58], "sight_rear": [-3.28, 77.64, 114.47], 
-    "belt_guide_1": [
-     -39.81,
-     56.8,
-     152.51
-    ],
-    "belt_guide_2": [
-     -39.81,
-     24.8,
-     152.51
-    ]
+   "irons": {"window": [0.58, 0.62], "front": [0.0, 0.03], "notch": true},
+   "frames": {
+    "sight_front": [-3.28, 88.08, -498.58],
+    "sight_rear": [-3.28, 77.64, 114.47],
+    "belt_guide_1": [-39.81, 56.8, 152.51],
+    "belt_guide_2": [-39.81, 24.8, 152.51]
    }
   }
  },
- "attachments": {
-  "id": "ma_attachments",
-  "pack": "content/packs/ma_attachments"
- }
+ "attachments": {"id": "ma_attachments", "pack": "content/packs/ma_attachments"}
 }

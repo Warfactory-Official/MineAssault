@@ -78,6 +78,11 @@ class MotionTraceTest {
         return new Loaded(json(glb), layout, clips);
     }
 
+    static GunAction action(String key) {
+        for (GunAction a : GunAction.values()) if (a.key().equals(key)) return a;
+        throw new IllegalArgumentException("unknown action " + key);
+    }
+
     static JsonObject json(Path glb) throws IOException {
         ByteBuffer bytes = ByteBuffer.wrap(Files.readAllBytes(glb)).order(ByteOrder.LITTLE_ENDIAN);
         int length = bytes.getInt(12);
@@ -133,7 +138,7 @@ class MotionTraceTest {
             MotionTargetRig targetRig = MotionTargetRig.read(targetModel.json(), targetFrames);
             SemanticRig semantic = SemanticRig.read(targetModel.json(), targetFrames);
             MotionDef definition = new MotionDef(ResourceLocation.parse(motionJson.get("id").getAsString()),
-                    ResourceLocation.parse(motionJson.get("family").getAsString()), GunAction.INSPECT,
+                    ResourceLocation.parse(motionJson.get("family").getAsString()), action(motionJson.get("action").getAsString()),
                     ResourceLocation.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
                     motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
                     motionJson.get("speed").getAsFloat());
@@ -211,6 +216,8 @@ class MotionTraceTest {
         private final Matrix4f pAds = new Matrix4f();
         private final Vector3f buttAds = new Vector3f();
         private final Vector3f pocket = new Vector3f();
+        /** {@link ShoulderSwap#plane} at hip: through the breech. */
+        private final Matrix4f plane = new Matrix4f();
         @Nullable
         private final Vector3f gripAds;
         private final boolean anchoredButt;
@@ -247,6 +254,7 @@ class MotionTraceTest {
             this.binding = binding;
             this.speed = speed;
             Vector3f cheek = point(semantic, table, base, RigRole.CHEEK);
+            plane.translation(point(semantic, table, base, RigRole.BREECH));
             Vector3f butt = semantic.get(RigRole.BUTT) != null ? point(semantic, table, base, RigRole.BUTT)
                     : point(semantic, table, base, RigRole.GRIP_RIGHT);
             WeaponPose.ads(new Matrix4f().translation(cheek.negate(new Vector3f())), metres, butt, pAds, buttAds);
@@ -326,12 +334,12 @@ class MotionTraceTest {
             float w = shoulderW[Math.min(index, shoulderW.length - 1)];
             index++;
             boolean mirror = w > ShoulderSwap.ARMS;
-            if (w > 0) ShoulderSwap.pose(x, w);
-            Matrix4f armGun = mirror ? ShoulderSwap.mirrorX(new Matrix4f(x)) : x;
+            if (w > 0) ShoulderSwap.pose(x, new Matrix4f(x).mul(plane), w);
+            Matrix4f armGun = mirror ? ShoulderSwap.mirror(new Matrix4f(x), plane) : x;
             if (mirror) {
                 for (int i = 0; i < posed.length; i++) mirrored[i].set(posed[i]);
                 GunPoser.mirrorBody(mirrored, weapon, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(),
-                        new Matrix4f(), new Vector3f());
+                        new Matrix4f(), new Vector3f(), null, 0, plane.m30());
             }
             out.add("view", matrix(x));
             out.addProperty("shoulder", w);

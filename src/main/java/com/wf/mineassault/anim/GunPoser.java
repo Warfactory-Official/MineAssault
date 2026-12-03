@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -34,12 +35,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import com.wf.mineassault.pack.MotionBinding;
 import com.wf.mineassault.pack.MotionChannel;
 import com.wf.mineassault.pack.MotionTargetRig;
 import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.pack.SemanticRig;
 import java.util.Collections;
 import java.util.WeakHashMap;
@@ -77,6 +78,8 @@ public class GunPoser {
     private final Map<String, GltfAnimation> clips = new HashMap<>();
     /** Per clip key: {@link MotionBinding.PoleTrack}[right, left] of a bound motion; set alongside {@link #clips}. */
     private final Map<String, MotionBinding.PoleTrack[]> poleTracks = new HashMap<>();
+    /** Per clip key: {@link MotionBinding.Bound#works}; set alongside {@link #clips}. */
+    private final Map<String, List<MotionBinding.Work>> works = new HashMap<>();
     private final Function<String, GltfAnimation> clipOf = this::clip;
     private final Map<String, BlendMask[]> driven = new HashMap<>();
     private final Function<String, BlendMask[]> drivenOf = this::driven;
@@ -185,6 +188,12 @@ public class GunPoser {
             playerArmHandModel[side].set(hand);
             playerArmOriented[side] = grip != null || explicitOverride;
         }
+        reachSelector(sample);
+        leftWork = leftHold = 0;
+        if (grip[1] < 0 || !playerArmOriented[1]) return;
+        float dGrip = handPalette[grip[1]].getTranslation(workGrip).distance(playerArmHandModel[1]) * def.metresPerUnit();
+        leftWork = leftWork(sample, WORK_EASE) * smooth((dGrip - 0.01F) / 0.04F);
+        leftHold = leftWork(sample, HOLD_LEAD) * smooth((dGrip - 0.001F) / 0.015F);
     }
 
     /** {@code side} 0 right, 1 left: goal of {@link #resolveHands}, model units; null => not oriented (no grip). */
@@ -231,6 +240,94 @@ public class GunPoser {
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a,
                 blendScratch);
         splitHandFades(s);
+        turnSelector(s);
+    }
+
+    /** Mode switch share of the hand's reach to the paddle; lever turns over the drag after it. */
+    static final float SWITCH_REACH = 0.35F, SWITCH_DRAG = 0.3F;
+    /** m: left paddle within this of the trigger fist => thumb tap, not the left hand (AR / MP5 lever). */
+    static final float THUMB_REACH = 0.08F;
+    /** m: thumb tap fist travel, at most {@link #PRESS_SHARE} of the way. */
+    static final float PRESS = 0.015F, PRESS_SHARE = 0.4F;
+    /** m: fist end short of the paddle along the reach (fingers on it). */
+    static final float FINGER = 0.03F;
+    private final Quaternionf selectorTurn = new Quaternionf(), selectorState = new Quaternionf();
+    private final Vector3f paddle = new Vector3f(), reachGoal = new Vector3f();
+    /** Per hand side: share of its goal on the selector paddle this pose ({@link #reachSelector}). */
+    private final float[] selectorReach = new float[2];
+
+    /** Lever drag share of one mode step {@code u} in [0, 1]. */
+    static float leverStep(float u) {
+        return smooth((u - SWITCH_REACH) / SWITCH_DRAG);
+    }
+
+    /** {@link SemanticRig#selector}: lever node turned to {@code s.selectorMode}'s detent (eased over the drag). */
+    private void turnSelector(GunAnimator.Sample s) {
+        SemanticRig.Selector sel = semantic.selector();
+        if (sel == null) return;
+        float[] d = sel.detents();
+        float f = Math.clamp(s.selectorMode, 0, d.length - 1);
+        int k = Math.min((int) f, d.length - 2);
+        float deg = d[k] + (d[k + 1] - d[k]) * leverStep(f - k) - d[0];
+        int o = roleSlot(RigRole.SELECTOR) * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
+        selectorState.set(a[o], a[o + 1], a[o + 2], a[o + 3])
+                .mul(selectorTurn.setAngleAxis((float) Math.toRadians(deg), sel.axis().x(), sel.axis().y(), sel.axis().z()));
+        a[o] = selectorState.x;
+        a[o + 1] = selectorState.y;
+        a[o + 2] = selectorState.z;
+        a[o + 3] = selectorState.w;
+    }
+
+    /**
+     * Mode switch ({@link SemanticRig#selector} paddles): a hand reaches the nearest paddle and rides it through the
+     * drag (user 2026-12-03: tap / drag of the paddle; gun side picks the arm). Right paddle => right hand, left =>
+     * left hand; left paddle within {@link #THUMB_REACH} of the trigger fist => trigger thumb tap. Envelope: in over
+     * {@link #SWITCH_REACH}, held through {@link #SWITCH_DRAG}, out over the rest.
+     */
+    private void reachSelector(GunAnimator.Sample sample) {
+        selectorReach[0] = selectorReach[1] = 0;
+        SemanticRig.Selector sel = semantic.selector();
+        if (sel == null || sel.paddles().isEmpty() || sample.action != GunAction.MODE_SWITCH) return;
+        float seconds = ActionTimes.fallbackSeconds(def, GunAction.MODE_SWITCH);
+        if (!(seconds > 0)) return;
+        float e = sample.actionElapsed / seconds;
+        float w = e < SWITCH_REACH ? smooth(e / SWITCH_REACH)
+                : smooth((1 - e) / (1 - SWITCH_REACH - SWITCH_DRAG));
+        if (w <= 0) return;
+        float upm = 1 / def.metresPerUnit(), boreX = bore().x();
+        Matrix4f lever = handPalette[roleSlot(RigRole.SELECTOR)];
+        int side = -1;
+        boolean thumb = false;
+        float best = Float.MAX_VALUE;
+        for (Vector3fc p : sel.paddles()) {
+            lever.transformPosition(p, paddle);
+            int s = paddle.x >= boreX ? 0 : 1;
+            float dThumb = playerArmOriented[0] ? paddle.distance(playerArmHandModel[0]) : Float.MAX_VALUE;
+            if (s == 1 && dThumb <= THUMB_REACH * upm && dThumb < best) {
+                best = dThumb;
+                side = 0;
+                thumb = true;
+                reachGoal.set(paddle);
+            }
+            if (!playerArmOriented[s]) continue;
+            float d = paddle.distance(playerArmHandModel[s]);
+            if (d < best) {
+                best = d;
+                side = s;
+                thumb = false;
+                reachGoal.set(paddle);
+            }
+        }
+        if (side < 0) return;
+        Vector3f hand = playerArmHandModel[side];
+        float d = reachGoal.distance(hand);
+        if (thumb) {
+            reachGoal.sub(hand).mul(Math.min(PRESS * upm, PRESS_SHARE * d) / Math.max(d, 1e-6F)).add(hand);
+        } else {
+            selectorReach[side] = w;
+            if (d > FINGER * upm) reachGoal.sub(paddle.set(reachGoal).sub(hand).mul(FINGER * upm / d));
+        }
+        hand.lerp(reachGoal, w);
     }
 
     /** Node state {@link #a} -> {@link #palette}, no morphs. */
@@ -340,7 +437,7 @@ public class GunPoser {
         return AdditiveReference.frame(table, clip(motion.clip()), motion.playbackStart());
     }
 
-    /** Right-side (rest x >= -1 cm) bolt / charging handle grab (else part) nodes + selector; null => not built. */
+    /** Right-side (rest x >= -1 cm) bolt / charging handle grab (else part) nodes; null => not built. */
     @Nullable
     private int[] rightWorked;
     private final Vector3f workGrip = new Vector3f(), workPart = new Vector3f();
@@ -350,6 +447,7 @@ public class GunPoser {
      * right arm (user 2026-11-27: bolt only reachable on the right). smoothstep(d_grip; 0.01 -> 0.05 m) x
      * smoothstep(d_part; 0.25 -> 0.17 m); {@code trigger}: trigger arm's hold on the grip, d_grip 0.001 -> 0.016 m
      * (idle d_grip ~1e-9 != 0). Hand rides the knob: Hecate II d_part <= 0.15 m mid-stroke, grip-bolt node 0.085 m.
+     * Max with the right hand's {@link #reachSelector} share.
      */
     public float rightWork(boolean trigger) {
         if (grip[0] < 0 || !playerArmOriented[0]) return 0;
@@ -358,13 +456,9 @@ public class GunPoser {
             GunAnimator.reference(def, false, ref);
             Matrix4f[] rest = pose(ref);
             float minX = -0.01F / def.metresPerUnit();
-            // selector origin = axle on the bore plane, paddle outside: no side filter (left thumb levers never pull
-            // the hand off the grip, so their share stays 0)
-            rightWorked = IntStream.concat(Stream.of(MotionChannel.BOLT, MotionChannel.CHARGING_HANDLE)
-                            .map(c -> semantic.has(c.grab()) ? c.grab() : c.part()).filter(semantic::has)
-                            .mapToInt(this::roleSlot).filter(i -> rest[i].m30() >= minX),
-                    semantic.has(RigRole.SELECTOR) ? IntStream.of(roleSlot(RigRole.SELECTOR)) : IntStream.empty())
-                    .toArray();
+            rightWorked = Stream.of(MotionChannel.BOLT, MotionChannel.CHARGING_HANDLE)
+                    .map(c -> semantic.has(c.grab()) ? c.grab() : c.part()).filter(semantic::has)
+                    .mapToInt(this::roleSlot).filter(i -> rest[i].m30() >= minX).toArray();
         }
         float mpu = def.metresPerUnit(), near = 0;
         Vector3f h = playerArmHandModel[0];
@@ -374,7 +468,50 @@ public class GunPoser {
             float dPart = handPalette[slot].getTranslation(workPart).distance(h) * mpu;
             near = Math.max(near, smooth((0.25F - dPart) / 0.08F));
         }
-        return near * smooth(trigger ? (dGrip - 0.001F) / 0.015F : (dGrip - 0.01F) / 0.04F);
+        return Math.max(near * smooth(trigger ? (dGrip - 0.001F) / 0.015F : (dGrip - 0.01F) / 0.04F),
+                selectorReach[0]);
+    }
+
+    /** s: {@link #leftWork} ease into a pin (left arm's reach to the handle) and out of it. */
+    private static final float WORK_EASE = 0.25F;
+    /** s: {@link #leftHold} lead: right arm holds before the left leaves the grip. */
+    private static final float HOLD_LEAD = 0.4F;
+    private float leftWork, leftHold;
+
+    /**
+     * Left shoulder, gun unreflected: share of the grip_left hand's goal while it works a left-side bolt / charging handle
+     * ({@link MotionBinding.Work}) off its grip, worked by the left (trigger) arm unmirrored (user 2026-12-03, HK433: right
+     * arm reached through the receiver); d_grip smoothsteps as {@link #rightWork}. {@code hold}: right arm's hold on its
+     * own goal, led by {@link #HOLD_LEAD}. Last {@link #resolveHands}.
+     */
+    public float leftWork(boolean hold) {
+        return Math.max(hold ? leftHold : leftWork, selectorReach[1]);
+    }
+
+    private float leftWork(GunAnimator.Sample s, float lead) {
+        float w = s.weight * leftWork(s.clip, s.time, lead);
+        for (int i = 0; i < s.fromCount; i++) w += s.fromWeight[i] * leftWork(s.fromClip[i], s.fromTime[i], lead);
+        return w;
+    }
+
+    private float leftWork(@Nullable String clipKey, float t, float lead) {
+        if (clipKey == null) return 0;
+        clip(clipKey);
+        List<MotionBinding.Work> list = works.get(clipKey);
+        if (list == null) return 0;
+        float w = 0;
+        for (MotionBinding.Work k : list) {
+            if (k.hand() != 1 || !k.left()) continue;
+            w = Math.max(w, Math.min(smooth((t - k.start() + lead) / lead), smooth((k.end() + WORK_EASE - t) / WORK_EASE)));
+        }
+        return w;
+    }
+
+    /** grip_left position this pose, model units; false => none. */
+    public boolean leftGrip(Vector3f out) {
+        if (grip[1] < 0) return false;
+        handPalette[grip[1]].getTranslation(out);
+        return true;
     }
 
     /** grip_right position this pose, model units; false => none. */
@@ -393,10 +530,26 @@ public class GunPoser {
     @Nullable
     private Matrix4f[] restInverse;
     @Nullable
-    private boolean[] free;
+    private boolean[] free, carried;
     private final Matrix4f bodyMove = new Matrix4f(), bodyFix = new Matrix4f();
     private final Vector3f gripRest = new Vector3f(), pinScratch = new Vector3f();
     private static final Matrix4fc IDENTITY = new Matrix4f();
+    /** {@link RigRole#BREECH} at the reference pose, model units; null => not built. */
+    @Nullable
+    private Vector3f bore;
+
+    /**
+     * Left-shoulder mirror plane point: breech at the reference pose, model units; plane normal = model X. Model x = 0
+     * FORBIDDEN: 112 / 207 default bores > 5 mm off it (Mosin 18.8) => mirrored support hand 2|x| off the handguard.
+     */
+    public Vector3fc bore() {
+        if (bore == null) {
+            GunAnimator.Sample ref = new GunAnimator.Sample();
+            GunAnimator.reference(def, false, ref);
+            bore = pose(ref)[roleSlot(RigRole.BREECH)].getTranslation(new Vector3f());
+        }
+        return bore;
+    }
 
     /** Last {@link #mirrorBody()}'s body fix, model space. */
     public Matrix4fc bodyFix() {
@@ -418,10 +571,11 @@ public class GunPoser {
             restInverse = restInverses(rest, table.parentSlots());
             free = free(table.parentSlots(), roleSlot(MotionChannel.MAGAZINE.part()),
                     roleSlot(MotionChannel.MAGAZINE_DROP.part()), roleSlot(MotionChannel.ROUND.part()));
+            carried = free(table.parentSlots(), roleSlot(MotionChannel.ROUND.part()));
         }
         resolveHands(IDENTITY, sample);
         mirrorBody(palette, weaponSlot, restInverse, free, grip[0], gripRest, rightWork(true), bodyMove, bodyFix,
-                pinScratch);
+                pinScratch, carried, rightWork(false), bore().x());
         for (GltfPaletteLayout.SkinBlock block : skeleton.layout().skins()) {
             int[] joints = block.jointSlots();
             for (int j = 0; j < joints.length; j++) {
@@ -440,8 +594,20 @@ public class GunPoser {
      */
     public static void mirrorBody(Matrix4f[] palette, int weapon, Matrix4f[] restInverse, boolean[] free, int pivot,
                                   Vector3fc pivotRest, float pin, Matrix4f move, Matrix4f fix, Vector3f scratch) {
+        mirrorBody(palette, weapon, restInverse, free, pivot, pivotRest, pin, move, fix, scratch, null, 0, 0);
+    }
+
+    /**
+     * {@code carried} free nodes (held round) blended by {@code work} from mirrored toward rigid (fix): the right arm
+     * works the gun unmirrored by that share ({@link #rightWork}), the round in its hand goes with it (bolt actions
+     * loaded by the right hand left the round mirrored off the unmirrored hand). {@code plane}: mirror plane x, model
+     * units ({@link #bore}).
+     */
+    public static void mirrorBody(Matrix4f[] palette, int weapon, Matrix4f[] restInverse, boolean[] free, int pivot,
+                                  Vector3fc pivotRest, float pin, Matrix4f move, Matrix4f fix, Vector3f scratch,
+                                  @Nullable boolean[] carried, float work, float plane) {
         move.set(palette[weapon]).mul(restInverse[weapon]);
-        mirrorX(fix.set(move)).mul(move.invertAffine());
+        mirrorX(fix.set(move), plane).mul(move.invertAffine());
         scratch.zero();
         if (pin > 0 && pivot >= 0) {
             fix.transformPosition(palette[pivot].getTranslation(scratch));
@@ -451,8 +617,16 @@ public class GunPoser {
         // node slots only: skin slots (joint x inverse bind) past them
         for (int i = 0; i < free.length; i++) {
             if (free[i]) {
-                mirrorX(palette[i].mul(restInverse[i])).mul(move.set(restInverse[i]).invertAffine())
+                // carried: held round only, while the right arm works (server + client threads => no shared scratch)
+                Matrix4f rigid = carried != null && carried[i] && work > 0 ? new Matrix4f(palette[i]).mulLocal(fix) : null;
+                mirrorX(palette[i].mul(restInverse[i]), plane).mul(move.set(restInverse[i]).invertAffine())
                         .translateLocal(scratch);
+                if (rigid != null) {
+                    Vector3f t = palette[i].getTranslation(new Vector3f()).lerp(rigid.getTranslation(new Vector3f()), work);
+                    Quaternionf r = palette[i].getNormalizedRotation(new Quaternionf())
+                            .slerp(rigid.getNormalizedRotation(new Quaternionf()), work);
+                    palette[i].translationRotateScale(t, r, palette[i].getScale(new Vector3f()));
+                }
             } else {
                 palette[i].mulLocal(fix);
             }
@@ -478,6 +652,11 @@ public class GunPoser {
             for (int k = parents[i]; k >= 0 && !f[i]; k = parents[k]) f[i] = f[k];
         }
         return f;
+    }
+
+    /** S_c m S_c, S_c = reflection about model x = {@code c} = T(2c, 0, 0) S. */
+    public static Matrix4f mirrorX(Matrix4f m, float c) {
+        return mirrorX(m).translateLocal(2 * c, 0, 0).translate(-2 * c, 0, 0);
     }
 
     /** S m S, S = diag(-1, 1, 1). */
@@ -540,6 +719,7 @@ public class GunPoser {
             MotionBinding.Bound bound = MotionBinding.bind(motion, sourceRig, motionModel.layout(), source, targetRig,
                     semantic, table, base, def.metresPerUnit(), sourceRig.under() ? under.binding() : null);
             poleTracks.put(clipKey, new MotionBinding.PoleTrack[]{bound.rightPole(), bound.leftPole()});
+            works.put(clipKey, bound.works());
             if (bound.underParts() != null) underParts.put(clipKey, bound.underParts());
             return bound.animation();
         } catch (IllegalArgumentException error) {
@@ -631,6 +811,7 @@ public class GunPoser {
         clips.keySet().removeIf(this::boundMotion);
         driven.keySet().removeIf(this::boundMotion);
         poleTracks.keySet().removeIf(this::boundMotion);
+        works.keySet().removeIf(this::boundMotion);
         underBound.clear();
         underParts = new HashMap<>();
     }
@@ -654,6 +835,7 @@ public class GunPoser {
         clips.keySet().removeIf(this::underMotion);
         driven.keySet().removeIf(this::underMotion);
         poleTracks.keySet().removeIf(this::underMotion);
+        works.keySet().removeIf(this::underMotion);
         underParts = new HashMap<>();
         if (next == null) return;
         Map<String, GltfAnimation>[] kept = underBound.get(next.key);

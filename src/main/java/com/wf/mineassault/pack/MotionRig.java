@@ -27,19 +27,19 @@ public final class MotionRig {
     private final Map<MotionChannel, RigNode> underChannels;
     private final Map<RigRole, RigNode> underContacts;
     private final Map<MotionChannel, Vector3f> underOrigins;
-    private final Map<MotionChannel, Float> magLengths;
+    private final Map<MotionChannel, Vector3f> magBases;
 
     private MotionRig(Map<MotionChannel, RigNode> channels, Map<RigRole, RigNode> contacts,
                       Map<MotionChannel, Vector3f> origins, Map<MotionChannel, RigNode> underChannels,
                       Map<RigRole, RigNode> underContacts, Map<MotionChannel, Vector3f> underOrigins,
-                     Map<MotionChannel, Float> magLengths) {
+                     Map<MotionChannel, Vector3f> magBases) {
         this.channels = Collections.unmodifiableMap(new EnumMap<>(channels));
         this.contacts = Collections.unmodifiableMap(new EnumMap<>(contacts));
         this.origins = origins.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(origins));
         this.underChannels = underChannels.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(underChannels));
         this.underContacts = underContacts.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(underContacts));
         this.underOrigins = underOrigins.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(underOrigins));
-        this.magLengths = magLengths.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(magLengths));
+        this.magBases = magBases.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(magBases));
     }
 
     public Map<MotionChannel, RigNode> channels() { return channels; }
@@ -58,8 +58,9 @@ public final class MotionRig {
 
     public Map<MotionChannel, Vector3f> underOrigins() { return underOrigins; }
 
-    /** Host magazine channel {@code mineassaultMotionMagLength}: source magazine, lips -> base, metres. */
-    public Map<MotionChannel, Float> magLengths() { return magLengths; }
+    /** Host magazine channel {@code mineassaultMotionMagBase}: source magazine floor plate centre - channel origin
+     * (lips), pivot axes, metres. */
+    public Map<MotionChannel, Vector3f> magBases() { return magBases; }
 
     /** Binds onto an armed underbarrel too. */
     public boolean under() {
@@ -116,7 +117,7 @@ public final class MotionRig {
         EnumMap<MotionChannel, RigNode> underChannels = new EnumMap<>(MotionChannel.class);
         EnumMap<RigRole, RigNode> underContacts = new EnumMap<>(RigRole.class);
         EnumMap<MotionChannel, Vector3f> underOrigins = new EnumMap<>(MotionChannel.class);
-        EnumMap<MotionChannel, Float> magLengths = new EnumMap<>(MotionChannel.class);
+        EnumMap<MotionChannel, Vector3f> magBases = new EnumMap<>(MotionChannel.class);
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonObject node = nodes.get(slot).getAsJsonObject();
             JsonObject extras = node.getAsJsonObject("extras");
@@ -151,15 +152,14 @@ public final class MotionRig {
                     origins.put(key, new Vector3f(origin.get(0).getAsFloat(), origin.get(1).getAsFloat(),
                             origin.get(2).getAsFloat()));
                 }
-                if (extras.has("mineassaultMotionMagLength")) {
-                    JsonElement length = extras.get("mineassaultMotionMagLength");
-                    if (under || key != MotionChannel.MAGAZINE && key != MotionChannel.MAGAZINE_DROP
-                            || !length.isJsonPrimitive() || !length.getAsJsonPrimitive().isNumber()
-                            || !(length.getAsFloat() > 0) || !Float.isFinite(length.getAsFloat())) {
-                        throw new IllegalArgumentException(label + ": mineassaultMotionMagLength needs a host magazine"
-                                + " channel and a positive number");
+                if (extras.has("mineassaultMotionMagBase")) {
+                    JsonArray base = extras.getAsJsonArray("mineassaultMotionMagBase");
+                    if (under || key != MotionChannel.MAGAZINE && key != MotionChannel.MAGAZINE_DROP || base.size() != 3) {
+                        throw new IllegalArgumentException(label + ": mineassaultMotionMagBase needs a host magazine"
+                                + " channel and [x, y, z]");
                     }
-                    magLengths.put(key, length.getAsFloat());
+                    magBases.put(key, new Vector3f(base.get(0).getAsFloat(), base.get(1).getAsFloat(),
+                            base.get(2).getAsFloat()));
                 }
             } else {
                 RigRole role = RigRole.fromKey(key0);
@@ -182,7 +182,7 @@ public final class MotionRig {
         attached(weapon, hostChannels, hostContacts, hostOrigins, "");
         attached(weapon, underChannels, underContacts, underOrigins, UNDER);
         return new MotionRig(hostChannels, hostContacts, hostOrigins, underChannels, underContacts, underOrigins,
-                magLengths);
+                magBases);
     }
 
     /** Channels = identity weapon children, contacts = weapon children, a grab contact's part has an origin. */

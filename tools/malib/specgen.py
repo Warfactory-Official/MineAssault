@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from malib import specfmt
 from malib import sketchfab
 from malib.sketchfab import SKETCH, SPECS, Body, report_row
 
@@ -353,8 +354,7 @@ def add_optic(path: Path, key: str, entry: dict):
 
 def add_command(spec_path: Path, facts_paths: list[Path]) -> dict:
     """Entries appended to the spec in place (existing keys of other guns untouched); -> {gun id: 'added' | Blocker}."""
-    raw = spec_path.read_text()
-    spec = json.loads(raw)
+    spec = specfmt.load(spec_path)
     result = {}
     for path in facts_paths:
         facts = json.loads(path.read_text())
@@ -390,5 +390,5 @@ def add_command(spec_path: Path, facts_paths: list[Path]) -> dict:
             continue
         spec = trial_spec
         result[facts['id']] = 'added'
-    spec_path.write_text(json.dumps(spec, indent=1) + ('\n' if raw.endswith('\n') else ''))
+    specfmt.save(spec_path, spec)
     return result

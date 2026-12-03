@@ -299,6 +299,12 @@ public final class ThirdPersonGuns {
         return rig != null && rig.rightGrip(grip) ? rig.rightWork(trigger) : 0;
     }
 
+    /** Posed gun's {@link GunPoser#leftWork}; grip_left -> {@code grip}, gun model space. 0 => none. */
+    static float leftWork(Vector3f grip, boolean hold) {
+        GunRig rig = posedRig;
+        return rig != null && rig.leftGrip(grip) ? rig.leftWork(hold) : 0;
+    }
+
     /** Hand {@code side} (0 right, 1 left) target of the posed gun, gun model space; null => none (authored arm). */
     @Nullable
     static Vector3fc hand(int side) {

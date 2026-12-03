@@ -300,17 +300,24 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "sight": {
+      "accepts": [
+        "ma_attachments:xm8_ism"
+      ],
+      "default": "ma_attachments:xm8_ism",
+      "placement": {
+        "ma_attachments:xm8_ism": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        }
+      }
     }
   },
   "barrel": {
     "perShot": 2.15,
     "tau": 114
-  },
-  "animations": {
-    "selector": {
-      "clip": "selector",
-      "start": 0,
-      "end": 0.2
-    }
   }
 }

@@ -1,0 +1,48 @@
+{"gun": "bren", "op": "irons", "time": "2026-12-03T10:32:32+00:00"}
+{"gun": "mas38", "op": "irons", "time": "2026-12-03T10:32:38+00:00"}
+{"gun": "boys", "op": "move", "nodes": "mbus3", "by": [-10, 0, 0], "time": "2026-12-03T10:39:37+00:00"}
+{"gun": "boys", "op": "frame", "role": "sight_rear", "by": [-10, 0, 0], "time": "2026-12-03T10:39:37+00:00"}
+{"gun": "boys", "op": "frame", "role": "sight_front", "by": [-10, 0, 0], "time": "2026-12-03T10:39:37+00:00"}
+{"gun": "boys", "op": "frame", "role": "cheek", "by": [-10, 0, 0], "time": "2026-12-03T10:39:37+00:00"}
+{"gun": "boys", "op": "irons", "centre": false, "time": "2026-12-03T10:39:37+00:00"}
+{"gun": "mp40", "op": "frame", "role": "trigger", "at": [13.0, -12.0, 270.0], "time": "2026-12-03T10:43:32+00:00"}
+{"gun": "stg44", "op": "turn", "nodes": ["raw:^sketchfab_source$", "raw:^ma_charging_handle$"], "deg": 180, "about": [0, 0, 0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "def", "path": "hide", "value": ["mbus3 rear sight 0", "mbus3 front sight 0"], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "muzzle", "at": [6.0, 39.5, -470.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "mount_socket:barrel", "at": [6.0, 39.5, -470.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "breech", "at": [6.0, 39.5, 170.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "butt", "at": [6.0, -10.0, 455.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "eject", "at": [18.0, 55.0, -40.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "mag_socket", "at": [6.0, 30.3, -17.7], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "mag_drop", "at": [6.0, 30.3, -17.7], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "charging_grab", "at": [-23.7, 65.2, 4.4], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "trigger", "at": [6.0, -20.0, 100.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "grip-trigger", "style": "pg", "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "grip_left", "at": [-18.8, 14.5, -200.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "frame", "role": "cheek", "at": [6.0, 105.5, 295.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "irons", "rear": [6.0, 98.5, -20.0], "front": [6.0, 105.4, -445.0], "time": "2026-12-03T10:58:51+00:00"}
+{"gun": "stg44", "op": "irons", "rear": [6.0, 105.6, -12.0], "front": [6.0, 105.4, -445.0], "time": "2026-12-03T10:59:16+00:00"}
+{"gun": "stg44", "op": "frame", "role": "cheek", "at": [6.0, 105.5, 295.0], "time": "2026-12-03T10:59:27+00:00"}
+{"gun": "stg44", "op": "frame", "role": "grip_left", "at": [-18.8, 14.5, -200.0], "time": "2026-12-03T11:01:07+00:00"}
+{"gun": "mp38", "op": "turn", "nodes": "raw:^sketchfab_source$", "deg": 180, "about": [0, 0, 0], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "def", "path": "hide", "value": ["mbus3 rear sight 0", "mbus3 front sight 0"], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "muzzle", "at": [9.6, 79.1, -416.5], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "mount_socket:barrel", "at": [9.6, 79.1, -416.5], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "breech", "at": [9.6, 79.1, 196.3], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "butt", "at": [9.6, 34.2, 416.6], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "eject", "at": [20.1, 79.1, -41.6], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "mag_socket", "at": [9.6, 70.0, -52.4], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "mag_drop", "at": [9.6, 70.0, -52.4], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "charging_grab", "at": [-42.5, 79.1, 41.1], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "trigger", "at": [9.6, -12.0, 270.0], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "grip-trigger", "style": "pg", "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "grip_right", "at": [17.0, -42.2, 271.6], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "grip_left", "at": [-10.9, 60.7, -236.4], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "cheek", "at": [9.6, 115.5, 277.8], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "irons", "rear": [9.6, 115.4, 145.0], "front": [9.6, 116.0, -385.0], "time": "2026-12-03T11:01:52+00:00"}
+{"gun": "mp38", "op": "frame", "role": "grip_right", "like": "mp40", "time": "2026-12-03T11:03:04+00:00"}
+{"gun": "mp38", "op": "frame", "role": "grip_left", "like": "mp40", "time": "2026-12-03T11:03:04+00:00"}
+{"gun": "stg44", "op": "frame", "role": "grip_right", "like": "fg42", "time": "2026-12-03T11:03:08+00:00"}
+{"gun": "stg44", "op": "frame", "role": "grip_left", "like": "fg42", "time": "2026-12-03T11:03:08+00:00"}
+{"gun": "mp38", "op": "frame", "role": "grip_right", "at": [17.0, -42.2, 271.6], "time": "2026-12-03T11:03:39+00:00"}
+{"gun": "mp38", "op": "extras", "role": "elbow_right", "key": "mineassaultRole", "value": null, "time": "2026-12-03T11:04:27+00:00"}

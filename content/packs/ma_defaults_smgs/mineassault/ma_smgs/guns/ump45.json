@@ -306,17 +306,5 @@
   "barrel": {
     "perShot": 0.47,
     "tau": 110
-  },
-  "animations": {
-    "selector": {
-      "clip": "selector",
-      "start": 0,
-      "end": 0.2
-    },
-    "modeSwitch": {
-      "clip": "mode_switch",
-      "start": 0,
-      "end": 0.4
-    }
   }
 }

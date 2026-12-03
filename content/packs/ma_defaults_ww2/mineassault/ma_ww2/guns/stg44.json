@@ -229,5 +229,9 @@
   "barrel": {
     "perShot": 1.43,
     "tau": 144
-  }
+  },
+  "hide": [
+    "mbus3 rear sight 0",
+    "mbus3 front sight 0"
+  ]
 }

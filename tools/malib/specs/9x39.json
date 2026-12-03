@@ -4,47 +4,23 @@
  "namespace": "ma_9x39",
  "creator": "du1701",
  "description": "MA defaults: 9x39 rifles",
- "requires": [
-  "ma_synth"
- ],
+ "requires": ["ma_synth"],
  "families": {
   "ak": {
    "spec": "ak_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ak47.json",
-   "parts": {
-    "charging_handle": "\\bbolt( carrier)?$",
-    "trigger": "\\btrigga$|\\btrigger$"
-   },
+   "parts": {"charging_handle": "\\bbolt( carrier)?$", "trigger": "\\btrigga$|\\btrigger$"},
    "grab": "right_end",
-   "operations": [
-    "charging_handle",
-    "trigger"
-   ],
+   "operations": ["charging_handle", "trigger"],
    "handguard": "handguard",
    "gripAt": 0.3,
-   "slots": {
-    "barrel": "*"
-   }
+   "slots": {"barrel": "*"}
   }
  },
- "calibres": {
-  "9x39": {
-   "round": null
-  }
- },
+ "calibres": {"9x39": {"round": null}},
  "magazines": {
-  "9x39_20_9a91": {
-   "model": "9a91",
-   "capacity": 20,
-   "name": "9x39 9A-91 magazine (20)",
-   "massKg": 0.2
-  },
-  "9x39_30_sr2": {
-   "model": "sr2m",
-   "capacity": 30,
-   "name": "9x39 SR-2 magazine (30)",
-   "massKg": 0.25
-  }
+  "9x39_20_9a91": {"model": "9a91", "capacity": 20, "name": "9x39 9A-91 magazine (20)", "massKg": 0.2},
+  "9x39_30_sr2": {"model": "sr2m", "capacity": 30, "name": "9x39 SR-2 magazine (30)", "massKg": 0.25}
  },
  "guns": {
   "9a91": {
@@ -58,22 +34,11 @@
    "calibre": "9x39",
    "rpm": 700,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_9x39:mag/9x39_20_9a91"
-     ]
-    }
+    "magazine": {"accepts": ["ma_9x39:mag/9x39_20_9a91"]}
    },
    "creator": "veightyfive",
-   "parts": {
-    "charging_handle": "boltcarrier$",
-    "trigger": "^trigger$"
-   },
-   "triggerAt": [
-    -0.6,
-    1.6,
-    8.4
-   ]
+   "parts": {"charging_handle": "boltcarrier$", "trigger": "^trigger$"},
+   "triggerAt": [-0.6, 1.6, 8.4]
   },
   "vsk_94": {
    "recoil": {"mechanism": "long_stroke", "device": "suppressor", "character": "ma_recoil:ak"},
@@ -86,22 +51,11 @@
    "calibre": "9x39",
    "rpm": 700,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_9x39:mag/9x39_20_9a91"
-     ]
-    }
+    "magazine": {"accepts": ["ma_9x39:mag/9x39_20_9a91"]}
    },
    "creator": "veightyfive",
-   "parts": {
-    "charging_handle": "boltcarrier$",
-    "trigger": "^trigger$"
-   },
-   "triggerAt": [
-    0.1,
-    5.1,
-    140.1
-   ]
+   "parts": {"charging_handle": "boltcarrier$", "trigger": "^trigger$"},
+   "triggerAt": [0.1, 5.1, 140.1]
   },
   "sr2": {
    "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:smg"},
@@ -114,46 +68,14 @@
    "calibre": "9x39",
    "rpm": 900,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_9x39:mag/9x39_30_sr2"
-     ]
-    }
+    "magazine": {"accepts": ["ma_9x39:mag/9x39_30_sr2"]}
    },
    "creator": "tastytony",
-   "parts": {
-    "charging_handle": "\\.charginghandle$|\\.bolt$",
-    "trigger": "^trigger$"
-   },
+   "parts": {"charging_handle": "\\.charginghandle$|\\.bolt$", "trigger": "^trigger$"},
    "handguard": null,
-   "triggerAt": [
-    -0.7544,
-    -14.24,
-    -8.2315
-   ],
-   "irons": {
-    "align": false,
-    "window": [
-     0.55,
-     0.65
-    ],
-    "front": [
-     0.0,
-     0.18
-    ]
-   },
-   "frames": {
-    "sight_rear": [
-     -0.7864,
-     90.7911,
-     66.5381
-    ],
-    "sight_front": [
-     -0.7866,
-     82.3635,
-     -270.5738
-    ]
-   }
+   "triggerAt": [-0.7544, -14.24, -8.2315],
+   "irons": {"align": false, "window": [0.55, 0.65], "front": [0.0, 0.18]},
+   "frames": {"sight_rear": [-0.7864, 90.7911, 66.5381], "sight_front": [-0.7866, 82.3635, -270.5738]}
   },
   "sr2m": {
    "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:smg"},
@@ -166,44 +88,13 @@
    "calibre": "9x39",
    "rpm": 900,
    "feed": {
-    "magazine": {
-     "accepts": [
-      "ma_9x39:mag/9x39_30_sr2"
-     ]
-    }
+    "magazine": {"accepts": ["ma_9x39:mag/9x39_30_sr2"]}
    },
-   "parts": {
-    "charging_handle": "sr2 bolt carrier$|sr2 bolt handle$",
-    "trigger": "\\btrigga$"
-   },
+   "parts": {"charging_handle": "sr2 bolt carrier$|sr2 bolt handle$", "trigger": "\\btrigga$"},
    "handguard": null,
-   "irons": {
-    "align": false,
-    "window": [
-     0.55,
-     0.65
-    ],
-    "front": [
-     0.0,
-     0.18
-    ]
-   },
-   "frames": {
-    "sight_rear": [
-     -1.606,
-     88.553,
-     30.235
-    ],
-    "sight_front": [
-     -1.605884462604741,
-     85.72395682252447,
-     -268.681
-    ]
-   }
+   "irons": {"align": false, "window": [0.55, 0.65], "front": [0.0, 0.18]},
+   "frames": {"sight_rear": [-1.606, 88.553, 30.235], "sight_front": [-1.605884462604741, 85.72395682252447, -268.681]}
   }
  },
- "attachments": {
-  "id": "ma_attachments",
-  "pack": "content/packs/ma_attachments"
- }
+ "attachments": {"id": "ma_attachments", "pack": "content/packs/ma_attachments"}
 }

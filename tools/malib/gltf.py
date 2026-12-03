@@ -207,11 +207,14 @@ class Gltf:
             hi = np.maximum(hi, spec['max'])
         return lo, hi
 
-    def mesh_points(self, mesh_index):
-        return np.concatenate([self.accessor(p['attributes']['POSITION'])
+    def mesh_points(self, mesh_index, used=False):
+        """Vertex buffers; `used`: only vertices the indices reference (split `pieces` keep the source's whole buffer)."""
+        return np.concatenate([self.accessor(p['attributes']['POSITION'])[np.unique(self.accessor(p['indices']))
+                                                                          .astype(np.int64)]
+                               if used and 'indices' in p else self.accessor(p['attributes']['POSITION'])
                                for p in self.doc['meshes'][mesh_index]['primitives']])
 
-    def subtree_points(self, root, world, exclude=frozenset(), frame=None):
+    def subtree_points(self, root, world, exclude=frozenset(), frame=None, used=False):
         """Mesh vertices under {@code root} (skipping excluded subtrees) in {@code frame}'s space."""
         inverse = np.linalg.inv(frame) if frame is not None else np.eye(4)
         result = []
@@ -222,7 +225,7 @@ class Gltf:
                 continue
             stack.extend(self.nodes[slot].get('children', []))
             if 'mesh' in self.nodes[slot]:
-                points = self.mesh_points(self.nodes[slot]['mesh'])
+                points = self.mesh_points(self.nodes[slot]['mesh'], used)
                 homogeneous = np.c_[points, np.ones(len(points))]
                 result.append((homogeneous @ (inverse @ world[slot]).T)[:, :3])
         return np.concatenate(result) if result else np.zeros((0, 3))

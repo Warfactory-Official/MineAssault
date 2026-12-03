@@ -1,459 +1,120 @@
 {
  "actions": {
-  "draw": [
-   {
-    "clip": "draw",
-    "start": 0.0,
-    "end": 0.6
-   }
-  ],
-  "idleEmpty": [
-   {
-    "clip": "static_bolt_caught",
-    "start": 0.0,
-    "end": 0.0
-   }
-  ],
+  "draw": [{"clip": "draw", "start": 0.0, "end": 0.6}],
+  "idleEmpty": [{"clip": "static_bolt_caught", "start": 0.0, "end": 0.0}],
   "cycle": [
-   {
-    "clip": "bolt",
-    "start": 0.0,
-    "end": 0.1667
-   },
-   {
-    "clip": "bolt",
-    "start": 0.1667,
-    "end": 0.3333
-   },
-   {
-    "clip": "bolt",
-    "start": 0.3333,
-    "end": 0.6167
-   },
-   {
-    "clip": "bolt",
-    "start": 0.6167,
-    "end": 0.6333
-   },
-   {
-    "clip": "bolt",
-    "start": 0.6333,
-    "end": 1.25
-   }
+   {"clip": "bolt", "start": 0.0, "end": 0.1667},
+   {"clip": "bolt", "start": 0.1667, "end": 0.3333},
+   {"clip": "bolt", "start": 0.3333, "end": 0.6167},
+   {"clip": "bolt", "start": 0.6167, "end": 0.6333},
+   {"clip": "bolt", "start": 0.6333, "end": 1.25}
   ],
   "charge": [
-   {
-    "clip": "bolt",
-    "start": 0.0,
-    "end": 0.1667
-   },
-   {
-    "clip": "bolt",
-    "start": 0.1667,
-    "end": 0.3333
-   },
-   {
-    "clip": "bolt",
-    "start": 0.3333,
-    "end": 0.6167
-   },
-   {
-    "clip": "bolt",
-    "start": 0.6167,
-    "end": 0.6333
-   },
-   {
-    "clip": "bolt",
-    "start": 0.6333,
-    "end": 1.25
-   }
+   {"clip": "bolt", "start": 0.0, "end": 0.1667},
+   {"clip": "bolt", "start": 0.1667, "end": 0.3333},
+   {"clip": "bolt", "start": 0.3333, "end": 0.6167},
+   {"clip": "bolt", "start": 0.6167, "end": 0.6333},
+   {"clip": "bolt", "start": 0.6333, "end": 1.25}
   ],
   "reloadTactical": [
-   {
-    "clip": "reload_tactical",
-    "start": 0.0,
-    "end": 0.5833
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5833,
-    "end": 1.3167
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.3167,
-    "end": 1.55
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.55,
-    "end": 1.6667
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.6667,
-    "end": 2.0
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 2.0,
-    "end": 2.3
-   }
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.5833},
+   {"clip": "reload_tactical", "start": 0.5833, "end": 1.3167},
+   {"clip": "reload_tactical", "start": 1.3167, "end": 1.55},
+   {"clip": "reload_tactical", "start": 1.55, "end": 1.6667},
+   {"clip": "reload_tactical", "start": 1.6667, "end": 2.0},
+   {"clip": "reload_tactical", "start": 2.0, "end": 2.3}
   ],
   "reloadEmpty": [
-   {
-    "clip": "reload_empty",
-    "start": 0.0,
-    "end": 0.5833
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.5833,
-    "end": 1.3167
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.3167,
-    "end": 1.55
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.55,
-    "end": 1.6667
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.6667,
-    "end": 2.0333
-   },
-   {
-    "clip": "reload_empty",
-    "start": 2.0333,
-    "end": 2.45
-   },
-   {
-    "clip": "reload_empty",
-    "start": 2.45,
-    "end": 2.6167
-   },
-   {
-    "clip": "reload_empty",
-    "start": 2.6167,
-    "end": 3.05
-   },
-   {
-    "clip": "reload_empty",
-    "start": 3.05,
-    "end": 3.25
-   }
+   {"clip": "reload_empty", "start": 0.0, "end": 0.5833},
+   {"clip": "reload_empty", "start": 0.5833, "end": 1.3167},
+   {"clip": "reload_empty", "start": 1.3167, "end": 1.55},
+   {"clip": "reload_empty", "start": 1.55, "end": 1.6667},
+   {"clip": "reload_empty", "start": 1.6667, "end": 2.0333},
+   {"clip": "reload_empty", "start": 2.0333, "end": 2.45},
+   {"clip": "reload_empty", "start": 2.45, "end": 2.6167},
+   {"clip": "reload_empty", "start": 2.6167, "end": 3.05},
+   {"clip": "reload_empty", "start": 3.05, "end": 3.25}
   ],
   "loadStart": [
-   {
-    "clip": "reload_tactical",
-    "start": 0.0,
-    "end": 0.5833
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5833,
-    "end": 1.3167
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.3167,
-    "end": 1.55
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.55,
-    "end": 1.6667
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.6667,
-    "end": 2.0
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 2.0,
-    "end": 2.3
-   }
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.5833},
+   {"clip": "reload_tactical", "start": 0.5833, "end": 1.3167},
+   {"clip": "reload_tactical", "start": 1.3167, "end": 1.55},
+   {"clip": "reload_tactical", "start": 1.55, "end": 1.6667},
+   {"clip": "reload_tactical", "start": 1.6667, "end": 2.0},
+   {"clip": "reload_tactical", "start": 2.0, "end": 2.3}
   ],
   "unload": [
-   {
-    "clip": "reload_tactical",
-    "start": 0.0,
-    "end": 0.5833
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5833,
-    "end": 1.0
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 2.1,
-    "end": 2.3,
-    "blend": 0.4
-   }
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.5833},
+   {"clip": "reload_tactical", "start": 0.5833, "end": 1.0},
+   {"clip": "reload_tactical", "start": 2.1, "end": 2.3, "blend": 0.4}
   ],
   "inspect": [
-   {
-    "clip": "inspect",
-    "start": 0.0,
-    "end": 2.5833
-   },
-   {
-    "clip": "inspect",
-    "start": 2.5833,
-    "end": 2.8833
-   },
-   {
-    "clip": "inspect",
-    "start": 2.8833,
-    "end": 4.25
-   },
-   {
-    "clip": "inspect",
-    "start": 4.25,
-    "end": 4.8333
-   },
-   {
-    "clip": "inspect",
-    "start": 4.8333,
-    "end": 5.3833
-   },
-   {
-    "clip": "inspect",
-    "start": 5.3833,
-    "end": 5.5833
-   },
-   {
-    "clip": "inspect",
-    "start": 5.5833,
-    "end": 5.8333
-   },
-   {
-    "clip": "inspect",
-    "start": 5.8333,
-    "end": 5.9833
-   },
-   {
-    "clip": "inspect",
-    "start": 5.9833,
-    "end": 8.0333
-   },
-   {
-    "clip": "inspect",
-    "start": 8.0333,
-    "end": 8.35
-   },
-   {
-    "clip": "inspect",
-    "start": 8.35,
-    "end": 8.4833
-   },
-   {
-    "clip": "inspect",
-    "start": 8.4833,
-    "end": 8.6833
-   },
-   {
-    "clip": "inspect",
-    "start": 8.6833,
-    "end": 9.1833
-   },
-   {
-    "clip": "inspect",
-    "start": 9.1833,
-    "end": 9.75
-   },
-   {
-    "clip": "inspect",
-    "start": 9.75,
-    "end": 10.55
-   },
-   {
-    "clip": "inspect",
-    "start": 10.55,
-    "end": 10.8833
-   },
-   {
-    "clip": "inspect",
-    "start": 10.8833,
-    "end": 11.2333
-   },
-   {
-    "clip": "inspect",
-    "start": 11.2333,
-    "end": 11.2833
-   },
-   {
-    "clip": "inspect",
-    "start": 11.2833,
-    "end": 11.4833
-   },
-   {
-    "clip": "inspect",
-    "start": 11.4833,
-    "end": 12.7167
-   }
+   {"clip": "inspect", "start": 0.0, "end": 2.5833},
+   {"clip": "inspect", "start": 2.5833, "end": 2.8833},
+   {"clip": "inspect", "start": 2.8833, "end": 4.25},
+   {"clip": "inspect", "start": 4.25, "end": 4.8333},
+   {"clip": "inspect", "start": 4.8333, "end": 5.3833},
+   {"clip": "inspect", "start": 5.3833, "end": 5.5833},
+   {"clip": "inspect", "start": 5.5833, "end": 5.8333},
+   {"clip": "inspect", "start": 5.8333, "end": 5.9833},
+   {"clip": "inspect", "start": 5.9833, "end": 8.0333},
+   {"clip": "inspect", "start": 8.0333, "end": 8.35},
+   {"clip": "inspect", "start": 8.35, "end": 8.4833},
+   {"clip": "inspect", "start": 8.4833, "end": 8.6833},
+   {"clip": "inspect", "start": 8.6833, "end": 9.1833},
+   {"clip": "inspect", "start": 9.1833, "end": 9.75},
+   {"clip": "inspect", "start": 9.75, "end": 10.55},
+   {"clip": "inspect", "start": 10.55, "end": 10.8833},
+   {"clip": "inspect", "start": 10.8833, "end": 11.2333},
+   {"clip": "inspect", "start": 11.2333, "end": 11.2833},
+   {"clip": "inspect", "start": 11.2833, "end": 11.4833},
+   {"clip": "inspect", "start": 11.4833, "end": 12.7167}
   ],
   "inspectEmpty": [
-   {
-    "clip": "inspect_empty",
-    "start": 0.0,
-    "end": 2.5833
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 2.5833,
-    "end": 2.85
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 2.85,
-    "end": 4.2167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 4.2167,
-    "end": 4.8
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 4.8,
-    "end": 5.35
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 5.35,
-    "end": 5.6
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 5.6,
-    "end": 6.7167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 6.7167,
-    "end": 7.1167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 7.1167,
-    "end": 7.2833
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 7.2833,
-    "end": 8.0833
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.0833,
-    "end": 8.4167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.4167,
-    "end": 8.7667
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.7667,
-    "end": 8.8167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.8167,
-    "end": 9.0167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 9.0167,
-    "end": 10.25
-   }
+   {"clip": "inspect_empty", "start": 0.0, "end": 2.5833},
+   {"clip": "inspect_empty", "start": 2.5833, "end": 2.85},
+   {"clip": "inspect_empty", "start": 2.85, "end": 4.2167},
+   {"clip": "inspect_empty", "start": 4.2167, "end": 4.8},
+   {"clip": "inspect_empty", "start": 4.8, "end": 5.35},
+   {"clip": "inspect_empty", "start": 5.35, "end": 5.6},
+   {"clip": "inspect_empty", "start": 5.6, "end": 6.7167},
+   {"clip": "inspect_empty", "start": 6.7167, "end": 7.1167},
+   {"clip": "inspect_empty", "start": 7.1167, "end": 7.2833},
+   {"clip": "inspect_empty", "start": 7.2833, "end": 8.0833},
+   {"clip": "inspect_empty", "start": 8.0833, "end": 8.4167},
+   {"clip": "inspect_empty", "start": 8.4167, "end": 8.7667},
+   {"clip": "inspect_empty", "start": 8.7667, "end": 8.8167},
+   {"clip": "inspect_empty", "start": 8.8167, "end": 9.0167},
+   {"clip": "inspect_empty", "start": 9.0167, "end": 10.25}
   ],
   "inspectUnloaded": [
-   {
-    "clip": "inspect_empty",
-    "start": 0.0,
-    "end": 2.5833
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 9.0167,
-    "end": 10.25,
-    "blend": 0.4
-   }
+   {"clip": "inspect_empty", "start": 0.0, "end": 2.5833},
+   {"clip": "inspect_empty", "start": 9.0167, "end": 10.25, "blend": 0.4}
   ],
-  "fire": [
-   {
-    "clip": "shoot",
-    "start": 0.0,
-    "end": 0.2
-   }
-  ]
+  "fire": [{"clip": "shoot", "start": 0.0, "end": 0.2}]
  },
- "reversed": {
-  "takedown": "draw"
- },
+ "reversed": {"takedown": "draw"},
  "realLengthM": 1.2,
- "motion": {
-  "pack": "content/packs/ma_motions_awp",
-  "family": "ma_motions_awp:awp"
- },
+ "motion": {"pack": "content/packs/ma_motions_awp", "family": "ma_motions_awp:awp"},
  "source": {
   "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/ai_awp.glb",
   "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/ai_awp.json",
   "forward": "-Z",
   "up": "+Y",
   "weapon": "AWP_body",
-  "reference": {
-   "clip": "static_idle",
-   "time": 0.0
-  },
-  "hands": {
-   "hand_right": "rightArmModel",
-   "hand_left": "leftArmModel"
-  },
+  "reference": {"clip": "static_idle", "time": 0.0},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
   "contacts": {
-   "grip_right": {
-    "hand": "hand_right"
-   },
-   "grip_left": {
-    "hand": "hand_left"
-   },
-   "mag_socket": {
-    "meshes": [
-     "mag_standard"
-    ],
-    "feature": "feed_lips"
-   },
-   "bolt_grab": {
-    "meshes": [
-     "bolt_rotate"
-    ],
-    "feature": "right_end"
-   }
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "mag_socket": {"meshes": ["mag_standard"], "feature": "feed_lips"},
+   "bolt_grab": {"meshes": ["bolt_rotate"], "feature": "right_end"}
   },
   "body": {
-   "meshes": [
-    "AWP_body"
-   ],
-   "exclude": [
-    "bullet_shell",
-    "bullet_in_barrel",
-    "bipoddmrsniper"
-   ],
+   "meshes": ["AWP_body"],
+   "exclude": ["bullet_shell", "bullet_in_barrel", "bipoddmrsniper"],
    "parts": {
-    "magazine": {
-     "meshes": [
-      "mag_standard"
-     ]
-    }
+    "magazine": {"meshes": ["mag_standard"]}
    }
   },
   "parts": {
@@ -462,37 +123,13 @@
     "node": "magzine",
     "origin": "mag_socket",
     "byAction": {
-     "unload": {
-      "hide": [
-       0.95,
-       99.0
-      ]
-     }
+     "unload": {"hide": [0.95, 99.0]}
     }
    },
    "trigger": {
-    "pull": [
-     0.0,
-     0.0,
-     0.004
-    ],
-    "keys": [
-     [
-      0.0,
-      1.0
-     ],
-     [
-      0.1,
-      1.0
-     ],
-     [
-      0.18,
-      0.0
-     ]
-    ],
-    "actions": [
-     "fire"
-    ]
+    "pull": [0.0, 0.0, 0.004],
+    "keys": [[0.0, 1.0], [0.1, 1.0], [0.18, 0.0]],
+    "actions": ["fire"]
    }
   }
  },
@@ -578,20 +215,11 @@
   "pack": "content/T1/tz_tacz.tacz_default_gun",
   "namespace": "tz_tacz",
   "prefix": "ai_awp/",
-  "events": [
-   "dry_fire"
-  ],
+  "events": ["dry_fire"],
   "description": "[MA] Bolt-action magazine rifle family motions (TACZ AI AWP)",
   "credits": "# Credit required\n\n- `models/motions/awp/*.glb`, `sounds/ai_awp/*.ogg`: TACZ default gun pack `tacz_default_gun` AI AWP (`gun/ai_awp`) clips + foley, extracted by `tools/ma.py motion-extract awp_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
  },
- "commits": {
-  "reloadTactical": 1.6667,
-  "reloadEmpty": 1.6667
- },
+ "commits": {"reloadTactical": 1.6667, "reloadEmpty": 1.6667},
  "tails": {},
- "partsOnly": {
-  "fire": [
-   "trigger"
-  ]
- }
+ "partsOnly": {"fire": ["trigger"]}
 }

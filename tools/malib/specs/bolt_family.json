@@ -1,248 +1,73 @@
 {
  "actions": {
-  "draw": [
-   {
-    "clip": "draw",
-    "start": 0.0,
-    "end": 0.6
-   }
-  ],
+  "draw": [{"clip": "draw", "start": 0.0, "end": 0.6}],
   "cycle": [
-   {
-    "clip": "bolt",
-    "start": 0.0,
-    "end": 0.0833
-   },
-   {
-    "clip": "bolt",
-    "start": 0.0833,
-    "end": 0.5333
-   },
-   {
-    "clip": "bolt",
-    "start": 0.5333,
-    "end": 0.8667
-   }
+   {"clip": "bolt", "start": 0.0, "end": 0.0833},
+   {"clip": "bolt", "start": 0.0833, "end": 0.5333},
+   {"clip": "bolt", "start": 0.5333, "end": 0.8667}
   ],
   "loadStart": [
-   {
-    "clip": "reload_intro",
-    "start": 0.0,
-    "end": 0.15
-   },
-   {
-    "clip": "reload_intro",
-    "start": 0.15,
-    "end": 0.75
-   }
+   {"clip": "reload_intro", "start": 0.0, "end": 0.15},
+   {"clip": "reload_intro", "start": 0.15, "end": 0.75}
   ],
   "loadLoop": [
-   {
-    "clip": "reload_loop",
-    "start": 0.0,
-    "end": 0.3667
-   },
-   {
-    "clip": "reload_loop",
-    "start": 0.3667,
-    "end": 0.55
-   },
-   {
-    "clip": "reload_loop",
-    "start": 0.55,
-    "end": 0.6833
-   }
+   {"clip": "reload_loop", "start": 0.0, "end": 0.3667},
+   {"clip": "reload_loop", "start": 0.3667, "end": 0.55},
+   {"clip": "reload_loop", "start": 0.55, "end": 0.6833}
   ],
-  "loadEnd": [
-   {
-    "clip": "reload_end",
-    "start": 0.0,
-    "end": 0.05
-   },
-   {
-    "clip": "reload_end",
-    "start": 0.05,
-    "end": 0.6
-   }
-  ],
+  "loadEnd": [{"clip": "reload_end", "start": 0.0, "end": 0.05}, {"clip": "reload_end", "start": 0.05, "end": 0.6}],
   "inspect": [
-   {
-    "clip": "inspect",
-    "start": 0.0,
-    "end": 0.0167
-   },
-   {
-    "clip": "inspect",
-    "start": 0.0167,
-    "end": 2.0833
-   },
-   {
-    "clip": "inspect",
-    "start": 2.0833,
-    "end": 2.9667
-   },
-   {
-    "clip": "inspect",
-    "start": 2.9667,
-    "end": 3.3667
-   },
-   {
-    "clip": "inspect",
-    "start": 3.3667,
-    "end": 4.05
-   },
-   {
-    "clip": "inspect",
-    "start": 4.05,
-    "end": 6.0167
-   },
-   {
-    "clip": "inspect",
-    "start": 6.0167,
-    "end": 6.0833
-   },
-   {
-    "clip": "inspect",
-    "start": 6.0833,
-    "end": 6.7667
-   },
-   {
-    "clip": "inspect",
-    "start": 6.7667,
-    "end": 7.1167
-   },
-   {
-    "clip": "inspect",
-    "start": 7.1167,
-    "end": 7.6333
-   }
+   {"clip": "inspect", "start": 0.0, "end": 0.0167},
+   {"clip": "inspect", "start": 0.0167, "end": 2.0833},
+   {"clip": "inspect", "start": 2.0833, "end": 2.9667},
+   {"clip": "inspect", "start": 2.9667, "end": 3.3667},
+   {"clip": "inspect", "start": 3.3667, "end": 4.05},
+   {"clip": "inspect", "start": 4.05, "end": 6.0167},
+   {"clip": "inspect", "start": 6.0167, "end": 6.0833},
+   {"clip": "inspect", "start": 6.0833, "end": 6.7667},
+   {"clip": "inspect", "start": 6.7667, "end": 7.1167},
+   {"clip": "inspect", "start": 7.1167, "end": 7.6333}
   ],
   "inspectEmpty": [
-   {
-    "clip": "inspect_empty",
-    "start": 0.0,
-    "end": 0.0167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 0.0167,
-    "end": 2.0833
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 2.0833,
-    "end": 2.9167
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 2.9167,
-    "end": 4.5
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 4.5,
-    "end": 4.9417
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 4.9417,
-    "end": 5.5667
-   }
+   {"clip": "inspect_empty", "start": 0.0, "end": 0.0167},
+   {"clip": "inspect_empty", "start": 0.0167, "end": 2.0833},
+   {"clip": "inspect_empty", "start": 2.0833, "end": 2.9167},
+   {"clip": "inspect_empty", "start": 2.9167, "end": 4.5},
+   {"clip": "inspect_empty", "start": 4.5, "end": 4.9417},
+   {"clip": "inspect_empty", "start": 4.9417, "end": 5.5667}
   ],
-  "fire": [
-   {
-    "clip": "shoot",
-    "start": 0.0,
-    "end": 0.2
-   }
-  ]
+  "fire": [{"clip": "shoot", "start": 0.0, "end": 0.2}]
  },
- "reversed": {
-  "takedown": "draw"
- },
+ "reversed": {"takedown": "draw"},
  "realLengthM": 1.11,
- "motion": {
-  "pack": "content/packs/ma_motions_bolt",
-  "family": "ma_motions_bolt:bolt"
- },
+ "motion": {"pack": "content/packs/ma_motions_bolt", "family": "ma_motions_bolt:bolt"},
  "source": {
   "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/kar98.glb",
   "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/kar98.json",
   "forward": "-Z",
   "up": "+Y",
   "weapon": "GUN",
-  "reference": {
-   "clip": "static_idle",
-   "time": 0.0
-  },
-  "hands": {
-   "hand_right": "rightArmModel",
-   "hand_left": "leftArmModel"
-  },
+  "reference": {"clip": "static_idle", "time": 0.0},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
   "contacts": {
-   "grip_right": {
-    "hand": "hand_right"
-   },
-   "grip_left": {
-    "hand": "hand_left"
-   },
-   "load_socket": {
-    "node": "bullet_in_mag"
-   },
-   "bolt_grab": {
-    "meshes": [
-     "Rotate"
-    ],
-    "feature": "right_end"
-   }
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "load_socket": {"node": "bullet_in_mag"},
+   "bolt_grab": {"meshes": ["Rotate"], "feature": "right_end"}
   },
-  "body": {
-   "meshes": [
-    "GUN"
-   ],
-   "exclude": [
-    "bullet_in_barrel",
-    "bullet_in_gunbody",
-    "bullet_in_mag",
-    "bullet_in_bolt"
-   ]
-  },
+  "body": {"meshes": ["GUN"], "exclude": ["bullet_in_barrel", "bullet_in_gunbody", "bullet_in_mag", "bullet_in_bolt"]},
   "parts": {
    "bolt": "Rotate",
    "round": {
     "node": "bullet_792x57_3",
     "origin": "load_socket",
-    "reference": {
-     "clip": "reload_loop",
-     "time": 0.4
-    },
-    "actions": [
-     "loadLoop"
-    ]
+    "reference": {"clip": "reload_loop", "time": 0.4},
+    "actions": ["loadLoop"]
    },
    "trigger": {
-    "pull": [
-     0.0,
-     0.0,
-     0.004
-    ],
-    "keys": [
-     [
-      0.0,
-      1.0
-     ],
-     [
-      0.1,
-      1.0
-     ],
-     [
-      0.18,
-      0.0
-     ]
-    ],
-    "actions": [
-     "fire"
-    ]
+    "pull": [0.0, 0.0, 0.004],
+    "keys": [[0.0, 1.0], [0.1, 1.0], [0.18, 0.0]],
+    "actions": ["fire"]
    }
   }
  },
@@ -278,16 +103,10 @@
   "pack": "content/T1/tz_tacz.tacz_default_gun",
   "namespace": "tz_tacz",
   "prefix": "kar98/",
-  "events": [
-   "dry_fire"
-  ],
+  "events": ["dry_fire"],
   "description": "[MA] Bolt-action rifle family motions (TACZ Kar98k)",
   "credits": "# Credit required\n\n- `models/motions/bolt/*.glb`, `sounds/kar98/*.ogg`: TACZ default gun pack `tacz_default_gun` Kar98k (`gun/kar98`) clips + foley, extracted by `tools/ma.py motion-extract bolt_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
  },
  "tails": {},
- "partsOnly": {
-  "fire": [
-   "trigger"
-  ]
- }
+ "partsOnly": {"fire": ["trigger"]}
 }

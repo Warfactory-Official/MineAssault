@@ -1,51 +1,23 @@
 {
- "reversed": {
-  "takedown": "draw",
-  "takedownEmpty": "drawEmpty"
- },
+ "reversed": {"takedown": "draw", "takedownEmpty": "drawEmpty"},
  "realLengthM": 0.965,
- "motion": {
-  "pack": "content/packs/ma_motions_scar",
-  "family": "ma_motions_scar:scar"
- },
+ "motion": {"pack": "content/packs/ma_motions_scar", "family": "ma_motions_scar:scar"},
  "source": {
   "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/scar_h.glb",
   "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/scar_h.json",
   "forward": "-Z",
   "up": "+Y",
   "weapon": "scar_h",
-  "reference": {
-   "clip": "static_idle",
-   "time": 0.0
-  },
-  "hands": {
-   "hand_right": "rightArmModel",
-   "hand_left": "leftArmModel"
-  },
+  "reference": {"clip": "static_idle", "time": 0.0},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
   "contacts": {
-   "grip_right": {
-    "hand": "hand_right"
-   },
-   "grip_left": {
-    "hand": "hand_left"
-   },
-   "mag_socket": {
-    "meshes": [
-     "mag_standard"
-    ],
-    "feature": "feed_lips"
-   },
-   "bolt_grab": {
-    "meshes": [
-     "bolt"
-    ],
-    "feature": "left_end"
-   }
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "mag_socket": {"meshes": ["mag_standard"], "feature": "feed_lips"},
+   "bolt_grab": {"meshes": ["bolt"], "feature": "left_end"}
   },
   "body": {
-   "meshes": [
-    "scar_h"
-   ],
+   "meshes": ["scar_h"],
    "exclude": [
     "sight_folded",
     "mag_extended_1",
@@ -57,16 +29,8 @@
     "sight_illuminated"
    ],
    "parts": {
-    "magazine": {
-     "meshes": [
-      "mag_standard"
-     ]
-    },
-    "trigger": {
-     "meshes": [
-      "trigger"
-     ]
-    }
+    "magazine": {"meshes": ["mag_standard"]},
+    "trigger": {"meshes": ["trigger"]}
    }
   },
   "parts": {
@@ -85,412 +49,113 @@
      "drawEmpty"
     ],
     "byAction": {
-     "drawEmpty": {
-      "hold": {
-       "clip": "static_bolt_caught",
-       "time": 0
-      }
-     }
+     "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0}}
     }
    },
    "magazine": {
     "node": "mag_standard",
     "origin": "mag_socket",
     "byAction": {
-     "unload": {
-      "node": "additional_magazine",
-      "reference": {
-       "clip": "reload_tactical",
-       "time": 0.0
-      }
-     },
-     "drawEmpty": {
-      "hold": {
-       "clip": "static_bolt_caught",
-       "time": 0
-      }
-     }
+     "unload": {"node": "additional_magazine", "reference": {"clip": "reload_tactical", "time": 0.0}},
+     "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0}}
     }
    },
    "magazine_drop": {
     "node": "additional_magazine",
     "origin": "mag_socket",
-    "reference": {
-     "clip": "reload_empty",
-     "time": 0.0
-    },
-    "actions": [
-     "reloadEmpty",
-     "reloadTactical"
-    ]
+    "reference": {"clip": "reload_empty", "time": 0.0},
+    "actions": ["reloadEmpty", "reloadTactical"]
    },
    "trigger": {
-    "pull": [
-     0.0,
-     0.0,
-     0.004
-    ],
-    "keys": [
-     [
-      0.0,
-      1.0
-     ],
-     [
-      0.1,
-      1.0
-     ],
-     [
-      0.18,
-      0.0
-     ]
-    ],
-    "actions": [
-     "fire",
-     "fireLast"
-    ]
+    "pull": [0.0, 0.0, 0.004],
+    "keys": [[0.0, 1.0], [0.1, 1.0], [0.18, 0.0]],
+    "actions": ["fire", "fireLast"]
    }
   }
  },
  "foley": {
   "pack": "content/T1/tz_tacz.tacz_default_gun",
   "namespace": "tz_tacz",
-  "prefix": [
-   "scar_h/",
-   "scar_l/"
-  ],
-  "events": [
-   "dry_fire",
-   "fire_select",
-   "mag_drop_sound/iw8_phys_mag_drop_ar_metal_dirt_04"
-  ],
+  "prefix": ["scar_h/", "scar_l/"],
+  "events": ["dry_fire", "fire_select", "mag_drop_sound/iw8_phys_mag_drop_ar_metal_dirt_04"],
   "description": "[MA] SCAR family motions (TACZ scar_h)",
   "credits": "# Credit required\n\n- `models/motions/scar/*.glb`, `sounds/scar_h/*.ogg`: TACZ default gun pack `tacz_default_gun` scar_h (`gun/scar_h`) clips + foley, extracted by `tools/ma.py motion-extract scar_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
  },
  "actions": {
-  "draw": [
-   {
-    "clip": "draw",
-    "start": 0,
-    "end": 0.0667
-   },
-   {
-    "clip": "draw",
-    "start": 0.0667,
-    "end": 0.4323
-   }
-  ],
-  "idleEmpty": [
-   {
-    "clip": "static_bolt_caught",
-    "start": 0,
-    "end": 0
-   }
-  ],
+  "draw": [{"clip": "draw", "start": 0, "end": 0.0667}, {"clip": "draw", "start": 0.0667, "end": 0.4323}],
+  "idleEmpty": [{"clip": "static_bolt_caught", "start": 0, "end": 0}],
   "reloadTactical": [
-   {
-    "clip": "reload_tactical",
-    "start": 0,
-    "end": 0.5333
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5333,
-    "end": 0.8667
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.8667,
-    "end": 1.3667
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.3667,
-    "end": 2.0333
-   }
+   {"clip": "reload_tactical", "start": 0, "end": 0.5333},
+   {"clip": "reload_tactical", "start": 0.5333, "end": 0.8667},
+   {"clip": "reload_tactical", "start": 0.8667, "end": 1.3667},
+   {"clip": "reload_tactical", "start": 1.3667, "end": 2.0333}
   ],
   "reloadEmpty": [
-   {
-    "clip": "reload_tactical",
-    "start": 0,
-    "end": 0.5333
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5333,
-    "end": 0.8667
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.8667,
-    "end": 1.3667
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.3667,
-    "end": 2.0333
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.65,
-    "end": 1.7667,
-    "blend": 0.2
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.7667,
-    "end": 2.2
-   },
-   {
-    "clip": "reload_empty",
-    "start": 2.2,
-    "end": 2.5333
-   }
+   {"clip": "reload_tactical", "start": 0, "end": 0.5333},
+   {"clip": "reload_tactical", "start": 0.5333, "end": 0.8667},
+   {"clip": "reload_tactical", "start": 0.8667, "end": 1.3667},
+   {"clip": "reload_tactical", "start": 1.3667, "end": 2.0333},
+   {"clip": "reload_empty", "start": 1.65, "end": 1.7667, "blend": 0.2},
+   {"clip": "reload_empty", "start": 1.7667, "end": 2.2},
+   {"clip": "reload_empty", "start": 2.2, "end": 2.5333}
   ],
   "unload": [
-   {
-    "clip": "reload_tactical",
-    "start": 0,
-    "end": 0.5333
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 0.5333,
-    "end": 0.8667
-   },
-   {
-    "clip": "reload_tactical",
-    "start": 1.3667,
-    "end": 1.8667,
-    "blend": 0.2
-   }
+   {"clip": "reload_tactical", "start": 0, "end": 0.5333},
+   {"clip": "reload_tactical", "start": 0.5333, "end": 0.8667},
+   {"clip": "reload_tactical", "start": 1.3667, "end": 1.8667, "blend": 0.2}
   ],
   "loadStart": [
-   {
-    "clip": "reload_empty",
-    "start": 0,
-    "end": 0.0333
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.0333,
-    "end": 0.8667
-   },
-   {
-    "clip": "reload_empty",
-    "start": 0.8667,
-    "end": 1.0
-   },
-   {
-    "clip": "reload_empty",
-    "start": 1.0,
-    "end": 1.7667
-   }
+   {"clip": "reload_empty", "start": 0, "end": 0.0333},
+   {"clip": "reload_empty", "start": 0.0333, "end": 0.8667},
+   {"clip": "reload_empty", "start": 0.8667, "end": 1.0},
+   {"clip": "reload_empty", "start": 1.0, "end": 1.7667}
   ],
   "charge": [
-   {
-    "clip": "reload_empty",
-    "start": 1.7667,
-    "end": 2.2
-   },
-   {
-    "clip": "reload_empty",
-    "start": 2.2,
-    "end": 2.5333
-   }
+   {"clip": "reload_empty", "start": 1.7667, "end": 2.2},
+   {"clip": "reload_empty", "start": 2.2, "end": 2.5333}
   ],
-  "modeSwitch": [
-   {
-    "clip": "switch_semi",
-    "start": 0,
-    "end": 0.4333
-   }
-  ],
+  "modeSwitch": [{"clip": "switch_semi", "start": 0, "end": 0.4333}],
   "inspect": [
-   {
-    "clip": "inspect",
-    "start": 0,
-    "end": 1.4333
-   },
-   {
-    "clip": "inspect",
-    "start": 1.4333,
-    "end": 2.7
-   },
-   {
-    "clip": "inspect",
-    "start": 2.7,
-    "end": 3.7667
-   },
-   {
-    "clip": "inspect",
-    "start": 3.7667,
-    "end": 4.3
-   },
-   {
-    "clip": "inspect",
-    "start": 4.3,
-    "end": 4.4667
-   },
-   {
-    "clip": "inspect",
-    "start": 4.4667,
-    "end": 5.6083
-   },
-   {
-    "clip": "inspect",
-    "start": 5.6083,
-    "end": 5.7
-   },
-   {
-    "clip": "inspect",
-    "start": 5.7,
-    "end": 6.6667
-   }
+   {"clip": "inspect", "start": 0, "end": 1.4333},
+   {"clip": "inspect", "start": 1.4333, "end": 2.7},
+   {"clip": "inspect", "start": 2.7, "end": 3.7667},
+   {"clip": "inspect", "start": 3.7667, "end": 4.3},
+   {"clip": "inspect", "start": 4.3, "end": 4.4667},
+   {"clip": "inspect", "start": 4.4667, "end": 5.6083},
+   {"clip": "inspect", "start": 5.6083, "end": 5.7},
+   {"clip": "inspect", "start": 5.7, "end": 6.6667}
   ],
   "inspectEmpty": [
-   {
-    "clip": "inspect_empty",
-    "start": 0,
-    "end": 1.4333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 1.4333,
-    "end": 2.7
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 2.7,
-    "end": 3.6667
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 3.6667,
-    "end": 4.4
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 4.4,
-    "end": 4.7667
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 4.7667,
-    "end": 4.9333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 4.9333,
-    "end": 5.675
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 5.675,
-    "end": 6.5333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 6.5333,
-    "end": 7.0333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 7.0333,
-    "end": 7.3
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 7.3,
-    "end": 7.5
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 7.5,
-    "end": 8.9333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.9333,
-    "end": 9.9
-   }
+   {"clip": "inspect_empty", "start": 0, "end": 1.4333},
+   {"clip": "inspect_empty", "start": 1.4333, "end": 2.7},
+   {"clip": "inspect_empty", "start": 2.7, "end": 3.6667},
+   {"clip": "inspect_empty", "start": 3.6667, "end": 4.4},
+   {"clip": "inspect_empty", "start": 4.4, "end": 4.7667},
+   {"clip": "inspect_empty", "start": 4.7667, "end": 4.9333},
+   {"clip": "inspect_empty", "start": 4.9333, "end": 5.675},
+   {"clip": "inspect_empty", "start": 5.675, "end": 6.5333},
+   {"clip": "inspect_empty", "start": 6.5333, "end": 7.0333},
+   {"clip": "inspect_empty", "start": 7.0333, "end": 7.3},
+   {"clip": "inspect_empty", "start": 7.3, "end": 7.5},
+   {"clip": "inspect_empty", "start": 7.5, "end": 8.9333},
+   {"clip": "inspect_empty", "start": 8.9333, "end": 9.9}
   ],
   "inspectUnloaded": [
-   {
-    "clip": "inspect",
-    "start": 0,
-    "end": 1.4333
-   },
-   {
-    "clip": "inspect",
-    "start": 1.4333,
-    "end": 2.7
-   },
-   {
-    "clip": "inspect",
-    "start": 4.3,
-    "end": 4.4667,
-    "blend": 0.25
-   },
-   {
-    "clip": "inspect",
-    "start": 4.4667,
-    "end": 5.6083
-   },
-   {
-    "clip": "inspect",
-    "start": 5.6083,
-    "end": 5.7
-   },
-   {
-    "clip": "inspect",
-    "start": 5.7,
-    "end": 6.6667
-   }
+   {"clip": "inspect", "start": 0, "end": 1.4333},
+   {"clip": "inspect", "start": 1.4333, "end": 2.7},
+   {"clip": "inspect", "start": 4.3, "end": 4.4667, "blend": 0.25},
+   {"clip": "inspect", "start": 4.4667, "end": 5.6083},
+   {"clip": "inspect", "start": 5.6083, "end": 5.7},
+   {"clip": "inspect", "start": 5.7, "end": 6.6667}
   ],
   "inspectUnloadedEmpty": [
-   {
-    "clip": "inspect_empty",
-    "start": 0,
-    "end": 1.4333
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 1.4333,
-    "end": 2.7
-   },
-   {
-    "clip": "inspect_empty",
-    "start": 8.9333,
-    "end": 9.9,
-    "blend": 0.4
-   }
+   {"clip": "inspect_empty", "start": 0, "end": 1.4333},
+   {"clip": "inspect_empty", "start": 1.4333, "end": 2.7},
+   {"clip": "inspect_empty", "start": 8.9333, "end": 9.9, "blend": 0.4}
   ],
-  "fire": [
-   {
-    "clip": "shoot",
-    "start": 0,
-    "end": 0.2333
-   }
-  ],
-  "fireLast": [
-   {
-    "clip": "shoot",
-    "start": 0,
-    "end": 0.0333
-   }
-  ],
-  "drawEmpty": [
-   {
-    "clip": "draw",
-    "start": 0,
-    "end": 0.0667
-   },
-   {
-    "clip": "draw",
-    "start": 0.0667,
-    "end": 0.4323
-   }
-  ]
+  "fire": [{"clip": "shoot", "start": 0, "end": 0.2333}],
+  "fireLast": [{"clip": "shoot", "start": 0, "end": 0.0333}],
+  "drawEmpty": [{"clip": "draw", "start": 0, "end": 0.0667}, {"clip": "draw", "start": 0.0667, "end": 0.4323}]
  },
  "sounds": {
   "draw.1": "draw.1",
@@ -551,19 +216,7 @@
   "drawEmpty.1": "draw.1",
   "takedownEmpty": "draw.1"
  },
- "commits": {
-  "reloadTactical": 1.2667,
-  "reloadEmpty": 1.2667
- },
+ "commits": {"reloadTactical": 1.2667, "reloadEmpty": 1.2667},
  "tails": {},
- "partsOnly": {
-  "fire": [
-   "bolt",
-   "trigger"
-  ],
-  "fireLast": [
-   "bolt",
-   "trigger"
-  ]
- }
+ "partsOnly": {"fire": ["bolt", "trigger"], "fireLast": ["bolt", "trigger"]}
 }

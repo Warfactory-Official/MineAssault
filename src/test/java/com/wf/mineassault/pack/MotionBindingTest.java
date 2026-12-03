@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -201,6 +202,29 @@ class MotionBindingTest {
         assertEquals(1, onGrip.angle(), 1e-5F);
     }
 
+    /** Handle slapped at keys 3..4 (hand reaches from key 1, flies off at 4): work = keys 1..3; far hand none. */
+    @Test
+    void slappedHandleIsWorkedFromTheReachToTheRelease() {
+        float[] times = {0, 0.1F, 0.2F, 0.3F, 0.4F, 0.5F, 0.6F};
+        int n = times.length;
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], rider = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n], new Vector3f[n]};
+        float[] travel = {0, 0, 0, 0.02F, 0.07F, 0.07F, 0.07F};
+        float[] reach = {0.3F, 0.1F, 0.06F, 0.07F, 0.3F, 0.3F, 0.06F};
+        for (int i = 0; i < n; i++) {
+            partT[i] = new Vector3f(0, 0, travel[i]);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf();
+            rider[i] = new Vector3f(-0.03F, 0.03F, -0.1F);
+            hands[0][i] = new Vector3f(0, -0.05F, 0.2F);
+            hands[1][i] = new Vector3f(rider[i]).add(-reach[i], 0, 0);
+        }
+        List<int[]> works = MotionBinding.works(times, partT, partR, partS, rider, hands);
+        assertEquals(1, works.size());
+        assertArrayEquals(new int[]{1, 1, 3}, works.getFirst());
+    }
+
     /** Rider moves keys 1..4 (+-1 key) while the source hand trails it: pinned from its nearest key at that offset, held. */
     @Test
     void handWorkingAMovingPartIsPinnedToItsTargetRider() {
@@ -293,6 +317,33 @@ class MotionBindingTest {
         assertEquals(0, shift[0][4].length(), 1e-6F);
     }
 
+    /** Turn bolt lifted 60 deg while the source hand lags the knob 0.9 m/s: no spring => held through the run. */
+    @Test
+    void turnBoltKeepsItsPinThroughALaggingHand() {
+        float[] times = {0, 0.1F, 0.133F, 0.167F, 0.2F, 0.3F, 0.4F};
+        int n = times.length;
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], riderSource = new Vector3f[n],
+                riderTarget = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n], new Vector3f[n]}, shift = {new Vector3f[n], new Vector3f[n]};
+        boolean[][] held = new boolean[2][n];
+        float[] lift = {0, 0, 0.5F, 1.05F, 1.05F, 1.05F, 1.05F}, travel = {0, 0, 0, 0, 0, 0.08F, 0.08F};
+        float[] lag = {0, 0, 0.03F, 0.03F, 0.03F, 0.03F, 0.03F};
+        for (int i = 0; i < n; i++) {
+            partT[i] = new Vector3f(0, 0, travel[i]);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf().rotateZ(lift[i]);
+            riderSource[i] = new Vector3f(0.05F, 0, 0).rotateZ(lift[i]).add(0, 0, travel[i]);
+            riderTarget[i] = new Vector3f(riderSource[i]).add(0.02F, 0, 0);
+            hands[0][i] = new Vector3f(riderSource[i]).add(0.01F, -lag[i], 0);
+            hands[1][i] = new Vector3f(0, 0.05F, -0.3F);
+            shift[0][i] = new Vector3f();
+            shift[1][i] = new Vector3f();
+        }
+        MotionBinding.pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held);
+        for (int i = 1; i <= 5; i++) assertEquals(true, held[0][i], "key " + i);
+    }
+
     /** Hand-local grip offset: the hand turns in the gun frame as authored, starting on the target grip orientation. */
     @Test
     void handRotationKeepsTheAuthoredTurnOnTheTargetGripOrientation() {
@@ -370,6 +421,167 @@ class MotionBindingTest {
         assertNear(expected, bound.rightPole().sample(1, new Vector3f()));
     }
 
+    /** Mag rocked 30 deg as it leaves: inside a 40 mm well it slides straight down; past it the authored rock returns. */
+    @Test
+    void magazineSlidesStraightOutOfItsWell() {
+        String sourceJson = """
+                {"extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[
+                  {"name":"w","children":[1,2,3],"extras":{"mineassaultMotionChannel":"weapon"}},
+                  {"name":"m","extras":{"mineassaultMotionChannel":"magazine"}},
+                  {"name":"cm","extras":{"mineassaultMotionContact":"mag_socket"}},
+                  {"name":"cr","extras":{"mineassaultMotionContact":"grip_right"}}]}
+                """;
+        String targetJson = """
+                {"nodes":[
+                  {"name":"root","children":[1,2],"extras":{"mineassaultMotionTarget":"weapon"}},
+                  {"name":"ms","extras":{"mineassaultRole":"mag_socket","mineassaultWellDepth":0.04}},
+                  {"name":"gr","extras":{"mineassaultRole":"grip_right"}}]}
+                """;
+        JsonObject sourceObj = JsonParser.parseString(sourceJson).getAsJsonObject();
+        JsonObject targetObj = JsonParser.parseString(targetJson).getAsJsonObject();
+        MotionRig source = MotionRig.read(sourceObj, ModelFrames.read(sourceObj));
+        MotionTargetRig target = MotionTargetRig.read(targetObj, ModelFrames.read(targetObj));
+        SemanticRig semantic = SemanticRig.read(targetObj, ModelFrames.read(targetObj));
+        NodeTable sourceTable = table(sourceObj);
+        NodeTable targetTable = table(targetObj);
+        Quaternionf rock = new Quaternionf().rotateX(0.5F);
+        GltfAnimation clip = new GltfAnimation("reload", List.of(
+                new MotionBinding.Track(new float[]{0, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(), new Quaternionf())}, 0),
+                new MotionBinding.Track(new float[]{0, 1, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(0, -0.03F, 0.01F), rock), key(new Vector3f(0, -0.2F, 0.05F), rock)},
+                        NodeTable.TRS_STRIDE)), 2);
+        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.RELOAD_TACTICAL,
+                ResourceLocation.parse("t:g"), "reload", 0, 2, 1);
+        GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
+                semantic, targetTable, rest(targetTable), MPU).animation();
+        GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
+        Matrix4f[] posed = rest(targetTable);
+        int mag = targetTable.slotOfName("ms");
+        GltfPose.evaluate(layout, bound, 1, posed);
+        assertEquals(0, posed[mag].getNormalizedRotation(new Quaternionf()).angle(), 1e-4F, "inside: no rock");
+        assertNear(new Vector3f(0, -0.3F, 0), point(posed, targetTable, "ms"));
+        GltfPose.evaluate(layout, bound, 2, posed);
+        assertEquals(0.5F, posed[mag].getNormalizedRotation(new Quaternionf()).angle(), 1e-4F, "clear: authored rock");
+        assertNear(new Vector3f(0, -2, 0.5F), point(posed, targetTable, "ms"));
+    }
+
+    @Test
+    void magazineRocksAboutItsWellHingeWithoutRolling() {
+        String sourceJson = """
+                {"extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[
+                  {"name":"w","children":[1,2,3],"extras":{"mineassaultMotionChannel":"weapon"}},
+                  {"name":"m","extras":{"mineassaultMotionChannel":"magazine"}},
+                  {"name":"cm","extras":{"mineassaultMotionContact":"mag_socket"}},
+                  {"name":"cr","extras":{"mineassaultMotionContact":"grip_right"}}]}
+                """;
+        String targetJson = """
+                {"nodes":[
+                  {"name":"root","children":[1,2],"extras":{"mineassaultMotionTarget":"weapon"}},
+                  {"name":"ms","extras":{"mineassaultRole":"mag_socket","mineassaultWellDepth":0.04,
+                    "mineassaultWellHinge":[0,-0.015,-0.03]}},
+                  {"name":"gr","extras":{"mineassaultRole":"grip_right"}}]}
+                """;
+        JsonObject sourceObj = JsonParser.parseString(sourceJson).getAsJsonObject();
+        JsonObject targetObj = JsonParser.parseString(targetJson).getAsJsonObject();
+        MotionRig source = MotionRig.read(sourceObj, ModelFrames.read(sourceObj));
+        MotionTargetRig target = MotionTargetRig.read(targetObj, ModelFrames.read(targetObj));
+        SemanticRig semantic = SemanticRig.read(targetObj, ModelFrames.read(targetObj));
+        NodeTable sourceTable = table(sourceObj);
+        NodeTable targetTable = table(targetObj);
+        Quaternionf pitch = new Quaternionf().rotateX(0.5F);
+        Quaternionf rolled = new Quaternionf().rotateZ(0.3F).mul(pitch);
+        Vector3f lips = new Vector3f(0.002F, -0.03F, 0.01F);
+        GltfAnimation clip = new GltfAnimation("reload", List.of(
+                new MotionBinding.Track(new float[]{0, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(), new Quaternionf())}, 0),
+                new MotionBinding.Track(new float[]{0, 1, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(lips, rolled), key(new Vector3f(0, -0.2F, 0.05F), rolled)},
+                        NodeTable.TRS_STRIDE)), 2);
+        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.RELOAD_TACTICAL,
+                ResourceLocation.parse("t:g"), "reload", 0, 2, 1);
+        GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
+                semantic, targetTable, rest(targetTable), MPU).animation();
+        GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
+        Matrix4f[] posed = rest(targetTable);
+        int mag = targetTable.slotOfName("ms");
+        GltfPose.evaluate(layout, bound, 1, posed);
+        assertEquals(0, posed[mag].getNormalizedRotation(new Quaternionf()).difference(pitch, new Quaternionf()).angle(),
+                2e-3F, "inside: source pitch about the hinge, roll dropped");
+        Vector3f hinge = new Vector3f(0, -0.015F, -0.03F);
+        float depth = -rolled.transform(new Vector3f(hinge)).add(lips).sub(hinge).y;
+        Vector3f lipsAt = new Vector3f(0, -depth, 0).add(hinge).sub(pitch.transform(new Vector3f(hinge)));
+        assertNear(lipsAt.div(MPU), point(posed, targetTable, "ms"));
+        assertNear(new Vector3f(0, -depth, 0).add(hinge).div(MPU), posed[mag].transformPosition(new Vector3f(hinge).div(MPU)));
+        GltfPose.evaluate(layout, bound, 2, posed);
+        assertEquals(0, posed[mag].getNormalizedRotation(new Quaternionf()).difference(rolled, new Quaternionf()).angle(),
+                2e-3F, "clear: authored roll");
+    }
+
+    @Test
+    void releaseIsPressedAsTheMagazineLeavesItsSeat() {
+        String sourceJson = """
+                {"extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[
+                  {"name":"w","children":[1,2,3],"extras":{"mineassaultMotionChannel":"weapon"}},
+                  {"name":"m","extras":{"mineassaultMotionChannel":"magazine"}},
+                  {"name":"cm","extras":{"mineassaultMotionContact":"mag_socket"}},
+                  {"name":"cr","extras":{"mineassaultMotionContact":"grip_right"}}]}
+                """;
+        String targetJson = """
+                {"nodes":[
+                  {"name":"root","children":[1,2,3],"extras":{"mineassaultMotionTarget":"weapon"}},
+                  {"name":"ms","extras":{"mineassaultRole":"mag_socket"}},
+                  {"name":"mr","translation":[0.5,0,0],"extras":{"mineassaultRole":"mag_release",
+                    "mineassaultPress":{"move":[-0.03,0,0]}}},
+                  {"name":"gr","extras":{"mineassaultRole":"grip_right"}}]}
+                """;
+        JsonObject sourceObj = JsonParser.parseString(sourceJson).getAsJsonObject();
+        JsonObject targetObj = JsonParser.parseString(targetJson).getAsJsonObject();
+        MotionRig source = MotionRig.read(sourceObj, ModelFrames.read(sourceObj));
+        MotionTargetRig target = MotionTargetRig.read(targetObj, ModelFrames.read(targetObj));
+        SemanticRig semantic = SemanticRig.read(targetObj, ModelFrames.read(targetObj));
+        NodeTable sourceTable = table(sourceObj);
+        NodeTable targetTable = table(targetObj);
+        GltfAnimation clip = new GltfAnimation("unload", List.of(
+                new MotionBinding.Track(new float[]{0, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(), new Quaternionf())}, 0),
+                new MotionBinding.Track(new float[]{0, 0.5F, 1, 1.2F, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(), new Quaternionf()), key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(0, -0.02F, 0), new Quaternionf()), key(new Vector3f(0, -0.2F, 0), new Quaternionf())},
+                        NodeTable.TRS_STRIDE)), 2);
+        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.UNLOAD,
+                ResourceLocation.parse("t:g"), "unload", 0, 2, 1);
+        GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
+                semantic, targetTable, rest(targetTable), MPU).animation();
+        GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
+        Matrix4f[] posed = rest(targetTable);
+        GltfPose.evaluate(layout, bound, 0.5F, posed);
+        assertNear(new Vector3f(0.5F, 0, 0), point(posed, targetTable, "mr"));
+        GltfPose.evaluate(layout, bound, 1, posed);
+        assertNear(new Vector3f(0.47F, 0, 0), point(posed, targetTable, "mr"));
+        GltfPose.evaluate(layout, bound, 2, posed);
+        assertNear(new Vector3f(0.5F, 0, 0), point(posed, targetTable, "mr"));
+    }
+
+    @Test
+    void chargePullStartsWhereTheHandReachesTheHandle() {
+        float[] times = {0, 0.125F, 0.25F, 0.375F, 0.5F, 0.625F};
+        Vector3f[] back = new Vector3f[6];
+        Vector3f[] rider = new Vector3f[6];
+        for (int i = 0; i < 6; i++) {
+            back[i] = new Vector3f(0, 0, i == 4 ? 0.1F : i == 5 ? 0 : 0.07F);  // bolt-release clip: back from key 0
+            rider[i] = new Vector3f(0, 0.1F, 0).add(back[i]);
+        }
+        Vector3f[][] hands = {new Vector3f[6], new Vector3f[6]};
+        for (int i = 0; i < 6; i++) {
+            hands[0][i] = new Vector3f(0, -0.2F, 0);
+            hands[1][i] = new Vector3f(rider[i]).add(0, 0, 0.3F - 0.1F * i);  // 0.3 m off -> on the handle at key 3
+        }
+        assertArrayEquals(new int[]{1, 3, 4}, MotionBinding.pull(times, back, rider, hands));
+        for (int i = 0; i < 6; i++) hands[1][i] = new Vector3f(rider[i]).add(0, 0, i == 4 ? 0.08F : 0.2F);
+        assertArrayEquals(new int[]{1, 3, 4}, MotionBinding.pull(times, back, rider, hands), "closest, >= 0.1 s pull");
+    }
+
     @Test
     void missingTargetContactIsRejected() {
         JsonObject sourceJson = JsonParser.parseString(SOURCE).getAsJsonObject();
@@ -401,10 +613,14 @@ class MotionBindingTest {
 
     @Test
     void magHoldRidesOnlyNearTheMagazineAxis() {
-        assertEquals(1, MotionBinding.magHold(new Vector3f(-0.01F, -0.078F, 0.006F), 0.104F), 1e-6);
-        assertEquals(1, MotionBinding.magHold(new Vector3f(0, -0.12F, 0), 0.104F), 1e-6);
-        assertEquals(0, MotionBinding.magHold(new Vector3f(-0.085F, -0.065F, -0.087F), 0.104F), 1e-6);
-        float edge = MotionBinding.magHold(new Vector3f(0.07F, -0.05F, 0), 0.104F);
-        assertEquals(0.5F, edge, 1e-6);
+        Vector3f straight = new Vector3f(0, -0.104F, 0);
+        assertEquals(1, MotionBinding.magHold(new Vector3f(-0.01F, -0.078F, 0.006F), straight), 1e-6);
+        assertEquals(1, MotionBinding.magHold(new Vector3f(0, -0.12F, 0), straight), 1e-6);
+        assertEquals(0, MotionBinding.magHold(new Vector3f(-0.085F, -0.065F, -0.087F), straight), 1e-6);
+        assertEquals(0.5F, MotionBinding.magHold(new Vector3f(0.07F, -0.05F, 0), straight), 1e-6);
+        // curved (AK): hand on the forward-swept base rides; off the straight axis by 0.08 m
+        Vector3f curved = new Vector3f(0, -0.192F, -0.081F);
+        assertEquals(1, MotionBinding.magHold(new Vector3f(0.01F, -0.17F, -0.1F), curved), 1e-6);
+        assertEquals(0, MotionBinding.magHold(new Vector3f(0.01F, -0.17F, -0.1F), new Vector3f(0, -0.192F, 0)), 1e-6);
     }
 }
