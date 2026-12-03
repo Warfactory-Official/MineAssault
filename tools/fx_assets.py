@@ -253,7 +253,7 @@ THOUSANDTH = 2 * math.pi / 6000 * 1000  # Soviet thousandth, mrad
 # 1024 px: no mipmaps => >2x minified marks sparkle (2048 at 6.5x / 1080 p).
 SCOPE_RETICLES = {'mildot': (1024, 120), 'mil_hash': (1024, 120), 'mil_tree': (1024, 120), 'german4': (1024, 120),
                   'fine_cross': (1024, 120), 'pso1': (512, 50 * THOUSANDTH),
-                  'german1': (1024, 2.0)}  # german1: field radii (reticleSize 0 => image = picture)
+                  'german1': (1024, 2.0), 'aug_ring': (2048, 300)}  # german1: field radii (reticleSize 0 => image = picture)
 
 
 class Canvas:
@@ -379,6 +379,17 @@ def german1():
     c.save('german1')
 
 
+def aug_ring():
+    """Steyr AUG A1 1.5x: black ring framing a 1.8 m man at 300 m (6 mrad across). Image wider than the 1.5x picture
+    (~270 mrad): narrower => stretched to fill it (user 2026-12-03: ring too big at 20 mrad)."""
+    c = Canvas(*SCOPE_RETICLES['aug_ring'])
+    n = 180
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        c.line(3 * math.cos(a0), 3 * math.sin(a0), 3 * math.cos(a1), 3 * math.sin(a1), 0.5)
+    c.save('aug_ring')
+
+
 def fine_cross():
     c = Canvas(*SCOPE_RETICLES['fine_cross'])
     c.line(-EDGE, 0, EDGE, 0, FINE)
@@ -429,6 +440,7 @@ def reticles():
     mil_tree()
     german4()
     german1()
+    aug_ring()
     fine_cross()
     pso1()
     dot(RED, 'red_dot')

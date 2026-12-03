@@ -247,6 +247,8 @@ public class GunPoser {
     static final float SWITCH_REACH = 0.35F, SWITCH_DRAG = 0.3F;
     /** m: left paddle within this of the trigger fist => thumb tap, not the left hand (AR / MP5 lever). */
     static final float THUMB_REACH = 0.08F;
+    /** m: hand reach limit to a paddle (TKB-0146: support hand jolted 0.24 m in the 0.4 s switch, user 2026-12-03). */
+    static final float SELECTOR_REACH = 0.15F;
     /** m: thumb tap fist travel, at most {@link #PRESS_SHARE} of the way. */
     static final float PRESS = 0.015F, PRESS_SHARE = 0.4F;
     /** m: fist end short of the paddle along the reach (fingers on it). */
@@ -281,7 +283,8 @@ public class GunPoser {
     /**
      * Mode switch ({@link SemanticRig#selector} paddles): a hand reaches the nearest paddle and rides it through the
      * drag (user 2026-12-03: tap / drag of the paddle; gun side picks the arm). Right paddle => right hand, left =>
-     * left hand; left paddle within {@link #THUMB_REACH} of the trigger fist => trigger thumb tap. Envelope: in over
+     * left hand; left paddle within {@link #THUMB_REACH} of the trigger fist => trigger thumb tap; beyond
+     * {@link #SELECTOR_REACH} of its hand => the other hand if within, else no reach. Envelope: in over
      * {@link #SWITCH_REACH}, held through {@link #SWITCH_DRAG}, out over the rest.
      */
     private void reachSelector(GunAnimator.Sample sample) {
@@ -309,11 +312,15 @@ public class GunPoser {
                 thumb = true;
                 reachGoal.set(paddle);
             }
-            if (!playerArmOriented[s]) continue;
-            float d = paddle.distance(playerArmHandModel[s]);
+            // paddle's side hand; beyond SELECTOR_REACH the other hand when it is within (TKB-0146 / FAL: trigger hand)
+            int h = playerArmOriented[s] && paddle.distance(playerArmHandModel[s]) <= SELECTOR_REACH * upm ? s
+                    : playerArmOriented[1 - s] && paddle.distance(playerArmHandModel[1 - s]) <= SELECTOR_REACH * upm ? 1 - s
+                    : -1;
+            if (h < 0) continue;
+            float d = paddle.distance(playerArmHandModel[h]);
             if (d < best) {
                 best = d;
-                side = s;
+                side = h;
                 thumb = false;
                 reachGoal.set(paddle);
             }

@@ -13,8 +13,9 @@
     "semi"
   ],
   "operations": [
-    "bolt",
-    "trigger"
+    "bolt_manipulation",
+    "trigger",
+    "selector"
   ],
   "rpm": 600,
   "ballistics": {

@@ -343,7 +343,6 @@
         "ma_attachments:pk_as",
         "ma_attachments:pso1"
       ],
-      "rail": "ak_side",
       "placement": {
         "ma_attachments:pso1": {
           "hide": [

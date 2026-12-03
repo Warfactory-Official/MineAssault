@@ -56,7 +56,7 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.08019,
+        -0.08275,
         0.86401,
         -0.08176
       ],
@@ -304,8 +304,7 @@
         "ma_attachments:okp7",
         "ma_attachments:pk_as",
         "ma_attachments:pso1"
-      ],
-      "rail": "ak_side"
+      ]
     }
   },
   "barrel": {

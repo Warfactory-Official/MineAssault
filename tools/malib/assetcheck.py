@@ -50,6 +50,8 @@ ROLE_HINTS = {
     'sight_leaf': 'tangent leaf moving node; origin = hinge, X = hinge axis; sight_rear (notch) its child; needs ads.ladder',
     'mag_socket': 'where the magazine mount seats',
     'mag_drop': 'outgoing magazine of a magazine_drop motion; rest = mag_socket frame',
+    'mag_release': 'magazine release button / lever moving node; extras.mineassaultPress = pressed pose',
+    'mag_release_grab': 'hand on the magazine release',
     'chamber': 'break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed',
     'held_round': 'round carried by the loading hand of a round motion; rest = load_socket frame; hidden unless a playing clip keys round',
     'load_socket': 'single-round load point (feed.internal perRound)',
@@ -377,7 +379,10 @@ def check_file(path, gltf, binary, report):
 
 
 def check_roles(gltf, report):
-    """Role vocabulary without a definition (model no definition uses)."""
+    """Role vocabulary without a definition (model no definition uses); duplicate node names (loader: unreadable)."""
+    names = [n.get('name') for n in gltf.get('nodes', []) if n.get('name')]
+    for name in sorted({n for n in names if names.count(n) > 1}):
+        report.errors.append(f'{name}: duplicate glTF node name (game loader rejects the model)')
     for node in gltf.get('nodes', []):
         extras = node.get('extras') if isinstance(node.get('extras'), dict) else {}
         role, interface = extras.get(ROLE), extras.get(INTERFACE)

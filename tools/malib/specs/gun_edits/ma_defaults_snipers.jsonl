@@ -2,3 +2,8 @@
 {"gun": "trex", "op": "irons", "time": "2026-12-03T10:32:17+00:00"}
 {"gun": "wa2000", "op": "irons", "time": "2026-12-03T10:32:24+00:00"}
 {"gun": "wa2000", "op": "stroke", "mm": 78, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:39+00:00"}
+{"gun": "gm6_lynx", "op": "stroke", "mm": 111.7, "why": "round floor pass", "time": "2026-12-03T20:05:48+00:00"}
+{"gun": "wa2000", "op": "stroke", "mm": 78.0, "why": "round floor pass", "time": "2026-12-03T20:05:52+00:00"}
+{"gun": "gm6_lynx", "op": "reparent", "role": "charging_handle", "to": "raw:^GM6 Lynx 1 Bolt 1$", "time": "2026-12-03T20:08:05+00:00"}
+{"gun": "ba50", "op": "frame", "role": "bolt_grab", "at": [-55.7, 6.7, 117.8], "time": "2026-12-03T21:07:33+00:00"}
+{"gun": "ba50", "op": "extras", "role": "bolt", "key": "mineassaultSupportPull", "value": true, "time": "2026-12-03T21:07:33+00:00"}

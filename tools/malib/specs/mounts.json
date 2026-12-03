@@ -860,16 +860,16 @@
     "slots": {"barrel": {"accepts": "can_battle"}}
    },
    "svd": {
-    "frames": {"rail_start:ak_side": [-41.69, 50.97, 248.7], "rail_end:ak_side": [-41.69, 50.97, 88.7]},
-    "slots": {"sight": {"accepts": "dovetail_optics", "rail": "ak_side"}}
+    "frames": {"mount_socket:sight": [-41.7, 11.3, 304.3]},
+    "slots": {"sight": {"accepts": "dovetail_optics"}}
    },
    "svdk": {
-    "frames": {"rail_start:ak_side": [-48.48, 59.14, 274.61], "rail_end:ak_side": [-48.48, 59.14, 114.61]},
-    "slots": {"sight": {"accepts": "dovetail_optics", "rail": "ak_side"}}
+    "frames": {"mount_socket:sight": [-48.5, 18.4, 281.4]},
+    "slots": {"sight": {"accepts": "dovetail_optics"}}
    },
    "svds": {
-    "frames": {"rail_start:ak_side": [-40.66, 60.49, 227.5], "rail_end:ak_side": [-40.66, 60.49, 67.5]},
-    "slots": {"sight": {"accepts": "dovetail_optics", "rail": "ak_side"}}
+    "frames": {"mount_socket:sight": [-40.7, 20.2, 237.7]},
+    "slots": {"sight": {"accepts": "dovetail_optics"}}
    },
    "vss": {
     "frames": {"rail_start:ak_side": [-42.02, 67.69, 170.7], "rail_end:ak_side": [-42.02, 67.69, 10.7]},
@@ -1378,6 +1378,7 @@
      "rail_end:right": {"at": [31.74, 11.81, -249.26], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]}
     },
     "slots": {
+     "sight": {"accepts": "optics", "rail": "top"},
      "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"},
      "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
      "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},

@@ -98,6 +98,11 @@ final class LocalView implements ViewSource {
     }
 
     @Override
+    public boolean swapPending() {
+        return LocalGun.swapPending();
+    }
+
+    @Override
     public float stanceFactor() {
         return LocalGun.stanceFactor();
     }

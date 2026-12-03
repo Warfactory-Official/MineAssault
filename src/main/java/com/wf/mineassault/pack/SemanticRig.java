@@ -25,6 +25,8 @@ public final class SemanticRig {
     @Nullable private final Vector3fc magBase, wellHinge;
     @Nullable private final Selector selector;
     @Nullable private final Press press;
+    private final boolean triggerPull;
+    private final boolean supportPull;
 
     /**
      * {@code selector} node extras: lever turned {@code detents[mode]} deg about local {@code axis} (rest = mode 0's),
@@ -40,7 +42,8 @@ public final class SemanticRig {
 
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
                         Map<RigRole, Float> travel, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
-                        @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press) {
+                        @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press,
+                        boolean triggerPull, boolean supportPull) {
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
         this.roles = Collections.unmodifiableMap(roleCopy);
@@ -53,6 +56,24 @@ public final class SemanticRig {
         this.wellHinge = wellHinge;
         this.selector = selector;
         this.press = press;
+        this.triggerPull = triggerPull;
+        this.supportPull = supportPull;
+    }
+
+    /**
+     * {@code charging_handle} / {@code bolt} node {@code extras.mineassaultTriggerPull: true}: charge pulled by the trigger hand
+     * whatever the handle's side (SCAR forward left handle, user 2026-12-03).
+     */
+    public boolean triggerPull() {
+        return triggerPull;
+    }
+
+    /**
+     * {@code bolt} / {@code charging_handle} node {@code extras.mineassaultSupportPull: true}: the support hand works the
+     * handle wherever the family motion uses the trigger hand (left-side bolt: BA50, user 2026-12-03).
+     */
+    public boolean supportPull() {
+        return supportPull;
     }
 
     /** {@link Press} data; null => none (authored release channel, if any). */
@@ -159,6 +180,8 @@ public final class SemanticRig {
         Vector3fc magBase = null, wellHinge = null;
         Selector selector = null;
         Press press = null;
+        boolean triggerPull = false;
+        boolean supportPull = false;
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonElement e = nodes.get(slot);
             JsonObject node = e.getAsJsonObject();
@@ -240,6 +263,24 @@ public final class SemanticRig {
                 }
                 press = new Press(move, turn, axis);
             }
+            if (extras.has("mineassaultTriggerPull")) {
+                JsonElement t = extras.get("mineassaultTriggerPull");
+                if (role != RigRole.CHARGING_HANDLE && role != RigRole.BOLT || !t.isJsonPrimitive()
+                        || !t.getAsJsonPrimitive().isBoolean()) {
+                    throw new IllegalArgumentException("mineassaultTriggerPull must be a boolean on charging_handle / bolt, not "
+                            + name);
+                }
+                triggerPull = t.getAsBoolean();
+            }
+            if (extras.has("mineassaultSupportPull")) {
+                JsonElement t = extras.get("mineassaultSupportPull");
+                if (role != RigRole.CHARGING_HANDLE && role != RigRole.BOLT || !t.isJsonPrimitive()
+                        || !t.getAsJsonPrimitive().isBoolean()) {
+                    throw new IllegalArgumentException("mineassaultSupportPull must be a boolean on charging_handle / bolt, not "
+                            + name);
+                }
+                supportPull = t.getAsBoolean();
+            }
             if (extras.has("mineassaultDetents")) {
                 if (role != RigRole.SELECTOR) {
                     throw new IllegalArgumentException("mineassaultDetents only on the selector, not " + name);
@@ -290,7 +331,7 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press);
+        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull);
     }
 
     private static Selector selector(JsonObject extras, String name) {

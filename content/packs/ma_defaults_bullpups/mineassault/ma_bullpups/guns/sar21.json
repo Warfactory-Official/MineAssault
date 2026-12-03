@@ -406,6 +406,20 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "sight": {
+      "accepts": [
+        "ma_attachments:sar21_scope"
+      ],
+      "default": "ma_attachments:sar21_scope",
+      "placement": {
+        "ma_attachments:sar21_scope": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        }
+      }
     }
   },
   "barrel": {

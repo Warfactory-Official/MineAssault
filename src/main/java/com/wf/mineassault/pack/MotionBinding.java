@@ -79,6 +79,10 @@ public final class MotionBinding {
     static final float PULL_MIN = 0.1F;
     /** m: pulling hand at most this far off the grab (source hand hovering 50 - 150 mm: bullpups). */
     static final float PULL_GRIP = 0.07F;
+    /** m: handle at most this far ahead of the trigger fist (right side) => trigger hand pulls. */
+    static final float TRIGGER_PULL_AHEAD = 0.015F;
+    /** s: trigger hand reach onto the handle before contact / back to the grip after the peak. */
+    static final float TRIGGER_PULL_REACH = 0.25F;
     /** s: {@link #WELL_EASE} blend 0 -> 1 at most this fast. */
     static final float WELL_EASE_S = 0.1F;
     /** m: grab off the bore plane, target rest => left-side part ({@link Work#left}). */
@@ -384,11 +388,28 @@ public final class MotionBinding {
         int[] pull = null;
         int pullRider = -1;
         if (definition.action() == GunAction.CHARGE) {
-            for (int r = 0; r < riders.size() && pull == null; r++) {
-                int c = riders.get(r)[1];
-                if (parts.get(c).under || parts.get(c).channel != MotionChannel.CHARGING_HANDLE) continue;
-                pull = pull(times, partT[c], riderSource[r], handPositions);
-                pullRider = r;
+            // handle rider, else bolt rider (SCAR: handle rides the bolt carrier, rigged as `bolt` + `bolt_grab`)
+            for (MotionChannel handle : new MotionChannel[]{MotionChannel.CHARGING_HANDLE, MotionChannel.BOLT}) {
+                for (int r = 0; r < riders.size() && pull == null; r++) {
+                    int c = riders.get(r)[1];
+                    if (parts.get(c).under || parts.get(c).channel != handle) continue;
+                    pull = pull(times, partT[c], riderSource[r], handPositions);
+                    pullRider = r;
+                }
+            }
+        }
+        int trigger = -1;  // pulling hand swapped to the trigger hand: its index
+        if (pull != null && hands.get(pull[0]) == MotionChannel.HAND_LEFT && hands.contains(MotionChannel.HAND_RIGHT)) {
+            Vector3f grab = riderGrabs.get(pullRider);
+            for (Contact k : contacts) {
+                if (k.role != RigRole.GRIP_RIGHT || k.under) continue;
+                // support hand stays put; contact no earlier than one reach into the clip, handle + bolt at rest
+                // until then
+                if (semantic.triggerPull() || triggerPull(grab,
+                        weaponBaseInverse.transformPosition(k.target.getTranslation(new Vector3f())), targetMetresPerUnit)) {
+                    trigger = hands.indexOf(MotionChannel.HAND_RIGHT);
+                    pull[1] = triggerContact(times, pull[1], pull[2]);
+                }
             }
         }
         if (pull != null) {
@@ -396,7 +417,7 @@ public final class MotionBinding {
             for (int d = 0; d < parts.size(); d++) {
                 Part part = parts.get(d);
                 if (part.under || part.channel != MotionChannel.CHARGING_HANDLE && part.channel != MotionChannel.BOLT
-                        || partT[d][0].length() <= PULL_BACK) continue;
+                        || partT[d][0].length() <= PULL_BACK && trigger < 0) continue;
                 Vector3f top = new Vector3f(targetT[d][peak]);
                 Quaternionf turned = new Quaternionf(partR[d][peak]);
                 targetR[d] = targetR[d].clone();
@@ -447,21 +468,78 @@ public final class MotionBinding {
         }
         if (pull != null) {
             int side = pull[0], k0 = pull[1], peak = pull[2];
-            Vector3f grip = new Vector3f(handPositions[side][k0]).sub(riderSource[pullRider][k0]);
-            if (grip.length() > PULL_GRIP) grip.mul(PULL_GRIP / grip.length());
-            for (int i = k0; i <= peak; i++) {
-                handShift[side][i].set(riderTarget[pullRider][i]).add(grip).sub(handPositions[side][i]);
-                held[side][i] = true;
+            if (trigger >= 0) {
+                int ks = k0, ke = peak;
+                while (ks > 0 && times[ks - 1] >= times[k0] - TRIGGER_PULL_REACH) ks--;
+                while (ke < samples - 1 && times[ke + 1] <= times[peak] + TRIGGER_PULL_REACH) ke++;
+                Vector3f stay = new Vector3f(handPositions[side][0]).add(handShift[side][0]);
+                Quaternionf still = sourceHandFrames[side][0].getUnnormalizedRotation(new Quaternionf()).normalize()
+                        .mul(handOffset[side][0]);
+                for (int i = 0; i < samples; i++) {
+                    handShift[side][i].set(stay).sub(handPositions[side][i]);
+                    handOffset[side][i] = sourceHandFrames[side][i].getUnnormalizedRotation(new Quaternionf()).normalize()
+                            .conjugate().mul(still);
+                    held[side][i] = true;
+                }
+                for (int i = ks; i <= ke; i++) {
+                    float w = i < k0 ? smoothstep(times[ks], times[k0], times[i])
+                            : i <= peak ? 1 : 1 - smoothstep(times[peak], times[ke], times[i]);
+                    handShift[trigger][i].lerp(new Vector3f(riderTarget[pullRider][i]).sub(handPositions[trigger][i]), w);
+                    held[trigger][i] = true;
+                }
+            } else {
+                Vector3f grip = new Vector3f(handPositions[side][k0]).sub(riderSource[pullRider][k0]);
+                if (grip.length() > PULL_GRIP) grip.mul(PULL_GRIP / grip.length());
+                for (int i = k0; i <= peak; i++) {
+                    handShift[side][i].set(riderTarget[pullRider][i]).add(grip).sub(handPositions[side][i]);
+                    held[side][i] = true;
+                }
             }
         }
         List<Work> works = new ArrayList<>(1);
+        boolean pinned = false;
         for (int r = 0; r < riders.size(); r++) {
             Part part = parts.get(riders.get(r)[1]);
             if (part.under || part.channel != MotionChannel.BOLT && part.channel != MotionChannel.CHARGING_HANDLE) continue;
             boolean left = riderGrabs.get(r).x * targetMetresPerUnit < -WORK_SIDE;
             int c = riders.get(r)[1];
+            int support = hands.indexOf(MotionChannel.HAND_LEFT);
             for (int[] w : works(times, partT[c], partR[c], partS[c], riderSource[r], handPositions)) {
-                works.add(new Work(hands.get(w[0]) == MotionChannel.HAND_LEFT ? 1 : 0, left, times[w[1]], times[w[2]]));
+                int worker = r == pullRider && trigger >= 0 ? trigger : w[0];
+                if (semantic.supportPull() && support >= 0 && hands.get(worker) == MotionChannel.HAND_RIGHT) {
+                    // left-side handle (BA50, user 2026-12-03): support hand works it while the handle moves,
+                    // trigger hand holds its pose
+                    int k0 = w[1], k1 = w[2];
+                    while (k0 < k1 && partT[c][k0].length() <= PULL_BACK) k0++;
+                    while (k1 > k0 && partT[c][k1].length() <= PULL_BACK) k1--;
+                    if (partT[c][k0].length() > PULL_BACK) {
+                        if (k0 > w[1]) k0--;
+                        if (k1 < w[2]) k1++;
+                        int ks = k0, ke = k1;
+                        while (ks > 0 && times[ks - 1] >= times[k0] - TRIGGER_PULL_REACH) ks--;
+                        while (ke < samples - 1 && times[ke + 1] <= times[k1] + TRIGGER_PULL_REACH) ke++;
+                        if (!pinned) {  // trigger hand stays on the grip for the clip
+                            Vector3f stay = new Vector3f(handPositions[worker][0]).add(handShift[worker][0]);
+                            Quaternionf still = sourceHandFrames[worker][0].getUnnormalizedRotation(new Quaternionf())
+                                    .normalize().mul(handOffset[worker][0]);
+                            for (int i = 0; i < samples; i++) {
+                                handShift[worker][i].set(stay).sub(handPositions[worker][i]);
+                                handOffset[worker][i] = sourceHandFrames[worker][i].getUnnormalizedRotation(new Quaternionf())
+                                        .normalize().conjugate().mul(still);
+                                held[worker][i] = true;
+                            }
+                            pinned = true;
+                        }
+                        for (int i = ks; i <= ke; i++) {
+                            float f = i < k0 ? smoothstep(times[ks], times[k0], times[i])
+                                    : i <= k1 ? 1 : 1 - smoothstep(times[k1], times[ke], times[i]);
+                            handShift[support][i].lerp(new Vector3f(riderTarget[r][i]).sub(handPositions[support][i]), f);
+                            held[support][i] = true;
+                        }
+                        worker = support;
+                    }
+                }
+                works.add(new Work(hands.get(worker) == MotionChannel.HAND_LEFT ? 1 : 0, left, times[w[1]], times[w[2]]));
             }
         }
         for (int c = 0; c < hands.size(); c++) easeFree(times, held[c], handShift[c], handOffset[c]);
@@ -770,6 +848,20 @@ public final class MotionBinding {
             values[i] = trs(local);
         }
         return values;
+    }
+
+    /**
+     * Right-side handle {@code grab} level with / behind the trigger {@code fist} (weapon-local units, -Z forward;
+     * bullpup, L85): the support hand would reach across and behind it => trigger hand pulls (user 2026-12-03).
+     */
+    static boolean triggerPull(Vector3fc grab, Vector3fc fist, float metresPerUnit) {
+        return grab.x() * metresPerUnit > WORK_SIDE && (grab.z() - fist.z()) * metresPerUnit >= -TRIGGER_PULL_AHEAD;
+    }
+
+    /** Trigger-hand contact key: {@code k0}, moved to {@link #TRIGGER_PULL_REACH} into the clip, at most {@code peak}. */
+    static int triggerContact(float[] times, int k0, int peak) {
+        while (k0 < peak && times[k0] < times[0] + TRIGGER_PULL_REACH) k0++;
+        return k0;
     }
 
     /** Target rider contact: rest {@code grab} (weapon-local units) turned {@code r} about {@code origin}, moved {@code d} m;

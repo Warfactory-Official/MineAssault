@@ -102,6 +102,14 @@ EYEPIECE_SIDES = 24
 EYEPIECE = 'eyepiece'  # disc material key: dark glass (flat_materials => translucent)
 
 
+def disc(c: np.ndarray, r: float) -> Part:
+    """Lens disc facing +Z, centre `c`, radius `r` (m)."""
+    a = np.linspace(0, 2 * np.pi, EYEPIECE_SIDES, endpoint=False)
+    p = np.vstack([c, np.column_stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a), np.full(len(a), c[2])])])
+    tri = np.array([[0, 1 + k, 1 + (k + 1) % EYEPIECE_SIDES] for k in range(EYEPIECE_SIDES)])
+    return Part('disc', EYEPIECE, p, np.tile([0.0, 0.0, 1.0], (len(p), 1)), np.zeros((len(p), 2)), tri)
+
+
 def eyepiece(pts: np.ndarray) -> Part:
     """Lens disc in the rear end ring (no glass modelled): centre = rear EYEPIECE_SLAB bounds centre, facing +Z;
     slab stepped forward past overhangs thinner than EYEPIECE_RING of the body section (SRS flip-up cap tip)."""
@@ -129,8 +137,13 @@ class Model:
         self.key, self.entry = key, entry
         source = SKETCH / entry['source']
         self.source = source
-        # `part`: prepared part file of that gun (optic split off its scene)
-        self.scene, parts = gather(source / 'parts' / f'{entry["part"]}.glb' if 'part' in entry
+        # `part`: prepared part file of that gun (optic split off its scene); `gun`: shipped default gun model (skinned
+        # source rebaked + edited in place => prepared frames differ), scale default = its metres per unit
+        gun = None
+        if 'gun' in entry:
+            from malib.gunedit import Gun
+            gun = Gun(entry['gun'])
+        self.scene, parts = gather(gun.glb if gun else source / 'parts' / f'{entry["part"]}.glb' if 'part' in entry
                                    else source / f'{source.name}.glb')
         names = [m.get('name', '') for m in self.scene.doc.get('materials', [])]
         drop = re.compile(entry['drop'], re.I) if 'drop' in entry else None
@@ -158,7 +171,8 @@ class Model:
             self.groups.setdefault(group, []).append(q)
         everything = points([q for g in self.groups.values() for q in g] + lens_parts)
         # `scale` = host gun metres per unit (part kept from a gun scene); neither => source metric (GoldbergR)
-        scale = entry['lengthMm'] / 1000 / np.ptp(everything[:, 2]) if 'lengthMm' in entry else entry.get('scale', 1.0)
+        scale = entry['lengthMm'] / 1000 / np.ptp(everything[:, 2]) if 'lengthMm' in entry \
+            else entry.get('scale', gun.body.metres if gun else 1.0)
         for q in [q for g in self.groups.values() for q in g] + lens_parts:
             q.p = q.p * scale
         if 'within' in entry:  # optic welded into a gun mesh: triangles wholly inside this box (mm), others dropped
@@ -173,6 +187,8 @@ class Model:
             lens_parts = [sub(q, f) for q in lens_parts if len(f := inside(q))]
         self.graft(entry.get('graft', []))
         self.lenses = self.extra(entry.get('parts', []), scale, names)
+        for interface, d in entry.get('discs', {}).items():  # lensless channel (irons on a carry handle): disc at `at` mm
+            self.lenses[interface] = disc(np.asarray(d['at'], float) / 1000, d['radiusMm'] / 1000)
         self.boxes(entry.get('cut', []), entry.get('pieces', {}), entry.get('cutExact', False))
         # `hinge` {group, at mm, axis}: that group's node origin (swing clips turn about it)
         self.hinge = np.asarray(entry['hinge']['at'], float) / 1000 if 'hinge' in entry else None
@@ -386,8 +402,10 @@ class Model:
         self.frame('sight_rear', cx, (ys[hole] + ys[floor - 1]) / 2, (z.min() + z.max()) / 2)
 
     def laser(self):
-        """Bottom rail clamp; beam frame on the front face, `beamMm` [x, y] off the face centre."""
-        self.rail(face_top=False)
+        """Bottom rail clamp (spec `frames.mount` => fixed socket, no clamp); beam frame on the front face, `beamMm`
+        [x, y] off the face centre."""
+        if 'mount' not in self.entry.get('frames', {}):
+            self.rail(face_top=False)
         pts = self.all()
         c = (pts.min(0) + pts.max(0)) / 2 + np.r_[np.asarray(self.entry.get('beamMm', (0, 0))) / 1000, 0]
         self.frame('laser', c[0], c[1], pts[:, 2].min())
@@ -460,8 +478,11 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
                 pbr['baseColorFactor'] = model.entry['colors'][m['name']]
             if texture is not None:
                 image = src['images'][src['textures'][texture['index']]['source']]
-                view = src['bufferViews'][image['bufferView']]
-                data = model.scene.buffers[0][view.get('byteOffset', 0):view.get('byteOffset', 0) + view['byteLength']]
+                if 'uri' in image:  # `gun` source: pack texture beside the shipped model
+                    data = (model.scene.path.parent / image['uri']).read_bytes()
+                else:
+                    view = src['bufferViews'][image['bufferView']]
+                    data = model.scene.buffers[0][view.get('byteOffset', 0):view.get('byteOffset', 0) + view['byteLength']]
                 name = f'{model.key}_tex{texture["index"]}.png'
                 textures.mkdir(parents=True, exist_ok=True)
                 (textures / name).write_bytes(bytes(data))

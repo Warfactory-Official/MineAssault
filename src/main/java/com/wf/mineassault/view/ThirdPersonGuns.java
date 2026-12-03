@@ -178,17 +178,20 @@ public final class ThirdPersonGuns {
         }
         MagRef mag = s.mag().orElse(null);
         boolean reloading = SAMPLE.action != null && GunAnimator.reloading(SAMPLE.action);
-        MagDraw.Incoming incoming = reloading ? incoming(p, mag) : null;
+        // own swap clip ended, server state not synced: incoming shown seated (LocalGun.swapPending)
+        boolean swapping = !reloading && p == Minecraft.getInstance().player && LocalGun.swapPending();
+        MagDraw.Incoming incoming = reloading || swapping ? incoming(p, mag) : null;
         int dropSlot = rig.roleSlot(RigRole.MAG_DROP);
         MagRig dropRig = mag != null && incoming != null && dropSlot >= 0
                 && rig.hasMotionChannel(SAMPLE.clip, MotionChannel.MAGAZINE_DROP)
                 ? GunModels.magRig(rig, mag.def()) : null;
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
-                mag == null ? 0 : mag.half(), incoming, reloading, dropRig != null);
+                mag == null ? 0 : mag.half(), incoming, reloading || swapping, dropRig != null || swapping);
         MagRig magRig = md != null && GunAnimator.showsMag(true, SAMPLE.action) && md.modelled()
                 ? GunModels.magRig(rig, md.def()) : null;
-        int rounds = mag != null ? mag.live() : GunLogic.internalFeed(def) ? s.internal().total() : 0;
-        int capacity = mag != null ? mag.def().capacity()
+        int rounds = swapping && md != null ? md.rounds() : mag != null ? mag.live()
+                : GunLogic.internalFeed(def) ? s.internal().total() : 0;
+        int capacity = swapping && md != null ? md.def().capacity() : mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
         boolean loading = mag == null && rounds < capacity
                 && (SAMPLE.action == GunAction.LOAD_START || SAMPLE.action == GunAction.LOAD_LOOP);

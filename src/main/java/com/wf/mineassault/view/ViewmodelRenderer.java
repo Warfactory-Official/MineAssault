@@ -441,15 +441,17 @@ public final class ViewmodelRenderer {
         if (mag != null && !reloading && src.unloadPending()) {
             mag = null;
         }
+        boolean swapping = !reloading && src.swapPending();
         int dropSlot = rig.roleSlot(RigRole.MAG_DROP);
         MagRig dropRig = reloading && mag != null && src.incoming() != null && dropSlot >= 0
                 && rig.hasMotionChannel(SAMPLE.clip, MotionChannel.MAGAZINE_DROP) ? GunModels.magRig(rig, mag.def()) : null;
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
-                mag == null ? 0 : mag.half(), src.incoming(), reloading, dropRig != null);
+                mag == null ? 0 : mag.half(), src.incoming(), reloading || swapping, dropRig != null || swapping);
         boolean showMag = GunAnimator.showsMag(md != null, SAMPLE.action);
         MagRig magRig = md != null && showMag && md.modelled() ? GunModels.magRig(rig, md.def()) : null;
-        int rounds = mag != null ? mag.live() : GunLogic.internalFeed(def) ? s.internal().total() : 0;
-        int capacity = mag != null ? mag.def().capacity()
+        int rounds = swapping ? md.rounds() : mag != null ? mag.live()
+                : GunLogic.internalFeed(def) ? s.internal().total() : 0;
+        int capacity = swapping ? md.def().capacity() : mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
         // Internal load playing => the incoming round shown (its clip keys time the insertion).
         boolean loading = mag == null && rounds < capacity

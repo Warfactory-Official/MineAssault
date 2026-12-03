@@ -159,3 +159,13 @@
 {"gun": "beryl", "op": "piece", "name": "selector lever", "box": [[0, 10, 74], [30, 46, 187]], "proud": 11.0, "time": "2026-12-03T19:21:08+00:00"}
 {"gun": "beryl", "op": "selector", "node": "selector lever", "pivot": [12, 33, 176], "degs": [0, -8, -16], "time": "2026-12-03T19:21:08+00:00"}
 {"gun": "type_89", "op": "drop", "material": "^material_1$", "time": "2026-12-03T19:24:55+00:00"}
+{"gun": "g95", "op": "stroke", "mm": 79.0, "why": "round floor pass", "time": "2026-12-03T20:03:15+00:00"}
+{"gun": "hk416", "op": "stroke", "mm": 78.0, "why": "round floor pass", "time": "2026-12-03T20:03:22+00:00"}
+{"gun": "hk433", "op": "stroke", "mm": 81.0, "why": "round floor pass", "time": "2026-12-03T20:03:26+00:00"}
+{"gun": "mcx_spear", "op": "stroke", "mm": 91.0, "why": "round floor pass", "time": "2026-12-03T20:03:35+00:00"}
+{"gun": "mcx_spear_assaulter", "op": "stroke", "mm": 96.0, "why": "round floor pass", "time": "2026-12-03T20:03:44+00:00"}
+{"gun": "type_89", "op": "stroke", "mm": 65.8, "why": "round floor pass", "time": "2026-12-03T20:03:46+00:00"}
+{"gun": "mcx_spear_assaulter", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:39:31+00:00"}
+{"gun": "g95", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:39:41+00:00"}
+{"gun": "hk416", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T20:39:47+00:00"}
+{"gun": "mcx_spear", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:39:56+00:00"}

@@ -19,8 +19,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MotionBindingTest {
     private static final float MPU = 0.1F;
@@ -583,6 +584,19 @@ class MotionBindingTest {
         assertArrayEquals(new int[]{1, 3, 4}, MotionBinding.pull(times, back, rider, hands));
         for (int i = 0; i < 6; i++) hands[1][i] = new Vector3f(rider[i]).add(0, 0, i == 4 ? 0.08F : 0.2F);
         assertArrayEquals(new int[]{1, 3, 4}, MotionBinding.pull(times, back, rider, hands), "closest, >= 0.1 s pull");
+    }
+
+    @Test
+    void triggerHandPullsARightHandleAtOrBehindIt() {
+        Vector3f fist = new Vector3f(0.01F, -0.03F, 0);
+        assertTrue(MotionBinding.triggerPull(new Vector3f(0.03F, 0.06F, 0.16F), fist, 1), "L85: far back, right");
+        assertTrue(MotionBinding.triggerPull(new Vector3f(0.03F, 0.04F, -0.01F), fist, 1), "TKB-0146: level");
+        assertFalse(MotionBinding.triggerPull(new Vector3f(0.02F, 0.05F, -0.15F), fist, 1), "AK: well ahead");
+        assertFalse(MotionBinding.triggerPull(new Vector3f(-0.03F, 0.05F, 0.1F), fist, 1), "left side");
+        float[] times = {0, 0.125F, 0.25F, 0.375F, 0.5F};
+        assertEquals(2, MotionBinding.triggerContact(times, 0, 4));
+        assertEquals(3, MotionBinding.triggerContact(times, 3, 4));
+        assertEquals(1, MotionBinding.triggerContact(times, 0, 1), "never past the peak");
     }
 
     @Test

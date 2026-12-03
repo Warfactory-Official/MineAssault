@@ -33,6 +33,7 @@ import com.wf.mineassault.fire.SightDynamics;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.fx.client.GunSoundEvents;
+import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
@@ -102,6 +103,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The local player's held gun: equip, keys, ADS, predicted timed actions and shots, aim offsets, recoil camera.
@@ -236,6 +238,14 @@ public final class LocalGun {
     private static MagDraw.Incoming incoming;
     /** UNLOAD pressed, server mag clear not yet synced: predict empty past the local clip's own end. */
     private static boolean unloadPending;
+    /** Host magazine seated when the last predicted swap started; read while {@link #swapUntil} >= 0. */
+    @Nullable
+    private static MagRef swapFrom;
+    /**
+     * s: swap clip ended locally, server's swap not synced: {@link #incoming} shown seated until the host magazine
+     * leaves {@link #swapFrom} or this passes (RTT + slack after the clip); -1 => none.
+     */
+    private static float swapUntil = -1;
     /** Takedown clip of the gun being put away (hotbar changed): drawn until {@link #holsterUntil}, then equip. */
     @Nullable
     private static ItemStack holstered;
@@ -297,6 +307,10 @@ public final class LocalGun {
 
     public static boolean unloadPending() {
         return unloadPending;
+    }
+
+    public static boolean swapPending() {
+        return swapUntil >= 0;
     }
 
     public static float now(float partialTick) {
@@ -916,6 +930,14 @@ public final class LocalGun {
         if (act != null && GunAnimator.reloading(act)) {
             hudUntil = Math.max(hudUntil, now + HUD_SHOW_S);
         }
+        if (swapUntil >= 0) {
+            boolean reloading = act != null && GunAnimator.reloading(act);
+            if (!Objects.equals(s.mag().orElse(null), swapFrom) || !reloading && now > swapUntil) {
+                swapUntil = -1;
+            } else if (reloading) {
+                swapUntil = now + (rttTicks + ADOPT_SLACK_TICKS) / 20F;
+            }
+        }
 
         if (blocked) {
             rmb.off();
@@ -1048,6 +1070,7 @@ public final class LocalGun {
         ticks = 1;
         held = g;
         slot = sel;
+        swapUntil = -1;
         ads = adsO = hold = holdO = bipod = bipodO = 0;
         modeFrom = modeTo = null;
         cycleUntil = 0;
@@ -1286,6 +1309,9 @@ public final class LocalGun {
             ItemStack st = inv.items.get(slot);
             incoming = new MagDraw.Incoming(Guns.magRef(st).def(), MagFill.contents(st).total());
             unloadPending = false;
+            // underbarrel magazine never shows at the host's MAG_SOCKET
+            swapUntil = armed.under() ? -1 : now;
+            swapFrom = s.mag().orElse(null);
             anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds(), GunActions.seatedBoxed(s),
                     incoming.def().display().model() != null), now);
         }

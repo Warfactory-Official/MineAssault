@@ -45,6 +45,9 @@ public interface ViewSource {
     /** Predicted-empty: an UNLOAD was pressed and its local clip ended, server state not yet synced. */
     boolean unloadPending();
 
+    /** Predicted-seated: a swap's local clip ended, server state not yet synced => {@link #incoming} at MAG_SOCKET. */
+    boolean swapPending();
+
     float stanceFactor();
 
     Vector3f kick(float pt, Vector3f out);

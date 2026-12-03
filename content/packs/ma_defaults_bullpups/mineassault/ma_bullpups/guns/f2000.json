@@ -378,6 +378,69 @@
         "ma_attachments:weapon_light"
       ],
       "rail": "right"
+    },
+    "sight": {
+      "accepts": [
+        "ma_attachments:atacr",
+        "ma_attachments:elcan_specterdr",
+        "ma_attachments:eotech_xps2",
+        "ma_attachments:romeo_8t",
+        "ma_attachments:ta11_acog",
+        "ma_attachments:ta33_acog",
+        "ma_attachments:vudu",
+        "ma_attachments:xm157"
+      ],
+      "rail": "top",
+      "placement": {
+        "ma_attachments:atacr": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        },
+        "ma_attachments:elcan_specterdr": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        },
+        "ma_attachments:eotech_xps2": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        },
+        "ma_attachments:romeo_8t": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        },
+        "ma_attachments:ta11_acog": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        },
+        "ma_attachments:ta33_acog": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        },
+        "ma_attachments:vudu": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        },
+        "ma_attachments:xm157": {
+          "hide": [
+            "Object_20.body_00",
+            "Object_25.body_00"
+          ]
+        }
+      }
     }
   },
   "barrel": {

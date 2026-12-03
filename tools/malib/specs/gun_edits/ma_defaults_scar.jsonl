@@ -5,3 +5,111 @@
 {"gun": "scar_l_nk", "op": "selector-data", "time": "2026-12-03T12:52:31+00:00"}
 {"gun": "scar_l_tt", "op": "selector-data", "time": "2026-12-03T12:52:40+00:00"}
 {"gun": "scar_sc", "op": "selector-data", "time": "2026-12-03T12:53:06+00:00"}
+{"gun": "mk20_gb", "op": "piece", "name": "charging handle knob", "box": [[-45, 62, -22], [-12, 83, 0]], "under": "bolt", "time": "2026-12-03T20:29:00+00:00"}
+{"gun": "scar_h_gb", "op": "piece", "name": "charging handle knob", "box": [[-45, 58, -91], [-12, 80, -69]], "under": "bolt", "time": "2026-12-03T20:29:03+00:00"}
+{"gun": "scar_l_gb", "op": "piece", "name": "charging handle knob", "box": [[-45, 68, -118], [-12, 90, -96]], "under": "bolt", "time": "2026-12-03T20:29:06+00:00"}
+{"gun": "mk16", "op": "frame", "role": "bolt_grab", "at": [-16, 62.7, -60.6], "time": "2026-12-03T20:30:55+00:00"}
+{"gun": "mk16", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:30:55+00:00"}
+{"gun": "mk17", "op": "frame", "role": "bolt_grab", "at": [-17, 66.8, -40.7], "time": "2026-12-03T20:31:07+00:00"}
+{"gun": "mk17", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:31:07+00:00"}
+{"gun": "scar16s", "op": "frame", "role": "bolt_grab", "at": [-21, 62.0, 44.0], "time": "2026-12-03T20:31:20+00:00"}
+{"gun": "scar16s", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:31:20+00:00"}
+{"gun": "scar_sc", "op": "frame", "role": "bolt_grab", "at": [-16, 73.0, -134.2], "time": "2026-12-03T20:31:48+00:00"}
+{"gun": "scar_sc", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:31:48+00:00"}
+{"gun": "scar_l_nk", "op": "frame", "role": "bolt_grab", "at": [-8, 60.0, -48.0], "time": "2026-12-03T20:31:52+00:00"}
+{"gun": "scar_l_nk", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:31:52+00:00"}
+{"gun": "scar_h_sf", "op": "frame", "role": "bolt_grab", "at": [-38, 72.9, 7.5], "time": "2026-12-03T20:31:59+00:00"}
+{"gun": "scar_h_sf", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:31:59+00:00"}
+{"gun": "scar_h_tt", "op": "frame", "role": "bolt_grab", "at": [-32, 62.5, -64.2], "time": "2026-12-03T20:32:08+00:00"}
+{"gun": "scar_h_tt", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:32:08+00:00"}
+{"gun": "scar_l_tt", "op": "frame", "role": "bolt_grab", "at": [-30, 58.8, -85.4], "time": "2026-12-03T20:32:17+00:00"}
+{"gun": "scar_l_tt", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:32:17+00:00"}
+{"gun": "mk20_gb", "op": "frame", "role": "bolt_grab", "at": [-37.8, 72.5, -11.0], "time": "2026-12-03T20:32:24+00:00"}
+{"gun": "mk20_gb", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:32:24+00:00"}
+{"gun": "scar_h_gb", "op": "frame", "role": "bolt_grab", "at": [-36.9, 69.0, -80.0], "time": "2026-12-03T20:32:27+00:00"}
+{"gun": "scar_h_gb", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:32:27+00:00"}
+{"gun": "scar_l_gb", "op": "frame", "role": "bolt_grab", "at": [-38.0, 78.7, -107.3], "time": "2026-12-03T20:32:30+00:00"}
+{"gun": "scar_l_gb", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T20:32:30+00:00"}
+{"gun": "mk16", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger", "selector"], "time": "2026-12-03T20:33:57+00:00"}
+{"gun": "mk17", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger", "selector"], "time": "2026-12-03T20:34:09+00:00"}
+{"gun": "mk20_gb", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger"], "time": "2026-12-03T20:34:16+00:00"}
+{"gun": "scar16s", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger"], "time": "2026-12-03T20:34:28+00:00"}
+{"gun": "scar_h_gb", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger"], "time": "2026-12-03T20:34:31+00:00"}
+{"gun": "scar_h_sf", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger", "selector"], "time": "2026-12-03T20:34:37+00:00"}
+{"gun": "scar_h_tt", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger", "selector"], "time": "2026-12-03T20:34:46+00:00"}
+{"gun": "scar_l_gb", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger"], "time": "2026-12-03T20:34:49+00:00"}
+{"gun": "scar_l_nk", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger", "selector"], "time": "2026-12-03T20:34:54+00:00"}
+{"gun": "scar_l_tt", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger", "selector"], "time": "2026-12-03T20:35:03+00:00"}
+{"gun": "scar_sc", "op": "def", "path": "operations", "value": ["bolt_manipulation", "trigger", "selector"], "time": "2026-12-03T20:35:31+00:00"}
+{"gun": "mk16", "op": "piece", "name": "mag release button", "box": [[6.2, -8.35, 95.25], [7.4, 0.55, 104.15]], "time": "2026-12-03T20:43:20+00:00"}
+{"gun": "mk16", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:43:20+00:00"}
+{"gun": "mk16", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:43:20+00:00"}
+{"gun": "mk17", "op": "piece", "name": "mag release button", "box": [[6.4, -7.7, 127.0], [7.6, 1.5, 136.2]], "time": "2026-12-03T20:43:32+00:00"}
+{"gun": "mk17", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:43:32+00:00"}
+{"gun": "mk17", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:43:32+00:00"}
+{"gun": "mk20_gb", "op": "piece", "name": "mag release button", "box": [[21.25, -6.7, 139.6], [27.15, 9.3, 155.6]], "time": "2026-12-03T20:43:39+00:00"}
+{"gun": "mk20_gb", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:43:39+00:00"}
+{"gun": "mk20_gb", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:43:39+00:00"}
+{"gun": "scar16s", "op": "piece", "name": "mag release button", "box": [[6.1, -10.65, 122.55], [7.3, -1.75, 131.45]], "time": "2026-12-03T20:43:51+00:00"}
+{"gun": "scar16s", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:43:51+00:00"}
+{"gun": "scar16s", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:43:51+00:00"}
+{"gun": "scar_h_gb", "op": "piece", "name": "mag release button", "box": [[22.05, -10.4, 66.6], [27.95, 5.6, 82.6]], "time": "2026-12-03T20:43:54+00:00"}
+{"gun": "scar_h_gb", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:43:54+00:00"}
+{"gun": "scar_h_gb", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:43:54+00:00"}
+{"gun": "scar_h_sf", "op": "piece", "name": "mag release button", "box": [[5.2, 7.2, 163.65], [6.4, 15.6, 171.75]], "time": "2026-12-03T20:44:00+00:00"}
+{"gun": "scar_h_sf", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:44:00+00:00"}
+{"gun": "scar_h_sf", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:44:00+00:00"}
+{"gun": "scar_h_tt", "op": "piece", "name": "mag release button", "box": [[11.7, -16.3, 78.45], [28.3, 0.3, 92.95]], "time": "2026-12-03T20:44:09+00:00"}
+{"gun": "scar_h_tt", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:44:09+00:00"}
+{"gun": "scar_h_tt", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:44:09+00:00"}
+{"gun": "scar_l_gb", "op": "piece", "name": "mag release button", "box": [[21.85, -0.5, 32.7], [27.75, 15.5, 48.7]], "time": "2026-12-03T20:44:12+00:00"}
+{"gun": "scar_l_gb", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:44:12+00:00"}
+{"gun": "scar_l_gb", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:44:12+00:00"}
+{"gun": "scar_l_nk", "op": "piece", "name": "mag release button", "box": [[18.6, -6.8, 108.35], [19.8, 1.6, 116.45]], "time": "2026-12-03T20:44:16+00:00"}
+{"gun": "scar_l_nk", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:44:16+00:00"}
+{"gun": "scar_l_nk", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:44:16+00:00"}
+{"gun": "scar_l_tt", "op": "piece", "name": "mag release button", "box": [[10.95, -15.45, 48.95], [26.65, 0.25, 62.65]], "time": "2026-12-03T20:44:25+00:00"}
+{"gun": "scar_l_tt", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:44:25+00:00"}
+{"gun": "scar_l_tt", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:44:25+00:00"}
+{"gun": "scar_sc", "op": "piece", "name": "mag release button", "box": [[10.1, -9.9, 48.0], [11.3, 0.3, 58.2]], "time": "2026-12-03T20:44:52+00:00"}
+{"gun": "scar_sc", "op": "part", "role": "mag_release", "nodes": "raw:^mag release button$", "time": "2026-12-03T20:44:52+00:00"}
+{"gun": "scar_sc", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:44:52+00:00"}
+{"gun": "mk16", "op": "piece", "name": "selector lever L", "box": [[-32.05, -11.0, 135.05], [-23.95, 6.6, 159.95]], "under": "selector", "time": "2026-12-03T20:46:35+00:00"}
+{"gun": "mk16", "op": "piece", "name": "selector lever R", "box": [[3.05, -11.0, 135.05], [11.15, 6.6, 159.95]], "under": "selector", "time": "2026-12-03T20:46:35+00:00"}
+{"gun": "mk17", "op": "piece", "name": "selector lever L", "box": [[-33.7, -10.35, 168.85], [-25.3, 7.95, 194.95]], "under": "selector", "time": "2026-12-03T20:46:46+00:00"}
+{"gun": "mk17", "op": "piece", "name": "selector lever R", "box": [[3.1, -10.35, 168.85], [11.5, 7.95, 194.95]], "under": "selector", "time": "2026-12-03T20:46:46+00:00"}
+{"gun": "scar_h_sf", "op": "piece", "name": "selector lever L", "box": [[-29.35, 4.3, 200.15], [-22.85, 21.5, 226.25]], "under": "selector", "time": "2026-12-03T20:46:53+00:00"}
+{"gun": "scar_h_sf", "op": "piece", "name": "selector lever R", "box": [[0.85, 4.3, 200.15], [7.35, 21.5, 226.25]], "under": "selector", "time": "2026-12-03T20:46:53+00:00"}
+{"gun": "scar_h_tt", "op": "piece", "name": "selector lever L", "box": [[-16.85, -9.9, 131.6], [-0.15, 8.1, 161.2]], "under": "selector", "time": "2026-12-03T20:47:02+00:00"}
+{"gun": "scar_h_tt", "op": "piece", "name": "selector lever R", "box": [[16.15, -9.9, 131.6], [32.85, 8.1, 161.2]], "under": "selector", "time": "2026-12-03T20:47:02+00:00"}
+{"gun": "scar_l_nk", "op": "piece", "name": "selector lever L", "box": [[-16.05, -9.7, 147.65], [-9.55, 7.5, 173.75]], "under": "selector", "time": "2026-12-03T20:47:06+00:00"}
+{"gun": "scar_l_nk", "op": "piece", "name": "selector lever R", "box": [[14.15, -9.7, 147.65], [20.65, 7.5, 173.75]], "under": "selector", "time": "2026-12-03T20:47:06+00:00"}
+{"gun": "scar_l_tt", "op": "piece", "name": "selector lever L", "box": [[-15.8, -9.3, 98.9], [-0.0, 7.7, 126.7]], "under": "selector", "time": "2026-12-03T20:47:15+00:00"}
+{"gun": "scar_l_tt", "op": "piece", "name": "selector lever R", "box": [[15.1, -9.3, 98.9], [30.9, 7.7, 126.7]], "under": "selector", "time": "2026-12-03T20:47:15+00:00"}
+{"gun": "scar_sc", "op": "piece", "name": "selector lever L", "box": [[-34.45, -12.95, 94.45], [-25.15, 7.35, 123.35]], "under": "selector", "time": "2026-12-03T20:47:42+00:00"}
+{"gun": "scar_sc", "op": "piece", "name": "selector lever R", "box": [[6.55, -12.95, 94.45], [15.85, 7.35, 123.35]], "under": "selector", "time": "2026-12-03T20:47:42+00:00"}
+{"gun": "mk16", "op": "prune", "time": "2026-12-03T20:48:23+00:00"}
+{"gun": "mk17", "op": "prune", "time": "2026-12-03T20:48:36+00:00"}
+{"gun": "scar_h_sf", "op": "prune", "time": "2026-12-03T20:48:43+00:00"}
+{"gun": "scar_h_tt", "op": "prune", "time": "2026-12-03T20:48:52+00:00"}
+{"gun": "scar_l_nk", "op": "prune", "time": "2026-12-03T20:48:56+00:00"}
+{"gun": "scar_l_tt", "op": "prune", "time": "2026-12-03T20:49:05+00:00"}
+{"gun": "scar_sc", "op": "prune", "time": "2026-12-03T20:49:32+00:00"}
+{"gun": "scar_l_gb", "op": "piece", "name": "selector lever L", "box": [[-20, 1, 95], [-11.6, 26, 117]], "proud": 12.3, "time": "2026-12-03T20:50:30+00:00"}
+{"gun": "scar_l_gb", "op": "piece", "name": "selector lever R", "box": [[20.6, 1, 95], [30, 26, 117]], "proud": 21.0, "time": "2026-12-03T20:50:30+00:00"}
+{"gun": "scar_l_gb", "op": "part", "role": "selector", "nodes": ["raw:^selector lever L$", "raw:^selector lever R$"], "pivot": [6.0, 15, 106], "time": "2026-12-03T20:50:30+00:00"}
+{"gun": "scar_l_gb", "op": "selector", "axis": "x", "degs": [0, -90], "time": "2026-12-03T20:50:30+00:00"}
+{"gun": "scar_h_gb", "op": "piece", "name": "selector lever L", "box": [[-20, -9, 129], [-11.6, 16, 151]], "proud": 12.3, "time": "2026-12-03T20:50:33+00:00"}
+{"gun": "scar_h_gb", "op": "piece", "name": "selector lever R", "box": [[20.6, -9, 129], [30, 16, 151]], "proud": 21.0, "time": "2026-12-03T20:50:33+00:00"}
+{"gun": "scar_h_gb", "op": "part", "role": "selector", "nodes": ["raw:^selector lever L$", "raw:^selector lever R$"], "pivot": [6.0, 5, 140], "time": "2026-12-03T20:50:33+00:00"}
+{"gun": "scar_h_gb", "op": "selector", "axis": "x", "degs": [0, -90], "time": "2026-12-03T20:50:33+00:00"}
+{"gun": "scar_h_sf", "op": "cut", "box": [[-500, -500, -1000], [500, 500, 1000]], "nodes": "raw:^Object_(28|29|30|31|42|43|44|45)$", "time": "2026-12-03T20:52:26+00:00"}
+{"gun": "scar_h_sf", "op": "frame", "role": "mount_socket:barrel", "at": [-10.7, 46.8, -434.0], "time": "2026-12-03T20:52:26+00:00"}
+{"gun": "scar_h_sf", "op": "frame", "role": "muzzle", "at": [-10.7, 46.8, -434.0], "time": "2026-12-03T20:52:26+00:00"}
+{"gun": "scar_h_sf", "op": "frame", "role": "mount_socket:laser", "at": [22.8, 8.3, -130.0], "time": "2026-12-03T20:52:26+00:00"}
+{"gun": "scar_h_sf", "op": "def", "path": "slots.barrel", "value": {"accepts": ["ma_attachments:scar_h_sf_can", "ma_attachments:gemtech_tundra", "ma_attachments:suppressor", "ma_attachments:surefire_rc2", "ma_attachments:velos_lbp"], "default": "ma_attachments:scar_h_sf_can"}, "time": "2026-12-03T20:52:26+00:00"}
+{"gun": "scar_h_sf", "op": "def", "path": "slots.laser", "value": {"accepts": ["ma_attachments:scar_h_sf_peq"], "default": "ma_attachments:scar_h_sf_peq"}, "time": "2026-12-03T20:52:26+00:00"}
+{"gun": "scar_h_sf", "op": "def", "path": "flash", "value": "rifle", "time": "2026-12-03T20:52:26+00:00"}
+{"gun": "mk20_gb", "op": "dedupe", "time": "2026-12-03T21:00:55+00:00"}
+{"gun": "scar_h_gb", "op": "dedupe", "time": "2026-12-03T21:00:57+00:00"}
+{"gun": "scar_l_gb", "op": "dedupe", "time": "2026-12-03T21:01:00+00:00"}

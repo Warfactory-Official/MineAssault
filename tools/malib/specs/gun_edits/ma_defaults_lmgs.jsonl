@@ -1,3 +1,6 @@
 {"gun": "m249", "op": "irons", "time": "2026-12-03T10:32:44+00:00"}
 {"gun": "rpk74m", "op": "selector-data", "time": "2026-12-03T12:49:15+00:00"}
 {"gun": "ultimax", "op": "selector-data", "time": "2026-12-03T12:49:18+00:00"}
+{"gun": "rpk74m", "op": "frame", "role": "mag_socket", "at": [-10.6, 38.5, 131.0], "like": "ak_74m", "time": "2026-12-03T21:16:11+00:00"}
+{"gun": "rpk74m", "op": "frame", "role": "mag_drop", "at": [-10.6, 38.5, 131.0], "like": "ak_74m", "time": "2026-12-03T21:16:11+00:00"}
+{"gun": "rpk74m", "op": "frame", "role": "eject", "at": [2.4, 41.0, 141.0], "time": "2026-12-03T21:16:52+00:00"}

@@ -135,11 +135,13 @@ class Gun:
 # ops: (gun, **args) -> human summary; the Gun is written only when every op of the call succeeded and checks hold
 
 def op_frame(gun: Gun, role: str, at=None, by=None, rotation=None, like=None):
-    """Role frame moved; `role:interface` absent => created at `at` (fixed sight mount of a built-in optic)."""
+    """Role frame moved; absent => created at `at` (`role:interface`: fixed sight mount of a built-in optic; plain:
+    SCAR `bolt_grab`)."""
     base, _, interface = role.partition(':')
-    if interface and not any(gun.body.role(n) == base and (n.get('extras') or {}).get('mineassaultInterface') == interface
-                             for n in gun.body.doc['nodes']):
-        gun.body.frame(f'ma_{base}_{interface}', base, np.asarray(at, float) / gun.mm, interface=interface)
+    if not any(gun.body.role(n) == base and (n.get('extras') or {}).get('mineassaultInterface') == (interface or None)
+               for n in gun.body.doc['nodes']):
+        gun.body.frame(f'ma_{base}_{interface}' if interface else f'ma_{base}', base, np.asarray(at, float) / gun.mm,
+                       **({'interface': interface} if interface else {}))
         gun.body.rescan()
         return f'{role} created at {at}'
     slot = gun.slot(role)
@@ -489,23 +491,90 @@ def op_cut(gun: Gun, box, nodes=None, islands=False):
         node = body.doc['nodes'][slot]
         if 'mesh' not in node or (only is not None and slot not in only):
             continue
-        for prim in body.doc['meshes'][node['mesh']]['primitives']:
+        mesh = body.doc['meshes'][node['mesh']]
+        emptied = []
+        for prim in mesh['primitives']:
             tri = sc.triangles(prim).reshape(-1, 3)
             p = sc.positions(slot, prim) * gun.mm
             inside = island_mask(tri, p, lo, hi) if islands else np.all((p[tri] >= lo) & (p[tri] <= hi), axis=(1, 2))
             if inside.any():
                 if sum(1 for n in body.doc['nodes'] if n.get('mesh') == node['mesh']) > 1:
                     raise ValueError(f'{gun.id}: mesh {node["mesh"]} shared; cut would hit its other users')
-                prim['indices'] = body.indices(tri[~inside])
+                if inside.all():
+                    emptied.append(prim)
+                else:
+                    prim['indices'] = body.indices(tri[~inside])
                 removed += int(inside.sum())
+        if emptied:  # empty primitive => gltfpack drops it, compress check fails
+            mesh['primitives'] = [q for q in mesh['primitives'] if all(q is not e for e in emptied)]
+            if not mesh['primitives']:
+                del node['mesh']
     body.rescan()
     return f'{removed} triangles inside {box} removed'
 
 
-def op_piece(gun: Gun, name: str, box, proud=None):
+def op_dedupe(gun: Gun):
+    """Repeated raw node names -> `name N` (2nd+; norm_name strips it): duplicate glTF node => model unreadable."""
+    seen, renamed = {}, 0
+    for node in gun.body.doc['nodes']:
+        name = node.get('name')
+        if not name:
+            continue
+        seen[name] = seen.get(name, 0) + 1
+        if seen[name] > 1:
+            node['name'] = f'{name} {seen[name]}'
+            renamed += 1
+    gun.body.rescan()
+    return f'{renamed} nodes renamed'
+
+
+def op_prune(gun: Gun):
+    """Primitives with no triangles dropped (empty => gltfpack drops it, compress check fails); meshless => mesh key gone."""
+    doc, dropped = gun.body.doc, 0
+    for node in doc['nodes']:
+        if 'mesh' not in node:
+            continue
+        mesh = doc['meshes'][node['mesh']]
+        kept = [q for q in mesh['primitives'] if 'indices' not in q or doc['accessors'][q['indices']]['count'] > 0]
+        dropped += len(mesh['primitives']) - len(kept)
+        mesh['primitives'] = kept
+        if not kept:
+            del node['mesh']
+    gun.body.rescan()
+    return f'{dropped} empty primitives dropped'
+
+
+def op_reparent(gun: Gun, to: str, role: str | None = None, node: str | None = None):
+    """`role` node (or the one node matching `node`) moved under the node matching `to` (Body.find), world pose kept:
+    moving part nested under another (GM6 Lynx handle under its bolt => both channels' travel stacks)."""
+    from malib.gltf import decompose
+    if node is not None:
+        found = gun.body.find(node)
+        if len(found) != 1:
+            raise ValueError(f'{gun.id}: /{node}/ matched {[gun.body.names[i] for i in found]}, need one')
+        slot = found[0]
+    else:
+        slot = gun.slot(role)
+    hits = gun.body.find(to)
+    if len(hits) != 1:
+        raise ValueError(f'{gun.id}: /{to}/ matched {[gun.body.names[i] for i in hits]}, need one')
+    doc = gun.body.doc
+    t, r, sc = decompose(np.linalg.inv(gun.to_root(hits[0])) @ gun.to_root(slot))
+    old = gun.parent(slot)
+    doc['nodes'][old]['children'].remove(slot)
+    doc['nodes'][hits[0]].setdefault('children', []).append(slot)
+    node = doc['nodes'][slot]
+    node.pop('matrix', None)
+    node.update(translation=t.tolist(), rotation=r.tolist(), scale=sc.tolist())
+    gun.body.rescan()
+    return f'{role or gun.body.names[slot]} {gun.body.names[old]} -> {gun.body.names[hits[0]]}'
+
+
+def op_piece(gun: Gun, name: str, box, proud=None, under=None):
     """Triangles wholly inside `box` (root mm) split off to new node `name` beside their mesh node (same transform):
     welded part (lever fused into the receiver: Beryl). `proud` mm: only triangles reaching |x| >= proud (part raised
-    off a side face; its walls come along, the face under it stays)."""
+    off a side face; its walls come along, the face under it stays). `under` role: node parented there, world pose
+    kept (GB SCAR handle knob welded into the receiver => rides the `bolt`)."""
     body, sc = gun.body, gun.body.scene
     lo, hi = (np.asarray(v, float) for v in box)
     found = 0
@@ -526,14 +595,28 @@ def op_piece(gun: Gun, name: str, box, proud=None):
             if sum(1 for n in body.doc['nodes'] if n.get('mesh') == node['mesh']) > 1:
                 raise ValueError(f'{gun.id}: mesh {node["mesh"]} shared; split would hit its other users')
             split.append({**prim, 'indices': body.indices(tri[inside])})
-            prim['indices'] = body.indices(tri[~inside])
+            prim['indices'] = body.indices(tri[~inside]) if (~inside).any() else None
             found += int(inside.sum())
         if split:
-            body.doc['meshes'].append({'name': name, 'primitives': split})
-            body.doc['nodes'].append({'name': name, 'mesh': len(body.doc['meshes']) - 1,
+            mesh['primitives'] = [q for q in mesh['primitives'] if q['indices'] is not None]  # emptied => gltfpack drops
+            if not mesh['primitives']:
+                del node['mesh']
+            # several source mesh nodes => `name N` (norm_name strips it; raw glTF names must stay unique)
+            taken = sum(1 for n in body.doc['nodes'] if re.fullmatch(re.escape(name) + r'( \d+)?', n.get('name') or ''))
+            label = name if not taken else f'{name} {taken + 1}'
+            body.doc['meshes'].append({'name': label, 'primitives': split})
+            body.doc['nodes'].append({'name': label, 'mesh': len(body.doc['meshes']) - 1,
                                       **{k: node[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in node}})
-            parent = sc.parents[slot]
-            body.doc['nodes'][parent].setdefault('children', []).append(len(body.doc['nodes']) - 1)
+            new = len(body.doc['nodes']) - 1
+            parent = sc.parents[slot] if under is None else gun.slot(under)
+            if under is not None:
+                from malib.gltf import decompose
+                t, rot, scale = decompose(np.linalg.inv(sc.world[parent]) @ sc.world[slot])
+                node_new = body.doc['nodes'][new]
+                for k in ('matrix', 'translation', 'rotation', 'scale'):
+                    node_new.pop(k, None)
+                node_new.update(translation=t.tolist(), rotation=rot.tolist(), scale=scale.tolist())
+            body.doc['nodes'][parent].setdefault('children', []).append(new)
             body.rescan()
     if not found:
         raise ValueError(f'{gun.id}: no triangles inside {box}' + (f' reaching {proud} mm' if proud else ''))
@@ -764,13 +847,17 @@ def op_release(gun: Gun, move=None, turn=None, axis=None):
     return f'mag_release press {press}'
 
 
-def op_stroke(gun: Gun, mm: float, why: str):
-    """Charging handle (+ bolt) travel = `mm`: `mineassaultTravel` = mm / family `charge` source stroke
-    (`malib/stroke.py`); `why` = the evidence (port length read off the depth map, sister gun, ...)."""
+def op_stroke(gun: Gun, mm: float, why: str, floor: bool = True):
+    """Charging handle (+ bolt) travel = `mm`, at least `stroke.floor` (round clears the feed; `floor: false` => receiver
+    end stop wins, SKS carrier 73 mm free): `mineassaultTravel` =
+    mm / family `charge` source stroke (`malib/stroke.py`); `why` = the evidence (port length off the depth map, ...)."""
     from malib import stroke
     source = stroke.source_stroke(gun.glb, gun.definition)
     if not source:
         raise ValueError(f'{gun.id}: family has no charge clip with a charging_handle channel')
+    least = stroke.floor(gun.def_path, gun.definition) if floor else None
+    if least is not None and mm < least:
+        mm, why = round(least, 1), f'{why}; raised to round floor {stroke.FLOOR:.2f} x OAL'
     factor = round(float(mm) / source, 4)
     for role in ('charging_handle', 'bolt'):
         try:
@@ -782,7 +869,7 @@ def op_stroke(gun: Gun, mm: float, why: str):
 
 
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
-       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece}
+       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'reparent': op_reparent, 'prune': op_prune, 'dedupe': op_dedupe}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

@@ -12,7 +12,7 @@
     "semi"
   ],
   "operations": [
-    "bolt",
+    "bolt_manipulation",
     "trigger",
     "selector"
   ],
@@ -82,7 +82,7 @@
       ]
     }
   },
-  "flash": "suppressed",
+  "flash": "rifle",
   "animationFamily": "ma_motions_scar:scar",
   "sounds": {
     "draw.1": {
@@ -379,11 +379,13 @@
     },
     "barrel": {
       "accepts": [
+        "ma_attachments:scar_h_sf_can",
         "ma_attachments:gemtech_tundra",
         "ma_attachments:suppressor",
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
-      ]
+      ],
+      "default": "ma_attachments:scar_h_sf_can"
     },
     "rail_bottom": {
       "accepts": [
@@ -410,6 +412,12 @@
         "ma_attachments:weapon_light"
       ],
       "rail": "right"
+    },
+    "laser": {
+      "accepts": [
+        "ma_attachments:scar_h_sf_peq"
+      ],
+      "default": "ma_attachments:scar_h_sf_peq"
     }
   },
   "barrel": {

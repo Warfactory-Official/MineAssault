@@ -407,6 +407,12 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "sight": {
+      "accepts": [
+        "ma_attachments:vhs2_scope"
+      ],
+      "default": "ma_attachments:vhs2_scope"
     }
   },
   "barrel": {

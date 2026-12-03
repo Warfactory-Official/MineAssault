@@ -22,3 +22,27 @@
 {"gun": "hk417", "op": "stroke", "mm": 96, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:42+00:00"}
 {"gun": "m110", "op": "stroke", "mm": 82, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:50+00:00"}
 {"gun": "sr25", "op": "stroke", "mm": 85, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:59+00:00"}
+{"gun": "hk417", "op": "stroke", "mm": 96.0, "why": "round floor pass", "time": "2026-12-03T20:04:07+00:00"}
+{"gun": "m110", "op": "stroke", "mm": 82.0, "why": "round floor pass", "time": "2026-12-03T20:04:16+00:00"}
+{"gun": "sr25", "op": "stroke", "mm": 85.0, "why": "round floor pass", "time": "2026-12-03T20:04:25+00:00"}
+{"gun": "svd", "op": "stroke", "mm": 109.6, "why": "round floor pass", "time": "2026-12-03T20:04:29+00:00"}
+{"gun": "svdk", "op": "stroke", "mm": 109.6, "why": "round floor pass", "time": "2026-12-03T20:04:34+00:00"}
+{"gun": "svds", "op": "stroke", "mm": 109.6, "why": "round floor pass", "time": "2026-12-03T20:04:37+00:00"}
+{"gun": "hk417", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T20:39:58+00:00"}
+{"gun": "m110", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:40:07+00:00"}
+{"gun": "m14", "op": "extras", "role": "charging_handle", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T21:04:58+00:00"}
+{"gun": "m14_du", "op": "extras", "role": "charging_handle", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T21:05:00+00:00"}
+{"gun": "m21", "op": "extras", "role": "charging_handle", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T21:05:04+00:00"}
+{"gun": "mk14", "op": "extras", "role": "charging_handle", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-03T21:05:08+00:00"}
+{"gun": "mk14", "op": "frame", "role": "mag_socket", "by": [0, 0, -5], "time": "2026-12-03T21:05:08+00:00"}
+{"gun": "mk14", "op": "frame", "role": "mag_drop", "by": [0, 0, -5], "time": "2026-12-03T21:05:08+00:00"}
+{"gun": "m21", "op": "drop", "material": "^material_2$", "time": "2026-12-03T21:05:46+00:00"}
+{"gun": "svdk", "op": "scale", "factor": 0.7874, "axis": "x", "time": "2026-12-03T21:12:30+00:00"}
+{"gun": "svdk", "op": "mag-scale", "mag": "ma_marksman:mag/9.3x64_10", "factor": 0.7874, "axis": "x", "time": "2026-12-03T21:12:59+00:00"}
+{"gun": "vss", "op": "stroke", "mm": 75, "why": "user: bolt moves too far back; port 75 mm, raised to 9x39 floor", "time": "2026-12-03T21:13:25+00:00"}
+{"gun": "vss", "op": "frame", "role": "grip_right", "by": [0, -6, 1.4], "time": "2026-12-03T21:14:10+00:00"}
+{"gun": "vss", "op": "reparent", "node": "raw:^mode_6$", "to": "raw:^cc-by_DU1701_a1c9e3c823d147139c7acd2c2ac629ab$", "time": "2026-12-03T21:15:04+00:00"}
+{"gun": "vss", "op": "part", "role": "selector", "pivot": [-9.4, 32.0, 102.0], "time": "2026-12-03T21:15:04+00:00"}
+{"gun": "vss", "op": "piece", "name": "selector lever", "box": [[7.5, 25, 55], [15, 55, 110]], "proud": 8.5, "under": "selector", "time": "2026-12-03T21:15:04+00:00"}
+{"gun": "vss", "op": "selector", "axis": "x", "degs": [0, -10], "time": "2026-12-03T21:15:04+00:00"}
+{"gun": "sks", "op": "stroke", "mm": 72, "why": "user: carrier penetrates the stock; 73 mm free to the receiver end cap", "floor": false, "time": "2026-12-03T21:17:45+00:00"}

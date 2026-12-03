@@ -40,5 +40,11 @@
  "item.ma_attachments.okp7": "OKP-7",
  "item.ma_attachments.ekp_8_15": "EKP-8-15 Kobra",
  "item.ma_attachments.g36_zf": "G36 ZF 3x + reflex",
- "item.ma_attachments.xm8_ism": "XM8 ISM"
+ "item.ma_attachments.xm8_ism": "XM8 ISM",
+ "item.ma_attachments.aug_scope": "AUG A1 1.5x (integral)",
+ "item.ma_attachments.em2_sight": "EM-2 1x optical sight (integral)",
+ "item.ma_attachments.sar21_scope": "SAR 21 1.5x (integral)",
+ "item.ma_attachments.vhs2_scope": "VHS-2 handle 1.5x + irons (integral)",
+ "item.ma_attachments.scar_h_sf_can": "SCAR-H SF suppressor",
+ "item.ma_attachments.scar_h_sf_peq": "SCAR-H SF laser module"
 }

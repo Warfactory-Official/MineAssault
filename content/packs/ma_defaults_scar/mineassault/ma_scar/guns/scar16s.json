@@ -12,7 +12,7 @@
     "semi"
   ],
   "operations": [
-    "bolt",
+    "bolt_manipulation",
     "trigger"
   ],
   "rpm": 600,

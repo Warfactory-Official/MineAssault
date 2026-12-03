@@ -388,6 +388,12 @@
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
       ]
+    },
+    "sight": {
+      "accepts": [
+        "ma_attachments:em2_sight"
+      ],
+      "default": "ma_attachments:em2_sight"
     }
   },
   "barrel": {

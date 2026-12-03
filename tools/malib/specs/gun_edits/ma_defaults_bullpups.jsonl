@@ -29,3 +29,25 @@
 {"gun": "rm277", "op": "stroke", "mm": 91, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:25+00:00"}
 {"gun": "vhs2", "op": "stroke", "mm": 82, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:35+00:00"}
 {"gun": "malyuk", "op": "stroke", "mm": 71, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:46+00:00"}
+{"gun": "aug", "op": "frame", "role": "mount_socket:sight", "at": [7.0, 126.5, 28.0], "time": "2026-12-03T19:59:49+00:00"}
+{"gun": "aug", "op": "cut", "box": [[-500, -500, -1000], [500, 500, 1000]], "nodes": "raw:^Cube\\.022_9$", "time": "2026-12-03T19:59:49+00:00"}
+{"gun": "aug", "op": "def", "path": "slots.sight", "value": {"accepts": ["ma_attachments:aug_scope"], "default": "ma_attachments:aug_scope", "placement": {"ma_attachments:aug_scope": {"hide": ["mbus3 rear sight 0", "mbus3 front sight 0"]}}}, "time": "2026-12-03T19:59:49+00:00"}
+{"gun": "em2", "op": "frame", "role": "mount_socket:sight", "at": [-12.0, 107.0, 107.5], "time": "2026-12-03T19:59:50+00:00"}
+{"gun": "em2", "op": "cut", "box": [[-500, -500, -1000], [500, 500, 1000]], "nodes": "raw:^Object_22\\.body_00$", "time": "2026-12-03T19:59:50+00:00"}
+{"gun": "em2", "op": "def", "path": "slots.sight", "value": {"accepts": ["ma_attachments:em2_sight"], "default": "ma_attachments:em2_sight"}, "time": "2026-12-03T19:59:50+00:00"}
+{"gun": "sar21", "op": "frame", "role": "mount_socket:sight", "at": [0.0, 102.0, 36.5], "time": "2026-12-03T19:59:52+00:00"}
+{"gun": "sar21", "op": "cut", "box": [[-500, -500, -1000], [500, 500, 1000]], "nodes": "raw:^Cylinder\\.00[89]_0$", "time": "2026-12-03T19:59:52+00:00"}
+{"gun": "sar21", "op": "def", "path": "slots.sight", "value": {"accepts": ["ma_attachments:sar21_scope"], "default": "ma_attachments:sar21_scope", "placement": {"ma_attachments:sar21_scope": {"hide": ["mbus3 rear sight 0", "mbus3 front sight 0"]}}}, "time": "2026-12-03T19:59:52+00:00"}
+{"gun": "vhs2", "op": "frame", "role": "mount_socket:sight", "at": [0.0, 92.0, 30.0], "time": "2026-12-03T20:00:03+00:00"}
+{"gun": "vhs2", "op": "cut", "box": [[-500, -500, -1000], [500, 500, 1000]], "nodes": "raw:^Object_5[01]$", "time": "2026-12-03T20:00:03+00:00"}
+{"gun": "vhs2", "op": "def", "path": "slots.sight", "value": {"accepts": ["ma_attachments:vhs2_scope"], "default": "ma_attachments:vhs2_scope"}, "time": "2026-12-03T20:00:03+00:00"}
+{"gun": "em2", "op": "stroke", "mm": 71.0, "why": "round floor pass", "time": "2026-12-03T20:03:48+00:00"}
+{"gun": "malyuk", "op": "stroke", "mm": 71.0, "why": "round floor pass", "time": "2026-12-03T20:03:55+00:00"}
+{"gun": "mdr", "op": "stroke", "mm": 79.0, "why": "round floor pass", "time": "2026-12-03T20:04:00+00:00"}
+{"gun": "rm277", "op": "stroke", "mm": 91.0, "why": "round floor pass", "time": "2026-12-03T20:04:05+00:00"}
+{"gun": "f2000", "op": "def", "path": "slots.sight", "value": {"accepts": ["ma_attachments:atacr", "ma_attachments:elcan_specterdr", "ma_attachments:eotech_xps2", "ma_attachments:romeo_8t", "ma_attachments:ta11_acog", "ma_attachments:ta33_acog", "ma_attachments:vudu", "ma_attachments:xm157"], "rail": "top", "placement": {"ma_attachments:atacr": {"hide": ["Object_20.body_00", "Object_25.body_00"]}, "ma_attachments:elcan_specterdr": {"hide": ["Object_20.body_00", "Object_25.body_00"]}, "ma_attachments:eotech_xps2": {"hide": ["Object_20.body_00", "Object_25.body_00"]}, "ma_attachments:romeo_8t": {"hide": ["Object_20.body_00", "Object_25.body_00"]}, "ma_attachments:ta11_acog": {"hide": ["Object_20.body_00", "Object_25.body_00"]}, "ma_attachments:ta33_acog": {"hide": ["Object_20.body_00", "Object_25.body_00"]}, "ma_attachments:vudu": {"hide": ["Object_20.body_00", "Object_25.body_00"]}, "ma_attachments:xm157": {"hide": ["Object_20.body_00", "Object_25.body_00"]}}}, "time": "2026-12-03T20:09:43+00:00"}
+{"gun": "famas", "op": "frame", "role": "sight_rear", "at": [-0.2, 104.8, 98.3], "time": "2026-12-03T20:13:03+00:00"}
+{"gun": "mkr", "op": "frame", "role": "grip_left", "at": [-36.9, 1.3, -160.0], "time": "2026-12-03T20:14:26+00:00"}
+{"gun": "rm277", "op": "frame", "role": "grip_left", "at": [-30.4, 31.8, -150.0], "time": "2026-12-03T20:14:31+00:00"}
+{"gun": "tkb408", "op": "frame", "role": "grip_left", "at": [-35.8, -0.2, -220.0], "time": "2026-12-03T20:14:35+00:00"}
+{"gun": "tkb0146", "op": "scale", "factor": 0.75, "axis": "x", "time": "2026-12-03T21:45:28+00:00"}

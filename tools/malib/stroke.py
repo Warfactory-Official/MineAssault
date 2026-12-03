@@ -1,9 +1,11 @@
 """Charging handle stroke of a shipped gun: openings seen from outside (ejection port at `eject` height, handle slot
 at `charging_grab` height) + the family source stroke; root frame mm (-Z forward). Proposals for review, written by
-`gun-edit stroke` as `mineassaultTravel`."""
+`gun-edit stroke` as `mineassaultTravel`; never below `floor` (round must clear the feed)."""
 from __future__ import annotations
 
 import json
+import re
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +19,8 @@ STEP = 1.0  # mm along z
 OPEN = 3.0  # mm: ray reaching this much past the wall => opening
 MIN_AREA = 150.0  # mm^2: smaller deep regions = seams, screw holes
 MIN_LENGTH = 25.0  # mm along z
+FLOOR = 82.0 / 57.4  # stroke / cartridge OAL: M4 port stroke over 5.56x45 (user 2026-12-03: HK417 96 mm pulls short)
+CATALOGUE = Path(__file__).resolve().parents[3] / 'WF-Ballistics/src/main/java/com/wf/wflib/ammo/AmmoCatalogue.java'
 
 
 def subtree(model: Gltf, slot: int) -> set:
@@ -89,6 +93,33 @@ def openings(tri: np.ndarray, centre: np.ndarray, z_range, y_range, side: float,
         out.append((float(zs[c.min()]), float(zs[c.max()] + cell), float(ys[r.min()]), float(ys[r.max()] + cell),
                     len(b) * cell * cell))
     return out
+
+
+@cache
+def oals() -> dict[str, float]:
+    """WFLib calibre path -> cartridge overall length mm (`cal(key, name, kind, bullet, case, caseD, neck, rim, oal`)."""
+    num = r'\s*([\d.]+)f\s*,'
+    return {m.group(1): float(m.group(7)) for m in
+            re.finditer(r'cal\("([^"]+)",\s*"[^"]*",\s*[^,]+,' + num * 6, CATALOGUE.read_text())}
+
+
+def calibre(def_path: Path, definition: dict) -> str | None:
+    """First fed calibre: magazine def `calibre`, else internal feed's first; belt / none => None."""
+    feed = definition.get('feed', {})
+    if 'internal' in feed:
+        return (feed['internal'].get('calibres') or [None])[0]
+    if 'magazine' not in feed:
+        return None
+    ns, path = feed['magazine']['accepts'][0].split(':', 1)
+    packs = next(p for p in def_path.parents if p.name == 'packs')
+    return json.loads(next(packs.glob(f'*/mineassault/{ns}/magazines/{path}.json')).read_text())['calibre']
+
+
+def floor(def_path: Path, definition: dict) -> float | None:
+    """mm: FLOOR x OAL of the fed calibre (None: no WFLib calibre)."""
+    c = calibre(def_path, definition)
+    o = oals().get(c.split(':', 1)[1]) if c and c.startswith('wflib:') else None
+    return None if o is None else FLOOR * o
 
 
 def source_stroke(glb: Path, definition: dict) -> float | None:

@@ -191,6 +191,11 @@ public final class SpectateView implements ViewSource {
     }
 
     @Override
+    public boolean swapPending() {
+        return false;
+    }
+
+    @Override
     public float stanceFactor() {
         return 1;
     }
