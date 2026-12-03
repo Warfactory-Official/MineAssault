@@ -48,13 +48,6 @@
    }
   ]
  },
- "ai_awp/awp_inspect_load_mvmnt": {
-  "sounds": [
-   {
-    "name": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt"
-   }
-  ]
- },
  "ai_awp/awp_inspect_loadround": {
   "sounds": [
    {
@@ -339,6 +332,20 @@
   "sounds": [
    {
     "name": "ma_motions_awp:dry_fire"
+   }
+  ]
+ },
+ "ai_awp/awp_inspect_load_mvmnt.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt.a0"
+   }
+  ]
+ },
+ "ai_awp/awp_inspect_load_mvmnt.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt.a1"
    }
   ]
  }

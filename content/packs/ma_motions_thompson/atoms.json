@@ -1,0 +1,72 @@
+{
+ "ma_motions_thompson:ump45/ump45_inspect": [
+  [
+   0.11,
+   1.09
+  ],
+  [
+   1.84,
+   2.61
+  ],
+  [
+   2.86,
+   3.5
+  ],
+  [
+   3.62,
+   4.57
+  ]
+ ],
+ "ma_motions_thompson:ump45/ump45_inspect_empty": [
+  [
+   0.11,
+   1.09
+  ],
+  [
+   1.85,
+   2.65
+  ],
+  [
+   2.85,
+   3.36
+  ],
+  [
+   3.96,
+   4.56
+  ]
+ ],
+ "ma_motions_thompson:ump45/ump45_reload_empty": [
+  [
+   0.09,
+   0.89
+  ],
+  [
+   1.39,
+   1.82
+  ],
+  [
+   2.17,
+   3.19
+  ]
+ ],
+ "ma_motions_thompson:ump45/ump45_reload_tactical": [
+  [
+   0.07,
+   1.08
+  ],
+  [
+   1.45,
+   2.52
+  ]
+ ],
+ "ma_motions_thompson:victor45/victor_inspect_magout": [
+  [
+   0.02,
+   0.17
+  ],
+  [
+   0.29,
+   0.79
+  ]
+ ]
+}

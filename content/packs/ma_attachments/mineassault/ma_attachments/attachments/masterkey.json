@@ -69,24 +69,9 @@
       "ads": 3.45
     },
     "recoil": {
-      "pitch": [
-        {
-          "time": 0,
-          "value": [
-            8,
-            10
-          ]
-        }
-      ],
-      "yaw": [
-        {
-          "time": 0,
-          "value": [
-            -1.5,
-            1.5
-          ]
-        }
-      ]
+      "mechanism": "manual",
+      "device": "bare",
+      "character": "ma_recoil:shotgun"
     },
     "flash": "shotgun",
     "sounds": {

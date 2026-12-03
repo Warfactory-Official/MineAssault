@@ -313,6 +313,13 @@
    "slot": "sight",
    "name": "PSO-1 4x24",
    "flip": true,
+   "shift": {
+    "xMm": 16.0,
+    "ramp": [
+     56,
+     64
+    ]
+   },
    "lens": {
     "material": "Glass",
     "pick": "rear"
@@ -377,6 +384,85 @@
     "massKg": 0.5,
     "suppressor": true,
     "hideFlash": true
+   }
+  },
+  "pbs1": {
+   "source": "prepared_notcplkerry/low-poly-pbs-1-suppressor-765c230d",
+   "kind": "barrel",
+   "slot": "barrel",
+   "name": "PBS-1 Suppressor",
+   "def": {
+    "massKg": 0.2,
+    "suppressor": true,
+    "hideFlash": true
+   }
+  },
+  "pbs4": {
+   "source": "prepared_417000/1p63-pbs-4-on-aks-74u-low-poly-cede2fb7",
+   "keep": "___6_1",
+   "scale": 0.050176,
+   "kind": "barrel",
+   "slot": "barrel",
+   "name": "PBS-4 Suppressor",
+   "def": {
+    "massKg": 0.3,
+    "suppressor": true,
+    "hideFlash": true
+   }
+  },
+  "1p63": {
+   "source": "prepared_417000/1p63-pbs-4-on-aks-74u-low-poly-cede2fb7",
+   "keep": "___8_1",
+   "scale": 0.050176,
+   "kind": "sight",
+   "slot": "sight",
+   "name": "1P63 Obzor",
+   "drop": "3DGeom~1(29|3[012])_",
+   "lens": {
+    "material": "3DGeom~133_"
+   },
+   "shift": {
+    "xMm": 9.5,
+    "ramp": [
+     32,
+     56
+    ]
+   },
+   "frames": {
+    "mount": [
+     -28.4,
+     30.25,
+     142.3
+    ],
+    "mount_end": [
+     -28.4,
+     30.25,
+     60.7
+    ]
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.5,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.0
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0
+     ],
+     "reticle": "ma_attachments:textures/reticle/1p63.png",
+     "reticleSize": 152,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0
+       ]
+      }
+     ]
+    }
    }
   },
   "magpul_afg": {
@@ -1303,6 +1389,244 @@
    "def": {
     "massKg": 0.12,
     "flashlight": {}
+   }
+  },
+  "pk_as": {
+   "source": "prepared_417000/as-val-vss-sr-3m-dd18ecdd",
+   "keep": "/ PK_AS /",
+   "mirror": true,
+   "scale": 0.00556,
+   "kind": "sight",
+   "slot": "sight",
+   "name": "PK-AS",
+   "drop": "Mesh77_",
+   "lens": {
+    "material": "AntiqueWhite_5|material_19",
+    "pick": "rear",
+    "dropOthers": true
+   },
+   "frames": {
+    "mount": [
+     181.4,
+     36.5,
+     -23.2
+    ],
+    "mount_end": [
+     181.4,
+     36.5,
+     -115.8
+    ]
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.5,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.0
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0
+     ],
+     "reticle": "ma_attachments:textures/reticle/pk_as.png",
+     "reticleSize": 193,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0
+       ]
+      }
+     ]
+    }
+   },
+   "shift": {
+    "xMm": 24.3,
+    "ramp": [
+     27,
+     47
+    ],
+    "yMm": 11.0
+   }
+  },
+  "okp7": {
+   "source": "prepared_417000/as-val-vss-sr-3m-dd18ecdd",
+   "keep": "/ OKP_7 /",
+   "mirror": true,
+   "scale": 0.00556,
+   "kind": "sight",
+   "slot": "sight",
+   "name": "OKP-7",
+   "drop": "Mesh5_",
+   "lens": {
+    "material": "AntiqueWhite_5"
+   },
+   "frames": {
+    "mount": [
+     -241.5,
+     36.5,
+     -91.0
+    ],
+    "mount_end": [
+     -241.5,
+     36.5,
+     -142.7
+    ]
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.25,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.0
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0
+     ],
+     "reticle": "ma_attachments:textures/reticle/okp7.png",
+     "reticleSize": 272,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0
+       ]
+      }
+     ]
+    }
+   },
+   "shift": {
+    "xMm": 13.3,
+    "yMm": 15.0,
+    "ramp": [
+     30,
+     41
+    ],
+    "xRamp": [
+     53,
+     58
+    ]
+   }
+  },
+  "ekp_8_15": {
+   "source": "prepared_417000/as-val-vss-sr-3m-dd18ecdd",
+   "keep": "/ EKP_8_15_1 /",
+   "mirror": true,
+   "scale": 0.00556,
+   "kind": "sight",
+   "slot": "sight",
+   "name": "EKP-8-15 Kobra",
+   "drop": "Mesh136_|Mesh134_M_0137_Black|Mesh130_",
+   "lens": {
+    "material": "AntiqueWhite_2"
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.25,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.0
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0
+     ],
+     "reticle": "ma_attachments:textures/reticle/ekp_8_15.png",
+     "reticleSize": 80,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "g36_zf": {
+   "source": "prepared_du1701/low-poly-hk-g36-402e5944",
+   "keep": "carry handle",
+   "scale": 0.10003705075954059,
+   "within": [
+    [
+     -20,
+     62,
+     104
+    ],
+    [
+     20,
+     121,
+     232
+    ]
+   ],
+   "kind": "sight",
+   "slot": "sight",
+   "name": "G36 ZF 3x + reflex",
+   "lens": {
+    "material": "\\| glass$",
+    "pick": "rear"
+   },
+   "frames": {
+    "mount": [
+     -0.4,
+     63,
+     165
+    ]
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.3,
+    "sight": {
+     "zoom": [
+      3.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/g36_zf.png",
+     "reticleSize": 240,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        3.0
+       ]
+      },
+      {
+       "id": "dot",
+       "zoom": [
+        1.0
+       ],
+       "pip": false,
+       "reticle": "mineassault:textures/reticle/red_dot.png",
+       "reticleSize": 8
+      }
+     ]
+    }
+   },
+   "parts": [
+    {
+     "part": "optic_1",
+     "interface": "dot",
+     "lens": "^glass$"
+    }
+   ],
+   "colors": {
+    "red_emission": [
+     1.0,
+     0.15,
+     0.1,
+     1.0
+    ],
+    "orange_emission": [
+     1.0,
+     0.55,
+     0.1,
+     1.0
+    ]
    }
   }
  }

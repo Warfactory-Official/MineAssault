@@ -21,7 +21,7 @@ import java.util.Set;
 /**
  * {@code magazines}: {@code feed.accepts} with tags expanded, pack order; empty for {@link Feed.Internal}.
  * {@code coopReload}: explicit, else belt feed or every accepted round explosive.
- * {@code poseSet}: third-person body animation set ({@code thirdPerson.animation}, {@code PoseSets}).
+ * {@code poseSet}: third-person body animation set ({@code thirdPerson.animation}); null => {@code PoseSets.of} (hold / rig).
  * {@code flash}: muzzle effect preset at MUZZLE.
  * {@code crosshair}: pack override; null => derived from the round ({@code Crosshair.shape}).
  * {@code guided}: lock-on launcher, null = none. {@code disposable}: spent after its last round, null = reloadable.
@@ -87,6 +87,13 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                 recoil, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
                 effects, crosshair, magazines, guided, disposable, sprint, pose, rig, layers, massProperties, operations,
                 animationFamily, commits, tails, barrel, cycle, maintenance);
+    }
+
+    public GunDef withRecoil(Recoil r) {
+        return new GunDef(id, display, feed, action, fireModes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
+                r, ads, hide, rails, slots, animations, sounds, massKg, coopReload, bipod, poseSet, flash, parts,
+                effects, crosshair, magazines, guided, disposable, sprint, pose, semanticRig, layers, massProperties,
+                operations, animationFamily, commits, tails, barrel, cycle, maintenance);
     }
 
     public GunDef withMassProperties(@Nullable MassProperties properties) {
@@ -324,9 +331,14 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
      * Cyclic rate around {@link GunDef#rpm}. {@code modes}: rpm by fire mode, absent => {@code rpm}. {@code heat}: rate
      * fraction gained at the barrel's max temperature, linear from ambient (negative => slows). {@code load}: rate
      * fraction lost per 100 rounds on the feed (belt weight). {@code jitter}: per-shot uniform {@code +-} fraction.
+     * {@code leadRpm} / {@code leadShots}: AUTO string's first {@code leadShots} at {@code leadRpm} (AN-94), 0 = none.
      */
-    public record Cycle(Map<FireMode, Float> modes, float heat, float load, float jitter) {
+    public record Cycle(Map<FireMode, Float> modes, float heat, float load, float jitter, float leadRpm, int leadShots) {
         public static final Cycle NONE = new Cycle(Map.of(), 0, 0, 0);
+
+        public Cycle(Map<FireMode, Float> modes, float heat, float load, float jitter) {
+            this(modes, heat, load, jitter, 0, 0);
+        }
         /** Rate factor bounds after heat + load. */
         public static final float MIN_FACTOR = 0.25F, MAX_FACTOR = 4F;
 
@@ -339,11 +351,87 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public record Spread(float stand, float kneel, float prone, float move, float ads) {
     }
 
-    /** {@code rested} / {@code bipod}: camera + lead + drift factors by rest; {@code visual}: client viewmodel only. */
-    public record Recoil(RecoilProfile profile, float ads, float kneel, float pronePitch, float proneYaw, float rested,
-                         float bipod, Visual visual, Human human) {
+    /**
+     * {@code physics}: facts {@code profile} + {@code visual} are built from at link
+     * ({@link com.wf.mineassault.aim.RecoilPhysics}; parsed => {@link #UNLINKED}). {@code rested} / {@code bipod}:
+     * camera + lead + drift factors by rest; {@code visual}: client viewmodel only.
+     */
+    public record Recoil(Physics physics, RecoilProfile profile, float ads, float kneel, float pronePitch,
+                         float proneYaw, float rested, float bipod, Visual visual, Human human) {
         public static final float RESTED = 0.7F;
         public static final float BIPOD = 0.4F;
+        public static final float KNEEL = 0.75F;
+        public static final RecoilProfile UNLINKED = new RecoilProfile(
+                List.of(new RecoilProfile.CurveKey(0, 0, 0)), List.of(new RecoilProfile.CurveKey(0, 0, 0)), 0, 0, 1, 1,
+                RecoilProfile.Flip.NONE, List.of());
+
+        public Recoil linked(Physics p, RecoilProfile built, Visual v) {
+            return new Recoil(p, built, ads, kneel, pronePitch, proneYaw, rested, bipod, v, human);
+        }
+    }
+
+    /**
+     * {@code brace} null => {@code pose.hold}, else the rig ({@code butt} => shoulder, else pistol). {@code character}: recoil def (unit
+     * shape / drift); null => physics only. {@code feel}: factor on the built climb. {@code visual}: authored override
+     * of the built viewmodel kick. {@code refImpulse} N s / {@code refMassKg}: reference shot the profile is built for
+     * (per-shot factor = J / refImpulse x sqrt(refMassKg / loaded mass)); 0 until linked.
+     */
+    public record Physics(Mechanism mechanism, Device device, @Nullable Brace brace, @Nullable ResourceLocation character,
+                          float feel, float wander, @Nullable Visual visual, float refImpulse, float refMassKg) {
+        public Physics reference(Brace resolved, float impulse, float massKg) {
+            return new Physics(mechanism, device, resolved, character, feel, wander, visual, impulse, massKg);
+        }
+    }
+
+    /** Operating system: shapes the force-time pulse ({@link com.wf.mineassault.aim.RecoilPhysics}). */
+    public enum Mechanism implements Named {
+        MANUAL("manual"), REVOLVER("revolver"), LONG_STROKE("long_stroke"), SHORT_STROKE("short_stroke"),
+        DIRECT_GAS("direct_gas"), DELAYED("delayed"), BLOWBACK("blowback"), SHORT_RECOIL("short_recoil"),
+        GAS_PISTOL("gas_pistol"), LONG_RECOIL("long_recoil"), BALANCED("balanced"), SHIFTED_PULSE("shifted_pulse"),
+        RECOILLESS("recoilless");
+
+        private final String key;
+
+        Mechanism(String key) {
+            this.key = key;
+        }
+
+        @Override
+        public String key() {
+            return key;
+        }
+    }
+
+    /** Built-in muzzle device; a fitted suppressor replaces it. */
+    public enum Device implements Named {
+        BARE("bare"), FLASH_HIDER("flash_hider"), BOOSTER("booster"), SLANT_COMP("slant_comp"),
+        AK74_BRAKE("ak74_brake"), BRAKE("brake"), BIG_BRAKE("big_brake"), SUPPRESSOR("suppressor");
+
+        private final String key;
+
+        Device(String key) {
+            this.key = key;
+        }
+
+        @Override
+        public String key() {
+            return key;
+        }
+    }
+
+    public enum Brace implements Named {
+        SHOULDER("shoulder"), PISTOL("pistol"), MOUNTED("mounted");
+
+        private final String key;
+
+        Brace(String key) {
+            this.key = key;
+        }
+
+        @Override
+        public String key() {
+            return key;
+        }
     }
 
     /**
@@ -351,7 +439,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
      * {@code 1 + firstExtra * smoothstep(gap / firstSettle)} on the gap since the previous shot.
      */
     public record Human(float fatigue, float firstExtra, float firstSettle) {
-        public static final Human DEFAULT = new Human(0, 0, 0.6F);
+        public static final Human DEFAULT = new Human(1, 0, 0.6F);
     }
 
     /** {@code bipodGain}: kick + roll multiplier while on a bipod, on top of {@link Recoil#bipod}. */
@@ -370,10 +458,19 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
     /**
      * {@code zeros}: m, ascending; {@code [0]} initial. {@code ladder}: round the irons' steps are calibrated for; zero
-     * step tilts the weapon.
+     * step tilts the weapon. {@code drum}: deg per zero step, empty = none; SIGHT_LEAF turned that far about its X
+     * (aperture star / drum), {@code sight_rear} fixed beside it, slid onto the ladder line.
      */
-    public record Ads(float time, float zoom, List<Float> zeros, @Nullable ResourceLocation ladder) {
+    public record Ads(float time, float zoom, List<Float> zeros, @Nullable ResourceLocation ladder, List<Float> drum) {
         public static final List<Float> DEFAULT_ZEROS = List.of(100F, 200F, 300F, 400F, 500F, 600F, 700F, 800F);
+
+        public Ads(float time, float zoom, List<Float> zeros, @Nullable ResourceLocation ladder) {
+            this(time, zoom, zeros, ladder, List.of());
+        }
+
+        public Ads {
+            drum = List.copyOf(drum);
+        }
     }
 
     /**

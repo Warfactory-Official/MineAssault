@@ -16,7 +16,7 @@ class TurnInertiaTest {
         inertia.sample(1, 1, 1_016_666_667L, lag);
 
         assertTrue(lag.x < 0);
-        assertTrue(lag.y > 0);
+        assertTrue(lag.y < 0);
         assertTrue(lag.length() <= TurnInertia.MAX_LAG_DEG);
     }
 
@@ -47,7 +47,7 @@ class TurnInertiaTest {
         light.sample(0.04F, 0.04F, start + 16_666_667L, lightLag);
         heavy.sample(0.64F, 0.04F, start + 16_666_667L, heavyLag);
 
-        assertTrue(heavyLag.y > lightLag.y);
+        assertTrue(heavyLag.y < lightLag.y);
     }
 
     @Test

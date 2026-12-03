@@ -1,57 +1,33 @@
 {
- "feed": {
-  "internal": {
-   "capacity": 1,
-   "calibres": [
-    "matest:40mm"
-   ]
-  }
- },
- "action": "manual",
- "fireModes": [
-  "semi"
- ],
- "rpm": 30,
- "spread": {
-  "stand": 1,
-  "kneel": 0.7,
-  "prone": 0.5,
-  "move": 2,
-  "ads": 0.2
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
-    ]
-   },
-   {
-    "time": 0.05,
-    "value": [
-     1,
-     1.2
-    ]
-   }
+  "feed": {
+    "internal": {
+      "capacity": 1,
+      "calibres": [
+        "matest:40mm"
+      ]
+    }
+  },
+  "action": "manual",
+  "fireModes": [
+    "semi"
   ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     -0.5,
-     0.5
-    ]
-   }
+  "rpm": 30,
+  "spread": {
+    "stand": 1,
+    "kneel": 0.7,
+    "prone": 0.5,
+    "move": 2,
+    "ads": 0.2
+  },
+  "recoil": {
+    "mechanism": "recoilless"
+  },
+  "ads": {
+    "time": 0.3
+  },
+  "massKg": 2.7,
+  "model": "matestg:models/launcher.gltf",
+  "operations": [
+    "single_round_load"
   ]
- },
- "ads": {
-  "time": 0.3
- },
- "massKg": 2.7,
- "model": "matestg:models/launcher.gltf",
- "operations": [
-  "single_round_load"
- ]
 }

@@ -21,7 +21,7 @@ public final class RigValidator {
             RigRole.CHARGING_GRAB, RigRole.MOUNT, RigRole.GRAB, RigRole.SIGHT_EYE, RigRole.BELT_FEED,
             RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
-            RigRole.BOLT_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
+            RigRole.BOLT_GRAB, RigRole.MAG_RELEASE_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
             RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE, RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT);
 
     private RigValidator() {
@@ -55,9 +55,13 @@ public final class RigValidator {
             if (gun.ads().ladder() == null) {
                 errors.add("sight_leaf requires ads.ladder (leaf angle per zero step)");
             }
-            if (rig.has(RigRole.SIGHT_REAR)
-                    && rig.require(RigRole.SIGHT_REAR).parentSlot() != rig.require(RigRole.SIGHT_LEAF).nodeSlot()) {
+            boolean riding = rig.has(RigRole.SIGHT_REAR)
+                    && rig.require(RigRole.SIGHT_REAR).parentSlot() == rig.require(RigRole.SIGHT_LEAF).nodeSlot();
+            if (gun.ads().drum().isEmpty() && rig.has(RigRole.SIGHT_REAR) && !riding) {
                 errors.add("sight_rear must be a child of sight_leaf (notch rides the leaf)");
+            }
+            if (!gun.ads().drum().isEmpty() && riding) {
+                errors.add("ads.drum: sight_rear must not ride sight_leaf (fixed aperture, star turns past it)");
             }
         }
         for (var entry : gun.slots().entrySet()) {

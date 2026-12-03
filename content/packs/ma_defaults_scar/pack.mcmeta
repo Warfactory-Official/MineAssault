@@ -12,7 +12,8 @@
       "ma_motions_scar",
       "ma_attachments",
       "ma_sounds_stalker",
-      "ma_sniper_optics"
+      "ma_sniper_optics",
+      "ma_recoil"
     ]
   }
 }

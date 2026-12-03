@@ -30,6 +30,7 @@ POST_WIDTH_AT = 1e-3  # m below the post top: width
 POST_CENTRE_AT = 2.5e-4  # m below the post top: centre
 POST_SLANT = 0.25  # centre drift per depth under the top beyond which a peak is an edge, not a post
 POST_SLANT_AT = (5e-4, 1.5e-3)  # m under the top: levels compared for the drift
+FRONT_REACH = 0.3  # m beyond sight_front still front sight (hood, ears)
 POST_SOLID = 3e-3  # m of material under a top edge for it to be a post (a hood arc is thinner)
 POST_GROOVE = 1e-3  # m: narrower dips in the post profile are grooves in one post top
 POST_GAP = 0.01  # m depth step that ends the material under a top edge
@@ -190,9 +191,15 @@ class View:
         d, _ = self.depth(xs, zs)
         return d < self.rear_depth + REAR_DEPTH / self.mpu
 
+    def far(self):
+        """Depth past which nothing is front sight: FRONT_REACH beyond the sight_front frame (muzzle brake behind a
+        short-radius post fills the post profile)."""
+        return np.inf if self.front is None else float(np.dot(np.subtract(self.front, self.at), self.f)) \
+            + FRONT_REACH / self.mpu
+
     def is_front(self, xs, zs):
         d, _ = self.depth(xs, zs)
-        return np.isfinite(d) & (d >= self.rear_depth + REAR_DEPTH / self.mpu)
+        return np.isfinite(d) & (d >= self.rear_depth + REAR_DEPTH / self.mpu) & (d <= self.far())
 
 
 def rear_sight(view):
@@ -411,7 +418,7 @@ def front_post(view):
     depth, _ = view.depth(xs.ravel(), zs.ravel())
     depth = depth.reshape(n, n)
     limit = view.rear_depth + REAR_DEPTH / view.mpu
-    front = np.isfinite(depth) & (depth >= limit)
+    front = np.isfinite(depth) & (depth >= limit) & (depth <= view.far())
     if not front.any():
         return None
     front_depth = float(np.dot(np.subtract(view.front, view.at), view.f)) if view.front is not None \
@@ -760,12 +767,13 @@ def reference_time(definition):
 
 def model_mesh(model, world, hide=()):
     """Mesh primitives' triangles in model space at `world` (Gltf.world), skinned by their joints; subtrees of the
-    `hide` node names left out (gun `hide`: hidden by default)."""
+    `hide` node names and nodes outside the scene (not drawn) left out (gun `hide`: hidden by default)."""
     tris, owners = [], []
     doc = model.doc
     hidden = {d for name in hide for slot in model.by_name.get(name, []) for d in model.descendants(slot)}
+    drawn = {d for root in doc['scenes'][doc.get('scene', 0)]['nodes'] for d in model.descendants(root)}
     for slot, node in enumerate(model.nodes):
-        if 'mesh' not in node or slot in hidden:
+        if 'mesh' not in node or slot in hidden or slot not in drawn:
             continue
         for prim in doc['meshes'][node['mesh']]['primitives']:
             if prim.get('mode', 4) != 4:

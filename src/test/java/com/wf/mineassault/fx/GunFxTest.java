@@ -118,11 +118,14 @@ class GunFxTest {
         assertNull(GunSoundKeys.fireDistant(RIFLE, null, 0), "suppressor => no distant report");
     }
 
-    /** reloadTactical = [0..1 s at 1x, 1..2.5 at 1.2x]: "reloadTactical.1" plays at the second segment's start. */
+    /**
+     * reloadTactical = [0..1 s at 1x, 1..2.5 at 1.2x]: "reloadTactical.1" at the second segment's start; atoms
+     * "reloadTactical.<i>.<k>" at their delay from that start; k stops at the first gap (1.3 never plays).
+     */
     @Test
     void segmentSoundsCueAtTheirSegmentStart() {
         List<Float> at = new ArrayList<>();
         GunSoundKeys.step(RIFLE, GunAction.RELOAD_TACTICAL, 2.0F, (t, s) -> at.add(t));
-        assertEquals(List.of(3.0F), at);
+        assertEquals(List.of(2.25F, 3.0F, 3.5F, 4.0F), at);
     }
 }

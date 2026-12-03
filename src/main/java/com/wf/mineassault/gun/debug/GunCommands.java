@@ -13,13 +13,20 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.Collection;
 import java.util.Locale;
 
-/** Op test command (level 2): {@code action <targets> <kind>} starts a gun action as the targets would. */
+/**
+ * Op test commands (level 2): {@code action <targets> <kind>} starts a gun action as the targets would;
+ * {@link GunVerify}.
+ */
 public final class GunCommands {
     private GunCommands() {
     }
 
     public static void onRegister(RegisterCommandsEvent e) {
-        e.getDispatcher().register(Commands.literal(MineAssault.MOD_ID).requires(s -> s.hasPermission(2))
+        var root = Commands.literal(MineAssault.MOD_ID).requires(s -> s.hasPermission(2));
+        if (GunVerify.ENABLED) {
+            root.then(GunVerify.node());
+        }
+        e.getDispatcher().register(root
                 .then(Commands.literal("action")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("kind", StringArgumentType.word())

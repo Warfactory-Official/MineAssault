@@ -1,0 +1,66 @@
+{
+  "slot": "sight",
+  "model": "ma_attachments:models/1p63.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 0.5,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 1.0
+    }
+  },
+  "sight": {
+    "zoom": [
+      1.0
+    ],
+    "reticle": "ma_attachments:textures/reticle/1p63.png",
+    "reticleSize": 152,
+    "channels": [
+      {
+        "id": "main",
+        "zoom": [
+          1.0
+        ]
+      }
+    ]
+  },
+  "rear": 30.3
+}

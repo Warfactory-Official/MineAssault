@@ -143,7 +143,8 @@
       "ma_sniper_optics",
       "ma_defaults_assault",
       "ma_defaults_9x39",
-      "ma_launcher_optics"
+      "ma_launcher_optics",
+      "ma_defaults_crew"
     ]
   },
   "packs": {
@@ -1029,6 +1030,12 @@
       "source": "packs/ma_motions_ugl",
       "seededFrom": "tools/ma.py stalker-hud + motion-extract ugl_family (STALKER GAMMA FN2000 GL)",
       "protected": false
+    },
+    "ma_defaults_crew": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_crew",
+      "seededFrom": "tools/ma.py sketchfab-pack crew",
+      "protected": false
     }
   },
   "views": {
@@ -1037,11 +1044,9 @@
       "ma_underbarrel"
     ],
     "testing": [
-      "ma_motions",
       "ma_grenades",
       "ma_launchers",
       "ma_underbarrel",
-      "ma_synth",
       "mwlevka.levkapack_0.3.0_beta_3",
       "mwnakara.nakara_1.7",
       "mwwarzone.warzone0.1",

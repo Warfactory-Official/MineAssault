@@ -49,6 +49,10 @@ class FireMathTest {
         assertTrue(c.accept(1030, 200 * tick), "client far behind: banked to 10");
         assertTrue(c.accept(1030 + 15, 200 * tick), "10 banked + 5 ahead");
         assertFalse(c.accept(1030 + 16, 200 * tick), "bank capped: window 15 ticks");
+        FireMath.ClientClock fresh = new FireMath.ClientClock();
+        assertFalse(fresh.accept(-1, 0), "negative");
+        assertFalse(fresh.accept(FireMath.ClientClock.MAX_TICK + 1, 0), "anchor past the cap");
+        assertTrue(fresh.accept(FireMath.ClientClock.MAX_TICK, 0));
     }
 
     /** Starts full; refills per 50 ms of wall at {@code perTick}, capped. */
@@ -147,7 +151,7 @@ class FireMathTest {
         assertNotEquals(FireMath.spread(dir, 2, SEED, 3), FireMath.spread(dir, 2, SEED, 4), "pellets differ");
         assertEquals(dir, FireMath.spread(dir, 0, SEED, 3));
         assertNotEquals(FireMath.shotSeed(1, 7), FireMath.shotSeed(2, 7), "key keys the seed");
-        assertNotEquals(FireMath.shotSeed(1, 7), FireMath.shotSeed(1, 8), "seq keys the seed");
+        assertNotEquals(FireMath.shotSeed(1, 7), FireMath.shotSeed(1, 8), "roll keys the seed");
     }
 
     @Test
@@ -169,16 +173,18 @@ class FireMathTest {
         assertFalse(new FireShot.Shot(0, 0, 0, 0, 0, 0, SightDynamics.MAX_DEG + 0.01F, 0, 0).finite(),
                 "sight flex cap");
         assertFalse(new FireShot.Shot(0, 0, 0, 0, 0, 0, 0, 0, -1).finite(), "cone");
-        ShotAck.Batch a = new ShotAck.Batch(List.of(new ShotAck(9, true, new long[]{3, 4}),
+        ShotAck.Batch a = new ShotAck.Batch(37, List.of(new ShotAck(9, true, new long[]{3, 4}),
                 new ShotAck(10, false, new long[0])));
         ByteBuf ab = Unpooled.buffer();
         ShotAck.Batch.CODEC.encode(ab, a);
         ShotAck.Batch back = ShotAck.Batch.CODEC.decode(ab);
+        assertEquals(37, back.rolls());
         assertEquals(9, back.acks().get(0).seq());
         assertArrayEquals(new long[]{3, 4}, back.acks().get(0).roundKeys());
         assertEquals(10, back.acks().get(1).seq());
         assertFalse(back.acks().get(1).accepted());
         ByteBuf many = Unpooled.buffer();
+        ByteBufCodecs.VAR_INT.encode(many, 0);
         ByteBufCodecs.VAR_INT.encode(many, ShotAck.Batch.MAX_ACKS + 1);
         assertThrows(DecoderException.class, () -> ShotAck.Batch.CODEC.decode(many));
     }

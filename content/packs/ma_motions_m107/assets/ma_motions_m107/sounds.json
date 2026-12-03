@@ -6,13 +6,6 @@
    }
   ]
  },
- "m107/m107_draw": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_draw"
-   }
-  ]
- },
  "m107/m107_inspect_01": {
   "sounds": [
    {
@@ -241,6 +234,20 @@
   "sounds": [
    {
     "name": "ma_motions_m107:m107/m107_silence_3p"
+   }
+  ]
+ },
+ "m107/m107_draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m107:m107/m107_draw.a0"
+   }
+  ]
+ },
+ "m107/m107_draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m107:m107/m107_draw.a1"
    }
   ]
  }

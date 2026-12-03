@@ -16,10 +16,18 @@ public final class CycleRate {
     private CycleRate() {
     }
 
-    /** rpm of the gap after a shot, {@code after} = state after it; no jitter. */
+    /** String gap: longer than this many of the gun's plain intervals => the next shot opens a new string. */
+    static final double STRING_GAP = 1.2;
+
+    /** rpm of the gap after a shot, {@code after} = state after it; no jitter, no {@link GunDef.Cycle#leadRpm}. */
     public static float nominal(GunDef def, GunState after) {
+        return nominal(def, after, Integer.MAX_VALUE);
+    }
+
+    /** {@link #nominal} after shot {@code string} (0-based) of its string: AUTO lead shots at the lead rate. */
+    public static float nominal(GunDef def, GunState after, int string) {
         GunDef.Cycle c = def.cycle();
-        float base = c.modes().getOrDefault(after.mode(), def.rpm());
+        float base = lead(c, after, string) ? c.leadRpm() : c.modes().getOrDefault(after.mode(), def.rpm());
         float factor = 1;
         if (c.heat() != 0) {
             var spec = def.barrel();
@@ -34,9 +42,17 @@ public final class CycleRate {
         return Stats.eval(after, Stat.RPM, base) * factor;
     }
 
+    private static boolean lead(GunDef.Cycle c, GunState after, int string) {
+        return c.leadShots() > 0 && after.mode() == GunDef.FireMode.AUTO && string < c.leadShots() - 1;
+    }
+
     public static float rpm(GunDef def, GunState after, long seed) {
+        return rpm(def, after, seed, Integer.MAX_VALUE);
+    }
+
+    public static float rpm(GunDef def, GunState after, long seed, int string) {
         float jitter = def.cycle().jitter();
-        float rpm = nominal(def, after);
+        float rpm = nominal(def, after, string);
         return jitter == 0 ? rpm : rpm * (1 + jitter * (2 * (float) GunLogic.unit(seed ^ JITTER_SALT) - 1));
     }
 
@@ -45,8 +61,22 @@ public final class CycleRate {
         return FireMath.interval(rpm(def, after, seed));
     }
 
+    /** Client ticks after shot {@code string} of its string ({@link #string}). */
+    public static double interval(GunDef def, GunState after, long seed, int string) {
+        return FireMath.interval(rpm(def, after, seed, string));
+    }
+
+    /**
+     * Index of the shot at {@code t} in its string: 0 after a gap past {@link #STRING_GAP} plain intervals (or none
+     * before), else {@code previous + 1}. Client and server both from the shot times => same lead decisions.
+     */
+    public static int string(GunDef def, GunState after, double lastShot, double t, int previous) {
+        return Double.isNaN(lastShot) || t - lastShot > STRING_GAP * FireMath.interval(nominal(def, after)) ? 0
+                : previous + 1;
+    }
+
     /** Shortest {@link #interval} the gun can show in {@code s}'s mode and fit: rate budget, first-shot cadence. */
     public static double fastest(GunDef def, GunState s) {
-        return FireMath.interval(nominal(def, s) * (1 + def.cycle().jitter()));
+        return FireMath.interval(nominal(def, s, 0) * (1 + def.cycle().jitter()));
     }
 }

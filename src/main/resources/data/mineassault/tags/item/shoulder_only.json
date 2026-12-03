@@ -1,0 +1,13 @@
+{
+  "values": [
+    {"id": "ma_ww2:lahti_l39", "required": false},
+    {"id": "ma_snipers:ntw20", "required": false},
+    {"id": "ma_snipers:trex", "required": false},
+    {"id": "ma_snipers:alligator", "required": false},
+    {"id": "ma_crew:m2", "required": false},
+    {"id": "ma_crew:kord", "required": false},
+    {"id": "ma_crew:mk19", "required": false},
+    {"id": "ma_crew:m134", "required": false},
+    {"id": "ma_crew:spg9", "required": false}
+  ]
+}

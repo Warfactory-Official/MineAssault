@@ -1,0 +1,8 @@
+{
+  "name": "glbpack",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "gltfpack": "1.3.0"
+  }
+}

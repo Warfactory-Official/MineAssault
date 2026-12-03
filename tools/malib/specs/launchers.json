@@ -208,6 +208,7 @@
  },
  "guns": {
   "rpg7": {
+   "recoil": {"mechanism": "recoilless", "device": "bare", "brace": "shoulder", "character": "ma_recoil:launcher"},
    "family": "rpg_rail",
    "model": "low-poly-rpg-7-a13914d7",
    "name": "RPG-7",
@@ -262,6 +263,7 @@
    }
   },
   "m79": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:launcher"},
    "family": "break",
    "model": "low-poly-m79-63d6cf90",
    "name": "M79",
@@ -319,6 +321,7 @@
    }
   },
   "smaw": {
+   "recoil": {"mechanism": "recoilless", "device": "bare", "brace": "shoulder", "character": "ma_recoil:launcher"},
    "family": "rpg_rail",
    "model": "mk-153-smaw-low-poly-80934549",
    "creator": "goldbergr",
@@ -409,6 +412,7 @@
    }
   },
   "c90": {
+   "recoil": {"mechanism": "recoilless", "device": "bare", "brace": "shoulder", "character": "ma_recoil:launcher"},
    "family": "rpg_rail",
    "model": "instalaza-c90-cr-low-poly-d18779dc",
    "creator": "goldbergr",
@@ -510,6 +514,7 @@
    }
   },
   "strela2m": {
+   "recoil": {"mechanism": "recoilless", "device": "bare", "brace": "shoulder", "character": "ma_recoil:launcher"},
    "family": "strela",
    "model": "9k32m-strela-2m-low-poly-4844268f",
    "creator": "goldbergr",
@@ -559,6 +564,7 @@
    }
   },
   "javelin": {
+   "recoil": {"mechanism": "recoilless", "device": "bare", "brace": "shoulder", "character": "ma_recoil:launcher"},
    "family": "rpg_rail",
    "model": "fgm-148-javelin-low-poly-140a6ed5",
    "creator": "goldbergr",
@@ -673,6 +679,7 @@
    }
   },
   "mgl": {
+   "recoil": {"mechanism": "revolver", "device": "bare", "character": "ma_recoil:launcher"},
    "family": "mgl_cylinder",
    "model": "low-poly-milkor-mgl-0e35ba04",
    "creator": "du1701",
@@ -734,6 +741,7 @@
    }
   },
   "m320_standalone": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:launcher"},
    "family": "m320_break",
    "model": "m320-grenade-launcher-low-poly-7516454a",
    "creator": "goldbergr",

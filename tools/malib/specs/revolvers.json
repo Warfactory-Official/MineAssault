@@ -204,6 +204,7 @@
   },
   "guns": {
     "colt_python": {
+      "recoil": {"mechanism": "revolver", "device": "bare", "character": "ma_recoil:revolver"},
       "family": "python",
       "model": "low-poly-colt-python-fd7bbefc",
       "name": "Colt Python",
@@ -226,6 +227,7 @@
       }
     },
     "colt_python_2020": {
+      "recoil": {"mechanism": "revolver", "device": "bare", "character": "ma_recoil:revolver"},
       "family": "python_gb",
       "creator": "goldbergr",
       "model": "colt-python-low-poly-0a3a8662",
@@ -249,6 +251,7 @@
       }
     },
     "python_nk": {
+      "recoil": {"mechanism": "revolver", "device": "bare", "character": "ma_recoil:revolver"},
       "family": "python_nk",
       "creator": "notcplkerry",
       "model": "low-poly-python-revolver-80be2574",
@@ -272,6 +275,7 @@
       }
     },
     "rhino": {
+      "recoil": {"mechanism": "revolver", "device": "bare", "character": "ma_recoil:revolver"},
       "family": "rhino",
       "model": "low-poly-chiappa-rhino-dd187489",
       "name": "Chiappa Rhino 60DS",
@@ -294,6 +298,7 @@
       }
     },
     "agl45": {
+      "recoil": {"mechanism": "revolver", "device": "bare", "character": "ma_recoil:revolver"},
       "family": "agl",
       "model": "low-poly-agl-arms-45-long-colt-e909375f",
       "name": "AGL Arms .45 Long Colt",

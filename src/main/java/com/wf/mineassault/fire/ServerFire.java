@@ -9,8 +9,9 @@ import com.norwood.ahf.stance.StanceRequest;
 import com.norwood.ahf.stance.StanceState;
 import com.wf.mineassault.aim.AdsRamp;
 import com.wf.mineassault.aim.BreathHold;
-import com.wf.mineassault.aim.BreathHoldSway;
+import com.wf.mineassault.aim.Deadzone;
 import com.wf.mineassault.aim.Recoil;
+import com.wf.mineassault.aim.RecoilPhysics;
 import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.aim.WalkSway;
 import com.wf.mineassault.aim.WeightServer;
@@ -94,11 +95,10 @@ public final class ServerFire {
     static final double PACKET_BURST = 10;
     /** Shot budget burst: this many ticks of the gun's rpm, + 1. */
     static final double SHOT_BURST_TICKS = 10;
-    /**
-     * Eye -> muzzle along the shot, blocks: longest converted gun 1.45 (M82 / M107, converter report
-     * {@code realLength}) + muzzle device + slack. Server has no model => one bound for every gun.
-     */
+    /** Eye -> muzzle along the shot, blocks, floor for guns without {@code barrelMm}; see {@link #reach}. */
     public static final double ORIGIN_REACH = 1.9;
+    /** Eye -> breech + muzzle device + slack, blocks: {@link #reach} = this + {@code barrelMm}. */
+    static final double ORIGIN_BREECH = 0.9;
     /** Muzzle off the shot line through the eye, blocks: hip sight line 0.09 (one-handed 0.18) + bore + sway. */
     public static final double ORIGIN_LATERAL = 0.5;
     /** Muzzle behind the eye along the shot, blocks: pocket depth 0.1 + wall pull 0.3. */
@@ -120,6 +120,7 @@ public final class ServerFire {
     static final class Shooter {
         final long spreadKey = KEYS.nextLong();
         int nextSeq;
+        int rolls;
         long lastClientTick = Long.MIN_VALUE;
         final FireMath.ClientClock clock = new FireMath.ClientClock();
         final FireMath.Budget packets = new FireMath.Budget();
@@ -129,6 +130,8 @@ public final class ServerFire {
         double lastShot = Double.NaN;
         /** Ticks the last shot's cycle took ({@code CycleRate.interval}); NaN => the gun's fastest (just equipped). */
         double lastInterval = Double.NaN;
+        /** {@code CycleRate.string} of the last shot. */
+        int string;
         int slot = -1;
         Item item;
         /** Underbarrel selected at the last {@link #equip}. */
@@ -193,7 +196,7 @@ public final class ServerFire {
         } else {
             boolean wasActive = state.breathHold.active();
             state.breathHold.release(now, overrunCooldown);
-            if (wasActive) state.breathSwayGraceUntil = now + (long) Math.ceil(BreathHoldSway.EASE_TICKS);
+            if (wasActive) state.breathSwayGraceUntil = now + BreathHold.GRACE_TICKS;
             state.breathItem = null;
             state.breathSlot = -1;
         }
@@ -202,7 +205,7 @@ public final class ServerFire {
 
     private static boolean breathEligible(ServerPlayer player, Shooter state) {
         Item held = player.getMainHandItem().getItem();
-        if (!player.isAlive() || player.isSpectator() || Gates.blocked(player)
+        if (Gates.inactive(player) || Gates.blocked(player)
                 || !(held instanceof GunItem)) return false;
         if (state.breathHold.active() && (state.breathItem != held
                 || state.breathSlot != player.getInventory().selected)) return false;
@@ -213,7 +216,7 @@ public final class ServerFire {
         if (!state.breathHold.active()) return;
         long cooldown = BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_OVERRUN_COOLDOWN.get(), true);
         if (state.breathHold.update(now, breathEligible(player, state), cooldown)) {
-            state.breathSwayGraceUntil = now + (long) Math.ceil(BreathHoldSway.EASE_TICKS);
+            state.breathSwayGraceUntil = now + BreathHold.GRACE_TICKS;
             state.breathItem = null;
             state.breathSlot = -1;
             sendBreathHoldState(player, state, now);
@@ -296,7 +299,7 @@ public final class ServerFire {
             return Launch.refused(Verdict.MALFORMED);
         }
         ItemStack gun = p.getMainHandItem();
-        if (!(gun.getItem() instanceof GunItem g) || !p.isAlive() || p.isSpectator()) {
+        if (!(gun.getItem() instanceof GunItem g) || Gates.inactive(p)) {
             return Launch.refused(Verdict.NO_GUN);
         }
         if (Gates.blocked(p)) {
@@ -333,7 +336,7 @@ public final class ServerFire {
                 s.sightPitch())) {
             return Launch.refused(Verdict.DIRECTION);
         }
-        Vec3 origin = origin(p, s);
+        Vec3 origin = origin(p, s, reach(host));
         if (origin == null) {
             return Launch.refused(Verdict.ORIGIN);
         }
@@ -345,22 +348,25 @@ public final class ServerFire {
             }
         }
         long tick = p.level().getGameTime();
-        long shotSeed = FireMath.shotSeed(st.spreadKey, f.seq() + i);
+        long shotSeed = FireMath.shotSeed(st.spreadKey, st.rolls);
         GunLogic.Shot shot = GunLogic.fire(def, gs, tick, shotSeed, Durability.on());
         if (shot == null) {
             return Launch.refused(gs.bolt() == Bolt.JAMMED ? Verdict.JAMMED : Verdict.EMPTY);
         }
+        st.rolls++;
         if (shot.misfire()) {
             return Launch.refused(Verdict.MISFIRE);
         }
         Guns.set(gun, armed.put(hs, shot.after()));
         Round round = Round.of(shot.round());
         ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0, round);
+        st.string = CycleRate.string(def, shot.after(), st.lastShot, t, st.string);
         st.lastShot = t;
-        st.lastInterval = CycleRate.interval(def, shot.after(), shotSeed);
+        st.lastInterval = CycleRate.interval(def, shot.after(), shotSeed, st.string);
         float scale = Recoil.shotScale(def.recoil(), rest, WEIGHT ? WeightServer.fatigue(p) : 0, st.ring.gap(t),
                 WalkSway.air(st.onGround, st.landAge));
-        scale *= (float) Exo.recoilMul(p);
+        scale *= (float) Exo.recoilMul(p) * RecoilPhysics.shotFactor(def, shot.after(), round,
+                KineticPresets.get(round.id()), Stats.eval(shot.after(), Stat.VELOCITY, def.velocityFactor()));
         F4[0] = pitch(def, gs, lo, posture, rest, scale);
         F4[1] = yaw(def, gs, lo, posture, rest, scale);
         F4[2] = pitch(def, gs, hi, posture, rest, scale);
@@ -371,7 +377,7 @@ public final class ServerFire {
         float c0 = spread(def, gs, posture, lo, moving, air, tick) * round.coneMul();
         float c1 = spread(def, gs, posture, hi, moving, air, tick) * round.coneMul();
         float cone = Math.clamp(f.shots().get(i).cone(), Math.min(c0, c1), Math.max(c0, c1));
-        long[] keys = launch(p, st, f, i, def, gs, geometry, round, cone, origin, lock);
+        long[] keys = launch(p, f, i, shotSeed, def, gs, geometry, round, cone, origin, lock);
         if (def.disposable() != null && GunLogic.roundsLeft(def, shot.after()) == 0) {
             ResourceLocation spent = def.disposable().spent();
             p.getInventory().setItem(p.getInventory().selected,
@@ -381,16 +387,21 @@ public final class ServerFire {
         return new Launch(Verdict.FIRED, keys);
     }
 
+    /** Server has no model: muzzle bound from the def's barrel. */
+    public static double reach(GunDef def) {
+        return Math.max(ORIGIN_REACH, ORIGIN_BREECH + def.barrelMm() * 1e-3);
+    }
+
     /**
-     * Eye + the shot's muzzle offset; along the shot outside [-{@link #ORIGIN_BEHIND}, {@link #ORIGIN_REACH}] or over
+     * Eye + the shot's muzzle offset; along the shot outside [-{@link #ORIGIN_BEHIND}, {@code reach}] or over
      * {@link #ORIGIN_LATERAL} off its line => null; else {@link #clip}.
      */
     @Nullable
-    static Vec3 origin(ServerPlayer p, FireShot.Shot s) {
+    static Vec3 origin(ServerPlayer p, FireShot.Shot s, double reach) {
         Vec3 o = new Vec3(s.ox(), s.oy(), s.oz());
         Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw()).normalize();
         double along = o.dot(aim);
-        if (along > ORIGIN_REACH || along < -ORIGIN_BEHIND
+        if (along > reach || along < -ORIGIN_BEHIND
                 || o.subtract(aim.scale(along)).lengthSqr() > ORIGIN_LATERAL * ORIGIN_LATERAL) {
             return null;
         }
@@ -468,7 +479,8 @@ public final class ServerFire {
         }
         float walk = (st.stillAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.BOUND : 0)
                 + (st.landAge <= WalkSway.SETTLE_TICKS + ADS_JITTER_TICKS ? WalkSway.IMPACT_BOUND : 0);
-        return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack + walk;
+        float turn = ServerConfig.TURN_INERTIA_MULTIPLIER.get() > 0 ? Deadzone.TURN_LAG_DEG : 0;
+        return res <= ServerConfig.DEADZONE_CAP.get().floatValue() + SLACK_DEG + leadSlack + walk + turn;
     }
 
     private static float residual(Shooter st, double t, float dx, float dy, Posture posture, Rest rest, Rest now,
@@ -513,14 +525,13 @@ public final class ServerFire {
     /** Harness (single player reads it): last launch {@code {aim, zeroed, spread, origin}}, world. */
     public static final Vec3[] LAST = new Vec3[4];
 
-    private static long[] launch(ServerPlayer p, Shooter st, FireShot f, int i, GunDef def, GunState gs,
+    private static long[] launch(ServerPlayer p, FireShot f, int i, long seed, GunDef def, GunState gs,
                                  SightGeometry geometry, Round rd, float cone, Vec3 origin, @Nullable Entity lock) {
         ServerLevel level = p.serverLevel();
         KineticPreset preset = KineticPresets.get(rd.id());
         FireShot.Shot s = f.shots().get(i);
         int seq = f.seq() + i;
         Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw());
-        long seed = FireMath.shotSeed(st.spreadKey, seq);
         Entity root = p.getRootVehicle();
         Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
         if (def.guided() != null) {
@@ -648,7 +659,7 @@ public final class ServerFire {
         }
         ACKS.forEach((p, list) -> {
             if (!list.isEmpty()) {
-                PacketDistributor.sendToPlayer(p, new ShotAck.Batch(list));
+                PacketDistributor.sendToPlayer(p, new ShotAck.Batch(SHOOTERS.get(p.getUUID()).rolls, list));
             }
         });
         ACKS.clear();

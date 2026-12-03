@@ -41,14 +41,29 @@ def slots(spec: dict, mount: dict, fitted: dict) -> dict:
 
 
 def merged(gun: dict, spec: dict, mount: dict, fitted: dict) -> dict:
-    """Gun def with the mount's rails + slots over its own; `rails` / `slots` ahead of `barrel` (generator order)."""
+    """Gun def with the mount's rails + slots over its own (gun placements of still-accepted ids kept); `rails` /
+    `slots` ahead of `barrel` (generator order). `railNodes` {rail: node}: node in gun `hide`, `show` while anything
+    sits on a slot of that rail."""
     if not mount:
         return gun
     rest = {k: v for k, v in gun.items() if k not in ('rails', 'slots', 'barrel')}
     out = {**rest}
+    own = gun.get('slots', {})
+    mounted = {}
+    for k, v in slots(spec, mount, fitted).items():
+        placement = {rl: dict(p) for rl, p in ((own.get(k) or {}).get('placement') or {}).items()
+                     if v and rl in v['accepts']}
+        mounted[k] = v and ({**v, 'placement': placement} if placement else v)
+    for rail, node in mount.get('railNodes', {}).items():
+        out['hide'] = [*(n for n in out.get('hide') or [] if n != node), node]
+        for k, v in mounted.items():
+            if v and v.get('rail') == rail:
+                placement = v.setdefault('placement', {})
+                for rl in v['accepts']:
+                    entry = placement.setdefault(rl, {})
+                    entry['show'] = [*(n for n in entry.get('show', []) if n != node), node]
     for key, value in (('rails', {**gun.get('rails', {}), **rails(mount.get('frames', {}))}),
-                       ('slots', {k: v for k, v in {**gun.get('slots', {}), **slots(spec, mount, fitted)}.items()
-                                  if v is not None})):
+                       ('slots', {k: v for k, v in {**own, **mounted}.items() if v is not None})):
         if value:
             out[key] = value
     if 'barrel' in gun:

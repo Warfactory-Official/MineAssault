@@ -4,15 +4,6 @@
   "model": "ma_motions_gl:models/motions/break/inspect.glb",
   "clip": "inspect",
   "start": 0.0,
-  "end": 7.9333,
-  "speed": 1.0,
-  "cuts": [
-    1.1667,
-    1.9,
-    4.5,
-    5.4333,
-    6.0667,
-    6.9333,
-    7.3333
-  ]
+  "end": 3.0,
+  "speed": 1.0
 }

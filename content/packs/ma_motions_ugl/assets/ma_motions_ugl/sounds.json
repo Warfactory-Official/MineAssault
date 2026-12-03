@@ -1,29 +1,8 @@
 {
- "fn2000.switch_in": {
-  "sounds": [
-   {
-    "name": "ma_motions_ugl:fn2000/switch_in"
-   }
-  ]
- },
- "fn2000.switch_out": {
-  "sounds": [
-   {
-    "name": "ma_motions_ugl:fn2000/switch_out"
-   }
-  ]
- },
  "fn2000.fire": {
   "sounds": [
    {
     "name": "ma_motions_ugl:fn2000/fire"
-   }
-  ]
- },
- "fn2000.load_start": {
-  "sounds": [
-   {
-    "name": "ma_motions_ugl:fn2000/load_start"
    }
   ]
  },
@@ -34,24 +13,115 @@
    }
   ]
  },
- "fn2000.inspect": {
+ "fn2000.switch_in.a0": {
   "sounds": [
    {
-    "name": "ma_motions_ugl:fn2000/inspect"
+    "name": "ma_motions_ugl:fn2000/switch_in.a0"
    }
   ]
  },
- "fn2000.unjam": {
+ "fn2000.switch_in.a1": {
   "sounds": [
    {
-    "name": "ma_motions_ugl:fn2000/unjam"
+    "name": "ma_motions_ugl:fn2000/switch_in.a1"
    }
   ]
  },
- "fn2000.unload": {
+ "fn2000.switch_in.a2": {
   "sounds": [
    {
-    "name": "ma_motions_ugl:fn2000/unload"
+    "name": "ma_motions_ugl:fn2000/switch_in.a2"
+   }
+  ]
+ },
+ "fn2000.switch_out.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/switch_out.a0"
+   }
+  ]
+ },
+ "fn2000.switch_out.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/switch_out.a1"
+   }
+  ]
+ },
+ "fn2000.load_start.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/load_start.a0"
+   }
+  ]
+ },
+ "fn2000.load_start.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/load_start.a1"
+   }
+  ]
+ },
+ "fn2000.load_start.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/load_start.a2"
+   }
+  ]
+ },
+ "fn2000.inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/inspect.a0"
+   }
+  ]
+ },
+ "fn2000.inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/inspect.a1"
+   }
+  ]
+ },
+ "fn2000.unjam.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unjam.a0"
+   }
+  ]
+ },
+ "fn2000.unjam.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unjam.a1"
+   }
+  ]
+ },
+ "fn2000.unload.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unload.a0"
+   }
+  ]
+ },
+ "fn2000.unload.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unload.a1"
+   }
+  ]
+ },
+ "fn2000.unload.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unload.a2"
+   }
+  ]
+ },
+ "fn2000.unload.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_ugl:fn2000/unload.a3"
    }
   ]
  }

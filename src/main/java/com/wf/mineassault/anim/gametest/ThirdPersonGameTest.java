@@ -36,7 +36,7 @@ public final class ThirdPersonGameTest {
     }
 
     /**
-     * hold_upper right arm (STALKER idle reblade, `ma.py tp-pose`): forearm forward, 26 deg inward to the low-ready grip
+     * hold_upper right arm (`ma.py a3-pose`): forearm forward, 26 deg inward to the low-ready grip
      * (hand twisted onto aim_upper's), elbow bent; procedural GunArmPose would hold it straight ahead.
      */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")

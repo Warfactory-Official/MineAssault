@@ -13,7 +13,8 @@
       "ma_attachments",
       "ma_sounds_stalker",
       "ma_defaults_rifles",
-      "ma_defaults_assault"
+      "ma_defaults_assault",
+      "ma_recoil"
     ]
   }
 }

@@ -1,6 +1,7 @@
 package com.wf.mineassault.anim;
 
 import com.norwood.ahf.hook.AhfHooks;
+import com.norwood.ahf.pose.GunPoses;
 import com.norwood.ahf.stance.AhfStance;
 import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.mineassault.MineAssault;
@@ -41,7 +42,8 @@ public final class ServerGunMotion {
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
     private static final Matrix4f FRAME = new Matrix4f();
     private static final Matrix4f IDENTITY = new Matrix4f();
-    private static final Vector3f ZERO = new Vector3f();
+    private static final Vector3f ZERO = new Vector3f(), GRIP = new Vector3f(), MAIN = new Vector3f(),
+            SUPPORT = new Vector3f();
 
     private static final class Entry {
         GunItem held;
@@ -63,7 +65,8 @@ public final class ServerGunMotion {
         }
     }
 
-    private static synchronized int targets(LivingEntity e, AhfHooks.HandFrame frame, long tick, Vector3f right, Vector3f left) {
+    private static synchronized int targets(LivingEntity e, AhfHooks.HandFrame frame, long tick, Vector3f right,
+                                            Vector3f leftHand) {
         // Mirrors ThirdPersonArmAdapter.prepare's bail-outs: weapons blocked (DOWNED) / climbing => stance owns arms.
         if (!(e instanceof ServerPlayer p) || p.isInvisible() || AhfStance.weaponsBlocked(p)
                 || AhfStance.climb(p, 1.0F) > 0.0F) {
@@ -85,21 +88,31 @@ public final class ServerGunMotion {
         poser.under(GunPoser.armed(item.def(), s, content.skeletons()::get));
         poser.blendState(SAMPLE);
         poser.compose();
+        GunPoses.Selection sel = GunPoses.select(p, Math.min(GunPoses.walkSpeed(p), 1.0F));
+        boolean left = sel != null && sel.mirror();
+        if (left) poser.mirrorBody(SAMPLE);
         poser.touch(0, ZERO, 0);
         poser.touch(1, ZERO, 0);
         poser.resolveHands(IDENTITY, SAMPLE);
         HumanoidArm arm = stack == p.getMainHandItem() ? p.getMainArm() : p.getMainArm().getOpposite();
         HeldPose.thirdPerson(item.def().display().thirdPerson(), arm == HumanoidArm.LEFT, frame.heldItem(arm, FRAME));
         int mask = 0;
+        // Left shoulder: as ThirdPersonArmAdapter, the other arm takes the grip_right hand; right-side bolt work stays
+        // on the right arm
+        HumanoidArm mainArm = left ? arm.getOpposite() : arm;
         Vector3fc main = poser.hand(0);
+        boolean grip = left && main != null && poser.rightGrip(GRIP);
+        float work = grip ? poser.rightWork(false) : 0, hold = grip ? poser.rightWork(true) : 0;
         if (main != null) {
-            FRAME.transformPosition(main, arm == HumanoidArm.RIGHT ? right : left);
-            mask |= 1 << arm.ordinal();
+            FRAME.transformPosition(MAIN.set(main).lerp(GRIP, hold), mainArm == HumanoidArm.RIGHT ? right : leftHand);
+            mask |= 1 << mainArm.ordinal();
         }
         Vector3fc support = poser.hand(1);
-        if (support != null) {
-            HumanoidArm other = arm.getOpposite();
-            FRAME.transformPosition(support, other == HumanoidArm.RIGHT ? right : left);
+        if (support != null || work > 0) {
+            HumanoidArm other = mainArm.getOpposite();
+            if (support == null) SUPPORT.set(main);
+            else SUPPORT.set(support).lerp(main, work);
+            FRAME.transformPosition(SUPPORT, other == HumanoidArm.RIGHT ? right : leftHand);
             mask |= 1 << other.ordinal();
         }
         return mask;

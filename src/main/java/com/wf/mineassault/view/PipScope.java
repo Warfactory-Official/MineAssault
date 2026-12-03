@@ -31,7 +31,7 @@ import java.util.List;
 
 /**
  * MineAssault's {@link PipLens}: active sight from {@link SightControl}, lens of its mount model in the hand pass,
- * camera = the main camera + aim offset - shake, AHF roll.
+ * camera = main camera position, player view + aim offset - shake, AHF roll.
  */
 public final class PipScope {
     /** Below this ADS progress no pass runs (lens far off the eye => black anyway). */
@@ -62,6 +62,7 @@ public final class PipScope {
         Camera cam = mc.gameRenderer.getMainCamera();
         cam.setup(mc.level, mc.getCameraEntity() != null ? mc.getCameraEntity() : p, false, false, camPt);
         LocalGun.offset(mc, mc.getTimer().getGameTimeDeltaPartialTick(false), OFF);
+        ViewmodelRenderer.turnLag(OFF);
         // ComputeCameraAngles (shake) runs after this pass.
         if (!ViewmodelRenderer.shake(SHAKE)) {
             SHAKE[0] = SHAKE[1] = SHAKE[2] = 0;
@@ -70,8 +71,9 @@ public final class PipScope {
         out[0] = pos.x;
         out[1] = pos.y;
         out[2] = pos.z;
-        out[3] = cam.getYRot() + OFF[0] - SHAKE[0];
-        out[4] = cam.getXRot() + OFF[1] - SHAKE[1];
+        // Player view, not cam: cam carries the ADS view lock (LocalGun#sightFollow) => OFF twice.
+        out[3] = p.getViewYRot(camPt) + OFF[0] - SHAKE[0];
+        out[4] = p.getViewXRot(camPt) + OFF[1] - SHAKE[1];
         out[5] = AhfStance.cameraRoll(p, camPt) - SHAKE[2];
     };
 

@@ -1,6 +1,7 @@
 {
  "reversed": {
-  "takedown": "draw"
+  "takedown": "draw",
+  "takedownEmpty": "drawEmpty"
  },
  "realLengthM": 0.965,
  "motion": {
@@ -33,6 +34,12 @@
      "mag_standard"
     ],
     "feature": "feed_lips"
+   },
+   "bolt_grab": {
+    "meshes": [
+     "bolt"
+    ],
+    "feature": "left_end"
    }
   },
   "body": {
@@ -70,13 +77,21 @@
      "idleEmpty",
      "reloadEmpty",
      "charge",
-     "modeSwitch",
      "inspect",
      "inspectEmpty",
      "inspectUnloaded",
      "fire",
-     "fireLast"
-    ]
+     "fireLast",
+     "drawEmpty"
+    ],
+    "byAction": {
+     "drawEmpty": {
+      "hold": {
+       "clip": "static_bolt_caught",
+       "time": 0
+      }
+     }
+    }
    },
    "magazine": {
     "node": "mag_standard",
@@ -87,6 +102,12 @@
       "reference": {
        "clip": "reload_tactical",
        "time": 0.0
+      }
+     },
+     "drawEmpty": {
+      "hold": {
+       "clip": "static_bolt_caught",
+       "time": 0
       }
      }
     }
@@ -189,24 +210,30 @@
   ],
   "reloadEmpty": [
    {
-    "clip": "reload_empty",
+    "clip": "reload_tactical",
     "start": 0,
-    "end": 0.0333
+    "end": 0.5333
    },
    {
-    "clip": "reload_empty",
-    "start": 0.0333,
+    "clip": "reload_tactical",
+    "start": 0.5333,
     "end": 0.8667
    },
    {
-    "clip": "reload_empty",
+    "clip": "reload_tactical",
     "start": 0.8667,
-    "end": 1.0
+    "end": 1.3667
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.3667,
+    "end": 2.0333
    },
    {
     "clip": "reload_empty",
-    "start": 1.0,
-    "end": 1.7667
+    "start": 1.65,
+    "end": 1.7667,
+    "blend": 0.2
    },
    {
     "clip": "reload_empty",
@@ -442,7 +469,7 @@
    {
     "clip": "shoot",
     "start": 0,
-    "end": 0.2
+    "end": 0.2333
    }
   ],
   "fireLast": [
@@ -450,6 +477,18 @@
     "clip": "shoot",
     "start": 0,
     "end": 0.0333
+   }
+  ],
+  "drawEmpty": [
+   {
+    "clip": "draw",
+    "start": 0,
+    "end": 0.0667
+   },
+   {
+    "clip": "draw",
+    "start": 0.0667,
+    "end": 0.4323
    }
   ]
  },
@@ -483,12 +522,6 @@
   "inspectEmpty.10": "inspectEmpty.10",
   "inspectEmpty.11": "inspectEmpty.11",
   "inspectEmpty.12": "inspectEmpty.12",
-  "reloadEmpty.0": "reloadEmpty.0",
-  "reloadEmpty.1": "reloadEmpty.1",
-  "reloadEmpty.2": "reloadEmpty.2",
-  "reloadEmpty.3": "reloadEmpty.3",
-  "reloadEmpty.4": "reloadEmpty.4",
-  "reloadEmpty.5": "reloadEmpty.5",
   "reloadTactical.0": "reloadTactical.0",
   "reloadTactical.1": "reloadTactical.1",
   "reloadTactical.2": "reloadTactical.2",
@@ -508,11 +541,19 @@
   "inspectUnloaded.5": "inspect.7",
   "inspectUnloadedEmpty.0": "inspectEmpty.0",
   "inspectUnloadedEmpty.1": "inspectEmpty.1",
-  "inspectUnloadedEmpty.2": "inspectEmpty.12"
+  "inspectUnloadedEmpty.2": "inspectEmpty.12",
+  "reloadEmpty.0": "reloadTactical.0",
+  "reloadEmpty.1": "reloadTactical.1",
+  "reloadEmpty.2": "reloadTactical.2",
+  "reloadEmpty.3": "reloadTactical.3",
+  "reloadEmpty.5": "reloadEmpty.4",
+  "reloadEmpty.6": "reloadEmpty.5",
+  "drawEmpty.1": "draw.1",
+  "takedownEmpty": "draw.1"
  },
  "commits": {
   "reloadTactical": 1.2667,
-  "reloadEmpty": 1.4
+  "reloadEmpty": 1.2667
  },
  "tails": {},
  "partsOnly": {

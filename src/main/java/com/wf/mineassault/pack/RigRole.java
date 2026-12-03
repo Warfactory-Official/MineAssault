@@ -23,6 +23,9 @@ public enum RigRole {
     MAG_SOCKET,
     /** Outgoing magazine of a {@code magazine_drop} motion; rest = the MAG_SOCKET frame (same parent). */
     MAG_DROP,
+    /** Mag release button / paddle moving node; {@code mag_release_grab} = its pressed face. */
+    MAG_RELEASE,
+    MAG_RELEASE_GRAB,
     LOAD_SOCKET,
     /** Round in hand of a {@code round} motion (hidden unless a playing clip keys it); rest = LOAD_SOCKET (same parent). */
     HELD_ROUND,

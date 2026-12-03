@@ -376,15 +376,16 @@
  "attachments": [
   {
    "id": "ma_attachments",
-   "pack": "content/client/ma_attachments"
+   "pack": "content/packs/ma_attachments"
   },
   {
    "id": "ma_sniper_optics",
-   "pack": "content/client/ma_sniper_optics"
+   "pack": "content/packs/ma_sniper_optics"
   }
  ],
  "guns": {
   "mk17": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "scar_h",
    "model": "low-poly-fn-scar-h-std-9b282cde",
    "name": "Mk 17 (SCAR-H STD)",
@@ -419,6 +420,7 @@
    }
   },
   "mk16": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "scar_l",
    "model": "low-poly-fn-scar-l-0206ca31",
    "name": "Mk 16 (SCAR-L STD)",
@@ -454,6 +456,7 @@
    }
   },
   "scar16s": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "scar_l_hg",
    "model": "low-poly-scar-16s-fb8ff34a",
    "name": "SCAR 16S",
@@ -475,6 +478,7 @@
    }
   },
   "scar_sc": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "scar_l",
    "model": "low-poly-scar-sc-936511da",
    "name": "SCAR-SC",
@@ -521,6 +525,7 @@
    }
   },
   "scar_l_nk": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "scar_l",
    "creator": "notcplkerry",
    "model": "low-poly-fn-scar-l-d4054099",
@@ -553,6 +558,7 @@
    }
   },
   "scar_h_tt": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "scar_h_tt",
    "creator": "tastytony",
    "model": "low-poly-fn-scar-h-c52bc2a8",
@@ -604,6 +610,7 @@
    }
   },
   "scar_l_tt": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "scar_l_tt",
    "creator": "tastytony",
    "model": "low-poly-fn-scar-l-b1e821e1",
@@ -656,6 +663,7 @@
    }
   },
   "scar_h_sf": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "scar_h_sf",
    "creator": "notcplkerry",
    "model": "low-poly-fn-scar-h-sf-inspired-attachments-6687ac94",
@@ -674,6 +682,7 @@
    }
   },
   "scar_h_gb": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "scar_h_gb",
    "creator": "goldbergr",
    "model": "fn-scar-h-low-poly-5429d05d",
@@ -765,6 +774,7 @@
    ]
   },
   "scar_l_gb": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "scar_l_gb",
    "creator": "goldbergr",
    "model": "fn-scar-l-low-poly-3eef0e19",
@@ -857,6 +867,7 @@
    }
   },
   "mk20_gb": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "scar_h_gb",
    "creator": "goldbergr",
    "model": "fn-scar-ssr-low-poly-9cffc5c1",

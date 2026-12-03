@@ -1,6 +1,7 @@
 package com.wf.mineassault.anim;
 
 import com.wf.gemrender.gltf.GltfAnimation;
+import com.wf.gemrender.gltf.GltfPaletteLayout;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.gemrender.gltf.NodeTable;
@@ -33,6 +34,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import com.wf.mineassault.pack.MotionBinding;
 import com.wf.mineassault.pack.MotionChannel;
 import com.wf.mineassault.pack.MotionTargetRig;
@@ -67,6 +70,8 @@ public class GunPoser {
     private final BlendMask sprintRest;
     private final BlendEvaluator.Scratch blendScratch = new BlendEvaluator.Scratch();
     public final Matrix4f[] palette;
+    /** {@link #palette} as hand goals read it; view GunRig's shoulder mirror: the pose before it. */
+    protected Matrix4f[] handPalette;
     protected final GltfPose.Scratch scratch = new GltfPose.Scratch();
     private final Function<ResourceLocation, @Nullable GltfSkeleton> models;
     private final Map<String, GltfAnimation> clips = new HashMap<>();
@@ -78,6 +83,8 @@ public class GunPoser {
     /** GRIP_RIGHT, GRIP_LEFT; -1 none. */
     protected final int[] grip = new int[2];
     protected final int[] animatedHandTarget = new int[2];
+    /** Node motions pose as the gun body: {@code weapon} motion target, else {@link RigRole#ROOT}. */
+    public final int weaponSlot;
     private final ArmTargets.ConstraintBinding[] handConstraints = new ArmTargets.ConstraintBinding[2];
     protected final String[] playerArmTargetSource = {"unresolved", "unresolved"};
     protected final boolean[] playerArmExplicitTarget = new boolean[2];
@@ -102,6 +109,7 @@ public class GunPoser {
         table = skeleton.layout().nodeTable();
         a = table.newScratch();
         palette = skeleton.newPalette();
+        handPalette = palette;
         List<PoseDriver> all = new ArrayList<>();
         skeleton.animations().forEach((name, clip) -> {
             clips.put(name, clip);
@@ -132,6 +140,8 @@ public class GunPoser {
                 : motionTargets.get(MotionChannel.HAND_RIGHT).nodeSlot();
         animatedHandTarget[1] = motionTargets == null || motionTargets.get(MotionChannel.HAND_LEFT) == null ? -1
                 : motionTargets.get(MotionChannel.HAND_LEFT).nodeSlot();
+        weaponSlot = motionTargets != null && motionTargets.get(MotionChannel.WEAPON) != null
+                ? motionTargets.get(MotionChannel.WEAPON).nodeSlot() : roleSlot(RigRole.ROOT);
         String component = def.id().toString();
         handConstraints[0] = ArmTargets.constraints(component, semantic, motionTargets, false);
         handConstraints[1] = ArmTargets.constraints(component, semantic, motionTargets, true);
@@ -167,7 +177,7 @@ public class GunPoser {
             Matrix4f grip = gripFrame(side);
             playerArmTargetSource[side] = explicitOverride ? "motion_channel"
                     : grip != null ? table.nodeName(this.grip[side]) : "viewmodel_rest";
-            handConstraints[side].resolve(explicitWeight, animatedHandTarget[side], grip, palette, viewToModel,
+            handConstraints[side].resolve(explicitWeight, animatedHandTarget[side], grip, handPalette, viewToModel,
                     side == 1, hand);
             if (touchWeight[side] > 0) {
                 hand.lerp(touch[side], touchWeight[side]);
@@ -187,8 +197,8 @@ public class GunPoser {
     @Nullable
     protected Matrix4f gripFrame(int side) {
         if (grip[side] < 0) return null;
-        return side == 1 && gripOverride != null ? gripScratch.set(palette[grip[1]]).mul(gripOverride.delta())
-                : palette[grip[side]];
+        return side == 1 && gripOverride != null ? gripScratch.set(handPalette[grip[1]]).mul(gripOverride.delta())
+                : handPalette[grip[side]];
     }
 
     private final Matrix4f gripScratch = new Matrix4f();
@@ -328,6 +338,152 @@ public class GunPoser {
 
     private AdditiveReference layerRef(GunDef.Segment motion) {
         return AdditiveReference.frame(table, clip(motion.clip()), motion.playbackStart());
+    }
+
+    /** Right-side (rest x >= -1 cm) bolt / charging handle grab (else part) nodes + selector; null => not built. */
+    @Nullable
+    private int[] rightWorked;
+    private final Vector3f workGrip = new Vector3f(), workPart = new Vector3f();
+
+    /**
+     * Left shoulder, gun unreflected: share of the grip_right hand's goal on a {@link #rightWorked} part, worked by the
+     * right arm (user 2026-11-27: bolt only reachable on the right). smoothstep(d_grip; 0.01 -> 0.05 m) x
+     * smoothstep(d_part; 0.25 -> 0.17 m); {@code trigger}: trigger arm's hold on the grip, d_grip 0.001 -> 0.016 m
+     * (idle d_grip ~1e-9 != 0). Hand rides the knob: Hecate II d_part <= 0.15 m mid-stroke, grip-bolt node 0.085 m.
+     */
+    public float rightWork(boolean trigger) {
+        if (grip[0] < 0 || !playerArmOriented[0]) return 0;
+        if (rightWorked == null) {
+            GunAnimator.Sample ref = new GunAnimator.Sample();
+            GunAnimator.reference(def, false, ref);
+            Matrix4f[] rest = pose(ref);
+            float minX = -0.01F / def.metresPerUnit();
+            // selector origin = axle on the bore plane, paddle outside: no side filter (left thumb levers never pull
+            // the hand off the grip, so their share stays 0)
+            rightWorked = IntStream.concat(Stream.of(MotionChannel.BOLT, MotionChannel.CHARGING_HANDLE)
+                            .map(c -> semantic.has(c.grab()) ? c.grab() : c.part()).filter(semantic::has)
+                            .mapToInt(this::roleSlot).filter(i -> rest[i].m30() >= minX),
+                    semantic.has(RigRole.SELECTOR) ? IntStream.of(roleSlot(RigRole.SELECTOR)) : IntStream.empty())
+                    .toArray();
+        }
+        float mpu = def.metresPerUnit(), near = 0;
+        Vector3f h = playerArmHandModel[0];
+        float dGrip = handPalette[grip[0]].getTranslation(workGrip).distance(h) * mpu;
+        for (int slot : rightWorked) {
+            if (Math.abs(handPalette[slot].determinant3x3()) < 1e-9F) continue;
+            float dPart = handPalette[slot].getTranslation(workPart).distance(h) * mpu;
+            near = Math.max(near, smooth((0.25F - dPart) / 0.08F));
+        }
+        return near * smooth(trigger ? (dGrip - 0.001F) / 0.015F : (dGrip - 0.01F) / 0.04F);
+    }
+
+    /** grip_right position this pose, model units; false => none. */
+    public boolean rightGrip(Vector3f out) {
+        if (grip[0] < 0) return false;
+        handPalette[grip[0]].getTranslation(out);
+        return true;
+    }
+
+    private static float smooth(float x) {
+        float t = Math.clamp(x, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** Left shoulder: {@link #mirrorBody()} rest inverses; null => not built. */
+    @Nullable
+    private Matrix4f[] restInverse;
+    @Nullable
+    private boolean[] free;
+    private final Matrix4f bodyMove = new Matrix4f(), bodyFix = new Matrix4f();
+    private final Vector3f gripRest = new Vector3f(), pinScratch = new Vector3f();
+    private static final Matrix4fc IDENTITY = new Matrix4f();
+
+    /** Last {@link #mirrorBody()}'s body fix, model space. */
+    public Matrix4fc bodyFix() {
+        return bodyFix;
+    }
+
+    /**
+     * Left shoulder ({@link #mirrorBody(Matrix4f[], int, Matrix4f[], boolean[], int, Vector3fc, float, Matrix4f,
+     * Matrix4f, Vector3f)}); rest = {@link GunAnimator#reference} pose; free = magazine / dropped magazine / held round
+     * subtrees; pinned by {@link #rightWork} trigger hold about grip_right rest. Unmirrored palette; resolves hands
+     * ({@code sample}) for the hold.
+     */
+    public void mirrorBody(GunAnimator.Sample sample) {
+        if (restInverse == null) {
+            GunAnimator.Sample ref = new GunAnimator.Sample();
+            GunAnimator.reference(def, false, ref);
+            Matrix4f[] rest = pose(ref);
+            if (grip[0] >= 0) rest[grip[0]].getTranslation(gripRest);
+            restInverse = restInverses(rest, table.parentSlots());
+            free = free(table.parentSlots(), roleSlot(MotionChannel.MAGAZINE.part()),
+                    roleSlot(MotionChannel.MAGAZINE_DROP.part()), roleSlot(MotionChannel.ROUND.part()));
+        }
+        resolveHands(IDENTITY, sample);
+        mirrorBody(palette, weaponSlot, restInverse, free, grip[0], gripRest, rightWork(true), bodyMove, bodyFix,
+                pinScratch);
+        for (GltfPaletteLayout.SkinBlock block : skeleton.layout().skins()) {
+            int[] joints = block.jointSlots();
+            for (int j = 0; j < joints.length; j++) {
+                palette[block.base() + j].set(palette[joints[j]]).mul(block.inverseBind()[j]);
+            }
+        }
+    }
+
+    /**
+     * Weapon-frame motion D = P_w R_w^-1 (model space) mirrored, mechanisms carried rigidly: P_i' = S D S D^-1 P_i
+     * (gun unreflected => mirrored bolt / charging handle / slide motion drives it into the receiver). {@code free}
+     * nodes (carried by the mirrored hands) mirrored about their rest: P_i' = S P_i R_i^-1 S R_i. {@code pin}: every
+     * node translated by pin (pivotRest - fix P_pivot) => pivot held at rest while the trigger hand holds it (right
+     * shoulder: gun pivots about the still support hand); free nodes too, else a seated magazine leaves the well.
+     * {@code move}, {@code fix}, {@code scratch} scratch.
+     */
+    public static void mirrorBody(Matrix4f[] palette, int weapon, Matrix4f[] restInverse, boolean[] free, int pivot,
+                                  Vector3fc pivotRest, float pin, Matrix4f move, Matrix4f fix, Vector3f scratch) {
+        move.set(palette[weapon]).mul(restInverse[weapon]);
+        mirrorX(fix.set(move)).mul(move.invertAffine());
+        scratch.zero();
+        if (pin > 0 && pivot >= 0) {
+            fix.transformPosition(palette[pivot].getTranslation(scratch));
+            pivotRest.sub(scratch, scratch).mul(pin);
+            fix.translateLocal(scratch);
+        }
+        // node slots only: skin slots (joint x inverse bind) past them
+        for (int i = 0; i < free.length; i++) {
+            if (free[i]) {
+                mirrorX(palette[i].mul(restInverse[i])).mul(move.set(restInverse[i]).invertAffine())
+                        .translateLocal(scratch);
+            } else {
+                palette[i].mulLocal(fix);
+            }
+        }
+    }
+
+    /** Per node rest^-1; scale-0 rest => nearest invertible ancestor's. */
+    public static Matrix4f[] restInverses(Matrix4f[] rest, int[] parents) {
+        Matrix4f[] out = new Matrix4f[rest.length];
+        for (int i = 0; i < rest.length; i++) {
+            int k = i;
+            while (k >= 0 && Math.abs(rest[k].determinant3x3()) < 1e-12F) k = parents[k];
+            out[i] = k < 0 ? new Matrix4f() : rest[k].invertAffine(new Matrix4f());
+        }
+        return out;
+    }
+
+    /** {@code roots} (-1 skipped) and their subtrees. */
+    public static boolean[] free(int[] parents, int... roots) {
+        boolean[] f = new boolean[parents.length];
+        for (int r : roots) if (r >= 0) f[r] = true;
+        for (int i = 0; i < f.length; i++) {
+            for (int k = parents[i]; k >= 0 && !f[i]; k = parents[k]) f[i] = f[k];
+        }
+        return f;
+    }
+
+    /** S m S, S = diag(-1, 1, 1). */
+    public static Matrix4f mirrorX(Matrix4f m) {
+        return m.set(m.m00(), -m.m01(), -m.m02(), -m.m03(), -m.m10(), m.m11(), m.m12(), m.m13(),
+                -m.m20(), m.m21(), m.m22(), m.m23(), -m.m30(), m.m31(), m.m32(), m.m33());
     }
 
     /** {@code ref} (no sprint / layers) -> a new palette. */
@@ -588,13 +744,13 @@ public class GunPoser {
         float w = s.sprintClip == null || sprintOn == null ? 0 : Math.min(1, s.sprintWeight);
         BlendMask[] fire = s.fireClip == null ? null : driven.apply(s.fireClip);
         if (fire == null) {
-            base(blend, s, clips, 1 - w, BlendMask.ALL);
+            base(table, blend, s, clips, driven, 1 - w, BlendMask.ALL);
         } else {
-            base(blend, s, clips, 1 - w, fire[1]);
-            base(blend, s, clips, (1 - w) * (1 - s.fireWeight), fire[0]);
+            base(table, blend, s, clips, driven, 1 - w, fire[1]);
+            base(table, blend, s, clips, driven, (1 - w) * (1 - s.fireWeight), fire[0]);
         }
         if (w > 0) {
-            base(blend, s, clips, w, sprintOff);
+            base(table, blend, s, clips, driven, w, sprintOff);
             blend.override(clips.apply(s.sprintClip), s.sprintTime, w, sprintOn);
         }
         if (fire != null) {
@@ -621,14 +777,43 @@ public class GunPoser {
         BlendEvaluator.evaluate(table, blend, out, scratch);
     }
 
-    private static void base(AnimationBlend blend, GunAnimator.Sample s, Function<String, GltfAnimation> clips, float k,
+    private static void base(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
+                             Function<String, GltfAnimation> clips, Function<String, BlendMask[]> driven, float k,
                              BlendMask mask) {
         if (k <= 0) {
             return;
         }
-        blend.override(clips.apply(s.clip), s.time, s.weight * k, mask);
+        layer(table, blend, s, clips, driven, s.clip, s.time, s.weight * k, mask);
         for (int i = 0; i < s.fromCount; i++) {
-            blend.override(clips.apply(s.fromClip[i]), s.fromTime[i], s.fromWeight[i] * k, mask);
+            layer(table, blend, s, clips, driven, s.fromClip[i], s.fromTime[i], s.fromWeight[i] * k, mask);
+        }
+    }
+
+    private static void layer(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,
+                              Function<String, GltfAnimation> clips, Function<String, BlendMask[]> driven,
+                              @Nullable String clip, float time, float weight, BlendMask mask) {
+        BlendMask[] split = s.underClip == null || clip == null || clip.equals(s.underClip) ? null : driven.apply(clip);
+        if (split == null) {
+            blend.override(clips.apply(clip), time, weight, mask);
+            return;
+        }
+        blend.override(clips.apply(clip), time, weight, both(table, mask, split[0]));
+        blend.override(clips.apply(s.underClip), s.underTime, weight, both(table, mask, split[1]));
+    }
+
+    private static final Map<BlendMask, Map<BlendMask, BlendMask>> BOTH = new HashMap<>();
+
+    /** {@code a} x {@code b} per node; cached (masks are per-clip / per-def constants). */
+    private static BlendMask both(NodeTable table, BlendMask a, BlendMask b) {
+        if (a.isAll()) return b;
+        if (b.isAll()) return a;
+        synchronized (BOTH) {
+            if (BOTH.size() > 256) BOTH.clear();
+            return BOTH.computeIfAbsent(a, k -> new HashMap<>()).computeIfAbsent(b, k -> {
+                float[] w = new float[table.nodeCount()];
+                for (int i = 0; i < w.length; i++) w[i] = a.weight(i) * b.weight(i);
+                return BlendMask.weights(table, w);
+            });
         }
     }
 }

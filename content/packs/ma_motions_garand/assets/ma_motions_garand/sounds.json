@@ -27,31 +27,10 @@
    }
   ]
  },
- "m1garand/m1garand_inspect": {
-  "sounds": [
-   {
-    "name": "ma_motions_garand:m1garand/m1garand_inspect"
-   }
-  ]
- },
  "m1garand/m1garand_put_away": {
   "sounds": [
    {
     "name": "ma_motions_garand:m1garand/m1garand_put_away"
-   }
-  ]
- },
- "m1garand/m1garand_reload_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_garand:m1garand/m1garand_reload_empty"
-   }
-  ]
- },
- "m1garand/m1garand_reload_tactical": {
-  "sounds": [
-   {
-    "name": "ma_motions_garand:m1garand/m1garand_reload_tactical"
    }
   ]
  },
@@ -101,6 +80,83 @@
   "sounds": [
    {
     "name": "ma_motions_garand:m1garand/m1garand_reload_empty.charge"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect.a0"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect.a1"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect.a2"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect.a3"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect.a4"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect.a5": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect.a5"
+   }
+  ]
+ },
+ "m1garand/m1garand_inspect.a6": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_inspect.a6"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_empty.a0"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_empty.a1"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_tactical.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_tactical.a0"
+   }
+  ]
+ },
+ "m1garand/m1garand_reload_tactical.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_garand:m1garand/m1garand_reload_tactical.a1"
    }
   ]
  }

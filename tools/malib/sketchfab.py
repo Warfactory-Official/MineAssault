@@ -10,10 +10,10 @@ import numpy as np
 
 from glb_format import chunks, encode
 from grenades import third_person, MW_UNIT
-from malib import barrelheat, irons, mounts, picatinny, policy, recoil
+from malib import barrelheat, irons, mounts, picatinny, policy
 from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation, quaternion_matrix
 from malib.motion import HANDS, canonical_matrix, cut_sound, foley_event, load_spec
-from malib.rig import (ROOT, Pose, front_end, load_def, loops, metres_per_unit, rear_end, right_end, section,
+from malib.rig import (ROOT, Pose, front_end, left_end, load_def, loops, metres_per_unit, rear_end, right_end, section,
                        standard_grip, stock_probe)
 from malib.rig import feed_lips as rig_feed_lips
 
@@ -45,12 +45,24 @@ TUBE_SNAP = 1e-5
 # bipod clip keys (smoothstep swing about the hinge)
 BIPOD_KEYS = 9
 # family keys a gun entry may override (model-specific)
-GUN_FAMILY_KEYS = ('boltGroup', 'irons', 'parts', 'round', 'action', 'loadSocket', 'grab', 'leaf', 'rail',
+GUN_FAMILY_KEYS = ('boltGroup', 'irons', 'parts', 'partPivots', 'round', 'action', 'loadSocket', 'grab', 'leaf', 'rail',
                     'optic_hides', 'slots', 'railSlots', 'rocket')
 # gun `frames` roles created when prepare predicted none (M320 standalone: no stocked-gun cheek / butt prior)
 PLACED_NEW = ('cheek', 'butt')
+# no cheek frame => ADS eye on sight_rear (camera mid-gun on forward BUIS); shipped butt -> cheek median 0.16 m,
+# p10-p90 0.12-0.22, m82a1 / hecate2 0.24 / 0.23. Gun `cheekFromButt` overrides.
+CHEEK_FROM_BUTT = 0.16
 # prepare guesses replaced here
 GUESSED = ('sight_rear', 'sight_front', 'mount_socket')
+
+
+def glb_extent(path: Path) -> float:
+    """Longest bounding-box side of a baked part GLB, source units."""
+    doc = glb_doc(path)
+    spans = [np.asarray(doc['accessors'][p['attributes']['POSITION']]['max'])
+             - np.asarray(doc['accessors'][p['attributes']['POSITION']]['min'])
+             for m in doc['meshes'] for p in m['primitives']]
+    return float(np.max(spans))
 
 
 def glb_doc(path: Path) -> dict:
@@ -329,10 +341,12 @@ def pieces(body: Body, spec: dict):
         for slot in ([i for i, n in enumerate(doc['nodes']) if re.search(piece['rawNode'], n.get('name') or '')]
                      if 'rawNode' in piece else body.find(piece['node'])):
             s = body.scene
+            if 'mesh' not in s.nodes[slot]:
+                continue
             mesh = doc['meshes'][s.nodes[slot]['mesh']]
             if sum(n.get('mesh') == s.nodes[slot]['mesh'] for n in doc['nodes']) > 1:
                 raise ValueError(f'{s.path.name}: {name}: mesh of {body.names[slot]} shared')
-            split = []
+            split, emptied = [], set()
             for k, prim in enumerate(s.doc['meshes'][s.nodes[slot]['mesh']]['primitives']):
                 p, tri = s.positions(slot, prim), s.triangles(prim)
                 groups = [np.array([i]) for i in range(len(tri))] if piece.get('exact') else components(tri, p)
@@ -340,10 +354,16 @@ def pieces(body: Body, spec: dict):
                 if inside:
                     c = np.concatenate(inside)
                     split.append({**mesh['primitives'][k], 'indices': body.indices(tri[c])})
-                    mesh['primitives'][k] = {**mesh['primitives'][k],
-                                             'indices': body.indices(tri[np.setdiff1d(np.arange(len(tri)), c)])}
+                    rest = np.setdiff1d(np.arange(len(tri)), c)
+                    if len(rest):
+                        mesh['primitives'][k] = {**mesh['primitives'][k], 'indices': body.indices(tri[rest])}
+                    else:
+                        emptied.add(k)
             if not split:
                 continue
+            mesh['primitives'] = [q for k, q in enumerate(mesh['primitives']) if k not in emptied]
+            if not mesh['primitives']:  # wholly moved: empty primitive => gltfpack drops it, compress check fails
+                del doc['nodes'][slot]['mesh']
             found = True
             dupe += 1
             if not piece.get('drop'):  # drop: welded magazine of a merged mesh, the gun's magazine item draws it
@@ -398,14 +418,16 @@ def unfold(body: Body, spec: dict):
 
 def moving_parts(body: Body, family: dict):
     """Family part roles on the matching nodes (several: per-material bakes => re-parented, world kept, under
-    `ma_<role>` at their bounds centre); charging_grab at the handle's grab feature."""
+    `ma_<role>` at their bounds centre, `partPivots.<role>` mm root frame when given: rotating part's axle);
+    charging_grab at the handle's grab feature, mag_release_grab at the release's left end."""
     for role, pattern in family['parts'].items():
         found = body.find(pattern)
         scale = np.linalg.norm((np.linalg.inv(body.scene.world[body.root]) @ body.scene.world[found[0]])[:3, :3], axis=0) \
             if found else np.ones(3)
-        if len(found) > 1 or np.ptp(scale) > 1e-6 * scale.max():  # non-uniform parent scale: role frame needs uniform
+        at = family.get('partPivots', {}).get(role)
+        if len(found) > 1 or at or np.ptp(scale) > 1e-6 * scale.max():  # non-uniform parent scale: role frame needs uniform
             pts = body.points(found)
-            centre = (pts.min(0) + pts.max(0)) / 2
+            centre = np.asarray(at, float) / 1000 / body.metres if at else (pts.min(0) + pts.max(0)) / 2
             pivot = body.frame(f'ma_{role}', role, centre)
             for slot in found:
                 reparent(body, slot, pivot, centre)
@@ -416,6 +438,8 @@ def moving_parts(body: Body, family: dict):
         if role == 'charging_handle':
             body.frame('ma_charging_grab', 'charging_grab', FEATURES[family['grab']](pts),
                        sketchfabGuess=f'charging handle {family["grab"]}')
+        if role == 'mag_release':  # left hand taps it
+            body.frame('ma_mag_release_grab', 'mag_release_grab', left_end(pts), sketchfabGuess='mag release left_end')
 
 
 def bolt_group(body: Body, family: dict):
@@ -1261,11 +1285,12 @@ def local_of(node: dict) -> np.ndarray:
     return compose(node.get('translation', [0, 0, 0]), node.get('rotation', [0, 0, 0, 1]), node.get('scale', [1, 1, 1]))
 
 
-def level_irons(body: Body):
-    """Ladder irons judged as the game draws them (irons.ladder_level); remaining problem => error."""
+def level_irons(body: Body, hide=()):
+    """Ladder irons judged as the game draws them (irons.ladder_level), gun `hide` nodes left out; remaining problem
+    => error."""
     from malib.gltf import Gltf
-    found = irons.check_model(Gltf(body.scene.path, body.doc, bytes(body.binary)), {'ads': {'ladder': True}},
-                              body.metres)
+    found = irons.check_model(Gltf(body.scene.path, body.doc, bytes(body.binary)),
+                              {'ads': {'ladder': True}, 'hide': list(hide)}, body.metres)
     errors, _ = irons.problems(found[0])
     if errors:
         raise ValueError(f'{body.scene.path.name}: ladder irons: {errors}')
@@ -1342,8 +1367,9 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
         body.rescan()
     if 'breech' not in body.roles():  # prepare found none: bore axis at the barrel's (else slide's) rear end
         muzzle = body.roles()['muzzle']['translation']
-        tube = body.find(r'\bbarrel') or body.find(family['parts']['slide'])
-        body.frame('ma_breech', 'breech', (muzzle[0], muzzle[1], body.points(tube)[:, 2].max()))
+        tube = body.find(r'\bbarrel') or body.find(family['parts'].get('slide', '(?!)'))
+        rear = body.points(tube)[:, 2].max() if tube else muzzle[2] + gun['barrelMm'] / 1000 / body.metres  # unnamed meshes
+        body.frame('ma_breech', 'breech', (muzzle[0], muzzle[1], rear))
     moving_parts(body, family)
     if 'boltGroup' in family:
         bolt_group(body, family)
@@ -1360,6 +1386,11 @@ def body_model(path: Path, metres: float, family: dict, motion: dict, gun: dict,
             body.roles()['cheek']['translation'] = eye.tolist()
         else:
             body.frame('ma_cheek', 'cheek', eye)
+    elif 'cheek' not in body.roles() and not family.get('stockless'):  # butt = muzzle + lengthM (`butt` role later)
+        rear, front = (np.asarray(body.roles()[k]['translation']) for k in ('sight_rear', 'sight_front'))
+        line = (front - rear) / np.linalg.norm(front - rear)
+        z = body.roles()['muzzle']['translation'][2] + (gun['lengthM'] - gun.get('cheekFromButt', CHEEK_FROM_BUTT)) / metres
+        body.frame('ma_cheek', 'cheek', rear + line * (z - rear[2]) / line[2])
     if not buis and (not isinstance(family.get('irons'), dict) or family['irons'].get('align', True)):
         align_irons(body)
     rail = top_rail(body, family['rail'], gun.get('railExtension'), family.get('railGap', RAIL_GAP)) \
@@ -1539,7 +1570,7 @@ def attachments(spec: dict) -> dict:
 
 def slots(spec: dict, family_key: str, family: dict, body_nodes: list[str], fitted: dict, irons: list[str]) -> dict:
     """Family `slots`: slot -> attachment ids of any kind (`*` = every one of the slot's kind); rail slot on `top`;
-    optics hide `optic_hides` nodes + `irons`."""
+    optics hide `optic_hides` nodes + `irons` (rail or mount socket)."""
     from sketchfab_prepare import norm_name
     out = {}
     for slot, ids in family.get('slots', {}).items():
@@ -1550,23 +1581,23 @@ def slots(spec: dict, family_key: str, family: dict, body_nodes: list[str], fitt
         entry = {'accepts': accepts}
         if slot in family.get('railSlots', ()):
             entry['rail'] = 'top'
-            hide = [n for n in body_nodes if slot == 'sight' and 'optic_hides' in family
-                    and re.search(family['optic_hides'], norm_name(n))] + (irons if slot == 'sight' else [])
-            if hide:
-                entry['placement'] = {rl: {'hide': hide} for rl in accepts}
+        hide = [n for n in body_nodes if slot == 'sight' and 'optic_hides' in family
+                and re.search(family['optic_hides'], norm_name(n))] + (irons if slot == 'sight' else [])
+        if hide:
+            entry['placement'] = {rl: {'hide': hide} for rl in accepts}
         out[slot] = entry
     return out
 
 
 def family_setup(spec: dict) -> dict:
     """Spec family key -> (family, motion spec, reference def, gun sounds)."""
-    foleys = [load_spec(SPECS / f'{f["spec"]}.json') for f in spec['families'].values()]
+    foleys = [m for m in (load_spec(SPECS / f'{f["spec"]}.json') for f in spec['families'].values()) if 'foley' in m]
 
     def owner(event: str, own: dict) -> dict:
         """Family motion spec whose foley pack copies `event` (fire sounds of another gun's reference); `own` (the
         family's motion) first, else spec order decides a shared event (`dry_fire`)."""
         path = event.split(':', 1)[1]
-        for m in (own, *foleys):
+        for m in ((own, *foleys) if 'foley' in own else foleys):
             prefix = m['foley']['prefix']
             if path.startswith(tuple(prefix) if isinstance(prefix, list) else prefix) or path in m['foley'].get('events', []):
                 return m
@@ -1580,6 +1611,9 @@ def family_setup(spec: dict) -> dict:
         handling = json.loads((ROOT / f['soundReference']).read_text()) if 'soundReference' in f else reference
         sounds = {}
         for sound_key, source_key in motion['sounds'].items():
+            if isinstance(source_key, dict):  # literal gun sound (keyed families: no foley pack of their own)
+                sounds[sound_key] = source_key
+                continue
             if source_key in motion.get('foley', {}).get('cuts', {}):
                 sounds[sound_key] = cut_sound(motion, source_key)[0]
                 continue
@@ -1615,7 +1649,13 @@ def build(spec: dict, out_root: Path) -> Path:
         family, motion, reference, sounds = families[g['family']]
         family = {**family, **{k: g[k] for k in GUN_FAMILY_KEYS if k in g}}
         prepared = SKETCH / f'prepared_{g.get("creator", spec["creator"])}' / g['model']
-        if isinstance(family.get('round'), dict):  # another gun's prepared part, scaled
+        if isinstance(family.get('round'), dict) and 'donor' in family['round']:
+            donor = family['round']  # prepared part of a model outside the spec, scaled to its cartridge length
+            part = SKETCH / f'prepared_{donor["donor"]["creator"]}' / donor['donor']['model'] / 'parts' / f'{donor["part"]}.glb'
+            extent = glb_extent(part)
+            family['roundPart'] = part
+            family['roundScale'] = donor['lengthMm'] / 1000 / (extent * g['lengthM'] / report_row(prepared)['length'])
+        elif isinstance(family.get('round'), dict):  # another gun's prepared part, scaled
             other = spec['guns'][family['round']['gun']]
             source = SKETCH / f'prepared_{other.get("creator", spec["creator"])}' / other['model']
             family['roundScale'] = family['round']['scale'] * (other['lengthM'] / report_row(source)['length']) / (
@@ -1641,12 +1681,7 @@ def build(spec: dict, out_root: Path) -> Path:
         accepts = list(dict.fromkeys(m.get('duplicateOf', f'{ns}:mag/{key}') for key, m in spec.get('magazines', {}).items()
                                      if spec['guns'][m.get('model', m.get('gun'))]['calibre'] == g['calibre']
                                      and m.get('feed', 'magazine') == feed))
-        if g['family'] in recoil.HANDGUN_FAMILIES:
-            gun_recoil = recoil.handgun(reference['recoil'], g['calibre'], g['massKg'])
-        elif g['calibre'] in recoil.SHOTGUN_VISUAL:
-            gun_recoil = recoil.shotgun(reference['recoil'], g['calibre'], g['massKg'], g['family'] == 'pump')
-        else:
-            gun_recoil = recoil.calibrate(reference['recoil'], g['calibre'], g['massKg'], recoil.DAMPING.get(gun_id))
+        gun_recoil = {**g['recoil'], **{k: v for k, v in reference['recoil'].items() if k in RECOIL_SHOOTER}}
         gun = {
             'feed': g['feed'] if 'feed' in g else {feed: {'accepts': accepts}},
             'action': family.get('action', 'closed'),
@@ -1809,13 +1844,13 @@ def hand_edits(pack_id: str) -> list[Path]:
 
 
 def leaf_command(spec_path: Path, guns: list[str], out: Path | None = None) -> list[Path]:
-    """Spec guns' `frames` + `leaf` (tangent_leaf, level_irons) applied in place to the client view's pack models
+    """Spec guns' `pieces` + `frames` + `leaf` (tangent_leaf, level_irons) applied in place to `content/packs` models
     (regen-free path for packs carrying Blender edits; previous file -> `.mineassault_backups`); `out`: written there
     instead."""
     import shutil
     from malib.rig import metres_per_unit
     spec = json.loads(spec_path.read_text())
-    view = policy.CONTENT / 'client' / spec['pack']
+    view = policy.CONTENT / 'packs' / spec['pack']
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     written = []
     for gun_id, g in spec['guns'].items():
@@ -1826,9 +1861,10 @@ def leaf_command(spec_path: Path, guns: list[str], out: Path | None = None) -> l
         ns, rel = definition['model'].split(':', 1)
         model = (view / 'assets' / ns / rel).resolve()
         body = Body(model, metres_per_unit(definition))
+        pieces(body, g.get('pieces', {}))
         place(body, g, True)
         tangent_leaf(body, leaf)
-        level_irons(body)
+        level_irons(body, definition.get('hide', ()))
         target = model if out is None else out / model.name
         if out is None:
             backup = policy.CONTENT / 'client' / '.mineassault_backups' / spec['pack'] / 'assets' / ns / f'{rel}.{stamp}'
@@ -1840,7 +1876,7 @@ def leaf_command(spec_path: Path, guns: list[str], out: Path | None = None) -> l
 
 
 def mags_command(spec_path: Path, guns: list[str], out: Path | None = None) -> list[Path]:
-    """Regen-free (no prepared corpus) magazine pivot of the client view's pack, in place (previous file ->
+    """Regen-free (no prepared corpus) magazine pivot of the `content/packs` pack, in place (previous file ->
     `.mineassault_backups`; `out`: written there instead): spec magazines' mount = {@link rig.feed_lips} along their
     gun family's `insert`, every seating gun's mag_socket / mag_drop shifted with it (seated magazine unmoved);
     `grips.left: mag_socket` hold ({@link #mag_hold}); spec family vs def `animationFamily` => def family keys +
@@ -1851,7 +1887,7 @@ def mags_command(spec_path: Path, guns: list[str], out: Path | None = None) -> l
     from malib.rig import THIRD_PERSON_UNIT
     spec = json.loads(spec_path.read_text())
     families = family_setup(spec)
-    ns, view = spec['namespace'], policy.CONTENT / 'client' / spec['pack']
+    ns, view = spec['namespace'], policy.CONTENT / 'packs' / spec['pack']
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     written = []
 
@@ -1937,7 +1973,7 @@ def mags_command(spec_path: Path, guns: list[str], out: Path | None = None) -> l
 
 
 def mounts_command(guns: list[str], out: Path | None = None) -> list[Path]:
-    """`specs/mounts.json` rail frames + slots applied in place to the client view's default packs (regen-free;
+    """`specs/mounts.json` rail frames + slots applied in place to the default packs (regen-free;
     previous file -> `.mineassault_backups`; `out`: written there instead); missing attachment pack =>
     `pack.mcmeta` requires. Idempotent. `guns` empty => all."""
     import shutil
@@ -1961,7 +1997,7 @@ def mounts_command(guns: list[str], out: Path | None = None) -> list[Path]:
         written.append(target)
 
     for pack, entries in spec['guns'].items():
-        view = policy.CONTENT / 'client' / pack
+        view = policy.CONTENT / 'packs' / pack
         for gun_id, mount in entries.items():
             if guns and gun_id not in guns:
                 continue
@@ -2009,7 +2045,7 @@ def sight_hides_command(guns: list[str], out: Path | None = None) -> list[Path]:
         target.write_bytes(data)
         written.append(target)
 
-    for view in sorted((policy.CONTENT / 'client').glob('ma_defaults_*')):
+    for view in sorted((policy.CONTENT / 'packs').glob('ma_defaults_*')):
         for def_path in sorted((view / 'mineassault').glob('*/guns/*.json')):
             if guns and def_path.stem not in guns:
                 continue
@@ -2053,6 +2089,8 @@ def sight_hides_command(guns: list[str], out: Path | None = None) -> list[Path]:
 # rail mount point -> attachment classes (`specs/mounts.json`); `optics`: the gun's top `sight` list
 RAIL_SLOTS = {'top': ['accessories'], 'top_front': ['optics', 'accessories'], 'top_rear': ['optics', 'accessories'],
               'bottom': ['grips', 'accessories'], 'left': ['accessories'], 'right': ['accessories']}
+# gun `recoil`: spec facts (mechanism / device / brace / character / feel) + the donor's shooter factors
+RECOIL_SHOOTER = ('kneel', 'prone', 'rested', 'bipod', 'fatigue', 'firstShot', 'wander')
 RAIL_PACKS_SKIPPED = ('ma_defaults_launchers', 'ma_defaults_ww2')
 GRIPS = ('magpul_afg', 'magpul_rvg')
 
@@ -2060,14 +2098,14 @@ GRIPS = ('magpul_afg', 'magpul_rvg')
 def footprint_mm(rl: str) -> float:
     """Attachment MOUNT -> MOUNT_END, mm; 0 = fixed-socket only."""
     ns, name = rl.split(':', 1)
-    d = json.loads(next((policy.CONTENT / 'client' / ns / 'mineassault').glob(f'*/attachments/{name}.json')).read_text())
+    d = json.loads(next((policy.CONTENT / 'packs' / ns / 'mineassault').glob(f'*/attachments/{name}.json')).read_text())
     mns, rel = d['model'].split(':', 1)
-    r = picatinny.roles(policy.CONTENT / 'client' / ns / 'assets' / mns / rel, metres_per_unit(d))
+    r = picatinny.roles(policy.CONTENT / 'packs' / ns / 'assets' / mns / rel, metres_per_unit(d))
     return float(np.linalg.norm(r[('mount_end', None)] - r[('mount', None)])) if ('mount_end', None) in r else 0.0
 
 
 def rails_command(guns: list[str], write: bool) -> dict:
-    """`picatinny.propose` over the client view's default guns -> `specs/mounts.json` entries: new rail frames + one
+    """`picatinny.propose` over the default guns -> `specs/mounts.json` entries: new rail frames + one
     slot per rail (`rail_<name>`, RAIL_SLOTS, attachments longer than the rail dropped, bottom `excludes` a fixed
     `grip`; `railsIgnored`: false detections); `laser` -> `rail_top`; rail grips off fixed `grip` sockets (their MOUNT
     faces out of a rail). `write`
@@ -2077,7 +2115,7 @@ def rails_command(guns: list[str], write: bool) -> dict:
     pool = {rl.split(':', 1)[1]: rl for kind in fitted.values() for rl, _ in kind}
     sizes = {}
     report = {}
-    for view in sorted((policy.CONTENT / 'client').glob('ma_defaults_*')):
+    for view in sorted((policy.CONTENT / 'packs').glob('ma_defaults_*')):
         if view.name in RAIL_PACKS_SKIPPED:
             continue
         for def_path in sorted((view / 'mineassault').glob('*/guns/*.json')):

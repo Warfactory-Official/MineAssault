@@ -5,6 +5,7 @@ import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.mineassault.pack.def.FamilyDef;
 import com.wf.mineassault.pack.def.Maintenance;
+import com.wf.mineassault.pack.def.RecoilDef;
 import com.wf.mineassault.wear.Curve;
 import com.wf.mineassault.wear.GunClass;
 import com.wf.mineassault.wear.PartRole;
@@ -86,7 +87,8 @@ final class DefParser {
     static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
     static final Set<String> ROUND_SOUND_KEYS = Set.of("impact", "flyby", "crack", "whine", "fire", "fireSuppressed", "fire3p",
             "fireSuppressed3p", "fireDistant", "fireTail");
-    static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)");
+    /** {@code <action>.<i>} at segment {@code i}'s start; {@code <action>.<i>.<k>}: k-th atom in that segment. */
+    static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)(?:\\.(\\d+))?");
     private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Range FIRST_EXTRA = new Range(-1, false, Double.POSITIVE_INFINITY, false);
     private static final Range DAMPING = new Range(0, true, 1, true);
@@ -785,6 +787,20 @@ final class DefParser {
         return List.copyOf(z);
     }
 
+    private static List<Float> drum(JsonObjectReader ads, List<Float> zeros) {
+        if (!ads.has("drum")) {
+            return List.of();
+        }
+        List<Float> d = ads.list("drum", (de, dp, ds) -> (float) JsonIn.num(de, dp, ds, Range.ANY, 0), true, true);
+        if (d.size() != zeros.size()) {
+            ads.sink.add(ads.at("drum"), "one turn per zero step (" + zeros.size() + ")");
+        }
+        if (!ads.has("ladder")) {
+            ads.sink.add(ads.at("drum"), "requires ladder");
+        }
+        return List.copyOf(d);
+    }
+
     private static GunDef.Rail rail(JsonElement e, String path, Sink s) {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
         GunDef.Rail r = new GunDef.Rail(definitionObject.has("eye") ? definitionObject.num("eye", 0, Range.ANY) : null,
@@ -815,18 +831,6 @@ final class DefParser {
         return spread;
     }
 
-    private static void ascending(GunDef.Recoil recoil, String where, Sink s) {
-        for (String axis : new String[]{"pitch", "yaw"}) {
-            List<RecoilProfile.CurveKey> c = axis.equals("pitch") ? recoil.profile().pitch() : recoil.profile().yaw();
-            for (int i = 1; i < c.size(); i++) {
-                if (c.get(i).time() <= c.get(i - 1).time()) {
-                    s.add(where + "." + axis, "times not strictly ascending");
-                    break;
-                }
-            }
-        }
-    }
-
     /**
      * Attachment {@code weapon}: firing fields of a gun; internal feed, {@code open} / {@code closed}, one
      * {@code fireMode}. Ads, slots, pose: none (host's sight; no clips => {@code ActionTimes} fallback).
@@ -849,7 +853,6 @@ final class DefParser {
         float[] ballistics = ballistics(o);
         GunDef.Spread spread = spread(o);
         GunDef.Recoil recoil = recoil(o.reqObj("recoil"));
-        ascending(recoil, o.at("recoil"), s);
         Map<String, SoundSpec> sounds = o.map("sounds", DefParser::soundKey, DefParser::sound);
         GunDef.Flash flash = o.choice("flash", GunDef.Flash.class, GunDef.Flash.LAUNCHER);
         GunDef.Crosshair crosshair = o.choice("crosshair", GunDef.Crosshair.class, null);
@@ -893,8 +896,9 @@ final class DefParser {
         GunDef.Spread spread = spread(definitionObject);
         GunDef.Recoil recoil = recoil(definitionObject.reqObj("recoil"));
         JsonObjectReader adsObject = definitionObject.reqObj("ads");
+        List<Float> zeros = zeros(adsObject);
         GunDef.Ads ads = new GunDef.Ads(adsObject.reqNum("time", Range.POS), adsObject.num("zoom", 1, Range.GE1),
-                zeros(adsObject), adsObject.rl("ladder"));
+                zeros, adsObject.rl("ladder"), drum(adsObject, zeros));
         adsObject.end();
         List<String> hide = definitionObject.list("hide", JsonIn::string, false, true);
         Map<String, GunDef.Rail> rails = Map.copyOf(definitionObject.map("rails", JsonIn::string, DefParser::rail));
@@ -940,7 +944,7 @@ final class DefParser {
                 magRender, laser(definitionObject, s), flashlight(definitionObject, null, s));
         GunDef.Effects effects = new GunDef.Effects(definitionObject.num("ejectDelay", 0, Range.NONNEG), definitionObject.bool("ejectSmoke", false),
                 definitionObject.num("smoke", 1, Range.NONNEG));
-        ResourceLocation poseSet = PoseSets.RIFLE;
+        ResourceLocation poseSet = null;
         JsonObjectReader thirdPersonObject = definitionObject.obj("thirdPerson");
         if (thirdPersonObject != null) {
             String animationName = thirdPersonObject.str("animation");
@@ -976,7 +980,6 @@ final class DefParser {
         if (disposable != null && Boolean.TRUE.equals(coop)) {
             s.add("coopReload", "disposable launcher never reloads");
         }
-        ascending(recoil, "recoil", s);
         JsonElement rawAnims = definitionObject.json.get("animations");
         sounds.keySet().forEach(k -> {
             var m = SEGMENT_SOUND.matcher(k);
@@ -1220,29 +1223,25 @@ final class DefParser {
     }
 
     private static GunDef.Recoil recoil(JsonObjectReader recoilObject) {
-        List<RecoilProfile.CurveKey> pitch = recoilObject.reqList("pitch", DefParser::curveKey, true, false);
-        List<RecoilProfile.CurveKey> yaw = recoilObject.reqList("yaw", DefParser::curveKey, true, false);
+        GunDef.Mechanism mechanism = recoilObject.reqChoice("mechanism", GunDef.Mechanism.class,
+                GunDef.Mechanism.SHORT_STROKE);
+        GunDef.Device device = recoilObject.choice("device", GunDef.Device.class, GunDef.Device.BARE);
+        GunDef.Brace brace = recoilObject.choice("brace", GunDef.Brace.class, null);
+        ResourceLocation character = recoilObject.rl("character");
+        float feel = recoilObject.num("feel", 1, Range.POS);
         float ads = recoilObject.num("ads", 1, Range.NONNEG);
-        float kneel = recoilObject.num("kneel", 1, Range.NONNEG);
-        float pp = 1, py = 1, delay = 0, rate = 0;
+        float kneel = recoilObject.num("kneel", GunDef.Recoil.KNEEL, Range.NONNEG);
+        float pp = 1, py = 1;
         GunDef.Human h = GunDef.Human.DEFAULT;
-        float fraction = 1;
         JsonObjectReader proneObject = recoilObject.obj("prone");
         if (proneObject != null) {
             pp = proneObject.reqNum("pitch", Range.NONNEG);
             py = proneObject.reqNum("yaw", Range.NONNEG);
             proneObject.end();
         }
-        JsonObjectReader recoveryObject = recoilObject.obj("recovery");
-        if (recoveryObject != null) {
-            delay = recoveryObject.reqNum("delay", Range.NONNEG);
-            rate = recoveryObject.reqNum("rate", Range.NONNEG);
-            fraction = recoveryObject.num("fraction", fraction, Range.UNIT);
-            recoveryObject.end();
-        }
         float rested = recoilObject.num("rested", GunDef.Recoil.RESTED, Range.NONNEG);
         float bipod = recoilObject.num("bipod", GunDef.Recoil.BIPOD, Range.NONNEG);
-        GunDef.Visual visual = GunDef.Visual.DEFAULT;
+        GunDef.Visual visual = null;
         JsonObjectReader visualObject = recoilObject.obj("visual");
         if (visualObject != null) {
             visual = visual(visualObject);
@@ -1256,16 +1255,43 @@ final class DefParser {
         }
         float wander = recoilObject.num("wander", 1, Range.ONE_UP);
         h = new GunDef.Human(recoilObject.num("fatigue", h.fatigue(), Range.NONNEG), extra, settle);
-        RecoilProfile.Flip flip = RecoilProfile.Flip.NONE;
-        JsonObjectReader flipObject = recoilObject.obj("flip");
-        if (flipObject != null) {
-            flip = new RecoilProfile.Flip(flipObject.reqNum("pitch", Range.NONNEG), flipObject.num("yaw", 0, Range.NONNEG),
-                    flipObject.num("attack", flip.attack(), Range.POS), flipObject.num("decay", flip.decay(), Range.POS));
-            flipObject.end();
-        }
         recoilObject.end();
-        return new GunDef.Recoil(new RecoilProfile(pitch, yaw, delay, rate, wander, fraction, flip), ads, kneel, pp, py,
-                rested, bipod, visual, h);
+        return new GunDef.Recoil(new GunDef.Physics(mechanism, device, brace, character, feel, wander, visual, 0, 0),
+                GunDef.Recoil.UNLINKED, ads, kneel, pp, py, rested, bipod,
+                visual == null ? GunDef.Visual.DEFAULT : visual, h);
+    }
+
+    /** {@code recoils/<id>.json}: {@code shape} / {@code drift} = {@code [[x, y], ..]}, x strictly ascending. */
+    static RecoilDef recoilDef(ResourceLocation id, JsonElement e, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, "", s);
+        List<RecoilProfile.CurveKey> shape = o.has("shape") ? o.reqList("shape", DefParser::pairKey, true, false)
+                : List.of();
+        List<RecoilProfile.CurveKey> drift = o.has("drift") ? o.reqList("drift", DefParser::pairKey, true, false)
+                : List.of();
+        for (String axis : new String[]{"shape", "drift"}) {
+            List<RecoilProfile.CurveKey> c = axis.equals("shape") ? shape : drift;
+            for (int i = 1; i < c.size(); i++) {
+                if (c.get(i).time() <= c.get(i - 1).time()) {
+                    s.add(o.at(axis), "x not strictly ascending");
+                    break;
+                }
+            }
+        }
+        if (!shape.isEmpty() && shape.stream().allMatch(k -> k.min() == 0)) {
+            s.add(o.at("shape"), "all zero");
+        }
+        o.end();
+        return new RecoilDef(id, shape, drift);
+    }
+
+    @Nullable
+    private static RecoilProfile.CurveKey pairKey(JsonElement e, String path, Sink s) {
+        if (!(e instanceof JsonArray a) || a.size() != 2) {
+            s.add(path, "expected [x, y], got " + JsonIn.show(e));
+            return null;
+        }
+        float y = (float) JsonIn.num(a.get(1), path + "[1]", s, Range.ANY, 0);
+        return new RecoilProfile.CurveKey((float) JsonIn.num(a.get(0), path + "[0]", s, Range.NONNEG, 0), y, y);
     }
 
     private static GunDef.Visual visual(JsonObjectReader visualObject) {
@@ -1289,23 +1315,6 @@ final class DefParser {
         float bipodGain = visualObject.num("bipodGain", d.bipodGain(), Range.NONNEG);
         visualObject.end();
         return new GunDef.Visual(kick, roll, bipodGain);
-    }
-
-    @Nullable
-    private static RecoilProfile.CurveKey curveKey(JsonElement e, String path, Sink s) {
-        JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
-        float time = definitionObject.reqNum("time", Range.NONNEG);
-        JsonElement v = definitionObject.required("value");
-        definitionObject.end();
-        if (v == null) {
-            return null;
-        }
-        if (!(v instanceof JsonArray a) || a.size() != 2) {
-            s.add(definitionObject.at("value"), "expected [min, max], got " + JsonIn.show(v));
-            return null;
-        }
-        return new RecoilProfile.CurveKey(time, (float) JsonIn.num(a.get(0), definitionObject.at("value") + "[0]", s, Range.ANY, 0),
-                (float) JsonIn.num(a.get(1), definitionObject.at("value") + "[1]", s, Range.ANY, 0));
     }
 
     private static GunDef.SlotDef slot(JsonElement e, String path, Sink s) {
@@ -1457,8 +1466,19 @@ final class DefParser {
         float heat = c.num("heat", 0, new Range(-0.75, false, 3, false));
         float load = c.num("load", 0, Range.NONNEG);
         float jitter = c.num("jitter", 0, Range.UNIT_OPEN);
+        float leadRpm = 0;
+        int leadShots = 0;
+        JsonObjectReader lead = c.obj("lead");
+        if (lead != null) {
+            leadRpm = lead.reqNum("rpm", Range.POS);
+            leadShots = lead.integer("shots", 2, 2);
+            lead.end();
+            if (!available.contains(GunDef.FireMode.AUTO)) {
+                s.add(c.at("lead"), "lead without auto fire mode");
+            }
+        }
         c.end();
-        return new GunDef.Cycle(modes, heat, load, jitter);
+        return new GunDef.Cycle(modes, heat, load, jitter, leadRpm, leadShots);
     }
 
     private static BarrelSpec barrel(JsonObjectReader o, Sink s) {

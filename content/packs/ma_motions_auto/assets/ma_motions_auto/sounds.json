@@ -6,45 +6,10 @@
    }
   ]
  },
- "aa12/aa12_inspect": {
-  "sounds": [
-   {
-    "name": "ma_motions_auto:aa12/aa12_inspect"
-   }
-  ]
- },
- "aa12/aa12_inspect_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_auto:aa12/aa12_inspect_empty"
-   }
-  ]
- },
  "aa12/aa12_put_away": {
   "sounds": [
    {
     "name": "ma_motions_auto:aa12/aa12_put_away"
-   }
-  ]
- },
- "aa12/aa12_reload": {
-  "sounds": [
-   {
-    "name": "ma_motions_auto:aa12/aa12_reload"
-   }
-  ]
- },
- "aa12/aa12_reload_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_auto:aa12/aa12_reload_empty"
-   }
-  ]
- },
- "aa12/aa12_reload_tactical": {
-  "sounds": [
-   {
-    "name": "ma_motions_auto:aa12/aa12_reload_tactical"
    }
   ]
  },
@@ -101,6 +66,195 @@
   "sounds": [
    {
     "name": "ma_motions_auto:aa12/aa12_inspect_empty.inspect_unloaded"
+   }
+  ]
+ },
+ "aa12/aa12_inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect.a0"
+   }
+  ]
+ },
+ "aa12/aa12_inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect.a1"
+   }
+  ]
+ },
+ "aa12/aa12_inspect.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect.a2"
+   }
+  ]
+ },
+ "aa12/aa12_inspect.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect.a3"
+   }
+  ]
+ },
+ "aa12/aa12_inspect.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect.a4"
+   }
+  ]
+ },
+ "aa12/aa12_inspect_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect_empty.a0"
+   }
+  ]
+ },
+ "aa12/aa12_inspect_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect_empty.a1"
+   }
+  ]
+ },
+ "aa12/aa12_inspect_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect_empty.a2"
+   }
+  ]
+ },
+ "aa12/aa12_inspect_empty.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_inspect_empty.a3"
+   }
+  ]
+ },
+ "aa12/aa12_reload.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload.a0"
+   }
+  ]
+ },
+ "aa12/aa12_reload.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload.a1"
+   }
+  ]
+ },
+ "aa12/aa12_reload.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload.a2"
+   }
+  ]
+ },
+ "aa12/aa12_reload_tactical.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_tactical.a0"
+   }
+  ]
+ },
+ "aa12/aa12_reload_tactical.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_tactical.a1"
+   }
+  ]
+ },
+ "aa12/aa12_reload_tactical.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_tactical.a2"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a0"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a1"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a2"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a3"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a4"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a5": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a5"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a6": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a6"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a7": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a7"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a8": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a8"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a9": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a9"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a10": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a10"
+   }
+  ]
+ },
+ "aa12/aa12_reload_empty.a11": {
+  "sounds": [
+   {
+    "name": "ma_motions_auto:aa12/aa12_reload_empty.a11"
    }
   ]
  }

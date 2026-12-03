@@ -87,7 +87,10 @@ public final class GunSoundKeys {
         segments(def, action, start, out);
     }
 
-    /** {@code <action>.<i>} at segment {@code i}'s start ({@code fireLast}: shot sounds stay {@link #fire}). */
+    /**
+     * {@code <action>.<i>} + atoms {@code <action>.<i>.<k>} (k = 0.. contiguous) at segment {@code i}'s start
+     * ({@code fireLast}: shot sounds stay {@link #fire}).
+     */
     public static void segments(GunDef def, GunAction action, float start, BiConsumer<Float, SoundSpec> out) {
         List<GunDef.Segment> segs = def.animations().get(action);
         if (segs == null) {
@@ -95,8 +98,12 @@ public final class GunSoundKeys {
         }
         float t = start;
         for (int i = 0; i < segs.size(); i++) {
-            SoundSpec s = def.sounds().get(action.key() + "." + i);
+            String key = action.key() + "." + i;
+            SoundSpec s = def.sounds().get(key);
             if (s != null) {
+                out.accept(t + s.delay(), s);
+            }
+            for (int k = 0; (s = def.sounds().get(key + "." + k)) != null; k++) {
                 out.accept(t + s.delay(), s);
             }
             t += duration(segs.get(i));

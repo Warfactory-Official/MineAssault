@@ -118,7 +118,7 @@ class PackLoaderTest {
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
         assertEquals(rl("matestg:spread"), c.guns().get(rl("matestg:carbine")).poseSet());
         assertEquals(rl("mineassault:minigun"), c.guns().get(rl("matestg:lmg")).poseSet());
-        assertEquals(rl("mineassault:rifle_default"), c.guns().get(rl("matestg:rifle")).poseSet());
+        assertNull(c.guns().get(rl("matestg:rifle")).poseSet());
 
         RoundDef rd = c.rounds().get(rl("matest:r556"));
         AmmoVariant r = rd.variant();
@@ -168,7 +168,7 @@ class PackLoaderTest {
         assertEquals(List.of(), c.guns().get(rl("matestg:launcher")).magazines());
         assertFalse(c.guns().get(rl("matestg:pistol")).coopReload());
         assertEquals(2, c.guns().get(rl("matestg:pistol")).burst());
-        assertEquals(rl("mineassault:rifle_default"), rifle.poseSet(), "absent thirdPerson => rifle set");
+        assertNull(rifle.poseSet(), "absent thirdPerson => PoseSets.of");
         assertEquals(GunDef.Flash.RIFLE, rifle.flash(), "absent flash => rifle");
         assertEquals(GunDef.Flash.PISTOL, c.guns().get(rl("matestg:pistol")).flash());
         assertNull(rifle.crosshair(), "absent crosshair => derived");
@@ -671,9 +671,8 @@ class PackLoaderTest {
                         RIFLE, "sound key 'bang' invalid"),
                 new Case("sound file", del(BASE + "assets/matest/sounds/gun/fire.ogg"), RIFLE,
                         "matest:gun/fire.ogg missing"),
-                new Case("recoil order", edit(RIFLE, o -> o.getAsJsonObject("recoil").getAsJsonArray("pitch")
-                        .add(o.getAsJsonObject("recoil").getAsJsonArray("pitch").get(0))), RIFLE,
-                        "recoil.pitch: times not strictly ascending"),
+                new Case("recoil mechanism", edit(RIFLE, o -> o.getAsJsonObject("recoil").addProperty("mechanism",
+                        "gatling")), RIFLE, "recoil.mechanism: \"gatling\" not in"),
                 new Case("burst mode", edit(RIFLE, o -> o.addProperty("burst", 3)), RIFLE,
                         "burst without burst fire mode"),
                 new Case("duplicate mode", edit(RIFLE, o -> o.getAsJsonArray("fireModes").add("semi")), RIFLE,

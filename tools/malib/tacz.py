@@ -13,7 +13,6 @@ from malib import rails
 from malib.vudu import overlay as apply_vudu_overlay
 
 ROOT = Path(__file__).resolve().parents[2]
-TACZ_RECOIL_BOOST = 2.5
 # User 2026-10-05: belt-chain FN MG (no magazine). Loose M13 belt segment: 50 rounds, ~3.6 g/link; up to 4 linked.
 BELT_GUN = 'fn_evolys'
 BELT_ID = 'tz_tacz:mag/7.62x51_belt'
@@ -26,21 +25,6 @@ BARRELS = {
     'fn_evolys': {'type': 'tz_tacz:fn_evolys', 'perShot': 1.5, 'tau': 150, 'swap': {'self': 6, 'coop': 2.5}},
     'minigun': {'perShot': 0.4, 'tau': 120},
 }
-
-
-def scale_recoil_curves(definition: dict, factor: float) -> int:
-    """Scale only imported per-shot TACZ pitch/yaw values; return the number of scalar keys changed."""
-    recoil = definition.get('recoil')
-    if not isinstance(recoil, dict):
-        return 0
-    changed = 0
-    for axis in ('pitch', 'yaw'):
-        for key in recoil.get(axis, []):
-            if not isinstance(key.get('value'), list) or len(key['value']) != 2:
-                raise ValueError(f'recoil.{axis}: expected a two-value curve key')
-            key['value'] = [value * factor for value in key['value']]
-            changed += 2
-    return changed
 
 
 def reversed_animation(animation: dict | list[dict]) -> dict | list[dict]:
@@ -152,20 +136,13 @@ def apply_tacz_preview_corrections(mapack: Path) -> list[dict]:
     """Apply approved review overlays inside this incoming candidate only."""
     pack = mapack / 'tacz' / 'tacz_default_gun'
     changes = []
-    recoil_scalars = 0
     reversed_unequip = 0
     gun_dir = pack / 'mineassault/tz_tacz/guns/gun'
     for gun_path in sorted(gun_dir.glob('*.json')):
         definition = json.loads(gun_path.read_text())
-        recoil_scalars += scale_recoil_curves(definition, TACZ_RECOIL_BOOST)
         if apply_tacz_reverse_unequip(definition):
             reversed_unequip += 1
         gun_path.write_text(json.dumps(definition, separators=(',', ':')) + '\n')
-    if recoil_scalars:
-        changes.append({'pack': 'tz_tacz.tacz_default_gun', 'definitions': 'guns/gun/*.json',
-                        'field': 'recoil.pitch/yaw[].value', 'multiplier': TACZ_RECOIL_BOOST,
-                        'scalarValues': recoil_scalars,
-                        'reason': 'user-approved TACZ-only recoil boost; calibrate in-game'})
     if reversed_unequip:
         changes.append({'pack': 'tz_tacz.tacz_default_gun', 'definitions': 'guns/gun/*.json',
                         'field': 'animations.takedown/takedownEmpty', 'fromAction': 'draw/drawEmpty',

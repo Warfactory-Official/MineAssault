@@ -97,19 +97,27 @@ def points(parts) -> np.ndarray:
 
 EYEPIECE_SLAB = 0.003  # m: rear-end slab whose bounds give the eyepiece ring
 EYEPIECE_FILL = 0.85  # lens radius / ring radius
+EYEPIECE_RING = 0.5  # min ring width / body section width
 EYEPIECE_SIDES = 24
 EYEPIECE = 'eyepiece'  # disc material key: dark glass (flat_materials => translucent)
 
 
 def eyepiece(pts: np.ndarray) -> Part:
-    """Lens disc in the rear end ring (no glass modelled): centre = rear EYEPIECE_SLAB bounds centre, facing +Z."""
-    ring = pts[pts[:, 2] > pts[:, 2].max() - EYEPIECE_SLAB]
+    """Lens disc in the rear end ring (no glass modelled): centre = rear EYEPIECE_SLAB bounds centre, facing +Z;
+    slab stepped forward past overhangs thinner than EYEPIECE_RING of the body section (SRS flip-up cap tip)."""
+    end, width = pts[:, 2].max(), np.ptp(pts[:, :2], axis=0).min()
+    while True:
+        ring = pts[(pts[:, 2] > end - EYEPIECE_SLAB) & (pts[:, 2] <= end)]
+        if len(ring) and np.ptp(ring[:, :2], axis=0).min() >= EYEPIECE_RING * width:
+            break
+        end -= EYEPIECE_SLAB / 2
+        if end < pts[:, 2].min():
+            raise ValueError('eyepiece: no rear ring')
     c = (ring.min(0) + ring.max(0)) / 2
     r = EYEPIECE_FILL * np.ptp(ring[:, :2], axis=0).min() / 2
     a = np.linspace(0, 2 * np.pi, EYEPIECE_SIDES, endpoint=False)
-    p = np.vstack([[c[0], c[1], ring[:, 2].max() - EYEPIECE_SLAB / 3],
-                   np.column_stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a), np.full(len(a), ring[:, 2].max()
-                                                                                         - EYEPIECE_SLAB / 3)])])
+    p = np.vstack([[c[0], c[1], end - EYEPIECE_SLAB / 3],
+                   np.column_stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a), np.full(len(a), end - EYEPIECE_SLAB / 3)])])
     tri = np.array([[0, 1 + k, 1 + (k + 1) % EYEPIECE_SIDES] for k in range(EYEPIECE_SIDES)])
     return Part('eyepiece', EYEPIECE, p, np.tile([0.0, 0.0, 1.0], (len(p), 1)), np.zeros((len(p), 2)), tri)
 
@@ -131,14 +139,18 @@ class Model:
         lens = re.compile(entry['lens']['material'], re.I) if 'material' in entry.get('lens', {}) else None
         # `roll` deg about +Z after `flip`: source clamp above the body (light under a rail) => 180
         roll = np.radians(entry.get('roll', 0))
+        # `mirror`: source modelled left-right swapped (AS Val set: dovetail + optics on the right) => x negated first
+        mirror = bool(entry.get('mirror'))
         turn = np.array([[np.cos(roll), -np.sin(roll), 0], [np.sin(roll), np.cos(roll), 0], [0, 0, 1]]) \
-            @ (FLIP if entry.get('flip') else np.eye(3))
+            @ (FLIP if entry.get('flip') else np.eye(3)) @ (np.diag([-1.0, 1.0, 1.0]) if mirror else np.eye(3))
         self.groups, lens_parts = {}, []
         for q in parts:
             label = f'{q.path} | {names[q.material] if q.material is not None else ""}'
             if drop and drop.search(label) or keep and not keep.search(label):
                 continue
             q.p, q.n = q.p @ turn.T, q.n @ turn.T
+            if mirror:
+                q.tri = q.tri[:, ::-1]
             if lens and lens.search(label):
                 lens_parts.append(q)
                 continue
@@ -156,6 +168,7 @@ class Model:
                            if (kept := [sub(q, f) for q in qs if len(f := inside(q))])}
             lens_parts = [sub(q, f) for q in lens_parts if len(f := inside(q))]
         self.graft(entry.get('graft', []))
+        self.lenses = self.extra(entry.get('parts', []), scale, names)
         self.boxes(entry.get('cut', []), entry.get('pieces', {}), entry.get('cutExact', False))
         # `hinge` {group, at mm, axis}: that group's node origin (swing clips turn about it)
         self.hinge = np.asarray(entry['hinge']['at'], float) / 1000 if 'hinge' in entry else None
@@ -180,12 +193,27 @@ class Model:
         if hold:
             self.frame('grip_left', *(origin + np.asarray(hold['at']) / 1000))
             self.frames['grip_left'][:3, :3] = quaternion_matrix(hold['rotation'])[:3, :3]
-        for q in [q for g in self.groups.values() for q in g] + ([self.lens] if self.lens else []):
+        for q in [q for g in self.groups.values() for q in g] + ([self.lens] if self.lens else []) \
+                + list(self.lenses.values()):
             q.p = q.p - origin
         for f in self.frames.values():
             f[:3, 3] -= origin
         if self.hinge is not None:
             self.hinge -= origin
+        # `shift` {xMm, yMm?, ramp [y0, y1], xRamp? [y0, y1] mm off MOUNT}: optic body moved over the bracket
+        # (bore-centred eye, cover clearance). y += yMm * clamp((y - y0) / (y1 - y0)) over `ramp`, then x += xMm * same
+        # over `xRamp` (default `ramp`) on the lifted y => clamp stays, arm rises then crosses above the cover; eye /
+        # lens frames move whole
+        shift = entry.get('shift')
+        if shift:
+            ramp = lambda y, r: np.clip((y - r[0] / 1000) / ((r[1] - r[0]) / 1000), 0, 1)
+            for q in [q for g in self.groups.values() for q in g] + ([self.lens] if self.lens else []):
+                q.p = q.p.copy()
+                q.p[:, 1] += shift.get('yMm', 0.0) / 1000 * ramp(q.p[:, 1], shift['ramp'])
+                q.p[:, 0] += shift['xMm'] / 1000 * ramp(q.p[:, 1], shift.get('xRamp', shift['ramp']))
+            for role in ('sight_eye', 'sight_lens'):
+                if role in self.frames:
+                    self.frames[role][:2, 3] += np.array([shift['xMm'], shift.get('yMm', 0.0)]) / 1000
         self.body = points([q for g in self.groups.values() for q in g])
 
     def frame(self, role, x, y, z):
@@ -213,6 +241,31 @@ class Model:
                     q.n = q.n @ turn.T
                     q.material = ('graft', tuple(g['color']))
                     self.groups.setdefault(g['group'], []).append(q)
+
+    def extra(self, specs, scale, names):
+        """`parts` [{part, interface, lens (material regex)}]: prepared part files split off this source, placed at
+        their report bounds; materials matched by name to the scene's, else flat `colors` entry; rearmost `lens`
+        piece = that interface's channel lens. -> {interface: lens}."""
+        from malib.sketchfab import report_row
+        row = report_row(self.source)
+        lenses = {}
+        for spec in specs:
+            scene, parts = gather(self.source / 'parts' / f'{spec["part"]}.glb')
+            bounds = next(p['bounds'] for p in row['parts'] if p['name'] == spec['part'])
+            shift = np.asarray(bounds[0], float) - points(parts).min(0)
+            own = [m.get('name', '') for m in scene.doc.get('materials', [])]
+            lens = re.compile(spec['lens'], re.I)
+            glass = []
+            for q in parts:
+                name = own[q.material] if q.material is not None else ''
+                q.p = (q.p + shift) * scale
+                q.material = names.index(name) if name in names else ('graft', tuple(self.entry['colors'][name]))
+                (glass if lens.search(name) else self.groups.setdefault('body', [])).append(q)
+            pieces = sorted((sub(q, f) for q in glass for f in components(q.tri, q.p)),
+                            key=lambda q: points([q])[:, 2].mean())
+            lenses[spec['interface']] = pieces[-1]
+            self.groups.setdefault('glass', []).extend(pieces[:-1])
+        return lenses
 
     def boxes(self, cut, pieces, exact=False):
         """`cut` [box] / `pieces` {group: [box]} (box [[x, y, z], [x, y, z]] mm, this frame before the mount shift): welded
@@ -280,6 +333,11 @@ class Model:
         c = (lens.min(0) + lens.max(0)) / 2
         self.frame('sight_eye', c[0], c[1], self.all()[:, 2].max() + self.entry.get('eyeMm', 0) / 1000)
         self.frame('sight_lens', *c)
+        for interface, glass in self.lenses.items():  # frame key `<role>#<interface>`
+            g = points([glass])
+            c = (g.min(0) + g.max(0)) / 2
+            self.frame(f'sight_eye#{interface}', c[0], c[1], self.all()[:, 2].max() + self.entry.get('eyeMm', 0) / 1000)
+            self.frame(f'sight_lens#{interface}', *c)
 
     def grip(self):
         self.rail(face_top=True)
@@ -434,12 +492,14 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
         parents[group] = node(0, group, mesh=mesh(group, parts, offsets[group]), **fields)
     role_groups = {**{r: 'barrel' for r in ON_BARREL}, **model.entry.get('parents', {})}
     slides = model.entry.get('slides', {})
-    for role, f in model.frames.items():
+    for key, f in model.frames.items():
+        role, _, interface = key.partition('#')
         fields = {'extras': {'mineassaultRole': role}}
         if role in ('sight_eye', 'sight_lens', 'laser', 'flashlight'):
-            fields['extras']['mineassaultInterface'] = 'main'
+            fields['extras']['mineassaultInterface'] = interface or 'main'
         if role == 'sight_lens':
-            fields['mesh'] = mesh('lens', [model.lens], f[:3, 3])
+            fields['mesh'] = mesh(f'lens {interface}' if interface else 'lens',
+                                  [model.lenses[interface] if interface else model.lens], f[:3, 3])
         group = role_groups.get(role)
         parent = parents[group] if group in parents else 0
         t = f[:3, 3] - (offsets[group] if group in parents else 0)
@@ -456,7 +516,7 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
             fields['translation'] = [float(v) for v in t]
         if not np.allclose(f[:3, :3], np.eye(3)):
             fields['rotation'] = [float(v) for v in quaternion_from_rotation(f[:3, :3])]
-        node(parent, role, **fields)
+        node(parent, f'{role} {interface}' if interface else role, **fields)
     if model.entry.get('clips'):
         clip_table, path = CLIPS[model.entry['clips']]
         group = model.entry.get('clipGroup', 'barrel')
@@ -528,6 +588,21 @@ def build(spec: dict, out_root: Path) -> tuple[Path, list[dict]]:
         'mineassault': {'id': spec['pack'], **({'tab': spec['tab']} if 'tab' in spec else {}),
                         'requires': spec.get('requires', [])}}, indent=2) + '\n')
     return out, rows
+
+
+def add(spec_path: Path, keys: list[str]) -> list[str]:
+    """Spec attachments `keys` built alone, merged into `content/packs/<pack>` (other attachments' files untouched)."""
+    import tempfile
+    from malib import sketchfab_add
+    spec = json.loads(spec_path.read_text())
+    unknown = [k for k in keys if k not in spec['attachments']]
+    if unknown:
+        raise SystemExit(f'not in {spec_path.name}: {unknown}')
+    sub = {**spec, 'attachments': {k: spec['attachments'][k] for k in keys}}
+    with tempfile.TemporaryDirectory(prefix='ma-attach-') as temp:
+        built, _ = build(sub, Path(temp))
+        sketchfab_add.merge(built, ROOT / 'content/packs' / spec['pack'], spec['namespace'], keys, {})
+    return [f'{spec["namespace"]}:{k}' for k in keys]
 
 
 def command(spec_path: Path) -> Path:

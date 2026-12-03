@@ -1,0 +1,71 @@
+{
+  "slot": "sight",
+  "model": "ma_attachments:models/g36_zf.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 0.3,
+  "sight": {
+    "zoom": [
+      3.0
+    ],
+    "pip": true,
+    "reticle": "mineassault:textures/reticle/g36_zf.png",
+    "reticleSize": 240,
+    "channels": [
+      {
+        "id": "main",
+        "zoom": [
+          3.0
+        ]
+      },
+      {
+        "id": "dot",
+        "zoom": [
+          1.0
+        ],
+        "pip": false,
+        "reticle": "mineassault:textures/reticle/red_dot.png",
+        "reticleSize": 8
+      }
+    ]
+  },
+  "rear": 63.8
+}

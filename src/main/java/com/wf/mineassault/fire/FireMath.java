@@ -32,12 +32,12 @@ public final class FireMath {
     }
 
     /**
-     * Spread seed: per-session random {@code key} (sent to its client: own shots predicted exactly) + server-checked
-     * contiguous {@code seq} (replay refused; new session => new key). Skip-ahead seq (one refused packet) => client
-     * picks among upcoming spreads: accepted (shared seed).
+     * Spread / jam / misfire seed: per-session random {@code key} (sent to its client) + {@code roll} = server's count
+     * of rolled shots ({@code ShotAck.Batch.rolls}). Client seq FORBIDDEN as index: refused shots skip it for free =>
+     * client picks its roll. Refused before the roll => no advance => in-flight predictions off until the ack.
      */
-    public static long shotSeed(long key, int seq) {
-        return Seeded.mix(key ^ Seeded.mix(seq));
+    public static long shotSeed(long key, int roll) {
+        return Seeded.mix(key ^ Seeded.mix(roll));
     }
 
     /** Pellet {@code i}: pattern > 0 => shot line from the gun cone (pellet 0's draw), pellet within the pattern. */
@@ -67,12 +67,17 @@ public final class FireMath {
     public static final class ClientClock {
         static final double AHEAD = 5;
         static final double BANK = 10;
+        /** Client clock counts from 0 at login; cap keeps {@code clientTick + subTick} sub-tick exact as a double. */
+        static final long MAX_TICK = Integer.MAX_VALUE;
 
         private boolean anchored;
         private long c0;
         private long w0;
 
         public boolean accept(long clientTick, long nowNanos) {
+            if (clientTick < 0 || clientTick > MAX_TICK) {
+                return false;
+            }
             if (!anchored) {
                 anchored = true;
                 c0 = clientTick;

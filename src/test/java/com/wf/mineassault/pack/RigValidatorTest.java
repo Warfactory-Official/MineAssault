@@ -258,7 +258,7 @@ class RigValidatorTest {
                 RigRole.SIGHT_REAR, RigRole.SIGHT_FRONT)), "needs a parent"));
     }
 
-    /** SIGHT_LEAF: needs ads.ladder; SIGHT_REAR its direct child. */
+    /** SIGHT_LEAF: needs ads.ladder; SIGHT_REAR its direct child (no ads.drum). */
     @Test
     void sightLeafNeedsLadderAndNotchChild() {
         var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
@@ -268,6 +268,18 @@ class RigValidatorTest {
         assertTrue(leafErrors(laddered, true).isEmpty(), () -> String.join("; ", leafErrors(laddered, true)));
         assertTrue(mentions(leafErrors(rifle, true), "sight_leaf requires ads.ladder"));
         assertTrue(mentions(leafErrors(laddered, false), "sight_rear must be a child of sight_leaf"));
+    }
+
+    /** ads.drum: SIGHT_REAR fixed beside the turning star, never its child. */
+    @Test
+    void sightDrumKeepsTheApertureOffTheStar() {
+        var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
+        GunDef.Ads a = rifle.ads();
+        List<Float> turns = a.zeros().stream().map(z -> 0F).toList();
+        GunDef drum = withAds(rifle, new GunDef.Ads(a.time(), a.zoom(), a.zeros(),
+                PackLoaderTest.rl("wflib:7.62x39/ball"), turns));
+        assertTrue(leafErrors(drum, false).isEmpty(), () -> String.join("; ", leafErrors(drum, false)));
+        assertTrue(mentions(leafErrors(drum, true), "must not ride sight_leaf"));
     }
 
     private static List<String> leafErrors(GunDef gun, boolean child) {

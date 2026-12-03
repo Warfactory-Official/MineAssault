@@ -87,6 +87,10 @@ public final class GunAnimator {
         /** Clip-time rate at {@code time} (0 = held), and the clip time it holds at. */
         float speed;
         float holdAt;
+        /** {@code idleEmpty} under the nodes each override layer leaves undriven (locked bolt kept); null => rest. */
+        @Nullable
+        public String underClip;
+        public float underTime;
     }
 
     /** Pose that was on top: {@code clip} at {@code time + (now - at) * speed}, held at {@code holdAt}. */
@@ -140,6 +144,7 @@ public final class GunAnimator {
     private int fadeCount;
     private final Sample scratch = new Sample();
     private final Sample layer = new Sample();
+    private final Sample underScratch = new Sample();
     private final List<LayerState> stateLayers = new ArrayList<>();
     private float adsHint;
     /** Horizontal blocks moved sprinting ({@link GunDef.Sprint#move} clock). */
@@ -612,6 +617,7 @@ public final class GunAnimator {
             }
         }
         resolve(now, ads, out);
+        under(now, out);
         fires(now, out);
         prune(now);
         out.fromCount = 0;
@@ -633,6 +639,17 @@ public final class GunAnimator {
             out.fromWeight[k] = w;
         }
         return out;
+    }
+
+    private void under(float now, Sample out) {
+        List<GunDef.Segment> segs = base == Base.IDLE_EMPTY ? set().get(GunAction.IDLE_EMPTY) : null;
+        if (segs == null) {
+            out.underClip = null;
+            return;
+        }
+        at(segs, now - baseStart, true, underScratch);
+        out.underClip = underScratch.clip;
+        out.underTime = underScratch.time;
     }
 
     private void fires(float now, Sample out) {
@@ -827,6 +844,7 @@ public final class GunAnimator {
 
     /** {@code idle} at its start: the pose a family motion starts from. */
     public static void idle(GunDef def, Sample out) {
+        out.underClip = null;
         out.weight = 1;
         out.fromCount = 0;
         out.action = null;
@@ -840,6 +858,7 @@ public final class GunAnimator {
 
     /** Idle full-ADS pose: {@code aim} at its end, else {@code idle} ({@code empty}: {@code idleEmpty}) at its start. */
     public static void reference(GunDef def, boolean empty, Sample out) {
+        out.underClip = null;
         out.weight = 1;
         out.fromCount = 0;
         out.action = null;

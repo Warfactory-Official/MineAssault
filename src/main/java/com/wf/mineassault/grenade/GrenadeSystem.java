@@ -2,6 +2,7 @@ package com.wf.mineassault.grenade;
 
 import com.wf.mineassault.grenade.gametest.GrenadeGameTest;
 import com.wf.mineassault.grenade.gametest.EffectGameTest;
+import com.wf.mineassault.gun.CommandBudget;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.grenade.client.LocalGrenade;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +26,8 @@ import java.util.Set;
 
 /** Hand grenades: items, throw handling, flashbang stun, third-person throw poses. */
 public final class GrenadeSystem implements MineAssaultSystem {
+    /** Client sends <= 1 / tick. */
+    private static final CommandBudget COMMANDS = new CommandBudget(2, 20);
 
     @Override
     public String id() {
@@ -48,6 +51,7 @@ public final class GrenadeSystem implements MineAssaultSystem {
         modBus.addListener(GrenadeSystem::onRegisterPayloads);
         NeoForge.EVENT_BUS.addListener(GrenadeHandling::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GrenadeHandling::onDeath);
+        NeoForge.EVENT_BUS.addListener(GrenadeHandling::onToss);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, GrenadeHandling::onLogout);
         NeoForge.EVENT_BUS.addListener(GrenadeHandling::onStartTracking);
         NeoForge.EVENT_BUS.addListener(Stun::onTick);
@@ -57,8 +61,12 @@ public final class GrenadeSystem implements MineAssaultSystem {
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("grenade-2");
-        r.playToServer(GrenadePayloads.Command.TYPE, GrenadePayloads.Command.CODEC,
-                (c, ctx) -> GrenadeHandling.command((ServerPlayer) ctx.player(), c.command()));
+        r.playToServer(GrenadePayloads.Command.TYPE, GrenadePayloads.Command.CODEC, (c, ctx) -> {
+            ServerPlayer p = (ServerPlayer) ctx.player();
+            if (COMMANDS.take(p)) {
+                GrenadeHandling.command(p, c.command());
+            }
+        });
         r.playToClient(GrenadePayloads.Sync.TYPE, GrenadePayloads.Sync.CODEC, (s, ctx) -> LocalGrenade.onSync(s));
         r.playToClient(GrenadePayloads.Body.TYPE, GrenadePayloads.Body.CODEC, (b, ctx) -> GrenadeClient.onBody(b));
     }

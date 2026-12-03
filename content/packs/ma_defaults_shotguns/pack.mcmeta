@@ -13,7 +13,8 @@
       "ma_motions_pump",
       "ma_motions_semi",
       "ma_sounds_stalker",
-      "ma_attachments"
+      "ma_attachments",
+      "ma_recoil"
     ]
   }
 }

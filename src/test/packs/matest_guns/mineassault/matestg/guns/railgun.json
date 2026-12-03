@@ -1,68 +1,51 @@
 {
- "crosshair": "circle",
- "feed": {
-  "magazine": {
-   "accepts": "#matest:stanag_like"
-  }
- },
- "fireModes": [
-  "semi",
-  "auto"
- ],
- "rpm": 1200,
- "spread": {
-  "stand": 0,
-  "kneel": 0,
-  "prone": 0,
-  "move": 0,
-  "ads": 0
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
-    ]
-   }
+  "crosshair": "circle",
+  "feed": {
+    "magazine": {
+      "accepts": "#matest:stanag_like"
+    }
+  },
+  "fireModes": [
+    "semi",
+    "auto"
   ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
+  "rpm": 1200,
+  "spread": {
+    "stand": 0,
+    "kneel": 0,
+    "prone": 0,
+    "move": 0,
+    "ads": 0
+  },
+  "recoil": {
+    "mechanism": "manual"
+  },
+  "ads": {
+    "time": 0.25,
+    "zeros": [
+      100,
+      300,
+      800
     ]
-   }
-  ]
- },
- "ads": {
-  "time": 0.25,
-  "zeros": [
-   100,
-   300,
-   800
-  ]
- },
- "massKg": 3,
- "rails": {
-  "top": {
-   "eye": -50,
-   "seat": 100
-  }
- },
- "slots": {
-  "sight": {
-   "rail": "top",
-   "accepts": [
-    "matest:long_optic",
-    "matest:host_optic"
-   ]
-  }
- },
- "thirdPerson": {
-  "animation": "matestg:spread"
- },
- "model": "matestg:models/gun.gltf"
+  },
+  "massKg": 3,
+  "rails": {
+    "top": {
+      "eye": -50,
+      "seat": 100
+    }
+  },
+  "slots": {
+    "sight": {
+      "rail": "top",
+      "accepts": [
+        "matest:long_optic",
+        "matest:host_optic"
+      ]
+    }
+  },
+  "thirdPerson": {
+    "animation": "matestg:spread"
+  },
+  "model": "matestg:models/gun.gltf"
 }

@@ -218,6 +218,7 @@
  },
  "guns": {
   "groza": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:ak"},
    "family": "bullpup",
    "model": "low-poly-ots-14-groza-4-a9f14c8e",
    "name": "OTs-14 Groza",
@@ -266,6 +267,7 @@
    }
   },
   "famas": {
+   "recoil": {"mechanism": "delayed", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup",
    "model": "low-poly-famas-f1-9626ed97",
    "name": "FAMAS F1",
@@ -335,6 +337,7 @@
    }
   },
   "l85a2": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup_rail",
    "model": "low-poly-l85a2-20efdd44",
    "name": "L85A2",
@@ -380,6 +383,7 @@
    }
   },
   "l85a3": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup_rail",
    "model": "low-poly-l85a3-0cbb13d3",
    "name": "L85A3",
@@ -425,6 +429,7 @@
    }
   },
   "qbz95": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup",
    "model": "low-poly-qbz-95-39ed2920",
    "name": "QBZ-95",
@@ -488,6 +493,7 @@
    }
   },
   "vhs2": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup",
    "model": "low-poly-vhs2-ct-596c60a1",
    "name": "VHS-2",
@@ -540,6 +546,7 @@
    }
   },
   "malyuk": {
+   "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
    "family": "bullpup_rail",
    "model": "low-poly-as-vulcan-malyuk-d29eb953",
    "name": "Malyuk",
@@ -567,6 +574,7 @@
    }
   },
   "p90": {
+   "recoil": {"mechanism": "blowback", "device": "flash_hider", "character": "ma_recoil:smg"},
    "family": "p90",
    "model": "low-poly-fn-p90-15010175",
    "name": "FN P90",
@@ -591,6 +599,7 @@
    }
   },
   "mdr": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup_rail",
    "model": "low-poly-desert-tech-mdr-9e69123b",
    "name": "Desert Tech MDR",
@@ -637,6 +646,7 @@
    }
   },
   "pdr_c": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup_rail",
    "model": "low-poly-pdr-c-ae945745",
    "name": "Magpul PDR-C",
@@ -687,6 +697,7 @@
    }
   },
   "aug": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-aug-a1-eaccd7c2",
@@ -755,6 +766,7 @@
    }
   },
   "tavor": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:ak"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-tavor-tar-21-42ce28f1",
@@ -842,6 +854,7 @@
    }
   },
   "f2000": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-fn-f2000-6848de46",
@@ -859,14 +872,14 @@
    },
    "triggerAt": [
     4,
-    -20,
-    -52
+    -17.4169,
+    -52.015
    ],
    "nodes": {
     "f2000 bolt": [
      4,
-     46,
-     100
+     38.5075,
+     99.985
     ]
    },
    "irons": {
@@ -883,24 +896,24 @@
    "frames": {
     "sight_rear": [
      4.24,
-     125.37,
-     55.02
+     105.7609,
+     55.005
     ],
     "sight_front": [
      4.24,
-     121.6,
-     -219.6
+     102.5665,
+     -219.615
     ],
     "cheek": [
      4.24,
-     126.3,
-     125
+     106.549,
+     124.985
     ],
     "grip_left": {
      "at": [
       -40,
-      9,
-      -230
+      7.1559,
+      -230.015
      ],
      "rotation": [
       -0.07158,
@@ -912,6 +925,7 @@
    }
   },
   "tkb0146": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:ak"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-tkb-0146-616661e4",
@@ -927,15 +941,15 @@
     "trigger": "^trigger$"
    },
    "triggerAt": [
-    -1,
-    -20,
-    -5
+    -1.4608,
+    -26.434,
+    -4.956
    ],
    "nodes": {
     "tkb bolt": [
-     -1,
-     20,
-     100
+     -1.4607,
+     26.6741,
+     100.044
     ]
    },
    "irons": {
@@ -952,9 +966,9 @@
    "frames": {
     "grip_left": {
      "at": [
-      -45,
-      -17,
-      -190
+      -45.4608,
+      -22.4508,
+      -189.956
      ],
      "rotation": [
       -0.07158,
@@ -964,23 +978,24 @@
      ]
     },
     "sight_rear": [
-     -0.6,
-     75.6,
-     152
+     -1.0607,
+     100.4943,
+     152.044
     ],
     "sight_front": [
-     -0.6,
-     73.4,
-     -172
+     -1.0608,
+     97.5733,
+     -171.956
     ],
     "cheek": [
-     -0.6,
-     76.1,
-     222
+     -1.0607,
+     101.1581,
+     222.044
     ]
    }
   },
   "rm277": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "bullpup_rail",
    "creator": "tastytony",
    "model": "low-poly-gd-rm277-0e5994a3",
@@ -1026,6 +1041,7 @@
    }
   },
   "mkr": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-interdynamics-mkr-7f8b3a2c",
@@ -1096,6 +1112,7 @@
    }
   },
   "em2": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-jansen-em2-64434f78",
@@ -1165,6 +1182,7 @@
    }
   },
   "sks": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "bullpup_rail",
    "creator": "tastytony",
    "model": "low-poly-sks-bullpup-319081d5",
@@ -1219,6 +1237,7 @@
    }
   },
   "tkb408": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:ak"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-tkb-408-3a43594c",
@@ -1282,6 +1301,7 @@
    }
   },
   "kochevnik": {
+   "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.1},
    "family": "bullpup_rail",
    "creator": "notcplkerry",
    "model": "low-poly-ak-105-kochevnik-bullpup-d651e797",
@@ -1328,6 +1348,7 @@
    "rail": "^cube$"
   },
   "rfb": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "bullpup_rail",
    "creator": "goldbergr",
    "model": "keltec-rfb-low-poly-ca40d0be",
@@ -1375,6 +1396,7 @@
    }
   },
   "sar21": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:ar"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-sar-21-1d216639",
@@ -1420,6 +1442,7 @@
    }
   },
   "l86a2": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "bullpup",
    "creator": "goldbergr",
    "model": "l86a2-lsw-low-poly-483281b2",
@@ -1496,6 +1519,6 @@
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  }
 }

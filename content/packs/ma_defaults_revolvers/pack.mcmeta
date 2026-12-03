@@ -10,7 +10,8 @@
       "ma_synth",
       "ma_motions_revolver",
       "ma_sounds_stalker",
-      "ma_attachments"
+      "ma_attachments",
+      "ma_recoil"
     ]
   }
 }

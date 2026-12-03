@@ -78,7 +78,7 @@
     }
   },
   "target": {
-    "pack": "content/client/tz_tacz.tacz_default_gun",
+    "pack": "content/T1/tz_tacz.tacz_default_gun",
     "model": "assets/tz_tacz/models/gun/ak47.glb",
     "def": "mineassault/tz_tacz/guns/gun/ak47.json",
     "forward": "-Z",

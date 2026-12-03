@@ -1,84 +1,67 @@
 {
- "feed": {
-  "internal": {
-   "capacity": 4,
-   "calibres": [
-    "matest:12g"
-   ]
-  }
- },
- "action": "manual",
- "fireModes": [
-  "semi"
- ],
- "rpm": 60,
- "spread": {
-  "stand": 3,
-  "kneel": 3,
-  "prone": 3,
-  "move": 4,
-  "ads": 2.5
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     2,
-     3
-    ]
-   }
+  "feed": {
+    "internal": {
+      "capacity": 4,
+      "calibres": [
+        "matest:12g"
+      ]
+    }
+  },
+  "action": "manual",
+  "fireModes": [
+    "semi"
   ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     -1,
-     1
-    ]
-   }
+  "rpm": 60,
+  "spread": {
+    "stand": 3,
+    "kneel": 3,
+    "prone": 3,
+    "move": 4,
+    "ads": 2.5
+  },
+  "recoil": {
+    "mechanism": "manual"
+  },
+  "ads": {
+    "time": 0.3
+  },
+  "massKg": 3.4,
+  "model": "matestg:models/shotgun.gltf",
+  "animations": {
+    "loadStart": {
+      "clip": "reload",
+      "start": 0,
+      "end": 0.2
+    },
+    "loadLoop": {
+      "clip": "reload",
+      "start": 0.2,
+      "end": 0.45
+    },
+    "loadEnd": {
+      "clip": "reload",
+      "start": 0.45,
+      "end": 0.65
+    },
+    "cycle": {
+      "clip": "reload",
+      "start": 0,
+      "end": 0.5
+    }
+  },
+  "sounds": {
+    "fire": {
+      "event": "matest:gun.fire"
+    },
+    "fireSuppressed": {
+      "event": "matest:gun.fire",
+      "volume": 0.4
+    },
+    "fire3p": {
+      "event": "matest:gun.fire3p"
+    }
+  },
+  "operations": [
+    "single_round_load"
   ]
- },
- "ads": {
-  "time": 0.3
- },
- "massKg": 3.4,
- "model": "matestg:models/shotgun.gltf",
- "animations": {
-  "loadStart": {
-   "clip": "reload",
-   "start": 0,
-   "end": 0.2
-  },
-  "loadLoop": {
-   "clip": "reload",
-   "start": 0.2,
-   "end": 0.45
-  },
-  "loadEnd": {
-   "clip": "reload",
-   "start": 0.45,
-   "end": 0.65
-  },
-  "cycle": {
-   "clip": "reload",
-   "start": 0,
-   "end": 0.5
-  }
- },
- "sounds": {
-  "fire": {
-   "event": "matest:gun.fire"
-  },
-  "fireSuppressed": {
-   "event": "matest:gun.fire",
-   "volume": 0.4
-  },
-  "fire3p": {
-   "event": "matest:gun.fire3p"
-  }
- },
- "operations": [
-  "single_round_load"
- ]
 }

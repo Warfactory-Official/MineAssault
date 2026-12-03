@@ -35,7 +35,8 @@
       "parts": {
         "charging_handle": "charging handle$",
         "bolt": "\\bbolt( carrier)?$",
-        "trigger": "\\btrigga$|\\btrigger$"
+        "trigger": "\\btrigga$|\\btrigger$",
+        "mag_release": "(?<!ma )\\bmag (catch|release)( [lr])?$|^magrelease$"
       },
       "grab": "rear_end",
       "operations": [
@@ -136,6 +137,7 @@
   },
   "guns": {
     "akm": {
+      "recoil": {"mechanism": "long_stroke", "device": "slant_comp", "character": "ma_recoil:ak_slant", "feel": 1.05},
       "model": "low-poly-akm-9da84344",
       "name": "AKM",
       "lengthM": 0.88,
@@ -171,6 +173,7 @@
       }
     },
     "ak_74m": {
+      "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
       "model": "low-poly-ak-74m-5aec5caf",
       "name": "AK-74M",
       "lengthM": 0.943,
@@ -206,6 +209,7 @@
       }
     },
     "aks_74": {
+      "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
       "model": "low-poly-aks-74-0ef0540b",
       "name": "AKS-74",
       "lengthM": 0.94,
@@ -241,6 +245,7 @@
       }
     },
     "aks_74u": {
+      "recoil": {"mechanism": "long_stroke", "device": "booster", "character": "ma_recoil:ak", "feel": 1.1},
       "model": "low-poly-aks-74u-25c9702f",
       "name": "AKS-74U",
       "lengthM": 0.73,
@@ -257,6 +262,7 @@
       }
     },
     "ak_19": {
+      "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:ak", "feel": 1.05},
       "model": "low-poly-ak-19-ab301629",
       "name": "AK-19",
       "lengthM": 0.94,
@@ -267,6 +273,7 @@
       "family": "ak"
     },
     "rpk": {
+      "recoil": {"mechanism": "long_stroke", "device": "slant_comp", "character": "ma_recoil:ak_slant", "feel": 1.05},
       "model": "low-poly-rpk-7-62-628d823c",
       "name": "RPK",
       "lengthM": 1.04,
@@ -311,6 +318,7 @@
       }
     },
     "m4a1": {
+      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
       "family": "ar",
       "model": "low-poly-colt-m4a1-c0313e9f",
       "name": "M4A1",
@@ -321,6 +329,7 @@
       "rpm": 800
     },
     "m16a4": {
+      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
       "family": "ar",
       "model": "low-poly-fn-m16a4-941339d6",
       "name": "M16A4",
@@ -337,6 +346,7 @@
       "railExtension": "handguard"
     },
     "mk18": {
+      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
       "family": "ar",
       "model": "low-poly-dd-mk18-6658011f",
       "name": "Mk 18 Mod 1",
@@ -348,6 +358,7 @@
       "railExtension": "handguard"
     },
     "mk12": {
+      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
       "family": "ar",
       "model": "low-poly-bcm-mk12-b597cbe2",
       "name": "Mk 12 SPR",
@@ -362,6 +373,7 @@
       "railExtension": "top rail|handguard"
     },
     "c8_iur": {
+      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},
       "family": "ar",
       "model": "low-poly-c8-iur-0204eaad",
       "name": "C8 IUR",
@@ -373,6 +385,7 @@
       "handguard": "\\bupper"
     },
     "ar10a4": {
+      "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:battle"},
       "family": "ar",
       "model": "low-poly-armalite-ar-10a4-d9f2e5ac",
       "name": "AR-10A4",
@@ -389,6 +402,6 @@
   },
   "attachments": {
     "id": "ma_attachments",
-    "pack": "content/client/ma_attachments"
+    "pack": "content/packs/ma_attachments"
   }
 }

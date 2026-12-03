@@ -412,13 +412,6 @@
    }
   ]
  },
- "victor45/victor_inspect_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_mp40:victor45/victor_inspect_magout"
-   }
-  ]
- },
  "victor45/victor_inspect_moveclose": {
   "sounds": [
    {
@@ -570,6 +563,20 @@
   "sounds": [
    {
     "name": "ma_motions_mp40:victor45/victor_reload_raise"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_magout.a0"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_mp40:victor45/victor_inspect_magout.a1"
    }
   ]
  }

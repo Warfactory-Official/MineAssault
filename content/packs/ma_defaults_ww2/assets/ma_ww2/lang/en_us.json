@@ -40,5 +40,10 @@
  "item.ma_ww2.mag.9x19_33_owen": "9x19 Owen box (33)",
  "item.ma_ww2.mag.77x56r_30_bren": ".303 British curved box (30)",
  "item.ma_ww2.mag.77x56r_47_lewis_pan": ".303 British pan (47)",
- "item.ma_ww2.mag.765x20_32_mas38": "7.65x20 box (32)"
+ "item.ma_ww2.mag.765x20_32_mas38": "7.65x20 box (32)",
+ "item.ma_ww2.t_gewehr": "Mauser T-Gewehr M1918",
+ "item.ma_ww2.boys": "Boys Anti-Tank Rifle",
+ "item.ma_ww2.lahti_l39": "Lahti L-39",
+ "item.ma_ww2.mag.13.9x99b_5_boys": ".55 Boys box (5)",
+ "item.ma_ww2.mag.20x138b_10_lahti_l39": "20x138B Lahti box (10)"
 }

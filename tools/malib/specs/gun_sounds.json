@@ -22,12 +22,14 @@
 "aek_971": {
 "fire": "aek",
 "handling": "aek971",
-"sd": "545"
+"sd": "545",
+"dry": "ma_motions_ak:dry_fire"
 },
 "aek_972": {
 "fire": "aek",
 "handling": "aek971",
-"sd": "939"
+"sd": "939",
+"dry": "ma_motions_ak:dry_fire"
 },
 "ak_101": {
 "fire": "ak74",
@@ -67,42 +69,74 @@
 "ak_12": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "545"
+"sd": "545",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_12_2012": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "545"
+"sd": "545",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_19": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "556"
+"sd": "556",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_200": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "545"
+"sd": "545",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_201": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "556"
+"sd": "556",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_202": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "762_warsaw"
+"sd": "762_warsaw",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_203": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "762_warsaw"
+"sd": "762_warsaw",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_205": {
 "fire": "ak12",
 "handling": "ak12",
-"sd": "545"
+"sd": "545",
+"sounds": {
+"reloadTactical.1": "ma_motions_ak:ak47/ak47_reload_magout",
+"reloadEmpty.1": "ma_motions_ak:ak47/ak47_reload_magout"
+}
 },
 "ak_74m": {
 "fire": "ak74",

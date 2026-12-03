@@ -39,6 +39,11 @@ final class HarnessClient {
             }
 
             @Override
+            public void hands(Player p, Matrix4f at) {
+                ArmContact.drawn(p, at);
+            }
+
+            @Override
             public void body(LivingEntity e, PoseStack pose, PlayerModel<?> model, float pt, boolean solved) {
                 if (!solved && PoseTrace.on()) {
                     PoseTrace.drawn(e, pose, model, pt);

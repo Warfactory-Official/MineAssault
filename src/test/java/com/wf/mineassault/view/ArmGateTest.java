@@ -193,7 +193,8 @@ class ArmGateTest {
         float metres = GunDef.MODEL_METRES_PER_UNIT * (display != null && display.has("thirdPerson")
                 ? display.getAsJsonObject("thirdPerson").getAsJsonArray("scale").get(0).getAsFloat() : 1);
         JsonObject pose = gun.has("pose") ? gun.getAsJsonObject("pose") : new JsonObject();
-        JsonArray hipOffset = pose.has("hipOffset") ? pose.getAsJsonArray("hipOffset") : new JsonArray();
+        JsonArray hipOffset = pose.has("hip") && pose.getAsJsonObject("hip").has("offset")
+                ? pose.getAsJsonObject("hip").getAsJsonArray("offset") : new JsonArray();
         if (hipOffset.isEmpty()) for (int k = 0; k < 3; k++) hipOffset.add(0);
         GunDef.Hold hold = pose.has("hold") ? GunDef.Hold.valueOf(pose.get("hold").getAsString().toUpperCase(Locale.ROOT)) : null;
         MotionTraceTest.Loaded model = MotionTraceTest.load(glb);

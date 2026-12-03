@@ -4,10 +4,6 @@
   "model": "ma_motions_rpg:models/motions/rpg/inspect_empty.glb",
   "clip": "inspectEmpty",
   "start": 0.0,
-  "end": 5.8667,
-  "speed": 1.0,
-  "cuts": [
-    1.7667,
-    4.4
-  ]
+  "end": 5.999988,
+  "speed": 1.0
 }

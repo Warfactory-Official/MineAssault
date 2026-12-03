@@ -10,7 +10,7 @@ import numpy as np
 
 from malib.axes import source_to_canonical_basis
 from malib.gltf import Gltf, Writer, decompose, translation
-from malib.rig import ROOT, Pose, load_def, metres_per_unit
+from malib.rig import ROOT, Pose, load_def, mag_length, metres_per_unit
 
 CANONICAL_FRAME = 'mineassault-v2'
 PIVOT = 'grip_right'
@@ -156,8 +156,8 @@ class Source:
     def part(self, channel: str) -> dict:
         """Spec part: node name, or {node, origin (contact role, rotation centre; default node origin), reference
         ({clip, time} coincident with the seated rest; default source reference), negate (canonical axes whose
-        translation flips: donor clip travels the opposite way), actions, byAction: action -> keys replaced for that
-        action}."""
+        translation flips: donor clip travels the opposite way), restAt ([[a, b]] source s: held at rest), actions,
+        byAction: action -> keys replaced for that action}."""
         part = self.spec['source']['parts'][channel]
         part = {'node': part} if isinstance(part, str) else part
         return {**part, **part.get('byAction', {}).get(self.action, {})}
@@ -197,6 +197,12 @@ class Source:
         """Part vs its rest, gun motion {@code delta} removed -> (rigid offset: rotation about the origin, translation =
         origin displacement, source units, canonical axes; posed scale). Scale 0 => {@code previous} offset kept."""
         part = self.part(channel)
+        if 'hold' in part:  # pinned at another clip's pose (drawEmpty: bolt locked back throughout)
+            weapon = self.spec['source']['weapon']
+            pose = Pose(self.gltf, self.canonical, part['hold']['clip'], part['hold']['time'])
+            delta = pose.node(weapon) @ np.linalg.inv(self.reference.node(weapon))
+        if any(a <= pose.time <= b for a, b in part.get('restAt', ())):  # [[a, b]] source s: seated (donor carries it)
+            return np.eye(4), np.ones(3)
         if 'pull' in part:  # synthesized: translation keys `[[t, f]]` (source s) x `pull` (m, weapon axes)
             keys = np.asarray(part['keys'], float)
             offset = np.eye(4)
@@ -245,6 +251,27 @@ class Source:
         return self.contact(role)[:3, 3]
 
 
+def reach(hand, spec: dict, contact, time: float):
+    """Spec `reaches.<action>[]` {hand, contact, at (m, weapon axes, from contact), point (hand +Y onto this weapon
+    axis), keys [[t, w]] (source s), carry [part channels]}: hand (pivot frame, m) moved w of the way to `contact + at`,
+    +Y turned w toward `point` -> (hand, shift m)."""
+    keys = np.asarray(spec['keys'], float)
+    w = float(np.interp(time, keys[:, 0], keys[:, 1], left=0.0, right=0.0))
+    out = hand.copy()
+    shift = w * (contact[:3, 3] + np.asarray(spec['at'], float) - hand[:3, 3])
+    out[:3, 3] += shift
+    if 'point' in spec and w > 0:
+        y = hand[:3, 1] / np.linalg.norm(hand[:3, 1])
+        goal = np.asarray(spec['point'], float) / np.linalg.norm(spec['point'])
+        axis = np.cross(y, goal)
+        angle = np.arctan2(np.linalg.norm(axis), np.dot(y, goal)) * w
+        if np.linalg.norm(axis) > 1e-9:
+            k = axis / np.linalg.norm(axis)
+            k = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+            out[:3, :3] = (np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k) @ hand[:3, :3]
+    return out, shift
+
+
 def extract(spec: dict, action: str) -> tuple[bytes, dict]:
     """Motion GLB + motion def for {@code action} of {@code spec}; translations in metres, pivot-relative."""
     source = Source(spec, action)
@@ -264,6 +291,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
     if np.linalg.norm(contacts[PIVOT][:3, 3]) > 1e-6:
         raise ValueError(f'{PIVOT} contact must be the pivot')
     parts = source.parts()
+    reaches = spec.get('reaches', {}).get(action, [])
     weapon, hands = [], {channel: [] for channel in [*source.hands(), *source.poles(), *parts]}
     offsets = {channel: None for channel in parts}
     pivot = source.pivot()
@@ -272,6 +300,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         w[:3, 3] *= metres
         weapon.append(decompose(w))
         frame_inverse = np.linalg.inv(frame)
+        carried = {}
         for channel, hand in hand_frames.items():
             if channel not in hands:
                 continue
@@ -279,6 +308,11 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             h[:3, 3] *= metres
             if channel in turns:
                 h[:3, :3] = h[:3, :3] @ turns[channel]
+            for r in reaches:
+                if r['hand'] == channel:
+                    h, shift = reach(h, r, contacts[r['contact']], pose.time)
+                    for part in r.get('carry', ()):
+                        carried[part] = carried.get(part, 0) + shift
             hands[channel].append(decompose(h))
         for channel, direction in pole_dirs.items():
             if channel not in hands:
@@ -291,7 +325,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             if hide and hide[0] <= pose.time <= hide[1]:
                 scale = np.zeros(3)
             t, r, _ = decompose(offsets[channel])
-            hands[channel].append((t * metres, r, scale))
+            hands[channel].append((t * metres + carried.get(channel, 0), r, scale))
 
     channels = ['weapon', *source.hands(), *source.poles(), *parts]
     doc = {'asset': {'version': '2.0', 'generator': 'MineAssault tools/ma.py motion extract'}, 'scene': 0,
@@ -302,6 +336,12 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         if channel in parts and 'pull' not in source.part(channel):
             origin = (pivot_inverse @ np.r_[source.part_origin(channel), 1])[:3] * metres
             extras['mineassaultMotionOrigin'] = [float(v) for v in origin]
+        mag = spec['source']['contacts'].get('mag_socket', {})
+        if channel in ('magazine', 'magazine_drop') and 'meshes' in mag:
+            to_weapon = np.linalg.inv(source.reference.node(spec['source']['weapon']))
+            points = source.reference.mesh_points(mag['meshes'])
+            seated = (np.c_[points, np.ones(len(points))] @ to_weapon.T)[:, :3]
+            extras['mineassaultMotionMagLength'] = mag_length(seated, metres, mag.get('insert', '+Y'))
         doc['nodes'].append({'name': f'motion_{channel}', 'extras': extras})
     for role, frame in contacts.items():
         doc['nodes'][0]['children'].append(len(doc['nodes']))

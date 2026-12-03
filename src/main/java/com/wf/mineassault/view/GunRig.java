@@ -48,7 +48,7 @@ public final class GunRig extends GunPoser {
     final int aimTravel;
     /** Ladder irons' aperture along {@link #aimTravel} +Y, its units; set by the last sight solve. */
     float aperture;
-    /** SIGHT_LEAF; -1 => ladder slides {@link #aim}. */
+    /** SIGHT_LEAF; -1 => ladder slides {@link #aim}. {@code ads.drum}: both. */
     final int leaf;
     /** {@link #leaf} turn about its X, rad; set by the last sight solve. */
     float leafAngle;
@@ -125,6 +125,7 @@ public final class GunRig extends GunPoser {
         eject = roleSlot(RigRole.EJECT);
         buttNode = roleSlot(RigRole.BUTT);
         beltGuides = semantic.beltGuides().stream().mapToInt(n -> require(n.gltfNodeName())).toArray();
+        heldParts = ShoulderSwap.parts(semantic, this::require);
         metres = def.metresPerUnit();
         hidden = def.hide().stream().mapToInt(this::require).toArray();
         camera = def.parts().camera() == null ? -1 : require(def.parts().camera().node());
@@ -195,7 +196,7 @@ public final class GunRig extends GunPoser {
                 ArmViewPose.towardWrist(playerArmHandView[side], ArmViewPose.shoulder(side == 1, body), rotation);
             }
             if (explicitOverride) {
-                palette[animatedHandTarget[side]].getUnnormalizedRotation(motionRotation).normalize()
+                handPalette[animatedHandTarget[side]].getUnnormalizedRotation(motionRotation).normalize()
                         .premul(resolvedX);
                 rotation.slerp(motionRotation, explicitWeight);
             }
@@ -227,6 +228,42 @@ public final class GunRig extends GunPoser {
     }
 
     boolean playerArmOriented(int side) { return playerArmOriented[side]; }
+
+    @Nullable
+    private Matrix4f[] unmirrored;
+    /** {@link ShoulderSwap#parts}. */
+    private final int[] heldParts;
+
+    /** Mirrored wrist goal of {@code side} carried onto the drawn part it holds ({@link ShoulderSwap#onParts}). */
+    void mirroredWristOnParts(int side, Vector3f wrist, Vector3fc rightWrist, Matrix4fc right, Matrix4fc drawn,
+                              float dt) {
+        ShoulderSwap.onParts(wrist, rightWrist, playerArmExplicitWeight[side], right, drawn, unmirrored, palette,
+                heldParts, carry[side], dt);
+    }
+
+    private final ShoulderSwap.Carry[] carry = {new ShoulderSwap.Carry(), new ShoulderSwap.Carry()};
+
+    /**
+     * Left shoulder: {@link #mirrorBody}; hand goals keep the unmirrored pose (first person: {@link ShoulderSwap#arm}
+     * mirrors them) unless {@code handsOnDrawn} (third person: no arm mirror).
+     */
+    void mirrorMotion(boolean on, boolean handsOnDrawn, GunAnimator.Sample sample) {
+        handPalette = palette;
+        if (!on) {
+            if (!handsOnDrawn) {
+                carry[0].reset();
+                carry[1].reset();
+            }
+            return;
+        }
+        if (unmirrored == null) {
+            unmirrored = new Matrix4f[palette.length];
+            Arrays.setAll(unmirrored, i -> new Matrix4f());
+        }
+        for (int i = 0; i < palette.length; i++) unmirrored[i].set(palette[i]);
+        mirrorBody(sample);
+        if (!handsOnDrawn) handPalette = unmirrored;
+    }
 
     /** {@link #playerArmPole} rotated into view space through the drawn gun ({@code renderMatrix}); null => no
      * authored pole this frame, caller keeps its static constant. */
@@ -425,7 +462,8 @@ public final class GunRig extends GunPoser {
             a[q + 1] = leafTurn.y;
             a[q + 2] = leafTurn.z;
             a[q + 3] = leafTurn.w;
-        } else if (aim >= 0) {
+        }
+        if (aim >= 0 && aperture != 0) {
             a[aim * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION + 1] += aperture;
         }
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);

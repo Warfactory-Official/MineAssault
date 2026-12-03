@@ -17,3 +17,4 @@ out/
 /content/client/*
 /content/testing/*
 /docs/internal/
+tools/glbpack/node_modules/

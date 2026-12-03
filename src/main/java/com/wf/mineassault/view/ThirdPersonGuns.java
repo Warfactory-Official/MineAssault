@@ -200,6 +200,7 @@ public final class ThirdPersonGuns {
         rig.under(GunPoser.armed(def, s, GunModels::skeleton));
         rig.pose(SAMPLE, en.placed, md == null ? null : rig.magNodes.get(md.def().id()), magRig == null ? shown : 0,
                 capacity - rounds, held);
+        rig.mirrorMotion(ThirdPersonAnim.leftShoulder(), true, SAMPLE);
         if (magRig != null) {
             SemanticMount.seat(rig.palette[rig.roleSlot(RigRole.MAG_SOCKET)], magRig.mountFrame(), def.metresPerUnit(),
                     md.def().metresPerUnit(), MAG_POSE, MAG_MOUNT_INV);
@@ -283,6 +284,19 @@ public final class ThirdPersonGuns {
         List<AmmoVariant> first = def.feed() instanceof GunDef.Feed.Internal in && !in.calibres().isEmpty()
                 ? Ammo.variantsOf(in.calibres().getFirst()) : List.of();
         return first.isEmpty() ? null : first.getFirst().id();
+    }
+
+    /** Posed gun's sample plays a motion (reload, inspect, cycle, ...): idle / fire excluded. */
+    static boolean acting() {
+        GunAction a = SAMPLE.action;
+        return a != null && a != GunAction.IDLE && a != GunAction.IDLE_EMPTY && a != GunAction.FIRE
+                && a != GunAction.FIRE_LAST;
+    }
+
+    /** Posed gun's {@link GunPoser#rightWork}; grip_right -> {@code grip}, gun model space. 0 => none. */
+    static float rightWork(Vector3f grip, boolean trigger) {
+        GunRig rig = posedRig;
+        return rig != null && rig.rightGrip(grip) ? rig.rightWork(trigger) : 0;
     }
 
     /** Hand {@code side} (0 right, 1 left) target of the posed gun, gun model space; null => none (authored arm). */

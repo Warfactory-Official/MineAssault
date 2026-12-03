@@ -12,6 +12,10 @@
   first accepted magazine's lips (mount) sit inside the well (past the seated leading face - WELL, across within the
   seated footprint + MARGIN; beside the gun = held, not entering) -> max excursion (m) past the seated footprint (across) of its vertices within the leading face +-
   WELL; actions keying `magazine` / `magazine_drop`.
+`--shoulder`: every trace again on the left shoulder (`ShoulderSwap`, w = 1) and with the swap mid-clip (w ramps 0 -> 1
+-> 0 over SWAP_FRAMES) -> left vs right: fist / elbow off the exact mirror of the right-shoulder arm, new elbow jumps,
+tuck, whole-arm roll, fist step per frame, hand off the (motion-mirrored) part it holds; swap traces: elbow jumps,
+whole-arm roll spin after the arms change sides (switch frame excluded).
 """
 from __future__ import annotations
 
@@ -35,6 +39,9 @@ SWEEP_HOLD = 30
 TUCK, TUCK_DEG = 0.05, 45
 WELL, MARGIN = 0.025, 0.01
 # GunActions.magazineSteps / GunAnimator.load step pairs; reload* -> charge only without reloadEmpty
+SWAP_FRAMES = 24  # AhfStance shoulder: 8 ticks linear
+SWAP_SETTLE = 36  # frames after the switch judged as the swap's
+STEP = 0.01
 SEQUENCES = [('loadStart', 'charge'), ('loadStart', 'loadLoop'), ('loadLoop', 'loadLoop'), ('loadLoop', 'loadEnd'),
              ('loadStart', 'loadEnd'), ('reloadEmpty', 'beltFeed'), ('reloadTactical', 'beltFeed'),
              ('loadStart', 'beltFeed'), ('reloadTactical', 'charge')]
@@ -63,16 +70,39 @@ def magazine(pack: Path, d: dict):
     return None
 
 
-def build(root: Path, out: Path, only=None) -> Path:
-    batch, meta = [], []
+def shoulder_variants(request: dict, entry: dict, batch: list, meta: list):
+    """Left-shoulder (`L`) and mid-clip swap (`swap`) copies of one request."""
+    n = len(request['clipTimes'])
+    variants = [('L', 1.0)]
+    if n >= 2 * SWAP_FRAMES + 20:
+        up, down = n // 4, max(n // 4 + SWAP_FRAMES + 10, 3 * n // 4 - SWAP_FRAMES)
+        ramp = [(i + 1) / SWAP_FRAMES for i in range(SWAP_FRAMES)]
+        w = [0.0] * up + ramp + [1.0] * max(down - up - SWAP_FRAMES, 0)
+        w = (w + ramp[::-1][1:] + [0.0] * n)[:n]
+        variants.append(('swap', w))
+    for kind, w in variants:
+        trace = entry['out'].replace('.json', f'__{kind}.json')
+        batch.append(dict(request, out=trace, view=dict(request['view'], shoulder=w)))
+        meta.append(dict(entry, out=trace, shoulder=kind, right=entry['out']))
+
+
+def build(root: Path, out: Path, only=None, shoulder=False, actions=None, per_family=False) -> Path:
+    batch, meta, families = [], [], set()
     for gun, model, d, pack in guns(root, only):
+        if per_family and d['animationFamily'] in families:
+            continue
+        families.add(d['animationFamily'])
         mag = magazine(pack, d)
         for action in sorted(preview.motions(model, d)):
+            if actions and action not in actions:
+                continue
             trace = out / f"{gun.replace(':', '__')}__{action}.json"
             request = json.loads(preview.request(root, model, action, 0.0, FPS, trace, out).read_text())
             batch.append(request)
             meta.append({'gun': gun, 'action': action, 'out': str(trace), 'motion': request['motion'],
                          'mpu': request['target']['metresPerUnit'], 'model': str(model), 'mag': mag})
+            if shoulder:
+                shoulder_variants(request, meta[-1], batch, meta)
             if action == 'inspect':
                 sweep = dict(request, out=str(out / f"{gun.replace(':', '__')}__adsSweep.json"))
                 n = int(SWEEP_S * FPS)
@@ -83,6 +113,8 @@ def build(root: Path, out: Path, only=None) -> Path:
                 batch.append(sweep)
                 meta.append({'gun': gun, 'action': 'adsSweep', 'out': sweep['out'], 'motion': request['motion'],
                              'mpu': request['target']['metresPerUnit'], 'model': str(model), 'mag': mag})
+                if shoulder:
+                    shoulder_variants(sweep, meta[-1], batch, meta)
     (out / 'meta.json').write_text(json.dumps(meta))
     path = out / 'batch.request.json'
     path.write_text(json.dumps({'batch': batch}))
@@ -324,11 +356,108 @@ def report(rows: list[dict], top: int):
               f'elbow - shoulder y m: p10 {np.percentile(drop, 10):.2f} p50 {np.percentile(drop, 50):.2f}')
 
 
-def command(root: Path, out: Path, only, top: int, reuse: bool):
+OTHER = {'right': 'left', 'left': 'right'}
+
+
+def joints(trace: dict, arm: str) -> tuple:
+    """Fist end, elbow per frame, view m."""
+    arms = [f['arms'] for f in trace['frames']]
+    return (np.array([matrix(a[arm][f'arm_{arm}_fist'])[:3, 3] for a in arms]),
+            np.array([a[f'{arm}Twist']['elbow'] for a in arms]))
+
+
+def mirrored(right: dict, left: dict, meta: dict) -> dict:
+    """Left-shoulder trace vs the exact mirror of the right one, per grip side (left: other arm)."""
+    a, b = json.loads(Path(meta['right']).read_text()), json.loads(Path(meta['out']).read_text())
+    times = [f['clipTime'] for f in a['frames']]
+    out = {}
+    flip = np.array([-1.0, 1.0, 1.0])
+    for side in ('right', 'left'):
+        fr, er = joints(a, side)
+        fl, el = joints(b, OTHER[side])
+        fist, elbow = np.linalg.norm(fl - fr * flip, axis=1), np.linalg.norm(el - er * flip, axis=1)
+        k, j = int(np.argmax(fist)), int(np.argmax(elbow - fist))
+        step = np.linalg.norm(np.diff(fl, axis=0), axis=1) - np.linalg.norm(np.diff(fr, axis=0), axis=1)
+        h = int(np.argmax(step)) if len(step) else 0
+        gap = np.array([f['arms'][f'{OTHER[side]}Twist']['partGap'] for f in b['frames']])
+        g = int(np.argmax(gap))
+        out[side] = {'fist': (float(fist[k]), times[k]), 'elbow': (float((elbow - fist)[j]), times[j]),
+                     'part': (float(gap[g]), times[g]),
+                     'step': (float(step[h]) if len(step) else 0.0, times[min(h + 1, len(times) - 1)]),
+                     'jumps': (len(left[f'{OTHER[side]}_jumps']), len(right[f'{side}_jumps'])),
+                     'tuck': (left[f'{OTHER[side]}_tuck'][0], right[f'{side}_tuck'][0]),
+                     'roll': (left[f'{OTHER[side]}_roll'][0], right[f'{side}_roll'][0])}
+    return out
+
+
+def swapped(meta: dict) -> dict:
+    """Swap trace: frames after each switch (arms change sides) -> elbow jumps, whole-arm roll."""
+    trace = json.loads(Path(meta['out']).read_text())
+    frames = trace['frames']
+    w = np.array([f['shoulder'] for f in frames]) > 0.5
+    switches = np.where(w[1:] != w[:-1])[0] + 1
+    out = {}
+    for arm in ('right', 'left'):
+        fist, elbow = joints(trace, arm)
+        de, dw = np.linalg.norm(np.diff(elbow, axis=0), axis=1), np.linalg.norm(np.diff(fist, axis=0), axis=1)
+        base = np.array([f['arms'][f'{arm}Twist']['base'] for f in frames])
+        jumps, worst = [], 0.0
+        for k in switches:
+            span = range(k, min(k + SWAP_SETTLE, len(frames) - 1))  # de[k - 1] = the switch itself
+            jumps += [(frames[i + 1]['clipTime'], float(de[i])) for i in span if de[i] > JUMP and de[i] > 4 * dw[i]]
+            worst = max(worst, float(np.abs(base[k:k + SWAP_SETTLE] - base[k]).max(initial=0)))
+        out[arm] = {'jumps': jumps, 'roll': worst}
+    return out
+
+
+def shoulder_report(metas: list, rows: dict, top: int):
+    pairs = [(m, mirrored(rows[m['right']], rows[m['out']], m)) for m in metas if m.get('shoulder') == 'L'
+             and m['right'] in rows and m['out'] in rows]
+    flat = [(m, s, v) for m, d in pairs for s, v in d.items()]
+    fist = np.array([v['fist'][0] for _, _, v in flat] or [0.0])
+    print(f'left shoulder vs right: {len(pairs)} traces; fist off the exact mirror m: p50 {np.percentile(fist, 50):.3f} '
+          f'p90 {np.percentile(fist, 90):.3f} max {fist.max():.3f} (gun, action, grip side, t)')
+    for m, s, v in sorted(flat, key=lambda e: -e[2]['fist'][0])[:top]:
+        print(f'  {v["fist"][0]:.3f} {m["gun"]:30s} {m["action"]:16s} {s:5s} {v["fist"][1]:.2f}')
+    print('elbow off the exact mirror past the fist > 0.03 m (m, gun, action, grip side, t)')
+    for m, s, v in sorted((e for e in flat if e[2]['elbow'][0] > 0.03), key=lambda e: -e[2]['elbow'][0])[:top]:
+        print(f'  {v["elbow"][0]:.3f} {m["gun"]:30s} {m["action"]:16s} {s:5s} {v["elbow"][1]:.2f}')
+    for key, label, worse in (('jumps', 'elbow jump frames', lambda l, r: l > r),
+                              ('tuck', 'tucked frame share', lambda l, r: l > r + 0.02),
+                              ('roll', 'whole-arm roll deg', lambda l, r: l > r + 5)):
+        bad = [(m, s, v[key]) for m, s, v in flat if worse(*v[key])]
+        print(f'{label} worse on the left: {len(bad)} (left, right, gun, action, grip side)')
+        for m, s, (l, r) in sorted(bad, key=lambda e: -(e[2][0] - e[2][1]))[:top]:
+            print(f'  {l:6.2f} {r:6.2f} {m["gun"]:30s} {m["action"]:16s} {s}')
+    steps = sorted((e for e in flat if e[2]['step'][0] > STEP), key=lambda e: -e[2]['step'][0])
+    print(f'fist step per frame past the right one > {STEP} m: {len(steps)} (m, gun, action, grip side, t)')
+    for m, s, v in steps[:top]:
+        print(f'  {v["step"][0]:.3f} {m["gun"]:30s} {m["action"]:16s} {s:5s} {v["step"][1]:.2f}')
+    print('hand off the part it holds, left - right m (gun unreflected: part rest x) (gun, action, grip side, t)')
+    for m, s, v in sorted(flat, key=lambda e: -e[2]['part'][0])[:top]:
+        print(f'  {v["part"][0]:.3f} {m["gun"]:30s} {m["action"]:16s} {s:5s} {v["part"][1]:.2f}')
+    swaps = [(m, swapped(m)) for m in metas if m.get('shoulder') == 'swap' and os.path.exists(m['out'])]
+    jumps = sorted(((max(j[1] for j in d[a]['jumps']), len(d[a]['jumps']), m['gun'], m['action'], a, d[a]['jumps'][0][0])
+                    for m, d in swaps for a in d if d[a]['jumps']), reverse=True)
+    print(f'swap: elbow jumps after the switch: {len(jumps)} arm traces of {2 * len(swaps)} (m, frames, gun, action, '
+          f'arm, first t)')
+    for j in jumps[:top]:
+        print(f'  {j[0]:.2f} {j[1]:3d} {j[2]:30s} {j[3]:16s} {j[4]:5s} {j[5]:.2f}')
+    roll = sorted(((d[a]['roll'], m['gun'], m['action'], a) for m, d in swaps for a in d if d[a]['roll'] > 0.5),
+                  reverse=True)
+    print(f'swap: whole-arm roll spin after the switch: {len(roll)} arm traces (max deg off the switch frame, gun, action, arm)')
+    for r in roll[:top]:
+        print(f'  {r[0]:5.0f} {r[1]:30s} {r[2]:16s} {r[3]}')
+
+
+def command(root: Path, out: Path, only, top: int, reuse: bool, shoulder=False, actions=None, per_family=False):
     out.mkdir(parents=True, exist_ok=True)
     if not reuse:
-        run(root, build(root, out, only))
-    rows = [analyse(m) for m in json.loads((out / 'meta.json').read_text()) if os.path.exists(m['out'])]
+        run(root, build(root, out, only, shoulder, actions, per_family))
+    metas = [m for m in json.loads((out / 'meta.json').read_text()) if os.path.exists(m['out'])]
+    rows = {m['out']: analyse(m) for m in metas if m.get('shoulder') in (None, 'L')}
     if not rows:
         raise SystemExit(f'motion audit: no traces (only={only})')
-    report(rows, top)
+    report([rows[m['out']] for m in metas if m['out'] in rows and 'shoulder' not in m], top)
+    if shoulder:
+        shoulder_report(metas, rows, top)

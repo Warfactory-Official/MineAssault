@@ -3,6 +3,7 @@ package com.wf.mineassault.gun.client;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunContent;
 import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.debug.GunVerify;
 import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.wflib.nvg.api.client.NvgHand;
 import com.wf.wflib.sway.api.PainSway;
@@ -22,6 +23,9 @@ public final class GunClient {
     public static void register(IEventBus modBus) {
         PainSway.YIELDS.register(MineAssault.id("gun"), 0, p -> p.getMainHandItem().getItem() instanceof GunItem);
         modBus.addListener(RegisterKeyMappingsEvent.class, GunKeys::register);
+        if (GunVerify.ENABLED) {
+            VerifyKeys.register(modBus);
+        }
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(MaHud::register));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(GunContent.DROPPED_GEAR.get(), DroppedGearRenderer::new));

@@ -9,7 +9,8 @@
     "requires": [
       "ma_synth",
       "ma_motions_ugl",
-      "ma_sounds_stalker"
+      "ma_sounds_stalker",
+      "ma_recoil"
     ]
   }
 }

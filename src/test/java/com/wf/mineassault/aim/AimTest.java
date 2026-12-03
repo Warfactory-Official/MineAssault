@@ -17,11 +17,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AimTest {
     static final long SEED = 0x1234_5678_9ABCL;
     /** M4-shaped curve (converted Warzone M4): ramps to 3.95 deg pitch, +-3.16 yaw over 1 s. */
-    static final GunDef.Recoil M4 = new GunDef.Recoil(new RecoilProfile(
+    static final GunDef.Physics PHYSICS = new GunDef.Physics(GunDef.Mechanism.DIRECT_GAS, GunDef.Device.FLASH_HIDER,
+            GunDef.Brace.SHOULDER, null, 1, 1, null, 0, 0);
+    static final GunDef.Recoil M4 = new GunDef.Recoil(PHYSICS, new RecoilProfile(
             List.of(new RecoilProfile.CurveKey(0, 0, 0), new RecoilProfile.CurveKey(0.05F, 0.8F, 0.8F),
                     new RecoilProfile.CurveKey(1, 3.95F, 3.95F)),
             List.of(new RecoilProfile.CurveKey(0, 0, 0), new RecoilProfile.CurveKey(1, -3.16F, 3.16F)),
-            0.04F, 8.68F, 1, 1, RecoilProfile.Flip.NONE),
+            0.04F, 8.68F, 1, 1, RecoilProfile.Flip.NONE, List.of()),
             0.8F, 0.7F, 0.5F, 0.1F, 0.7F, 0.4F, GunDef.Visual.DEFAULT, GunDef.Human.DEFAULT);
 
     static float maxAbs(AimState s, long seed) {
@@ -154,7 +156,7 @@ class AimTest {
     }
 
     private static GunDef.Recoil human(GunDef.Human h) {
-        return new GunDef.Recoil(M4.profile(), 1, 1, 1, 1, 0.7F, 0.4F, GunDef.Visual.DEFAULT, h);
+        return new GunDef.Recoil(PHYSICS, M4.profile(), 1, 1, 1, 1, 0.7F, 0.4F, GunDef.Visual.DEFAULT, h);
     }
 
     @Test
@@ -165,12 +167,12 @@ class AimTest {
         assertEquals(1.2F, Recoil.shotScale(r, Rest.NONE, 0, 0.25F, 0), 1e-6F);
         assertEquals(1.5F, Recoil.shotScale(r, Rest.NONE, 1, 0, 0), 1e-6F);
         assertEquals(1, Recoil.shotScale(r, Rest.BIPOD, 1, 0, 0), 1e-6F);
-        assertEquals(1, Recoil.shotScale(M4, Rest.NONE, 1, Float.POSITIVE_INFINITY, 0), 1e-6F);
+        assertEquals(1 + GunDef.Human.DEFAULT.fatigue(), Recoil.shotScale(M4, Rest.NONE, 1, Float.POSITIVE_INFINITY, 0), 1e-6F);
     }
 
     @Test
     void restFactorsComeFromTheDef() {
-        GunDef.Recoil r = new GunDef.Recoil(M4.profile(), 1, 1, 1, 1, 0.5F, 0.25F, GunDef.Visual.DEFAULT,
+        GunDef.Recoil r = new GunDef.Recoil(PHYSICS, M4.profile(), 1, 1, 1, 1, 0.5F, 0.25F, GunDef.Visual.DEFAULT,
                 GunDef.Human.DEFAULT);
         assertEquals(0.25F, Recoil.pitchFactor(r, 0, Posture.STAND, Rest.BIPOD), 1e-6F);
         assertEquals(0.5F, Recoil.yawFactor(r, 0, Posture.STAND, Rest.RESTED), 1e-6F);

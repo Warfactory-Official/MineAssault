@@ -19,7 +19,8 @@
       "ma_sounds_stalker",
       "ma_defaults_rifles",
       "ma_defaults_scar",
-      "ma_defaults_bullpups"
+      "ma_defaults_bullpups",
+      "ma_recoil"
     ]
   }
 }

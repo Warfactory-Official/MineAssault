@@ -32,6 +32,7 @@ OLD = SCRATCH / "old"
 NEW = SCRATCH / "new"
 CLIENT = ROOT / "content/client"
 TESTING = ROOT / "content/testing"
+DEFAULTS = ROOT / "content/packs"
 LEVKA = "mwlevka.levkapack_0.3.0_beta_3/assets/mwlevka/models/levkapack_0.3.0_beta_3/"
 NAKARA = "mwnakara.nakara_1.7/assets/mwnakara/models/nakara_1.7/guns_mwbasic/"
 WARZONE = "mwwarzone.warzone0.1/assets/mwwarzone/models/"
@@ -77,8 +78,8 @@ def stage():
     for folder in (PACKS, OLD, NEW):
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
-    for view in (CLIENT, TESTING):
-        for pack in sorted(view.iterdir()):
+    for view in (CLIENT, TESTING, DEFAULTS):
+        for pack in sorted(p for p in view.iterdir() if view != DEFAULTS or p.name.startswith(("ma_defaults_", "ma_motions"))):
             if (pack / "pack.mcmeta").is_file() and not (PACKS / pack.name).exists():
                 shutil.copytree(pack.resolve(), PACKS / pack.name, symlinks=False)
                 if view == CLIENT:
@@ -240,6 +241,32 @@ def player_reference():
     tools.export_model(bpy.context, str(path))
     gltf, _ = assetcheck.load(path)
     assert not [n for n in gltf["nodes"] if n.get("name", "").startswith(("player_", "fist_"))]
+
+
+@case("place butt: golden AK kept on its plate; StG44 floating butt moved onto the plate, export clean; pistol refused")
+def place_butt():
+    from malib import butt
+    fresh()
+    tools.import_pack_model(bpy.context, str(PACKS / RIFLES / "ak_19.glb"))
+    before = tools.role_objects(bpy.context.scene, "butt")[0].matrix_world.translation.copy()
+    verb, probe = tools.place_butt(bpy.context)
+    assert verb == "moved", verb
+    moved = (tools.role_objects(bpy.context.scene, "butt")[0].matrix_world.translation - before).length
+    assert moved * tools.metres_per_unit(tools.users(bpy.context))[0] < 0.017, moved
+    path = PACKS / "ma_defaults_ww2/assets/ma_ww2/models/stg44.glb"
+    fresh()
+    tools.import_pack_model(bpy.context, str(path))
+    tools.place_butt(bpy.context)
+    tools.export_model(bpy.context, str(path))
+    model = butt.load(path)
+    assert butt.problems(model, preview.gun_def(path)[1]) == [], butt.problems(model, preview.gun_def(path)[1])
+    fresh()
+    tools.import_pack_model(bpy.context, str(next((PACKS / "ma_defaults_pistols").glob("assets/*/models/g17.glb"))))
+    try:
+        tools.place_butt(bpy.context)
+        raise AssertionError("pistol accepted")
+    except ValueError as e:
+        assert "stockless" in str(e), e
 
 
 @case("sight picture: iron eye on the line at cheek depth, definition zoom, sight line check, align irons, export gate; never exported; reimport + export keep names, scene extras, orphans")
@@ -487,6 +514,7 @@ def main():
     close_keys()
     player_reference()
     sight_picture()
+    place_butt()
     ladder_irons()
     second_scene()
     motion_preview()

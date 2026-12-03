@@ -29,6 +29,10 @@ public interface DrawProbe {
         }
 
         @Override
+        public void hands(Player p, Matrix4f at) {
+        }
+
+        @Override
         public void body(LivingEntity e, PoseStack pose, PlayerModel<?> model, float pt, boolean solved) {
         }
     });
@@ -43,6 +47,9 @@ public interface DrawProbe {
 
     /** Solved right hand, world. */
     void grip(Player p, Vec3 grip);
+
+    /** Third-person held draw, every probed player; {@code at} camera-relative gun model frame. */
+    void hands(Player p, Matrix4f at);
 
     /** Player model draw: before ({@code solved} false) and after the third-person arm solve. */
     void body(LivingEntity e, PoseStack pose, PlayerModel<?> model, float pt, boolean solved);

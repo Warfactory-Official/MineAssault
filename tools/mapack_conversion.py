@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from malib import recoilfacts
 import json
 from pathlib import Path
 import re
@@ -56,11 +57,10 @@ def run_candidate(family: str, tier: str, inputs: list[str], converter_command: 
         subprocess.run(converter_command(mapack), check=True, cwd=UPSTREAM)
         subprocess.run([sys.executable, str(GLB_CONVERTER), str(mapack), '--write',
                         '--report', str(reports / 'glb-conversion.json')], check=True, cwd=ROOT)
-        if postprocess is not None:
-            corrections = postprocess(mapack)
-            if corrections:
-                metadata['manualCorrections'] = corrections
-                record.write_text(json.dumps(metadata, indent=2) + '\n')
+        corrections = recoilfacts.convert(mapack) + (postprocess(mapack) if postprocess is not None else [])
+        if corrections:
+            metadata['manualCorrections'] = corrections
+            record.write_text(json.dumps(metadata, indent=2) + '\n')
         subprocess.run([sys.executable, str(MASS_PROPERTY_BAKER), str(mapack), '--write'], check=True, cwd=ROOT)
         subprocess.run([sys.executable, str(PACK_VALIDATOR), str(mapack)], check=True, cwd=ROOT)
         metadata['status'] = 'converted-and-validated'

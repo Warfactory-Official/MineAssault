@@ -35,6 +35,23 @@ class CycleRateTest {
         assertEquals(LMG.rpm(), CycleRate.nominal(other, s), 1e-3F);
     }
 
+    /** AN-94: AUTO string's first two at the lead rate, a pause past STRING_GAP intervals restarts the string. */
+    @Test
+    void autoLeadShotsThenTheBaseRate() {
+        GunState s = full(LMG, 50).withMode(GunDef.FireMode.AUTO);
+        GunDef d = LMG.withCycle(new GunDef.Cycle(Map.of(), 0, 0, 0, 1800, 2));
+        double slow = FireMath.interval(d.rpm()), fast = FireMath.interval(1800);
+        int k = CycleRate.string(d, s, Double.NaN, 0, 7);
+        assertEquals(0, k);
+        assertEquals(fast, CycleRate.interval(d, s, 1, k), 1e-9);
+        k = CycleRate.string(d, s, 0, fast, k);
+        assertEquals(slow, CycleRate.interval(d, s, 1, k), 1e-9, "second shot ends the lead");
+        assertEquals(slow, CycleRate.interval(d, s, 1, CycleRate.string(d, s, fast, fast + slow, k)), 1e-9);
+        assertEquals(0, CycleRate.string(d, s, fast, fast + CycleRate.STRING_GAP * slow + 0.01, k), "pause restarts");
+        assertEquals(fast, CycleRate.fastest(d, s), 1e-9);
+        assertEquals(slow, CycleRate.interval(d, s.withMode(GunDef.FireMode.SEMI), 1, 0), 1e-9, "auto only");
+    }
+
     @Test
     void beltLoadSlowsFullerBelts() {
         GunDef d = LMG.withCycle(new GunDef.Cycle(Map.of(), 0, 0.1F, 0));

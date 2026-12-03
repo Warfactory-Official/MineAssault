@@ -36,7 +36,7 @@ from mathutils import Matrix, Vector
 import numpy as np
 
 import glb_format
-from malib import armsolve, assetcheck, irons, motion_audit, preview, reference
+from malib import armsolve, assetcheck, butt, irons, motion_audit, preview, reference
 from malib.gltf import Gltf
 
 ROLE = assetcheck.ROLE
@@ -1123,6 +1123,44 @@ def align_irons(context, move_rear, move_front):
     return report, passes
 
 
+def place_butt(context):
+    """butt frame (new under root, else the existing one) onto malib/butt.plate of the visible meshes, current pose;
+    -> (verb, plate dict). ValueError: no breech / muzzle, launcher, stockless."""
+    scene = context.scene
+    ends = [role_objects(scene, r) for r in ("breech", "muzzle")]
+    if not all(ends):
+        raise ValueError("needs breech + muzzle frames")
+    found = users(context)
+    gun = next((d for kind, _, _, d, field in found if kind == "guns" and field == "model"), {})
+    if butt.launcher(gun):
+        raise ValueError("launcher: the tube runs past the shoulder; place butt by hand")
+    grip = role_objects(scene, "grip_right")
+    vec = lambda o: np.array(o.matrix_world.translation)  # noqa: E731
+    probe = butt.plate(scene_mesh(context).tris, vec(ends[0][0]), vec(ends[1][0]), vec(grip[0]) if grip else None,
+                       metres_per_unit(found)[0], np.array([0.0, 0.0, 1.0]))
+    if probe is None:
+        raise ValueError("no visible mesh")
+    if "stockless" in probe:
+        raise ValueError("stockless: %.3f m behind grip_right < %s m => no butt (pistol pocket)"
+                         % (probe["stockless"], butt.STOCK))
+    side, up, back = probe["rotation"].T
+    matrix = Matrix(np.column_stack([side, -back, up]).tolist()).to_4x4()
+    matrix.translation = Vector(probe["at"])
+    existing = role_objects(scene, "butt")
+    obj = existing[0] if existing else bpy.data.objects.new("butt", None)
+    if not existing:
+        obj.empty_display_type = "ARROWS"
+        obj.empty_display_size = 0.5
+        root = role_objects(scene, "root")
+        (root[0].users_collection[0] if root else context.collection).objects.link(obj)
+        if root:
+            obj.parent = root[0]
+        obj.mineassault.role = "butt"
+    obj.matrix_world = matrix
+    context.view_layer.update()
+    return ("moved" if existing else "added"), probe
+
+
 def set_line(scene, name, points):
     """Reference edge object through points (world); made once, coordinates rewritten only on change."""
     obj = scene.objects.get(name)
@@ -1485,7 +1523,7 @@ def solve_live(context):
     pistol = pistol_of(path, os.path.getmtime(path), json.dumps(definition, sort_keys=True))
     at = {role: m[:3, 3] for role, m in frames.items()}
     view = armsolve.view(at["cheek"], at.get("butt", at["grip_right"]), mpu,
-                         armsolve.pocket(pistol, (definition.get("pose") or {}).get("hipOffset", [0, 0, 0])),
+                         armsolve.pocket(pistol, ((definition.get("pose") or {}).get("hip") or {}).get("offset", [0, 0, 0])),
                          scene.mineassault.arms_ads, at["grip_right"] if pistol else None)
     armature = live_armature()
     _, _, upper, forearm = _arm_rig[armature.name]
@@ -1804,6 +1842,25 @@ class MINEASSAULT_OT_align_irons(Operator):
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
         publish_iron_report(self, settings, report, ["aligned %s in %d pass(es)" % (self.which.lower(), passes)])
+        return {"FINISHED"}
+
+
+class MINEASSAULT_OT_place_butt(Operator):
+    """butt (shoulder contact) onto the stock end: rear profile of the visible meshes along the bore, plate centre
+    (malib/butt.py, = `ma.py butt`). Undo restores"""
+
+    bl_idname = "mineassault.place_butt"
+    bl_label = "Place butt"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        try:
+            verb, probe = place_butt(context)
+        except ValueError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        self.report({"INFO"}, "butt %s: plate %.3f m tall, %.3f m behind grip_right" % (verb, 2 * probe["half"],
+                                                                                         probe["rear"]))
         return {"FINISHED"}
 
 
@@ -2161,6 +2218,7 @@ class MINEASSAULT_PT_scene(Panel):
             for line in wrap(settings.note, 60):
                 layout.label(text=line)
         layout.operator("mineassault.add_frame", icon="EMPTY_ARROWS")
+        layout.operator("mineassault.place_butt", icon="SNAP_FACE")
         layout.operator("mineassault.player_reference", icon="ARMATURE_DATA")
         sight_box(layout, settings)
         preview_box(layout, settings)
@@ -2203,6 +2261,7 @@ class MINEASSAULT_PT_sidebar(Panel):
                 box.prop(material.mineassault, "alpha")
                 problems_box(box, *material_problems(material))
         layout.operator("mineassault.add_frame", icon="EMPTY_ARROWS")
+        layout.operator("mineassault.place_butt", icon="SNAP_FACE")
         layout.operator("mineassault.player_reference", icon="ARMATURE_DATA")
         sight_box(layout, settings)
         preview_box(layout, settings)
@@ -2227,6 +2286,7 @@ CLASSES = (
     MINEASSAULT_OT_sight_picture,
     MINEASSAULT_OT_sight_line_check,
     MINEASSAULT_OT_align_irons,
+    MINEASSAULT_OT_place_butt,
     MINEASSAULT_OT_check,
     MINEASSAULT_OT_export,
     MINEASSAULT_OT_game_check,

@@ -49,7 +49,7 @@ public final class FireSystem implements MineAssaultSystem {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("fire-15");
+        PayloadRegistrar r = event.registrar("fire-16");
         r.playToServer(FireShot.TYPE, FireShot.CODEC, (f, ctx) -> ServerFire.handle((ServerPlayer) ctx.player(), f));
         r.playToClient(ShotAck.Batch.TYPE, ShotAck.Batch.CODEC, (a, ctx) -> LocalGun.onAck(a));
     }

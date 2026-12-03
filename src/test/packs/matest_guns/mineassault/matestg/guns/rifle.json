@@ -1,168 +1,160 @@
 {
- "feed": {
-  "magazine": {
-   "accepts": "#matest:stanag_like"
-  }
- },
- "fireModes": [
-  "semi",
-  "auto"
- ],
- "rpm": 750,
- "ballistics": {
-  "damageFactor": 1.1
- },
- "spread": {
-  "stand": 1,
-  "kneel": 0.7,
-  "prone": 0.5,
-  "move": 2,
-  "ads": 0.2
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
-    ]
-   },
-   {
-    "time": 0.05,
-    "value": [
-     1,
-     1.2
-    ]
-   }
-  ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     -0.5,
-     0.5
-    ]
-   }
-  ]
- },
- "ads": {
-  "time": 0.25
- },
- "massKg": 3.1,
- "display": {
-  "thirdPerson": {
-   "translate": [
-    -0.07293,
-    0.73295,
-    -0.04455
-   ],
-   "rotate": [
-    -90,
-    0,
-    180
-   ]
-  }
- },
- "model": "matestg:models/rifle.gltf",
- "skins": [
-  {
-   "name": "tan",
-   "texture": "matestg:textures/rifle_tan.png"
-  }
- ],
- "hide": [
-  "mount"
- ],
- "slots": {
-  "sight": {
-   "accepts": [
-    "matest:red_dot"
-   ],
-   "default": "matest:red_dot",
-   "placement": {
-    "matest:red_dot": {
-     "show": [
-      "mount"
-     ]
+  "feed": {
+    "magazine": {
+      "accepts": "#matest:stanag_like"
     }
-   }
   },
-  "barrel": {
-   "accepts": [
-    "matest:suppressor"
-   ]
+  "fireModes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 750,
+  "ballistics": {
+    "damageFactor": 1.1
   },
-  "grip": {
-   "accepts": [
-    "matest:underbarrel",
-    "matest:underbarrel_pump",
-    "matest:underbarrel_sighted"
-   ]
+  "spread": {
+    "stand": 1,
+    "kneel": 0.7,
+    "prone": 0.5,
+    "move": 2,
+    "ads": 0.2
+  },
+  "recoil": {
+    "mechanism": "direct_gas",
+    "device": "flash_hider"
+  },
+  "ads": {
+    "time": 0.25
+  },
+  "massKg": 3.1,
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.07293,
+        0.73295,
+        -0.04455
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ]
+    }
+  },
+  "model": "matestg:models/rifle.gltf",
+  "skins": [
+    {
+      "name": "tan",
+      "texture": "matestg:textures/rifle_tan.png"
+    }
+  ],
+  "hide": [
+    "mount"
+  ],
+  "slots": {
+    "sight": {
+      "accepts": [
+        "matest:red_dot"
+      ],
+      "default": "matest:red_dot",
+      "placement": {
+        "matest:red_dot": {
+          "show": [
+            "mount"
+          ]
+        }
+      }
+    },
+    "barrel": {
+      "accepts": [
+        "matest:suppressor"
+      ]
+    },
+    "grip": {
+      "accepts": [
+        "matest:underbarrel",
+        "matest:underbarrel_pump",
+        "matest:underbarrel_sighted"
+      ]
+    }
+  },
+  "animations": {
+    "fire": {
+      "clip": "shots",
+      "start": 0,
+      "end": 0.2
+    },
+    "reloadTactical": [
+      {
+        "clip": "reload",
+        "start": 0,
+        "end": 1
+      },
+      {
+        "clip": "reload",
+        "start": 1,
+        "end": 2.5,
+        "speed": 1.2
+      }
+    ]
+  },
+  "sounds": {
+    "fire": {
+      "event": "matest:gun.fire",
+      "range": 64
+    },
+    "fireDistant": {
+      "event": "matest:gun.fire",
+      "volume": 0.8,
+      "range": 256
+    },
+    "reloadTactical.1": {
+      "event": "matest:gun.fire"
+    },
+    "reloadTactical.0.0": {
+      "event": "matest:gun.fire",
+      "delay": 0.25
+    },
+    "reloadTactical.1.0": {
+      "event": "matest:gun.fire",
+      "delay": 0.5
+    },
+    "reloadTactical.1.1": {
+      "event": "matest:gun.fire",
+      "delay": 1.0
+    },
+    "reloadTactical.1.3": {
+      "event": "matest:gun.fire"
+    },
+    "fire3p": {
+      "event": "matest:gun.fire3p",
+      "range": 48
+    },
+    "fireSuppressed3p": {
+      "event": "matest:gun.fire3p",
+      "volume": 0.5,
+      "range": 32
+    },
+    "fireTail": {
+      "event": "matest:gun.fire"
+    },
+    "holster": {
+      "event": "matest:gun.fire"
+    },
+    "hit": {
+      "event": "matest:gun.fire"
+    },
+    "hitHead": {
+      "event": "matest:gun.fire"
+    },
+    "kill": {
+      "event": "matest:gun.fire"
+    },
+    "casing": {
+      "event": "matest:gun.fire",
+      "volume": 0.8,
+      "range": 3,
+      "delay": 0.5
+    }
   }
- },
- "animations": {
-  "fire": {
-   "clip": "shots",
-   "start": 0,
-   "end": 0.2
-  },
-  "reloadTactical": [
-   {
-    "clip": "reload",
-    "start": 0,
-    "end": 1
-   },
-   {
-    "clip": "reload",
-    "start": 1,
-    "end": 2.5,
-    "speed": 1.2
-   }
-  ]
- },
- "sounds": {
-  "fire": {
-   "event": "matest:gun.fire",
-   "range": 64
-  },
-  "fireDistant": {
-   "event": "matest:gun.fire",
-   "volume": 0.8,
-   "range": 256
-  },
-  "reloadTactical.1": {
-   "event": "matest:gun.fire"
-  },
-  "fire3p": {
-   "event": "matest:gun.fire3p",
-   "range": 48
-  },
-  "fireSuppressed3p": {
-   "event": "matest:gun.fire3p",
-   "volume": 0.5,
-   "range": 32
-  },
-  "fireTail": {
-   "event": "matest:gun.fire"
-  },
-  "holster": {
-   "event": "matest:gun.fire"
-  },
-  "hit": {
-   "event": "matest:gun.fire"
-  },
-  "hitHead": {
-   "event": "matest:gun.fire"
-  },
-  "kill": {
-   "event": "matest:gun.fire"
-  },
-  "casing": {
-   "event": "matest:gun.fire",
-   "volume": 0.8,
-   "range": 3,
-   "delay": 0.5
-  }
- }
 }

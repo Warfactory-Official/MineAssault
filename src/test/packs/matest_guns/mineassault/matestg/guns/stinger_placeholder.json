@@ -1,73 +1,56 @@
 {
- "feed": {
-  "internal": {
-   "capacity": 1,
-   "calibres": [
-    "matest:stinger70"
-   ]
-  }
- },
- "action": "open",
- "fireModes": [
-  "semi"
- ],
- "rpm": 20,
- "spread": {
-  "stand": 0.5,
-  "kneel": 0.4,
-  "prone": 0.3,
-  "move": 2,
-  "ads": 0.2
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     2,
-     2
-    ]
-   }
-  ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
-    ]
-   }
-  ]
- },
- "ads": {
-  "time": 0.4
- },
- "massKg": 6,
- "flash": "launcher",
- "guided": {
-  "seeker": "infrared",
-  "missile": {
-   "speed": 200,
-   "accel": 400,
-   "burn": 4,
-   "maxG": 30,
-   "proximity": 1.5,
-   "impactDamage": 40,
-   "warhead": "wflib:standard",
-   "blast": {
-    "size": 1,
-    "breaksBlocks": false
-   }
+  "feed": {
+    "internal": {
+      "capacity": 1,
+      "calibres": [
+        "matest:stinger70"
+      ]
+    }
   },
-  "lockTime": 1.5,
-  "lockCone": 5,
-  "lockRange": 1200,
-  "lockGrace": 0.5,
-  "minSignature": 0.1,
-  "decoyChance": 0.9
- },
- "model": "matestg:models/launcher.gltf",
- "operations": [
-  "single_round_load"
- ]
+  "action": "open",
+  "fireModes": [
+    "semi"
+  ],
+  "rpm": 20,
+  "spread": {
+    "stand": 0.5,
+    "kneel": 0.4,
+    "prone": 0.3,
+    "move": 2,
+    "ads": 0.2
+  },
+  "recoil": {
+    "mechanism": "recoilless"
+  },
+  "ads": {
+    "time": 0.4
+  },
+  "massKg": 6,
+  "flash": "launcher",
+  "guided": {
+    "seeker": "infrared",
+    "missile": {
+      "speed": 200,
+      "accel": 400,
+      "burn": 4,
+      "maxG": 30,
+      "proximity": 1.5,
+      "impactDamage": 40,
+      "warhead": "wflib:standard",
+      "blast": {
+        "size": 1,
+        "breaksBlocks": false
+      }
+    },
+    "lockTime": 1.5,
+    "lockCone": 5,
+    "lockRange": 1200,
+    "lockGrace": 0.5,
+    "minSignature": 0.1,
+    "decoyChance": 0.9
+  },
+  "model": "matestg:models/launcher.gltf",
+  "operations": [
+    "single_round_load"
+  ]
 }

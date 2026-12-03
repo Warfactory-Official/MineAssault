@@ -41,7 +41,7 @@ ROLE_HINTS = {
     'muzzle': 'bore exit; -Z = shot direction',
     'breech': 'rear of the bore; -Z toward the muzzle',
     'eject': 'case spawn; -Z = ejection direction',
-    'butt': 'shoulder contact (pose.hold: shoulder)',
+    'butt': 'shoulder contact: rear end of the stock, plate centre; 1P pocket + 3P seat; none => pistol pocket + set',
     'cheek': 'cheek weld; ADS eye = cheek (or picked cheek_end notch) projected on the sight line',
     'grip_right': 'right fist end; +Y forearm -> fist',
     'grip_left': 'left fist end; absent => viewmodel rest',
@@ -426,7 +426,11 @@ def check_model(path, stamp=None):
     found = users(path, stamp) if pack is not None else []
     if not found:
         check_roles(gltf, report)
-        if pack is not None:
+        gun = path.with_name(path.name[:-len('_barrel.glb')] + '.glb') if path.name.endswith('_barrel.glb') else None
+        owners = [ident for kind, ident, *_ in users(gun, stamp) if kind == 'guns'] if gun and gun.is_file() else []
+        if owners:
+            report.notes.append(f'barrel item model of {", ".join(owners)} (part / spare barrel items)')
+        elif pack is not None:
             report.notes.append('no definition in these packs uses this model')
     for kind, ident, owner, data, field in found:
         where = f'{kind[:-1]} {ident}: '
@@ -446,7 +450,7 @@ def check_model(path, stamp=None):
                 report.errors.append(f"{where}{at}: node '{node}' has a matrix (not posable; hide ignored) => TRS")
         for at, segment in clip_refs(data) if kind == 'guns' else ():
             clip = segment.get('clip')
-            if clip == '*':
+            if clip == '*' or clip.startswith('@motion/'):  # another motion's clip: game loader checks the window
                 continue
             if clip not in durations_by_clip:
                 report.errors.append(f"{where}{at}: clip '{clip}' not in model {sorted(durations_by_clip)}")
@@ -460,6 +464,11 @@ def check_model(path, stamp=None):
             report.warnings += [where + 'iron sight: ' + m for m in warnings]
             (report.errors if shipped(owner) else report.warnings).extend(where + m for m in grip_rolls(path, data))
             report.warnings += [where + m for m in grip_reach(path, data)]
+            report.warnings += [where + m for m in butt_problems(path, data)]
+            report.notes.append(f'{where}third person set {pose_set(data, "butt" in roles_of(gltf))}')
+            barrel = path.with_name(path.stem + '_barrel.glb')
+            report.notes.append(f'{where}barrel item model ' + (barrel.name if barrel.is_file() else
+                                                                'none of its own (part item: first family member with one, else flat; tools/barrel_models.py)'))
         for skin in data.get('skins', []):
             for key, ref in (('texture', base), ('glow', glow or base)):
                 if key not in skin:
@@ -487,6 +496,24 @@ def iron_sight(path, data):
     return ([], []) if found is None else irons.problems(found[0])
 
 
+def roles_of(gltf):
+    return {(n.get('extras') or {}).get(ROLE) for n in gltf.get('nodes', []) if isinstance(n.get('extras'), dict)}
+
+
+def pose_set(data, butt):
+    """PoseSets.of: `thirdPerson.animation`, else `pose.hold`, else no butt => pistol."""
+    named = (data.get('thirdPerson') or {}).get('animation')
+    if named:
+        return named
+    hold = (data.get('pose') or {}).get('hold')
+    return 'pistol_default' if (hold == 'pistol' if hold else not butt) else 'rifle_default'
+
+
+def butt_problems(path, data):
+    from malib import butt
+    return butt.problems(butt.load(path), data)
+
+
 def grip_reach(path, data):
     """Grips at rest vs arm length, hip + ADS: past REACH_SLIDE beyond reach => shoulder dragged toward the gun.
     Asset issue: grip / model scale, never the stance."""
@@ -501,7 +528,7 @@ def grip_reach(path, data):
         return []
     pistol = preview.pistol_hold(path, data)
     mpu = reference.metres_per_unit(data)
-    pocket = armsolve.pocket(pistol, (data.get('pose') or {}).get('hipOffset', [0, 0, 0]))
+    pocket = armsolve.pocket(pistol, ((data.get('pose') or {}).get('hip') or {}).get('offset', [0, 0, 0]))
     out = []
     for name, ads in (('hip', 0.0), ('ADS', 1.0)):
         view = armsolve.view(at['cheek'], at.get('butt', at['grip_right']), mpu, pocket, ads, at['grip_right'] if pistol else None)

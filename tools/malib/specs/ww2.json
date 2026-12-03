@@ -329,6 +329,46 @@
    ],
    "action": "open",
    "flash": "pistol"
+  },
+  "bolt": {
+   "spec": "bolt_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/kar98.json",
+   "parts": {
+    "trigger": "trigga$|trigger$"
+   },
+   "grab": "right_end",
+   "grips": {
+    "trigger": "Trigger",
+    "muzzle": "socket_muzzle"
+   },
+   "operations": [
+    "bolt_manipulation",
+    "single_round_load",
+    "trigger"
+   ],
+   "action": "manual",
+   "flash": "sniper",
+   "loadSocket": {
+    "ahead": 0.081,
+    "below": 0.01
+   },
+   "round": "round_1"
+  },
+  "lahti": {
+   "spec": "lahti_family",
+   "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpk.json",
+   "parts": {
+    "charging_handle": "^ma charge$",
+    "trigger": "^trigger$"
+   },
+   "grab": "right_end",
+   "operations": [
+    "charging_handle",
+    "bolt",
+    "trigger"
+   ],
+   "action": "closed",
+   "flash": "mg"
   }
  },
  "calibres": {
@@ -363,6 +403,15 @@
    "round": null
   },
   "7.65x20": {
+   "round": null
+  },
+  "13.2x92sr": {
+   "round": null
+  },
+  "13.9x99b": {
+   "round": null
+  },
+  "20x138b": {
    "round": null
   }
  },
@@ -492,10 +541,23 @@
    "capacity": 32,
    "massKg": 0.4,
    "name": "7.65x20 box (32)"
+  },
+  "13.9x99b_5_boys": {
+   "model": "boys",
+   "capacity": 5,
+   "name": ".55 Boys box (5)",
+   "massKg": 0.8
+  },
+  "20x138b_10_lahti_l39": {
+   "model": "lahti_l39",
+   "capacity": 10,
+   "name": "20x138B Lahti box (10)",
+   "massKg": 3.8
   }
  },
  "guns": {
   "m1_garand": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "garand",
    "feed": {
     "magazine": {
@@ -517,6 +579,7 @@
    ]
   },
   "stg44": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "stg44",
    "creator": "du1701",
    "model": "low-poly-stg44-c343d353",
@@ -545,6 +608,7 @@
    }
   },
   "g43": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "g43",
    "creator": "tastytony",
    "model": "low-poly-gewehr-43-9d802e02",
@@ -567,6 +631,7 @@
    }
   },
   "svt_40": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "svt",
    "creator": "du1701",
    "model": "low-poly-svt-40-6d7310ad",
@@ -596,6 +661,7 @@
    }
   },
   "mp40": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "mp40",
    "creator": "du1701",
    "model": "low-poly-mp-40-1c1debb3",
@@ -630,6 +696,7 @@
    }
   },
   "mp38": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "mp38",
    "creator": "du1701",
    "model": "low-poly-mp-38-b041ab3d",
@@ -659,6 +726,7 @@
    }
   },
   "sten": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "sten",
    "creator": "du1701",
    "model": "low-poly-sten-mk-ii-4e21835e",
@@ -688,6 +756,7 @@
    }
   },
   "dp27": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:belt"},
    "family": "dp27",
    "creator": "du1701",
    "model": "low-poly-dp-27-6151a3f8",
@@ -722,6 +791,7 @@
    }
   },
   "thompson": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "thompson",
    "creator": "tastytony",
    "model": "low-poly-thompson-m1928-1e0f50d7",
@@ -749,6 +819,7 @@
    }
   },
   "m1_carbine": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "carbine",
    "creator": "tastytony",
    "model": "low-poly-m1-carbine-4d3315a1",
@@ -776,6 +847,7 @@
    }
   },
   "type100": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "type100",
    "creator": "du1701",
    "model": "low-poly-type-100-049f3980",
@@ -810,6 +882,7 @@
    }
   },
   "ppsh41": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "ppsh",
    "creator": "du1701",
    "model": "low-poly-ppsh-41-d610bf73",
@@ -845,6 +918,7 @@
    }
   },
   "m3": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "m3",
    "creator": "goldbergr",
    "model": "m3-submachine-gun-low-poly-80ba0060",
@@ -874,6 +948,7 @@
    }
   },
   "bar": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:belt"},
    "family": "bar",
    "creator": "du1701",
    "model": "low-poly-m1918-bar-3b73a938",
@@ -908,6 +983,7 @@
    }
   },
   "g41": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "g41",
    "creator": "goldbergr",
    "model": "gewehr-41-w-low-poly-64fb1373",
@@ -944,6 +1020,7 @@
    }
   },
   "pps43": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "pps43",
    "creator": "du1701",
    "model": "low-poly-pps-43-7ecc60d2",
@@ -973,6 +1050,7 @@
    }
   },
   "fg42": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "fg42",
    "creator": "goldbergr",
    "model": "fg-42-low-poly-4d829b03",
@@ -1015,6 +1093,7 @@
    }
   },
   "bren": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:belt"},
    "family": "bren",
    "creator": "tastytony",
    "model": "low-poly-bren-gun-035555d6",
@@ -1057,6 +1136,7 @@
    }
   },
   "owen": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "owen",
    "creator": "tastytony",
    "model": "low-poly-owen-gun-eb04dd26",
@@ -1098,6 +1178,7 @@
    }
   },
   "lewis": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:belt"},
    "family": "lewis",
    "creator": "tastytony",
    "model": "low-poly-lewis-gun-cb057971",
@@ -1139,6 +1220,7 @@
    }
   },
   "mas38": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:smg"},
    "family": "mas38",
    "creator": "tastytony",
    "model": "low-poly-mas-38-e78d7b0d",
@@ -1178,10 +1260,177 @@
      ]
     }
    }
+  },
+  "t_gewehr": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:amr"},
+   "wfap": "t_gewehr",
+   "family": "bolt",
+   "creator": "tastytony",
+   "model": "low-poly-t-gewehr-07197369",
+   "name": "Mauser T-Gewehr M1918",
+   "lengthM": 1.691,
+   "barrelMm": 984,
+   "massKg": 15.9,
+   "calibre": "13.2x92sr",
+   "rpm": 20,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    -23.2,
+    -11.1,
+    451.9
+   ],
+   "boltGroup": "\\.(bolt|boltcontrol|cockingpiece)$",
+   "parts": {
+    "trigger": "^trigger$"
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 288,
+     "front": -162
+    },
+    "align": false
+   },
+   "cheekFromButt": 0.23,
+   "feed": {
+    "internal": {
+     "capacity": 1,
+     "calibres": [
+      "wflib:13.2x92sr"
+     ],
+     "perRound": true
+    }
+   },
+   "round": {
+    "donor": {
+     "creator": "tastytony",
+     "model": "low-poly-serbu-rn-50-fb70dd65"
+    },
+    "part": "round_1",
+    "lengthMm": 132.6
+   }
+  },
+  "boys": {
+   "recoil": {"mechanism": "manual", "device": "bare", "brace": "shoulder", "character": "ma_recoil:amr"},
+   "wfap": "boys",
+   "family": "bren",
+   "creator": "tastytony",
+   "model": "low-poly-boys-anti-tank-rifle-f71a7d30",
+   "name": "Boys Anti-Tank Rifle",
+   "lengthM": 1.57,
+   "barrelMm": 910,
+   "massKg": 16,
+   "calibre": "13.9x99b",
+   "rpm": 30,
+   "fireModes": [
+    "semi"
+   ],
+   "parts": {
+    "trigger": "\\.trigger$",
+    "charging_handle": "\\.(bolt|boltrear|cockingpiece)$"
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 275,
+     "front": -175
+    },
+    "align": false
+   },
+   "cheekFromButt": 0.23,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/13.9x99b_5_boys"
+     ]
+    }
+   }
+  },
+  "lahti_l39": {
+   "recoil": {"mechanism": "short_stroke", "device": "big_brake", "character": "ma_recoil:amr"},
+   "wfap": "lahti_l39",
+   "family": "lahti",
+   "creator": "tastytony",
+   "model": "low-poly-lahti-l39-bbfbecec",
+   "name": "Lahti L-39",
+   "lengthM": 2.2,
+   "barrelMm": 1300,
+   "massKg": 49.5,
+   "calibre": "20x138b",
+   "rpm": 30,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    -20.3,
+    -62.6,
+    680.3
+   ],
+   "parts": {
+    "trigger": "^trigger$",
+    "charging_handle": "\\.(ch\\ turn|ch\\ unlock1|ch\\ unlock2)$"
+   },
+   "boltGroup": "\\.(bolt|ch\\ travel)$",
+   "partPivots": {
+    "charging_handle": [
+     31.9,
+     32.0,
+     643.5
+    ]
+   },
+   "irons": {
+    "window": [
+     0.75,
+     0.8
+    ],
+    "front": [
+     0.42,
+     0.45
+    ],
+    "atTip": true,
+    "align": false
+   },
+   "frames": {
+    "sight_rear": [
+     -79.5,
+     108.3,
+     608.7
+    ],
+    "sight_front": [
+     -79.5,
+     101.8,
+     -145.3
+    ],
+    "cheek": [
+     -79.5,
+     110.6,
+     869.9
+    ],
+    "grip_right": [
+     -20.4,
+     -103.0,
+     680.4
+    ],
+    "grip_left": [
+     -20.4,
+     -44.9,
+     381.3
+    ]
+   },
+   "cheekFromButt": 0.23,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_ww2:mag/20x138b_10_lahti_l39"
+     ]
+    }
+   }
   }
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  }
 }

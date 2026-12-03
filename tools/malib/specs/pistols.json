@@ -47,6 +47,7 @@
  },
  "guns": {
   "g17": {
+   "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-g17-a833e0d2",
    "name": "Glock 17",
@@ -66,6 +67,7 @@
    }
   },
   "m1911a1": {
+   "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-m1911a1-remade-4ce10e56",
    "name": "Colt M1911A1",
@@ -85,6 +87,7 @@
    }
   },
   "cz75b": {
+   "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-cz-75-b-ba03dcf8",
    "name": "CZ 75 B",
@@ -110,6 +113,7 @@
    }
   },
   "usp": {
+   "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-hk-usp-9mm-5a06cfce",
    "name": "HK USP",
@@ -134,6 +138,7 @@
    }
   },
   "pm": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-makarov-pistol-4a2aa976",
    "name": "Makarov PM",
@@ -163,6 +168,7 @@
    "creator": "notcplkerry"
   },
   "tt33": {
+   "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-tt-33-tokarev-0a99ff88",
    "name": "TT-33",
@@ -191,6 +197,7 @@
    }
   },
   "p226": {
+   "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-sig-sauer-p226-1980s-d27c2c30",
    "name": "SIG Sauer P226",
@@ -215,6 +222,7 @@
    }
   },
   "deagle": {
+   "recoil": {"mechanism": "gas_pistol", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-desert-eagle-xix-ecc8e8e9",
    "name": "Desert Eagle Mark XIX",
@@ -239,6 +247,7 @@
    }
   },
   "m9": {
+   "recoil": {"mechanism": "short_recoil", "device": "bare", "character": "ma_recoil:pistol"},
    "family": "pistol",
    "model": "low-poly-beretta-m9-15c1e7bf",
    "name": "Beretta M9",
@@ -316,6 +325,6 @@
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  }
 }

@@ -25,5 +25,19 @@
  "item.ma_attachments.bipod_hk21e": "HK21E Bipod",
  "item.ma_attachments.bipod_m60": "M60 Bipod",
  "item.ma_attachments.bipod_rpk74m": "RPK-74M Bipod",
- "item.ma_attachments.bipod_rpk": "RPK Bipod"
+ "item.ma_attachments.bipod_rpk": "RPK Bipod",
+ "item.ma_attachments.bipod_gm6_lynx": "Gepard GM6 Lynx Bipod",
+ "item.ma_attachments.bipod_xm109": "Barrett XM109 Bipod",
+ "item.ma_attachments.bipod_trex": "Snipex T-Rex Bipod",
+ "item.ma_attachments.bipod_m93": "Zastava M93 Black Arrow Bipod",
+ "item.ma_attachments.bipod_ntw20": "Denel NTW-20 Bipod",
+ "item.ma_attachments.bipod_mg3": "MG 3 Bipod",
+ "item.ma_attachments.bipod_l86a2": "L86A2 LSW Bipod",
+ "item.ma_attachments.pbs1": "PBS-1 Suppressor",
+ "item.ma_attachments.pbs4": "PBS-4 Suppressor",
+ "item.ma_attachments.1p63": "1P63 Obzor",
+ "item.ma_attachments.pk_as": "PK-AS",
+ "item.ma_attachments.okp7": "OKP-7",
+ "item.ma_attachments.ekp_8_15": "EKP-8-15 Kobra",
+ "item.ma_attachments.g36_zf": "G36 ZF 3x + reflex"
 }

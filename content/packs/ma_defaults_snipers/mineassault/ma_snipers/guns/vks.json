@@ -1,0 +1,662 @@
+{
+  "feed": {
+    "magazine": {
+      "accepts": [
+        "ma_snipers:mag/12.7x55_5_vks"
+      ]
+    }
+  },
+  "action": "manual",
+  "fireModes": [
+    "semi"
+  ],
+  "operations": [
+    "bolt_manipulation",
+    "trigger"
+  ],
+  "rpm": 30,
+  "ballistics": {
+    "barrelLength": 450
+  },
+  "spread": {
+    "stand": 4.935315,
+    "kneel": 2.961189,
+    "prone": 2.467658,
+    "move": 5.428847,
+    "ads": 0.04935315
+  },
+  "recoil": {
+    "mechanism": "manual",
+    "device": "flash_hider",
+    "character": "ma_recoil:bolt",
+    "prone": {
+      "pitch": 0.25,
+      "yaw": 0.25
+    }
+  },
+  "ads": {
+    "time": 0.25,
+    "zoom": 1.5
+  },
+  "massKg": 7,
+  "model": "ma_snipers:models/vks.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.06224,
+        0.71803,
+        -0.04492
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.01368934805243815,
+        0.01368934805243815,
+        0.01368934805243815
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.012833763799160767,
+        0.012833763799160767,
+        0.012833763799160767
+      ]
+    },
+    "frame": {
+      "scale": [
+        0.025667527598321534,
+        0.025667527598321534,
+        0.025667527598321534
+      ]
+    }
+  },
+  "flash": "sniper",
+  "animationFamily": "ma_motions_awp:awp",
+  "sounds": {
+    "charge.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16
+    },
+    "charge.2": {
+      "event": "ma_motions_awp:ai_awp/awp_rechember_ejectclick",
+      "range": 16
+    },
+    "charge.3": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16
+    },
+    "charge.4": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_end",
+      "range": 16
+    },
+    "cycle.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16
+    },
+    "cycle.2": {
+      "event": "ma_motions_awp:ai_awp/awp_rechember_ejectclick",
+      "range": 16
+    },
+    "cycle.3": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16
+    },
+    "cycle.4": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_end",
+      "range": 16
+    },
+    "draw": {
+      "event": "ma_motions_awp:ai_awp/awp_draw",
+      "range": 16
+    },
+    "dryFire": {
+      "event": "ma_motions_awp:dry_fire",
+      "range": 16
+    },
+    "fire": {
+      "event": "ma_motions_awp:ai_awp/awp_shoot",
+      "range": 64.0
+    },
+    "fire3p": {
+      "event": "ma_motions_awp:ai_awp/awp_shoot_3p",
+      "range": 64.0
+    },
+    "fireDistant": {
+      "event": "ma_motions_awp:ai_awp/awp_shoot_3p.gen_distant",
+      "range": 96.0
+    },
+    "fireSuppressed": {
+      "event": "ma_motions_awp:ai_awp/awp_silence",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_motions_awp:ai_awp/awp_silence_3p",
+      "range": 16.0
+    },
+    "inspect.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspect.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_ejectclick",
+      "range": 16
+    },
+    "inspect.10": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_rattle",
+      "range": 16
+    },
+    "inspect.12": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_loadround",
+      "range": 16
+    },
+    "inspect.13": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16
+    },
+    "inspect.14": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
+      "range": 16
+    },
+    "inspect.15": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_maghit",
+      "range": 16
+    },
+    "inspect.16": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_magin_02",
+      "range": 16
+    },
+    "inspect.17": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_tilt",
+      "range": 16
+    },
+    "inspect.18": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_empty_magpalmhit",
+      "range": 16
+    },
+    "inspect.19": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_end",
+      "range": 16
+    },
+    "inspect.2": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16
+    },
+    "inspect.3": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_rattle",
+      "range": 16
+    },
+    "inspect.4": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_raise1",
+      "range": 16
+    },
+    "inspect.5": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_rattle_catchbullet",
+      "range": 16
+    },
+    "inspect.6": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_maghit_01",
+      "range": 16
+    },
+    "inspect.7": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16
+    },
+    "inspect.8": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_fast_mvmnt",
+      "range": 16
+    },
+    "inspect.9": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_mag_tilt",
+      "range": 16
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_ejectclick",
+      "range": 16
+    },
+    "inspectEmpty.10": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_maghit",
+      "range": 16
+    },
+    "inspectEmpty.11": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_magin_02",
+      "range": 16
+    },
+    "inspectEmpty.12": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_tilt",
+      "range": 16
+    },
+    "inspectEmpty.13": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_empty_magpalmhit",
+      "range": 16
+    },
+    "inspectEmpty.14": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_end",
+      "range": 16
+    },
+    "inspectEmpty.2": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16
+    },
+    "inspectEmpty.3": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_rattle",
+      "range": 16
+    },
+    "inspectEmpty.4": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_raise1",
+      "range": 16
+    },
+    "inspectEmpty.5": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_boltback",
+      "range": 16
+    },
+    "inspectEmpty.6": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
+      "range": 16
+    },
+    "inspectEmpty.7": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16
+    },
+    "inspectEmpty.9": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
+      "range": 16
+    },
+    "loadStart.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "loadStart.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16
+    },
+    "loadStart.2": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_mag_drop",
+      "range": 16
+    },
+    "loadStart.3": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_rattle",
+      "range": 16
+    },
+    "loadStart.4": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_fast_maghit",
+      "range": 16
+    },
+    "loadStart.5": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16
+    },
+    "reloadEmpty.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "reloadEmpty.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16
+    },
+    "reloadEmpty.2": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_mag_drop",
+      "range": 16
+    },
+    "reloadEmpty.3": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_rattle",
+      "range": 16
+    },
+    "reloadEmpty.4": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_fast_maghit",
+      "range": 16
+    },
+    "reloadEmpty.5": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16
+    },
+    "reloadEmpty.6": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16
+    },
+    "reloadEmpty.7": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_boltclose",
+      "range": 16
+    },
+    "reloadEmpty.8": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16
+    },
+    "reloadTactical.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "reloadTactical.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16
+    },
+    "reloadTactical.2": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_mag_drop",
+      "range": 16
+    },
+    "reloadTactical.3": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_rattle",
+      "range": 16
+    },
+    "reloadTactical.4": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_fast_maghit",
+      "range": 16
+    },
+    "reloadTactical.5": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_awp:ai_awp/awp_put_away",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16
+    },
+    "inspectUnloaded.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspectUnloaded.1": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_end",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "inspect.11.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt.a0",
+      "range": 16,
+      "delay": 0.02
+    },
+    "inspect.12.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt.a1",
+      "range": 16,
+      "delay": 0.29
+    },
+    "inspectEmpty.8.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt.a0",
+      "range": 16,
+      "delay": 0.02
+    },
+    "inspectEmpty.9.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt.a1",
+      "range": 16,
+      "delay": 0.3234
+    }
+  },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_attachments:atacr",
+        "ma_attachments:elcan_specterdr",
+        "ma_attachments:eotech_xps2",
+        "ma_attachments:pso1",
+        "ma_attachments:romeo_8t",
+        "ma_attachments:ta11_acog",
+        "ma_attachments:ta33_acog",
+        "ma_attachments:vudu",
+        "ma_attachments:xm157",
+        "ma_sniper_optics:awm_scope",
+        "ma_sniper_optics:c14_scope",
+        "ma_sniper_optics:cs5_scope",
+        "ma_sniper_optics:hecate_scope",
+        "ma_sniper_optics:l96_scope",
+        "ma_sniper_optics:lynx_scope",
+        "ma_sniper_optics:m24_scope",
+        "ma_sniper_optics:m82_scope",
+        "ma_sniper_optics:ntw20_scope",
+        "ma_sniper_optics:r700_scope",
+        "ma_sniper_optics:trex_scope",
+        "ma_sniper_optics:wa2000_scope",
+        "ma_sniper_optics:xm109_scope"
+      ],
+      "placement": {
+        "ma_attachments:atacr": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:elcan_specterdr": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:eotech_xps2": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:pso1": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:romeo_8t": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:ta11_acog": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:ta33_acog": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:vudu": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_attachments:xm157": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:awm_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:c14_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:cs5_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:hecate_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:l96_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:lynx_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:m24_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:m82_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:ntw20_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:r700_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:trex_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:wa2000_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        },
+        "ma_sniper_optics:xm109_scope": {
+          "hide": [
+            "Object_24.frontsight_09",
+            "Object_25.rearsight_08",
+            "Object_26.rearsight_08",
+            "Object_26.frontsight_09",
+            "Object_27.rearsight_08",
+            "Object_34.frontsight_09"
+          ]
+        }
+      }
+    }
+  },
+  "barrel": {
+    "perShot": 1.93,
+    "tau": 159
+  }
+}

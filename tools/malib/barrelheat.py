@@ -4,13 +4,23 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from malib.recoil import LOADS
+# calibre -> powder charge g
+# TODO: duplicate of RecoilPhysics.CHARGE_G until barrel heat moves to the runtime
+CHARGE_G = {
+    '5.56x45': 1.7, '5.45x39': 1.5, '5.8x42': 1.7, '7.62x39': 1.6, '7.62x33': 0.9, '7.92x33': 1.6,
+    '7.62x51': 3.0, '7.62x54r': 3.1, '7.62x63': 3.3, '7.92x57': 3.0, '7.7x56r': 3.0, '6.8x51': 3.0,
+    '9.3x64': 4.5, '8.6x70': 5.5, '12.7x99': 15.2, '12.7x108': 17.0, '12.7x33': 1.2, '11.43x23': 0.35,
+    '9x19': 0.39, '9x18': 0.25, '9x39': 0.7, '4.6x30': 0.5, '5.7x28': 0.45, '7.62x25': 0.5,
+    '7.65x17': 0.2, '7.65x20': 0.25, '8x22': 0.3, '9x33r': 1.0, '11.43x33r': 2.5, '14.5x114': 22.0,
+    '20x82': 25.0, '25x59b': 30.0, '13.9x99b': 13.0, '13.2x92sr': 13.0, '12.7x55': 2.5, '20x138b': 43.0,
+    '20x110': 31.0, '40x53': 4.0, '40x46': 0.33, '12ga': 1.8, '23x75r': 3.0,
+}
 
 # M4A1 (5.56x45, 3.0 kg) = WFLib default 2 degC/shot, 120 s; user-tuned SAW (7.5 kg) 1.2 / 150 falls out of the same law
 ANCHOR_PER_SHOT = 2.0
 ANCHOR_TAU = 120
 ANCHOR_MASS = 3.0
-ANCHOR_CHARGE = LOADS['5.56x45'][2]
+ANCHOR_CHARGE = CHARGE_G['5.56x45']
 # rise ~ charge / effective mass^0.5; cooling constant ~ effective mass^(1/3)
 HEAT_MASS_EXP = 0.5
 COOL_MASS_EXP = 1 / 3
@@ -37,12 +47,12 @@ def quick_change(ns: str, gun_id: str, mass_kg: float) -> dict:
 
 
 def spec(gun_id: str, calibre: str, mass_kg: float) -> dict | None:
-    if calibre not in LOADS or calibre in EXCLUDED:
+    if calibre not in CHARGE_G or calibre in EXCLUDED:
         return None
     if gun_id in OVERRIDES:
         return OVERRIDES[gun_id]
     mass = mass_kg * HEAVY.get(gun_id, 1)
-    per_shot = ANCHOR_PER_SHOT * (LOADS[calibre][2] / ANCHOR_CHARGE) * (ANCHOR_MASS / mass) ** HEAT_MASS_EXP
+    per_shot = ANCHOR_PER_SHOT * (CHARGE_G[calibre] / ANCHOR_CHARGE) * (ANCHOR_MASS / mass) ** HEAT_MASS_EXP
     tau = ANCHOR_TAU * (mass / ANCHOR_MASS) ** COOL_MASS_EXP
     return {'perShot': round(max(per_shot, 0.1), 2), 'tau': round(tau)}
 

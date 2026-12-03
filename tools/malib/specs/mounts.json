@@ -2,11 +2,11 @@
  "attachments": [
   {
    "id": "ma_attachments",
-   "pack": "content/client/ma_attachments"
+   "pack": "content/packs/ma_attachments"
   },
   {
    "id": "ma_sniper_optics",
-   "pack": "content/client/ma_sniper_optics"
+   "pack": "content/packs/ma_sniper_optics"
   }
  ],
  "classes": {
@@ -27,7 +27,10 @@
    "ta33_acog"
   ],
   "dovetail_optics": [
-   "pso1"
+   "pso1",
+   "1p63",
+   "pk_as",
+   "okp7"
   ],
   "laser": [
    "peq15"
@@ -80,6 +83,17 @@
   ],
   "gp25": [
    "gp25"
+  ],
+  "optics_ru": [
+   "atacr",
+   "elcan_specterdr",
+   "eotech_xps2",
+   "romeo_8t",
+   "ta11_acog",
+   "ta33_acog",
+   "vudu",
+   "xm157",
+   "ekp_8_15"
   ]
  },
  "railsIgnored": {
@@ -127,18 +141,106 @@
  },
  "guns": {
   "ma_defaults_assault": {
-   "aai_acr": {
+   "beryl": {
     "frames": {
      "rail_start:top": [
-      7.12,
-      76.11,
-      132.0
+      -6.25,
+      92.5,
+      196.9
      ],
      "rail_end:top": [
-      7.12,
-      76.11,
-      -328.0
-     ]
+      -6.25,
+      92.5,
+      9.9
+     ],
+     "rail_start:top_front": [
+      -6.25,
+      92.5,
+      -62.7
+     ],
+     "rail_end:top_front": [
+      -6.25,
+      92.5,
+      -173.0
+     ],
+     "rail_start:left": {
+      "at": [
+       -30.0,
+       48.3,
+       -60.5
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:left": {
+      "at": [
+       -30.0,
+       48.3,
+       -173.0
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:right": {
+      "at": [
+       17.5,
+       48.3,
+       -60.5
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_end:right": {
+      "at": [
+       17.5,
+       48.3,
+       -173.0
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       -0.7071067811865476,
+       0.7071067811865476
+      ]
+     },
+     "rail_start:bottom": {
+      "at": [
+       -6.25,
+       18.2,
+       -60.5
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "rail_end:bottom": {
+      "at": [
+       -6.25,
+       18.2,
+       -173.0
+      ],
+      "rotation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
     },
     "slots": {
      "sight": {
@@ -149,6 +251,48 @@
       "accepts": "accessories",
       "rail": "top"
      },
+     "rail_top_front": {
+      "accepts": [
+       "accessories"
+      ],
+      "rail": "top_front"
+     },
+     "rail_left": {
+      "accepts": "accessories",
+      "rail": "left"
+     },
+     "rail_right": {
+      "accepts": "accessories",
+      "rail": "right"
+     },
+     "rail_bottom": {
+      "accepts": [
+       "klesch_2d",
+       "magpul_rvg",
+       "peq15",
+       "weapon_light"
+      ],
+      "rail": "bottom"
+     }
+    },
+    "railNodes": {
+     "top": "rail top",
+     "top_front": "rail top front"
+    }
+   },
+   "aai_acr": {
+    "frames": {
+     "mount_socket:sight": [
+      6.52,
+      85.29,
+      165.0
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "optics"
+     },
+     "rail_top": null,
      "laser": null
     }
    },
@@ -283,170 +427,129 @@
    },
    "aek_971": {
     "frames": {
-     "rail_start:ak_side": [
-      -20.5,
-      81.69,
-      187.4
-     ],
-     "rail_end:ak_side": [
-      -20.5,
-      81.69,
-      27.4
+     "mount_socket:sight": [
+      -36.9,
+      39.0,
+      168.0
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
-     }
+     "grip": null,
+     "barrel": null
     }
    },
    "aek_972": {
     "frames": {
-     "rail_start:ak_side": [
-      -26.63,
-      97.39,
-      186.2
-     ],
-     "rail_end:ak_side": [
-      -26.63,
-      97.39,
-      26.2
+     "mount_socket:sight": [
+      -42.6,
+      38.0,
+      143.0
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
-     }
+      "accepts": "dovetail_optics"
+     },
+     "barrel": null
     }
    },
    "ak_101": {
     "frames": {
-     "rail_start:ak_side": [
-      -27.76,
-      73.36,
-      182.2
-     ],
-     "rail_end:ak_side": [
-      -27.76,
-      73.36,
-      22.2
+     "mount_socket:sight": [
+      -43.6,
+      29.5,
+      169.1
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
-     }
+     "grip": null,
+     "barrel": null
     }
    },
    "ak_102": {
     "frames": {
-     "rail_start:ak_side": [
-      -25.98,
-      70.45,
-      154.2
-     ],
-     "rail_end:ak_side": [
-      -25.98,
-      70.45,
-      -5.8
+     "mount_socket:sight": [
+      -42.3,
+      26.9,
+      115.9
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
-     }
+     "grip": null,
+     "barrel": null
     }
    },
    "ak_104": {
     "frames": {
-     "rail_start:ak_side": [
-      -27.9,
-      70.57,
-      154.2
-     ],
-     "rail_end:ak_side": [
-      -27.9,
-      70.57,
-      -5.8
+     "mount_socket:sight": [
+      -42.7,
+      26.9,
+      115.5
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
-     }
+     "grip": null,
+     "barrel": null
     }
    },
    "ak_105": {
     "frames": {
-     "rail_start:ak_side": [
-      -26.83,
-      70.36,
-      154.18
-     ],
-     "rail_end:ak_side": [
-      -26.83,
-      70.36,
-      -5.82
+     "mount_socket:sight": [
+      -42.9,
+      26.6,
+      116.1
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
-     }
+     "grip": null,
+     "barrel": null
     }
    },
    "ak_107": {
     "frames": {
-     "rail_start:ak_side": [
-      -26.99,
-      68.95,
-      182.21
-     ],
-     "rail_end:ak_side": [
-      -26.99,
-      68.95,
-      22.21
-     ],
      "rail_start:top": [
       -10.69,
       78.06,
-      74.2
+      131.3
      ],
      "rail_end:top": [
       -10.69,
       78.06,
-      21.2
+      16.3
+     ],
+     "mount_socket:sight": [
+      -43.4,
+      35.6,
+      168.9
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
+     "sight_rail": {
+      "accepts": "optics_ru",
+      "rail": "top",
+      "excludes": [
+       "sight"
+      ]
      },
+     "grip": null,
      "rail_top": {
       "accepts": [
        "klesch_2d",
@@ -454,40 +557,40 @@
        "weapon_light"
       ],
       "rail": "top"
-     }
+     },
+     "barrel": null
     }
    },
    "ak_108": {
     "frames": {
-     "rail_start:ak_side": [
-      -28.34,
-      69.3,
-      182.2
-     ],
-     "rail_end:ak_side": [
-      -28.34,
-      69.3,
-      22.2
-     ],
      "rail_start:top": [
       -10.95,
       78.42,
-      73.71
+      131.0
      ],
      "rail_end:top": [
       -10.95,
       78.42,
-      20.71
+      16.1
+     ],
+     "mount_socket:sight": [
+      -43.7,
+      36.0,
+      168.6
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
+     "sight_rail": {
+      "accepts": "optics_ru",
+      "rail": "top",
+      "excludes": [
+       "sight"
+      ]
      },
+     "grip": null,
      "rail_top": {
       "accepts": [
        "klesch_2d",
@@ -495,30 +598,24 @@
        "weapon_light"
       ],
       "rail": "top"
-     }
+     },
+     "barrel": null
     }
    },
    "ak_109": {
     "frames": {
-     "rail_start:ak_side": [
-      -27.7,
-      71.35,
-      182.18
-     ],
-     "rail_end:ak_side": [
-      -27.7,
-      71.35,
-      22.18
+     "mount_socket:sight": [
+      -43.3,
+      27.8,
+      168.9
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
+      "accepts": "dovetail_optics"
      },
-     "grip": {
-      "accepts": "gp25"
-     }
+     "grip": null,
+     "barrel": null
     }
    },
    "ak_12": {
@@ -614,7 +711,7 @@
     },
     "slots": {
      "sight": {
-      "accepts": "optics",
+      "accepts": "optics_ru",
       "rail": "top"
      },
      "rail_top": {
@@ -652,7 +749,8 @@
        "weapon_light"
       ],
       "rail": "right"
-     }
+     },
+     "barrel": null
     }
    },
    "ak_12_2012": {
@@ -670,14 +768,15 @@
     },
     "slots": {
      "sight": {
-      "accepts": "optics",
+      "accepts": "optics_ru",
       "rail": "top"
      },
      "rail_top": {
       "accepts": "accessories",
       "rail": "top"
      },
-     "laser": null
+     "laser": null,
+     "barrel": null
     }
    },
    "ak_200": {
@@ -783,7 +882,7 @@
     },
     "slots": {
      "sight": {
-      "accepts": "optics",
+      "accepts": "optics_ru",
       "rail": "top"
      },
      "rail_top": {
@@ -836,7 +935,8 @@
        "weapon_light"
       ],
       "rail": "right"
-     }
+     },
+     "barrel": null
     }
    },
    "ak_201": {
@@ -942,7 +1042,7 @@
     },
     "slots": {
      "sight": {
-      "accepts": "optics",
+      "accepts": "optics_ru",
       "rail": "top"
      },
      "rail_top": {
@@ -995,7 +1095,8 @@
        "weapon_light"
       ],
       "rail": "right"
-     }
+     },
+     "barrel": null
     }
    },
    "ak_202": {
@@ -1101,7 +1202,7 @@
     },
     "slots": {
      "sight": {
-      "accepts": "optics",
+      "accepts": "optics_ru",
       "rail": "top"
      },
      "rail_top": {
@@ -1154,7 +1255,8 @@
        "weapon_light"
       ],
       "rail": "right"
-     }
+     },
+     "barrel": null
     }
    },
    "ak_203": {
@@ -1260,7 +1362,7 @@
     },
     "slots": {
      "sight": {
-      "accepts": "optics",
+      "accepts": "optics_ru",
       "rail": "top"
      },
      "rail_top": {
@@ -1313,7 +1415,8 @@
        "weapon_light"
       ],
       "rail": "right"
-     }
+     },
+     "barrel": null
     }
    },
    "ak_205": {
@@ -1419,7 +1522,7 @@
     },
     "slots": {
      "sight": {
-      "accepts": "optics",
+      "accepts": "optics_ru",
       "rail": "top"
      },
      "rail_top": {
@@ -1472,27 +1575,23 @@
        "weapon_light"
       ],
       "rail": "right"
-     }
+     },
+     "barrel": null
     }
    },
    "an_94": {
     "frames": {
-     "rail_start:ak_side": [
-      -24.76,
-      60.78,
-      182.2
-     ],
-     "rail_end:ak_side": [
-      -24.76,
-      60.78,
-      22.2
+     "mount_socket:sight": [
+      -40.8,
+      27.5,
+      169.2
      ]
     },
     "slots": {
      "sight": {
-      "accepts": "dovetail_optics",
-      "rail": "ak_side"
-     }
+      "accepts": "dovetail_optics"
+     },
+     "barrel": null
     }
    },
    "arx160": {
@@ -2097,12 +2196,12 @@
    "ak_74m": {
     "frames": {
      "rail_start:ak_side": [
-      -25.98,
+      -41.98,
       69.97,
       182.2
      ],
      "rail_end:ak_side": [
-      -25.98,
+      -41.98,
       69.97,
       22.2
      ]
@@ -2111,6 +2210,11 @@
      "sight": {
       "accepts": "dovetail_optics",
       "rail": "ak_side"
+     },
+     "barrel": {
+      "accepts": [
+       "pbs4"
+      ]
      }
     }
    },
@@ -2158,6 +2262,11 @@
        "weapon_light"
       ],
       "rail": "bottom"
+     },
+     "barrel": null,
+     "sight": {
+      "accepts": "optics_ru",
+      "rail": "top"
      }
     }
    },
@@ -2651,14 +2760,44 @@
       "rail": "right"
      }
     }
+   },
+   "akm": {
+    "slots": {
+     "barrel": {
+      "accepts": [
+       "pbs1"
+      ]
+     }
+    }
+   },
+   "aks_74": {
+    "slots": {
+     "barrel": {
+      "accepts": [
+       "pbs4"
+      ]
+     }
+    }
+   },
+   "aks_74u": {
+    "slots": {
+     "barrel": {
+      "accepts": [
+       "pbs4"
+      ]
+     }
+    }
+   },
+   "rpk": {
+    "slots": {
+     "barrel": null
+    }
    }
   },
   "ma_defaults_smgs": {
    "bizon": {
     "slots": {
-     "barrel": {
-      "accepts": "can_pistol"
-     }
+     "barrel": null
     }
    },
    "colt9mm": {
@@ -2897,16 +3036,12 @@
    },
    "pm": {
     "slots": {
-     "barrel": {
-      "accepts": "can_pistol"
-     }
+     "barrel": null
     }
    },
    "tt33": {
     "slots": {
-     "barrel": {
-      "accepts": "can_pistol"
-     }
+     "barrel": null
     }
    },
    "usp": {
@@ -3111,12 +3246,12 @@
    "svd": {
     "frames": {
      "rail_start:ak_side": [
-      -25.69,
+      -41.69,
       50.97,
       248.7
      ],
      "rail_end:ak_side": [
-      -25.69,
+      -41.69,
       50.97,
       88.7
      ]
@@ -3131,12 +3266,12 @@
    "svdk": {
     "frames": {
      "rail_start:ak_side": [
-      -32.78,
+      -48.48,
       40.67,
       274.6
      ],
      "rail_end:ak_side": [
-      -32.78,
+      -48.48,
       40.67,
       114.6
      ]
@@ -3151,12 +3286,12 @@
    "svds": {
     "frames": {
      "rail_start:ak_side": [
-      -24.66,
+      -40.66,
       60.49,
       227.5
      ],
      "rail_end:ak_side": [
-      -24.66,
+      -40.66,
       60.49,
       67.5
      ]
@@ -3171,12 +3306,12 @@
    "vss": {
     "frames": {
      "rail_start:ak_side": [
-      -26.02,
+      -42.02,
       67.69,
       170.7
      ],
      "rail_end:ak_side": [
-      -26.02,
+      -42.02,
       67.69,
       10.7
      ]
@@ -4329,6 +4464,16 @@
       ],
       "rail": "top_front"
      }
+    }
+   },
+   "osv96": {
+    "slots": {
+     "barrel": null
+    }
+   },
+   "vks": {
+    "slots": {
+     "barrel": null
     }
    }
   },
@@ -5641,6 +5786,11 @@
        "weapon_light"
       ],
       "rail": "right"
+     },
+     "barrel": null,
+     "sight": {
+      "accepts": "optics_ru",
+      "rail": "top"
      }
     }
    },
@@ -5950,11 +6100,67 @@
      "rail_top": {
       "accepts": "accessories",
       "rail": "top"
+     },
+     "barrel": null,
+     "sight": {
+      "accepts": "optics_ru",
+      "rail": "top"
      }
+    }
+   },
+   "groza": {
+    "slots": {
+     "barrel": null
+    }
+   },
+   "tkb0146": {
+    "slots": {
+     "barrel": null
+    }
+   },
+   "tkb408": {
+    "slots": {
+     "barrel": null
     }
    }
   },
-  "ma_defaults_9x39": {},
+  "ma_defaults_9x39": {
+   "vsk_94": {
+    "frames": {
+     "rail_start:ak_side": [
+      -27.5,
+      36.2,
+      148.2
+     ],
+     "rail_end:ak_side": [
+      -27.5,
+      36.2,
+      7.4
+     ]
+    },
+    "slots": {
+     "sight": {
+      "accepts": "dovetail_optics",
+      "rail": "ak_side"
+     }
+    }
+   },
+   "9a91": {
+    "slots": {
+     "barrel": null
+    }
+   },
+   "sr2": {
+    "slots": {
+     "barrel": null
+    }
+   },
+   "sr2m": {
+    "slots": {
+     "barrel": null
+    }
+   }
+  },
   "ma_defaults_bolt": {},
   "ma_defaults_revolvers": {
    "rhino": {

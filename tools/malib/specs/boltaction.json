@@ -43,6 +43,7 @@
   },
   "guns": {
     "kar98k": {
+      "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
       "family": "bolt",
       "model": "low-poly-kar98k-mauser-karabiner-98k-9e17d39d",
       "name": "Karabiner 98k",
@@ -75,6 +76,7 @@
       }
     },
     "mosin": {
+      "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
       "family": "bolt",
       "model": "low-poly-mosin-nagant-1891-30-2eb25ee9",
       "name": "Mosin-Nagant M91/30",

@@ -398,4 +398,13 @@ class MotionBindingTest {
         track.apply(3, pose);
         assertEquals(3, pose[base]);
     }
+
+    @Test
+    void magHoldRidesOnlyNearTheMagazineAxis() {
+        assertEquals(1, MotionBinding.magHold(new Vector3f(-0.01F, -0.078F, 0.006F), 0.104F), 1e-6);
+        assertEquals(1, MotionBinding.magHold(new Vector3f(0, -0.12F, 0), 0.104F), 1e-6);
+        assertEquals(0, MotionBinding.magHold(new Vector3f(-0.085F, -0.065F, -0.087F), 0.104F), 1e-6);
+        float edge = MotionBinding.magHold(new Vector3f(0.07F, -0.05F, 0), 0.104F);
+        assertEquals(0.5F, edge, 1e-6);
+    }
 }

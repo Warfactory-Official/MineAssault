@@ -538,6 +538,162 @@
      ]
     }
    }
+  },
+  "ba50_scope": {
+   "source": "prepared_tastytony/low-poly-bushmaster-ba-50-9d66529b",
+   "part": "optic_1",
+   "scale": 0.003010425514347447,
+   "kind": "sight",
+   "slot": "sight",
+   "lens": {
+    "disc": true
+   },
+   "eyeMm": 90,
+   "span": true,
+   "name": "Rifle scope 3.5-10x40 (BA50)",
+   "def": {
+    "massKg": 0.6,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.25
+     }
+    },
+    "sight": {
+     "zoom": [
+      3.5,
+      10.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/mil_hash.png",
+     "reticleSize": 412.5,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        3.5,
+        10.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "as50_scope": {
+   "source": "prepared_tastytony/low-poly-accuracy-international-as-50-4f854367",
+   "part": "optic_1",
+   "scale": 0.0015525988508727103,
+   "kind": "sight",
+   "slot": "sight",
+   "lens": {
+    "disc": true
+   },
+   "eyeMm": 90,
+   "span": true,
+   "name": "Rifle scope 5-25x56 (AS50)",
+   "def": {
+    "massKg": 1.1,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.25
+     }
+    },
+    "sight": {
+     "zoom": [
+      5.0,
+      25.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/mil_hash.png",
+     "reticleSize": 412.5,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        5.0,
+        25.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "alligator_scope": {
+   "source": "prepared_tastytony/low-poly-snipex-alligator-43930e0b",
+   "part": "optic_1",
+   "scale": 0.009954537626659049,
+   "kind": "sight",
+   "slot": "sight",
+   "lens": {
+    "disc": true
+   },
+   "eyeMm": 90,
+   "span": true,
+   "name": "Rifle scope 3-12x50 (Alligator)",
+   "def": {
+    "massKg": 0.9,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.25
+     }
+    },
+    "sight": {
+     "zoom": [
+      3.0,
+      12.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/mil_hash.png",
+     "reticleSize": 412.5,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        3.0,
+        12.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "dtsrs_scope": {
+   "source": "prepared_tastytony/low-poly-dt-srs-afded97c",
+   "part": "optic_1",
+   "scale": 1.0360747262185956,
+   "kind": "sight",
+   "slot": "sight",
+   "lens": {
+    "disc": true
+   },
+   "eyeMm": 90,
+   "span": true,
+   "name": "Rifle scope 5-25x56 (SRS)",
+   "def": {
+    "massKg": 1.0,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.25
+     }
+    },
+    "sight": {
+     "zoom": [
+      5.0,
+      25.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/mil_hash.png",
+     "reticleSize": 412.5,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        5.0,
+        25.0
+       ]
+      }
+     ]
+    }
+   }
   }
  }
 }

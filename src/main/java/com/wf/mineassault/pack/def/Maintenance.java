@@ -21,7 +21,7 @@ public record Maintenance(ResourceLocation family, @Nullable String familyName, 
                           @Nullable ResourceLocation calibre, String length, String barrelGroup, float fragility) {
     public static final float DP = 100, RAIN = 0.004F, SWIM = 0.05F;
     /** Cleanliness lost per shot / per s in rain / per s swimming, x role share x {@link #fragility}. */
-    public static final float DIRT_SHOT = 0.0013F, DIRT_RAIN = 0.01F, DIRT_SWIM = 0.05F;
+    public static final float DIRT_SHOT = 0.0013F, DIRT_RAIN = 0.001F, DIRT_SWIM = 0.05F;
     /** Fouling failure chance by cleanliness: same shape as the dp {@link Curve}. */
     public static final Curve CLEAN = new Curve(0.5F, 0.35F, 2);
     public static final Maintenance NONE = new Maintenance(ResourceLocation.withDefaultNamespace("none"), null,

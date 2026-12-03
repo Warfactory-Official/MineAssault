@@ -4,6 +4,6 @@
   "model": "ma_motions_ugl:models/motions/slide/load_end.glb",
   "clip": "loadEnd",
   "start": 0.0,
-  "end": 0.8,
+  "end": 0.9,
   "speed": 1.0
 }

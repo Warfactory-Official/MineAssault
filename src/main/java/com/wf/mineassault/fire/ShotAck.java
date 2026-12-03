@@ -13,10 +13,11 @@ import java.util.List;
 
 /**
  * One shot's verdict. {@code roundKeys}: WFLib round keys, one per pellet (rocket: entity id); empty when refused.
- * Travels in {@link Batch}: one per player per server tick, sent after that tick's inventory sync.
+ * Travels in {@link Batch}: one per player per server tick, sent after that tick's inventory sync; {@code rolls}:
+ * the server's {@code FireMath.shotSeed} index after its last ack.
  */
 public record ShotAck(int seq, boolean accepted, long[] roundKeys) {
-    public record Batch(List<ShotAck> acks) implements CustomPacketPayload {
+    public record Batch(int rolls, List<ShotAck> acks) implements CustomPacketPayload {
         public static final Type<Batch> TYPE = new Type<>(MineAssault.id("shot_acks"));
         /** Acks one player gets per tick; beyond => the rest of that tick's packets unacked (flood). */
         public static final int MAX_ACKS = 256;
@@ -27,6 +28,7 @@ public record ShotAck(int seq, boolean accepted, long[] roundKeys) {
         }
 
         private static void write(ByteBuf b, Batch batch) {
+            ByteBufCodecs.VAR_INT.encode(b, batch.rolls);
             ByteBufCodecs.VAR_INT.encode(b, batch.acks.size());
             for (ShotAck a : batch.acks) {
                 ByteBufCodecs.VAR_INT.encode(b, a.seq);
@@ -39,6 +41,7 @@ public record ShotAck(int seq, boolean accepted, long[] roundKeys) {
         }
 
         private static Batch read(ByteBuf b) {
+            int rolls = ByteBufCodecs.VAR_INT.decode(b);
             int n = ByteBufCodecs.VAR_INT.decode(b);
             if (n < 1 || n > MAX_ACKS) {
                 throw new DecoderException("shot acks: " + n);
@@ -57,7 +60,7 @@ public record ShotAck(int seq, boolean accepted, long[] roundKeys) {
                 }
                 out.add(new ShotAck(seq, ok, keys));
             }
-            return new Batch(out);
+            return new Batch(rolls, out);
         }
 
         @Override

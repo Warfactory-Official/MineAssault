@@ -73,7 +73,8 @@
    "parts": {
     "charging_handle": "(?<!ma )\\bcharging handle$",
     "bolt": "(?<!ma )\\bbolt( carrier)?$",
-    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$",
+    "mag_release": "(?<!ma )\\bmag (catch|release)( [lr])?$|^magrelease$"
    },
    "grab": "rear_end",
    "operations": [
@@ -163,7 +164,8 @@
    "parts": {
     "charging_handle": "(?<!ma )\\bcharging handle$",
     "bolt": "(?<!ma )\\bbolt( carrier)?$",
-    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$",
+    "mag_release": "(?<!ma )\\bmag (catch|release)( [lr])?$|^magrelease$"
    },
    "grab": "rear_end",
    "operations": [
@@ -182,7 +184,8 @@
    "parts": {
     "charging_handle": "(?<!ma )\\bcharging handle$",
     "bolt": "(?<!ma )\\bbolt( carrier)?$",
-    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
+    "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$",
+    "mag_release": "(?<!ma )\\bmag (catch|release)( [lr])?$|^magrelease$"
    },
    "grab": "rear_end",
    "operations": [
@@ -484,10 +487,11 @@
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  },
  "guns": {
   "svd": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "ak",
    "model": "low-poly-svd-dragunov-9e766a8e",
    "name": "SVD Dragunov",
@@ -586,6 +590,7 @@
    }
   },
   "vss": {
+   "recoil": {"mechanism": "long_stroke", "device": "suppressor", "character": "ma_recoil:ak"},
    "family": "vss",
    "model": "low-poly-vss-vintorez-a1c9e3c8",
    "name": "VSS Vintorez",
@@ -639,6 +644,7 @@
    }
   },
   "m14": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "m14",
    "creator": "notcplkerry",
    "model": "low-poly-m14-97d26ba9",
@@ -685,6 +691,7 @@
    }
   },
   "mk14": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "mk14",
    "creator": "notcplkerry",
    "model": "low-poly-mk14-ebr-3a20a47c",
@@ -707,6 +714,7 @@
    }
   },
   "m110": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "ar",
    "model": "low-poly-m110-sass-3253ae4c",
    "name": "M110 SASS",
@@ -728,6 +736,7 @@
    "railExtension": "handguard"
   },
   "sr25": {
+   "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "ar_nogrip",
    "creator": "notcplkerry",
    "model": "low-poly-kac-sr-25-delta-force-carbine-7c163b2e",
@@ -750,8 +759,10 @@
    "parts": {
     "charging_handle": "(?<!ma )\\bcharging handle$",
     "bolt": "(?<!ma )\\bbolt group$",
-    "trigger": "^trigger$"
+    "trigger": "^trigger$",
+    "mag_release": "^sr25 mag release$"
    },
+   "nodes": {"sr25 mag release": [0.0, 0.45, 80.87]},
    "triggerAt": [
     0.1,
     -25,
@@ -760,6 +771,7 @@
    "handguard": null
   },
   "hk417": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "hk417",
    "creator": "tastytony",
    "model": "low-poly-hk417-36acd0c8",
@@ -835,6 +847,7 @@
    }
   },
   "sks": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:battle"},
    "family": "sks",
    "model": "low-poly-sks-0a0de833",
    "name": "SKS",
@@ -867,6 +880,7 @@
    }
   },
   "g3": {
+   "recoil": {"mechanism": "delayed", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "g3",
    "model": "low-poly-hk-g3-86ff0182",
    "name": "G3",
@@ -931,6 +945,7 @@
    }
   },
   "fal": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "fal",
    "model": "low-poly-fn-fal-b525447a",
    "name": "FN FAL",
@@ -975,6 +990,7 @@
    }
   },
   "scar_h_pr": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "scar",
    "creator": "notcplkerry",
    "model": "low-poly-fn-scar-h-pr-336291d4",
@@ -996,6 +1012,7 @@
    }
   },
   "svds": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "ak",
    "creator": "veightyfive",
    "model": "low-poly-svds-37f73f1b",
@@ -1084,6 +1101,7 @@
    }
   },
   "svdk": {
+   "recoil": {"mechanism": "short_stroke", "device": "brake", "character": "ma_recoil:battle"},
    "family": "ak",
    "creator": "tastytony",
    "model": "low-poly-svdk-ad62a7c8",
@@ -1093,7 +1111,7 @@
    "massKg": 6.5,
    "calibre": "9.3x64",
    "rpm": 300,
-   "leaf": {"window": [0.497, 0.552], "above": [0.0183, 0.0275]},
+   "leaf": {"window": [0.497, 0.552], "above": [0.0266, 0.04]},
    "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:9.3x64/ball"},
    "fireModes": [
     "semi"
@@ -1123,29 +1141,30 @@
     "align": false
    },
    "triggerAt": [
-    -16,
-    -18,
-    245
+    -15.7805,
+    -26.2334,
+    245.007
    ],
    "frames": {
     "grip_right": [
-     -18,
-     -55,
-     239
+     -17.7805,
+     -80.0823,
+     239.007
     ],
     "sight_rear": [
-     -16.5,
-     59.5,
-     5
+     -16.2805,
+     86.5584,
+     5.007
     ],
     "sight_front": [
-     -16.2,
-     59.6,
-     -563
+     -15.9805,
+     86.7039,
+     -562.993
     ]
    }
   },
   "m14_du": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "m14du",
    "model": "low-poly-m14-d294b56f",
    "name": "M14 (wood)",
@@ -1192,6 +1211,7 @@
    }
   },
   "m21": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "m21",
    "model": "low-poly-m21-4df712e1",
    "name": "M21",

@@ -135,17 +135,13 @@
       {
         "clip": "reload_empty",
         "start": 0.0333,
-        "end": 0.9
+        "end": 0.7333
       },
       {
         "clip": "reload_empty",
-        "start": 0.9,
-        "end": 1.1333
-      },
-      {
-        "clip": "reload_empty",
-        "start": 1.1333,
-        "end": 1.4
+        "start": 1.3333,
+        "end": 1.4,
+        "blend": 0.1
       },
       {
         "clip": "reload_empty",
@@ -365,10 +361,18 @@
         "end": 5.9333,
         "blend": 0.4
       }
+    ],
+    "drawEmpty": [
+      {
+        "clip": "draw",
+        "start": 0.0,
+        "end": 0.6
+      }
     ]
   },
   "reversed": {
-    "takedown": "draw"
+    "takedown": "draw",
+    "takedownEmpty": "drawEmpty"
   },
   "realLengthM": 0.785,
   "motion": {
@@ -432,7 +436,17 @@
       }
     },
     "parts": {
-      "charging_handle": "pull_handle",
+      "charging_handle": {
+        "node": "pull_handle",
+        "byAction": {
+          "drawEmpty": {
+            "hold": {
+              "clip": "static_bolt_caught",
+              "time": 0.0
+            }
+          }
+        }
+      },
       "magazine": {
         "node": "mag_standard",
         "origin": "mag_socket",
@@ -441,6 +455,12 @@
             "node": "additional_magazine",
             "reference": {
               "clip": "reload_empty",
+              "time": 0.0
+            }
+          },
+          "drawEmpty": {
+            "hold": {
+              "clip": "static_bolt_caught",
               "time": 0.0
             }
           }
@@ -549,8 +569,8 @@
     "unload.4": "reloadTactical.5",
     "loadStart.0": "reloadEmpty.0",
     "loadStart.1": "reloadEmpty.1",
-    "loadStart.4": "reloadEmpty.4",
-    "loadStart.5": "reloadEmpty.5",
+    "loadStart.3": "reloadEmpty.4",
+    "loadStart.4": "reloadEmpty.5",
     "charge.1": "reloadEmpty.6",
     "charge.2": "reloadEmpty.7",
     "charge.3": "reloadEmpty.8",
@@ -560,7 +580,9 @@
     "inspectUnloaded.2": "inspect.11",
     "inspectUnloadedEmpty.0": "inspectEmpty.0",
     "inspectUnloadedEmpty.1": "inspectEmpty.1",
-    "inspectUnloadedEmpty.3": "inspectEmpty.10"
+    "inspectUnloadedEmpty.3": "inspectEmpty.10",
+    "drawEmpty": "draw",
+    "takedownEmpty": "holster"
   },
   "commits": {
     "reloadTactical": 1.6,
@@ -571,7 +593,8 @@
     "reloadEmpty": 0.2666,
     "charge": 0.2666,
     "reloadTactical": 0.3,
-    "unload": 0.3
+    "unload": 0.3,
+    "drawEmpty": 0.1667
   },
   "partsOnly": {
     "fire": [

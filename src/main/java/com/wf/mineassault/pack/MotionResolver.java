@@ -16,12 +16,20 @@ public final class MotionResolver {
     /** {@code gun} with its family's motions added (link time: server timing and client playback agree). */
     public static GunDef withFamilyMotions(Map<ResourceLocation, MotionDef> motions, GunDef gun) {
         if (gun.animationFamily() == null) return gun;
+        EnumMap<GunAction, Float> borrowedTails = new EnumMap<>(GunAction.class);
+        gun.animations().forEach((action, segs) -> {
+            MotionDef last = byClip(motions, segs.getLast().clip());
+            if (last != null && last.tail() > 0 && Math.abs(segs.getLast().end() - last.end()) < 1e-4F) {
+                borrowedTails.put(action, last.tail());
+            }
+        });
         EnumMap<GunAction, List<GunDef.Segment>> merged = new EnumMap<>(GunAction.class);
         merged.putAll(gun.animations());
         EnumMap<GunAction, Float> commits = new EnumMap<>(GunAction.class);
         commits.putAll(gun.commits());
         EnumMap<GunAction, Float> tails = new EnumMap<>(GunAction.class);
         tails.putAll(gun.tails());
+        tails.putAll(borrowedTails);
         boolean sprint = false;
         for (MotionDef motion : motions.values()) {
             if (!motion.family().equals(gun.animationFamily()) || merged.containsKey(motion.action())) continue;
@@ -34,9 +42,14 @@ public final class MotionResolver {
         return sprint ? linked.withSprint(GunDef.Sprint.FAMILY) : linked;
     }
 
-    public static MotionDef byClipKey(Content content, String key) {
+    /** Gun segment naming a motion ({@link MotionDef#clipKey}) -> it; else null. */
+    public static MotionDef byClip(Map<ResourceLocation, MotionDef> motions, String key) {
         if (key == null || !key.startsWith(MotionDef.CLIP_PREFIX)) return null;
         var id = ResourceLocation.tryParse(key.substring(MotionDef.CLIP_PREFIX.length()));
-        return id == null ? null : content.motions().get(id);
+        return id == null ? null : motions.get(id);
+    }
+
+    public static MotionDef byClipKey(Content content, String key) {
+        return byClip(content.motions(), key);
     }
 }

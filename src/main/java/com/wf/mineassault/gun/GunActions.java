@@ -107,7 +107,7 @@ public final class GunActions {
     /** {@code magSlot}: RELOAD candidate inventory slot; {@code < 0} => fullest differing accepted magazine. */
     public static Result start(ServerPlayer p, Kind kind, int magSlot) {
         ItemStack held = p.getMainHandItem();
-        if (!(held.getItem() instanceof GunItem g)) {
+        if (!(held.getItem() instanceof GunItem g) || Gates.inactive(p)) {
             return Result.NO_GUN;
         }
         if (RUNNING.containsKey(p) || Switching.busy(p) || Busy.others(p)) {

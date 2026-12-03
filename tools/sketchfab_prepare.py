@@ -9,12 +9,14 @@ prepare <creator>: ../skech-models/sketchfab_<creator>/<model>/gltf/ -> ../skech
   run: report.jsonl, sheets/sheet_NN.png; hand-edited outputs kept unless --force
   overrides.json (optional, hand-written): {"<model>": {"kind", "forward", "up", "names": {"<node>": "<name>"},
                      "categories": {"<node>": "<cat>"}, "regions": [{node, box, category, with}], "bake", "pitch",
-                     "merge"}}
+                     "merge", "skinScale"}}
     forward/up: source axes "+X".."-Z"; names: source node renamed first (`Object_9` -> part name); cat: body
     magazine round optic prop; regions: node triangles inside a source-world box joined to node `with`'s item; bake:
     blended skin -> static mesh per dominant joint (rigid skins always); merge: categories whose items join one object
     (welded pan pieces, floorplate)
     pitch: deg about canonical +X after forward/up (source modelled tilted)
+    skinScale "uniform": joint world x IBM column scales -> their median (FBX armature with non-uniform object scale
+                     => skinned mesh stretched; Boys 8.37/12.40/8.37 = 1.48x tall). Report note `skin anisotropy` flags.
 verify <file>...: credit carriers present; --restore rewrites them from the uid in the root node name.
 variants: every prepared_* report -> ../skech-models/VARIANTS.md (same model across creators, families, calibres).
 """
@@ -139,6 +141,7 @@ class Scene:
             self._resolve(root, np.eye(4))
         self.joints = {j for skin in self.doc.get('skins', []) for j in skin['joints']}
         self._skins = {}
+        self.uniform_skin = False
 
     def _resolve(self, slot, parent):
         node = self.nodes[slot]
@@ -201,7 +204,15 @@ class Scene:
             count = len(skin['joints'])
             ibm = (self.floats(skin['inverseBindMatrices']).reshape(count, 4, 4).transpose(0, 2, 1)
                    if 'inverseBindMatrices' in skin else np.tile(np.eye(4), (count, 1, 1)))
-            self._skins[skin_index] = np.stack([self.world[j] for j in skin['joints']]) @ ibm
+            mats = np.stack([self.world[j] for j in skin['joints']]) @ ibm
+            if self.uniform_skin:
+                cols = np.linalg.norm(mats[:, :3, :3], axis=1)
+                unit = mats[:, :3, :3] / cols[:, None, :]
+                gram = np.einsum('nki,nkj->nij', unit, unit)
+                if not np.allclose(gram, np.eye(3), atol=1e-4):
+                    raise ValueError(f'{self.path}: skinScale uniform needs scale-then-rotate skin matrices')
+                mats[:, :3, :3] = unit * np.median(cols, axis=1)[:, None, None]
+            self._skins[skin_index] = mats
         return self._skins[skin_index]
 
     def skin_weights(self, prim):
@@ -1084,6 +1095,12 @@ class Model:
             return {'status': 'refused-license', 'license': self.credit['license']}
         self.kind = self.override.get('kind') or model_kind(self.credit['title'])
         scene = self.scene = Scene(gltf)
+        scene.uniform_skin = self.override.get('skinScale') == 'uniform'
+        for k in range(len(scene.doc.get('skins', []))):
+            cols = np.linalg.norm(scene.skin_matrices(k)[:, :3, :3], axis=1)
+            spread = float((cols.max(1) / cols.min(1)).max())
+            if spread > 1.02:
+                self.notes.append(f'skin anisotropy {spread:.2f} (skinScale)')
         renames = self.override.get('names', {})
         for node in scene.nodes:
             if node.get('name') in renames:

@@ -59,8 +59,9 @@ class MountsTest(unittest.TestCase):
         pool = attachments()
         for gun_id, mount, definition, doc in guns():
             with self.subTest(gun_id):
-                for slot, expected in mounts.slots(SPEC, mount, pool).items():
-                    self.assertEqual(expected, definition['slots'].get(slot))
+                merged = mounts.merged(definition, SPEC, mount, pool)
+                self.assertEqual(merged.get('slots'), definition.get('slots'))
+                self.assertEqual(merged.get('hide'), definition.get('hide'))
                 for rail in mounts.rails(mount.get('frames', {})):
                     self.assertIn(rail, definition['rails'])
                 for key, f in mount.get('frames', {}).items():
@@ -74,7 +75,7 @@ class MountsTest(unittest.TestCase):
         for gun_id, mount, definition, doc in guns():
             f = frames(doc)
             host = metres_per_unit(definition) * 1000
-            for slot, sd in definition['slots'].items():
+            for slot, sd in definition.get('slots', {}).items():
                 if 'rail' not in sd or not mount.get('slots', {}).get(slot):
                     continue
                 start, end = f[('rail_start', sd['rail'])], f[('rail_end', sd['rail'])]

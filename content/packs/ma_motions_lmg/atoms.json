@@ -1,0 +1,68 @@
+{
+ "ma_motions_lmg:rpk/rpk_inspect": [
+  [
+   0.1,
+   1.01
+  ],
+  [
+   2.11,
+   3.9
+  ],
+  [
+   4.53,
+   6.61
+  ],
+  [
+   6.89,
+   8.376
+  ]
+ ],
+ "ma_motions_lmg:rpk/rpk_inspect_empty": [
+  [
+   0.1,
+   1.01
+  ],
+  [
+   2.11,
+   3.9
+  ],
+  [
+   4.53,
+   6.61
+  ],
+  [
+   6.89,
+   8.376
+  ]
+ ],
+ "ma_motions_lmg:rpk/rpk_reload_empty": [
+  [
+   0.11,
+   1.62
+  ],
+  [
+   1.83,
+   4.1
+  ]
+ ],
+ "ma_motions_lmg:rpk/rpk_reload_tactical": [
+  [
+   0.1,
+   1.49
+  ],
+  [
+   1.79,
+   3.12
+  ]
+ ],
+ "ma_motions_lmg:rpk/rpk_reload_tactical.load_start": [
+  [
+   0.0,
+   0.19
+  ],
+  [
+   0.48,
+   1.467
+  ]
+ ]
+}

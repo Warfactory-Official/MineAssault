@@ -92,6 +92,21 @@ class GunAnimatorTest {
     }
 
     @Test
+    void emptyChamberKeepsIdleEmptyUnderActions() {
+        Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.IDLE_EMPTY, List.of(new Segment("locked", 0, 0, 1)));
+        GunAnimator a = new GunAnimator(with(m));
+        a.equip(true, 0);
+        a.play(GunAction.INSPECT, 2);
+        GunAnimator.Sample s = at(a, 3);
+        assertEquals(GunAction.INSPECT, s.action);
+        assertEquals("locked", s.underClip, "undriven nodes (locked bolt) hold idleEmpty");
+        a.equip(false, 10);
+        a.play(GunAction.INSPECT, 12);
+        assertNull(at(a, 13).underClip, "chambered: rest");
+    }
+
+    @Test
     void drawThenIdleWithCrossfade() {
         GunAnimator a = new GunAnimator(with(anims()));
         a.equip(false, 0);

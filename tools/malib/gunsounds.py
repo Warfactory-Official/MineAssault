@@ -1,6 +1,8 @@
 """STALKER GAMMA gun sound folders -> `ma_sounds_stalker` pack + default gun `sounds` rewrite.
 
-Spec `specs/gun_sounds.json`: gun id -> {fire: `_gunfire/mono` family, sd: `_sd/mono` bank | null, handling: folder | null}.
+Spec `specs/gun_sounds.json`: gun id -> {fire: `_gunfire/mono` family, sd: `_sd/mono` bank | null, handling: folder | null,
+dry: event over the handling dry fire (aek971 `dry` = double click, clipped), sounds: {key: event} last
+(ak12 handling magout `.1` inaudible in game)}.
 Idempotent: rewrites only the sound keys it owns, from the spec each run.
 Reload clips are chopped at their longest silences into magout / magin / charge pieces; each piece replaces the
 gun's existing sound of that role, so it keeps the segment key (animation time) and `delay` of the sound it replaces.
@@ -48,8 +50,9 @@ PHASES = {'reload': ('magout', 'magin'), 'reload_empty': ('magout', 'magin', 'ch
 # first match wins; `drop` (magazine hitting the ground) is kept as is, unlisted names (raise, end, rattle) are cut
 ROLES = [('drop', r'drop'), ('magout', r'mag_?out|clip_?out|mag_?release|mag_?remove'),
          ('magin', r'mag_?in\b|mag_?in_|mag_?in$|clip_?in|mag_?seat|mag_?insert'),
-         ('charge', r'charge|bolt_?(back|pull|close|release|forward)|cock|slide_?(release|back)')]
+         ('charge', r'charge|chamber|bolt_?(back|pull|close|release|forward)|cock|slide_?(release|back)')]
 ISLAND_DB = -40
+DRY_DB = -30  # dry fire = first island at this dB below the clip's peak: STALKER `empty` clips = whole handling take
 ISLAND_MERGE = 0.12
 PAD = 0.02
 TAIL = 0.12
@@ -72,14 +75,16 @@ def convert(src: Path, dst: Path) -> None:
                    check=True)
 
 
-def islands(path: Path) -> tuple[list[tuple[float, float]], float]:
-    """Sound islands (start, end) in s separated by >= ISLAND_MERGE below ISLAND_DB, and the clip length."""
+def islands(path: Path, peak_db: float | None = None) -> tuple[list[tuple[float, float]], float]:
+    """Sound islands (start, end) in s separated by >= ISLAND_MERGE below ISLAND_DB (`peak_db`: that far below the
+    clip's peak instead), and the clip length."""
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(raw, dtype=np.float32)
     w = SR // 100
     n = len(x) // w
-    loud = 20 * np.log10(np.maximum(np.sqrt((x[:n * w].reshape(n, w) ** 2).mean(1)), 1e-9)) > ISLAND_DB
+    level = 20 * np.log10(np.maximum(np.sqrt((x[:n * w].reshape(n, w) ** 2).mean(1)), 1e-9))
+    loud = level > (ISLAND_DB if peak_db is None else level.max() + peak_db)
     out: list[list[float]] = []
     i = 0
     while i < n:
@@ -112,6 +117,13 @@ def phases(path: Path, count: int) -> list[tuple[float, float]] | None:
         nxt = groups[k + 1][0][0] - PAD if k + 1 < len(groups) else dur
         out.append((max(g[0][0] - PAD, 0.0), min(g[-1][1] + TAIL, nxt)))
     return out
+
+
+def first_island(path: Path) -> tuple[float, float]:
+    """(start, end) s of the first island at {@link #DRY_DB} under the peak, padded like {@link #phases}."""
+    isl, dur = islands(path, DRY_DB)
+    nxt = isl[1][0] - PAD if len(isl) > 1 else dur
+    return max(isl[0][0] - PAD, 0.0), min(isl[0][1] + TAIL, nxt)
 
 
 def cut(src: Path, dst: Path, a: float, b: float) -> None:
@@ -218,8 +230,9 @@ def handling_pieces(h: dict[str, list[Path]]) -> dict[str, dict[str, list[tuple[
 
 
 def reload_roles(sounds: dict, builder: Builder, pieces: dict, folder: str) -> None:
-    """Per reload action: the first key of each role the clip has a piece for takes that piece; the action's other
-    keys are cut except `drop`. An action with no role key, or no piece for any of its roles, keeps its keys."""
+    """Per reload action: the first key of each role the clip has a piece for takes that piece; other keys of an
+    unnamed role or a replaced one are cut. Kept: `drop`, roles without a piece (AK chamber when the clip has no
+    charge). An action with no role key, or no piece for any of its roles, keeps its keys."""
     for action, kind in RELOAD_CLIP.items():
         keys = [k for k in sounds if re.fullmatch(re.escape(action) + r'(\.\d+)?', k)]
         roles = {k: role_of(sounds[k]['event']) for k in keys}
@@ -235,7 +248,7 @@ def reload_roles(sounds: dict, builder: Builder, pieces: dict, folder: str) -> N
             if k in taken:
                 r = taken[k]
                 sounds[k] = {**sounds[k], 'event': builder.add_pieces(f'h/{folder.lower()}/{kind}/{r}', have[r])}
-            elif roles[k] != 'drop':
+            elif roles[k] != 'drop' and (roles[k] is None or roles[k] in have):
                 del sounds[k]
 
 
@@ -253,7 +266,10 @@ def rewrite(gun: dict, builder: Builder, entry: dict, src: Path) -> dict:
     drop: list[str] = []
     if entry['handling']:
         h = handling(src, entry['handling'])
-        ev = {k: builder.add(f'h/{entry["handling"].lower()}/{k}', v) for k, v in h.items() if k not in PHASES}
+        ev = {k: builder.add(f'h/{entry["handling"].lower()}/{k}', v) for k, v in h.items()
+              if k not in PHASES and k != 'dry'}
+        if 'dry' in h:
+            ev['dry'] = builder.add_pieces(f'h/{entry["handling"].lower()}/dry', [(f, *first_island(f)) for f in h['dry']])
         if 'magazine' in gun.get('feed', {}):
             reload_roles(sounds, builder, handling_pieces(h), entry['handling'])
         if 'draw' in ev:
@@ -263,9 +279,12 @@ def rewrite(gun: dict, builder: Builder, entry: dict, src: Path) -> dict:
             new['holster'] = ev['holster']
         if 'dry' in ev:
             new['dryFire'] = ev['dry']
+    if entry.get('dry'):
+        new['dryFire'] = entry['dry']
     for pattern in drop:
         for k in [k for k in sounds if re.fullmatch(pattern, k)]:
             del sounds[k]
+    new.update(entry.get('sounds', {}))
     for key, event in new.items():
         sounds[key] = spec_of(sounds.get(key), key, event, RANGE.get(key, HANDLING_RANGE))
     return sounds

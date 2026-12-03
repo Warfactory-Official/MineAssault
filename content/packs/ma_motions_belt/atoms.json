@@ -1,0 +1,22 @@
+{
+ "ma_motions_belt:m249/m249_inspect_idle_active_02": [
+  [
+   0.01,
+   0.68
+  ],
+  [
+   1.04,
+   2.069
+  ]
+ ],
+ "ma_motions_belt:m249/m249_reload_empty_active": [
+  [
+   0.01,
+   0.68
+  ],
+  [
+   1.04,
+   2.069
+  ]
+ ]
+}

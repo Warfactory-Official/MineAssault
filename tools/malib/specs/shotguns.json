@@ -117,6 +117,7 @@
  },
  "guns": {
   "spas12": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
    "family": "pump",
    "model": "low-poly-franchi-spas-12-1c413824",
    "name": "Franchi SPAS-12",
@@ -139,6 +140,7 @@
    }
   },
   "ks23": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:shotgun"},
    "family": "pump",
    "creator": "tastytony",
    "model": "low-poly-ks-23-fa68ee59",
@@ -219,6 +221,7 @@
    }
   },
   "rem870": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:shotgun"},
    "family": "pump",
    "model": "low-poly-remington-870-2c3a0738",
    "name": "Remington 870",
@@ -308,6 +311,7 @@
    }
   },
   "m4super90": {
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
    "family": "semi",
    "model": "low-poly-benelli-m4-f266fb7a",
    "name": "Benelli M4 Super 90",
@@ -330,6 +334,7 @@
    }
   },
   "saiga12": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
    "family": "ak",
    "model": "low-poly-saiga-12k-ex-10-566ab8f1",
    "name": "Saiga-12K",
@@ -344,6 +349,7 @@
    "handguard": null
   },
   "vepr12": {
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
    "family": "ak",
    "model": "low-poly-vepr-12-molot-dce9a9e5",
    "name": "Vepr-12 Molot",
@@ -364,6 +370,7 @@
    }
   },
   "aa12": {
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:shotgun"},
    "family": "auto",
    "model": "low-poly-aa-12-6b26f9d6",
    "name": "AA-12",

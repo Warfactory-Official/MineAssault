@@ -13,7 +13,8 @@
   ],
   "operations": [
     "charging_handle",
-    "trigger"
+    "trigger",
+    "selector"
   ],
   "rpm": 850,
   "ballistics": {
@@ -27,513 +28,31 @@
     "ads": 0.1480595
   },
   "recoil": {
-    "pitch": [
-      {
-        "time": 0.0,
-        "value": [
-          0.0,
-          0.0
-        ]
-      },
-      {
-        "time": 0.01,
-        "value": [
-          0.391885,
-          0.391885
-        ]
-      },
-      {
-        "time": 0.015,
-        "value": [
-          0.579054,
-          0.579054
-        ]
-      },
-      {
-        "time": 0.02,
-        "value": [
-          0.755694,
-          0.755694
-        ]
-      },
-      {
-        "time": 0.025,
-        "value": [
-          0.918297,
-          0.918297
-        ]
-      },
-      {
-        "time": 0.03,
-        "value": [
-          1.063352,
-          1.063352
-        ]
-      },
-      {
-        "time": 0.035,
-        "value": [
-          1.188124,
-          1.188124
-        ]
-      },
-      {
-        "time": 0.04,
-        "value": [
-          1.29297,
-          1.29297
-        ]
-      },
-      {
-        "time": 0.045,
-        "value": [
-          1.379024,
-          1.379024
-        ]
-      },
-      {
-        "time": 0.05,
-        "value": [
-          1.447416,
-          1.447416
-        ]
-      },
-      {
-        "time": 0.055,
-        "value": [
-          1.499279,
-          1.499279
-        ]
-      },
-      {
-        "time": 0.06,
-        "value": [
-          1.535745,
-          1.535745
-        ]
-      },
-      {
-        "time": 0.065,
-        "value": [
-          1.557944,
-          1.557944
-        ]
-      },
-      {
-        "time": 0.07,
-        "value": [
-          1.56701,
-          1.56701
-        ]
-      },
-      {
-        "time": 0.075,
-        "value": [
-          1.564073,
-          1.564073
-        ]
-      },
-      {
-        "time": 0.08,
-        "value": [
-          1.550267,
-          1.550267
-        ]
-      },
-      {
-        "time": 0.085,
-        "value": [
-          1.526722,
-          1.526722
-        ]
-      },
-      {
-        "time": 0.09,
-        "value": [
-          1.494571,
-          1.494571
-        ]
-      },
-      {
-        "time": 0.095,
-        "value": [
-          1.454945,
-          1.454945
-        ]
-      },
-      {
-        "time": 0.1,
-        "value": [
-          1.408977,
-          1.408977
-        ]
-      },
-      {
-        "time": 0.11,
-        "value": [
-          1.302539,
-          1.302539
-        ]
-      },
-      {
-        "time": 0.14,
-        "value": [
-          0.947179,
-          0.947179
-        ]
-      },
-      {
-        "time": 0.16,
-        "value": [
-          0.733214,
-          0.733214
-        ]
-      },
-      {
-        "time": 0.17,
-        "value": [
-          0.63513,
-          0.63513
-        ]
-      },
-      {
-        "time": 0.185,
-        "value": [
-          0.498718,
-          0.498718
-        ]
-      },
-      {
-        "time": 0.195,
-        "value": [
-          0.414707,
-          0.414707
-        ]
-      },
-      {
-        "time": 0.21,
-        "value": [
-          0.29872,
-          0.29872
-        ]
-      },
-      {
-        "time": 0.22,
-        "value": [
-          0.227871,
-          0.227871
-        ]
-      },
-      {
-        "time": 0.235,
-        "value": [
-          0.130944,
-          0.130944
-        ]
-      },
-      {
-        "time": 0.245,
-        "value": [
-          0.072346,
-          0.072346
-        ]
-      },
-      {
-        "time": 0.26,
-        "value": [
-          -0.006886,
-          -0.006886
-        ]
-      },
-      {
-        "time": 0.285,
-        "value": [
-          -0.117049,
-          -0.117049
-        ]
-      },
-      {
-        "time": 0.3,
-        "value": [
-          -0.170812,
-          -0.170812
-        ]
-      },
-      {
-        "time": 0.315,
-        "value": [
-          -0.215926,
-          -0.215926
-        ]
-      },
-      {
-        "time": 0.33,
-        "value": [
-          -0.252882,
-          -0.252882
-        ]
-      },
-      {
-        "time": 0.345,
-        "value": [
-          -0.282172,
-          -0.282172
-        ]
-      },
-      {
-        "time": 0.36,
-        "value": [
-          -0.304288,
-          -0.304288
-        ]
-      },
-      {
-        "time": 0.375,
-        "value": [
-          -0.319722,
-          -0.319722
-        ]
-      },
-      {
-        "time": 0.405,
-        "value": [
-          -0.332508,
-          -0.332508
-        ]
-      },
-      {
-        "time": 0.44,
-        "value": [
-          -0.321375,
-          -0.321375
-        ]
-      },
-      {
-        "time": 0.48,
-        "value": [
-          -0.281949,
-          -0.281949
-        ]
-      },
-      {
-        "time": 0.52,
-        "value": [
-          -0.222292,
-          -0.222292
-        ]
-      },
-      {
-        "time": 0.565,
-        "value": [
-          -0.138302,
-          -0.138302
-        ]
-      },
-      {
-        "time": 0.63,
-        "value": [
-          0.0,
-          0.0
-        ]
-      }
-    ],
-    "yaw": [
-      {
-        "time": 0.0,
-        "value": [
-          0.0,
-          0.0
-        ]
-      },
-      {
-        "time": 0.015,
-        "value": [
-          0.191236,
-          -0.149663
-        ]
-      },
-      {
-        "time": 0.025,
-        "value": [
-          0.312846,
-          -0.244836
-        ]
-      },
-      {
-        "time": 0.04,
-        "value": [
-          0.478252,
-          -0.374284
-        ]
-      },
-      {
-        "time": 0.05,
-        "value": [
-          0.575657,
-          -0.450514
-        ]
-      },
-      {
-        "time": 0.06,
-        "value": [
-          0.663079,
-          -0.518931
-        ]
-      },
-      {
-        "time": 0.07,
-        "value": [
-          0.740821,
-          -0.579773
-        ]
-      },
-      {
-        "time": 0.08,
-        "value": [
-          0.809186,
-          -0.633276
-        ]
-      },
-      {
-        "time": 0.09,
-        "value": [
-          0.868476,
-          -0.679677
-        ]
-      },
-      {
-        "time": 0.1,
-        "value": [
-          0.918994,
-          -0.719212
-        ]
-      },
-      {
-        "time": 0.11,
-        "value": [
-          0.961041,
-          -0.752119
-        ]
-      },
-      {
-        "time": 0.12,
-        "value": [
-          0.994921,
-          -0.778634
-        ]
-      },
-      {
-        "time": 0.13,
-        "value": [
-          1.020936,
-          -0.798994
-        ]
-      },
-      {
-        "time": 0.14,
-        "value": [
-          1.039389,
-          -0.813434
-        ]
-      },
-      {
-        "time": 0.15,
-        "value": [
-          1.050581,
-          -0.822194
-        ]
-      },
-      {
-        "time": 0.16,
-        "value": [
-          1.054816,
-          -0.825508
-        ]
-      },
-      {
-        "time": 0.18,
-        "value": [
-          1.043624,
-          -0.816749
-        ]
-      },
-      {
-        "time": 0.19,
-        "value": [
-          1.028801,
-          -0.805149
-        ]
-      },
-      {
-        "time": 0.205,
-        "value": [
-          0.995885,
-          -0.779389
-        ]
-      },
-      {
-        "time": 0.215,
-        "value": [
-          0.967261,
-          -0.756987
-        ]
-      },
-      {
-        "time": 0.23,
-        "value": [
-          0.915061,
-          -0.716135
-        ]
-      },
-      {
-        "time": 0.255,
-        "value": [
-          0.805878,
-          -0.630687
-        ]
-      },
-      {
-        "time": 0.28,
-        "value": [
-          0.673062,
-          -0.526744
-        ]
-      },
-      {
-        "time": 0.31,
-        "value": [
-          0.489142,
-          -0.382807
-        ]
-      },
-      {
-        "time": 0.34,
-        "value": [
-          0.286165,
-          -0.223955
-        ]
-      },
-      {
-        "time": 0.38,
-        "value": [
-          0.0,
-          0.0
-        ]
-      }
-    ],
-    "ads": 0.86711,
+    "feel": 1.05,
+    "mechanism": "balanced",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak_balanced",
     "prone": {
       "pitch": 0.5,
       "yaw": 0.5
-    },
-    "recovery": {
-      "delay": 0.0,
-      "rate": 0.0
     }
   },
   "ads": {
     "time": 0.2,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000
+    ],
+    "ladder": "wflib:7.62x39/ball"
   },
   "massKg": 3.8,
   "model": "ma_assault:models/ak_109.glb",
@@ -758,83 +277,88 @@
       "range": 16
     },
     "reloadEmpty.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_up",
+      "event": "ma_motions_ak:ak47/ak47_reload_raise_shoulder",
       "range": 16
     },
     "reloadEmpty.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_maghit",
+      "event": "ma_motions_ak:ak47/ak47_reload_magout",
       "range": 16
     },
     "reloadEmpty.2": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magout",
+      "event": "ma_motions_ak:ak47/ak47_reload_mvt",
       "range": 16
     },
     "reloadEmpty.3": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magbump",
+      "event": "ma_motions_ak:ak47/ak47_reload_magin",
       "range": 16
     },
     "reloadEmpty.4": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_magin",
+      "event": "ma_motions_ak:ak47/ak47_reload_mvt2",
       "range": 16
     },
     "reloadEmpty.5": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_mag_drop",
-      "range": 16
-    },
-    "reloadEmpty.6": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
       "range": 16
     },
-    "reloadEmpty.7": {
+    "reloadEmpty.6": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
       "range": 16
     },
-    "reloadTactical.2": {
+    "reloadTactical.1": {
       "event": "ma_stalker:h/ak104/reload/magout",
       "range": 16
     },
-    "reloadTactical.4": {
+    "reloadTactical.3": {
       "event": "ma_stalker:h/ak104/reload/magin",
-      "range": 16
-    },
-    "reloadTactical.5": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_mag_drop",
       "range": 16
     }
   },
-  "rails": {
-    "ak_side": {}
-  },
   "slots": {
-    "barrel": {
-      "accepts": [
-        "ma_attachments:gemtech_tundra",
-        "ma_attachments:suppressor",
-        "ma_attachments:surefire_rc2",
-        "ma_attachments:velos_lbp"
-      ]
-    },
     "sight": {
       "accepts": [
+        "ma_attachments:1p63",
+        "ma_attachments:okp7",
+        "ma_attachments:pk_as",
         "ma_attachments:pso1"
       ],
-      "rail": "ak_side",
       "placement": {
         "ma_attachments:pso1": {
           "hide": [
             "rear_sight_26"
           ]
+        },
+        "ma_attachments:1p63": {
+          "hide": [
+            "rear_sight_26"
+          ]
+        },
+        "ma_attachments:pk_as": {
+          "hide": [
+            "rear_sight_26"
+          ]
+        },
+        "ma_attachments:okp7": {
+          "hide": [
+            "rear_sight_26"
+          ]
         }
       }
-    },
-    "grip": {
-      "accepts": [
-        "ma_attachments:gp25"
-      ]
     }
   },
   "barrel": {
     "perShot": 1.67,
     "tau": 130
+  },
+  "animations": {
+    "selector": {
+      "clip": "selector",
+      "start": 0,
+      "end": 0.2
+    },
+    "modeSwitch": {
+      "clip": "mode_switch",
+      "start": 0,
+      "end": 0.45
+    }
   }
 }

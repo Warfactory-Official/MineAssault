@@ -1,117 +1,94 @@
 {
- "fireModes": [
-  "semi",
-  "auto"
- ],
- "rpm": 750,
- "spread": {
-  "stand": 1,
-  "kneel": 0.7,
-  "prone": 0.5,
-  "move": 2,
-  "ads": 0.2
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
-    ]
-   },
-   {
-    "time": 0.05,
-    "value": [
-     1,
-     1.2
-    ]
-   }
+  "fireModes": [
+    "semi",
+    "auto"
   ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     -0.5,
-     0.5
-    ]
-   }
-  ]
- },
- "massKg": 3.1,
- "model": "matestg:models/rifle.gltf",
- "skins": [
-  {
-   "name": "tan",
-   "texture": "matestg:textures/rifle_tan.png"
-  }
- ],
- "feed": {
-  "magazine": {
-   "accepts": [
-    "matest:stanag",
-    "matest:dual"
-   ]
-  }
- },
- "ads": {
-  "time": 0.25
- },
- "animations": {
-  "fire": {
-   "clip": "shots",
-   "start": 0,
-   "end": 0.2
+  "rpm": 750,
+  "spread": {
+    "stand": 1,
+    "kneel": 0.7,
+    "prone": 0.5,
+    "move": 2,
+    "ads": 0.2
   },
-  "fireAds": {
-   "clip": "shots",
-   "start": 0.1,
-   "end": 0.2
+  "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider"
   },
-  "reloadQuick": [
-   {
-    "clip": "reload",
-    "start": 0,
-    "end": 0.5
-   },
-   {
-    "clip": "reload",
-    "start": 0.5,
-    "end": 1
-   }
+  "massKg": 3.1,
+  "model": "matestg:models/rifle.gltf",
+  "skins": [
+    {
+      "name": "tan",
+      "texture": "matestg:textures/rifle_tan.png"
+    }
   ],
-  "takedown": {
-   "clip": "shots",
-   "start": 0,
-   "end": 0.3
-  }
- },
- "sounds": {
-  "takedown": {
-   "event": "matest:gun.fire"
+  "feed": {
+    "magazine": {
+      "accepts": [
+        "matest:stanag",
+        "matest:dual"
+      ]
+    }
   },
-  "reloadQuick.1": {
-   "event": "matest:gun.fire"
-  }
- },
- "camera": {
-  "node": "gunModel",
-  "scale": 0.5
- },
- "roundNodes": {
-  "mount": 0
- },
- "shellNodes": {
-  "mount": 3
- },
- "magazineRender": {
-  "matest:dual": {
-   "hide": [
-    "mount"
-   ]
-  }
- },
- "ejectDelay": 0.05,
- "ejectSmoke": true,
- "smoke": 2
+  "ads": {
+    "time": 0.25
+  },
+  "animations": {
+    "fire": {
+      "clip": "shots",
+      "start": 0,
+      "end": 0.2
+    },
+    "fireAds": {
+      "clip": "shots",
+      "start": 0.1,
+      "end": 0.2
+    },
+    "reloadQuick": [
+      {
+        "clip": "reload",
+        "start": 0,
+        "end": 0.5
+      },
+      {
+        "clip": "reload",
+        "start": 0.5,
+        "end": 1
+      }
+    ],
+    "takedown": {
+      "clip": "shots",
+      "start": 0,
+      "end": 0.3
+    }
+  },
+  "sounds": {
+    "takedown": {
+      "event": "matest:gun.fire"
+    },
+    "reloadQuick.1": {
+      "event": "matest:gun.fire"
+    }
+  },
+  "camera": {
+    "node": "gunModel",
+    "scale": 0.5
+  },
+  "roundNodes": {
+    "mount": 0
+  },
+  "shellNodes": {
+    "mount": 3
+  },
+  "magazineRender": {
+    "matest:dual": {
+      "hide": [
+        "mount"
+      ]
+    }
+  },
+  "ejectDelay": 0.05,
+  "ejectSmoke": true,
+  "smoke": 2
 }

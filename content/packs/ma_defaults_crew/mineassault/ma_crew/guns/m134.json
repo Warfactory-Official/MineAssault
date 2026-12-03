@@ -1,0 +1,470 @@
+{
+  "feed": {
+    "belt": {
+      "accepts": [
+        "ma_lmgs:mag/7.62x51_100_belt",
+        "ma_gpmg:mag/7.62x51_100_hk",
+        "ma_lmgs:mag/7.62x51_50_loose"
+      ]
+    }
+  },
+  "action": "open",
+  "fireModes": [
+    "auto"
+  ],
+  "operations": [
+    "charging_handle",
+    "trigger"
+  ],
+  "rpm": 3000,
+  "ballistics": {
+    "barrelLength": 559
+  },
+  "spread": {
+    "stand": 5.182081,
+    "kneel": 2.961189,
+    "prone": 1.974126,
+    "move": 5.428847,
+    "ads": 0.172736
+  },
+  "recoil": {
+    "mechanism": "short_stroke",
+    "device": "bare",
+    "brace": "mounted",
+    "character": "ma_recoil:belt",
+    "prone": {
+      "pitch": 0.1,
+      "yaw": 0.1
+    }
+  },
+  "ads": {
+    "time": 0.3,
+    "zoom": 1.33
+  },
+  "massKg": 18.0,
+  "model": "ma_crew:models/m134.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        0.03137,
+        0.8874,
+        0.02667
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.664454124317222,
+        10.664454124317222,
+        10.664454124317222
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        9.997925741547396,
+        9.997925741547396,
+        9.997925741547396
+      ]
+    },
+    "frame": {
+      "scale": [
+        19.995851483094793,
+        19.995851483094793,
+        19.995851483094793
+      ]
+    }
+  },
+  "flash": "mg",
+  "animationFamily": "ma_motions_belt:belt",
+  "sounds": {
+    "draw": {
+      "event": "ma_motions_belt:m249/m249_draw",
+      "range": 16
+    },
+    "dryFire": {
+      "event": "ma_motions_belt:dry_fire",
+      "range": 16
+    },
+    "fire": {
+      "event": "ma_stalker:fire/m60",
+      "range": 64.0
+    },
+    "fire3p": {
+      "event": "ma_stalker:fire_3p/m60",
+      "range": 64.0
+    },
+    "fireDistant": {
+      "event": "ma_stalker:fire_distant/m60",
+      "range": 96.0
+    },
+    "fireSuppressed": {
+      "event": "ma_motions_belt:m249/m249_silence",
+      "range": 16.0
+    },
+    "fireSuppressed3p": {
+      "event": "ma_motions_belt:m249/m249_silence_3p",
+      "range": 16.0
+    },
+    "inspect.1": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop_empty",
+      "range": 16
+    },
+    "inspect.10": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_cover_close",
+      "range": 16
+    },
+    "inspect.11": {
+      "event": "ma_motions_belt:m249/m249_inspect_hitcover",
+      "range": 16
+    },
+    "inspect.12": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_04",
+      "range": 16
+    },
+    "inspect.3": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_smag_mvmnt",
+      "range": 16
+    },
+    "inspect.4": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop",
+      "range": 16
+    },
+    "inspect.5": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_mvmnt",
+      "range": 16
+    },
+    "inspect.6": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop_fast_smag",
+      "range": 16
+    },
+    "inspect.7": {
+      "event": "ma_motions_belt:m249/m249_inspect_down",
+      "range": 16
+    },
+    "inspect.8": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_cover_open",
+      "range": 16
+    },
+    "inspect.9": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_04",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop_empty",
+      "range": 16
+    },
+    "inspectEmpty.10": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_cover_close",
+      "range": 16
+    },
+    "inspectEmpty.11": {
+      "event": "ma_motions_belt:m249/m249_inspect_hitcover",
+      "range": 16
+    },
+    "inspectEmpty.12": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_04",
+      "range": 16
+    },
+    "inspectEmpty.3": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_smag_mvmnt",
+      "range": 16
+    },
+    "inspectEmpty.4": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop",
+      "range": 16
+    },
+    "inspectEmpty.5": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_mvmnt",
+      "range": 16
+    },
+    "inspectEmpty.6": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop_fast_smag",
+      "range": 16
+    },
+    "inspectEmpty.7": {
+      "event": "ma_motions_belt:m249/m249_inspect_down",
+      "range": 16
+    },
+    "inspectEmpty.8": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_cover_open",
+      "range": 16
+    },
+    "inspectEmpty.9": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_04",
+      "range": 16
+    },
+    "inspectUnloaded.1": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop_empty",
+      "range": 16
+    },
+    "inspectUnloaded.10": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_cover_close",
+      "range": 16
+    },
+    "inspectUnloaded.11": {
+      "event": "ma_motions_belt:m249/m249_inspect_hitcover",
+      "range": 16
+    },
+    "inspectUnloaded.12": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_04",
+      "range": 16
+    },
+    "inspectUnloaded.3": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_smag_mvmnt",
+      "range": 16
+    },
+    "inspectUnloaded.4": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop",
+      "range": 16
+    },
+    "inspectUnloaded.5": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_mvmnt",
+      "range": 16
+    },
+    "inspectUnloaded.6": {
+      "event": "ma_motions_belt:m249/m249_inspect_drop_fast_smag",
+      "range": 16
+    },
+    "inspectUnloaded.7": {
+      "event": "ma_motions_belt:m249/m249_inspect_down",
+      "range": 16
+    },
+    "inspectUnloaded.8": {
+      "event": "ma_motions_belt:m249/m249_inspect_empty_fast_cover_open",
+      "range": 16
+    },
+    "inspectUnloaded.9": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_04",
+      "range": 16
+    },
+    "modeSwitch": {
+      "event": "ma_motions_belt:fire_select",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_belt:m249/m249_put_away",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_belt:m249/m249_reload_raise",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_belt:m249/m249_reload_cover_open",
+      "range": 16
+    },
+    "unload.2": {
+      "event": "ma_motions_belt:m249/m249_reload_cloth",
+      "range": 16
+    },
+    "unload.3": {
+      "event": "ma_motions_belt:m249/m249_reload_magout",
+      "range": 16
+    },
+    "unload.4": {
+      "event": "ma_motions_belt:m249/m249_reload_fast_cloth",
+      "range": 16
+    },
+    "unload.5": {
+      "event": "ma_motions_belt:m249/m249_reload_fast_cover_close",
+      "range": 16
+    },
+    "unload.6": {
+      "event": "ma_motions_belt:m249/m249_reload_end",
+      "range": 16
+    },
+    "reloadTactical.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_tray_cover",
+      "range": 16
+    },
+    "reloadTactical.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_fast_mvmnt",
+      "range": 16
+    },
+    "reloadTactical.3": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_magout",
+      "range": 16
+    },
+    "magInTactical.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_up",
+      "range": 16
+    },
+    "magInTactical.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_magin",
+      "range": 16
+    },
+    "magInTactical.2": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_end",
+      "range": 16
+    },
+    "reloadEmpty.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_raise",
+      "range": 16
+    },
+    "reloadEmpty.2": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_fast_charge_pull",
+      "range": 16
+    },
+    "reloadEmpty.3": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_fast_charge_push",
+      "range": 16
+    },
+    "reloadEmpty.4": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_down",
+      "range": 16
+    },
+    "reloadEmpty.5": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_tray_cover",
+      "range": 16
+    },
+    "reloadEmpty.6": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_fast_mvmnt",
+      "range": 16
+    },
+    "reloadEmpty.8": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_magout",
+      "range": 16
+    },
+    "magInEmpty.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_up",
+      "range": 16
+    },
+    "magInEmpty.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_magin",
+      "range": 16
+    },
+    "magInEmpty.2": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_end",
+      "range": 16
+    },
+    "loadStart.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_up",
+      "range": 16
+    },
+    "loadStart.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_magin",
+      "range": 16
+    },
+    "loadStart.2": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_end",
+      "range": 16
+    },
+    "beltFeed.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
+      "range": 16
+    },
+    "beltFeed.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_load_belt",
+      "range": 16
+    },
+    "beltFeed.2": {
+      "event": "ma_motions_belt:m249/m249_reload_active",
+      "range": 16
+    },
+    "beltFeed.3": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
+      "range": 16
+    },
+    "beltFeed.4": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_end",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "beltRemove.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_open",
+      "range": 16
+    },
+    "beltRemove.2": {
+      "event": "ma_motions_belt:m249/m249_reload_active",
+      "range": 16
+    },
+    "beltRemove.4": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
+      "range": 16
+    },
+    "inspect.2.0": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_02.a0",
+      "range": 16,
+      "delay": 0.01
+    },
+    "inspect.3.0": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_02.a1",
+      "range": 16,
+      "delay": 0.2067
+    },
+    "inspectEmpty.2.0": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_02.a0",
+      "range": 16,
+      "delay": 0.01
+    },
+    "inspectEmpty.3.0": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_02.a1",
+      "range": 16,
+      "delay": 0.2067
+    },
+    "inspectUnloaded.2.0": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_02.a0",
+      "range": 16,
+      "delay": 0.01
+    },
+    "inspectUnloaded.3.0": {
+      "event": "ma_motions_belt:m249/m249_inspect_idle_active_02.a1",
+      "range": 16,
+      "delay": 0.2067
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_active.a0",
+      "range": 16,
+      "delay": 0.01
+    },
+    "reloadTactical.3.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_active.a1",
+      "range": 16,
+      "delay": 0.64
+    },
+    "reloadEmpty.7.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_active.a0",
+      "range": 16,
+      "delay": 0.01
+    },
+    "reloadEmpty.8.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_active.a1",
+      "range": 16,
+      "delay": 0.64
+    }
+  },
+  "cycle": {
+    "load": 0.012,
+    "jitter": 0.02
+  },
+  "barrel": {
+    "perShot": 1.34,
+    "tau": 218
+  },
+  "pose": {
+    "hold": "pistol",
+    "hip": {
+      "offset": [
+        -0.1,
+        0,
+        0.1
+      ]
+    }
+  },
+  "thirdPerson": {
+    "animation": "rifle_default"
+  }
+}

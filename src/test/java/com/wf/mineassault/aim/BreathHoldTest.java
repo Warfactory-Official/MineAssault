@@ -32,6 +32,19 @@ class BreathHoldTest {
         assertTrue(state.press(124, 40, true));
     }
 
+    /** Tap (press + release, same tick) => grace expires before the next press. */
+    @Test
+    void tapCoolsDownPastTheSwayGrace() {
+        BreathHold state = new BreathHold();
+        assertTrue(state.press(100, 40, true));
+        state.release(100, 80);
+        assertEquals(BreathHold.GRACE_TICKS + 1, state.remainingCooldown(100));
+        assertFalse(state.press(100 + BreathHold.GRACE_TICKS, 40, true));
+        assertTrue(state.press(100 + BreathHold.GRACE_TICKS + 1, 40, true));
+        assertTrue(state.update(101, false, 80));
+        assertEquals(BreathHold.GRACE_TICKS + 1, state.remainingCooldown(101), "lost eligibility: same floor");
+    }
+
     @Test
     void reachingLimitUsesConfiguredCooldownAndRequiresRelease() {
         BreathHold state = new BreathHold();

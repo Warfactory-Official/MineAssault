@@ -138,7 +138,7 @@ def defs():
         'fireModes': ['semi'],
         'rpm': 20,
         'spread': {'stand': 1.0, 'kneel': 0.8, 'prone': 0.6, 'move': 3.0, 'ads': 0.3},
-        'recoil': {'pitch': [{'time': 0, 'value': [1.5, 2.0]}], 'yaw': [{'time': 0, 'value': [-0.5, 0.5]}]},
+        'recoil': {'mechanism': 'recoilless', 'device': 'bare', 'brace': 'shoulder'},
         'ads': {'time': 0.6},
         # Rifle pocket: tube 0.2 m right, 0.18 below eye, front 0.3 ahead => steep climb to the crosshair (user:
         # "angled up"). Clamp bound: shoulder beside the head, front forward.

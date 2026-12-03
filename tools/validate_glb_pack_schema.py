@@ -246,10 +246,8 @@ class Validator(up.Validator):
                 self.err(p, rid, f'guided.missile.warhead {wh} unknown')
         if 'burst' in d and 'burst' not in d['fireModes']:
             self.err(p, rid, 'burst without burst fire mode')
-        for axis in ('pitch', 'yaw'):
-            ts = [k['time'] for k in d['recoil'][axis]]
-            if any(b <= a for a, b in zip(ts, ts[1:])):
-                self.err(p, rid, f'recoil.{axis} times not strictly ascending')
+        if 'mechanism' not in d['recoil']:
+            self.err(p, rid, 'recoil.mechanism missing')
         info = self.model_info(d)
         nodes = info[0] if info else None
 

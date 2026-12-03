@@ -174,7 +174,7 @@ public final class NodePoints {
     private static int roleColor(RigRole role) {
         return switch (role) {
             case SIGHT_REAR, SIGHT_FRONT, SIGHT_EYE, SIGHT_LENS -> 0xFF4AFFFF;
-            case GRIP_RIGHT, GRIP_LEFT, GRAB, PUMP_GRAB, CHARGING_GRAB, BOLT_GRAB, BUTT, CHEEK -> 0xFFFF50CB;
+            case GRIP_RIGHT, GRIP_LEFT, GRAB, PUMP_GRAB, CHARGING_GRAB, BOLT_GRAB, MAG_RELEASE_GRAB, BUTT, CHEEK -> 0xFFFF50CB;
             case MUZZLE, BREECH, EJECT -> 0xFFFF8033;
             default -> 0xFFFFD44A;
         };

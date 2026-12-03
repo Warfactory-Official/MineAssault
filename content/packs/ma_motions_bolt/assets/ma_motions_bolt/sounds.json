@@ -6,13 +6,6 @@
    }
   ]
  },
- "kar98/kar98_bolt": {
-  "sounds": [
-   {
-    "name": "ma_motions_bolt:kar98/kar98_bolt"
-   }
-  ]
- },
  "kar98/kar98_bolt_in": {
   "sounds": [
    {
@@ -171,6 +164,20 @@
   "sounds": [
    {
     "name": "ma_motions_bolt:kar98/kar98_shoot_3p.gen_distant"
+   }
+  ]
+ },
+ "kar98/kar98_bolt.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_bolt.a0"
+   }
+  ]
+ },
+ "kar98/kar98_bolt.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_bolt:kar98/kar98_bolt.a1"
    }
   ]
  }

@@ -1,96 +1,73 @@
 {
- "feed": {
-  "belt": {
-   "accepts": [
-    "matest:belt100"
-   ]
-  }
- },
- "action": "open",
- "fireModes": [
-  "auto"
- ],
- "rpm": 800,
- "spread": {
-  "stand": 1,
-  "kneel": 0.7,
-  "prone": 0.5,
-  "move": 2,
-  "ads": 0.2
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
-    ]
-   },
-   {
-    "time": 0.05,
-    "value": [
-     1,
-     1.2
-    ]
-   }
+  "feed": {
+    "belt": {
+      "accepts": [
+        "matest:belt100"
+      ]
+    }
+  },
+  "action": "open",
+  "fireModes": [
+    "auto"
   ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     -0.5,
-     0.5
-    ]
-   }
-  ]
- },
- "ads": {
-  "time": 0.4
- },
- "massKg": 8,
- "bipod": true,
- "thirdPerson": {
-  "animation": "mineassault:minigun"
- },
- "flash": "none",
- "model": "matestg:models/lmg.gltf",
- "animations": {
-  "loadStart": {
-   "clip": "loadStart",
-   "start": 0,
-   "end": 0.4,
-   "speed": 1
+  "rpm": 800,
+  "spread": {
+    "stand": 1,
+    "kneel": 0.7,
+    "prone": 0.5,
+    "move": 2,
+    "ads": 0.2
   },
-  "loadEnd": {
-   "clip": "loadEnd",
-   "start": 0,
-   "end": 0.4,
-   "speed": 1
+  "recoil": {
+    "mechanism": "long_stroke",
+    "device": "flash_hider"
   },
-  "beltFeed": {
-   "clip": "beltFeed",
-   "start": 0,
-   "end": 0.6,
-   "speed": 1
+  "ads": {
+    "time": 0.4
   },
-  "reloadTactical": {
-   "clip": "reload",
-   "start": 0,
-   "end": 1.2,
-   "speed": 1
+  "massKg": 8,
+  "bipod": true,
+  "thirdPerson": {
+    "animation": "mineassault:minigun"
+  },
+  "flash": "none",
+  "model": "matestg:models/lmg.gltf",
+  "animations": {
+    "loadStart": {
+      "clip": "loadStart",
+      "start": 0,
+      "end": 0.4,
+      "speed": 1
+    },
+    "loadEnd": {
+      "clip": "loadEnd",
+      "start": 0,
+      "end": 0.4,
+      "speed": 1
+    },
+    "beltFeed": {
+      "clip": "beltFeed",
+      "start": 0,
+      "end": 0.6,
+      "speed": 1
+    },
+    "reloadTactical": {
+      "clip": "reload",
+      "start": 0,
+      "end": 1.2,
+      "speed": 1
+    }
+  },
+  "commit": {
+    "reloadTactical": 0.8
+  },
+  "barrel": {
+    "type": "matestg:lmg",
+    "perShot": 4,
+    "tau": 90,
+    "swap": {
+      "self": 5,
+      "coop": 2
+    }
   }
- },
- "commit": {
-  "reloadTactical": 0.8
- },
- "barrel": {
-  "type": "matestg:lmg",
-  "perShot": 4,
-  "tau": 90,
-  "swap": {
-   "self": 5,
-   "coop": 2
-  }
- }
 }

@@ -1,13 +1,9 @@
 {
   "family": "ma_motions_rpg:rpg",
   "action": "takedown",
-  "model": "ma_motions_rpg:models/motions/rpg/draw.glb",
-  "clip": "draw",
+  "model": "ma_motions_rpg:models/motions/rpg/takedown.glb",
+  "clip": "takedown",
   "start": 0.0,
-  "end": 0.7333,
-  "speed": 1.0,
-  "cuts": [
-    0.3333
-  ],
-  "reverse": true
+  "end": 1.216666,
+  "speed": 1.0
 }

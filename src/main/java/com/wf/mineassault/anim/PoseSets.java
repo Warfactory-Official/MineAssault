@@ -10,7 +10,10 @@ import com.norwood.ahf.pose.PoseClip;
 import com.norwood.ahf.pose.PoseLibrary;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.core.api.OrderedRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,6 +58,22 @@ public final class PoseSets {
     public record Extra(ResourceLocation set, Function<LivingEntity, ResourceLocation> poseSet) {
     }
 
+    /**
+     * Set of a gun: {@code thirdPerson.animation}, else {@code pose.hold}, else stockless (no {@code butt}) => pistol
+     * (first person: {@code WeaponPose.pistol}; rig length is client-only).
+     */
+    public static ResourceLocation of(GunDef def) {
+        if (def.poseSet() != null) {
+            return def.poseSet();
+        }
+        GunDef.Hold hold = def.pose().hold();
+        if (hold != null) {
+            return hold == GunDef.Hold.PISTOL ? PISTOL : RIFLE;
+        }
+        SemanticRig rig = MineAssault.content().semanticRigs().get(def.id());
+        return rig != null && !rig.has(RigRole.BUTT) ? PISTOL : RIFLE;
+    }
+
     /** Once, mod construction; {@code packSets} validated by {@link #problems}. */
     public static void register(Map<ResourceLocation, JsonObject> packSets) {
         List<ResourceLocation> builtIn = new ArrayList<>(IDS);
@@ -70,7 +89,9 @@ public final class PoseSets {
         FILES.putAll(packSets);
         FILES.forEach(PoseLibrary::register);
         AhfHooks.addHeldGun(stack -> stack.getItem() instanceof GunItem);
-        AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof GunItem g ? g.def().poseSet() : null);
+        AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof GunItem g ? of(g.def()) : null);
+        // over-the-shoulder launchers: sight + backblast side fixed
+        AhfHooks.addRightShoulderOnly(stack -> stack.getItem() instanceof GunItem g && of(g.def()).equals(RPG));
         EXTRA.values().forEach(x -> AhfHooks.addPoseSet(x.poseSet()));
         ServerGunMotion.register();
         GunOutline.register();

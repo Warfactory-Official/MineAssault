@@ -12,6 +12,7 @@ Pack schema: [PACK_FORMAT](PACK_FORMAT.md). Rig contract: [ANIMATION_RIG_STANDAR
 - Plain glTF export (`uri` only) => untextured in game.
 - Clip window past clip end => warning (last frame held).
 - `MA_GAME_CHECK=1 python3 -m pytest tools/test_assetcheck.py`: each validator rule vs the loader.
+- `butt` = the only shoulder-contact node (rear end of the buttstock, on the stock's centre line): first-person pocket and third-person seat (the stock end is steered onto the shoulder pocket). Stockless guns omit it (pistol pocket, `pistol_default` set). Check: `malib/butt.py` probe (buttplate = rear profile run round the rearmost point, butt = plate centre) => warning on a stocked gun (>= 0.12 m behind `grip_right`) without `butt` or with one off the plate; launchers skipped. Fix `ma.py butt --write` (adds missing) / `--move` (also re-places), Blender Place butt. Notes per gun: third person set (`PoseSets.of`), barrel item model (`<stem>_barrel.glb`).
 - Gun with `sight_rear` + `sight_front`: iron sight picture (`malib/irons.py`, reference pose, def `hide` applied; `ads.ladder`: `sight_rear` subtree slid along its parent +Y, `sight_leaf` subtree turned about its X, onto the bore-parallel line through `sight_front`) = Blender Check sight line; `sight_front` extras `frontSight: ring` => front ring centre on the line instead of the post top (Strela-2M); ~0.4 s / gun. Error in packs linked from `content/client`, warning elsewhere (converted test content; bead / optic-only guns misread).
 - Gun with `animationFamily`: `grip_right` / `grip_left` roll about +Y = bound motion contacts' (> 1 deg => forearm corkscrew at rest, past `pose.arms.twist` => whole-arm roll); fix `ma.py grip-roll` (+Y, origin kept). Error / warning as above.
 
@@ -27,6 +28,7 @@ Legacy add-on install (bare `.py`, pre-extension zip) FORBIDDEN: `No module name
 | open | File > Import > MineAssault pack model (replaces the scene). Pick `<pack>/assets/<ns>/models/**.glb`/`.gltf`, or a symlink to one (`../defaultAssets/`: resolved, Export writes the pack file); Export writes back there |
 | role, interface | Object tab > MineAssault (hint per role) |
 | new frame | Scene tab > Add frame: empty at the 3D cursor under the active object; forward = local +Y, up = local +Z |
+| butt | Scene tab > Place butt: `butt` onto the stock's plate centre (visible meshes, current pose; new one under `root`); launchers / stockless refused |
 | texture | Material tab > Set up texture: Image Texture -> Base Color, pixel-sharp; Transparency Solid / Cut-out / See-through |
 | clips | Scene tab lists each definition's segments, red = clip missing |
 | player size | Scene tab > Add player reference: player beside the model + fists on `grip_right` / `grip_left`, in the model's units (definition `display.thirdPerson.scale`); never exported |
@@ -55,7 +57,7 @@ Install: Blockbench 5.1 desktop > File > Plugins > Load Plugin from File. Menu +
 | open | MineAssault > Import pack model: `<pack>/assets/<ns>/models/**.glb` / `.gltf`; Export to pack writes back there |
 | role, interface | select group / mesh / locator > MineAssault panel (hint per role). Frames = locators (Add role frame); `sight_lens` + moving parts = meshes |
 | player size | MineAssault > Add player reference: model units from the definition, fists on `grip_right` / `grip_left`; never exported |
-| check | Validate model (in plugin) / Check exported file (`ma.py check`) / Game check (`--game`); run in the background |
+| check | Validate model (in plugin: roles = `RigRole`, required roles = `verify_baked_assets`, stocked gun without `butt` warned) / Check exported file (`ma.py check`: butt probe) / Game check (`--game`); run in the background |
 
 - Frame: 1 model unit = 16 px (lossless); forward -Z (north), up +Y, right +X.
 - Untouched meshes, clip channels, transforms, skins, extras => written byte for byte; edited => through Blockbench.

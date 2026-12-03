@@ -18,11 +18,11 @@ public final class MagazineActions {
 
     /**
      * {@code FillMag}: main-hand magazine (any WFLib {@link Magazine}) by {@code preset}; -1 => refused (no magazine,
-     * a kind that is not a round of its calibre, mix count < 1). Else loaded.
+     * {@link Gates#inactive}, a kind that is not a round of its calibre, mix count < 1). Else loaded.
      */
     public static int fillRequested(Player p, LoadPreset preset) {
         ItemStack mag = p.getMainHandItem();
-        if (!(mag.getItem() instanceof Magazine m) || !MagFill.fits(m, preset.primary())
+        if (!(mag.getItem() instanceof Magazine m) || Gates.inactive(p) || !MagFill.fits(m, preset.primary())
                 || preset.mix() != null && !MagFill.fits(m, preset.mix().round())) {
             return -1;
         }

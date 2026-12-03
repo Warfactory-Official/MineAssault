@@ -48,6 +48,7 @@
  },
  "guns": {
   "9a91": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:ak"},
    "family": "ak",
    "model": "low-poly-9a91-35c86cb3",
    "name": "9A-91",
@@ -75,6 +76,7 @@
    ]
   },
   "vsk_94": {
+   "recoil": {"mechanism": "long_stroke", "device": "suppressor", "character": "ma_recoil:ak"},
    "family": "ak",
    "model": "low-poly-vsk-94-48dedb13",
    "name": "VSK-94",
@@ -102,6 +104,7 @@
    ]
   },
   "sr2": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:smg"},
    "family": "ak",
    "model": "low-poly-sr-2-veresk-0d534510",
    "name": "SR-2 Veresk",
@@ -124,9 +127,9 @@
    },
    "handguard": null,
    "triggerAt": [
-    -1.1,
-    -12.2,
-    -8.0
+    -0.7544,
+    -14.24,
+    -8.2315
    ],
    "irons": {
     "align": false,
@@ -141,18 +144,19 @@
    },
    "frames": {
     "sight_rear": [
-     -1.132,
-     79.517,
-     66.763
+     -0.7864,
+     90.7911,
+     66.5381
     ],
     "sight_front": [
-     -1.1322015661101852,
-     72.1594031780354,
-     -270.309
+     -0.7866,
+     82.3635,
+     -270.5738
     ]
    }
   },
   "sr2m": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:smg"},
    "family": "ak",
    "model": "low-poly-sr-2m-c2baeaee",
    "name": "SR-2M Veresk",
@@ -200,6 +204,6 @@
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  }
 }

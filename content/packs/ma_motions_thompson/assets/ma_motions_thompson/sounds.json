@@ -6,38 +6,10 @@
    }
   ]
  },
- "ump45/ump45_inspect": {
-  "sounds": [
-   {
-    "name": "ma_motions_thompson:ump45/ump45_inspect"
-   }
-  ]
- },
- "ump45/ump45_inspect_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_thompson:ump45/ump45_inspect_empty"
-   }
-  ]
- },
  "ump45/ump45_put_away": {
   "sounds": [
    {
     "name": "ma_motions_thompson:ump45/ump45_put_away"
-   }
-  ]
- },
- "ump45/ump45_reload_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_thompson:ump45/ump45_reload_empty"
-   }
-  ]
- },
- "ump45/ump45_reload_tactical": {
-  "sounds": [
-   {
-    "name": "ma_motions_thompson:ump45/ump45_reload_tactical"
    }
   ]
  },
@@ -157,13 +129,6 @@
   "sounds": [
    {
     "name": "ma_motions_thompson:victor45/victor_inspect_magin"
-   }
-  ]
- },
- "victor45/victor_inspect_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_thompson:victor45/victor_inspect_magout"
    }
   ]
  },
@@ -318,6 +283,111 @@
   "sounds": [
    {
     "name": "ma_motions_thompson:victor45/victor_reload_raise"
+   }
+  ]
+ },
+ "ump45/ump45_inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect.a0"
+   }
+  ]
+ },
+ "ump45/ump45_inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect.a1"
+   }
+  ]
+ },
+ "ump45/ump45_inspect.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect.a2"
+   }
+  ]
+ },
+ "ump45/ump45_inspect.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect.a3"
+   }
+  ]
+ },
+ "ump45/ump45_inspect_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect_empty.a0"
+   }
+  ]
+ },
+ "ump45/ump45_inspect_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect_empty.a1"
+   }
+  ]
+ },
+ "ump45/ump45_inspect_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect_empty.a2"
+   }
+  ]
+ },
+ "ump45/ump45_inspect_empty.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_inspect_empty.a3"
+   }
+  ]
+ },
+ "ump45/ump45_reload_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_reload_empty.a0"
+   }
+  ]
+ },
+ "ump45/ump45_reload_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_reload_empty.a1"
+   }
+  ]
+ },
+ "ump45/ump45_reload_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_reload_empty.a2"
+   }
+  ]
+ },
+ "ump45/ump45_reload_tactical.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_reload_tactical.a0"
+   }
+  ]
+ },
+ "ump45/ump45_reload_tactical.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:ump45/ump45_reload_tactical.a1"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_magout.a0"
+   }
+  ]
+ },
+ "victor45/victor_inspect_magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_thompson:victor45/victor_inspect_magout.a1"
    }
   ]
  }

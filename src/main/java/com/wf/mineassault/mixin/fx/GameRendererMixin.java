@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.wf.mineassault.fx.client.FrameEvents;
 import com.wf.mineassault.view.Reticle;
 import com.wf.mineassault.view.SpectateView;
+import com.wf.mineassault.view.StrafeCamera;
 import com.wf.mineassault.view.ViewBob;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.wf.mineassault.view.ViewmodelRenderer;
@@ -40,6 +41,11 @@ abstract class GameRendererMixin {
             target = "Lnet/minecraft/util/Mth;lerp(FFF)F"))
     private float mineassault$bob(float bob, @Local(argsOnly = true) float pt) {
         return ViewBob.world(bob, pt);
+    }
+
+    @Inject(method = "bobView", at = @At("RETURN"))
+    private void mineassault$strafeCamera(PoseStack pose, float pt, CallbackInfo ci) {
+        StrafeCamera.apply(pose, pt);
     }
 
     /** Vanilla draws no hand for a spectator; one watching a player who holds a gun gets that gun (SpectateView). */

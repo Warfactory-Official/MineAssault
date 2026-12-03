@@ -1,0 +1,159 @@
+{
+  "feed": {
+    "internal": {
+      "capacity": 1,
+      "calibres": [
+        "wflib:73mm_spg9"
+      ],
+      "perRound": false
+    }
+  },
+  "action": "open",
+  "fireModes": [
+    "semi"
+  ],
+  "operations": [
+    "single_round_load"
+  ],
+  "rpm": 6,
+  "ballistics": {
+    "barrelLength": 2038
+  },
+  "spread": {
+    "stand": 2.961189,
+    "kneel": 1.974126,
+    "prone": 1.480595,
+    "move": 3.948252,
+    "ads": 0.2467658
+  },
+  "recoil": {
+    "mechanism": "recoilless",
+    "device": "bare",
+    "brace": "mounted",
+    "character": "ma_recoil:launcher",
+    "prone": {
+      "pitch": 0.5,
+      "yaw": 0.5
+    }
+  },
+  "ads": {
+    "time": 0.2,
+    "zoom": 1.2
+  },
+  "massKg": 47.5,
+  "model": "ma_crew:models/spg9.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        0.05803,
+        0.225,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.668066063176921,
+        10.668066063176921,
+        10.668066063176921
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10.001311934228363,
+        10.001311934228363,
+        10.001311934228363
+      ]
+    },
+    "frame": {
+      "scale": [
+        20.002623868456727,
+        20.002623868456727,
+        20.002623868456727
+      ]
+    }
+  },
+  "flash": "launcher",
+  "animationFamily": "ma_motions_rpg:rpg",
+  "sounds": {
+    "draw": {
+      "event": "ma_motions_rpg:rpg7/rpg7_draw",
+      "range": 16
+    },
+    "dryFire": {
+      "event": "ma_motions_rpg:dry_fire",
+      "range": 16
+    },
+    "fire": {
+      "event": "ma_motions_rpg:rpg7/rpg7_shoot",
+      "range": 64.0
+    },
+    "fire3p": {
+      "event": "ma_motions_rpg:rpg7/rpg7_shoot",
+      "range": 64.0
+    },
+    "fireDistant": {
+      "event": "ma_motions_rpg:rpg7/rpg7_shoot.gen_distant",
+      "range": 96.0
+    },
+    "takedown": {
+      "event": "ma_motions_rpg:rpg7/rpg7_put_away",
+      "range": 16
+    },
+    "inspect.0.0": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a0",
+      "range": 16,
+      "delay": 0.12
+    },
+    "inspect.0.1": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a1",
+      "range": 16,
+      "delay": 1.9
+    },
+    "inspectEmpty.0.0": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect_empty.a0",
+      "range": 16,
+      "delay": 0.12
+    },
+    "inspectEmpty.0.1": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect_empty.a1",
+      "range": 16,
+      "delay": 1.9
+    },
+    "loadStart.0.0": {
+      "event": "ma_motions_rpg:rpg7/rpg7_reload.a0",
+      "range": 16,
+      "delay": 0.12
+    },
+    "loadStart.0.1": {
+      "event": "ma_motions_rpg:rpg7/rpg7_reload.a1",
+      "range": 16,
+      "delay": 1.18
+    },
+    "loadStart.0.2": {
+      "event": "ma_motions_rpg:rpg7/rpg7_reload.a2",
+      "range": 16,
+      "delay": 1.62
+    },
+    "loadStart.0.3": {
+      "event": "ma_motions_rpg:rpg7/rpg7_reload.a3",
+      "range": 16,
+      "delay": 1.92
+    }
+  },
+  "thirdPerson": {
+    "animation": "rpg"
+  },
+  "roundNodes": {
+    "ma_rocket": 0
+  }
+}

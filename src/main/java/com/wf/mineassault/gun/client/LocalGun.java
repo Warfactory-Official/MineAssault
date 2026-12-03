@@ -14,6 +14,7 @@ import com.wf.mineassault.aim.AimState;
 import com.wf.mineassault.aim.BreathHoldSway;
 import com.wf.mineassault.aim.Deadzone;
 import com.wf.mineassault.aim.Recoil;
+import com.wf.mineassault.aim.RecoilPhysics;
 import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.aim.WalkSway;
 import com.wf.mineassault.aim.client.RangeReadout;
@@ -120,6 +121,7 @@ public final class LocalGun {
     private static int ticks;
     private static long clock;
     private static int seq;
+    private static int roll;
     /** Fire session's {@link SpreadKey}; unkeyed => one unspread prediction, re-aimed on adoption. */
     private static long spreadKey;
     private static boolean keyed;
@@ -129,6 +131,9 @@ public final class LocalGun {
     @Nullable
     private static GunState pred;
     private static double nextShot;
+    /** Last shot's client time ({@code clock + sub}) and its {@code CycleRate.string}: same timeline the server sees. */
+    private static double lastShotAt = Double.NaN;
+    private static int string;
     private static boolean triggerWas;
     private static boolean triggerHeld;
     private static boolean breathKeyDown;
@@ -412,6 +417,21 @@ public final class LocalGun {
         recoil.flipAt(fireDef.recoil().profile(), frameNow, out);
     }
 
+    /**
+     * ADS view lock: eased ADS x recoil lead, degrees {@code [yaw, pitch]}; the camera turns onto the weapon, rounds
+     * unchanged. Deadzone, turn lag, sway stay on the gun (followed => deadzone invisible in ADS, user 2026-12-03).
+     */
+    public static void sightFollow(float pt, float[] out) {
+        out[0] = out[1] = 0;
+        float w = held == null ? 0 : ViewmodelMath.ease(ads(pt));
+        if (w <= 0) {
+            return;
+        }
+        lead(out);
+        out[0] *= w;
+        out[1] *= w;
+    }
+
     /** Same sight flex for the reticle and for a shot at {@code time} (client ticks). */
     public static void sightFlex(Sights.Sight sight, float time, float[] out) {
         recoil.leadAt(fireDef.recoil().profile(), time, LEAD);
@@ -436,7 +456,7 @@ public final class LocalGun {
      * order, none within RTT + 2 ticks (refused) => gone. Rockets, guided: entity, not predicted.
      */
     private static void predict(LocalPlayer p, GunState s, GunDef def, SightGeometry geometry, Round rd, int shotSeq,
-                                float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone) {
+                                long seed, float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone) {
         KineticPreset preset = KineticPresets.get(rd.id());
         if (rd.motor() != null || def.guided() != null || preset == null) {
             return;
@@ -451,7 +471,6 @@ public final class LocalGun {
         // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
         //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
         //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
-        long seed = FireMath.shotSeed(spreadKey, shotSeq);
         for (int k = 0; k < (keyed ? rd.pellets() : 1); k++) {
             Vec3 dir = keyed ? FireMath.pellet(z.dir(), cone, rd.patternDeg(), seed, k) : z.dir();
             ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, dir.scale(speed).add(carrier),
@@ -499,10 +518,13 @@ public final class LocalGun {
         return rd.motor() != null ? preset.muzzleSpeed() : BarrelVelocity.muzzleSpeed(preset, rd, def, s);
     }
 
-    private static void recoilShot(GunDef def, GunState s, float now, Posture posture) {
+    /** {@code round} null (cook-off) => the reference shot. */
+    private static void recoilShot(GunDef def, GunState s, @Nullable Round round, float now, Posture posture) {
         GunDef.Recoil r = def.recoil();
         float scale = Recoil.shotScale(r, aim.rest, aim.fatigue, recoil.gap(now), air())
-                * (float) Exo.recoilMul(Minecraft.getInstance().player);
+                * (float) Exo.recoilMul(Minecraft.getInstance().player)
+                * (round == null ? 1 : RecoilPhysics.shotFactor(def, s, round, KineticPresets.get(round.id()),
+                Stats.eval(s, Stat.VELOCITY, def.velocityFactor())));
         recoil.shot(r.profile(), seed, now,
                 Recoil.pitchFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
                 Recoil.yawFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
@@ -517,7 +539,7 @@ public final class LocalGun {
                              float cycleS) {
         float now = now(sub);
         Posture posture = AhfStance.posture(Minecraft.getInstance().player);
-        recoilShot(def, s, now, posture);
+        recoilShot(def, s, round, now, posture);
         GunAction shot = GunAnimator.shotAction(last, ads > 0.5F);
         (under ? underAnim : anim).play(shot, now, cycleS);
         if (under && anim.underMotions()) {
@@ -564,7 +586,7 @@ public final class LocalGun {
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
         SHOTS.clear();
         while (nextShot < clock + 1 && (auto || burstLeft > 0) && SHOTS.size() < FireShot.MAX_SHOTS) {
-            long shotSeed = FireMath.shotSeed(spreadKey, seq + SHOTS.size());
+            long shotSeed = FireMath.shotSeed(spreadKey, roll + SHOTS.size());
             GunLogic.Shot sh = GunLogic.fire(w, s, mc.level.getGameTime(), shotSeed, Durability.client());
             if (sh == null) {
                 SoundSpec dry = s.bolt() == Bolt.JAMMED && w.sounds().containsKey("jam") ? w.sounds().get("jam")
@@ -577,6 +599,7 @@ public final class LocalGun {
             }
             float sub = Math.min((float) (nextShot - clock), 0x1.fffffep-1F);
             offsetAt(clock + (double) sub, ads, tmp2);
+            ViewmodelRenderer.turnLag(tmp2);
             SightGeometry geometry = SightGeometry.active(def, host);
             sightFlex(geometry.selection(), now(sub), SIGHT_FLEX);
             Round round = Round.of(sh.round());
@@ -584,7 +607,7 @@ public final class LocalGun {
             float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads, moving, air(), mc.level.getGameTime(),
                     Durability.client()) * round.coneMul();
             if (sh.misfire()) {
-                // Sent: the server rolls the same seed (MISFIRE ack), both seqs move on.
+                // Sent: the server rolls the same seed (MISFIRE ack), both rolls move on.
                 SoundSpec click = w.sounds().get("dryFire");
                 if (click != null) {
                     GunFx.play(p, click);
@@ -595,13 +618,16 @@ public final class LocalGun {
                 misfired = true;
                 break;
             }
-            predict(p, s, w, geometry, round, seq + SHOTS.size(), tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
+            predict(p, s, w, geometry, round, seq + SHOTS.size(), shotSeed, tmp2, o, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
             SHOTS.add(new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) o.x, (float) o.y, (float) o.z,
                     SIGHT_FLEX[0], SIGHT_FLEX[1], cone));
             LAST_SHOT[0] = tmp2[0];
             LAST_SHOT[1] = tmp2[1];
             s = sh.after();
-            double interval = CycleRate.interval(w, s, shotSeed);
+            double at = clock + (double) sub;
+            string = CycleRate.string(w, s, lastShotAt, at, string);
+            lastShotAt = at;
+            double interval = CycleRate.interval(w, s, shotSeed, string);
             shot(w, s, round, GunLogic.roundsLeft(w, s) == 0, sub, armed.under(), (float) interval / 20);
             nextShot += interval;
             if (!auto) {
@@ -618,6 +644,7 @@ public final class LocalGun {
         SENT_SEQ[k] = seq;
         SENT_TICK[k] = ticksTotal;
         seq += SHOTS.size();
+        roll += SHOTS.size();
         unacked += SHOTS.size();
     }
 
@@ -636,6 +663,7 @@ public final class LocalGun {
             }
         }
         unacked = Math.max(unacked - b.acks().size(), 0);
+        roll = b.rolls() + unacked;
         pred = unacked == 0 || held == null ? null : replay(Minecraft.getInstance().player.getMainHandItem());
     }
 
@@ -650,7 +678,7 @@ public final class LocalGun {
         boolean on = Durability.client();
         for (int i = 0; i < unacked; i++) {
             Underbarrel.Armed a = Underbarrel.armed(held.def(), s);
-            GunLogic.Shot sh = GunLogic.fire(a.def(), a.state(), now, FireMath.shotSeed(spreadKey, seq - unacked + i), on);
+            GunLogic.Shot sh = GunLogic.fire(a.def(), a.state(), now, FireMath.shotSeed(spreadKey, roll - unacked + i), on);
             if (sh == null) {
                 break;
             }
@@ -678,7 +706,7 @@ public final class LocalGun {
         boolean last = GunLogic.roundsLeft(held.def(), s) == 0;
         float now = now(0);
         Posture posture = AhfStance.posture(p);
-        recoilShot(held.def(), s, now, posture);
+        recoilShot(held.def(), s, null, now, posture);
         anim.play(GunAnimator.shotAction(last, ads > 0.5F), now);
         GunFx.shot(p, held.def(), s, casing, last, true, null);
     }
@@ -786,6 +814,7 @@ public final class LocalGun {
         hudUntil = -1;
         clock = 0;
         seq = 0;
+        roll = 0;
         keyed = false;
         unacked = 0;
         pred = null;

@@ -45,9 +45,6 @@
   "modifiers": {
     "adsTime": {
       "multiplier": 1.15
-    },
-    "recoilPitch": {
-      "multiplier": 0.9
     }
   },
   "weapon": {
@@ -73,24 +70,9 @@
       "ads": 0.2
     },
     "recoil": {
-      "pitch": [
-        {
-          "time": 0,
-          "value": [
-            6,
-            8
-          ]
-        }
-      ],
-      "yaw": [
-        {
-          "time": 0,
-          "value": [
-            -1,
-            1
-          ]
-        }
-      ]
+      "mechanism": "manual",
+      "device": "bare",
+      "character": "ma_recoil:launcher"
     },
     "flash": "launcher",
     "ejectDelay": 0.4,
@@ -121,37 +103,99 @@
         "event": "ma_synth:casing_shotgun",
         "range": 16
       },
-      "switchIn": {
-        "event": "ma_motions_ugl:fn2000.switch_in",
-        "range": 16
-      },
-      "switchOut": {
-        "event": "ma_motions_ugl:fn2000.switch_out",
-        "range": 16
-      },
-      "loadStart": {
-        "event": "ma_motions_ugl:fn2000.load_start",
-        "range": 16
-      },
       "loadEnd": {
         "event": "ma_motions_ugl:fn2000.load_end",
         "range": 16
       },
-      "inspect": {
-        "event": "ma_motions_ugl:fn2000.inspect",
-        "range": 16
+      "switchIn.0.0": {
+        "event": "ma_motions_ugl:fn2000.switch_in.a0",
+        "range": 16,
+        "delay": 0.09
       },
-      "inspectEmpty": {
-        "event": "ma_motions_ugl:fn2000.inspect",
-        "range": 16
+      "switchIn.0.1": {
+        "event": "ma_motions_ugl:fn2000.switch_in.a1",
+        "range": 16,
+        "delay": 0.68
       },
-      "unjam": {
-        "event": "ma_motions_ugl:fn2000.unjam",
-        "range": 16
+      "switchIn.0.2": {
+        "event": "ma_motions_ugl:fn2000.switch_in.a2",
+        "range": 16,
+        "delay": 1.24
       },
-      "unload": {
-        "event": "ma_motions_ugl:fn2000.unload",
-        "range": 16
+      "switchOut.0.0": {
+        "event": "ma_motions_ugl:fn2000.switch_out.a0",
+        "range": 16,
+        "delay": 0.14
+      },
+      "switchOut.0.1": {
+        "event": "ma_motions_ugl:fn2000.switch_out.a1",
+        "range": 16,
+        "delay": 1.26
+      },
+      "loadStart.0.0": {
+        "event": "ma_motions_ugl:fn2000.load_start.a0",
+        "range": 16,
+        "delay": 0.11
+      },
+      "loadStart.0.1": {
+        "event": "ma_motions_ugl:fn2000.load_start.a1",
+        "range": 16,
+        "delay": 0.57
+      },
+      "loadStart.0.2": {
+        "event": "ma_motions_ugl:fn2000.load_start.a2",
+        "range": 16,
+        "delay": 2.38
+      },
+      "inspect.0.0": {
+        "event": "ma_motions_ugl:fn2000.inspect.a0",
+        "range": 16,
+        "delay": 0.0
+      },
+      "inspect.0.1": {
+        "event": "ma_motions_ugl:fn2000.inspect.a1",
+        "range": 16,
+        "delay": 1.03
+      },
+      "inspectEmpty.0.0": {
+        "event": "ma_motions_ugl:fn2000.inspect.a0",
+        "range": 16,
+        "delay": 0.0
+      },
+      "inspectEmpty.0.1": {
+        "event": "ma_motions_ugl:fn2000.inspect.a1",
+        "range": 16,
+        "delay": 1.03
+      },
+      "unjam.0.0": {
+        "event": "ma_motions_ugl:fn2000.unjam.a0",
+        "range": 16,
+        "delay": 0.11
+      },
+      "unjam.0.1": {
+        "event": "ma_motions_ugl:fn2000.unjam.a1",
+        "range": 16,
+        "delay": 0.57
+      },
+      "unload.0.0": {
+        "event": "ma_motions_ugl:fn2000.unload.a0",
+        "range": 16,
+        "delay": 0.11
+      },
+      "unload.0.1": {
+        "event": "ma_motions_ugl:fn2000.unload.a1",
+        "range": 16,
+        "delay": 0.57
+      },
+      "unload.0.2": {
+        "event": "ma_motions_ugl:fn2000.unload.a2",
+        "range": 16,
+        "delay": 1.05
+      },
+      "unload.0.3": {
+        "event": "ma_motions_ugl:fn2000.unload.a3",
+        "range": 16,
+        "delay": 2.42
       }
     },
     "animationFamily": "ma_motions_ugl:slide"

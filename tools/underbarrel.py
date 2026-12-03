@@ -153,12 +153,12 @@ def display():
 def defs():
     m203 = {
         'slot': 'grip', 'model': f'{NS}:models/m203.glb', 'display': display(), 'massKg': 1.36,
-        'modifiers': {'adsTime': {'multiplier': 1.15}, 'recoilPitch': {'multiplier': 0.9}},
+        'modifiers': {'adsTime': {'multiplier': 1.15}},
         'weapon': {
             'feed': {'internal': {'capacity': 1, 'calibres': ['wflib:40x46'], 'perRound': False}},
             'action': 'open', 'rpm': 60, 'ballistics': {'barrelLength': 305},
             'spread': {'stand': 1.5, 'kneel': 1.0, 'prone': 0.5, 'move': 2.5, 'ads': 0.2},
-            'recoil': {'pitch': [{'time': 0, 'value': [6, 8]}], 'yaw': [{'time': 0, 'value': [-1, 1]}]},
+            'recoil': {'mechanism': 'manual'},
             'flash': 'launcher',
             # Real: leaf 50-250 m + quadrant to 400 m; placeholder ladder spans both. Calibrated for M433.
             'ads': {'zeros': [50, 100, 150, 200, 250, 300, 350, 400], 'ladder': 'wflib:40x46/he'},
@@ -178,7 +178,7 @@ def defs():
             'feed': {'internal': {'capacity': 3, 'calibres': ['wflib:12ga']}},
             'action': 'manual', 'rpm': 120, 'ballistics': {'barrelLength': 210},
             'spread': {'stand': 3.6, 'kneel': 3.6, 'prone': 3.45, 'move': 3.65, 'ads': 3.45},
-            'recoil': {'pitch': [{'time': 0, 'value': [8, 10]}], 'yaw': [{'time': 0, 'value': [-1.5, 1.5]}]},
+            'recoil': {'mechanism': 'manual'},
             'flash': 'shotgun',
             'animations': animations(SHOTGUN_CLIPS),
             'sounds': {'fire': {'event': 'ma_synth:fire.shotgun', 'range': 64},

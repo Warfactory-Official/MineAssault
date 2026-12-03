@@ -50,6 +50,14 @@ test('role hints equal assetcheck.ROLE_HINTS', () => {
 	assert.deepEqual(ma.ROLE_HINTS, hints);
 });
 
+test('poseSet = assetcheck.pose_set = PoseSets.of', () => {
+	assert.equal(ma.poseSet({}, true), 'rifle_default');
+	assert.equal(ma.poseSet({}, false), 'pistol_default');
+	assert.equal(ma.poseSet({pose: {hold: 'shoulder'}}, false), 'rifle_default');
+	assert.equal(ma.poseSet({pose: {hold: 'pistol'}}, true), 'pistol_default');
+	assert.equal(ma.poseSet({thirdPerson: {animation: 'rpg'}}, false), 'rpg');
+});
+
 test('player reference equals tools/reference/player_reference.json', () => {
 	const ref = JSON.parse(fs.readFileSync(path.join(tools, 'reference/player_reference.json'), 'utf8'));
 	assert.deepEqual(ma.PLAYER, ref.player.map(b => [b.name, b.lo, b.hi]));

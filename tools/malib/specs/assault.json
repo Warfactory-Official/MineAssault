@@ -6,7 +6,8 @@
  "description": "MA defaults: Assault rifles",
  "requires": [
   "ma_synth",
-  "ma_defaults_rifles"
+  "ma_defaults_rifles",
+  "ma_defaults_lmgs"
  ],
  "families": {
   "ak": {
@@ -33,7 +34,8 @@
    "parts": {
     "charging_handle": "charging handle$",
     "bolt": "\\bbolt( carrier)?$",
-    "trigger": "\\btrigga$|\\btrigger$"
+    "trigger": "\\btrigga$|\\btrigger$",
+    "mag_release": "(?<!ma )\\bmag (catch|release)( [lr])?$|^magrelease$"
    },
    "grab": "rear_end",
    "operations": [
@@ -192,6 +194,12 @@
  },
  "guns": {
   "ak_12": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-12-c4a69e36",
    "name": "AK-12",
@@ -209,6 +217,11 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -12.53,
+     50.07,
+     89.36
+    ],
     "sight_rear": [
      -12.53,
      108.31,
@@ -233,6 +246,12 @@
    }
   },
   "ak_101": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-101-398b65a9",
    "name": "AK-101",
@@ -241,6 +260,65 @@
    "massKg": 3.4,
    "calibre": "5.56x45",
    "rpm": 600,
+   "leaf": {
+    "window": [
+     0.4293,
+     0.4948
+    ],
+    "above": [
+     0.0402,
+     0.0494
+    ],
+    "node": "^Object_24$",
+    "notch": true,
+    "hinge": [
+     -11.11,
+     88.66,
+     -60.55
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.56x45/ball"
+   },
+   "pieces": {
+    "front post": {
+     "rawNode": "^Object_19$",
+     "box": [
+      [
+       -14.7,
+       68.7,
+       -385.4
+      ],
+      [
+       -7.5,
+       86.7,
+       -378.5
+      ]
+     ],
+     "scale": [
+      1,
+      1.3115,
+      1
+     ],
+     "about": [
+      0,
+      69.23,
+      0
+     ]
+    }
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -250,6 +328,16 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -11.11,
+     43.4,
+     47.74
+    ],
+    "grip_left": [
+     21.2,
+     33.9,
+     -162.08
+    ],
     "sight_rear": [
      -11.08,
      93.43,
@@ -257,7 +345,7 @@
     ],
     "sight_front": [
      -11.11,
-     86.18,
+     91.43,
      -381.06
     ]
    },
@@ -274,6 +362,12 @@
    }
   },
   "ak_102": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.1
+   },
    "family": "ak",
    "model": "low-poly-ak-102-bb1f3e1f",
    "name": "AK-102",
@@ -282,8 +376,31 @@
    "massKg": 3.0,
    "calibre": "5.56x45",
    "rpm": 600,
-   "leaf": {"window": [0.3611, 0.435], "above": [0.039, 0.0484]},
-   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.56x45/ball"},
+   "leaf": {
+    "window": [
+     0.3611,
+     0.435
+    ],
+    "above": [
+     0.039,
+     0.0484
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.56x45/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -293,6 +410,16 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -10.29,
+     42.09,
+     -4.49
+    ],
+    "grip_left": [
+     18.9,
+     28.74,
+     -207.51
+    ],
     "sight_rear": [
      -10.33,
      90.93,
@@ -317,6 +444,12 @@
    }
   },
   "ak_104": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.1
+   },
    "family": "ak",
    "model": "low-poly-ak-104-1d5053a3",
    "name": "AK-104",
@@ -325,8 +458,31 @@
    "massKg": 3.0,
    "calibre": "7.62x39",
    "rpm": 600,
-   "leaf": {"window": [0.3608, 0.4347], "above": [0.0392, 0.0486]},
-   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:7.62x39/ball"},
+   "leaf": {
+    "window": [
+     0.3608,
+     0.4347
+    ],
+    "above": [
+     0.0392,
+     0.0486
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:7.62x39/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -360,6 +516,12 @@
    }
   },
   "ak_105": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.1
+   },
    "family": "ak",
    "model": "low-poly-ak-105-3875c1f8",
    "name": "AK-105",
@@ -368,8 +530,31 @@
    "massKg": 3.2,
    "calibre": "5.45x39",
    "rpm": 600,
-   "leaf": {"window": [0.3611, 0.435], "above": [0.0395, 0.0489]},
-   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.45x39/ball"},
+   "leaf": {
+    "window": [
+     0.3611,
+     0.435
+    ],
+    "above": [
+     0.0395,
+     0.0489
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.45x39/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -379,6 +564,11 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "grip_left": [
+     18.05,
+     32.96,
+     -207.42
+    ],
     "sight_rear": [
      -10.89,
      90.65,
@@ -403,6 +593,12 @@
    }
   },
   "ak_107": {
+   "recoil": {
+    "mechanism": "balanced",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak_balanced",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-107-dec8ad82",
    "name": "AK-107",
@@ -420,6 +616,16 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -10.91,
+     38.69,
+     47.59
+    ],
+    "grip_left": [
+     21.97,
+     29.02,
+     -162.17
+    ],
     "sight_rear": [
      -10.9,
      84.83,
@@ -444,6 +650,12 @@
    }
   },
   "ak_108": {
+   "recoil": {
+    "mechanism": "balanced",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak_balanced",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-108-5fcbbebf",
    "name": "AK-108",
@@ -461,6 +673,16 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -11.17,
+     38.54,
+     47.29
+    ],
+    "grip_left": [
+     20.62,
+     29.65,
+     -162.31
+    ],
     "sight_rear": [
      -11.18,
      85.18,
@@ -485,6 +707,12 @@
    }
   },
   "ak_109": {
+   "recoil": {
+    "mechanism": "balanced",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak_balanced",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-109-8c4a878f",
    "name": "AK-109",
@@ -493,6 +721,65 @@
    "massKg": 3.8,
    "calibre": "7.62x39",
    "rpm": 850,
+   "leaf": {
+    "window": [
+     0.4567,
+     0.5223
+    ],
+    "above": [
+     0.0429,
+     0.052
+    ],
+    "node": "^Object_65$",
+    "notch": true,
+    "hinge": [
+     -10.74,
+     90.02,
+     -34.68
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:7.62x39/ball"
+   },
+   "pieces": {
+    "front post": {
+     "rawNode": "^Object_15$",
+     "box": [
+      [
+       -14.3,
+       70.7,
+       -385.5
+      ],
+      [
+       -7.1,
+       88.6,
+       -378.7
+      ]
+     ],
+     "scale": [
+      1,
+      1.2789,
+      1
+     ],
+     "about": [
+      0,
+      71.21,
+      0
+     ]
+    }
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -502,6 +789,16 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -10.74,
+     42.09,
+     47.57
+    ],
+    "grip_left": [
+     21.27,
+     32.83,
+     -162.22
+    ],
     "sight_rear": [
      -10.73,
      94.8,
@@ -509,7 +806,7 @@
     ],
     "sight_front": [
      -10.74,
-     88.13,
+     92.85,
      -382.56
     ]
    },
@@ -526,6 +823,12 @@
    }
   },
   "ak_200": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-200-5998219b",
    "name": "AK-200",
@@ -534,6 +837,65 @@
    "massKg": 3.6,
    "calibre": "5.45x39",
    "rpm": 700,
+   "leaf": {
+    "window": [
+     0.4575,
+     0.5118
+    ],
+    "above": [
+     0.043,
+     0.0536
+    ],
+    "node": "^Object_51$",
+    "notch": true,
+    "hinge": [
+     -9.68,
+     96.52,
+     -34.59
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.45x39/ball"
+   },
+   "pieces": {
+    "front post": {
+     "rawNode": "^Object_48$",
+     "box": [
+      [
+       -13.4,
+       75.6,
+       -379.3
+      ],
+      [
+       -5.9,
+       94.4,
+       -372.1
+      ]
+     ],
+     "scale": [
+      1,
+      1.3129,
+      1
+     ],
+     "about": [
+      0,
+      76.09,
+      0
+     ]
+    }
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -543,6 +905,11 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -9.68,
+     52.64,
+     84.97
+    ],
     "sight_rear": [
      -9.69,
      102.6,
@@ -550,7 +917,7 @@
     ],
     "sight_front": [
      -9.68,
-     93.92,
+     99.46,
      -374.73
     ]
    },
@@ -567,6 +934,12 @@
    }
   },
   "ak_201": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-201-65b508e0",
    "name": "AK-201",
@@ -575,6 +948,65 @@
    "massKg": 3.6,
    "calibre": "5.56x45",
    "rpm": 700,
+   "leaf": {
+    "window": [
+     0.4619,
+     0.5168
+    ],
+    "above": [
+     0.0434,
+     0.0542
+    ],
+    "node": "^Object_24$",
+    "notch": true,
+    "hinge": [
+     -9.26,
+     97.48,
+     -30.27
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.56x45/ball"
+   },
+   "pieces": {
+    "front post": {
+     "rawNode": "^Object_21$",
+     "box": [
+      [
+       -13.0,
+       76.3,
+       -378.4
+      ],
+      [
+       -5.5,
+       95.3,
+       -371.1
+      ]
+     ],
+     "scale": [
+      1,
+      1.3133,
+      1
+     ],
+     "about": [
+      0,
+      76.85,
+      0
+     ]
+    }
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -584,6 +1016,11 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -9.26,
+     53.13,
+     91.22
+    ],
     "sight_rear": [
      -9.25,
      103.81,
@@ -591,7 +1028,7 @@
     ],
     "sight_front": [
      -9.26,
-     94.86,
+     100.45,
      -373.76
     ]
    },
@@ -608,6 +1045,12 @@
    }
   },
   "ak_202": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.1
+   },
    "family": "ak",
    "model": "low-poly-ak-202-4374a736",
    "name": "AK-202",
@@ -616,6 +1059,38 @@
    "massKg": 3.3,
    "calibre": "5.56x45",
    "rpm": 700,
+   "leaf": {
+    "window": [
+     0.3925,
+     0.4534
+    ],
+    "above": [
+     0.0427,
+     0.0533
+    ],
+    "node": "^Object_22$",
+    "notch": true,
+    "hinge": [
+     -9.4,
+     94.89,
+     -84.11
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.56x45/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -625,6 +1100,11 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -9.4,
+     51.38,
+     33.86
+    ],
     "sight_rear": [
      -9.4,
      101.26,
@@ -649,6 +1129,12 @@
    }
   },
   "ak_203": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-203-83bfd0e2",
    "name": "AK-203",
@@ -657,6 +1143,65 @@
    "massKg": 3.8,
    "calibre": "7.62x39",
    "rpm": 700,
+   "leaf": {
+    "window": [
+     0.447,
+     0.5001
+    ],
+    "above": [
+     0.0426,
+     0.0532
+    ],
+    "node": "^Object_20$",
+    "notch": true,
+    "hinge": [
+     -9.77,
+     95.75,
+     -45.13
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:7.62x39/ball"
+   },
+   "pieces": {
+    "front post": {
+     "rawNode": "^Object_17$",
+     "box": [
+      [
+       -13.5,
+       75.0,
+       -387.0
+      ],
+      [
+       -6.0,
+       93.6,
+       -379.9
+      ]
+     ],
+     "scale": [
+      1,
+      1.3127,
+      1
+     ],
+     "about": [
+      0,
+      75.49,
+      0
+     ]
+    }
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -666,6 +1211,11 @@
    },
    "creator": "notcplkerry",
    "frames": {
+    "mag_socket": [
+     -9.77,
+     52.25,
+     72.82
+    ],
     "sight_rear": [
      -9.76,
      102.13,
@@ -673,7 +1223,7 @@
     ],
     "sight_front": [
      -9.77,
-     93.18,
+     98.66,
      -382.49
     ]
    },
@@ -690,6 +1240,12 @@
    }
   },
   "ak_205": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.1
+   },
    "family": "ak",
    "model": "low-poly-ak-205-6886a1dc",
    "name": "AK-205",
@@ -698,6 +1254,38 @@
    "massKg": 3.3,
    "calibre": "5.45x39",
    "rpm": 700,
+   "leaf": {
+    "window": [
+     0.3925,
+     0.4533
+    ],
+    "above": [
+     0.0426,
+     0.0532
+    ],
+    "node": "^Object_24$",
+    "notch": true,
+    "hinge": [
+     -9.3,
+     94.94,
+     -84.21
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.45x39/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -731,6 +1319,20 @@
    }
   },
   "an_94": {
+   "recoil": {
+    "mechanism": "shifted_pulse",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak_balanced"
+   },
+   "cycle": {
+    "rpm": {
+     "burst": 1800
+    },
+    "lead": {
+     "rpm": 1800,
+     "shots": 2
+    }
+   },
    "family": "ak",
    "model": "low-poly-an-94-abakan-dba1b3e2",
    "name": "AN-94 Abakan",
@@ -742,7 +1344,8 @@
    "feed": {
     "magazine": {
      "accepts": [
-      "ma_rifles:mag/5.45x39_30"
+      "ma_rifles:mag/5.45x39_30",
+      "ma_lmgs:mag/5.45x39_45"
      ]
     }
    },
@@ -752,6 +1355,23 @@
     "semi"
    ],
    "burst": 2,
+   "ads": {
+    "zeros": [
+     200,
+     400,
+     500,
+     600,
+     700
+    ],
+    "ladder": "wflib:5.45x39/ball",
+    "drum": [
+     0.0,
+     -71.0,
+     -149.2,
+     58.5,
+     -224.8
+    ]
+   },
    "irons": {
     "align": false,
     "window": [
@@ -779,6 +1399,12 @@
    }
   },
   "aek_971": {
+   "recoil": {
+    "mechanism": "balanced",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak_balanced",
+    "feel": 1.1
+   },
    "family": "ak",
    "model": "low-poly-aek-971-40a3419e",
    "name": "AEK-971",
@@ -787,8 +1413,31 @@
    "massKg": 3.3,
    "calibre": "5.45x39",
    "rpm": 900,
-   "leaf": {"window": [0.443, 0.5085], "above": [0.038, 0.0518]},
-   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.45x39/ball"},
+   "leaf": {
+    "window": [
+     0.443,
+     0.5085
+    ],
+    "above": [
+     0.038,
+     0.0518
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.45x39/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -821,6 +1470,12 @@
    }
   },
   "rk_62": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-rk-62-fc3f9974",
    "name": "RK 62",
@@ -829,6 +1484,38 @@
    "massKg": 4.1,
    "calibre": "7.62x39",
    "rpm": 700,
+   "leaf": {
+    "window": [
+     0.6194,
+     0.6828
+    ],
+    "above": [
+     0.0433,
+     0.0654
+    ],
+    "node": "^Object_32$",
+    "notch": [
+     -11.6,
+     93.3,
+     164.6
+    ],
+    "hinge": [
+     -11.6,
+     86.01,
+     115.08
+    ]
+   },
+   "ads": {
+    "zeros": [
+     150,
+     200,
+     300,
+     400,
+     500,
+     600
+    ],
+    "ladder": "wflib:7.62x39/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -862,6 +1549,12 @@
    "handguard": "handgueard"
   },
   "m70": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "slant_comp",
+    "character": "ma_recoil:ak_slant",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-zastava-m70-7bddad0f",
    "name": "Zastava M70",
@@ -870,6 +1563,38 @@
    "massKg": 3.7,
    "calibre": "7.62x39",
    "rpm": 650,
+   "leaf": {
+    "window": [
+     0.4026,
+     0.4724
+    ],
+    "above": [
+     0.0381,
+     0.0513
+    ],
+    "node": "^Object_30$",
+    "notch": true,
+    "hinge": [
+     -10.12,
+     89.0,
+     -81.5
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:7.62x39/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -902,6 +1627,11 @@
    }
   },
   "sg_550": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ak"
+   },
    "family": "ak",
    "model": "low-poly-sig-sg-550-b3d1a008",
    "name": "SIG SG 550",
@@ -926,14 +1656,30 @@
    "handguard": null,
    "irons": {
     "align": false,
-    "window": [0.0, 1.0]
+    "window": [
+     0.0,
+     1.0
+    ]
    },
    "frames": {
-    "sight_rear": [0.75, 90.25, 197.0],
-    "sight_front": [-4.59, 99.0, -337.0]
+    "sight_rear": [
+     0.75,
+     90.25,
+     197.0
+    ],
+    "sight_front": [
+     -4.59,
+     99.0,
+     -337.0
+    ]
    }
   },
   "sg_551": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ak"
+   },
    "family": "ak",
    "model": "low-poly-sig-sg-551-d34e24fc",
    "name": "SIG SG 551",
@@ -981,6 +1727,11 @@
    "handguard": null
   },
   "sg_552": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ak"
+   },
    "family": "ak",
    "model": "low-poly-sig-sg-552-2cfb1d27",
    "name": "SIG SG 552",
@@ -1028,6 +1779,11 @@
    "handguard": null
   },
   "sg_553": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ak"
+   },
    "family": "ak",
    "model": "low-poly-sig-sg-553-2e9ebf6e",
    "name": "SIG SG 553",
@@ -1069,6 +1825,11 @@
    "handguard": null
   },
   "g95": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "ar",
    "model": "low-poly-g95-a1-6e66f2cb",
    "name": "HK G95A1",
@@ -1112,6 +1873,11 @@
    }
   },
   "hk416": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "ar",
    "model": "low-poly-hk416-059e968f",
    "name": "HK416",
@@ -1165,7 +1931,18 @@
    "pieces": {
     "rear sight": {
      "node": "^object 7\\.body$",
-     "box": [[-25, 95, 95], [25, 122, 140]],
+     "box": [
+      [
+       -25,
+       95,
+       95
+      ],
+      [
+       25,
+       122,
+       140
+      ]
+     ],
      "exact": true
     }
    },
@@ -1197,6 +1974,11 @@
    }
   },
   "mcx_spear": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:battle"
+   },
    "family": "ar",
    "model": "low-poly-sig-mcx-spear-36ac1597",
    "name": "SIG MCX Spear",
@@ -1241,6 +2023,11 @@
    }
   },
   "mcx_spear_assaulter": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:battle"
+   },
    "family": "ar",
    "model": "low-poly-sig-mcx-spear-assaulter-81cc4bee",
    "name": "SIG MCX Spear Assaulter",
@@ -1285,6 +2072,11 @@
    }
   },
   "g36": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "g36",
    "model": "low-poly-hk-g36-402e5944",
    "name": "HK G36",
@@ -1301,10 +2093,77 @@
     }
    },
    "irons": {
-    "buis": {"set": "mbus3", "rear": 70, "front": -60}
+    "buis": {
+     "set": "mbus3",
+     "rear": 70,
+     "front": -60
+    }
+   },
+   "pieces": {
+    "g36 zf": {
+     "rawNode": "^Object_(28|29|30)$",
+     "box": [
+      [
+       -20,
+       62,
+       104
+      ],
+      [
+       20,
+       121,
+       232
+      ]
+     ],
+     "exact": true,
+     "drop": true
+    }
+   },
+   "frames": {
+    "mount_socket:sight": [
+     -0.4,
+     63,
+     165
+    ],
+    "mag_socket": [
+     0.25,
+     17.1,
+     58.4
+    ],
+    "mag_drop": [
+     0.25,
+     17.1,
+     58.4
+    ],
+    "charging_grab": [
+     -0.4,
+     55,
+     -4
+    ],
+    "mount_socket:grip": [
+     -0.4,
+     -8.2,
+     -296
+    ]
+   },
+   "slots": {
+    "barrel": "*",
+    "sight": [
+     "g36_zf"
+    ],
+    "grip": [
+     "m320"
+    ]
+   },
+   "defaults": {
+    "sight": "ma_attachments:g36_zf"
    }
   },
   "g36c": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "g36",
    "model": "low-poly-hk-g36c-bed5e5d5",
    "name": "HK G36C",
@@ -1326,19 +2185,19 @@
     "trigger": "^trigger$"
    },
    "triggerAt": [
-    0.0,
-    7.4,
+    -0.0095,
+    19.4008,
     33.7
    ],
    "frames": {
     "sight_rear": [
-     0.03,
-     153.18,
+     0.0319,
+     121.4468,
      104.64
     ],
     "sight_front": [
-     0.03,
-     163.97,
+     0.0319,
+     128.9998,
      -213.71
     ]
    },
@@ -1356,6 +2215,11 @@
    "handguard": null
   },
   "xm8": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "g36",
    "model": "low-poly-hk-xm8-67812c3d",
    "name": "XM8",
@@ -1377,16 +2241,25 @@
     "trigger": "^trigger$"
    },
    "triggerAt": [
-    -2.0,
-    -22.0,
-    86.1
+    -2.0011,
+    -19.3848,
+    86.0828
    ],
    "irons": {
-    "buis": {"set": "mbus3", "rear": 120, "front": 60}
+    "buis": {
+     "set": "mbus3",
+     "rear": 120,
+     "front": 60
+    }
    },
    "handguard": null
   },
   "hk33": {
+   "recoil": {
+    "mechanism": "delayed",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "g3",
    "model": "low-poly-hk33-e55aface",
    "name": "HK33",
@@ -1404,19 +2277,19 @@
    },
    "creator": "tastytony",
    "triggerAt": [
-    0.5,
-    3.3,
+    0.3211,
+    3.9796,
     102.0
    ],
    "frames": {
     "sight_rear": [
-     0.48,
-     90.27,
+     0.3011,
+     101.2171,
      198.01
     ],
     "sight_front": [
-     0.47,
-     95.27,
+     0.2911,
+     106.8074,
      -306.88
     ]
    },
@@ -1434,6 +2307,12 @@
    "handguard": null
   },
   "galil": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-imi-galil-4bc3146c",
    "name": "IMI Galil ARM",
@@ -1452,19 +2331,19 @@
    "creator": "tastytony",
    "triggerAt": [
     -4.6,
-    -14.8,
-    136.3
+    -23.5058,
+    136.3147
    ],
    "frames": {
     "sight_rear": [
-     -4.550578530275261,
-     62.7418841441189,
-     224.17
+     -4.5506,
+     99.7504,
+     224.1222
     ],
     "sight_front": [
-     -4.646991369349345,
-     61.230853942881694,
-     -280.0
+     -4.647,
+     97.3484,
+     -280.0455
     ]
    },
    "irons": {
@@ -1481,6 +2360,12 @@
    "handguard": null
   },
   "aek_972": {
+   "recoil": {
+    "mechanism": "balanced",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak_balanced",
+    "feel": 1.1
+   },
    "family": "ak",
    "model": "low-poly-aek-972-fa5d523f",
    "name": "AEK-972",
@@ -1489,8 +2374,31 @@
    "massKg": 3.3,
    "calibre": "5.56x45",
    "rpm": 900,
-   "leaf": {"window": [0.435, 0.5075], "above": [0.0454, 0.0664]},
-   "ads": {"zeros": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "ladder": "wflib:5.56x45/ball"},
+   "leaf": {
+    "window": [
+     0.435,
+     0.5075
+    ],
+    "above": [
+     0.0386,
+     0.0564
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.56x45/ball"
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -1500,13 +2408,18 @@
    },
    "creator": "tastytony",
    "triggerAt": [
-    -10.0,
-    18.9,
-    149.1
+    -9.9931,
+    16.1952,
+    149.1641
    ],
    "handguard": null
   },
   "type_81": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "bare",
+    "character": "ma_recoil:battle"
+   },
    "family": "ak",
    "model": "low-poly-norinco-type-81-4eed439b",
    "name": "Type 81",
@@ -1525,7 +2438,7 @@
    "creator": "tastytony",
    "triggerAt": [
     -19.5,
-    -28.9,
+    -37.3482,
     123.6
    ],
    "irons": {
@@ -1544,17 +2457,22 @@
    "frames": {
     "sight_rear": [
      -19.5,
-     35.5,
+     82.0795,
      -39.9
     ],
     "sight_front": [
      -19.5,
-     28.4,
+     69.3025,
      -322.0
     ]
    }
   },
   "vz_58": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "bare",
+    "character": "ma_recoil:battle"
+   },
    "family": "ak",
    "model": "low-poly-vz-58-ae3ef836",
    "name": "Sa vz. 58",
@@ -1603,6 +2521,11 @@
    }
   },
   "arx160": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "ak",
    "model": "beretta-arx160-low-poly-dd39083d",
    "name": "Beretta ARX160",
@@ -1650,6 +2573,11 @@
    "handguard": null
   },
   "bren_2": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "scar",
    "model": "low-poly-cz-bren-2-90b2de2d",
    "name": "CZ Bren 2",
@@ -1696,6 +2624,11 @@
    "handguard": null
   },
   "acr": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "scar",
    "model": "low-poly-bushmaster-acr-222ddc61",
    "name": "Bushmaster ACR",
@@ -1715,18 +2648,18 @@
    "creator": "tastytony",
    "triggerAt": [
     0.0,
-    -8.4,
+    -9.8171,
     142.1
    ],
    "frames": {
     "sight_rear": [
      0.0,
-     99.62,
+     112.6971,
      201.24
     ],
     "sight_front": [
      -0.01,
-     99.74,
+     112.8332,
      -207.96
     ]
    },
@@ -1744,7 +2677,12 @@
    "handguard": null
   },
   "aai_acr": {
-   "family": "ak",
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
+   "family": "scar",
    "model": "low-poly-aai-acr-9decf41e",
    "name": "AAI ACR",
    "lengthM": 1.02,
@@ -1761,7 +2699,7 @@
    },
    "creator": "tastytony",
    "parts": {
-    "charging_handle": "charginghandle|\\.bolt$",
+    "bolt": "charginghandle|\\.bolt$",
     "trigger": "^trigger$"
    },
    "triggerAt": [
@@ -1795,6 +2733,12 @@
    "handguard": null
   },
   "ak_12_2012": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-ak-12-2012-7c080ed0",
    "name": "AK-12 (2012)",
@@ -1821,10 +2765,19 @@
    ],
    "handguard": null,
    "irons": {
-    "buis": {"set": "mbus3", "rear": 180, "front": -100}
+    "buis": {
+     "set": "mbus3",
+     "rear": 180,
+     "front": -100
+    }
    }
   },
   "grot": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "scar",
    "model": "low-poly-msbs-grot-a2-46690772",
    "name": "MSBS Grot A2",
@@ -1846,11 +2799,20 @@
     "trigger": "grot trigga$"
    },
    "irons": {
-    "buis": {"set": "mbus3", "rear": -110, "front": -310}
+    "buis": {
+     "set": "mbus3",
+     "rear": -110,
+     "front": -310
+    }
    },
    "handguard": null
   },
   "type_89": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ak"
+   },
    "family": "ak",
    "model": "low-poly-howa-type-89-cb4f0fb9",
    "name": "Howa Type 89",
@@ -1908,6 +2870,12 @@
    }
   },
   "beryl": {
+   "recoil": {
+    "mechanism": "long_stroke",
+    "device": "ak74_brake",
+    "character": "ma_recoil:ak",
+    "feel": 1.05
+   },
    "family": "ak",
    "model": "low-poly-wz-96-beryl-b95483d5",
    "name": "Wz. 96 Beryl",
@@ -1916,6 +2884,103 @@
    "massKg": 3.35,
    "calibre": "5.56x45",
    "rpm": 700,
+   "leaf": {
+    "window": [
+     0.4476,
+     0.5096
+    ],
+    "above": [
+     0.0404,
+     0.05
+    ],
+    "node": "^rear sight$",
+    "notch": [
+     -6.25,
+     91.4,
+     6.5
+    ],
+    "hinge": [
+     -6.25,
+     88.0,
+     -43.2
+    ]
+   },
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     700,
+     800,
+     900,
+     1000
+    ],
+    "ladder": "wflib:5.56x45/ball"
+   },
+   "pieces": {
+    "rear sight": {
+     "rawNode": "^Object_9$",
+     "box": [
+      [
+       -19.5,
+       83.4,
+       -48.9
+      ],
+      [
+       9.2,
+       93.0,
+       8.6
+      ]
+     ]
+    },
+    "rail top": {
+     "rawNode": "^Object_9$",
+     "box": [
+      [
+       -25,
+       90.0,
+       8
+      ],
+      [
+       13,
+       97,
+       220
+      ]
+     ],
+     "exact": true
+    },
+    "rail top front": {
+     "rawNode": "^Object_9$",
+     "box": [
+      [
+       -25,
+       90.0,
+       -180
+      ],
+      [
+       13,
+       97,
+       -55
+      ]
+     ],
+     "exact": true
+    }
+   },
+   "frames": {
+    "sight_rear": [
+     -6.25,
+     91.4,
+     6.5
+    ],
+    "sight_front": [
+     -6.25,
+     92.3,
+     -359.2
+    ]
+   },
    "feed": {
     "magazine": {
      "accepts": [
@@ -1942,6 +3007,11 @@
    "handguard": null
   },
   "hk433": {
+   "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider",
+    "character": "ma_recoil:ar"
+   },
    "family": "g36",
    "model": "low-poly-hk433-4baf030e",
    "name": "HK433",
@@ -1975,6 +3045,6 @@
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  }
 }

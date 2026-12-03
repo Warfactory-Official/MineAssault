@@ -6,13 +6,6 @@
    }
   ]
  },
- "sten/sten9_empty_reload": {
-  "sounds": [
-   {
-    "name": "ma_motions_sten:sten/sten9_empty_reload"
-   }
-  ]
- },
  "sten/sten9_fire": {
   "sounds": [
    {
@@ -24,27 +17,6 @@
   "sounds": [
    {
     "name": "ma_motions_sten:sten/sten9_fire_3p"
-   }
-  ]
- },
- "sten/sten9_inspect": {
-  "sounds": [
-   {
-    "name": "ma_motions_sten:sten/sten9_inspect"
-   }
-  ]
- },
- "sten/sten9_inspect_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_sten:sten/sten9_inspect_empty"
-   }
-  ]
- },
- "sten/sten9_normal_reload": {
-  "sounds": [
-   {
-    "name": "ma_motions_sten:sten/sten9_normal_reload"
    }
   ]
  },
@@ -62,17 +34,122 @@
    }
   ]
  },
- "sten/sten9_normal_reload.load_start": {
+ "sten/sten9_empty_reload.a0": {
   "sounds": [
    {
-    "name": "ma_motions_sten:sten/sten9_normal_reload.load_start"
+    "name": "ma_motions_sten:sten/sten9_empty_reload.a0"
    }
   ]
  },
- "sten/sten9_inspect_empty.inspect_unloaded": {
+ "sten/sten9_empty_reload.a1": {
   "sounds": [
    {
-    "name": "ma_motions_sten:sten/sten9_inspect_empty.inspect_unloaded"
+    "name": "ma_motions_sten:sten/sten9_empty_reload.a1"
+   }
+  ]
+ },
+ "sten/sten9_inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect.a0"
+   }
+  ]
+ },
+ "sten/sten9_inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect.a1"
+   }
+  ]
+ },
+ "sten/sten9_inspect.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect.a2"
+   }
+  ]
+ },
+ "sten/sten9_inspect.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect.a3"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.a0"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.a1"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.a2"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.a3"
+   }
+  ]
+ },
+ "sten/sten9_normal_reload.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_normal_reload.a0"
+   }
+  ]
+ },
+ "sten/sten9_normal_reload.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_normal_reload.a1"
+   }
+  ]
+ },
+ "sten/sten9_normal_reload.load_start.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_normal_reload.load_start.a0"
+   }
+  ]
+ },
+ "sten/sten9_normal_reload.load_start.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_normal_reload.load_start.a1"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty.inspect_unloaded.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.inspect_unloaded.a0"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty.inspect_unloaded.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.inspect_unloaded.a1"
+   }
+  ]
+ },
+ "sten/sten9_inspect_empty.inspect_unloaded.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_sten:sten/sten9_inspect_empty.inspect_unloaded.a2"
    }
   ]
  }

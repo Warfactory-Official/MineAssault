@@ -1,0 +1,19 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: crew-served weapons (CombinedAssault kits; carry-only, exo shoulder)"
+  },
+  "mineassault": {
+    "id": "ma_defaults_crew",
+    "tab": "[MA] Crew Weapons",
+    "requires": [
+      "ma_synth",
+      "ma_defaults_lmgs",
+      "ma_defaults_gpmg",
+      "ma_sounds_stalker",
+      "ma_motions_belt",
+      "ma_motions_rpg",
+      "ma_recoil"
+    ]
+  }
+}

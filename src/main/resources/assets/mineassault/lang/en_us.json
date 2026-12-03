@@ -149,6 +149,8 @@
   "item.mineassault.soldier_egg.cannot_spawn": "Cannot spawn a soldier: the limit is %s, or no gun is installed.",
   "key.mineassault.service": "Service gun (swap worn part)",
   "key.mineassault.clean": "Clean gun",
+  "key.mineassault.verify_next": "Verify: next gun",
+  "key.mineassault.verify_prev": "Verify: previous gun",
   "item.mineassault.cleaning_kit": "Gun Cleaning Kit",
   "tooltip.mineassault.part.clean": "Clean: %s%%",
   "mineassault.clean.done": "Gun cleaned",

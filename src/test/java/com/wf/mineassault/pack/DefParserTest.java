@@ -92,7 +92,7 @@ class DefParserTest {
         String gun = """
                 {"feed":{"magazine":{"accepts":["test:mag"]}},"fireModes":["auto"],"rpm":600,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
-                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":4%s}
                 """;
         var plain = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(gun.formatted("")), sink);
@@ -115,7 +115,7 @@ class DefParserTest {
         String gun = """
                 {"feed":{"magazine":{"accepts":["test:mag"]}},"fireModes":["auto"],"rpm":600,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
-                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":4%s}
                 """;
         var g = DefParser.gun(ResourceLocation.parse("test:m"), JsonParser.parseString(gun.formatted(
@@ -165,7 +165,7 @@ class DefParserTest {
         String gun = """
                 {"feed":{"magazine":{"accepts":["test:mag"]}},"fireModes":["auto"],"rpm":600,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
-                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":4,
                  "animations":{"reloadTactical":[{"clip":"r","start":0,"end":1},{"clip":"r","start":1,"end":2,"speed":2}]},
                  "commit":%s}
@@ -188,7 +188,7 @@ class DefParserTest {
                 {"feed":{"internal":{"capacity":1,"calibres":["test:round"]}},
                  "fireModes":["auto"],"rpm":700,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
-                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":4,
                  "layers":{"firing":{"enter":{"clip":"spin_up","start":0,"end":0.2},
                    "loop":{"clip":"spin","start":0,"end":1},
@@ -215,7 +215,7 @@ class DefParserTest {
                 {"feed":{"internal":{"capacity":4,"calibres":["test:round"],"perRound":false}},
                  "fireModes":["semi"],"rpm":60,
                  "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
-                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":3,"operations":["pump","charging_handle"],
                  "animationFamily":"mwwarzone:ak"}
                 """), sink);
@@ -229,7 +229,7 @@ class DefParserTest {
                 {"feed":{"internal":{"capacity":4,"calibres":["test:round"],"perRound":false}},
                  "fireModes":["semi"],"rpm":60,
                  "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
-                 "recoil":{"pitch":[{"time":0,"value":[0,0]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":3,"operations":["pump","pump"]}
                 """), sink);
         assertTrue(errors.stream().anyMatch(error -> error.contains("operations: duplicates")), errors.toString());
@@ -390,7 +390,7 @@ class DefParserTest {
         DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"magazine":{"accepts":["test:mag"]}},"rpm":60,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
-                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}]}}}
+                 "recoil":{"mechanism":"manual"}}}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertTrue(errors.stream().anyMatch(e -> e.contains("needs feed.internal")), errors.toString());
     }
@@ -401,7 +401,7 @@ class DefParserTest {
         var a = DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"action":"manual",
                  "rpm":60,"spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
-                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}]},
+                 "recoil":{"mechanism":"manual"},
                  "ads":{"zeros":[50,100],"ladder":"test:r"},
                  "animations":{"cycle":{"clip":"rack","start":0,"end":0.4}}}}
                 """), (path, message) -> errors.add(path + ": " + message));
@@ -419,9 +419,8 @@ class DefParserTest {
         var a = DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"rpm":60,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
-                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}],
-                  "rested":0.5,"bipod":0.2,"wander":4,"fatigue":0.3,
-                  "firstShot":{"extra":0.5},"flip":{"pitch":3,"yaw":0.5,"decay":0.08},"recovery":{"delay":0.1,"rate":5,"fraction":0.6},
+                 "recoil":{"mechanism":"long_stroke","device":"slant_comp","brace":"shoulder","character":"test:ak",
+                  "feel":0.8,"rested":0.5,"bipod":0.2,"wander":4,"fatigue":0.3,"firstShot":{"extra":0.5},
                   "visual":{"kick":{"gain":0.02,"zeta":0.6},"roll":{"jitter":0.1},"bipodGain":3}}}}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertEquals(List.of(), errors);
@@ -433,10 +432,33 @@ class DefParserTest {
         assertEquals(GunDef.Visual.DEFAULT.kick().omega(), r.visual().kick().omega());
         assertEquals(0.1F, r.visual().roll().jitter());
         assertEquals(3F, r.visual().bipodGain());
-        assertEquals(new RecoilProfile.Flip(3, 0.5F, 0.03F, 0.08F), r.profile().flip());
-        assertEquals(4, r.profile().wander());
-        assertEquals(0.6F, r.profile().pullFraction());
+        assertEquals(new GunDef.Physics(GunDef.Mechanism.LONG_STROKE, GunDef.Device.SLANT_COMP, GunDef.Brace.SHOULDER,
+                ResourceLocation.parse("test:ak"), 0.8F, 4, r.visual(), 0, 0), r.physics());
+        assertEquals(GunDef.Recoil.UNLINKED, r.profile(), "built at link");
         assertEquals(new GunDef.Human(0.3F, 0.5F, 0.6F), r.human());
+    }
+
+    @Test
+    void recoilNeedsMechanismAndDropsCurves() {
+        var errors = new ArrayList<String>();
+        DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+                {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"rpm":60,
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"pitch":[{"time":0,"value":[1,1]}],"device":"bayonet"}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("mechanism")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("pitch")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("bayonet")), errors.toString());
+    }
+
+    @Test
+    void recoilDefReadsUnitShapeAndDrift() {
+        var errors = new ArrayList<String>();
+        var d = DefParser.recoilDef(ResourceLocation.parse("test:ak"), JsonParser.parseString("""
+                {"shape":[[0,0],[0.05,2],[0.3,0]],"drift":[[0,0],[8,0.7],[4,0.2]]}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertEquals(new RecoilProfile.CurveKey(0.05F, 2, 2), d.shape().get(1));
+        assertEquals(List.of("drift: x not strictly ascending"), errors);
     }
 
     @Test

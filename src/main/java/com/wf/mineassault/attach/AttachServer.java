@@ -2,6 +2,7 @@ package com.wf.mineassault.attach;
 
 import com.wf.wflib.magazine.api.PlayerRounds;
 
+import com.wf.mineassault.gun.CommandBudget;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunState;
@@ -26,6 +27,9 @@ import java.util.Map;
 
 /** Server side of {@link GunTune}: every change re-checked here; the client's own check is a preview. */
 public final class AttachServer {
+    /** LIGHT / UNDER: above OS key repeat (clicks; <= ~2.5 / tick). */
+    private static final CommandBudget TOGGLES = new CommandBudget(4, 40);
+
     private AttachServer() {
     }
 
@@ -33,16 +37,18 @@ public final class AttachServer {
     @Nullable
     public static Fit.Refusal handle(ServerPlayer p, GunTune t) {
         ItemStack gun = p.getMainHandItem();
-        if (!(gun.getItem() instanceof GunItem g) || !p.isAlive() || p.isSpectator()) {
+        if (!(gun.getItem() instanceof GunItem g) || Gates.inactive(p)) {
             return Fit.Refusal.NO_GUN;
         }
         GunDef def = g.def();
         GunState s = Guns.state(gun);
         boolean editsTree = t.op() == GunTune.Op.FIT || t.op() == GunTune.Op.SPAWN || t.op() == GunTune.Op.REMOVE || t.op() == GunTune.Op.SLIDE;
-        if ((editsTree || t.op() == GunTune.Op.UNDER) && GunActions.busy(p)) {
+        boolean under = t.op() == GunTune.Op.UNDER;
+        if ((editsTree || under) && GunActions.busy(p)
+                || (under || t.op() == GunTune.Op.LIGHT) && !TOGGLES.take(p)) {
             return Fit.Refusal.BUSY;
         }
-        if (editsTree && Gates.blocked(p)) {
+        if ((editsTree || under) && Gates.blocked(p)) {
             return Fit.Refusal.BLOCKED;
         }
         Result r = switch (t.op()) {

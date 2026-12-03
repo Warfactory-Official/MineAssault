@@ -21,6 +21,7 @@ import com.wf.mineassault.pack.def.Maintenance;
 import com.wf.mineassault.wear.GunClass;
 import com.wf.mineassault.wear.PartRole;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.RecoilDef;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -159,6 +160,8 @@ final class Validator {
                 case BackpackDef x -> backpack(r, x, display(r, x.display()));
                 case FamilyDef x -> {
                 }
+                case RecoilDef x -> {
+                }
                 default -> throw new IllegalStateException(d.toString());
             }
         });
@@ -274,6 +277,10 @@ final class Validator {
                     err(raw.get(gun.id()), "sounds." + key + ": no segment " + index + " in animations." + m.group(1)
                             + " (gun or family " + gun.animationFamily() + ")");
                 }
+                int atom = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
+                if (atom > 0 && !gun.sounds().containsKey(m.group(1) + "." + index + "." + (atom - 1))) {
+                    err(raw.get(gun.id()), "sounds." + key + ": atoms play k = 0.. contiguous; " + (atom - 1) + " missing");
+                }
             }
             SemanticRig semanticRig = semanticRigs.get(gun.id());
             for (MotionDef motion : motions.values()) {
@@ -306,7 +313,7 @@ final class Validator {
             }
             for (RigRole contact : sourceRig.contacts().keySet()) {
                 SemanticRig rig = semanticRigs.get(gun.id());
-                if (targets == null || rig == null || !rig.has(contact)) {
+                if (targets == null || rig == null || !rig.has(contact) && !MotionChannel.optionalContact(contact)) {
                     err(raw.get(gun.id()), "model: family inspection motion needs target contact " + contact.key());
                 }
             }
@@ -343,7 +350,7 @@ final class Validator {
                     }
                 }
                 for (RigRole role : source.underContacts().keySet()) {
-                    if (!rig.has(role)) {
+                    if (!rig.has(role) && !MotionChannel.optionalContact(role)) {
                         err(d, "model: family motion " + motion.id() + " needs contact role " + role.key());
                     }
                 }
@@ -353,7 +360,7 @@ final class Validator {
                     SemanticRig host = semanticRigs.get(gun.id());
                     MotionTargetRig targets = motionTargets.get(gun.display().model());
                     for (RigRole role : source.contacts().keySet()) {
-                        if (host == null || !host.has(role)) {
+                        if (host == null || !host.has(role) && !MotionChannel.optionalContact(role)) {
                             err(raw.get(gun.id()), "model: accepted underbarrel " + a.id() + " motion " + motion.id()
                                     + " needs contact " + role.key());
                         }
@@ -1044,7 +1051,7 @@ final class Validator {
             case GunDef.Feed.Magazine m -> magazineFeed(d, "magazine", m.accepts(), MagazineDef.Feed.BOX);
             case GunDef.Feed.Belt b -> magazineFeed(d, "belt", b.accepts(), MagazineDef.Feed.BELT);
         }
-        if (!PoseSets.IDS.contains(g.poseSet())) {
+        if (g.poseSet() != null && !PoseSets.IDS.contains(g.poseSet())) {
             ResourceLocation poseSet = g.poseSet();
             Pack owner = owner(d.pack(), p -> p.poses.containsKey(poseSet));
             if (owner == null) {
@@ -1091,8 +1098,21 @@ final class Validator {
             List<GunDef.Segment> segs = en.getValue();
             for (int i = 0; i < segs.size(); i++) {
                 String clip = segs.get(i).clip();
+                String at = where + en.getKey().key() + "[" + i + "]";
+                if (clip.startsWith(MotionDef.CLIP_PREFIX)) {
+                    ResourceLocation id = ResourceLocation.tryParse(clip.substring(MotionDef.CLIP_PREFIX.length()));
+                    if (id == null || !(defs.get(id) instanceof MotionDef m)) {
+                        err(d, at + ": no motion " + clip.substring(MotionDef.CLIP_PREFIX.length()));
+                    } else {
+                        if (segs.get(i).start() < m.start() - 1e-4F || segs.get(i).end() > m.clipEnd() + 1e-4F) {
+                            err(d, at + ": window outside motion " + id + " [" + m.start() + ", " + m.clipEnd() + "]");
+                        }
+                        ref(d, at, raw.get(id).pack());
+                    }
+                    continue;
+                }
                 if (info != null && !clip.equals("*") && !info.animations.contains(clip)) {
-                    err(d, where + en.getKey().key() + "[" + i + "]: clip '" + clip + "' not in model "
+                    err(d, at + ": clip '" + clip + "' not in model "
                             + info.animations);
                 }
             }

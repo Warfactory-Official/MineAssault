@@ -8,58 +8,76 @@ const ROLE = 'mineassaultRole';
 const INTERFACE = 'mineassaultInterface';
 // RigRole order.
 const ROLE_KEYS = ['root', 'muzzle', 'breech', 'eject', 'butt', 'cheek', 'grip_right', 'grip_left', 'sight_rear',
-	'sight_front', 'mag_socket', 'load_socket', 'pump', 'pump_grab', 'charging_handle', 'charging_grab', 'bolt', 'slide',
-	'trigger', 'selector', 'mount', 'mount_socket', 'grab', 'sight_eye', 'sight_lens', 'belt_feed', 'belt_box_socket',
-	'rail_start', 'rail_end', 'mount_end', 'bolt_grab', 'stock', 'bipod', 'bipod_left_contact', 'bipod_right_contact',
-	'laser', 'flashlight', 'magnifier', 'magnifier_up', 'pin', 'spoon', 'spoon_released', 'cheek_end'];
+	'sight_front', 'sight_leaf', 'mag_socket', 'mag_drop', 'load_socket', 'held_round', 'pump', 'chamber', 'cylinder',
+	'hammer', 'pump_grab', 'charging_handle', 'charging_grab', 'bolt', 'slide', 'trigger', 'selector', 'mount',
+	'mount_socket', 'grab', 'sight_eye', 'sight_lens', 'belt_feed', 'belt_box_socket', 'belt_spawn', 'belt_guide',
+	'feed_cover', 'rail_start', 'rail_end', 'mount_end', 'bolt_grab', 'stock', 'bipod', 'bipod_left_contact',
+	'bipod_right_contact', 'bipod_leg_left', 'bipod_leg_right', 'laser', 'flashlight', 'magnifier', 'magnifier_up',
+	'sight_fold', 'sight_stowed', 'pin', 'spoon', 'spoon_released', 'cheek_end', 'elbow_right', 'elbow_left'];
 // verify_baked_assets.py: meshless frames; one per interface id.
-const MESH_ROLES = ['root', 'pump', 'charging_handle', 'bolt', 'slide', 'trigger', 'selector', 'sight_lens', 'stock', 'bipod',
-	'pin', 'spoon'];
-const REPEATABLE = ['sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser', 'flashlight'];
+const MESH_ROLES = ['root', 'held_round', 'pump', 'chamber', 'cylinder', 'hammer', 'charging_handle', 'bolt', 'slide',
+	'trigger', 'selector', 'sight_lens', 'stock', 'bipod', 'bipod_leg_left', 'bipod_leg_right', 'pin', 'spoon'];
+const REPEATABLE = ['mount_socket', 'sight_eye', 'sight_lens', 'belt_guide', 'rail_start', 'rail_end', 'laser',
+	'flashlight'];
 const ROLE_HINTS = {
 	root: 'gun / attachment / magazine root frame',
 	muzzle: 'bore exit; -Z = shot direction',
 	breech: 'rear of the bore; -Z toward the muzzle',
 	eject: 'case spawn; -Z = ejection direction',
-	butt: 'shoulder contact (pose.hold: shoulder)',
+	butt: 'shoulder contact: rear end of the stock, plate centre; 1P pocket + 3P seat; none => pistol pocket + set',
 	cheek: 'cheek weld; ADS eye = cheek (or picked cheek_end notch) projected on the sight line',
 	grip_right: 'right fist end; +Y forearm -> fist',
 	grip_left: 'left fist end; absent => viewmodel rest',
 	sight_rear: 'rear iron; -Z toward sight_front',
 	sight_front: 'front iron',
+	sight_leaf: 'tangent leaf moving node; origin = hinge, X = hinge axis; sight_rear (notch) its child; needs ads.ladder',
 	mag_socket: 'where the magazine mount seats',
+	mag_drop: 'outgoing magazine of a magazine_drop motion; rest = mag_socket frame',
 	load_socket: 'single-round load point (feed.internal perRound)',
+	held_round: 'round carried by the loading hand of a round motion; rest = load_socket frame; hidden unless a playing clip keys round',
 	pump: 'moving pump part (operation pump)',
+	chamber: 'break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed',
+	cylinder: 'revolver cylinder; origin = axis; driven by motion channel cylinder',
+	hammer: 'hammer; origin = pin; driven by motion channel hammer',
 	pump_grab: 'hand on the pump (operation pump)',
 	charging_handle: 'moving charging handle (operation charging_handle)',
 	charging_grab: 'hand on the charging handle',
 	bolt: 'moving bolt (operation bolt)',
-	bolt_grab: 'hand on the bolt (operation bolt_manipulation)',
 	slide: 'moving slide (operation slide)',
 	trigger: 'trigger (operation trigger)',
 	selector: 'fire selector (operation selector)',
 	mount: 'attachment / magazine seating frame; -Z forward',
-	mount_end: 'rail attachment: front of its footprint',
 	mount_socket: 'gun / attachment slot; interface = slot key',
 	grab: 'hand contact on a magazine / attachment',
 	sight_eye: 'optic exit pupil; -Z through the sight, +Y reticle up; interface = channel id',
 	sight_lens: 'lens surface MESH of that channel; same interface',
 	belt_feed: 'belt entry (belt feed)',
 	belt_box_socket: 'belt box seat (belt feed)',
+	belt_spawn: 'belt box mouth (magazine model): drawn belt ends here',
+	belt_guide: 'drawn belt path point after belt_feed; interface belt_guide_<n> = path order',
+	feed_cover: 'belt top cover; origin = hinge; driven by motion channel cover',
 	rail_start: 'rail rear; interface = rail name; -Z toward rail_end',
 	rail_end: 'rail front; same interface',
+	mount_end: 'rail attachment: front of its footprint',
+	bolt_grab: 'hand on the bolt (operation bolt_manipulation)',
 	stock: 'moving stock part',
 	bipod: 'bipod part (bipod: true)',
 	bipod_left_contact: 'left bipod foot',
 	bipod_right_contact: 'right bipod foot',
+	bipod_leg_left: 'bipod attachment left leg moving node (rest = stowed); origin at its top',
+	bipod_leg_right: 'bipod attachment right leg moving node (rest = stowed)',
 	laser: 'laser emitter, beam -Z; interface per beam',
 	flashlight: 'weapon light, beam -Z, cookie up +Y; interface per light',
 	magnifier: 'flip magnifier moving node (rest = folded)',
 	magnifier_up: 'raised pose of magnifier, same parent',
+	sight_fold: 'underbarrel folding sight; origin = hinge, rest = raised; driven by motion channel sight',
+	sight_stowed: 'folded pose of sight_fold, same parent (underbarrel unarmed, unkeyed)',
 	pin: 'grenade safety pin (ring); off hand grips here, hidden once pulled',
 	spoon: 'grenade spoon (lever) moving node at its hinge',
 	spoon_released: 'released pose of spoon, same parent',
 	cheek_end: 'front of the ADS eye range from cheek (same parent); player picks the notch',
+	elbow_right: 'right elbow points here (hold pose, not clip-animated); hand axis may lean ~30 deg off it',
+	elbow_left: 'left elbow points here (hold pose, not clip-animated); hand axis may lean ~30 deg off it',
 };
 // GltfMaterial.CUTOUTS
 const CUTOUTS = [0.0, 0.1, 0.5];
@@ -213,8 +231,22 @@ function requiredRoles(kind, def) {
 		need('root', `a ${kind.slice(0, -1)} needs a root`);
 		need('mount', `a ${kind.slice(0, -1)} needs a mounting frame`);
 		if (def.suppressor) need('muzzle', 'suppressor exit');
+		if (def.slot === 'bipod') ['bipod', 'bipod_leg_left', 'bipod_leg_right', 'bipod_left_contact', 'bipod_right_contact']
+			.forEach(r => need(r, 'slot = bipod'));
+	} else if (kind === 'grenades') {
+		need('root', 'a grenade needs a root');
+		need('grip_right', 'the throwing hand holds the grenade here');
+		need('pin', 'the off hand pulls the pin here');
 	}
 	return out;
+}
+
+/** PoseSets.of: thirdPerson.animation, else pose.hold, else no butt => pistol. */
+function poseSet(def, butt) {
+	const named = (def.thirdPerson || {}).animation;
+	if (named) return named;
+	const hold = (def.pose || {}).hold;
+	return (hold ? hold === 'pistol' : !butt) ? 'pistol_default' : 'rifle_default';
 }
 
 /** GltfMaterial.quantiseCutoff: nearest, ties to the lower. */
@@ -1304,7 +1336,7 @@ function prune(gltf, keep) {
 
 const api = {
 	ROLE_KEYS, MESH_ROLES, REPEATABLE, ROLE_HINTS, PLAYER, FIST, EYE, PX, MARKER,
-	splitExtras, mergeExtras, roleProblems, roleSetProblems, metresPerUnit, definitionRefs, requiredRoles,
+	splitExtras, mergeExtras, roleProblems, roleSetProblems, metresPerUnit, definitionRefs, requiredRoles, poseSet,
 	molang, quantiseCutoff, alphaModeOf, packPaths, resourceLocationOf, relative, parseModel, encodeGlb, readAccessor,
 	accessorBytes, repack, quatToEuler, eulerToQuat, keyEuler, decompose, composeMatrix, pushable, geometryKey, materialSource, planImport, finishGltf, prune,
 };
@@ -1483,6 +1515,9 @@ function checkProject() {
 		}
 		for (const [at, name] of refs.nodes) if (!nodeNames.has(name)) errors.push(`${where}: ${at}: node '${name}' missing`);
 		for (const [role, why] of requiredRoles(kind, def)) if (!roles.has(role)) errors.push(`${where}: role ${role} missing (${why})`);
+		if (kind === 'guns' && !roles.has('butt') && poseSet(def, false) === 'pistol_default' && !(def.pose || {}).hold) {
+			warnings.push(`${where}: no butt => pistol pocket + third person pistol_default (stocked gun: add butt at the stock end; ma.py check probes it)`);
+		}
 	}
 	if (paths && !users.length) warnings.push('no definition in these packs uses this model: clip / node / role needs not checked');
 	return [errors, warnings, users];

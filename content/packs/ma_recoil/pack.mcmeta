@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Recoil characters"
+  },
+  "mineassault": {
+    "id": "ma_recoil"
+  }
+}

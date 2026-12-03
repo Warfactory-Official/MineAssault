@@ -11,7 +11,8 @@
       "ma_motions_belt",
       "ma_sounds_stalker",
       "ma_attachments",
-      "ma_defaults_lmgs"
+      "ma_defaults_lmgs",
+      "ma_recoil"
     ]
   }
 }

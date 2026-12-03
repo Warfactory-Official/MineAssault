@@ -143,6 +143,8 @@ class Pose:
             return feed_lips(points, metres, spec.get('insert', '+Y'))
         if spec['feature'] == 'right_end':
             return right_end(points)
+        if spec['feature'] == 'left_end':
+            return left_end(points)
         if spec['feature'] == 'rear_end':
             return rear_end(points)
         if spec['feature'] == 'front_end':
@@ -169,10 +171,23 @@ def feed_lips(points: np.ndarray, metres: float, axis: str = '+Y') -> np.ndarray
     return out
 
 
+def mag_length(points: np.ndarray, metres: float, axis: str = '+Y') -> float:
+    """Lips -> base extent along insertion `axis`, metres: motion `mineassaultMotionMagLength`."""
+    k = 'XYZ'.index(axis[1])
+    return float((points[:, k].max() - points[:, k].min()) * metres)
+
+
 def right_end(points: np.ndarray) -> np.ndarray:
     """Centre of the outermost +X fifth of {@code points} (AK charging-handle knob on its carrier)."""
     lo, hi = points.min(0), points.max(0)
     knob = points[points[:, 0] >= hi[0] - 0.2 * (hi[0] - lo[0])]
+    return (knob.min(0) + knob.max(0)) / 2
+
+
+def left_end(points: np.ndarray) -> np.ndarray:
+    """Centre of the outermost -X fifth of {@code points} (SCAR charging-handle knob on its bolt)."""
+    lo, hi = points.min(0), points.max(0)
+    knob = points[points[:, 0] <= lo[0] + 0.2 * (hi[0] - lo[0])]
     return (knob.min(0) + knob.max(0)) / 2
 
 

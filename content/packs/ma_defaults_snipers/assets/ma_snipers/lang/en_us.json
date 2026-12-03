@@ -26,5 +26,15 @@
  "item.ma_snipers.mag.12.7x108_5_lynx": "12.7x108 GM6 Lynx magazine (5)",
  "item.ma_snipers.mag.20x82_3_ntw20": "20x82mm NTW-20 magazine (3)",
  "item.ma_snipers.mag.7.62x51_6_wa2000": "7.62x51 WA2000 magazine (6)",
- "item.ma_snipers.mag.8.6x70_5_dtsrs": ".338 Lapua DT SRS magazine (5)"
+ "item.ma_snipers.mag.8.6x70_5_dtsrs": ".338 Lapua DT SRS magazine (5)",
+ "item.ma_snipers.as50": "Accuracy International AS50",
+ "item.ma_snipers.ba50": "Bushmaster BA50",
+ "item.ma_snipers.osv96": "OSV-96",
+ "item.ma_snipers.vks": "VKS Vykhlop",
+ "item.ma_snipers.alligator": "Snipex Alligator",
+ "item.ma_snipers.mag.12.7x99_5_as50": ".50 BMG AS50 magazine (5)",
+ "item.ma_snipers.mag.12.7x99_10_ba50": ".50 BMG BA50 magazine (10)",
+ "item.ma_snipers.mag.12.7x108_5_osv96": "12.7x108 OSV-96 magazine (5)",
+ "item.ma_snipers.mag.12.7x55_5_vks": "12.7x55 VKS magazine (5)",
+ "item.ma_snipers.mag.14.5x114_5_alligator": "14.5x114 Alligator magazine (5)"
 }

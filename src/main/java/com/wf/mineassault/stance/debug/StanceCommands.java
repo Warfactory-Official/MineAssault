@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.Collection;
 import java.util.Locale;
 
-/** Op test commands (level 2), harness bots have no client: {@code stance <targets> <posture> <lean> <ads> [level]}, {@code downed <targets> <bool>}. */
+/** Op test commands (level 2), harness bots have no client: {@code stance <targets> <posture> <lean> <ads> [level] [side]}, {@code downed <targets> <bool>}. */
 public final class StanceCommands {
     private StanceCommands() {
     }
@@ -34,14 +34,22 @@ public final class StanceCommands {
                                                                 EntityArgument.getPlayers(c, "targets"),
                                                                 StringArgumentType.getString(c, "posture"),
                                                                 FloatArgumentType.getFloat(c, "lean"),
-                                                                BoolArgumentType.getBool(c, "ads"), 0))
+                                                                BoolArgumentType.getBool(c, "ads"), 0, 0))
                                                         .then(Commands.argument("level", IntegerArgumentType.integer(-2, 1))
                                                                 .executes(c -> stance(c.getSource(),
                                                                         EntityArgument.getPlayers(c, "targets"),
                                                                         StringArgumentType.getString(c, "posture"),
                                                                         FloatArgumentType.getFloat(c, "lean"),
                                                                         BoolArgumentType.getBool(c, "ads"),
-                                                                        IntegerArgumentType.getInteger(c, "level")))))))))
+                                                                        IntegerArgumentType.getInteger(c, "level"), 0))
+                                                                .then(Commands.argument("side", IntegerArgumentType.integer(-1, 1))
+                                                                        .executes(c -> stance(c.getSource(),
+                                                                                EntityArgument.getPlayers(c, "targets"),
+                                                                                StringArgumentType.getString(c, "posture"),
+                                                                                FloatArgumentType.getFloat(c, "lean"),
+                                                                                BoolArgumentType.getBool(c, "ads"),
+                                                                                IntegerArgumentType.getInteger(c, "level"),
+                                                                                IntegerArgumentType.getInteger(c, "side"))))))))))
                 .then(Commands.literal("downed")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("downed", BoolArgumentType.bool())
@@ -50,11 +58,11 @@ public final class StanceCommands {
     }
 
     private static int stance(CommandSourceStack src, Collection<ServerPlayer> ps, String posture, float lean,
-                              boolean ads, int level) {
+                              boolean ads, int level, int side) {
         Posture pos = Posture.valueOf(posture.toUpperCase(Locale.ROOT));
         int ok = 0;
         for (ServerPlayer p : ps) {
-            if (AhfStance.request(p, StanceRequest.STAND.withPosture(pos).withLevel(level).withLean(lean).withAds(ads, 0, 0))) {
+            if (AhfStance.request(p, StanceRequest.STAND.withPosture(pos).withLevel(level).withSide(side).withLean(lean).withAds(ads, 0, 0))) {
                 ok++;
             }
         }

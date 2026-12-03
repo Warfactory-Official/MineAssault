@@ -9,6 +9,7 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.RecoilDef;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.ammo.api.Calibre;
@@ -47,14 +48,15 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
     public static final Content EMPTY = new Content(List.of(),
             Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
             Map.of(), Map.of(), Map.of(), Map.of(),
-            new Unlinked(List.of(), Set.of()));
+            new Unlinked(List.of(), Set.of(), Map.of()));
 
     /** Reference to WFLib ammo registered outside the packs; {@code problem}: load error text if absent. */
     public record WflibRef(String problem, ResourceLocation id, boolean calibre) {
     }
 
-    /** {@code defaultCoop}: guns without an explicit {@code coopReload}. */
-    public record Unlinked(List<WflibRef> refs, Set<ResourceLocation> defaultCoop) {
+    /** {@code defaultCoop}: guns without an explicit {@code coopReload}; {@code recoils}: characters, read at link. */
+    public record Unlinked(List<WflibRef> refs, Set<ResourceLocation> defaultCoop,
+                           Map<ResourceLocation, RecoilDef> recoils) {
     }
 
     /** Item-registering defs. */

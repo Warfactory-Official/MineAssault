@@ -21,7 +21,9 @@
       "ma_motions_topmag",
       "ma_motions_type100",
       "ma_sounds_stalker",
-      "ma_attachments"
+      "ma_attachments",
+      "ma_motions_bolt",
+      "ma_recoil"
     ]
   }
 }

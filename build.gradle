@@ -62,6 +62,7 @@ neoForge {
         client {
             client()
             gameDirectory = project.file('run/client')
+            systemProperty 'mineassault.verify', 'true'
             if (systemOpenAl != null) {
                 systemProperty 'org.lwjgl.openal.libname', systemOpenAl.absolutePath
             }
@@ -235,15 +236,46 @@ def stageBuiltinPacks = tasks.register('stageBuiltinPacks', Sync) {
     description = 'Syncs builtin_packs into the jar resource dir mineassault_packs/<pack id>.'
     inputs.property('builtin_packs', builtin_packs)
     inputs.property('builtin_packs_source_dir', builtin_packs_source_dir)
-    builtinPacks().each { id, p -> from(p) { into "mineassault_packs/${id}" } }
+    inputs.property('compress_glb', compress_glb)
+    builtinPacks().each { id, p ->
+        from(p) {
+            into "mineassault_packs/${id}"
+            if (compress_glb.toBoolean()) exclude '**/*.glb'
+        }
+    }
     into builtinDir
 }
 sourceSets.main.resources.srcDir(builtinDir)
+
+// compress_glb: built-in pack glb -> gltfpack meshopt (tools/glbpack); GemRender expands at load.
+def glbpackDir = file('tools/glbpack')
+def builtinGlbDir = layout.buildDirectory.dir('generated/builtinGlbs')
+def installGlbpack = tasks.register('installGlbpack', Exec) {
+    group = 'mineassault'
+    workingDir glbpackDir
+    commandLine 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'
+    inputs.files(new File(glbpackDir, 'package.json'), new File(glbpackDir, 'package-lock.json'))
+    outputs.dir(new File(glbpackDir, 'node_modules'))
+}
+def compressBuiltinGlbs = tasks.register('compressBuiltinGlbs', Exec) {
+    group = 'mineassault'
+    description = 'Meshopt-compresses built-in pack glbs into the jar resource dir.'
+    dependsOn installGlbpack
+    onlyIf { compress_glb.toBoolean() }
+    inputs.files(fileTree(glbpackDir) { include '*.mjs', 'package-lock.json' })
+    builtinPacks().each { id, p -> inputs.files(fileTree(p) { include '**/*.glb' }).withPathSensitivity(PathSensitivity.RELATIVE) }
+    outputs.dir(builtinGlbDir)
+    doFirst { delete builtinGlbDir }
+    workingDir glbpackDir
+    commandLine(['node', 'optimize.mjs', builtinGlbDir.get().asFile.absolutePath] +
+            builtinPacks().collect { id, p -> "${p.absolutePath}=mineassault_packs/${id}".toString() })
+}
+if (compress_glb.toBoolean()) sourceSets.main.resources.srcDir(builtinGlbDir)
 neoForge.runs.named('gameTestServer') {
     systemProperty 'mineassault.gametest.builtinPacks', builtinPacks().keySet().join(',')
     if (project.hasProperty('gametestOnly')) systemProperty 'mineassault.gametest.only', project.property('gametestOnly')
 }
-tasks.named('processResources').configure { dependsOn stageBuiltinPacks }
+tasks.named('processResources').configure { dependsOn stageBuiltinPacks, compressBuiltinGlbs }
 
 tasks.named('jar', Jar).configure {
     doLast {

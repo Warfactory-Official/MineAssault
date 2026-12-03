@@ -164,6 +164,7 @@
  },
  "guns": {
   "m249": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "creator": "tastytony",
    "model": "low-poly-m249-saw-76011c36",
@@ -222,6 +223,7 @@
    "belt": "^bullet$"
   },
   "m60": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "model": "low-poly-m60-machine-gun-9defc353",
    "name": "M60",
@@ -271,6 +273,7 @@
    }
   },
   "pkm": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "model": "low-poly-pkm-85ad17c6",
    "name": "PKM",
@@ -314,6 +317,7 @@
    }
   },
   "mg42": {
+   "recoil": {"mechanism": "short_recoil", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "model": "low-poly-mg42-0bd5519f",
    "name": "MG 42",
@@ -355,6 +359,7 @@
    }
   },
   "rpk74m": {
+   "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:belt"},
    "family": "lmg",
    "creator": "notcplkerry",
    "model": "low-poly-rpk-74m-b8759f23",
@@ -402,6 +407,7 @@
    }
   },
   "ultimax": {
+   "recoil": {"mechanism": "long_recoil", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "lmg",
    "creator": "tastytony",
    "model": "low-poly-ultimax-100-mk-ii-0d4aab1c",
@@ -435,6 +441,6 @@
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  }
 }

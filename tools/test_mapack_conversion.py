@@ -6,19 +6,24 @@ import sys
 import tempfile
 import unittest
 
+import json
+
 import mapack_conversion
-from malib import tacz as tacz_to_mapack
+from malib import recoilfacts, tacz as tacz_to_mapack
 
 
 class MapackConversionSafetyTest(unittest.TestCase):
-    def test_tacz_recoil_boost_scales_only_curve_values(self):
-        gun = {'recoil': {'pitch': [{'time': 0.1, 'value': [0.4, 0.8]}],
-                          'yaw': [{'time': 0.2, 'value': [-0.2, 0.3]}]}, 'rpm': 700}
-        changed = tacz_to_mapack.scale_recoil_curves(gun, 2.5)
-        self.assertEqual(changed, 4)
-        self.assertEqual(gun['recoil']['pitch'], [{'time': 0.1, 'value': [1.0, 2.0]}])
-        self.assertEqual(gun['recoil']['yaw'], [{'time': 0.2, 'value': [-0.5, 0.75]}])
-        self.assertEqual(gun['rpm'], 700)
+    def test_recoil_curves_become_facts_and_a_shape_character(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gun = Path(tmp) / 'p/mineassault/ns/guns/gun/ak.json'
+            gun.parent.mkdir(parents=True)
+            gun.write_text(json.dumps({'action': 'closed', 'massKg': 3.3, 'flash': 'rifle', 'recoil': {
+                'pitch': [{'time': 0, 'value': [0, 0]}, {'time': 0.05, 'value': [1, 3]}], 'yaw': [], 'ads': 0.8}}))
+            self.assertEqual(recoilfacts.convert(Path(tmp))[0]['definitions'], 1)
+            self.assertEqual(json.loads(gun.read_text())['recoil'], {
+                'mechanism': 'short_stroke', 'device': 'flash_hider', 'ads': 0.8, 'character': 'ns:gun/ak'})
+            self.assertEqual(json.loads((Path(tmp) / 'p/mineassault/ns/recoils/gun/ak.json').read_text()),
+                             {'shape': [[0, 0.0], [0.05, 1.0]]})
 
     def test_reversed_animation_reverses_sequence_and_toggles_segment_direction(self):
         source = [{'clip': 'draw_start', 'start': 0.0, 'end': 0.2, 'speed': 2.0},

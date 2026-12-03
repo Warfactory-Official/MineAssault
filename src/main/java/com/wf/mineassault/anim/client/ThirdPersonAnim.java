@@ -74,6 +74,16 @@ public final class ThirdPersonAnim {
         return name == null || clips == null ? null : clips.get(name);
     }
 
+    /** Shoulder swap crossfade: 0.4 s. */
+    private static final int SHOULDER_SWAP_TICKS = 8;
+    private static final java.util.Map<Player, Boolean> SHOULDER = new java.util.WeakHashMap<>();
+    private static boolean leftShoulder;
+
+    /** The drawn player's gun is on the left shoulder (`_mirror` upper clip). */
+    public static boolean leftShoulder() {
+        return leftShoulder;
+    }
+
     @Nullable
     public static Player drawing() {
         return drawing;
@@ -99,14 +109,16 @@ public final class ThirdPersonAnim {
         if (PlayerAnimationAccess.getPlayerAssociatedData(p).get(ROTATION) instanceof RotationLayer r) {
             r.sel = sel;
         }
+        leftShoulder = sel != null && sel.mirror();
         if (sel == null) {
             stop(p, LOWER);
             stop(p, LOOP);
             stop(p, ONCE);
             return;
         }
-        loop(p, LOWER, sel.set(), sel.lower());
-        loop(p, LOOP, sel.set(), sel.upper());
+        Boolean was = SHOULDER.put(p, sel.mirror());
+        loop(p, LOWER, sel.set(), sel.lower(), PoseClip.FADE_TICKS);
+        loop(p, LOOP, sel.set(), sel.upper(), was != null && was != sel.mirror() ? SHOULDER_SWAP_TICKS : PoseClip.FADE_TICKS);
     }
 
     /** {@code walkAnimation.speed(pt)} clamped to 1, as {@code LivingEntityRenderer} passes it. */
@@ -142,7 +154,8 @@ public final class ThirdPersonAnim {
         }
     }
 
-    private static void loop(AbstractClientPlayer p, ResourceLocation id, ResourceLocation set, @Nullable String name) {
+    private static void loop(AbstractClientPlayer p, ResourceLocation id, ResourceLocation set, @Nullable String name,
+                             int fadeTicks) {
         ModifierLayer<IAnimation> layer = layer(p, id);
         if (layer == null) {
             return;
@@ -157,7 +170,7 @@ public final class ThirdPersonAnim {
         if (GunPoses.phased(name)) {
             PoseClip pc = PoseLibrary.clip(set, name);
             if (!(layer.getAnimation() instanceof PhasedClip cur && cur.clip() == pc)) {
-                layer.replaceAnimationWithFade(fade(), new PhasedClip(p, pc));
+                layer.replaceAnimationWithFade(fade(fadeTicks), new PhasedClip(p, pc));
             }
             return;
         }
@@ -165,7 +178,7 @@ public final class ThirdPersonAnim {
                 && cur.getData() == a) {
             return;
         }
-        layer.replaceAnimationWithFade(fade(), new KeyframeAnimationPlayer(a));
+        layer.replaceAnimationWithFade(fade(fadeTicks), new KeyframeAnimationPlayer(a));
     }
 
     private static void stop(AbstractClientPlayer p, ResourceLocation id) {
@@ -218,6 +231,13 @@ public final class ThirdPersonAnim {
 
         @Override
         public Vec3f get3DTransform(String part, TransformType type, float tickDelta, Vec3f value) {
+            if (sel != null && type == TransformType.POSITION && (part.equals("rightItem") || part.equals("leftItem"))) {
+                org.joml.Vector3fc butt = com.wf.mineassault.view.ThirdPersonArmAdapter.buttOffset(player);
+                if (butt != null) {
+                    return new Vec3f(value.getX() + butt.x() * 16, value.getY() + butt.y() * 16,
+                            value.getZ() + butt.z() * 16);
+                }
+            }
             int bone = PoseClip.bone(part);
             int o = switch (type) {
                 case POSITION -> 0;

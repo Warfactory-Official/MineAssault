@@ -521,7 +521,11 @@ public final class PackItemAppearance implements ItemAppearance {
     /** Rigging test: held body box and the solved right hand. Entity pose stack = camera-relative. */
     private void grip(Matrix4f at) {
         DrawProbe probe = DrawProbe.PROBE.get();
-        if (!probe.on() || !(ThirdPersonAnim.drawing() instanceof Player p)) {
+        if (!(ThirdPersonAnim.drawing() instanceof Player p)) {
+            return;
+        }
+        probe.hands(p, at);
+        if (!probe.on()) {
             return;
         }
         probe.held(p, at, body);

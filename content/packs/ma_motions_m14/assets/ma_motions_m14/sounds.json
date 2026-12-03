@@ -117,5 +117,173 @@
     "name": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded_empty"
    }
   ]
+ },
+ "mk14/mk14_inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect.a0"
+   }
+  ]
+ },
+ "mk14/mk14_inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect.a1"
+   }
+  ]
+ },
+ "mk14/mk14_inspect.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect.a2"
+   }
+  ]
+ },
+ "mk14/mk14_inspect.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect.a3"
+   }
+  ]
+ },
+ "mk14/mk14_inspect.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect.a4"
+   }
+  ]
+ },
+ "mk14/mk14_inspect.a5": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect.a5"
+   }
+  ]
+ },
+ "mk14/mk14_inspect.a6": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect.a6"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a0"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a1"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a2"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a3"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a4"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a5": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a5"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a6": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a6"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.a7": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.a7"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.inspect_unloaded_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded_empty.a0"
+   }
+  ]
+ },
+ "mk14/mk14_inspect_empty.inspect_unloaded_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded_empty.a1"
+   }
+  ]
+ },
+ "mk14/mk14_reload_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_reload_empty.a0"
+   }
+  ]
+ },
+ "mk14/mk14_reload_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_reload_empty.a1"
+   }
+  ]
+ },
+ "mk14/mk14_reload_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_reload_empty.a2"
+   }
+  ]
+ },
+ "mk14/mk14_reload_empty.charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_reload_empty.charge.a0"
+   }
+  ]
+ },
+ "mk14/mk14_reload_empty.charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_reload_empty.charge.a1"
+   }
+  ]
+ },
+ "mk14/mk14_reload_tactical.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_reload_tactical.a0"
+   }
+  ]
+ },
+ "mk14/mk14_reload_tactical.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m14:mk14/mk14_reload_tactical.a1"
+   }
+  ]
  }
 }

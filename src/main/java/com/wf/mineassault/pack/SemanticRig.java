@@ -17,12 +17,30 @@ import java.util.Map;
 public final class SemanticRig {
     private final Map<RigRole, RigNode> roles;
     private final Map<String, SemanticInterface> interfaces;
+    private final Map<RigRole, Float> travel;
+    @Nullable private final Float magLength;
 
-    private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces) {
+    private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
+                        Map<RigRole, Float> travel, @Nullable Float magLength) {
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
         this.roles = Collections.unmodifiableMap(roleCopy);
         this.interfaces = Collections.unmodifiableMap(new LinkedHashMap<>(interfaces));
+        EnumMap<RigRole, Float> travelCopy = new EnumMap<>(RigRole.class);
+        travelCopy.putAll(travel);
+        this.travel = Collections.unmodifiableMap(travelCopy);
+        this.magLength = magLength;
+    }
+
+    /** Role node {@code extras.mineassaultTravel}: factor on family motion part translation; absent => 1. */
+    public float travel(RigRole role) {
+        return travel.getOrDefault(role, 1F);
+    }
+
+    /** {@code mag_socket} node {@code extras.mineassaultMagLength}: seated magazine, lips -> base, metres; absent => null. */
+    @Nullable
+    public Float magLength() {
+        return magLength;
     }
 
     public boolean isEmpty() {
@@ -80,6 +98,8 @@ public final class SemanticRig {
         }
         Map<RigRole, RigNode> roles = new EnumMap<>(RigRole.class);
         Map<String, Map<RigRole, RigNode>> grouped = new LinkedHashMap<>();
+        Map<RigRole, Float> travel = new EnumMap<>(RigRole.class);
+        Float magLength = null;
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonElement e = nodes.get(slot);
             JsonObject node = e.getAsJsonObject();
@@ -117,6 +137,23 @@ public final class SemanticRig {
                 }
             } else if (repeatable(role)) {
                 throw new IllegalArgumentException("role " + role.key() + " requires mineassaultInterface");
+            }
+            if (extras.has("mineassaultTravel")) {
+                JsonElement t = extras.get("mineassaultTravel");
+                if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isNumber() || !(t.getAsFloat() > 0)
+                        || !Float.isFinite(t.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultTravel must be a positive number on " + name);
+                }
+                travel.put(role, t.getAsFloat());
+            }
+            if (extras.has("mineassaultMagLength")) {
+                JsonElement l = extras.get("mineassaultMagLength");
+                if (role != RigRole.MAG_SOCKET || !l.isJsonPrimitive() || !l.getAsJsonPrimitive().isNumber()
+                        || !(l.getAsFloat() > 0) || !Float.isFinite(l.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultMagLength must be a positive number on mag_socket, not "
+                            + name);
+                }
+                magLength = l.getAsFloat();
             }
             RigNode value = new RigNode(role, name, slot, source.parent(), source.local(), frame, node.has("mesh"));
             if (interfaceId == null) {
@@ -162,7 +199,7 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces);
+        return new SemanticRig(roles, interfaces, travel, magLength);
     }
 
     private static boolean repeatable(RigRole role) {

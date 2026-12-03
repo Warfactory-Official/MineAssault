@@ -1,0 +1,82 @@
+{
+ "ma_motions_sten:sten/sten9_empty_reload": [
+  [
+   0.06,
+   1.08
+  ],
+  [
+   1.22,
+   2.79
+  ]
+ ],
+ "ma_motions_sten:sten/sten9_inspect": [
+  [
+   0.06,
+   0.63
+  ],
+  [
+   2.55,
+   3.31
+  ],
+  [
+   4.76,
+   6.11
+  ],
+  [
+   7.13,
+   8.12
+  ]
+ ],
+ "ma_motions_sten:sten/sten9_inspect_empty": [
+  [
+   0.06,
+   0.63
+  ],
+  [
+   2.55,
+   3.31
+  ],
+  [
+   4.76,
+   6.11
+  ],
+  [
+   7.13,
+   8.12
+  ]
+ ],
+ "ma_motions_sten:sten/sten9_inspect_empty.inspect_unloaded": [
+  [
+   0.06,
+   0.63
+  ],
+  [
+   2.55,
+   3.31
+  ],
+  [
+   4.76,
+   5.457
+  ]
+ ],
+ "ma_motions_sten:sten/sten9_normal_reload": [
+  [
+   0.06,
+   1.08
+  ],
+  [
+   1.22,
+   2.14
+  ]
+ ],
+ "ma_motions_sten:sten/sten9_normal_reload.load_start": [
+  [
+   0.0,
+   0.14
+  ],
+  [
+   0.28,
+   1.22
+  ]
+ ]
+}

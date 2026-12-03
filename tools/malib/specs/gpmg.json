@@ -104,6 +104,7 @@
  },
  "guns": {
   "m240b": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "model": "low-poly-m240b-657a3b8c",
    "name": "M240B",
@@ -151,6 +152,7 @@
    }
   },
   "mg3": {
+   "recoil": {"mechanism": "short_recoil", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "creator": "goldbergr",
    "model": "mg-3-low-poly-0c49e4b8",
@@ -240,6 +242,7 @@
    }
   },
   "hk21e": {
+   "recoil": {"mechanism": "delayed", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "creator": "notcplkerry",
    "model": "hk21e-ec3211a7",
@@ -281,6 +284,7 @@
    }
   },
   "rpd": {
+   "recoil": {"mechanism": "long_stroke", "device": "flash_hider", "character": "ma_recoil:belt"},
    "family": "belt",
    "creator": "du1701",
    "model": "low-poly-rpd-44-afc30415",
@@ -325,6 +329,6 @@
  },
  "attachments": {
   "id": "ma_attachments",
-  "pack": "content/client/ma_attachments"
+  "pack": "content/packs/ma_attachments"
  }
 }

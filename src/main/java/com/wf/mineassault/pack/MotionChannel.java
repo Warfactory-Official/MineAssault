@@ -32,7 +32,8 @@ public enum MotionChannel {
     /** Seated / incoming magazine. */
     MAGAZINE("magazine", RigRole.MAG_SOCKET, RigRole.MAG_SOCKET, null),
     /** Outgoing magazine while an incoming one rides {@link #MAGAZINE} (empty reload). */
-    MAGAZINE_DROP("magazine_drop", RigRole.MAG_DROP, RigRole.MAG_SOCKET, null);
+    MAGAZINE_DROP("magazine_drop", RigRole.MAG_DROP, RigRole.MAG_SOCKET, null),
+    MAG_RELEASE("mag_release", RigRole.MAG_RELEASE, RigRole.MAG_RELEASE, RigRole.MAG_RELEASE_GRAB);
 
     private final String key;
     private final RigRole part;
@@ -58,6 +59,14 @@ public enum MotionChannel {
     /** Target role whose frame is the part's rest and rotation centre; null for weapon / hand channels. */
     public RigRole origin() {
         return origin;
+    }
+
+    /** Grab contact of a part it does not carry (bolt / handle / pump): target without the role => no pin. */
+    public static boolean optionalContact(RigRole role) {
+        for (MotionChannel channel : values()) {
+            if (channel.grab == role && channel.grab != channel.origin) return true;
+        }
+        return false;
     }
 
     /** Hand contact riding this part; null => none. */

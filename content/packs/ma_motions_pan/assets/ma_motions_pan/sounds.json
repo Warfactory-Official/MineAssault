@@ -1,32 +1,4 @@
 {
- "dp28/dp28_draw": {
-  "sounds": [
-   {
-    "name": "ma_motions_pan:dp28/dp28_draw"
-   }
-  ]
- },
- "dp28/dp28_inspect": {
-  "sounds": [
-   {
-    "name": "ma_motions_pan:dp28/dp28_inspect"
-   }
-  ]
- },
- "dp28/dp28_reload_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_pan:dp28/dp28_reload_empty"
-   }
-  ]
- },
- "dp28/dp28_reload_tactical": {
-  "sounds": [
-   {
-    "name": "ma_motions_pan:dp28/dp28_reload_tactical"
-   }
-  ]
- },
  "mosin/mosin_shoot": {
   "sounds": [
    {
@@ -41,17 +13,199 @@
    }
   ]
  },
- "dp28/dp28_reload_tactical.unload": {
+ "dp28/dp28_draw.a0": {
   "sounds": [
    {
-    "name": "ma_motions_pan:dp28/dp28_reload_tactical.unload"
+    "name": "ma_motions_pan:dp28/dp28_draw.a0"
    }
   ]
  },
- "dp28/dp28_reload_tactical.load_start": {
+ "dp28/dp28_draw.a1": {
   "sounds": [
    {
-    "name": "ma_motions_pan:dp28/dp28_reload_tactical.load_start"
+    "name": "ma_motions_pan:dp28/dp28_draw.a1"
+   }
+  ]
+ },
+ "dp28/dp28_inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_inspect.a0"
+   }
+  ]
+ },
+ "dp28/dp28_inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_inspect.a1"
+   }
+  ]
+ },
+ "dp28/dp28_inspect.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_inspect.a2"
+   }
+  ]
+ },
+ "dp28/dp28_inspect.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_inspect.a3"
+   }
+  ]
+ },
+ "dp28/dp28_inspect.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_inspect.a4"
+   }
+  ]
+ },
+ "dp28/dp28_inspect.a5": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_inspect.a5"
+   }
+  ]
+ },
+ "dp28/dp28_reload_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_empty.a0"
+   }
+  ]
+ },
+ "dp28/dp28_reload_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_empty.a1"
+   }
+  ]
+ },
+ "dp28/dp28_reload_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_empty.a2"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a0"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a1"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a2"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a3"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a4"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a5": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a5"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a6": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a6"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.a7": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.a7"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.unload.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a0"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.unload.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a1"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.unload.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a2"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.unload.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a3"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.load_start.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a0"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.load_start.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a1"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.load_start.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a2"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.load_start.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a3"
+   }
+  ]
+ },
+ "dp28/dp28_reload_tactical.load_start.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a4"
    }
   ]
  }

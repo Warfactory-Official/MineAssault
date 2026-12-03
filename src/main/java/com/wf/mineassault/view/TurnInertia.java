@@ -1,13 +1,17 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.aim.Deadzone;
 import org.joml.Vector2f;
 
-/** Smoothed camera-turn velocity mapped to capped, mass-scaled viewmodel angular lag. */
+/**
+ * Smoothed camera-turn velocity mapped to capped, mass-scaled weapon lag, degrees {@code [yaw, pitch]} in the aim offset
+ * convention (+ = right / down), opposing the turn; drawn gun and shot both carry it (Arma 3 SightAlignment).
+ */
 public final class TurnInertia {
-    static final float MAX_LAG_DEG = 1.5F;
+    static final float MAX_LAG_DEG = Deadzone.TURN_LAG_DEG;
     static final float RESPONSE_S = 0.04F;
     static final float RELEASE_S = 0.055F;
-    static final float FOLLOW_S = 0.035F;
+    static final float FOLLOW_S = 0.15F;
     static final float REFERENCE_I_PITCH = 0.16F;
     static final float REFERENCE_I_YAW = 0.16F;
     private static final float MIN_SAMPLE_S = 1F / 1000F;
@@ -53,7 +57,7 @@ public final class TurnInertia {
         yawVelocity *= release;
         pitchVelocity *= release;
 
-        float pitchTarget = pitchVelocity * response(pitchInertia, REFERENCE_I_PITCH);
+        float pitchTarget = -pitchVelocity * response(pitchInertia, REFERENCE_I_PITCH);
         float yawTarget = -yawVelocity * response(yawInertia, REFERENCE_I_YAW);
         float targetLength = (float) Math.hypot(yawTarget, pitchTarget);
         if (targetLength > MAX_LAG_DEG) {

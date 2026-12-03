@@ -9,13 +9,15 @@
     "requires": [
       "ma_synth",
       "ma_defaults_rifles",
+      "ma_defaults_lmgs",
       "ma_motions_ak",
       "ma_motions_ar",
       "ma_motions_g3",
       "ma_motions_g36",
       "ma_motions_scar",
       "ma_attachments",
-      "ma_sounds_stalker"
+      "ma_sounds_stalker",
+      "ma_recoil"
     ]
   }
 }

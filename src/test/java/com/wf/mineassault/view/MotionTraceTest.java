@@ -1,5 +1,7 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.anim.GunPoser;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -51,7 +53,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /**
  * Headless runtime trace of a family motion bound onto a real target: {@code -PmotionTrace=<request.json>} from
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
- * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint (same; absent 0), dt (same, s per frame; absent => clip time
+ * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint, shoulder ({@link ShoulderSwap}; same; absent 0), dt (same, s per frame; absent => clip time
  * step / speed), pistol, hipOffset, armsGlb}: per frame
  * model -> view matrix ({@link WeaponPose}, eye = {@code cheek}) and player arm joint globals ({@link ArmViewPose},
  * {@link PlayerArms} twist), view space, m. Hand the motion rig does not key => its grip (game: hand override weight 0).
@@ -156,6 +158,7 @@ class MotionTraceTest {
                 if (!motionRig.channels().containsKey(handChannels[side]) && semantic.get(grips[side]) != null) {
                     armHand[side] = table.slotOfName(semantic.get(grips[side]).gltfNodeName());
                 }
+                if (view != null) view.keyed[side] = motionRig.channels().containsKey(handChannels[side]);
             }
             posed = palette(layout.size());
             clipTimes = request.getAsJsonArray("clipTimes");
@@ -213,6 +216,18 @@ class MotionTraceTest {
         private final boolean anchoredButt;
         private final float[] ads;
         private final float[] sprint;
+        private final float[] shoulderW;
+        private final int weapon;
+        private final Matrix4f[] restInverse;
+        private final boolean[] free;
+        private final int[] parts;
+        private final Matrix4f[] mirrored;
+        /** Motion keys the hand channel: {@link ShoulderSwap#onParts} weight. */
+        boolean[] keyed = new boolean[2];
+        private final ShoulderSwap.Carry[] carry = {new ShoulderSwap.Carry(), new ShoulderSwap.Carry()};
+        private boolean swapped;
+        /** Hand within this of a part (right-shoulder pose) => held: {@code partGap}. */
+        private static final float HOLDING_M = ShoulderSwap.NEAR;
         private final float[] frameDt;
         private final boolean pistol;
         private int index;
@@ -250,11 +265,41 @@ class MotionTraceTest {
             }
             ads = series(json.get("ads"));
             sprint = json.has("sprint") ? series(json.get("sprint")) : new float[]{0};
+            shoulderW = json.has("shoulder") ? series(json.get("shoulder")) : new float[]{0};
+            weapon = table.slotOfName(semantic.require(RigRole.ROOT).gltfNodeName());
+            restInverse = GunPoser.restInverses(base, table.parentSlots());
+            free = GunPoser.free(table.parentSlots(), slot(semantic, table, MotionChannel.MAGAZINE),
+                    slot(semantic, table, MotionChannel.MAGAZINE_DROP), slot(semantic, table, MotionChannel.ROUND));
+            parts = ShoulderSwap.parts(semantic, table::slotOfName);
+            mirrored = palette(base.length);
             frameDt = json.has("dt") ? series(json.get("dt")) : null;
             Loaded arms = load(Path.of(json.get("armsGlb").getAsString()));
             NodeTable armTable = arms.table();
             lengths = new PlayerArms.Lengths(armTable.restTranslation(armTable.slotOfName("arm_right_lower"), 1),
                     armTable.restTranslation(armTable.slotOfName("arm_right_fist"), 1));
+        }
+
+        /**
+         * Max over {@link ShoulderSwap#parts} within {@link #HOLDING_M} of the hand (right-shoulder pose) of the hand ->
+         * part distance change, left (drawn part) vs right, m.
+         */
+        private float partGap(Matrix4f[] posed, int hand, Matrix4f right, Matrix4f drawn, Vector3f wrist) {
+            Vector3f h = right.transformPosition(posed[hand].getTranslation(new Vector3f()));
+            Vector3f n = new Vector3f();
+            float worst = 0;
+            for (int i : parts) {
+                float before = right.transformPosition(posed[i].getTranslation(n)).distance(h);
+                if (before > HOLDING_M) continue;
+                float after = drawn.transformPosition(mirrored[i].getTranslation(n)).distance(wrist);
+                worst = Math.max(worst, Math.abs(after - before));
+            }
+            return worst;
+        }
+
+        /** s since the previous frame, as {@link #frame}'s arm dt. */
+        private float frameStep(float time) {
+            float stepDt = frameDt == null ? Float.NaN : frameDt[Math.min(index - 1, frameDt.length - 1)];
+            return Float.isNaN(last) ? 0 : Float.isNaN(stepDt) ? Math.abs(time - last) / speed : stepDt;
         }
 
         private static float[] series(JsonElement json) {
@@ -264,66 +309,94 @@ class MotionTraceTest {
             return out;
         }
 
+        private static int slot(SemanticRig semantic, NodeTable table, MotionChannel c) {
+            return semantic.get(c.part()) == null ? -1 : table.slotOfName(semantic.get(c.part()).gltfNodeName());
+        }
+
         private static Vector3f point(SemanticRig semantic, NodeTable table, Matrix4f[] base, RigRole role) {
             return base[table.slotOfName(semantic.require(role).gltfNodeName())].getTranslation(new Vector3f());
         }
 
         void frame(float time, Matrix4f[] posed, int[] handTarget, JsonObject out) {
             float adsNow = ads[Math.min(index, ads.length - 1)];
-            float stepDt = frameDt == null ? Float.NaN : frameDt[Math.min(index, frameDt.length - 1)];
             new WeaponPose().pose(pAds, buttAds, gripAds, WeaponPose.RUN_PIVOT, pocket,
                     adsNow, sprint[Math.min(index, sprint.length - 1)], 0, 0,
                     new Vector3f(), new Quaternionf(),
                     new Quaternionf(), anchoredButt, x);
+            float w = shoulderW[Math.min(index, shoulderW.length - 1)];
             index++;
+            boolean mirror = w > ShoulderSwap.ARMS;
+            if (w > 0) ShoulderSwap.pose(x, w);
+            Matrix4f armGun = mirror ? ShoulderSwap.mirrorX(new Matrix4f(x)) : x;
+            if (mirror) {
+                for (int i = 0; i < posed.length; i++) mirrored[i].set(posed[i]);
+                GunPoser.mirrorBody(mirrored, weapon, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(),
+                        new Matrix4f(), new Vector3f());
+            }
             out.add("view", matrix(x));
-            Quaternionf drawn = x.getUnnormalizedRotation(new Quaternionf()).normalize();
+            out.addProperty("shoulder", w);
+            if (mirror != swapped) {
+                swapped = mirror;
+                carry[0].reset();
+                carry[1].reset();
+                ForearmTwist.swapMirrored(twistState[0], twistState[1]);
+                ArmViewPose.Bend.swapMirrored(bend[0], bend[1]);
+            }
+            Quaternionf drawn = armGun.getUnnormalizedRotation(new Quaternionf()).normalize();
             JsonObject arms = new JsonObject();
             for (int side = 0; side < 2; side++) {
-                Vector3f wrist = x.transformPosition(posed[handTarget[side]].getTranslation(new Vector3f()));
+                int arm = mirror ? 1 - side : side;
+                Vector3f wrist = armGun.transformPosition(posed[handTarget[side]].getTranslation(new Vector3f()));
                 Quaternionf hand = new Quaternionf(drawn).mul(
                         posed[handTarget[side]].getUnnormalizedRotation(new Quaternionf()).normalize());
                 MotionBinding.PoleTrack track = side == 0 ? binding.rightPole() : binding.leftPole();
                 Vector3f shoulder = pistol ? ArmViewPose.shoulder(side == 1, new Vector3f())
                         : ArmViewPose.stance(side == 1, adsNow, new Vector3f());
                 boolean hinted = track == null && hint[side] != null;
-                Vector3f pole = track != null ? x.transformDirection(track.sample(time, new Vector3f()))
-                        : hinted ? x.transformPosition(hint[side], new Vector3f()).sub(shoulder)
+                Vector3f pole = track != null ? armGun.transformDirection(track.sample(time, new Vector3f()))
+                        : hinted ? armGun.transformPosition(hint[side], new Vector3f()).sub(shoulder)
                         : new Vector3f(side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE);
+                if (mirror) {
+                    Vector3f right = new Vector3f(wrist);
+                    ShoulderSwap.arm(wrist, shoulder, pole, hand);
+                    ShoulderSwap.onParts(wrist, right, keyed[side] ? 1 : 0, armGun, x, posed, mirrored, parts,
+                            carry[side], frameStep(time));
+                }
                 Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
                 Vector3f elbowOut = new Vector3f();
-                float dt = Float.isNaN(last) ? 0 : Float.isNaN(stepDt) ? Math.abs(time - last) / speed : stepDt;
+                float dt = frameStep(time);
                 float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, hinted, lengths, minReach,
-                        ArmViewPose.MAX_REACH, bend[side], dt, upper, lower, elbowOut);
-                twistState[side].update(raw, ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
+                        ArmViewPose.MAX_REACH, bend[arm], dt, upper, lower, elbowOut);
+                twistState[arm].update(raw, ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
                 Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
                 Vector3f forearmAxis = lower.transformDirection(new Vector3f(0, 1, 0)).normalize();
                 JsonObject diag = new JsonObject();
                 diag.addProperty("raw", Math.toDegrees(raw));
                 diag.addProperty("swing", Math.toDegrees(handAxis.angle(forearmAxis)));
-                diag.addProperty("roll", Math.toDegrees(twistState[side].roll()));
-                diag.addProperty("base", Math.toDegrees(twistState[side].base()));
+                diag.addProperty("roll", Math.toDegrees(twistState[arm].roll()));
+                diag.addProperty("base", Math.toDegrees(twistState[arm].base()));
                 diag.add("pole", vector(new Vector3f(pole)));
                 diag.addProperty("hinted", hinted);
                 diag.add("elbow", vector(elbowOut));
                 diag.add("wrist", vector(wrist));
                 diag.add("shoulder", vector(shoulder));
+                if (mirror) diag.addProperty("partGap", partGap(posed, handTarget[side], armGun, x, wrist));
                 JsonArray handOut = new JsonArray();
                 for (float c : new float[]{hand.x, hand.y, hand.z, hand.w}) handOut.add(c);
                 diag.add("hand", handOut);
-                arms.add(SIDES[side] + "Twist", diag);
+                arms.add(SIDES[arm] + "Twist", diag);
                 JsonObject joints = new JsonObject();
-                String name = "arm_" + SIDES[side] + "_";
+                String name = "arm_" + SIDES[arm] + "_";
                 Matrix4f upperOut = new Matrix4f(), lowerOut = new Matrix4f(), fist = new Matrix4f();
                 Matrix4f[] twists = new Matrix4f[PlayerArms.TWISTS - 1];
                 for (int k = 0; k < twists.length; k++) twists[k] = new Matrix4f();
-                PlayerArms.joints(upper, lower, twistState[side].roll(), twistState[side].base(), lengths.forearm(),
+                PlayerArms.joints(upper, lower, twistState[arm].roll(), twistState[arm].base(), lengths.forearm(),
                         upperOut, lowerOut, twists, fist);
                 joints.add(name + "upper", matrix(upperOut));
                 joints.add(name + "lower", matrix(lowerOut));
                 for (int k = 1; k < PlayerArms.TWISTS; k++) joints.add(name + "twist" + k, matrix(twists[k - 1]));
                 joints.add(name + "fist", matrix(fist));
-                arms.add(SIDES[side], joints);
+                arms.add(SIDES[arm], joints);
             }
             last = time;
             out.add("arms", arms);

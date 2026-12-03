@@ -185,7 +185,8 @@
      "r700_scope",
      "trex_scope",
      "wa2000_scope",
-     "xm109_scope"
+     "xm109_scope",
+     "dtsrs_scope"
     ],
     "barrel": "*"
    },
@@ -370,6 +371,9 @@
   },
   "8.6x70": {
    "round": null
+  },
+  "12.7x55": {
+   "round": null
   }
  },
  "magazines": {
@@ -444,20 +448,51 @@
    "capacity": 5,
    "name": ".338 Lapua DT SRS magazine (5)",
    "massKg": 0.25
+  },
+  "12.7x99_5_as50": {
+   "model": "as50",
+   "capacity": 5,
+   "name": ".50 BMG AS50 magazine (5)",
+   "massKg": 0.9
+  },
+  "12.7x99_10_ba50": {
+   "model": "ba50",
+   "capacity": 10,
+   "name": ".50 BMG BA50 magazine (10)",
+   "massKg": 1.5
+  },
+  "12.7x108_5_osv96": {
+   "model": "osv96",
+   "capacity": 5,
+   "name": "12.7x108 OSV-96 magazine (5)",
+   "massKg": 1.1
+  },
+  "12.7x55_5_vks": {
+   "model": "vks",
+   "capacity": 5,
+   "name": "12.7x55 VKS magazine (5)",
+   "massKg": 0.8
+  },
+  "14.5x114_5_alligator": {
+   "model": "alligator",
+   "capacity": 5,
+   "name": "14.5x114 Alligator magazine (5)",
+   "massKg": 1.4
   }
  },
  "attachments": [
   {
    "id": "ma_attachments",
-   "pack": "content/client/ma_attachments"
+   "pack": "content/packs/ma_attachments"
   },
   {
    "id": "ma_sniper_optics",
-   "pack": "content/client/ma_sniper_optics"
+   "pack": "content/packs/ma_sniper_optics"
   }
  ],
  "guns": {
   "awm": {
+   "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:bolt"},
    "family": "awp",
    "creator": "goldbergr",
    "model": "awm-low-poly-00f1e5c3",
@@ -526,6 +561,7 @@
    }
   },
   "l96a1": {
+   "recoil": {"mechanism": "manual", "device": "flash_hider", "character": "ma_recoil:bolt"},
    "family": "awp",
    "model": "low-poly-l96-a1-precision-marksman-1b2a27a0",
    "name": "L96A1",
@@ -561,6 +597,7 @@
    }
   },
   "m24a2": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
    "family": "awp",
    "creator": "goldbergr",
    "model": "m24a2-low-poly-b448a98c",
@@ -629,6 +666,7 @@
    }
   },
   "c14": {
+   "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:bolt"},
    "family": "awp",
    "model": "low-poly-c14-timberwolf-f0cd4635",
    "name": "C14 Timberwolf",
@@ -665,6 +703,7 @@
    }
   },
   "cs5": {
+   "recoil": {"mechanism": "manual", "device": "flash_hider", "character": "ma_recoil:bolt"},
    "family": "awp",
    "creator": "tastytony",
    "model": "low-poly-mcmillan-cs5-51fb5774",
@@ -718,6 +757,7 @@
    }
   },
   "r700": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
    "family": "bolt_rail",
    "model": "low-poly-remington-700-59ccb22c",
    "name": "Remington 700",
@@ -762,6 +802,7 @@
    }
   },
   "m1903a1": {
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:bolt"},
    "family": "bolt",
    "creator": "tastytony",
    "model": "low-poly-m1903a1-springfield-0052cbff",
@@ -807,6 +848,7 @@
    }
   },
   "m82a1": {
+   "recoil": {"mechanism": "short_recoil", "device": "big_brake", "character": "ma_recoil:amr"},
    "family": "m107",
    "model": "low-poly-barrett-m82-425c1b90",
    "name": "Barrett M82A1",
@@ -871,6 +913,7 @@
    }
   },
   "hecate2": {
+   "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:amr"},
    "family": "awp",
    "model": "low-poly-pgm-hecate-ii-29384f63",
    "name": "PGM Hecate II",
@@ -906,6 +949,7 @@
    }
   },
   "trex": {
+   "recoil": {"mechanism": "manual", "device": "big_brake", "character": "ma_recoil:amr"},
    "family": "bolt50",
    "model": "low-poly-snipex-t-rex-f0876d1a",
    "name": "Snipex T-Rex",
@@ -956,6 +1000,7 @@
    }
   },
   "xm109": {
+   "recoil": {"mechanism": "short_recoil", "device": "big_brake", "character": "ma_recoil:amr"},
    "family": "m107",
    "creator": "goldbergr",
    "model": "barrett-xm109-ampr-low-poly-de08ee78",
@@ -992,6 +1037,7 @@
    }
   },
   "gm6_lynx": {
+   "recoil": {"mechanism": "long_recoil", "device": "brake", "character": "ma_recoil:amr"},
    "family": "bullpup",
    "creator": "goldbergr",
    "model": "gm6-lynx-low-poly-eb045587",
@@ -1041,6 +1087,7 @@
    }
   },
   "ntw20": {
+   "recoil": {"mechanism": "manual", "device": "big_brake", "character": "ma_recoil:amr"},
    "family": "awp",
    "creator": "goldbergr",
    "model": "denel-ntw-20-low-poly-7ee9062f",
@@ -1125,6 +1172,7 @@
    }
   },
   "wa2000": {
+   "recoil": {"mechanism": "short_stroke", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "bullpup",
    "creator": "tastytony",
    "model": "low-poly-walther-wa2000-e9ed15c4",
@@ -1162,6 +1210,7 @@
    }
   },
   "dtsrs": {
+   "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:bolt"},
    "family": "m95",
    "creator": "tastytony",
    "model": "low-poly-dt-srs-afded97c",
@@ -1193,9 +1242,13 @@
      "front": -300
     },
     "align": false
+   },
+   "defaults": {
+    "sight": "ma_sniper_optics:dtsrs_scope"
    }
   },
   "m93": {
+   "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:amr"},
    "family": "bolt",
    "creator": "goldbergr",
    "model": "zastava-m93-black-arrow-low-poly-db71fe65",
@@ -1251,6 +1304,406 @@
      "front": 60
     },
     "align": false
+   }
+  },
+  "as50": {
+   "recoil": {"mechanism": "short_stroke", "device": "brake", "character": "ma_recoil:amr"},
+   "wfap": "as50",
+   "family": "m107",
+   "creator": "tastytony",
+   "model": "low-poly-accuracy-international-as-50-4f854367",
+   "name": "Accuracy International AS50",
+   "lengthM": 1.369,
+   "barrelMm": 692,
+   "massKg": 14.1,
+   "calibre": "12.7x99",
+   "rpm": 300,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    -6.3,
+    -41.1,
+    288.0
+   ],
+   "parts": {
+    "trigger": "^trigger$",
+    "charging_handle": "\\.(bolt)$"
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 158,
+     "front": -292
+    },
+    "align": false
+   },
+   "cheekFromButt": 0.23,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_snipers:mag/12.7x99_5_as50"
+     ]
+    }
+   },
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157",
+     "pso1",
+     "awm_scope",
+     "c14_scope",
+     "cs5_scope",
+     "hecate_scope",
+     "l96_scope",
+     "lynx_scope",
+     "m24_scope",
+     "m82_scope",
+     "ntw20_scope",
+     "r700_scope",
+     "trex_scope",
+     "wa2000_scope",
+     "xm109_scope",
+     "as50_scope"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [],
+   "frames": {
+    "mount_socket:sight": [
+     8.1,
+     108.5,
+     198.5
+    ]
+   },
+   "defaults": {
+    "sight": "ma_sniper_optics:as50_scope"
+   }
+  },
+  "ba50": {
+   "recoil": {"mechanism": "manual", "device": "brake", "character": "ma_recoil:amr"},
+   "wfap": "ba50",
+   "family": "awp",
+   "creator": "tastytony",
+   "model": "low-poly-bushmaster-ba-50-9d66529b",
+   "name": "Bushmaster BA50",
+   "lengthM": 1.473,
+   "barrelMm": 762,
+   "massKg": 13.6,
+   "calibre": "12.7x99",
+   "rpm": 40,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    24.1,
+    -24.1,
+    287.5
+   ],
+   "boltGroup": "\\.(bolt\\ move|bolt\\ rotate)$",
+   "parts": {
+    "trigger": "^trigger$"
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 176,
+     "front": -274
+    },
+    "align": false
+   },
+   "cheekFromButt": 0.23,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_snipers:mag/12.7x99_10_ba50"
+     ]
+    }
+   },
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157",
+     "pso1",
+     "awm_scope",
+     "c14_scope",
+     "cs5_scope",
+     "hecate_scope",
+     "l96_scope",
+     "lynx_scope",
+     "m24_scope",
+     "m82_scope",
+     "ntw20_scope",
+     "r700_scope",
+     "trex_scope",
+     "wa2000_scope",
+     "xm109_scope",
+     "ba50_scope"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [],
+   "frames": {
+    "mount_socket:sight": [
+     27.3,
+     108.1,
+     288.0
+    ]
+   },
+   "defaults": {
+    "sight": "ma_sniper_optics:ba50_scope"
+   }
+  },
+  "osv96": {
+   "recoil": {"mechanism": "short_stroke", "device": "brake", "character": "ma_recoil:amr"},
+   "wfap": "osv96",
+   "family": "m107",
+   "creator": "tastytony",
+   "model": "low-poly-osv-96-64cb6e7e",
+   "name": "OSV-96",
+   "lengthM": 1.746,
+   "barrelMm": 1000,
+   "massKg": 12.9,
+   "calibre": "12.7x108",
+   "rpm": 180,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    -19.4,
+    -51.8,
+    451.3
+   ],
+   "parts": {
+    "trigger": "^trigger$",
+    "charging_handle": "\\.(bolt)$"
+   },
+   "irons": {
+    "window": [
+     0.6108,
+     0.6279
+    ],
+    "front": [
+     0.1261,
+     0.1414
+    ],
+    "notch": true
+   },
+   "optic_hides": "mbus3 (rear|front) sight|\\.(frontsight|rearsight)$",
+   "cheekFromButt": 0.23,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_snipers:mag/12.7x108_5_osv96"
+     ]
+    }
+   },
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157",
+     "pso1",
+     "awm_scope",
+     "c14_scope",
+     "cs5_scope",
+     "hecate_scope",
+     "l96_scope",
+     "lynx_scope",
+     "m24_scope",
+     "m82_scope",
+     "ntw20_scope",
+     "r700_scope",
+     "trex_scope",
+     "wa2000_scope",
+     "xm109_scope"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [],
+   "frames": {
+    "mount_socket:sight": [
+     -19.4,
+     62.1,
+     390.0
+    ]
+   }
+  },
+  "vks": {
+   "recoil": {"mechanism": "manual", "device": "flash_hider", "character": "ma_recoil:bolt"},
+   "wfap": "vks",
+   "family": "awp",
+   "creator": "tastytony",
+   "model": "low-poly-vks-vykhlop-b400ff1d",
+   "name": "VKS Vykhlop",
+   "lengthM": 1.12,
+   "barrelMm": 450,
+   "massKg": 7,
+   "calibre": "12.7x55",
+   "rpm": 30,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    -8.1,
+    -23.5,
+    85.8
+   ],
+   "boltGroup": "\\.(bolt|boltlock)$",
+   "parts": {
+    "trigger": "^trigger$"
+   },
+   "irons": {
+    "window": [
+     0.7311,
+     0.7512
+    ],
+    "front": [
+     0.3983,
+     0.4159
+    ],
+    "notch": true
+   },
+   "optic_hides": "mbus3 (rear|front) sight|\\.(frontsight|rearsight)$",
+   "cheekFromButt": 0.23,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_snipers:mag/12.7x55_5_vks"
+     ]
+    }
+   },
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157",
+     "pso1",
+     "awm_scope",
+     "c14_scope",
+     "cs5_scope",
+     "hecate_scope",
+     "l96_scope",
+     "lynx_scope",
+     "m24_scope",
+     "m82_scope",
+     "ntw20_scope",
+     "r700_scope",
+     "trex_scope",
+     "wa2000_scope",
+     "xm109_scope"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [],
+   "frames": {
+    "mount_socket:sight": [
+     -8.1,
+     64.9,
+     145.0
+    ]
+   }
+  },
+  "alligator": {
+   "recoil": {"mechanism": "manual", "device": "big_brake", "character": "ma_recoil:amr"},
+   "wfap": "alligator",
+   "family": "awp",
+   "creator": "tastytony",
+   "model": "low-poly-snipex-alligator-43930e0b",
+   "name": "Snipex Alligator",
+   "lengthM": 2.0,
+   "barrelMm": 1200,
+   "massKg": 25,
+   "calibre": "14.5x114",
+   "rpm": 20,
+   "fireModes": [
+    "semi"
+   ],
+   "triggerAt": [
+    -25.0,
+    -3.9,
+    617.4
+   ],
+   "boltGroup": "\\.(bolt)$",
+   "parts": {
+    "trigger": "^trigger$"
+   },
+   "irons": {
+    "buis": {
+     "set": "mbus3",
+     "rear": 350,
+     "front": -150
+    },
+    "align": false
+   },
+   "cheekFromButt": 0.23,
+   "feed": {
+    "magazine": {
+     "accepts": [
+      "ma_snipers:mag/14.5x114_5_alligator"
+     ]
+    }
+   },
+   "slots": {
+    "sight": [
+     "romeo_8t",
+     "eotech_xps2",
+     "ta33_acog",
+     "ta11_acog",
+     "elcan_specterdr",
+     "vudu",
+     "atacr",
+     "xm157",
+     "pso1",
+     "awm_scope",
+     "c14_scope",
+     "cs5_scope",
+     "hecate_scope",
+     "l96_scope",
+     "lynx_scope",
+     "m24_scope",
+     "m82_scope",
+     "ntw20_scope",
+     "r700_scope",
+     "trex_scope",
+     "wa2000_scope",
+     "xm109_scope",
+     "alligator_scope"
+    ],
+    "barrel": "*"
+   },
+   "railSlots": [],
+   "frames": {
+    "mount_socket:sight": [
+     -25.6,
+     109.7,
+     568.1
+    ]
+   },
+   "defaults": {
+    "sight": "ma_sniper_optics:alligator_scope"
    }
   }
  }

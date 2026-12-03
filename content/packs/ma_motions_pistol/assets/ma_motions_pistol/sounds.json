@@ -153,13 +153,6 @@
    }
   ]
  },
- "glock_17/glock17_reload_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_pistol:glock_17/glock17_reload_empty"
-   }
-  ]
- },
  "glock_17/glock17_reload_empty_charge": {
   "sounds": [
    {
@@ -223,13 +216,6 @@
    }
   ]
  },
- "glock_17/glock17_reload_tactical": {
-  "sounds": [
-   {
-    "name": "ma_motions_pistol:glock_17/glock17_reload_tactical"
-   }
-  ]
- },
  "glock_17/glock17_shoot": {
   "sounds": [
    {
@@ -262,6 +248,69 @@
   "sounds": [
    {
     "name": "ma_motions_pistol:glock_17/glock17_silence_3p"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_empty.a0"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_empty.a1"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_empty.a2"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_tactical.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_tactical.a0"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_tactical.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_tactical.a1"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_tactical.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_tactical.a2"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_tactical.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_tactical.a3"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_tactical.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_tactical.a4"
+   }
+  ]
+ },
+ "glock_17/glock17_reload_tactical.a5": {
+  "sounds": [
+   {
+    "name": "ma_motions_pistol:glock_17/glock17_reload_tactical.a5"
    }
   ]
  }

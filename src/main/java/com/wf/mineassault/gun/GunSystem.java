@@ -5,7 +5,11 @@ import com.wf.mineassault.gun.gametest.GunGameTest;
 import com.wf.mineassault.gun.gametest.WearGameTest;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.wflib.carry.api.Shoulder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -60,6 +64,17 @@ public final class GunSystem implements MineAssaultSystem {
         NeoForge.EVENT_BUS.addListener(Switching::onServerStopped);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerStopped);
         NeoForge.EVENT_BUS.addListener(GunCommands::onRegister);
+        Shoulder.WEAPONS.register(MineAssault.id("shoulder_only"), 0, new Shoulder.Weapon() {
+            @Override
+            public boolean matches(ItemStack carried) {
+                return carried.is(Gates.SHOULDER_ONLY);
+            }
+
+            @Override
+            public ResourceLocation gun(ItemStack carried) {
+                return BuiltInRegistries.ITEM.getKey(carried.getItem());
+            }
+        });
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {

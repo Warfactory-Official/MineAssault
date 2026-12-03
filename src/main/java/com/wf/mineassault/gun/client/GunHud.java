@@ -27,8 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ammo HUD (Reforger): zero + fire mode dial, loaded loads + type chips, chamber + seated feed silhouette filled bottom -> top
- * in 10% steps + spare count (no count of the seated feed). Shown by timed actions and the mag-check key, then fades.
+ * Ammo HUD (Reforger): zero + fire mode dial, loaded loads + type chips, chamber + seated feed (model silhouette filled bottom -> top
+ * in 10% steps; cylinder = chamber discs; tube = stacked shells) + spare count (no count of the seated feed). Shown by timed actions and the mag-check key, then fades.
  */
 public final class GunHud {
     static final int MAG_W = 11;
@@ -37,6 +37,7 @@ public final class GunHud {
     /** Right column: dial, round icons, spare count. */
     static final int CELL_W = 15;
     static final int DIAL = 11;
+    private static final float TUBE_W = 5F;
     static final int ROUND_ROW = 8;
     static final int ROW_GAP = 2;
     /** Zero + ammo + feed rows. */
@@ -234,8 +235,14 @@ public final class GunHud {
                     Underbarrel.Armed armed = MaHud.armed();
                     GunState s = armed.state();
                     if (armed.def().feed() instanceof GunDef.Feed.Internal in) {
-                        GunHud.draw(c, MagShape.INTERNAL, x, y, MAG_W, MAG_H,
-                                MagShape.quantize(s.internal().total(), in.capacity()), alpha);
+                        int rounds = s.internal().total();
+                        if (in.perRound()) {
+                            tube(c, x, y, rounds, in.capacity(), alpha);
+                        } else if (in.capacity() > 1) {
+                            cylinder(c, x + MAG_W * 0.5F, y + MAG_H - MAG_W * 0.5F, rounds, in.capacity(), alpha);
+                        } else {
+                            GunHud.draw(c, MagShape.INTERNAL, x, y, MAG_W, MAG_H, MagShape.quantize(rounds, 1), alpha);
+                        }
                     } else if (s.mag().isPresent()) {
                         MagRef m = s.mag().get();
                         GunHud.draw(c, MagShape.of(m.def()), x, y, MAG_W, MAG_H,
@@ -248,13 +255,58 @@ public final class GunHud {
         }
     }
 
-    /** Dark rim, then fill: below {@code fill} bright, above grey. */
+    /** Cylinder: one disc per chamber around a ring, clockwise from the top; loaded = bright, empty = hollow. */
+    static void cylinder(Canvas c, float cx, float cy, int rounds, int capacity, float alpha) {
+        float ring = MAG_W * 0.5F - 2.1F;
+        float r = Math.min(1.9F, ring * (float) Math.sin(Math.PI / capacity) * 0.9F);
+        c.disc(cx, cy, MAG_W * 0.5F, argb(alpha * 0.55F, OUTLINE_RGB));
+        for (int i = 0; i < capacity; i++) {
+            double a = i * 2 * Math.PI / capacity;
+            float px = cx + (float) Math.sin(a) * ring;
+            float py = cy - (float) Math.cos(a) * ring;
+            if (i < rounds) {
+                c.disc(px, py, r, argb(alpha, FULL_RGB));
+            } else {
+                c.ring(px, py, r - 0.2F, 0.6F, argb(alpha * 0.7F, EMPTY_RGB));
+            }
+        }
+    }
+
+    /** Tube: shells stacked bottom -> top, ogive up; empty slots hollow. */
+    static void tube(Canvas c, float x, float y, int rounds, int capacity, float alpha) {
+        float slot = Math.min(MAG_H / (float) capacity, 5F);
+        float w = TUBE_W;
+        float x0 = x + (MAG_W - w) * 0.5F;
+        float bottom = y + MAG_H;
+        c.roundRect(x0 - OUTLINE, bottom - slot * capacity - OUTLINE, x0 + w + OUTLINE, bottom + OUTLINE, 1F,
+                argb(alpha * 0.55F, OUTLINE_RGB));
+        for (int i = 0; i < capacity; i++) {
+            float y1 = bottom - i * slot - 0.4F;
+            float y0 = y1 - slot + 0.8F;
+            if (i < rounds) {
+                float tip = Math.min(1.6F, (y1 - y0) * 0.45F);
+                c.fill(x0, y0 + tip, x0 + w, y1, argb(alpha, FULL_RGB));
+                c.triangle(x0, y0 + tip, x0 + w, y0 + tip, x0 + w * 0.5F, y0, argb(alpha, FULL_RGB));
+                c.fill(x0, y1 - 0.7F, x0 + w, y1, argb(alpha, EMPTY_RGB));
+            } else {
+                c.fill(x0, y0, x0 + w, y1, argb(alpha * 0.22F, EMPTY_RGB));
+            }
+        }
+    }
+
+    /** Dark rim, then fill: below {@code fill} (of the shape's own height) bright, above grey. */
     static void draw(Canvas c, float[] shape, float x, float y, float w, float h, float fill, float alpha) {
         int a = Math.round(alpha * 255) << 24;
         int n = MagShape.toScreen(shape, x, y, w, h, PTS);
+        float top = Float.POSITIVE_INFINITY;
+        float bottom = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < n; i++) {
+            top = Math.min(top, PTS[2 * i + 1]);
+            bottom = Math.max(bottom, PTS[2 * i + 1]);
+        }
         MagShape.dilate(PTS, n, OUTLINE, RIM);
         emit(c, RIM, n, Float.NEGATIVE_INFINITY, a | OUTLINE_RGB, 0);
-        emit(c, PTS, n, y + (1 - fill) * h, a | FULL_RGB, a | EMPTY_RGB);
+        emit(c, PTS, n, bottom - fill * (bottom - top), a | FULL_RGB, a | EMPTY_RGB);
     }
 
     private static void emit(Canvas c, float[] pts, int n, float cut, int below, int above) {

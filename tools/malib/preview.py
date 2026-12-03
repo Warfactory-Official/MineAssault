@@ -82,7 +82,7 @@ def request(repo: Path, model, action: str, ads: float, fps: float, out: Path, s
                    'model': motion['model'], 'clip': motion['clip'], 'start': motion['start'], 'end': end,
                    'speed': motion.get('speed', 1.0)},
         'target': {'glb': str(Path(os.path.abspath(model))), 'metresPerUnit': mpu, 'idleClip': '', 'idleTime': 0},
-        'view': {'ads': ads, 'pistol': pistol, 'hipOffset': pose.get('hipOffset', [0, 0, 0]),
+        'view': {'ads': ads, 'pistol': pistol, 'hipOffset': (pose.get('hip') or {}).get('offset', [0, 0, 0]),
                  'armsGlb': str(repo.parent / ARMS)},
         'clipTimes': times, 'out': str(out)}))
     return path

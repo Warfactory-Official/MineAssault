@@ -300,13 +300,6 @@
    }
   ]
  },
- "spas_12/spas12_bolt": {
-  "sounds": [
-   {
-    "name": "ma_motions_pump:spas_12/spas12_bolt"
-   }
-  ]
- },
  "spas_12/spas12_bolthandleoff": {
   "sounds": [
    {
@@ -444,6 +437,20 @@
   "sounds": [
    {
     "name": "ma_motions_pump:spas_12/spas12_silence_3p"
+   }
+  ]
+ },
+ "spas_12/spas12_bolt.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_pump:spas_12/spas12_bolt.a0"
+   }
+  ]
+ },
+ "spas_12/spas12_bolt.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_pump:spas_12/spas12_bolt.a1"
    }
   ]
  }

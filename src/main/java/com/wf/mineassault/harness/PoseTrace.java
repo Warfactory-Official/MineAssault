@@ -197,7 +197,15 @@ public final class PoseTrace {
                 Math.sqrt(p.getDeltaMovement().x * p.getDeltaMovement().x
                         + p.getDeltaMovement().z * p.getDeltaMovement().z),
                 StanceLogic.suspended(p) ? 1 : 0, p.getAbilities().flying ? 1 : 0, p.isSpectator() ? 1 : 0,
-                p.isLocalPlayer() ? 1 : 0, p.isPassenger() ? 1 : 0, System.identityHashCode(model)};
+                p.isLocalPlayer() ? 1 : 0, p.isPassenger() ? 1 : 0, System.identityHashCode(model), 0, 0, 0, 0, 0, 0};
+        SKIN[Joint.HEAD.ordinal()].getTranslation(V);
+        state[20] = V.x;
+        state[21] = V.y;
+        state[22] = V.z;
+        M.set(pose.last().pose()).mul(SKIN[Joint.HEAD.ordinal()]).getTranslation(V);
+        state[23] = V.x;
+        state[24] = V.y;
+        state[25] = V.z;
         SAMPLES.add(new PoseAnalysis.Sample(p.getGameProfile().getName(), e.level().getGameTime() + pt, flags,
                 st == null ? "NONE" : st.effective().name(), yaw, axes, state));
     }

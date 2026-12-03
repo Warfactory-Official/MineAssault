@@ -1,0 +1,203 @@
+{
+  "feed": {
+    "internal": {
+      "capacity": 1,
+      "calibres": [
+        "wflib:13.2x92sr"
+      ],
+      "perRound": true
+    }
+  },
+  "action": "manual",
+  "fireModes": [
+    "semi"
+  ],
+  "operations": [
+    "bolt_manipulation",
+    "single_round_load",
+    "trigger"
+  ],
+  "rpm": 20,
+  "ballistics": {
+    "barrelLength": 984
+  },
+  "spread": {
+    "stand": 5.922378,
+    "kneel": 3.454721,
+    "prone": 2.467658,
+    "move": 6.41591,
+    "ads": 0.0987063
+  },
+  "recoil": {
+    "mechanism": "manual",
+    "device": "bare",
+    "character": "ma_recoil:amr",
+    "prone": {
+      "pitch": 0.5,
+      "yaw": 0.5
+    }
+  },
+  "ads": {
+    "time": 0.2,
+    "zoom": 2.0
+  },
+  "massKg": 15.9,
+  "model": "ma_ww2:models/t_gewehr.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.07469,
+        1.13423,
+        -0.02191
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        0.018774532238767558,
+        0.018774532238767558,
+        0.018774532238767558
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.017601123973844585,
+        0.017601123973844585,
+        0.017601123973844585
+      ]
+    },
+    "frame": {
+      "scale": [
+        0.03520224794768917,
+        0.03520224794768917,
+        0.03520224794768917
+      ]
+    }
+  },
+  "flash": "sniper",
+  "animationFamily": "ma_motions_bolt:bolt",
+  "sounds": {
+    "cycle.1": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_out",
+      "range": 16
+    },
+    "cycle.2": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_in",
+      "range": 16
+    },
+    "draw": {
+      "event": "ma_motions_bolt:kar98/kar98_draw",
+      "range": 16
+    },
+    "dryFire": {
+      "event": "ma_motions_bolt:dry_fire",
+      "range": 16
+    },
+    "fire": {
+      "event": "ma_motions_bolt:kar98/kar98_shoot",
+      "range": 64.0
+    },
+    "fire3p": {
+      "event": "ma_motions_bolt:kar98/kar98_shoot_3p",
+      "range": 64.0
+    },
+    "fireDistant": {
+      "event": "ma_motions_bolt:kar98/kar98_shoot_3p.gen_distant",
+      "range": 96.0
+    },
+    "inspect.1": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_start",
+      "range": 16
+    },
+    "inspect.2": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_rotate",
+      "range": 16
+    },
+    "inspect.3": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_bolt_out_fast",
+      "range": 16
+    },
+    "inspect.4": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_bullet_catch",
+      "range": 16
+    },
+    "inspect.5": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_move",
+      "range": 16
+    },
+    "inspect.6": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_press",
+      "range": 16
+    },
+    "inspect.7": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_bullet_insert",
+      "range": 16
+    },
+    "inspect.8": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_in",
+      "range": 16
+    },
+    "inspect.9": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_end",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_start",
+      "range": 16
+    },
+    "inspectEmpty.2": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_rotate",
+      "range": 16
+    },
+    "inspectEmpty.3": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_bolt_out",
+      "range": 16
+    },
+    "inspectEmpty.4": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_in",
+      "range": 16
+    },
+    "inspectEmpty.5": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_end",
+      "range": 16
+    },
+    "loadEnd.1": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_in",
+      "range": 16
+    },
+    "loadLoop.1": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_bullet_insert",
+      "range": 16
+    },
+    "loadLoop.2": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
+      "range": 16
+    },
+    "loadStart.1": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_bolt_out",
+      "range": 16
+    },
+    "takedown": {
+      "event": "ma_motions_bolt:kar98/kar98_put_away",
+      "range": 16
+    },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    }
+  },
+  "barrel": {
+    "perShot": 6.64,
+    "tau": 209
+  }
+}

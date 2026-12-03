@@ -1,98 +1,82 @@
 {
- "crosshair": "circle",
- "feed": {
-  "magazine": {
-   "accepts": "#matest:stanag_like"
-  }
- },
- "fireModes": [
-  "semi",
-  "auto"
- ],
- "rpm": 1200,
- "spread": {
-  "stand": 0,
-  "kneel": 0,
-  "prone": 0,
-  "move": 0,
-  "ads": 0
- },
- "recoil": {
-  "pitch": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
-    ]
-   }
+  "crosshair": "circle",
+  "feed": {
+    "magazine": {
+      "accepts": "#matest:stanag_like"
+    }
+  },
+  "fireModes": [
+    "semi",
+    "auto"
   ],
-  "yaw": [
-   {
-    "time": 0,
-    "value": [
-     0,
-     0
+  "rpm": 1200,
+  "spread": {
+    "stand": 0,
+    "kneel": 0,
+    "prone": 0,
+    "move": 0,
+    "ads": 0
+  },
+  "recoil": {
+    "mechanism": "short_stroke",
+    "device": "flash_hider"
+  },
+  "ads": {
+    "time": 0.25,
+    "zeros": [
+      100,
+      300,
+      800
     ]
-   }
-  ]
- },
- "ads": {
-  "time": 0.25,
-  "zeros": [
-   100,
-   300,
-   800
-  ]
- },
- "massKg": 3,
- "rails": {
-  "top": {}
- },
- "slots": {
-  "sight": {
-   "rail": "top",
-   "accepts": [
-    "matest:optic",
-    "matest:rmr"
-   ]
   },
-  "magnifier": {
-   "rail": "top",
-   "accepts": [
-    "matest:magnifier"
-   ]
+  "massKg": 3,
+  "rails": {
+    "top": {}
   },
-  "mount": {
-   "rail": "top",
-   "accepts": [
-    "matest:offset_mount"
-   ]
+  "slots": {
+    "sight": {
+      "rail": "top",
+      "accepts": [
+        "matest:optic",
+        "matest:rmr"
+      ]
+    },
+    "magnifier": {
+      "rail": "top",
+      "accepts": [
+        "matest:magnifier"
+      ]
+    },
+    "mount": {
+      "rail": "top",
+      "accepts": [
+        "matest:offset_mount"
+      ]
+    },
+    "flashlight": {
+      "rail": "top",
+      "accepts": [
+        "matest:flashlight"
+      ]
+    },
+    "barrel": {
+      "accepts": [
+        "matest:suppressor"
+      ]
+    },
+    "accessory": {
+      "rail": "top",
+      "accepts": [
+        "matest:flashlight",
+        "matest:rmr"
+      ],
+      "excludes": [
+        "mount"
+      ]
+    }
   },
-  "flashlight": {
-   "rail": "top",
-   "accepts": [
-    "matest:flashlight"
-   ]
+  "thirdPerson": {
+    "animation": "matestg:spread"
   },
-  "barrel": {
-   "accepts": [
-    "matest:suppressor"
-   ]
-  },
-  "accessory": {
-   "rail": "top",
-   "accepts": [
-    "matest:flashlight",
-    "matest:rmr"
-   ],
-   "excludes": [
-    "mount"
-   ]
-  }
- },
- "thirdPerson": {
-  "animation": "matestg:spread"
- },
- "model": "matestg:models/gun.gltf"
+  "model": "matestg:models/gun.gltf"
 }
