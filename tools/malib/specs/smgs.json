@@ -236,6 +236,7 @@
    }
   },
   "mp5k": {
+   "frames": {"sight_front": [3.69, 63.40, -155.61], "sight_rear": [3.69, 56.90, -6.89]},
    "recoil": {"mechanism": "delayed", "device": "flash_hider", "character": "ma_recoil:smg"},
    "family": "smg",
    "model": "low-poly-hk-mp5k-1489b9c2",
@@ -309,6 +310,11 @@
      -18,
      -36,
      560
+    ],
+    "grip_right": [
+     8.4,
+     -25,
+     205
     ]
    }
   },

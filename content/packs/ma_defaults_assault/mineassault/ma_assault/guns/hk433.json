@@ -15,6 +15,7 @@
   ],
   "operations": [
     "charging_handle",
+    "bolt",
     "trigger"
   ],
   "rpm": 700,

@@ -75,12 +75,14 @@
    "spec": "g36_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/g36k.json",
    "parts": {
-    "charging_handle": "charging handle$|bolt carrier$|bolt head$",
+    "charging_handle": "charging handle$",
+    "bolt": "bolt carrier$|bolt head$",
     "trigger": "\\btrigga$|\\btrigger$"
    },
-   "grab": "rear_end",
+   "grab": "front_end",
    "operations": [
     "charging_handle",
+    "bolt",
     "trigger"
    ],
    "handguard": "handguard",
@@ -1530,9 +1532,9 @@
      188.14
     ],
     "sight_front": [
-     -16.73,
-     96.47,
-     -287.27
+     -11.6,
+     92.23,
+     -287.41
     ]
    },
    "irons": {
@@ -1627,6 +1629,14 @@
    }
   },
   "sg_550": {
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400
+    ]
+   },
    "recoil": {
     "mechanism": "long_stroke",
     "device": "flash_hider",
@@ -1663,18 +1673,26 @@
    },
    "frames": {
     "sight_rear": [
-     0.75,
-     90.25,
+     -10.25,
+     94.9,
      197.0
     ],
     "sight_front": [
-     -4.59,
-     99.0,
-     -337.0
+     -10.25,
+     94.16,
+     -337.08
     ]
    }
   },
   "sg_551": {
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400
+    ]
+   },
    "recoil": {
     "mechanism": "long_stroke",
     "device": "flash_hider",
@@ -1727,6 +1745,13 @@
    "handguard": null
   },
   "sg_552": {
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300
+    ]
+   },
    "recoil": {
     "mechanism": "long_stroke",
     "device": "flash_hider",
@@ -1779,6 +1804,13 @@
    "handguard": null
   },
   "sg_553": {
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300
+    ]
+   },
    "recoil": {
     "mechanism": "long_stroke",
     "device": "flash_hider",
@@ -1858,6 +1890,11 @@
      -1.1453178955034256,
      111.8047277075794,
      -310.89
+    ],
+    "grip_left": [
+     30.46,
+     18.5,
+     -135.43
     ]
    },
    "irons": {
@@ -2020,6 +2057,13 @@
      "weapon_light"
     ],
     "barrel": "*"
+   },
+   "frames": {
+    "grip_right": [
+     -11.2,
+     -35.2,
+     79
+    ]
    }
   },
   "mcx_spear_assaulter": {
@@ -2069,6 +2113,13 @@
      "weapon_light"
     ],
     "barrel": "*"
+   },
+   "frames": {
+    "grip_right": [
+     -10.8,
+     -35.3,
+     45.6
+    ]
    }
   },
   "g36": {
@@ -2134,15 +2185,15 @@
      17.1,
      58.4
     ],
-    "charging_grab": [
-     -0.4,
-     55,
-     -4
-    ],
     "mount_socket:grip": [
      -0.4,
      -8.2,
      -296
+    ],
+    "grip_right": [
+     -9.2,
+     -64,
+     162.2
     ]
    },
    "slots": {
@@ -2156,6 +2207,13 @@
    },
    "defaults": {
     "sight": "ma_attachments:g36_zf"
+   },
+   "partPivots": {
+    "charging_handle": [
+     -0.4,
+     50.8,
+     -8.2
+    ]
    }
   },
   "g36c": {
@@ -2181,7 +2239,8 @@
    },
    "creator": "tastytony",
    "parts": {
-    "charging_handle": "\\.boltarm$|\\.bolt$",
+    "charging_handle": "\\.boltarm$",
+    "bolt": "\\.bolt$",
     "trigger": "^trigger$"
    },
    "triggerAt": [
@@ -2191,14 +2250,14 @@
    ],
    "frames": {
     "sight_rear": [
-     0.0319,
-     121.4468,
-     104.64
+     0.0251,
+     123.0277,
+     104.6321
     ],
     "sight_front": [
-     0.0319,
-     128.9998,
-     -213.71
+     0.0251,
+     119.6358,
+     -213.7104
     ]
    },
    "irons": {
@@ -2212,7 +2271,14 @@
      1.0
     ]
    },
-   "handguard": null
+   "handguard": null,
+   "partPivots": {
+    "charging_handle": [
+     -0.0,
+     77.0,
+     -124.6
+    ]
+   }
   },
   "xm8": {
    "recoil": {
@@ -2237,7 +2303,8 @@
    },
    "creator": "tastytony",
    "parts": {
-    "charging_handle": "\\.boltarm$|\\.bolt$",
+    "charging_handle": "\\.boltarm$",
+    "bolt": "\\.bolt$",
     "trigger": "^trigger$"
    },
    "triggerAt": [
@@ -2252,9 +2319,24 @@
      "front": 60
     }
    },
-   "handguard": null
+   "handguard": null,
+   "partPivots": {
+    "charging_handle": [
+     -2.0,
+     51.5,
+     -76.9
+    ]
+   }
   },
   "hk33": {
+   "ads": {
+    "zeros": [
+     100,
+     200,
+     300,
+     400
+    ]
+   },
    "recoil": {
     "mechanism": "delayed",
     "device": "flash_hider",
@@ -2291,6 +2373,11 @@
      0.2911,
      106.8074,
      -306.88
+    ],
+    "charging_grab": [
+     0.3,
+     72.1,
+     -229.8
     ]
    },
    "irons": {
@@ -2304,7 +2391,19 @@
      1.0
     ]
    },
-   "handguard": null
+   "handguard": null,
+   "parts": {
+    "charging_handle": "charginghandlefold$",
+    "bolt": "\\.bolt$",
+    "trigger": "^trigger$"
+   },
+   "partPivots": {
+    "charging_handle": [
+     0.3,
+     72.1,
+     -229.8
+    ]
+   }
   },
   "galil": {
    "recoil": {
@@ -2330,18 +2429,18 @@
    },
    "creator": "tastytony",
    "triggerAt": [
-    -4.6,
+    -4.589,
     -23.5058,
     136.3147
    ],
    "frames": {
     "sight_rear": [
-     -4.5506,
+     -4.5532,
      99.7504,
      224.1222
     ],
     "sight_front": [
-     -4.647,
+     -4.6231,
      97.3484,
      -280.0455
     ]
@@ -2517,6 +2616,11 @@
      -9.73,
      80.45,
      -408.31
+    ],
+    "grip_right": [
+     -8,
+     -26.9,
+     96.8
     ]
    }
   },
@@ -2608,6 +2712,11 @@
      3.66,
      114.35,
      -180.83
+    ],
+    "grip_right": [
+     -4.1,
+     -58.3,
+     90.2
     ]
    },
    "irons": {
@@ -2795,7 +2904,10 @@
     }
    },
    "parts": {
-    "bolt": "grot charging handle$",
+    "bolt": [
+     "grot charging handle$",
+     "raw:^Cube\\.013_13$"
+    ],
     "trigger": "grot trigga$"
    },
    "irons": {
@@ -2805,7 +2917,14 @@
      "front": -310
     }
    },
-   "handguard": null
+   "handguard": null,
+   "frames": {
+    "grip_right": [
+     7.2,
+     -28,
+     153.7
+    ]
+   }
   },
   "type_89": {
    "recoil": {
@@ -3030,7 +3149,8 @@
     }
    },
    "parts": {
-    "charging_handle": "hk433 charging handle(\\.\\d+)?$|hk433 bolt carrier$",
+    "charging_handle": "^hk433 handle pivot$",
+    "bolt": "hk433 charging handle(\\.\\d+)?$|hk433 bolt carrier$",
     "trigger": "hk433 trigga$"
    },
    "handguard": null,
@@ -3040,6 +3160,13 @@
      "rear": 120,
      "front": -220
     }
+   },
+   "nodes": {
+    "hk433 handle pivot": [
+     -24.33,
+     81.55,
+     -200.04
+    ]
    }
   }
  },

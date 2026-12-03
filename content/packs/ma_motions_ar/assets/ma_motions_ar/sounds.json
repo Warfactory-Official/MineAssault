@@ -264,5 +264,12 @@
     "name": "ma_motions_ar:m4a1/m4a1_silence_3p"
    }
   ]
+ },
+ "m4a1/m4a1_inspect_empty_rackcheck.charge": {
+  "sounds": [
+   {
+    "name": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck.charge"
+   }
+  ]
  }
 }

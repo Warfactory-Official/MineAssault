@@ -13,7 +13,8 @@
   ],
   "operations": [
     "charging_handle",
-    "trigger"
+    "trigger",
+    "selector"
   ],
   "rpm": 600,
   "ballistics": {
@@ -234,6 +235,18 @@
         "ma_attachments:bipod_rpk74m"
       ],
       "default": "ma_attachments:bipod_rpk74m"
+    }
+  },
+  "animations": {
+    "selector": {
+      "clip": "selector",
+      "start": 0,
+      "end": 0.2
+    },
+    "modeSwitch": {
+      "clip": "mode_switch",
+      "start": 0,
+      "end": 0.25
     }
   }
 }

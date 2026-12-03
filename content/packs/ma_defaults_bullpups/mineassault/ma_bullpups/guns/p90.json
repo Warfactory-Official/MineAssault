@@ -13,7 +13,8 @@
   ],
   "operations": [
     "charging_handle",
-    "trigger"
+    "trigger",
+    "selector"
   ],
   "rpm": 900,
   "ballistics": {
@@ -372,5 +373,17 @@
   "barrel": {
     "perShot": 0.57,
     "tau": 114
+  },
+  "animations": {
+    "selector": {
+      "clip": "selector",
+      "start": 0,
+      "end": 0.2
+    },
+    "modeSwitch": {
+      "clip": "mode_switch",
+      "start": 0,
+      "end": 0.4
+    }
   }
 }

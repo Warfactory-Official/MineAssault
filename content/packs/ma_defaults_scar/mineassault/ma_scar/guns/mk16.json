@@ -14,7 +14,8 @@
   ],
   "operations": [
     "bolt",
-    "trigger"
+    "trigger",
+    "selector"
   ],
   "rpm": 600,
   "ballistics": {
@@ -407,5 +408,12 @@
   "barrel": {
     "perShot": 1.91,
     "tau": 124
+  },
+  "animations": {
+    "selector": {
+      "clip": "selector",
+      "start": 0,
+      "end": 0.2
+    }
   }
 }

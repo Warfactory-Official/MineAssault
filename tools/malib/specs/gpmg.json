@@ -313,7 +313,7 @@
     ],
     "notch": true
    },
-   "frames": {
+   "frames": {"sight_front": [-3.28, 88.08, -498.58], "sight_rear": [-3.28, 77.64, 114.47], 
     "belt_guide_1": [
      -39.81,
      56.8,

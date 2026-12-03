@@ -18,17 +18,17 @@
       {
         "clip": "reload_tactical",
         "start": 0,
+        "end": 0.1,
+        "rate": 0.3
+      },
+      {
+        "clip": "reload_tactical",
+        "start": 0.1,
         "end": 0.8667
       },
       {
         "clip": "reload_tactical",
         "start": 0.8667,
-        "end": 0.9333,
-        "rate": 0.22
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 0.9333,
         "end": 1.2667
       },
       {
@@ -46,17 +46,17 @@
       {
         "clip": "reload_tactical",
         "start": 0,
+        "end": 0.1,
+        "rate": 0.3
+      },
+      {
+        "clip": "reload_tactical",
+        "start": 0.1,
         "end": 0.8667
       },
       {
         "clip": "reload_tactical",
         "start": 0.8667,
-        "end": 0.9333,
-        "rate": 0.22
-      },
-      {
-        "clip": "reload_tactical",
-        "start": 0.9333,
         "end": 1.2667
       },
       {
@@ -592,12 +592,6 @@
         "hide": [
           1.69,
           2.4
-        ],
-        "restAt": [
-          [
-            0,
-            0.9333
-          ]
         ]
       },
       "trigger": {
@@ -639,19 +633,19 @@
         ],
         "keys": [
           [
-            0.8867,
+            0.03,
             0
           ],
           [
-            0.8967,
+            0.04,
             1
           ],
           [
-            0.9133,
+            0.07,
             1
           ],
           [
-            0.9233,
+            0.08,
             0
           ]
         ],
@@ -667,11 +661,11 @@
                 1
               ],
               [
-                0.9133,
+                0.9033,
                 1
               ],
               [
-                0.9233,
+                0.9133,
                 0
               ]
             ]
@@ -689,7 +683,14 @@
       "fire_select"
     ],
     "description": "[MA] AR family motions (TACZ M4A1)",
-    "credits": "# Credit required\n\n- `models/motions/ar/*.glb`, `sounds/m4a1/*.ogg`: TACZ default gun pack `tacz_default_gun` M4A1 (`gun/m4a1`) clips + foley, extracted by `tools/ma.py motion-extract ar_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+    "credits": "# Credit required\n\n- `models/motions/ar/*.glb`, `sounds/m4a1/*.ogg`: TACZ default gun pack `tacz_default_gun` M4A1 (`gun/m4a1`) clips + foley, extracted by `tools/ma.py motion-extract ar_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0.",
+    "cuts": {
+      "charge": {
+        "sound": "inspectEmpty.5",
+        "start": 0.0,
+        "end": 0.46
+      }
+    }
   },
   "sounds": {
     "draw": "draw",
@@ -733,7 +734,7 @@
     "inspectUnloadedEmpty.3": "inspectEmpty.10",
     "drawEmpty": "draw",
     "takedownEmpty": "holster",
-    "charge.1": "inspectEmpty.5",
+    "charge.1": "charge",
     "charge.2": "reloadEmpty.5",
     "loadStart.0": "reloadTactical.0",
     "loadStart.2": "reloadEmpty.2",
@@ -745,7 +746,7 @@
     "reloadEmpty.0": "reloadTactical.0",
     "reloadEmpty.2": "reloadTactical.1",
     "reloadEmpty.3": "reloadTactical.2",
-    "reloadEmpty.5": "inspectEmpty.5",
+    "reloadEmpty.5": "charge",
     "reloadEmpty.6": "reloadEmpty.5",
     "unload.0": "reloadTactical.0",
     "unload.2": "reloadTactical.1",
@@ -791,24 +792,21 @@
         ],
         "keys": [
           [
-            0.8667,
+            0,
             0
           ],
           [
-            0.8867,
+            0.04,
             1
           ],
           [
-            0.9133,
+            0.07,
             1
           ],
           [
-            0.9333,
+            0.1,
             0
           ]
-        ],
-        "carry": [
-          "magazine"
         ]
       }
     ],
@@ -828,24 +826,21 @@
         ],
         "keys": [
           [
-            0.8667,
+            0,
             0
           ],
           [
-            0.8867,
+            0.04,
             1
           ],
           [
-            0.9133,
+            0.07,
             1
           ],
           [
-            0.9333,
+            0.1,
             0
           ]
-        ],
-        "carry": [
-          "magazine"
         ]
       }
     ],
@@ -865,11 +860,11 @@
         ],
         "keys": [
           [
-            0.8667,
+            0.86,
             1
           ],
           [
-            0.9133,
+            0.9033,
             1
           ],
           [

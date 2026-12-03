@@ -359,6 +359,7 @@
    }
   },
   "rpk74m": {
+   "frames": {"sight_front": [-10.61, 93.95, -481.08], "sight_rear": [-10.60, 92.46, 24.35]},
    "recoil": {"mechanism": "long_stroke", "device": "ak74_brake", "character": "ma_recoil:belt"},
    "family": "lmg",
    "creator": "notcplkerry",

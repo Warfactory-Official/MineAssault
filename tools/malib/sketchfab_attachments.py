@@ -243,9 +243,10 @@ class Model:
                     self.groups.setdefault(g['group'], []).append(q)
 
     def extra(self, specs, scale, names):
-        """`parts` [{part, interface, lens (material regex)}]: prepared part files split off this source, placed at
-        their report bounds; materials matched by name to the scene's, else flat `colors` entry; rearmost `lens`
-        piece = that interface's channel lens. -> {interface: lens}."""
+        """`parts` [{part, interface, lens (material regex), drop (material regex)}]: prepared part files split off this
+        source, placed at their report bounds; materials matched by name to the scene's, else flat `colors` entry; rearmost
+        `lens` piece = that interface's channel lens; `drop` pieces left out (modelled dot: the reticle draws it).
+        -> {interface: lens}."""
         from malib.sketchfab import report_row
         row = report_row(self.source)
         lenses = {}
@@ -255,9 +256,12 @@ class Model:
             shift = np.asarray(bounds[0], float) - points(parts).min(0)
             own = [m.get('name', '') for m in scene.doc.get('materials', [])]
             lens = re.compile(spec['lens'], re.I)
+            drop = re.compile(spec.get('drop', '(?!)'), re.I)
             glass = []
             for q in parts:
                 name = own[q.material] if q.material is not None else ''
+                if drop.search(name):
+                    continue
                 q.p = (q.p + shift) * scale
                 q.material = names.index(name) if name in names else ('graft', tuple(self.entry['colors'][name]))
                 (glass if lens.search(name) else self.groups.setdefault('body', [])).append(q)

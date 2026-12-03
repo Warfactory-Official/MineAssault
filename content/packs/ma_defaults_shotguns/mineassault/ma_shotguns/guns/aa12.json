@@ -15,7 +15,8 @@
   ],
   "operations": [
     "charging_handle",
-    "trigger"
+    "trigger",
+    "selector"
   ],
   "rpm": 300,
   "ballistics": {
@@ -250,6 +251,18 @@
       "event": "ma_motions_auto:aa12/aa12_reload_empty.a11",
       "range": 16,
       "delay": 0.31
+    }
+  },
+  "animations": {
+    "selector": {
+      "clip": "selector",
+      "start": 0,
+      "end": 0.2
+    },
+    "modeSwitch": {
+      "clip": "mode_switch",
+      "start": 0,
+      "end": 0.4
     }
   }
 }

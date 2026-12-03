@@ -251,7 +251,12 @@ class Body:
         self.doc['accessors'].append(accessor)
         return len(self.doc['accessors']) - 1
 
-    def find(self, pattern: str) -> list[int]:
+    def find(self, pattern) -> list[int]:
+        """Regex on norm names; `raw:` prefix => raw glTF names (norm_name folds `Cube.013` into `cube`); list => union."""
+        if isinstance(pattern, list):
+            return sorted({i for p in pattern for i in self.find(p)})
+        if pattern.startswith('raw:'):
+            return [i for i, n in enumerate(self.doc['nodes']) if re.search(pattern[4:], n.get('name') or '')]
         return [i for i, n in enumerate(self.names) if re.search(pattern, n)]
 
     def one(self, pattern: str) -> int:

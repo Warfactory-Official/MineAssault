@@ -325,20 +325,6 @@
       "delay": 0.5
     }
   },
-  "slots": {
-    "barrel": {
-      "accepts": [
-        "ma_attachments:gemtech_tundra",
-        "ma_attachments:suppressor",
-        "ma_attachments:surefire_rc2",
-        "ma_attachments:velos_lbp"
-      ]
-    }
-  },
-  "barrel": {
-    "perShot": 1.69,
-    "tau": 129
-  },
   "animations": {
     "selector": {
       "clip": "selector",
@@ -350,5 +336,27 @@
       "start": 0,
       "end": 0.45
     }
+  },
+  "slots": {
+    "barrel": {
+      "accepts": [
+        "ma_attachments:gemtech_tundra",
+        "ma_attachments:suppressor",
+        "ma_attachments:surefire_rc2",
+        "ma_attachments:velos_lbp"
+      ]
+    },
+    "sight": {
+      "accepts": [
+        "ma_attachments:1p63",
+        "ma_attachments:okp7",
+        "ma_attachments:pk_as",
+        "ma_attachments:pso1"
+      ]
+    }
+  },
+  "barrel": {
+    "perShot": 1.69,
+    "tau": 129
   }
 }

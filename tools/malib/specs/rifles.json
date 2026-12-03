@@ -355,7 +355,14 @@
       "massKg": 2.9,
       "calibre": "5.56x45",
       "rpm": 850,
-      "railExtension": "handguard"
+      "railExtension": "handguard",
+      "frames": {
+        "grip_right": [
+          -9.9,
+          -47.9,
+          78.5
+        ]
+      }
     },
     "mk12": {
       "recoil": {"mechanism": "direct_gas", "device": "flash_hider", "character": "ma_recoil:ar"},

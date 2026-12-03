@@ -14,6 +14,7 @@ from malib.rig import ROOT, Pose, load_def, mag_length, metres_per_unit
 
 CANONICAL_FRAME = 'mineassault-v2'
 PIVOT = 'grip_right'
+KEY_STEP = 1 / 30  # s
 HANDS = ('hand_right', 'hand_left')
 
 
@@ -108,8 +109,10 @@ class Source:
         self.canonical = canonical_matrix(source['forward'], source['up'])
         self.animation = self.segment['clip']
         runs, clips = [], []
-        for clip, start, end, _, _ in self.segment['runs']:
+        for clip, start, end, _, rate in self.segment['runs']:
             times = np.array([start]) if start == end else self.gltf.key_times(clip, start, end)
+            if rate < 1:  # slowed run: keys every KEY_STEP of output time (source keys too sparse for synthesized keys)
+                times = np.unique(np.r_[times, np.arange(start, end, KEY_STEP * rate)])
             if abs(times[0] - start) > 1e-4 or abs(times[-1] - end) > 1e-4:
                 raise ValueError(f'action window {clip} {start}..{end} is not keyed at both ends')
             runs.append(times)
@@ -333,7 +336,8 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
     for channel in channels[1:]:
         doc['nodes'][0]['children'].append(len(doc['nodes']))
         extras = {'mineassaultMotionChannel': channel}
-        if channel in parts and 'pull' not in source.part(channel):
+        if channel in parts and ('pull' not in source.part(channel)
+                                 or f'{channel}_grab' in spec['source']['contacts']):  # grab contact => origin
             origin = (pivot_inverse @ np.r_[source.part_origin(channel), 1])[:3] * metres
             extras['mineassaultMotionOrigin'] = [float(v) for v in origin]
         mag = spec['source']['contacts'].get('mag_socket', {})

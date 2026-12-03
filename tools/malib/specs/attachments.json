@@ -1611,16 +1611,11 @@
     {
      "part": "optic_1",
      "interface": "dot",
-     "lens": "^glass$"
+     "lens": "^glass$",
+     "drop": "^red_emission$"
     }
    ],
    "colors": {
-    "red_emission": [
-     1.0,
-     0.15,
-     0.1,
-     1.0
-    ],
     "orange_emission": [
      1.0,
      0.55,

@@ -308,7 +308,7 @@
       "range": 16
     },
     "reloadEmpty.5": {
-      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck",
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck.charge",
       "range": 16
     },
     "reloadEmpty.6": {
@@ -316,7 +316,7 @@
       "range": 16
     },
     "charge.1": {
-      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck",
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck.charge",
       "range": 16
     },
     "charge.2": {

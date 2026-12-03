@@ -14,7 +14,8 @@
   ],
   "operations": [
     "charging_handle",
-    "trigger"
+    "trigger",
+    "selector"
   ],
   "rpm": 780,
   "ballistics": {
@@ -38,7 +39,12 @@
   },
   "ads": {
     "time": 0.2,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      100,
+      200,
+      300
+    ]
   },
   "massKg": 3.2,
   "model": "ma_assault:models/sg_552.glb",
@@ -305,5 +311,12 @@
   "barrel": {
     "perShot": 1.94,
     "tau": 123
+  },
+  "animations": {
+    "selector": {
+      "clip": "selector",
+      "start": 0,
+      "end": 0.2
+    }
   }
 }

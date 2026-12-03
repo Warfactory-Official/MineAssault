@@ -16,7 +16,8 @@
   "operations": [
     "charging_handle",
     "bolt",
-    "trigger"
+    "trigger",
+    "selector"
   ],
   "rpm": 850,
   "ballistics": {
@@ -301,7 +302,7 @@
       "range": 16
     },
     "reloadEmpty.5": {
-      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck",
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck.charge",
       "range": 16
     },
     "reloadEmpty.6": {
@@ -309,7 +310,7 @@
       "range": 16
     },
     "charge.1": {
-      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck",
+      "event": "ma_motions_ar:m4a1/m4a1_inspect_empty_rackcheck.charge",
       "range": 16
     },
     "charge.2": {
@@ -457,5 +458,12 @@
   "barrel": {
     "perShot": 1.85,
     "tau": 126
+  },
+  "animations": {
+    "selector": {
+      "clip": "selector",
+      "start": 0,
+      "end": 0.2
+    }
   }
 }

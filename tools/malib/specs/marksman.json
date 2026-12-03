@@ -243,7 +243,7 @@
    "spec": "g3_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/hk_g3.json",
    "parts": {
-    "charging_handle": "(?<!ma )\\breload handle$",
+    "charging_handle": "^reload handle$",
     "bolt": "^bolt$",
     "trigger": "(?<!ma )\\btrigga$|(?<!ma )\\btrigger$"
    },
@@ -687,6 +687,11 @@
      -8.46,
      92.31,
      -484.6
+    ],
+    "grip_right": [
+     -3.8,
+     -15.4,
+     216
     ]
    }
   },
@@ -844,6 +849,13 @@
      0,
      0
     ]
+   },
+   "frames": {
+    "grip_right": [
+     -0.5,
+     -46,
+     186.1
+    ]
    }
   },
   "sks": {
@@ -880,6 +892,7 @@
    }
   },
   "g3": {
+   "ads": {"zeros": [100, 200, 300, 400]},
    "recoil": {"mechanism": "delayed", "device": "flash_hider", "character": "ma_recoil:battle"},
    "family": "g3",
    "model": "low-poly-hk-g3-86ff0182",
@@ -901,6 +914,8 @@
     }
    },
    "handguard": null,
+   "partPivots": {"charging_handle": [1.2, 74.0, -204.1]},
+   "frames": {"charging_grab": [1.2, 74.0, -204.1]},
    "irons": {
     "window": [
      0.63,
@@ -1009,6 +1024,13 @@
       "ma_marksman:mag/7.62x51_20_scarh"
      ]
     }
+   },
+   "frames": {
+    "grip_right": [
+     20.7,
+     -36.5,
+     191.1
+    ]
    }
   },
   "svds": {
@@ -1147,9 +1169,9 @@
    ],
    "frames": {
     "grip_right": [
-     -17.7805,
-     -80.0823,
-     239.007
+     -4.6,
+     -32.6,
+     276.9
     ],
     "sight_rear": [
      -16.2805,
@@ -1207,6 +1229,11 @@
      -10.1,
      95.31,
      -475.0
+    ],
+    "grip_right": [
+     -5.2,
+     -37.3,
+     146.3
     ]
    }
   },
@@ -1243,6 +1270,13 @@
      "xm157"
     ],
     "barrel": "*"
+   },
+   "frames": {
+    "grip_right": [
+     2.5,
+     -41.8,
+     146.3
+    ]
    }
   }
  }

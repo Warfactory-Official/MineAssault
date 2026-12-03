@@ -13,6 +13,7 @@
   ],
   "operations": [
     "charging_handle",
+    "bolt",
     "trigger",
     "selector"
   ],
