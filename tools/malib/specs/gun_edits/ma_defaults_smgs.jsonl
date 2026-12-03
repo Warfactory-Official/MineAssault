@@ -6,3 +6,4 @@
 {"gun": "mp7a1", "op": "selector-data", "time": "2026-12-03T12:53:31+00:00"}
 {"gun": "ump45", "op": "selector-data", "time": "2026-12-03T12:53:31+00:00"}
 {"gun": "vz61", "op": "selector-data", "time": "2026-12-03T12:53:35+00:00"}
+{"gun": "colt9mm", "op": "stroke", "mm": 60, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:56+00:00"}

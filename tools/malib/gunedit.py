@@ -502,6 +502,44 @@ def op_cut(gun: Gun, box, nodes=None, islands=False):
     return f'{removed} triangles inside {box} removed'
 
 
+def op_piece(gun: Gun, name: str, box, proud=None):
+    """Triangles wholly inside `box` (root mm) split off to new node `name` beside their mesh node (same transform):
+    welded part (lever fused into the receiver: Beryl). `proud` mm: only triangles reaching |x| >= proud (part raised
+    off a side face; its walls come along, the face under it stays)."""
+    body, sc = gun.body, gun.body.scene
+    lo, hi = (np.asarray(v, float) for v in box)
+    found = 0
+    for slot in list(sc.subtree(body.root)):
+        node = body.doc['nodes'][slot]
+        if 'mesh' not in node:
+            continue
+        mesh = body.doc['meshes'][node['mesh']]
+        split = []
+        for prim in mesh['primitives']:
+            tri = sc.triangles(prim).reshape(-1, 3)
+            p = sc.positions(slot, prim) * gun.mm
+            inside = np.all((p[tri] >= lo) & (p[tri] <= hi), axis=(1, 2))
+            if proud is not None:
+                inside &= np.abs(p[tri][:, :, 0]).max(1) >= proud
+            if not inside.any():
+                continue
+            if sum(1 for n in body.doc['nodes'] if n.get('mesh') == node['mesh']) > 1:
+                raise ValueError(f'{gun.id}: mesh {node["mesh"]} shared; split would hit its other users')
+            split.append({**prim, 'indices': body.indices(tri[inside])})
+            prim['indices'] = body.indices(tri[~inside])
+            found += int(inside.sum())
+        if split:
+            body.doc['meshes'].append({'name': name, 'primitives': split})
+            body.doc['nodes'].append({'name': name, 'mesh': len(body.doc['meshes']) - 1,
+                                      **{k: node[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in node}})
+            parent = sc.parents[slot]
+            body.doc['nodes'][parent].setdefault('children', []).append(len(body.doc['nodes']) - 1)
+            body.rescan()
+    if not found:
+        raise ValueError(f'{gun.id}: no triangles inside {box}' + (f' reaching {proud} mm' if proud else ''))
+    return f'{found} triangles -> {name}'
+
+
 def island_mask(tri: np.ndarray, p: np.ndarray, lo, hi) -> np.ndarray:
     """Triangles of welded islands whose vertex centroid lies in [lo, hi]."""
     from malib.sketchfab_attachments import components
@@ -726,8 +764,25 @@ def op_release(gun: Gun, move=None, turn=None, axis=None):
     return f'mag_release press {press}'
 
 
+def op_stroke(gun: Gun, mm: float, why: str):
+    """Charging handle (+ bolt) travel = `mm`: `mineassaultTravel` = mm / family `charge` source stroke
+    (`malib/stroke.py`); `why` = the evidence (port length read off the depth map, sister gun, ...)."""
+    from malib import stroke
+    source = stroke.source_stroke(gun.glb, gun.definition)
+    if not source:
+        raise ValueError(f'{gun.id}: family has no charge clip with a charging_handle channel')
+    factor = round(float(mm) / source, 4)
+    for role in ('charging_handle', 'bolt'):
+        try:
+            slot = gun.slot(role)
+        except ValueError:
+            continue
+        gun.body.doc['nodes'][slot].setdefault('extras', {})['mineassaultTravel'] = factor
+    return f'stroke {mm} mm = source {source:.1f} x {factor} ({why})'
+
+
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
-       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release}
+       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

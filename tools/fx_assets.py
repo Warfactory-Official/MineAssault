@@ -252,7 +252,8 @@ MOA_PER_MIL = 10800 / (1000 * math.pi)
 THOUSANDTH = 2 * math.pi / 6000 * 1000  # Soviet thousandth, mrad
 # 1024 px: no mipmaps => >2x minified marks sparkle (2048 at 6.5x / 1080 p).
 SCOPE_RETICLES = {'mildot': (1024, 120), 'mil_hash': (1024, 120), 'mil_tree': (1024, 120), 'german4': (1024, 120),
-                  'fine_cross': (1024, 120), 'pso1': (512, 50 * THOUSANDTH)}
+                  'fine_cross': (1024, 120), 'pso1': (512, 50 * THOUSANDTH),
+                  'german1': (1024, 2.0)}  # german1: field radii (reticleSize 0 => image = picture)
 
 
 class Canvas:
@@ -366,6 +367,18 @@ def german4():
     c.save('german4')
 
 
+def german1():
+    """Hensoldt Z24 (Absehen 1) off the model's reticle mesh, units = field-stop radius: bars 0.03 half-thick from 0.119
+    to the edge, post 0.038 half-wide from the bottom edge to -0.074, pointed tip to the centre."""
+    c = Canvas(*SCOPE_RETICLES['german1'])
+    for ux in (1, -1):
+        c.line(ux * 0.119, 0, ux * 1.05, 0, 0.03)
+    c.line(0, -1.05, 0, -0.074, 0.038)
+    for f in np.linspace(0, 1, 8)[:-1]:
+        c.line(0, -0.074, 0, -0.074 + 0.078 * (1 - f), 0.038 * f + 0.004)
+    c.save('german1')
+
+
 def fine_cross():
     c = Canvas(*SCOPE_RETICLES['fine_cross'])
     c.line(-EDGE, 0, EDGE, 0, FINE)
@@ -415,6 +428,7 @@ def reticles():
     mil_hash()
     mil_tree()
     german4()
+    german1()
     fine_cross()
     pso1()
     dot(RED, 'red_dot')

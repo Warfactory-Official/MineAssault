@@ -204,11 +204,18 @@
       "range": 16
     }
   },
+  "maintenance": {
+    "fragility": 0.7
+  },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_sniper_optics:z24"
+      ]
+    }
+  },
   "barrel": {
     "perShot": 3.06,
     "tau": 132
-  },
-  "maintenance": {
-    "fragility": 0.7
   }
 }

@@ -196,6 +196,13 @@
       "range": 16
     }
   },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_sniper_optics:z24"
+      ]
+    }
+  },
   "barrel": {
     "perShot": 3.1,
     "tau": 131

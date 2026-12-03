@@ -32,3 +32,9 @@
 {"gun": "m4a1", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:08:18+00:00"}
 {"gun": "mk12", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:08:37+00:00"}
 {"gun": "mk18", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:08:53+00:00"}
+{"gun": "m4a1", "op": "stroke", "mm": 82, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:54:49+00:00"}
+{"gun": "mk18", "op": "stroke", "mm": 89, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:55:05+00:00"}
+{"gun": "m16a4", "op": "stroke", "mm": 78, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:55:14+00:00"}
+{"gun": "mk12", "op": "stroke", "mm": 78, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:55:33+00:00"}
+{"gun": "c8_iur", "op": "stroke", "mm": 79, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:55:52+00:00"}
+{"gun": "ar10a4", "op": "stroke", "mm": 83, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:40+00:00"}

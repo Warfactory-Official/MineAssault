@@ -55,6 +55,8 @@ public final class MotionBinding {
     static final float PIN_TURN = 0.2F;
     /** m: magazine past {@link SemanticRig#wellDepth} over which the source rotation / offset returns. */
     static final float WELL_EASE = 0.02F;
+    /** m: magazine this near its seat counts as seated (well constraint run anchor). */
+    static final float WELL_SEATED = 0.002F;
     /** rad: rocking well, hinge (front lug) travel smoothstepped in over this turn; less => lug driven through its ledge. */
     static final float ROCK_FREE = 0.15F;
     /** s: magazine release pressed this long before its magazine leaves the seat / let go over. */
@@ -334,8 +336,19 @@ public final class MotionBinding {
             targetR[c] = new Quaternionf[samples];
             float[] depth = new float[samples], k = new float[samples];
             for (int i = 0; i < samples; i++) {
-                depth[i] = Math.max(0, partR[c][i].transform(new Vector3f(hinge)).add(targetT[c][i]).sub(hinge).dot(out));
-                k[i] = smoothstep(well, well + WELL_EASE, depth[i]);
+                Vector3f moved = partR[c][i].transform(new Vector3f(hinge)).add(targetT[c][i]).sub(hinge);
+                // slide: whole displacement drives the pull; a clip may carry it sideways before its own well clears
+                depth[i] = wellHinge == null ? moved.length() : Math.max(0, moved.dot(out));
+            }
+            // in the well only while joined to a seated key without clearing it: a stowed magazine never re-enters
+            float clear = well + WELL_EASE;
+            boolean[] inside = new boolean[samples];
+            for (int i = 0; i < samples; i++) {
+                inside[i] = depth[i] < clear && (depth[i] < WELL_SEATED || i > 0 && inside[i - 1]);
+            }
+            for (int i = samples - 1; i >= 0; i--) {
+                inside[i] |= depth[i] < clear && i < samples - 1 && inside[i + 1];
+                k[i] = inside[i] ? smoothstep(well, clear, depth[i]) : 1;
             }
             // rate-limited both ways: no pop as the lips clear (2.7 m/s yank), straight before they re-enter
             for (int i = 1; i < samples; i++) k[i] = Math.min(k[i], k[i - 1] + (times[i] - times[i - 1]) / WELL_EASE_S);

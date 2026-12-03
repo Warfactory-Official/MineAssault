@@ -19,3 +19,6 @@
 {"gun": "hk417", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:07:05+00:00"}
 {"gun": "m110", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:07:13+00:00"}
 {"gun": "sr25", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:07:22+00:00"}
+{"gun": "hk417", "op": "stroke", "mm": 96, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:42+00:00"}
+{"gun": "m110", "op": "stroke", "mm": 82, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:50+00:00"}
+{"gun": "sr25", "op": "stroke", "mm": 85, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:59+00:00"}

@@ -421,6 +421,29 @@
      ]
     }
    }
+  },
+  "z24": {
+   "source": "prepared_goldbergr/hensoldt-z-24-scope-low-poly-c6d7df8c",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "Hensoldt Z24 4x",
+   "drop": "Material_5$",
+   "lens": {"material": "Glass_1$", "pick": "rear"},
+   "frames": {"mount": [-0.2, -53.7, 0.0]},
+   "eyeMm": 90,
+   "span": true,
+   "def": {
+    "massKg": 0.6,
+    "modifiers": {"adsTime": {"multiplier": 1.2}},
+    "sight": {
+     "zoom": [4.0],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/german1.png",
+     "channels": [
+      {"id": "main", "zoom": [4.0]}
+     ]
+    }
+   }
   }
  }
 }

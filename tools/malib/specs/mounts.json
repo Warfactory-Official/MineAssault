@@ -38,6 +38,7 @@
   "can_intermediate": ["velos_lbp", "surefire_rc2"],
   "can_battle": ["suppressor"],
   "gp25": ["gp25"],
+  "ww2_optics": ["z24"],
   "optics_ru": [
    "atacr",
    "elcan_specterdr",
@@ -1496,7 +1497,10 @@
    "sr2": {"slots": {"barrel": null}},
    "sr2m": {"slots": {"barrel": null}}
   },
-  "ma_defaults_bolt": {},
+  "ma_defaults_bolt": {
+   "kar98k": {"frames": {"mount_socket:sight": [-8.7, 94.0, 157.0]}, "slots": {"sight": {"accepts": "ww2_optics"}}},
+   "mosin": {"frames": {"mount_socket:sight": [-18.8, 87.0, 198.0]}, "slots": {"sight": {"accepts": "ww2_optics"}}}
+  },
   "ma_defaults_revolvers": {
    "rhino": {
     "frames": {"rail_start:top": [0.11, 64.56, -28.25], "rail_end:top": [0.11, 64.56, -98.75]},

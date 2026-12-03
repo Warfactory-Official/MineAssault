@@ -24,3 +24,8 @@
 {"gun": "tkb0146", "op": "selector-data", "time": "2026-12-03T12:48:41+00:00"}
 {"gun": "tkb408", "op": "selector-data", "time": "2026-12-03T12:48:45+00:00"}
 {"gun": "vhs2", "op": "selector-data", "time": "2026-12-03T12:48:55+00:00"}
+{"gun": "em2", "op": "stroke", "mm": 71, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:16+00:00"}
+{"gun": "mdr", "op": "stroke", "mm": 79, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:21+00:00"}
+{"gun": "rm277", "op": "stroke", "mm": 91, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:25+00:00"}
+{"gun": "vhs2", "op": "stroke", "mm": 82, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:35+00:00"}
+{"gun": "malyuk", "op": "stroke", "mm": 71, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:57:46+00:00"}

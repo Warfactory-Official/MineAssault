@@ -421,7 +421,8 @@ class MotionBindingTest {
         assertNear(expected, bound.rightPole().sample(1, new Vector3f()));
     }
 
-    /** Mag rocked 30 deg as it leaves: inside a 40 mm well it slides straight down; past it the authored rock returns. */
+    /** Mag rocked 30 deg as it leaves: inside a 40 mm well it slides straight down its whole displacement; past it the
+     * authored rock returns; stowed back inside the well depth, it stays where the clip puts it. */
     @Test
     void magazineSlidesStraightOutOfItsWell() {
         String sourceJson = """
@@ -446,13 +447,13 @@ class MotionBindingTest {
         NodeTable targetTable = table(targetObj);
         Quaternionf rock = new Quaternionf().rotateX(0.5F);
         GltfAnimation clip = new GltfAnimation("reload", List.of(
-                new MotionBinding.Track(new float[]{0, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                new MotionBinding.Track(new float[]{0, 3}, new float[][]{key(new Vector3f(), new Quaternionf()),
                         key(new Vector3f(), new Quaternionf())}, 0),
-                new MotionBinding.Track(new float[]{0, 1, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
-                        key(new Vector3f(0, -0.03F, 0.01F), rock), key(new Vector3f(0, -0.2F, 0.05F), rock)},
-                        NodeTable.TRS_STRIDE)), 2);
+                new MotionBinding.Track(new float[]{0, 1, 2, 3}, new float[][]{key(new Vector3f(), new Quaternionf()),
+                        key(new Vector3f(0, -0.03F, 0.01F), rock), key(new Vector3f(0, -0.2F, 0.05F), rock),
+                        key(new Vector3f(0.03F, -0.02F, 0), new Quaternionf())}, NodeTable.TRS_STRIDE)), 3);
         MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.RELOAD_TACTICAL,
-                ResourceLocation.parse("t:g"), "reload", 0, 2, 1);
+                ResourceLocation.parse("t:g"), "reload", 0, 3, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
                 semantic, targetTable, rest(targetTable), MPU).animation();
         GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
@@ -460,10 +461,12 @@ class MotionBindingTest {
         int mag = targetTable.slotOfName("ms");
         GltfPose.evaluate(layout, bound, 1, posed);
         assertEquals(0, posed[mag].getNormalizedRotation(new Quaternionf()).angle(), 1e-4F, "inside: no rock");
-        assertNear(new Vector3f(0, -0.3F, 0), point(posed, targetTable, "ms"));
+        assertNear(new Vector3f(0, -(float) Math.hypot(0.3, 0.1), 0), point(posed, targetTable, "ms"));
         GltfPose.evaluate(layout, bound, 2, posed);
         assertEquals(0.5F, posed[mag].getNormalizedRotation(new Quaternionf()).angle(), 1e-4F, "clear: authored rock");
         assertNear(new Vector3f(0, -2, 0.5F), point(posed, targetTable, "ms"));
+        GltfPose.evaluate(layout, bound, 3, posed);
+        assertNear(new Vector3f(0.3F, -0.2F, 0), point(posed, targetTable, "ms"));  // stowed: not pulled back in
     }
 
     @Test

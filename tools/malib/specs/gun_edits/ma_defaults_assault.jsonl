@@ -148,3 +148,14 @@
 {"gun": "hk416", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:06:46+00:00"}
 {"gun": "mcx_spear", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:06:54+00:00"}
 {"gun": "mcx_spear_assaulter", "op": "release", "move": [3, 0, 0], "time": "2026-12-03T15:07:03+00:00"}
+{"gun": "hk416", "op": "stroke", "mm": 78, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:55:58+00:00"}
+{"gun": "g95", "op": "stroke", "mm": 79, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:08+00:00"}
+{"gun": "mcx_spear", "op": "stroke", "mm": 91, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:16+00:00"}
+{"gun": "mcx_spear_assaulter", "op": "stroke", "mm": 96, "why": "ejection port length, right side depth map", "time": "2026-12-03T17:56:25+00:00"}
+{"gun": "g36", "op": "stroke", "mm": 83, "why": "ejection port length, right side depth map", "time": "2026-12-03T18:02:43+00:00"}
+{"gun": "g36c", "op": "stroke", "mm": 87, "why": "ejection port length, right side depth map", "time": "2026-12-03T18:02:44+00:00"}
+{"gun": "hk433", "op": "stroke", "mm": 81, "why": "ejection port length, right side depth map", "time": "2026-12-03T18:02:48+00:00"}
+{"gun": "xm8", "op": "stroke", "mm": 90, "why": "ejection port length, right side depth map", "time": "2026-12-03T18:02:50+00:00"}
+{"gun": "beryl", "op": "piece", "name": "selector lever", "box": [[0, 10, 74], [30, 46, 187]], "proud": 11.0, "time": "2026-12-03T19:21:08+00:00"}
+{"gun": "beryl", "op": "selector", "node": "selector lever", "pivot": [12, 33, 176], "degs": [0, -8, -16], "time": "2026-12-03T19:21:08+00:00"}
+{"gun": "type_89", "op": "drop", "material": "^material_1$", "time": "2026-12-03T19:24:55+00:00"}
