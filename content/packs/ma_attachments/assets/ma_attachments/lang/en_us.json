@@ -46,5 +46,6 @@
  "item.ma_attachments.sar21_scope": "SAR 21 1.5x (integral)",
  "item.ma_attachments.vhs2_scope": "VHS-2 handle 1.5x + irons (integral)",
  "item.ma_attachments.scar_h_sf_can": "SCAR-H SF suppressor",
- "item.ma_attachments.scar_h_sf_peq": "SCAR-H SF laser module"
+ "item.ma_attachments.scar_h_sf_peq": "SCAR-H SF laser module",
+ "item.ma_attachments.mgl_vfg": "Milkor MGL vertical grip"
 }

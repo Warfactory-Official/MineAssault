@@ -43,7 +43,10 @@
    "load_socket": {"node": "bullet_1"}
   },
   "body": {"meshes": ["rear_steel", "wood_stock"], "exclude": ["bullet_1", "bullet_2", "ejector"]},
-  "parts": {"chamber": "front_part"}
+  "parts": {
+   "chamber": "front_part",
+   "round": {"node": "bullet_1", "origin": "load_socket", "carrier": "chamber", "actions": ["loadStart"], "hide": [0.0, 0.86]}
+  }
  },
  "foley": {
   "pack": "content/T1/tz_tacz.tacz_default_gun",

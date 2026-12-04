@@ -456,6 +456,16 @@
     "load": 0.012,
     "jitter": 0.02
   },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_attachments:1p63",
+        "ma_attachments:okp7",
+        "ma_attachments:pk_as",
+        "ma_attachments:pso1"
+      ]
+    }
+  },
   "barrel": {
     "perShot": 1.76,
     "tau": 190,
@@ -463,6 +473,7 @@
     "swap": {
       "self": 5.2,
       "coop": 2.1
-    }
+    },
+    "spareKg": 2.4
   }
 }

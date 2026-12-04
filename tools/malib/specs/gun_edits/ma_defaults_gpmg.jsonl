@@ -7,3 +7,8 @@
 {"gun": "hk21e", "op": "def", "path": "feed.belt.accepts", "value": ["ma_gpmg:mag/7.62x51_100_hk", "ma_lmgs:mag/7.62x51_50_loose"], "time": "2026-12-03T23:20:04+00:00"}
 {"gun": "hk21e", "op": "belt-mouth", "mag": "ma_gpmg:mag/7.62x51_100_hk", "time": "2026-12-04T07:24:45+00:00"}
 {"gun": "mg3", "op": "belt-mouth", "mag": "ma_gpmg:mag/7.62x51_50_drum", "time": "2026-12-04T07:24:52+00:00"}
+{"gun": "m240b", "op": "frame", "role": "eject", "at": [16.0, 19.3, 96.7], "rotation": [0, 0, -0.70710678, 0.70710678], "time": "2026-12-04T12:10:27+00:00"}
+{"gun": "mg3", "op": "frame", "role": "eject", "at": [7.9, 9.7, 141.6], "rotation": [0, 0, -0.70710678, 0.70710678], "time": "2026-12-04T12:10:34+00:00"}
+{"gun": "rpd", "op": "frame", "role": "eject", "at": [-3.3, 34.8, 100.6], "rotation": [0, 0, -0.70710678, 0.70710678], "time": "2026-12-04T12:10:42+00:00"}
+{"gun": "rpd", "op": "box-lid", "mag": "ma_gpmg:mag/7.62x39_100_drum", "box": [[-45, -40, -15], [-20, -20, 10]], "hinge": [-55.9, -55.2, 0], "axis": [0, 0, 1], "deg": 153.04, "time": "2026-12-04T16:14:44+00:00"}
+{"gun": "rpd", "op": "belt-mouth", "mag": "ma_gpmg:mag/7.62x39_100_drum", "at": [-60.3, -38.5, 74.9], "into": [0.746, -0.666, 0], "time": "2026-12-04T16:14:44+00:00"}

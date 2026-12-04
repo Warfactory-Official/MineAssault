@@ -40,7 +40,7 @@ ROLE_HINTS = {
     'root': 'gun / attachment / magazine root frame',
     'muzzle': 'bore exit; -Z = shot direction',
     'breech': 'rear of the bore; -Z toward the muzzle',
-    'eject': 'case spawn; -Z = ejection direction',
+    'eject': 'case spawn; +X = ejection direction',
     'butt': 'shoulder contact: rear end of the stock, plate centre; 1P pocket + 3P seat; none => pistol pocket + set',
     'cheek': 'cheek weld; ADS eye = cheek (or picked cheek_end notch) projected on the sight line',
     'grip_right': 'right fist end; +Y forearm -> fist',
@@ -525,6 +525,10 @@ def gun_rig(path, data):
         if extras.get(ROLE) and 'mineassaultInterface' not in extras:
             roles.setdefault(extras[ROLE], slot)
     to_root = np.linalg.inv(world[roles['root']]) if 'root' in roles else np.eye(4)
+    for key in ('roundNodes', 'shellNodes'):
+        fixed = [n['name'] for n in gltf.nodes if n.get('name') in (data.get(key) or {}) and 'matrix' in n]
+        if fixed:
+            errors.append(f'{key} {fixed}: matrix nodes never hide (gun-edit trs)')
     if 'trigger' in roles and 'grip_right' in roles:
         fist = (to_root @ world[roles['grip_right']])[:3, 3] * mm
         points = gltf.subtree_points(roles['trigger'], world, frame=world[roles['root']], used=True) * mm \

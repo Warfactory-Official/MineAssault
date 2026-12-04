@@ -20,11 +20,13 @@ public enum MotionChannel {
     BOLT("bolt", RigRole.BOLT, RigRole.BOLT, RigRole.BOLT_GRAB),
     TRIGGER("trigger", RigRole.TRIGGER, RigRole.TRIGGER, null),
     PUMP("pump", RigRole.PUMP, RigRole.PUMP, RigRole.PUMP_GRAB),
-    CHAMBER("chamber", RigRole.CHAMBER, RigRole.CHAMBER, null),
+    CHAMBER("chamber", RigRole.CHAMBER, RigRole.CHAMBER, RigRole.CHAMBER_GRAB),
     CYLINDER("cylinder", RigRole.CYLINDER, RigRole.CYLINDER, null),
     HAMMER("hammer", RigRole.HAMMER, RigRole.HAMMER, null),
     COVER("cover", RigRole.FEED_COVER, RigRole.FEED_COVER, null),
     SLIDE("slide", RigRole.SLIDE, RigRole.SLIDE, null),
+    /** Telescoping stock; motion rest = extended; {@link #optional}. */
+    STOCK("stock", RigRole.STOCK, RigRole.STOCK, null),
     /** Underbarrel folding sight; motion rest = raised. */
     SIGHT("sight", RigRole.SIGHT_FOLD, RigRole.SIGHT_FOLD, null),
     /** Round carried by the loading hand; seated rest at LOAD_SOCKET. */
@@ -85,5 +87,10 @@ public enum MotionChannel {
             if (channel.key.equals(key)) return channel;
         }
         throw new IllegalArgumentException("unknown MineAssault motion channel '" + key + "'");
+    }
+
+    /** Family motion keys it, guns without the part role skip it (fixed-stock family members). */
+    public boolean optional() {
+        return this == STOCK;
     }
 }

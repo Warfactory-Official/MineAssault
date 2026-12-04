@@ -128,6 +128,13 @@ class MotionTraceTest {
         private final GltfAnimation bound;
         private final Vector3f hand = new Vector3f();
 
+        @Nullable
+        private static MotionDef.Held held(JsonObject motion) {
+            if (!motion.has("belt")) return null;
+            var h = motion.getAsJsonObject("belt").getAsJsonArray("held");
+            return new MotionDef.Held(h.get(0).getAsFloat(), h.get(1).getAsFloat());
+        }
+
         Run(JsonObject request) throws IOException {
             JsonObject motionJson = request.getAsJsonObject("motion");
             JsonObject targetJson = request.getAsJsonObject("target");
@@ -141,7 +148,7 @@ class MotionTraceTest {
                     ResourceLocation.parse(motionJson.get("family").getAsString()), action(motionJson.get("action").getAsString()),
                     ResourceLocation.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
                     motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
-                    motionJson.get("speed").getAsFloat());
+                    motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson));
             float metres = targetJson.get("metresPerUnit").getAsFloat();
             table = targetModel.table();
             layout = targetModel.layout();
@@ -339,7 +346,7 @@ class MotionTraceTest {
             if (mirror) {
                 for (int i = 0; i < posed.length; i++) mirrored[i].set(posed[i]);
                 GunPoser.mirrorBody(mirrored, weapon, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(),
-                        new Matrix4f(), new Vector3f(), null, 0, plane.m30());
+                        new Matrix4f(), new Vector3f(), 0, plane.m30());
             }
             out.add("view", matrix(x));
             out.addProperty("shoulder", w);

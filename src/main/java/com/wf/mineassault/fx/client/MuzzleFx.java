@@ -64,8 +64,8 @@ public final class MuzzleFx {
     static final int MAX_CASES = 16;
     /** Queued flashes per shooter (> 1 shot per frame). */
     static final int MAX_FLASHES = 2;
-    /** Ejection speed (blocks/s) along gun right / up / back. */
-    static final float EJECT_RIGHT = 2.2F;
+    /** Ejection speed (blocks/s) along `eject` +X / world up (scaled 1 + min(0, out.y)) / back. */
+    static final float EJECT_OUT = 2.2F;
     static final float EJECT_UP = 1.8F;
     static final float EJECT_BACK = 0.4F;
 
@@ -99,9 +99,10 @@ public final class MuzzleFx {
     static int ejectSmokes;
     /** Harness: spawn time (flash + smoke + sparks, casings), ns. */
     static long nanos;
-    /** Harness: last flash and casing spawn points. */
+    /** Harness: last flash + casing spawn points, casing launch velocity less shooter motion. */
     static Vec3 lastFlash = Vec3.ZERO;
     static Vec3 lastEject = Vec3.ZERO;
+    static Vec3 lastEjectV = Vec3.ZERO;
     @Nullable
     static volatile String captured;
     private static int captureFrames;
@@ -183,10 +184,10 @@ public final class MuzzleFx {
 
     /**
      * Shooter drawn this frame holding {@code def} in state {@code s}: sockets world-space ({@code muzzle}/{@code eject}
-     * null => none), shot axis, gun right.
+     * null => none), shot axis, `eject` +X world unit.
      */
     public static void drawn(Entity shooter, GunDef def, GunState s, @Nullable Vec3 muzzle, @Nullable Vec3 eject,
-                             Vec3 dir, Vec3 right, float pt) {
+                             Vec3 dir, Vec3 out, float pt) {
         ClientLevel level = FxWorld.currentLevel();
         if (level == null) {
             return;
@@ -221,7 +222,7 @@ public final class MuzzleFx {
         if (eject != null) {
             float now = GunFx.now(pt);
             while (!p.cases.isEmpty() && now >= p.cases.peek().at) {
-                eject(level, p.def, p.cases.poll().kind, eject, dir, right, u, pt);
+                eject(level, p.def, p.cases.poll().kind, eject, dir, out, u, pt);
             }
         }
         if (p.flashes == 0 && p.cases.isEmpty()) {
@@ -283,19 +284,20 @@ public final class MuzzleFx {
         }
     }
 
-    static void eject(ClientLevel level, GunDef def, FxKind kind, Vec3 at, Vec3 d, Vec3 right, Vec3 u, float pt) {
+    static void eject(ClientLevel level, GunDef def, FxKind kind, Vec3 at, Vec3 d, Vec3 out, Vec3 u, float pt) {
         ParticleEmitter em = FxWorld.emitter(kind, at.x, at.y, at.z);
         if (em == null) {
             return;
         }
         FxProbe.PROBE.casings++;
         lastEject = at;
-        float r = EJECT_RIGHT * (0.8F + 0.4F * RANDOM.nextFloat());
-        float up = EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat());
+        float r = EJECT_OUT * (0.8F + 0.4F * RANDOM.nextFloat());
+        float up = EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat()) * (1 + (float) Math.min(0, out.y));
         float back = EJECT_BACK * RANDOM.nextFloat();
-        double vx = u.x + right.x * r - d.x * back;
-        double vy = u.y + right.y * r - d.y * back + up;
-        double vz = u.z + right.z * r - d.z * back;
+        double vx = u.x + out.x * r - d.x * back;
+        double vy = u.y + out.y * r - d.y * back + up;
+        double vz = u.z + out.z * r - d.z * back;
+        lastEjectV = new Vec3(vx - u.x, vy - u.y, vz - u.z);
         int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
         ParticleCollision.Contact c = em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz,
                 FxKind.CASING_LIFE, FxKind.CASING_SCALE, (RANDOM.nextFloat() - 0.5F) * 0.8F, 1,
@@ -303,7 +305,7 @@ public final class MuzzleFx {
         if (def.effects().ejectSmoke()) {
             ejectSmokes++;
             FxWorld.emitter(FxKind.SMOKE, at.x, at.y, at.z).spawn(at.x, at.y, at.z,
-                    u.x + right.x * 0.4, u.y + right.y * 0.4 + 0.2, u.z + right.z * 0.4, 0.6F + 0.3F * RANDOM.nextFloat(),
+                    u.x + out.x * 0.4, u.y + out.y * 0.4 + 0.2, u.z + out.z * 0.4, 0.6F + 0.3F * RANDOM.nextFloat(),
                     0.25F, RANDOM.nextFloat() * 6.2832F, 1, look);
         }
         if (!c.hits()) {

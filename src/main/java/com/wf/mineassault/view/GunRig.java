@@ -12,6 +12,7 @@ import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.MotionChannel;
 import com.wf.mineassault.pack.MotionTargetRig;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -53,6 +54,23 @@ public final class GunRig extends GunPoser {
     /** {@link #leaf} turn about its X, rad; set by the last sight solve. */
     float leafAngle;
     private final Quaternionf leafTurn = new Quaternionf();
+    /** CYLINDER slot when indexed ({@link SemanticRig#index}); -1 none. */
+    private final int drum;
+    /** Drum turn per fed round, rad. */
+    private final float drumStep;
+    /** {@link SemanticRig#unloadTurn}; -1 none. */
+    private final float unloadTurn;
+    /** UNLOAD: held round shown this action => its drum node (last fed) hidden until the count commits. */
+    private boolean unloadTaken;
+    /** Drawn drum angle (rad) + rate: critically damped follower ({@link #DRUM_OMEGA}) of {@code drumStep * rounds};
+     * > 2 steps off => snap. LOAD_LOOP, rounds > 0: target = last fed round turned off the gate over the first
+     * {@link #DRUM_TURN} s (minimum jerk), then the next fed; never backward (count syncs ~60 ms into the next loop).
+     * UNLOAD: one step back over {@link #DRUM_TURN} s from {@link #unloadTurn}. */
+    private float drumShown = Float.NaN, drumRate;
+    private long drumNanos;
+    /** rad/s: loaded drum's follow stiffness; settles ~6/omega s, no overshoot. */
+    private static final float DRUM_OMEGA = 24F;
+    private static final float DRUM_TURN = 0.3F;
     final int front;
     /** Eye depth is projected onto the iron line from this authored cheek contact. */
     final int cheek;
@@ -117,6 +135,9 @@ public final class GunRig extends GunPoser {
         aimTravel = aim < 0 ? -1 : table.parentSlots()[aim];
         front = roleSlot(RigRole.SIGHT_FRONT);
         leaf = roleSlot(RigRole.SIGHT_LEAF);
+        drum = semantic.index() == 0 ? -1 : roleSlot(RigRole.CYLINDER);
+        drumStep = (float) Math.toRadians(semantic.index());
+        unloadTurn = semantic.unloadTurn();
         cheek = roleSlot(RigRole.CHEEK);
         cheekEnd = roleSlot(RigRole.CHEEK_END);
         elbowHint = new int[]{roleSlot(RigRole.ELBOW_RIGHT), roleSlot(RigRole.ELBOW_LEFT)};
@@ -435,8 +456,12 @@ public final class GunRig extends GunPoser {
                 table.setScale(a, h, 0, 0, 0);
             }
         }
+        boolean unload = s.action == GunAction.UNLOAD;
+        unloadTaken = unload && (unloadTaken || heldRound >= 0 && keys(s, MotionChannel.ROUND)
+                && a[heldRound * NodeTable.TRS_STRIDE + NodeTable.SCALE] > 0);
+        int shown = unloadTaken ? rounds - 1 : rounds;
         for (int i = 0; i < roundSlots.length; i++) {
-            if (rounds <= roundCounts[i]) {
+            if (shown <= roundCounts[i]) {
                 table.setScale(a, roundSlots[i], 0, 0, 0);
             } else if (held != null && held[i]) {
                 for (int c : roundChildren[i]) {
@@ -454,6 +479,32 @@ public final class GunRig extends GunPoser {
         }
         if (heldRound >= 0 && !keys(s, MotionChannel.ROUND)) {
             table.setScale(a, heldRound, 0, 0, 0);
+        }
+        if (drum >= 0) {
+            int q = drum * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
+            long t = System.nanoTime();
+            boolean loop = s.action == GunAction.LOAD_LOOP;
+            float u = loop ? Math.min(1F, s.actionElapsed / DRUM_TURN)
+                    : unload && unloadTurn >= 0 ? Math.clamp((s.actionElapsed - unloadTurn) / DRUM_TURN, 0F, 1F) : 0;
+            float eased = u * u * u * (10 - 15 * u + 6 * u * u);
+            float turns = rounds > 0 && loop ? rounds - 1 + eased : rounds > 0 && unload ? rounds - eased : rounds;
+            if (loop && Float.isFinite(drumShown)) turns = Math.max(turns, drumShown / drumStep);
+            float target = drumStep * turns, gap = drumShown - target;
+            if (!(Math.abs(gap) <= 2 * Math.abs(drumStep))) {
+                drumShown = target;
+                drumRate = 0;
+            } else {
+                float dt = Math.min(0.1F, (t - drumNanos) * 1e-9F), c = drumRate + DRUM_OMEGA * gap;
+                float decay = (float) Math.exp(-DRUM_OMEGA * dt);
+                drumShown = target + (gap + c * dt) * decay;
+                drumRate = (drumRate - DRUM_OMEGA * c * dt) * decay;
+            }
+            drumNanos = t;
+            leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateZ(drumShown);
+            a[q] = leafTurn.x;
+            a[q + 1] = leafTurn.y;
+            a[q + 2] = leafTurn.z;
+            a[q + 3] = leafTurn.w;
         }
         if (leaf >= 0) {
             int q = leaf * NodeTable.TRS_STRIDE + NodeTable.ROTATION;

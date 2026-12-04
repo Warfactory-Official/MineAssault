@@ -37,6 +37,9 @@ final class BeltView {
      * not drawn (belt still in the pouch / already off). {@code HELD}: inside {@code belt.held} (from the source clip's
      * own belt, {@code motion.belt_held}) => lead taken from the mouth over {@link #GRAB_S} (no box: appears in the
      * hand), in the off-hand, onto the tray over the last {@link #LAY_S}; {@code FED}: feed -> mouth / free hang.
+     * {@code UNLOAD} (belt leaves with the box): {@code FED} before {@code belt.held}, root dragged tray -> mouth
+     * inside ({@code HELD}), {@code LOOSE} after; stowed box (scale 0) => not drawn. Boxless {@code beltRemove}
+     * {@code LOOSE}: dropped from the hand ({@link #DROP_M} / {@link #DROP_S}), then not drawn.
      */
     enum Stage {LOOSE, HELD, FED}
 
@@ -44,6 +47,8 @@ final class BeltView {
     private static final int HANG = 96, STUB = 4;
     /** Mouth -> hand, hand -> tray blends, s. Cover angle / hand distance as triggers FORBIDDEN: vary per gun. */
     private static final float GRAB_S = 0.1F, LAY_S = 0.1F;
+    /** Boxless {@code beltRemove} past release: belt let go, root falls this far (m) over this long, then hidden. */
+    private static final float DROP_M = 0.4F, DROP_S = 0.3F;
     /** Feed stroke / fire interval; pending advance cap, pitches. */
     private static final float STROKE = 0.5F, LAG = 2;
     /** Belt/stub count ramp-in after a stage/identity change (hand drapes it, not a snap to full length), s. */
@@ -102,6 +107,13 @@ final class BeltView {
             return;
         }
         boolean boxed = magRig != null;
+        if (boxed && magPose.getScale(C).x < 1e-6F) {
+            if (debug) {
+                BeltDebug.hidden(BeltDebug.Hidden.STOWED, rig.def.id(), mag.id(), b.link(), rounds);
+            }
+            chain = null;
+            return;
+        }
         FRAME.set(m).mul(rig.palette[feed]);
         FRAME.getTranslation(FEED_AT);
         FRAME.getColumn(0, OUT).normalize();
@@ -109,10 +121,13 @@ final class BeltView {
         m.transformPosition(rig.playerArmHandModel(OFF_HAND), HAND_AT);
         MotionDef motion = MotionResolver.byClipKey(MineAssault.content(), clipKey);
         MotionDef.Held held = motion == null ? null : motion.beltHeld();
+        boolean lift = action == GunAction.UNLOAD;
         Stage stage = action == null ? Stage.FED
-                : held != null ? clipTime < held.from() ? Stage.LOOSE : clipTime < held.to() ? Stage.HELD : Stage.FED
+                : held != null ? clipTime < held.from() ? lift ? Stage.FED : Stage.LOOSE
+                : clipTime < held.to() ? Stage.HELD : lift ? Stage.LOOSE : Stage.FED
                 : boxed && GunAnimator.reloading(action) && action != GunAction.CHARGE ? Stage.LOOSE : Stage.FED;
-        if (!boxed && stage == Stage.LOOSE) {
+        float drop = action == GunAction.BELT_REMOVE && !boxed && held != null ? held.from() - clipTime : -1;
+        if (!boxed && stage == Stage.LOOSE && !(drop >= 0 && drop < DROP_S)) {
             if (debug) {
                 BeltDebug.hidden(BeltDebug.Hidden.NOT_HELD, rig.def.id(), mag.id(), b.link(), rounds);
             }
@@ -144,6 +159,10 @@ final class BeltView {
         shift = rounds < this.rounds && fed ? Math.min(shift + this.rounds - rounds, LAG)
                 : rounds > this.rounds ? 0 : Math.max(shift - dt * rpm / (60 * STROKE), 0);
         this.rounds = rounds;
+        Vec3 c = cam.getPosition();
+        WORLD.translation((float) (c.x - origin.x), (float) (c.y - origin.y), (float) (c.z - origin.z))
+                .rotate(cam.rotation()).mul(RenderSystem.getModelViewMatrix());
+        WORLD.invertAffine(WORLD_INV).transformDirection(G.set(0, -9.81F, 0));
         GUIDES.clear();
         switch (stage) {
             case FED -> {
@@ -157,12 +176,21 @@ final class BeltView {
                 }
             }
             case LOOSE -> {
-                ROOT.set(END);
-                ROOT_OUT.set(INTO).negate();
+                if (boxed) {
+                    ROOT.set(END);
+                    ROOT_OUT.set(INTO).negate();
+                } else {
+                    ROOT_OUT.set(G).normalize();
+                    ROOT.set(HAND_AT).fma(DROP_M * smooth(drop / DROP_S), ROOT_OUT);
+                }
             }
             case HELD -> {
                 float g = smooth((clipTime - held.from()) / GRAB_S), u = smooth((clipTime - held.to()) / LAY_S + 1);
-                if (boxed) {
+                if (lift) {
+                    float d = smooth((clipTime - held.from()) / (held.to() - held.from()));
+                    ROOT.set(FEED_AT).lerp(END, d);
+                    ROOT_OUT.set(INTO).negate().lerp(OUT, 1 - d).normalize();
+                } else if (boxed) {
                     ROOT.set(END).lerp(HAND_AT, g).lerp(FEED_AT, u);
                     ROOT_OUT.set(END).sub(ROOT).normalize().lerp(OUT, u).normalize();
                 } else {
@@ -172,14 +200,10 @@ final class BeltView {
             }
         }
         if (stage != Stage.FED) ROOT_AXIS.set(AXIS).fma(-AXIS.dot(ROOT_OUT), ROOT_OUT).normalize();
-        Vec3 c = cam.getPosition();
-        WORLD.translation((float) (c.x - origin.x), (float) (c.y - origin.y), (float) (c.z - origin.z))
-                .rotate(cam.rotation()).mul(RenderSystem.getModelViewMatrix());
-        double above = WORLD.transformPosition(G.set(ROOT)).y + origin.y - floor;
+        double above = WORLD.transformPosition(C.set(ROOT)).y + origin.y - floor;
         int hang = Double.isNaN(floor) ? HANG : Math.clamp((long) (above / b.pitch()), 0, HANG);
         float rampT = Math.min(1F, (now - resetAt) / DRAG_S);
-        int count = Math.min(rounds, Math.round((stage == Stage.LOOSE ? STUB : boxed ? rounds : hang) * rampT));
-        WORLD.invertAffine(WORLD_INV).transformDirection(G.set(0, -9.81F, 0));
+        int count = Math.min(rounds, Math.round((!boxed ? hang : stage == Stage.LOOSE ? STUB : rounds) * rampT));
         boolean anchored = boxed && stage != Stage.LOOSE;
         chain.update(ROOT, ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null, count, G, WORLD,
                 dt);

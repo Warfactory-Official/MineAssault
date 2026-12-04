@@ -4,3 +4,28 @@
 {"gun": "rpk74m", "op": "frame", "role": "mag_socket", "at": [-10.6, 38.5, 131.0], "like": "ak_74m", "time": "2026-12-03T21:16:11+00:00"}
 {"gun": "rpk74m", "op": "frame", "role": "mag_drop", "at": [-10.6, 38.5, 131.0], "like": "ak_74m", "time": "2026-12-03T21:16:11+00:00"}
 {"gun": "rpk74m", "op": "frame", "role": "eject", "at": [2.4, 41.0, 141.0], "time": "2026-12-03T21:16:52+00:00"}
+{"gun": "ultimax", "op": "piece", "name": "ultimax handle slot strip", "box": [[-11, 29, 45], [-6, 49, 170]], "nodes": "^object 28\\.charginghandle$", "islands": true, "time": "2026-12-04T10:36:58+00:00"}
+{"gun": "ultimax", "op": "reparent", "node": "^ultimax handle slot strip$", "to": "^body$", "time": "2026-12-04T10:36:58+00:00"}
+{"gun": "ultimax", "op": "part", "role": "bolt", "nodes": "^bolt$", "time": "2026-12-04T10:36:58+00:00"}
+{"gun": "ultimax", "op": "def", "path": "operations", "value": ["charging_handle", "bolt", "trigger", "selector"], "time": "2026-12-04T10:36:58+00:00"}
+{"gun": "ultimax", "op": "stroke", "mm": 89, "why": "right port 89 mm; left knob front 44.6 -> slot end 163.7 (94 mm)", "time": "2026-12-04T10:36:58+00:00"}
+{"gun": "ultimax", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": null, "time": "2026-12-04T10:39:15+00:00"}
+{"gun": "ultimax", "op": "reparent", "role": "bolt", "to": "^charginghandle$", "time": "2026-12-04T10:39:15+00:00"}
+{"gun": "ultimax", "op": "extras", "role": "bolt", "key": "mineassaultRole", "value": null, "time": "2026-12-04T10:39:15+00:00"}
+{"gun": "ultimax", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "selector"], "time": "2026-12-04T10:39:15+00:00"}
+{"gun": "ultimax", "op": "stroke", "mm": 86, "why": "knob rear 69.7 -> slot end 163.7 = 94 mm; fire clip 1.08 x charge => 86; right port 89", "time": "2026-12-04T10:40:20+00:00"}
+{"gun": "rpk74m", "op": "stroke", "mm": 114, "why": "carrier rear -> receiver rear stop 115.0 mm (ray cast), dust cover rear 139.6; source 154.5 exits cover", "time": "2026-12-04T11:06:33+00:00"}
+{"gun": "rpk74m", "op": "stroke", "mm": 105, "why": "carrier rear -> receiver rear stop 115.0 mm (ray cast); fire clip 1.08 x charge => 105; dust cover rear 139.6; source 154.5 exited cover", "time": "2026-12-04T11:07:44+00:00"}
+{"gun": "pkm", "op": "frame", "role": "mag_socket", "by": [0, 0, 52], "time": "2026-12-04T11:59:58+00:00"}
+{"gun": "pkm", "op": "frame", "role": "mag_drop", "by": [0, 0, 52], "time": "2026-12-04T11:59:58+00:00"}
+{"gun": "pkm", "op": "frame", "role": "belt_box_socket", "by": [0, 0, 52], "time": "2026-12-04T11:59:58+00:00"}
+{"gun": "pkm", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.62x54r_100_belt", "time": "2026-12-04T11:59:58+00:00"}
+{"gun": "pkm", "op": "frame", "role": "eject", "at": [-24.5, 31.4, 89.9], "rotation": [0, 0, 1, 0], "time": "2026-12-04T12:10:08+00:00"}
+{"gun": "m249", "op": "frame", "role": "eject", "at": [-6.4, 11.0, 64.7], "rotation": [0, 0, -0.70710678, 0.70710678], "time": "2026-12-04T12:10:10+00:00"}
+{"gun": "mg42", "op": "frame", "role": "eject", "at": [-14.4, 11.3, 175.6], "rotation": [0, 0, -0.70710678, 0.70710678], "time": "2026-12-04T12:10:19+00:00"}
+{"gun": "m249", "op": "belt-mouth", "mag": "ma_lmgs:mag/5.56x45_200_belt", "at": [-63.6, -6, 47.2], "time": "2026-12-04T12:26:21+00:00"}
+{"gun": "mg42", "op": "frame", "role": "mag_socket", "by": [0, 0, 50], "time": "2026-12-04T12:28:05+00:00"}
+{"gun": "mg42", "op": "frame", "role": "mag_drop", "by": [0, 0, 50], "time": "2026-12-04T12:28:05+00:00"}
+{"gun": "mg42", "op": "frame", "role": "belt_box_socket", "by": [0, 0, 50], "time": "2026-12-04T12:28:05+00:00"}
+{"gun": "mg42", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.92x57_50_belt", "at": [-58, 36.3, 175.6], "into": [-1, 0, 0], "time": "2026-12-04T12:28:05+00:00"}
+{"gun": "mg42", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.92x57_50_belt", "at": [-65.9, 36.3, 175.6], "into": [-1, 0, 0], "time": "2026-12-04T12:36:15+00:00"}

@@ -4,7 +4,7 @@
  "namespace": "ma_smgs",
  "creator": "du1701",
  "description": "MA defaults: Submachine guns",
- "requires": ["ma_synth"],
+ "requires": ["ma_synth", "ma_motions_ar", "ma_motions_ak"],
  "families": {
   "smg": {
    "spec": "smg_family",

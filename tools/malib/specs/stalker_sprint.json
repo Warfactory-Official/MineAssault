@@ -32,7 +32,9 @@
   "ma_motions_semi:semi": "wpn_spas12",
   "ma_motions_auto:auto": "wpn_spas12",
   "ma_motions_rpg:rpg": "wpn_rpg7",
-  "ma_motions_gl:break": "wpn_m79"
+  "ma_motions_gl:break": "wpn_m79",
+  "ma_motions_m320:m320": "wpn_m79",
+  "ma_motions_mgl:mgl": "wpn_m79"
  },
  "weapons": {
   "wpn_ak74": {

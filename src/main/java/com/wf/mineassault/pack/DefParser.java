@@ -1325,9 +1325,8 @@ final class DefParser {
                     rollObject.num("jitter", roll.jitter(), Range.UNIT), rollObject.num("max", roll.max(), Range.NONNEG));
             rollObject.end();
         }
-        float bipodGain = visualObject.num("bipodGain", d.bipodGain(), Range.NONNEG);
         visualObject.end();
-        return new GunDef.Visual(kick, roll, bipodGain);
+        return new GunDef.Visual(kick, roll);
     }
 
     private static GunDef.SlotDef slot(JsonElement e, String path, Sink s) {

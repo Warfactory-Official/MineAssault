@@ -24,8 +24,8 @@ def rails(frames: dict) -> dict:
 
 
 def slots(spec: dict, mount: dict, fitted: dict) -> dict:
-    """slot -> {accepts, rail?, excludes?} | None (drops the generated slot); `accepts` = class name, or list of class
-    names / attachment ids (any kind)."""
+    """slot -> {accepts, rail?, excludes?, default?} | None (drops the generated slot); `accepts` = class name, or list
+    of class names / attachment ids (any kind); `default` = attachment id."""
     pool = {rl.split(':', 1)[1]: rl for kind in fitted.values() for rl, _ in kind}
     out = {}
     for slot, e in mount.get('slots', {}).items():
@@ -36,7 +36,8 @@ def slots(spec: dict, mount: dict, fitted: dict) -> dict:
         ids = [i for n in names for i in spec['classes'].get(n, [n])]
         if set(ids) - set(pool):
             raise ValueError(f'slot {slot}: no attachment {sorted(set(ids) - set(pool))}')
-        out[slot] = {'accepts': sorted({pool[i] for i in ids}), **{k: e[k] for k in ('rail', 'excludes') if k in e}}
+        out[slot] = {'accepts': sorted({pool[i] for i in ids}), **{k: e[k] for k in ('rail', 'excludes') if k in e},
+                     **({'default': pool[e['default']]} if 'default' in e else {})}
     return out
 
 

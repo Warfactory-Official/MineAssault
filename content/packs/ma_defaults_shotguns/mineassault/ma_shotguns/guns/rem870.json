@@ -226,5 +226,6 @@
       "range": 16,
       "delay": 1.2
     }
-  }
+  },
+  "ejectDelay": 0.15
 }

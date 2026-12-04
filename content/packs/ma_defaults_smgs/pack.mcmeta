@@ -9,6 +9,8 @@
     "requires": [
       "ma_synth",
       "ma_motions_smg",
+      "ma_motions_ar",
+      "ma_motions_ak",
       "ma_sounds_stalker",
       "ma_attachments",
       "ma_recoil"

@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] M320 side-swing breech motions (TACZ M320)"
+  },
+  "mineassault": {
+    "id": "ma_motions_m320"
+  }
+}

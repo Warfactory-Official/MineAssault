@@ -50,7 +50,7 @@ POLE_CHANNELS = frozenset(('pole_left', 'pole_right'))
 PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'cover', 'slide', 'sight'))
 # Motion contact / part channel on the armed underbarrel's model (Java MotionRig.UNDER).
 UNDER = 'under:'
-POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'mag_socket', 'mag_drop', 'feed_cover', 'slide', 'sight_fold'))
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'mag_socket', 'mag_drop', 'feed_cover', 'slide', 'sight_fold', 'stock'))
 
 
 def frames(nodes):

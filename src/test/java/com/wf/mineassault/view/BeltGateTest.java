@@ -41,7 +41,6 @@ class BeltGateTest {
     private static final int FRAMES = 240;
     /** FIXME content: box off the feed's hinge plane / beside the tray; no belt path reaches the mouth. */
     private static final Map<String, String> KNOWN = Map.of(
-            "ma_lmgs:pkm + ma_lmgs:mag/7.62x54r_100_belt", "box 52 mm forward of the feed",
             "ma_gpmg:rpd + ma_gpmg:mag/7.62x39_100_drum", "drum 34 mm forward of the feed",
             "ma_crew:m134 + ma_lmgs:mag/7.62x51_100_belt", "box ~145 mm behind the feed: needs a chute",
             "ma_crew:m134 + ma_gpmg:mag/7.62x51_100_belt", "box ~145 mm behind the feed: needs a chute");

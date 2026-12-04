@@ -41,8 +41,8 @@ public final class GunActions {
      */
     public enum Kind {RELOAD, UNLOAD, CYCLE, MODE, UNJAM, BARREL, SERVICE, CLEAN}
 
-    /** {@code CANCELLED}: co-op step on the holder's gun ended unfinished. */
-    public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED, CANCELLED}
+    /** {@code CANCELLED}: co-op step on the holder's gun ended unfinished. {@code STOPPING}: per-round load ends early. */
+    public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED, CANCELLED, STOPPING}
 
     private enum Phase {MAIN, LOAD_START, LOAD_LOOP, LOAD_END}
 
@@ -61,6 +61,8 @@ public final class GunActions {
         boolean quick;
         /** RELOAD, internal feed. */
         boolean perRound;
+        /** Per-round load: RELOAD again => loadEnd after the round in hand (none from loadStart). */
+        boolean stop;
         @Nullable
         ResourceLocation round;
         /** UNLOAD: the played action; {@link GunAction#BELT_REMOVE} for a boxless seated belt. */
@@ -110,7 +112,13 @@ public final class GunActions {
         if (!(held.getItem() instanceof GunItem g) || Gates.inactive(p)) {
             return Result.NO_GUN;
         }
-        if (RUNNING.containsKey(p) || Switching.busy(p) || Busy.others(p)) {
+        Running running = RUNNING.get(p);
+        if (kind == Kind.RELOAD && running != null && running.kind == Kind.RELOAD && running.perRound
+                && (running.phase == Phase.LOAD_START || running.phase == Phase.LOAD_LOOP)) {
+            running.stop = true;
+            return Result.STOPPING;
+        }
+        if (running != null || Switching.busy(p) || Busy.others(p)) {
             return Result.BUSY;
         }
         if (Gates.blocked(p)) {
@@ -536,6 +544,11 @@ public final class GunActions {
         Inventory inv = p.getInventory();
         switch (r.phase) {
             case LOAD_START -> {
+                if (r.perRound && r.stop) {
+                    toEnd(r, def);
+                    ServerGunFx.action(p, GunAction.LOAD_END);
+                    return false;
+                }
                 if (r.perRound) {
                     r.phase = Phase.LOAD_LOOP;
                     r.left = loadTicks(def, GunAction.LOAD_LOOP);
@@ -558,7 +571,7 @@ public final class GunActions {
                     s = GunLogic.loadInternal(def, s, r.round, 1);
                     set(gun, armed, s);
                 }
-                if (GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null) {
+                if (!r.stop && GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null) {
                     r.left = loadTicks(def, GunAction.LOAD_LOOP);
                     ServerGunFx.action(p, GunAction.LOAD_LOOP);
                 } else {

@@ -164,5 +164,8 @@
       ],
       "rail": "top"
     }
+  },
+  "pose": {
+    "hold": "pistol"
   }
 }

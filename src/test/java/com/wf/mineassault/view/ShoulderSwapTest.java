@@ -101,26 +101,43 @@ class ShoulderSwapTest {
         assertTrue(palette[2].equals(magMirrored, 1e-5F), palette[2] + " != " + magMirrored);
     }
 
+    /** Held round (bolt action) and en-bloc clip + its rounds (Garand: right hand presses it in off the op rod). */
     @Test
-    void roundCarriedByTheWorkingRightHandFollowsTheBody() {
+    void partsCarriedByTheWorkingRightHandFollowTheBody() {
         Matrix4f rest = new Matrix4f().translation(0.1F, 0.2F, -0.3F).rotateY(0.2F);
         Matrix4f move = new Matrix4f().translation(0.05F, -0.02F, 0.01F).rotateY(0.3F).rotateZ(0.4F);
         Matrix4f roundRest = new Matrix4f(rest).translate(0, 0.05F, 0.1F);
-        Matrix4f roundMove = new Matrix4f().translation(0.15F, 0.1F, 0.05F).rotateZ(0.5F);
-        Matrix4f round = new Matrix4f(roundMove).mul(roundRest);
-        Matrix4f[] restInverse = GunPoser.restInverses(new Matrix4f[]{rest, roundRest}, new int[]{-1, 0});
-        boolean[] free = GunPoser.free(new int[]{-1, 0}, 1);
+        Matrix4f clipRest = new Matrix4f(rest).translate(-0.003F, 0.002F, 0.03F);
+        Matrix4f clipRoundRest = new Matrix4f(clipRest).translate(0, 0.01F, 0);
+        // clip lifted out to the gun's +x and rolled in the right hand, as reloadEmpty at 0.833 s; model space
+        Matrix4f partMove = new Matrix4f(rest).translate(0.117F, 0.016F, 0.026F).rotateZ(0.5F)
+                .mul(new Matrix4f(rest).invertAffine());
+        int[] parents = {-1, 0, 0, 2};
+        Matrix4f[] rests = {rest, roundRest, clipRest, clipRoundRest};
+        Matrix4f[] restInverse = GunPoser.restInverses(rests, parents);
+        boolean[] free = GunPoser.free(parents, 1, 2);
         Matrix4f fix = new Matrix4f();
-        Matrix4f[] worked = {new Matrix4f(move).mul(rest), new Matrix4f(round)};
+        Matrix4f[] worked = new Matrix4f[4], idle = new Matrix4f[4];
+        worked[0] = new Matrix4f(move).mul(rest);
+        for (int i = 1; i < 4; i++) worked[i] = new Matrix4f(move).mul(partMove).mul(rests[i]);
+        for (int i = 0; i < 4; i++) idle[i] = new Matrix4f(worked[i]);
+        Matrix4f[] unmirrored = {new Matrix4f(worked[0]), new Matrix4f(worked[1]), new Matrix4f(worked[2]),
+                new Matrix4f(worked[3])};
         GunPoser.mirrorBody(worked, 0, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(), fix, new Vector3f(),
-                free, 1, 0);
-        Matrix4f rigid = new Matrix4f(round).mulLocal(fix);
-        assertTrue(worked[1].equals(rigid, 1e-5F), worked[1] + " != " + rigid);
-        Matrix4f[] idle = {new Matrix4f(move).mul(rest), new Matrix4f(round)};
+                1, 0);
+        for (int i = 1; i < 4; i++) {
+            // hand (unmirrored goal) drawn through the body fix => part rigid with it
+            Matrix4f rigid = new Matrix4f(unmirrored[i]).mulLocal(fix);
+            assertTrue(worked[i].equals(rigid, 1e-5F), i + ": " + worked[i] + " != " + rigid);
+        }
+        Matrix4f clipOnBody = new Matrix4f(worked[0]).invertAffine().mul(worked[2]);
+        assertTrue(clipOnBody.m30() > 0.05F, "clip on the right (hand) side: " + clipOnBody.m30());
         GunPoser.mirrorBody(idle, 0, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(), new Matrix4f(),
-                new Vector3f(), free, 0, 0);
-        Matrix4f mirrored = ShoulderSwap.mirrorX(new Matrix4f(roundMove)).mul(roundRest);
-        assertTrue(idle[1].equals(mirrored, 1e-5F), idle[1] + " != " + mirrored);
+                new Vector3f(), 0, 0);
+        for (int i = 1; i < 4; i++) {
+            Matrix4f mirrored = ShoulderSwap.mirrorX(new Matrix4f(move).mul(partMove)).mul(rests[i]);
+            assertTrue(idle[i].equals(mirrored, 1e-5F), i + ": " + idle[i] + " != " + mirrored);
+        }
     }
 
     @Test

@@ -18,7 +18,8 @@ public record GunActionResult(GunActions.Kind kind, GunActions.Result result) im
             GunActionResult::result, GunActionResult::new);
 
     public boolean ok() {
-        return result == GunActions.Result.STARTED || result == GunActions.Result.DONE;
+        return result == GunActions.Result.STARTED || result == GunActions.Result.DONE
+                || result == GunActions.Result.STOPPING;
     }
 
     @Override

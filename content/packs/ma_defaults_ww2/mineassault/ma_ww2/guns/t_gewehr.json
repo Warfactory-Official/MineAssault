@@ -199,5 +199,6 @@
   "barrel": {
     "perShot": 6.64,
     "tau": 209
-  }
+  },
+  "ejectDelay": 0.35
 }

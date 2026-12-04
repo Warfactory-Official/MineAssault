@@ -421,7 +421,7 @@ class DefParserTest {
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
                  "recoil":{"mechanism":"long_stroke","device":"slant_comp","brace":"shoulder","character":"test:ak",
                   "feel":0.8,"rested":0.5,"bipod":0.2,"wander":4,"fatigue":0.3,"firstShot":{"extra":0.5},
-                  "visual":{"kick":{"gain":0.02,"zeta":0.6},"roll":{"jitter":0.1},"bipodGain":3}}}}
+                  "visual":{"kick":{"gain":0.02,"zeta":0.6},"roll":{"jitter":0.1}}}}}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertEquals(List.of(), errors);
         var r = a.weapon().recoil();
@@ -431,7 +431,6 @@ class DefParserTest {
         assertEquals(0.6F, r.visual().kick().zeta());
         assertEquals(GunDef.Visual.DEFAULT.kick().omega(), r.visual().kick().omega());
         assertEquals(0.1F, r.visual().roll().jitter());
-        assertEquals(3F, r.visual().bipodGain());
         assertEquals(new GunDef.Physics(GunDef.Mechanism.LONG_STROKE, GunDef.Device.SLANT_COMP, GunDef.Brace.SHOULDER,
                 ResourceLocation.parse("test:ak"), 0.8F, 4, r.visual(), 0, 0), r.physics());
         assertEquals(GunDef.Recoil.UNLINKED, r.profile(), "built at link");

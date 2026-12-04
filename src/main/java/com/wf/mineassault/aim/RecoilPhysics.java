@@ -364,7 +364,7 @@ public final class RecoilPhysics {
         return new GunDef.Visual(
                 new GunDef.Visual.Kick(kick / cameraPeak, pistol ? 45 : k.omega(), k.zeta(), pistol ? 0.8F : k.rise(),
                         2.5F * kick),
-                new GunDef.Visual.Roll(roll / cameraPeak, r.omega(), r.zeta(), r.jitter(), 2.5F * roll), d.bipodGain());
+                new GunDef.Visual.Roll(roll / cameraPeak, r.omega(), r.zeta(), r.jitter(), 2.5F * roll));
     }
 
     private static float smooth(float x) {

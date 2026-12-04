@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from glb_format import read_doc  # noqa: E402
 from malib import mounts  # noqa: E402
+from malib.gltf import compose, quaternion_from_rotation  # noqa: E402
 from malib.rig import metres_per_unit  # noqa: E402
 
 PACKS = Path(__file__).resolve().parents[1] / 'content/packs'
@@ -27,14 +28,31 @@ def attachments():
     return pool
 
 
+def root_frames(doc):
+    """(role, interface) -> frame relative to the parent of its root-child ancestor chain (nested rails: MGL)."""
+    nodes = doc['nodes']
+    parent = {c: i for i, n in enumerate(nodes) for c in n.get('children', [])}
+    root = next(i for i, n in enumerate(nodes) if (n.get('extras') or {}).get('mineassaultRole') == 'root')
+    out = {}
+    for i, n in enumerate(nodes):
+        e = n.get('extras') or {}
+        if not e.get('mineassaultRole'):
+            continue
+        m, k = np.eye(4), i
+        while k != root and k in parent:
+            m = compose(np.array(nodes[k].get('translation', [0, 0, 0])), np.array(nodes[k].get('rotation', [0, 0, 0, 1])),
+                        np.array(nodes[k].get('scale', [1, 1, 1]))) @ m
+            k = parent[k]
+        out[(e['mineassaultRole'], e.get('mineassaultInterface'))] = m
+    return out
+
+
 def frames(doc):
-    return {(n['extras']['mineassaultRole'], n['extras'].get('mineassaultInterface')): np.array(n.get('translation', [0, 0, 0]))
-            for n in doc['nodes'] if (n.get('extras') or {}).get('mineassaultRole')}
+    return {k: m[:3, 3] for k, m in root_frames(doc).items()}
 
 
 def rotations(doc):
-    return {(n['extras']['mineassaultRole'], n['extras'].get('mineassaultInterface')): np.array(n.get('rotation', [0, 0, 0, 1]))
-            for n in doc['nodes'] if (n.get('extras') or {}).get('mineassaultRole')}
+    return {k: quaternion_from_rotation(m[:3, :3] / np.linalg.norm(m[:3, :3], axis=0)) for k, m in root_frames(doc).items()}
 
 
 def guns():

@@ -508,6 +508,36 @@ public final class GunAnimator {
         actionEnd = now + d;
     }
 
+    /**
+     * Internal load running in loadStart / a loadLoop: the loadLoop steps queued after it dropped (server
+     * {@code GunActions} stop). -> s from {@code now} to loadEnd; -1 => no loop left to drop.
+     */
+    public float stopLoad(float now) {
+        float t = actionStart;
+        int k = 0;
+        while (k < steps.size() && t + steps.get(k).duration <= now) {
+            t += steps.get(k++).duration;
+        }
+        if (k >= steps.size() || steps.get(k).action != GunAction.LOAD_START && steps.get(k).action != GunAction.LOAD_LOOP) {
+            return -1;
+        }
+        t += steps.get(k).duration;
+        int dropped = 0;
+        while (k + 1 < steps.size() && steps.get(k + 1).action == GunAction.LOAD_LOOP) {
+            steps.remove(k + 1);
+            dropped++;
+        }
+        if (dropped == 0) {
+            return -1;
+        }
+        float d = 0;
+        for (Step s : steps) {
+            d += s.duration;
+        }
+        actionEnd = actionStart + d;
+        return t - now;
+    }
+
     private void addLoad(GunAction a, boolean authored) {
         if (set().containsKey(a) || !authored) {
             steps.add(step(a));

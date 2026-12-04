@@ -7,3 +7,37 @@
 {"gun": "gm6_lynx", "op": "reparent", "role": "charging_handle", "to": "raw:^GM6 Lynx 1 Bolt 1$", "time": "2026-12-03T20:08:05+00:00"}
 {"gun": "ba50", "op": "frame", "role": "bolt_grab", "at": [-55.7, 6.7, 117.8], "time": "2026-12-03T21:07:33+00:00"}
 {"gun": "ba50", "op": "extras", "role": "bolt", "key": "mineassaultSupportPull", "value": true, "time": "2026-12-03T21:07:33+00:00"}
+{"gun": "ba50", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:41+00:00"}
+{"gun": "ba50", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:02:41+00:00"}
+{"gun": "awm", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:42+00:00"}
+{"gun": "awm", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:02:42+00:00"}
+{"gun": "c14", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:47+00:00"}
+{"gun": "c14", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:02:47+00:00"}
+{"gun": "alligator", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:53+00:00"}
+{"gun": "alligator", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:02:53+00:00"}
+{"gun": "m1903a1", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:55+00:00"}
+{"gun": "m1903a1", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:02:55+00:00"}
+{"gun": "ntw20", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:01+00:00"}
+{"gun": "ntw20", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:03:01+00:00"}
+{"gun": "m93", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:07+00:00"}
+{"gun": "m93", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:03:07+00:00"}
+{"gun": "vks", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:10+00:00"}
+{"gun": "vks", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:03:10+00:00"}
+{"gun": "trex", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:13+00:00"}
+{"gun": "trex", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:03:13+00:00"}
+{"gun": "r700", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:15+00:00"}
+{"gun": "r700", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:03:15+00:00"}
+{"gun": "cs5", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:19+00:00"}
+{"gun": "cs5", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:03:19+00:00"}
+{"gun": "dtsrs", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:24+00:00"}
+{"gun": "dtsrs", "op": "def", "path": "ejectDelay", "value": 0.55, "time": "2026-12-04T14:03:24+00:00"}
+{"gun": "l96a1", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:25+00:00"}
+{"gun": "l96a1", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:03:25+00:00"}
+{"gun": "m24a2", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:27+00:00"}
+{"gun": "m24a2", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:03:27+00:00"}
+{"gun": "hecate2", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:32+00:00"}
+{"gun": "hecate2", "op": "def", "path": "ejectDelay", "value": 0.5, "time": "2026-12-04T14:03:32+00:00"}
+{"gun": "m93", "op": "reparent", "to": "^cc by goldbergr", "node": "raw:^m93 bolt$", "time": "2026-12-04T14:04:46+00:00"}
+{"gun": "m93", "op": "piece", "name": "m93 bolt knob", "box": [[30, 68, 246], [78, 110, 296]], "under": "bolt", "nodes": "raw:^Object_6$", "time": "2026-12-04T14:04:46+00:00"}
+{"gun": "m93", "op": "piece", "name": "m93 bolt stem", "box": [[16, 78, 270], [35, 106, 292]], "under": "bolt", "nodes": "raw:^m93 body$", "time": "2026-12-04T14:04:46+00:00"}
+{"gun": "m93", "op": "frame", "role": "bolt_grab", "at": [58, 89, 272], "time": "2026-12-04T14:04:46+00:00"}

@@ -442,10 +442,9 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         public static final Human DEFAULT = new Human(1, 0, 0.6F);
     }
 
-    /** {@code bipodGain}: kick + roll multiplier while on a bipod, on top of {@link Recoil#bipod}. */
-    public record Visual(Kick kick, Roll roll, float bipodGain) {
+    public record Visual(Kick kick, Roll roll) {
         public static final Visual DEFAULT = new Visual(new Kick(0.012F, 35F, 0.45F, 0.25F, 0.048F),
-                new Roll(1.44F, 22F, 0.35F, 0.4F, 4.8F), 1.75F);
+                new Roll(1.44F, 22F, 0.35F, 0.4F, 4.8F));
 
         /** m per degree of peak climb; spring rad/s; damping; vertical share; cap m. */
         public record Kick(float gain, float omega, float zeta, float rise, float max) {

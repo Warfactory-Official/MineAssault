@@ -59,7 +59,7 @@
    "rocket": {"model": "../WF-Ballistics/src/main/resources/assets/wflib/models/ammo/rpg7/pg7v.gltf", "boreM": 0.04}
   },
   "mgl_cylinder": {
-   "spec": "gl_family",
+   "spec": "mgl_family",
    "reference": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m320.json",
    "parts": {},
    "operations": ["single_round_load"],
@@ -71,7 +71,7 @@
    "round": "round_1"
   },
   "m320_break": {
-   "spec": "gl_family",
+   "spec": "m320_family",
    "parts": {},
    "operations": ["single_round_load"],
    "action": "open",

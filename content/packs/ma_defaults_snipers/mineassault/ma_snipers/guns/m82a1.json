@@ -188,10 +188,6 @@
       "event": "ma_motions_m107:m107/m107_inspect_end",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_stalker:h/m82/reload_empty/magout",
-      "range": 16
-    },
     "loadStart.5": {
       "event": "ma_stalker:h/m82/reload_empty/magin",
       "range": 16

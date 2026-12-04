@@ -457,7 +457,8 @@
     "swap": {
       "self": 5.7,
       "coop": 2.3
-    }
+    },
+    "spareKg": 1.7
   },
   "slots": {
     "bipod": {

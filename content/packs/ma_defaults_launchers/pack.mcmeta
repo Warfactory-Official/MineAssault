@@ -9,9 +9,12 @@
     "requires": [
       "ma_synth",
       "ma_motions_gl",
+      "ma_motions_m320",
+      "ma_motions_mgl",
       "ma_motions_rpg",
       "ma_launcher_optics",
-      "ma_recoil"
+      "ma_recoil",
+      "ma_attachments"
     ]
   }
 }

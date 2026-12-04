@@ -187,14 +187,6 @@
       "event": "ma_motions_m107:m107/m107_reload_up",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_motions_m107:m107/m107_reload_magrelease",
-      "range": 16
-    },
-    "loadStart.2": {
-      "event": "ma_motions_m107:m107/m107_reload_magout",
-      "range": 16
-    },
     "loadStart.3": {
       "event": "ma_motions_m107:m107/m107_reload_empty_armmag",
       "range": 16

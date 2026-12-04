@@ -9,12 +9,13 @@ import subprocess
 import numpy as np
 
 from malib.axes import source_to_canonical_basis
-from malib.gltf import Gltf, Writer, decompose, translation
+from malib.gltf import Gltf, Writer, decompose, quaternion_from_rotation, quaternion_matrix, translation
 from malib.rig import ROOT, Pose, load_def, mag_base, metres_per_unit
 
 CANONICAL_FRAME = 'mineassault-v2'
 PIVOT = 'grip_right'
 KEY_STEP = 1 / 30  # s
+EASE_STEP = 1 / 60  # s
 HANDS = ('hand_right', 'hand_left')
 
 
@@ -23,6 +24,11 @@ def canonical_matrix(forward, up):
     result[:3, :3] = source_to_canonical_basis(forward, up)
     return result
 
+
+# swing reprofiles, u in [0, 1] -> share of the run: `heavy` = minimum jerk (loaded frame swung by hand: eases out of
+# rest, eases onto its stop); `latch` = same on u^1.4 (slow pick-up, peak late, short continuous arrival at the catch)
+MIN_JERK = lambda u: u ** 3 * (10 - 15 * u + 6 * u * u)
+EASES = {'heavy': MIN_JERK, 'latch': lambda u: MIN_JERK(u ** 1.4)}
 
 SPLICE_GAP = 1 / 30
 SPLICE_STEP = 1 / 30
@@ -87,7 +93,7 @@ def resolved(spec: dict, action: str) -> dict:
         if 'restAt' in p:
             p['restAt'] = [[t(a), t(b)] for a, b in p['restAt']]
         if 'hide' in p:
-            p['hide'] = [t(v) for v in p['hide']]
+            p['hide'] = [[t(a), t(b)] for a, b in p['hide']] if isinstance(p['hide'][0], list) else [t(v) for v in p['hide']]
     for p in spec['source'].get('parts', {}).values():
         if isinstance(p, dict) and action in p.get('actions', [action]):
             part(p)
@@ -110,24 +116,30 @@ def sound_key(spec: dict, key: str) -> str:
 
 
 def window(segments: list) -> dict:
-    """Action segments -> source runs [clip, start, end, gap, rate], forward, one speed; a gap or a clip / `rate`
-    change between segments starts a new run, its first key {@code blend} s (default {@code SPLICE_GAP}) after the
-    previous run's last (smoothstep keys across, {@link ease_splices}). `rate`: run plays that many times faster."""
+    """Action segments -> source runs [clip, start, end, gap, rate], one speed; a gap or a clip / `rate` change between
+    segments starts a new run, its first key {@code blend} s (default {@code SPLICE_GAP}) after the previous run's last
+    (smoothstep keys across, {@link ease_splices}). `rate`: run plays that many times faster. Segment `reverse` => its
+    own run, played end -> start (rate < 0; MGL unload = load loop backward); forward segments ascend per clip."""
     speeds = {s.get('speed', 1.0) for s in segments}
-    if len(speeds) != 1 or any(s.get('reverse') for s in segments) \
-            or any(b['clip'] == a['clip'] and b['start'] < a['end'] for a, b in zip(segments, segments[1:])):
-        raise ValueError(f'motion window {segments}: needs ascending per clip, forward, one speed')
-    runs = [[segments[0]['clip'], segments[0]['start'], segments[0]['end'], 0.0, segments[0].get('rate', 1.0)]]
+    forward = [s for s in segments if not s.get('reverse')]
+    if len(speeds) != 1 or any(b['clip'] == a['clip'] and b['start'] < a['end'] for a, b in zip(forward, forward[1:])):
+        raise ValueError(f'motion window {segments}: needs forward segments ascending per clip, one speed')
+    rate = lambda s: -s.get('rate', 1.0) if s.get('reverse') else s.get('rate', 1.0)
+    runs = [[segments[0]['clip'], segments[0]['start'], segments[0]['end'], 0.0, rate(segments[0])]]
+    starts, out = [0.0], (segments[0]['end'] - segments[0]['start']) / abs(rate(segments[0]))
     for s in segments[1:]:
         last = runs[-1]
-        if s['clip'] == last[0] and s['start'] == last[2] and s.get('rate', 1.0) == last[4]:
+        if s['clip'] == last[0] and s['start'] == last[2] and rate(s) == last[4] > 0:
             if 'blend' in s:
                 raise ValueError(f'segment {s}: blend only after a gap')
             last[2] = s['end']
         else:
-            runs.append([s['clip'], s['start'], s['end'], s.get('blend', SPLICE_GAP), s.get('rate', 1.0)])
+            runs.append([s['clip'], s['start'], s['end'], s.get('blend', SPLICE_GAP), rate(s)])
+            out += runs[-1][3]
+        starts.append(out)
+        out += (s['end'] - s['start']) / abs(rate(s))
     return {'clip': segments[0]['clip'], 'start': segments[0]['start'], 'end': segments[-1]['end'],
-            'speed': speeds.pop(), 'runs': runs}
+            'speed': speeds.pop(), 'runs': runs, 'starts': starts}
 
 
 def out_time(segment: dict, time: float, clip: str | None = None) -> float:
@@ -137,8 +149,8 @@ def out_time(segment: dict, time: float, clip: str | None = None) -> float:
     for c, start, end, gap, rate in segment['runs']:
         offset += gap
         if (clip is None or c == clip) and start - 1e-4 <= time <= end + 1e-4:
-            return offset + (time - start) / rate
-        offset += (end - start) / rate
+            return offset + ((time - start) if rate > 0 else (end - time)) / abs(rate)
+        offset += (end - start) / abs(rate)
     raise ValueError(f'time {time} outside {segment["runs"]}')
 
 
@@ -167,11 +179,16 @@ class Source:
         runs, clips = [], []
         for clip, start, end, _, rate in self.segment['runs']:
             times = np.array([start]) if start == end else self.gltf.key_times(clip, start, end)
-            if rate < 1:  # slowed run: keys every KEY_STEP of output time (source keys too sparse for synthesized keys)
-                times = np.unique(np.r_[times, np.arange(start, end, KEY_STEP * rate)])
+            if abs(rate) < 1:  # slowed run: keys every KEY_STEP of output time (source keys too sparse for synthesized keys)
+                times = np.unique(np.r_[times, np.arange(start, end, KEY_STEP * abs(rate))])
+            for part in source.get('parts', {}).values():  # reprofiled swing: keys every EASE_STEP (sparse source)
+                for c, a, b, _ in (part.get('ease', ()) if isinstance(part, dict) else ()):
+                    if c == clip and a < end and b > start:
+                        dense = np.arange(max(a, start), min(b, end), EASE_STEP)
+                        times = np.unique(np.r_[times, dense[np.abs(dense[:, None] - times).min(1) > EASE_STEP / 4]])
             if abs(times[0] - start) > 1e-4 or abs(times[-1] - end) > 1e-4:
                 raise ValueError(f'action window {clip} {start}..{end} is not keyed at both ends')
-            runs.append(times)
+            runs.append(times if rate > 0 else times[::-1])
             clips += [clip] * len(times)
         self.times = np.concatenate(runs)
         self.clips = clips
@@ -179,8 +196,8 @@ class Source:
         out, offset = [], 0.0
         for (_, start, end, gap, rate), times in zip(self.segment['runs'], runs):
             offset += gap
-            out += [offset + (t - start) / rate for t in times]
-            offset += (end - start) / rate
+            out += [offset + ((t - start) if rate > 0 else (end - t)) / abs(rate) for t in times]
+            offset += (end - start) / abs(rate)
         self.out_times = np.array(out)
         if len(self.times) == 1:  # static pose (idleEmpty): held SPLICE_GAP, motion defs need end > start
             self.times = np.repeat(self.times, 2)
@@ -268,11 +285,18 @@ class Source:
             offset[:3, 3] = np.interp(pose.time, keys[:, 0], keys[:, 1]) * np.asarray(part['pull']) / self.metres
             return offset, np.ones(3)
         now = np.linalg.inv(delta) @ pose.node(part['node'])
+        if 'carrier' in part:  # target node nested under that channel's part: its swing not stacked twice
+            carrier = np.linalg.inv(delta) @ pose.node(self.part(part['carrier'])['node'])
+            now = self.part_rest(part['carrier']) @ np.linalg.inv(carrier) @ now
         rest = self.part_rest(channel)
         if 'turn' in part:  # source part's swing angle x `gain` about weapon axis `turn` (target hinge = rest origin)
-            rotation = (now[:3, :3] / np.linalg.norm(now[:3, :3], axis=0)) @ \
-                (rest[:3, :3] / np.linalg.norm(rest[:3, :3], axis=0)).T
-            angle = np.arccos(np.clip((np.trace(rotation) - 1) / 2, -1, 1)) * part.get('gain', 1.0)
+            angle = self.swing(now, rest)
+            for clip, a, b, shape in part.get('ease', ()):  # run [a, b] source s reprofiled: EASES[shape](u)
+                if a <= pose.time <= b:
+                    ends = [self.swing(self.undriven(Pose(self.gltf, self.canonical, clip, t), part), rest)
+                            for t in (a, b)]
+                    angle = ends[0] + (ends[1] - ends[0]) * EASES[shape]((pose.time - a) / (b - a))
+            angle *= part.get('gain', 1.0)
             axis = np.asarray(part['turn'], float) / np.linalg.norm(part['turn'])
             k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
             offset = np.eye(4)
@@ -290,6 +314,18 @@ class Source:
         for axis in part.get('negate', ()):
             offset[:3, 3]['xyz'.index(axis)] *= -1
         return offset, scale
+
+    @staticmethod
+    def swing(now, rest) -> float:
+        rotation = (now[:3, :3] / np.linalg.norm(now[:3, :3], axis=0)) @ \
+            (rest[:3, :3] / np.linalg.norm(rest[:3, :3], axis=0)).T
+        return float(np.arccos(np.clip((np.trace(rotation) - 1) / 2, -1, 1)))
+
+    def undriven(self, pose, part) -> np.ndarray:
+        """Part node at `pose`, gun motion removed (weapon frame)."""
+        weapon = self.spec['source']['weapon']
+        delta = pose.node(weapon) @ np.linalg.inv(self.reference.node(weapon))
+        return np.linalg.inv(delta) @ pose.node(part['node'])
 
     def reference_contact(self, role):
         """Contact frame at the reference pose: hand frame for a hand contact (grip roles carry hand orientation)."""
@@ -312,22 +348,32 @@ class Source:
 
 BELT_REST_M = 0.005
 BELT_STILL_MPS = 0.05
+BELT_OUT_M = 0.05
 
 
 def belt_held(source: Source) -> list[float] | None:
-    """Spec `source.belt {lead, actions}`: [grab, lay] motion s = lead link's last run moving (body frame) ending at
-    its reference pose (tray); walk back stops at a splice or a still key."""
+    """Spec `source.belt {lead, actions, lift}`: `actions` [grab, lay] motion s = lead link's last run moving (body
+    frame) ending at its reference pose (tray); walk back stops at a splice or a still key. `lift` (belt leaves with
+    the box: unload) [off, out] = lead's first key off the tray, first key the magazine part is {@link BELT_OUT_M} out."""
     belt = source.spec['source'].get('belt')
-    if belt is None or source.action not in belt['actions']:
+    if belt is None or source.action not in belt['actions'] + belt.get('lift', []):
         return None
     weapon, lead = source.spec['source']['weapon'], belt['lead']
 
-    def local(pose):
-        return (np.linalg.inv(pose.node(weapon)) @ pose.node(lead))[:3, 3] * source.metres
+    def local(pose, node=lead):
+        return (np.linalg.inv(pose.node(weapon)) @ pose.node(node))[:3, 3] * source.metres
 
     rest = local(source.reference)
     at = [local(source.pose(t, c)) for t, c in zip(source.times, source.clips)]
     seated = [float(np.linalg.norm(p - rest)) < BELT_REST_M for p in at]
+    base = source.out_times[0]
+    if source.action in belt.get('lift', []):
+        box = source.spec['source']['parts']['magazine']['node']
+        seat = local(source.reference, box)
+        off = next(i for i, s in enumerate(seated) if not s) - 1
+        out = next(i for i in range(off, len(at))
+                   if np.linalg.norm(local(source.pose(source.times[i], source.clips[i]), box) - seat) >= BELT_OUT_M)
+        return [round(float(source.out_times[off] - base), 6), round(float(source.out_times[out] - base), 6)]
     lay = len(at) - 1
     while lay > 0 and seated[lay - 1]:
         lay -= 1
@@ -340,19 +386,22 @@ def belt_held(source: Source) -> list[float] | None:
         if dt > 0 and np.linalg.norm(at[grab] - at[grab - 1]) / dt < BELT_STILL_MPS:
             break
         grab -= 1
-    base = source.out_times[0]
     return [round(float(source.out_times[grab] - base), 6), round(float(source.out_times[lay] - base), 6)]
 
 
 def reach(hand, spec: dict, contact, time: float):
     """Spec `reaches.<action>[]` {hand, contact, at (m, weapon axes, from contact), point (hand +Y onto this weapon
-    axis), keys [[t, w]] (source s), carry [part channels]}: hand (pivot frame, m) moved w of the way to `contact + at`,
-    +Y turned w toward `point` -> (hand, shift m)."""
+    axis), keys [[t, w]] (source s), carry [part channels], ride (part channel | [inner .. outer])}: hand (pivot frame, m) moved w of the
+    way to `contact + at`, +Y turned w toward `point` -> (hand, shift m). `ride`: `contact` = the posed one (rides that
+    part like the binding's grab rider); hand contact (`oriented`) => hand turned w onto its frame."""
     keys = np.asarray(spec['keys'], float)
     w = float(np.interp(time, keys[:, 0], keys[:, 1], left=0.0, right=0.0))
     out = hand.copy()
     shift = w * (contact[:3, 3] + np.asarray(spec['at'], float) - hand[:3, 3])
     out[:3, 3] += shift
+    if 'ride' in spec and spec.get('oriented') and w > 0:
+        out[:3, :3] = quaternion_matrix(slerp(quaternion_from_rotation(hand[:3, :3]),
+                                              quaternion_from_rotation(contact[:3, :3]), w))
     if 'point' in spec and w > 0:
         y = hand[:3, 1] / np.linalg.norm(hand[:3, 1])
         goal = np.asarray(spec['point'], float) / np.linalg.norm(spec['point'])
@@ -363,6 +412,15 @@ def reach(hand, spec: dict, contact, time: float):
             k = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
             out[:3, :3] = (np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k) @ hand[:3, :3]
     return out, shift
+
+
+def ridden(source, contact, channel: str, offset) -> np.ndarray:
+    """Contact (pivot frame, m) carried by part `channel` at `offset` ({@link Source#part_offset}): O + d + R (K - O)."""
+    origin = (source.part_origin(channel) - source.pivot()[:3, 3]) * source.metres
+    out = contact.copy()
+    out[:3, :3] = offset[:3, :3] @ contact[:3, :3]
+    out[:3, 3] = origin + offset[:3, 3] * source.metres + offset[:3, :3] @ (contact[:3, 3] - origin)
+    return out
 
 
 def extract(spec: dict, action: str) -> tuple[bytes, dict]:
@@ -394,7 +452,9 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         w[:3, 3] *= metres
         weapon.append(decompose(w))
         frame_inverse = np.linalg.inv(frame)
-        carried = {}
+        carried, posed = {}, {}
+        for channel in parts:
+            offsets[channel], posed[channel] = source.part_offset(pose, channel, frame @ pivot_inverse, offsets[channel])
         for channel, hand in hand_frames.items():
             if channel not in hands:
                 continue
@@ -404,7 +464,11 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
                 h[:3, :3] = h[:3, :3] @ turns[channel]
             for r in reaches:
                 if r['hand'] == channel:
-                    h, shift = reach(h, r, contacts[r['contact']], pose.time)
+                    contact = contacts[r['contact']]
+                    for ride in ([r['ride']] if isinstance(r.get('ride'), str) else r.get('ride', ())):
+                        contact = ridden(source, contact, ride, offsets[ride])
+                    h, shift = reach(h, {**r, 'oriented': 'hand' in spec['source']['contacts'][r['contact']]}, contact,
+                                     pose.time)
                     for part in r.get('carry', ()):
                         carried[part] = carried.get(part, 0) + shift
             hands[channel].append(decompose(h))
@@ -414,9 +478,9 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             d = frame_inverse[:3, :3] @ direction
             hands[channel].append((d * metres, np.array([0.0, 0.0, 0.0, 1.0]), np.ones(3)))
         for channel in parts:
-            offsets[channel], scale = source.part_offset(pose, channel, frame @ pivot_inverse, offsets[channel])
-            hide = source.part(channel).get('hide')  # [a, b] source s: scale 0 (part stowed, single-mesh source)
-            if hide and hide[0] <= pose.time <= hide[1]:
+            scale = posed[channel]
+            hide = source.part(channel).get('hide')  # [a, b] | [[a, b], ..] source s: scale 0 (part stowed, single-mesh source)
+            if hide and any(a <= pose.time <= b for a, b in (hide if isinstance(hide[0], list) else [hide])):
                 scale = np.zeros(3)
             t, r, _ = decompose(offsets[channel])
             hands[channel].append((t * metres + carried.get(channel, 0), r, scale))
@@ -433,10 +497,10 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             extras['mineassaultMotionOrigin'] = [float(v) for v in origin]
         mag = spec['source']['contacts'].get('mag_socket', {})
         if channel in ('magazine', 'magazine_drop') and 'meshes' in mag:
-            weapon = source.reference.node(spec['source']['weapon'])  # insert axis: weapon frame
+            gun = source.reference.node(spec['source']['weapon'])  # insert axis: weapon frame
             points = source.reference.mesh_points(mag['meshes'])
-            seated = (np.c_[points, np.ones(len(points))] @ np.linalg.inv(weapon).T)[:, :3]
-            base = (weapon @ np.r_[mag_base(seated, mag.get('insert', '+Y')), 1])[:3]
+            seated = (np.c_[points, np.ones(len(points))] @ np.linalg.inv(gun).T)[:, :3]
+            base = (gun @ np.r_[mag_base(seated, mag.get('insert', '+Y')), 1])[:3]
             extras['mineassaultMotionMagBase'] = [float(v) for v in
                                                   pivot_inverse[:3, :3] @ (base - source.part_origin(channel)) * metres]
         doc['nodes'].append({'name': f'motion_{channel}', 'extras': extras})
@@ -504,7 +568,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
     if action in spec.get('commits', {}):
         definition['commit'] = round(out_time(source.segment, spec['commits'][action]) - first, 6)
     if len(segments) > 1:
-        definition['cuts'] = [round(out_time(source.segment, s['start'], s['clip']) - first, 6) for s in segments[1:]]
+        definition['cuts'] = [round(t, 6) for t in source.segment['starts'][1:]]
     held = belt_held(source)
     if held is not None:
         definition['belt'] = {'held': held}

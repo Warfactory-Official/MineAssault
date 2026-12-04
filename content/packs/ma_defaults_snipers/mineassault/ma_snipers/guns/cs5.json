@@ -287,14 +287,6 @@
       "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
-      "range": 16
-    },
-    "loadStart.2": {
-      "event": "ma_motions_awp:ai_awp/awp_reload_empty_mag_drop",
-      "range": 16
-    },
     "loadStart.3": {
       "event": "ma_motions_awp:ai_awp/awp_reload_empty_rattle",
       "range": 16
@@ -674,5 +666,6 @@
   "barrel": {
     "perShot": 2.46,
     "tau": 146
-  }
+  },
+  "ejectDelay": 0.5
 }

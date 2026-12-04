@@ -182,10 +182,17 @@ class AimTest {
     @Test
     void factors() {
         assertEquals(0.8F, Recoil.pitchFactor(M4, 1, Posture.STAND, Rest.NONE), 1e-6);
-        assertEquals(0.9F * 0.5F, Recoil.pitchFactor(M4, 0.5F, Posture.PRONE, Rest.NONE), 1e-6);
-        assertEquals(0.1F, Recoil.yawFactor(M4, 0, Posture.PRONE, Rest.NONE), 1e-6);
+        assertEquals(0.9F * 0.5F * Recoil.PRONE_EXTRA, Recoil.pitchFactor(M4, 0.5F, Posture.PRONE, Rest.NONE), 1e-6);
+        assertEquals(0.1F * Recoil.PRONE_EXTRA, Recoil.yawFactor(M4, 0, Posture.PRONE, Rest.NONE), 1e-6);
         assertEquals(0.7F, Recoil.yawFactor(M4, 0, Posture.KNEEL, Rest.NONE), 1e-6);
         assertEquals(0.7F * 0.4F, Recoil.yawFactor(M4, 0, Posture.KNEEL, Rest.BIPOD), 1e-6, "bipod");
+    }
+
+    @Test
+    void braceNeverShrinksTheViewmodelKick() {
+        float b = Recoil.brace(M4, Posture.PRONE, Rest.BIPOD);
+        assertEquals(Recoil.PRONE_KICK, b * Recoil.visualGain(b, Posture.PRONE), 1e-6, "prone bipod: standing kick x prone");
+        assertEquals(1, Recoil.visualGain(1, Posture.STAND), 1e-6);
     }
 
     @Test

@@ -49,7 +49,7 @@ import com.wf.mineassault.view.ViewmodelRenderer;
  * frame.
  */
 public final class BeltDebug {
-    public enum Hidden {DRAWN, NO_MAG, NOT_BELT, NO_FEED_NODE, EMPTY, NO_LINK_MODEL, NO_LINKS, CUT_OFF_SCREEN, NOT_HELD}
+    public enum Hidden {DRAWN, NO_MAG, NOT_BELT, NO_FEED_NODE, EMPTY, NO_LINK_MODEL, NO_LINKS, CUT_OFF_SCREEN, NOT_HELD, STOWED}
 
     private static final Logger LOG = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();

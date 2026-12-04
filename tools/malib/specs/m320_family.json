@@ -1,0 +1,143 @@
+{
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0.0,
+    "end": 1.1806000471115112
+   }
+  ],
+  "loadStart": [
+   {
+    "clip": "reload_empty",
+    "start": 0.0,
+    "end": 3.0799999237060547
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0.0,
+    "end": 5.875
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0.0,
+    "end": 5.875
+   }
+  ]
+ },
+ "reversed": {
+  "takedown": "draw"
+ },
+ "realLengthM": 0.71,
+ "motion": {
+  "pack": "content/packs/ma_motions_m320",
+  "family": "ma_motions_m320:m320"
+ },
+ "source": {
+  "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/m320.glb",
+  "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m320.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "gun",
+  "reference": {
+   "clip": "static_idle",
+   "time": 0.0
+  },
+  "hands": {
+   "hand_right": "rightArmModel",
+   "hand_left": "leftArmModel"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "load_socket": {
+    "node": "round"
+   }
+  },
+  "body": {
+   "meshes": [
+    "gun"
+   ],
+   "exclude": [
+    "chamber",
+    "barrel",
+    "round",
+    "head",
+    "case",
+    "sight",
+    "sight_illuminated"
+   ]
+  },
+  "parts": {
+   "chamber": "chamber",
+   "stock": {
+    "pull": [
+     0.0,
+     0.0,
+     -0.1
+    ],
+    "keys": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.52,
+      1.0
+     ],
+     [
+      0.56,
+      0.0
+     ]
+    ],
+    "actions": [
+     "draw"
+    ]
+   },
+   "round": {
+    "node": "round",
+    "origin": "load_socket",
+    "actions": [
+     "loadStart"
+    ],
+    "hide": [
+     0.0,
+     1.32
+    ],
+    "carrier": "chamber"
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "namespace": "tz_tacz",
+  "prefix": [
+   "m320/"
+  ],
+  "events": [
+   "dry_fire"
+  ],
+  "description": "[MA] M320 side-swing breech motions (TACZ M320)",
+  "credits": "# Credit required\n\n- `models/motions/m320/*.glb`, `sounds/m320/*.ogg`: TACZ default gun pack `tacz_default_gun` M320 (`gun/m320`) clips + foley, extracted by `tools/ma.py motion-extract m320_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+ },
+ "sounds": {
+  "draw": "draw",
+  "dryFire": "dryFire",
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "inspect": "inspect",
+  "inspectEmpty": "inspectEmpty",
+  "loadStart": "loadStart",
+  "takedown": "holster"
+ },
+ "tails": {}
+}

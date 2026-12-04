@@ -134,6 +134,12 @@
     }
   },
   "roundNodes": {
-    "ma_round": 0
+    "Cylinder.004_0": 0
+  },
+  "hide": [
+    "ma_round"
+  ],
+  "pose": {
+    "hold": "pistol"
   }
 }

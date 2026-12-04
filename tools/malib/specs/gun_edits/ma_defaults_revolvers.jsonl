@@ -1,1 +1,32 @@
 {"gun": "agl45", "op": "irons", "rear": [0.0, 72.8, 72.5], "front": [0.0, 72.8, -157.6], "time": "2026-12-03T10:37:11+00:00"}
+{"gun": "colt_python", "op": "frame", "role": "grip_right", "at": [10.8, -29.0, 11.1], "rotation": [-0.03958, 0.72996, -0.68229, 0.00894], "time": "2026-12-04T14:04:53+00:00"}
+{"gun": "colt_python", "op": "frame", "role": "grip_left", "at": [-20.6, -46.3, 8.8], "rotation": [-0.15766, 0.75281, -0.56639, 0.29602], "time": "2026-12-04T14:04:53+00:00"}
+{"gun": "colt_python_2020", "op": "frame", "role": "grip_right", "at": [13.1, -29.5, 11.0], "rotation": [-0.03958, 0.72996, -0.68229, 0.00894], "time": "2026-12-04T14:04:54+00:00"}
+{"gun": "colt_python_2020", "op": "frame", "role": "grip_left", "at": [-22.9, -46.8, 8.7], "rotation": [-0.15766, 0.75281, -0.56639, 0.29602], "time": "2026-12-04T14:04:54+00:00"}
+{"gun": "python_nk", "op": "frame", "role": "grip_right", "at": [15.3, -28.3, 28.8], "rotation": [-0.03958, 0.72996, -0.68229, 0.00894], "time": "2026-12-04T14:04:56+00:00"}
+{"gun": "python_nk", "op": "frame", "role": "grip_left", "at": [-25.1, -45.6, 26.5], "rotation": [-0.15766, 0.75281, -0.56639, 0.29602], "time": "2026-12-04T14:04:56+00:00"}
+{"gun": "rhino", "op": "frame", "role": "grip_right", "at": [10.1, -18.5, 12.6], "rotation": [-0.03958, 0.72996, -0.68229, 0.00894], "time": "2026-12-04T14:04:58+00:00"}
+{"gun": "rhino", "op": "frame", "role": "grip_left", "at": [-19.9, -35.8, 10.3], "rotation": [-0.15766, 0.75281, -0.56639, 0.29602], "time": "2026-12-04T14:04:58+00:00"}
+{"gun": "agl45", "op": "frame", "role": "grip_right", "at": [7.9, -14.8, 30.5], "rotation": [-0.03958, 0.72996, -0.68229, 0.00894], "time": "2026-12-04T14:05:04+00:00"}
+{"gun": "agl45", "op": "frame", "role": "grip_left", "at": [-17.7, -32.1, 28.2], "rotation": [-0.15766, 0.75281, -0.56639, 0.29602], "time": "2026-12-04T14:05:04+00:00"}
+{"gun": "colt_python", "op": "reparent", "node": "raw:^ma_round$", "to": "raw:^ma_cylinder$", "time": "2026-12-04T14:05:41+00:00"}
+{"gun": "rhino", "op": "reparent", "node": "raw:^ma_round$", "to": "raw:^ma_cylinder$", "time": "2026-12-04T14:05:43+00:00"}
+{"gun": "colt_python_2020", "op": "def", "path": "roundNodes", "value": {"357 Magnum 1": 0, "357 Magnum 1.001": 1, "357 Magnum 1.002": 2, "357 Magnum 1.003": 3, "357 Magnum 1.004": 4, "357 Magnum 1.005": 5}, "time": "2026-12-04T14:05:44+00:00"}
+{"gun": "colt_python_2020", "op": "def", "path": "hide", "value": ["ma_round"], "time": "2026-12-04T14:05:44+00:00"}
+{"gun": "python_nk", "op": "def", "path": "roundNodes", "value": {"cartridge_8": 0, "cartridge.001_9": 1, "cartridge.002_10": 2, "cartridge.003_11": 3, "cartridge.004_12": 4, "cartridge.005_13": 5}, "time": "2026-12-04T14:05:46+00:00"}
+{"gun": "python_nk", "op": "def", "path": "hide", "value": ["ma_round"], "time": "2026-12-04T14:05:46+00:00"}
+{"gun": "agl45", "op": "def", "path": "roundNodes", "value": {"Cylinder.004_0": 0}, "time": "2026-12-04T14:05:52+00:00"}
+{"gun": "agl45", "op": "def", "path": "hide", "value": ["ma_round"], "time": "2026-12-04T14:05:52+00:00"}
+{"gun": "python_nk", "op": "trs", "nodes": "raw:^cartridge(\\.00[1-5])?_[0-9]+$", "time": "2026-12-04T14:10:02+00:00"}
+{"gun": "colt_python_2020", "op": "trs", "nodes": "raw:^357 Magnum 1(\\.00[1-5])?$", "time": "2026-12-04T14:10:03+00:00"}
+{"gun": "agl45", "op": "trs", "nodes": "raw:^Cylinder\\.004_0$", "time": "2026-12-04T14:10:08+00:00"}
+{"gun": "colt_python", "op": "frame", "role": "grip_left", "rotation": [-0.05879, 0.72566, -0.58159, 0.36292], "time": "2026-12-04T14:10:52+00:00"}
+{"gun": "colt_python_2020", "op": "frame", "role": "grip_left", "rotation": [-0.05967, 0.7279, -0.57891, 0.36257], "time": "2026-12-04T14:10:54+00:00"}
+{"gun": "python_nk", "op": "frame", "role": "grip_left", "rotation": [-0.05393, 0.74396, -0.55501, 0.3682], "time": "2026-12-04T14:10:56+00:00"}
+{"gun": "rhino", "op": "frame", "role": "grip_left", "rotation": [-0.10071, 0.71239, -0.60997, 0.3321], "time": "2026-12-04T14:10:57+00:00"}
+{"gun": "agl45", "op": "frame", "role": "grip_left", "rotation": [-0.05699, 0.72229, -0.58544, 0.36375], "time": "2026-12-04T14:11:02+00:00"}
+{"gun": "colt_python", "op": "def", "path": "pose.hold", "value": "pistol", "time": "2026-12-04T14:12:28+00:00"}
+{"gun": "colt_python_2020", "op": "def", "path": "pose.hold", "value": "pistol", "time": "2026-12-04T14:12:29+00:00"}
+{"gun": "python_nk", "op": "def", "path": "pose.hold", "value": "pistol", "time": "2026-12-04T14:12:31+00:00"}
+{"gun": "rhino", "op": "def", "path": "pose.hold", "value": "pistol", "time": "2026-12-04T14:12:32+00:00"}
+{"gun": "agl45", "op": "def", "path": "pose.hold", "value": "pistol", "time": "2026-12-04T14:12:38+00:00"}

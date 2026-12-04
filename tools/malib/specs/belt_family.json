@@ -75,7 +75,7 @@
    {"clip": "reload_tactical", "start": 0.4, "end": 0.7667},
    {"clip": "reload_tactical", "start": 0.7667, "end": 1.1},
    {"clip": "reload_tactical", "start": 1.1, "end": 1.4667},
-   {"clip": "reload_tactical", "start": 1.4667, "end": 1.6},
+   {"clip": "reload_tactical", "start": 1.4667, "end": 2.0},
    {"clip": "reload_tactical", "start": 4.5, "end": 5.2},
    {"clip": "reload_tactical", "start": 5.2, "end": 5.9}
   ],
@@ -96,7 +96,7 @@
  "realLengthM": 1.04,
  "motion": {"pack": "content/packs/ma_motions_belt", "family": "ma_motions_belt:belt"},
  "source": {
-  "belt": {"lead": "8", "actions": ["beltFeed"]},
+  "belt": {"lead": "8", "actions": ["beltFeed"], "lift": ["unload"]},
   "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/m249.glb",
   "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m249.json",
   "forward": "-Z",
@@ -121,7 +121,13 @@
   "parts": {
    "cover": {"node": "cap", "actions": ["beltFeed", "unload", "inspect", "inspectEmpty", "inspectUnloaded", "draw"]},
    "charging_handle": "pull_handle",
-   "magazine": {"node": "ammoModel", "origin": "mag_socket"},
+   "magazine": {
+    "node": "ammoModel",
+    "origin": "mag_socket",
+    "byAction": {
+     "unload": {"hide": [2.0, 5.9]}
+    }
+   },
    "trigger": {
     "pull": [0.0, 0.0, 0.004],
     "keys": [[0.0, 1.0], [0.05, 1.0], [0.1, 0.0]],

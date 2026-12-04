@@ -22,6 +22,7 @@ import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.fx.client.LaserRender;
 import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.fx.client.WeaponLights;
+import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagRef;
@@ -83,11 +84,15 @@ public final class PackItemAppearance implements ItemAppearance {
     /** Hides of every variant: parked parts. */
     private final List<PoseDriver> fixedHide = new ArrayList<>();
     private int[] defHide = new int[0];
-    /** Idle clip per fitted placement. */
-    private final Map<PlacementNodes, GltfAnimation> variants = new HashMap<>();
+    /** Idle clip per shown round count, current placement. */
+    private final Map<Integer, GltfAnimation> variants = new HashMap<>();
     @Nullable
     private Map<Slot, Mount> lastFitted;
+    private PlacementNodes lastPlaced = PlacementNodes.NONE;
+    private int lastRounds = -1;
     private GltfAnimation lastVariant;
+    /** {@code parts.roundNodes}: slots + counts. */
+    private int[] roundSlots = new int[0], roundCounts = new int[0];
     private float idleTime;
     /** Idle-pose body box, model space: min xyz, max xyz. */
     private final float[] body = new float[6];
@@ -174,6 +179,7 @@ public final class PackItemAppearance implements ItemAppearance {
         fixedHide.clear();
         variants.clear();
         lastFitted = null;
+        lastRounds = -1;
         List<PoseDriver> hide = new ArrayList<>();
         if (gun != null) {
             List<GunDef.Segment> segs = gun.animations().get(GunAction.IDLE);
@@ -185,6 +191,12 @@ public final class PackItemAppearance implements ItemAppearance {
             defHide = gun.hide().stream().mapToInt(t::slotOfName).toArray();
             for (int n : defHide) {
                 hide.add(NodeHide.of(t, n));
+            }
+            roundSlots = gun.parts().roundNodes().keySet().stream().mapToInt(t::slotOfName).toArray();
+            roundCounts = gun.parts().roundNodes().values().stream().mapToInt(Integer::intValue).toArray();
+            int held = role(t, RigRole.HELD_ROUND);
+            if (held >= 0) {
+                fixedHide.add(NodeHide.of(t, held));
             }
         }
         hide.addAll(fixedHide);
@@ -361,8 +373,14 @@ public final class PackItemAppearance implements ItemAppearance {
         GunState s = Guns.state(stack);
         if (s.attachments() != lastFitted) {
             lastFitted = s.attachments();
-            lastVariant = variants.computeIfAbsent(PlacementNodes.of(gun, s, cached.layout().nodeTable()),
-                    this::variant);
+            lastPlaced = PlacementNodes.of(gun, s, cached.layout().nodeTable());
+            variants.clear();
+            lastRounds = -1;
+        }
+        int rounds = GunLogic.internalFeed(gun) ? s.internal().total() : s.mag().map(MagRef::live).orElse(0);
+        if (rounds != lastRounds) {
+            lastRounds = rounds;
+            lastVariant = variants.computeIfAbsent(rounds, r -> variant(lastPlaced, r));
         }
         return lastVariant;
     }
@@ -407,10 +425,20 @@ public final class PackItemAppearance implements ItemAppearance {
 
     /** Idle clip: {@code def.hide} minus placement show, plus placement hide. */
     private GltfAnimation variant(PlacementNodes placed) {
+        return variant(placed, Integer.MAX_VALUE);
+    }
+
+    /** {@link #variant(PlacementNodes)} + round nodes past {@code rounds} hidden. */
+    private GltfAnimation variant(PlacementNodes placed, int rounds) {
         NodeTable t = cached.layout().nodeTable();
         List<PoseDriver> hide = new ArrayList<>(fixedHide);
         for (int n : placed.hidden(defHide)) {
             hide.add(NodeHide.of(t, n));
+        }
+        for (int i = 0; i < roundSlots.length; i++) {
+            if (rounds <= roundCounts[i]) {
+                hide.add(NodeHide.of(t, roundSlots[i]));
+            }
         }
         return with(idle, hide);
     }
@@ -546,8 +574,9 @@ public final class PackItemAppearance implements ItemAppearance {
         GunState s = Guns.state(stack);
         Vec3 mz = socket(at, Underbarrel.selected(s) == null ? muzzle
                 : MountRender.muzzle(gun, s, idlePalette, scratch2), cam);
-        Vec3 ej = socket(at, Underbarrel.selected(s) == null ? eject
-                : MountRender.under(gun, s, idlePalette, scratch2, RigRole.EJECT) ? scratch2 : null, cam);
+        Matrix4f ejectNode = Underbarrel.selected(s) == null ? eject
+                : MountRender.under(gun, s, idlePalette, scratch2, RigRole.EJECT) ? scratch2 : null;
+        Vec3 ej = socket(at, ejectNode, cam);
         Vec3 body = e.getPosition(pt);
         if (mz != null && mz.distanceToSqr(body) > FX_REACH * FX_REACH
                 || ej != null && ej.distanceToSqr(body) > FX_REACH * FX_REACH) {
@@ -561,8 +590,9 @@ public final class PackItemAppearance implements ItemAppearance {
             }
         }
         Underbarrel.Armed a = Underbarrel.armed(gun, s);
-        MuzzleFx.drawn(e, a.def(), a.state(), mz, ej, e.getViewVector(pt),
-                Vec3.directionFromRotation(0, e.getViewYRot(pt) + 90), pt);
+        Vector3f out = ejectNode == null ? TIP.zero()
+                : at.transformDirection(ejectNode.transformDirection(TIP.set(1, 0, 0))).normalize();
+        MuzzleFx.drawn(e, a.def(), a.state(), mz, ej, e.getViewVector(pt), new Vec3(out.x, out.y, out.z), pt);
     }
 
     @Nullable

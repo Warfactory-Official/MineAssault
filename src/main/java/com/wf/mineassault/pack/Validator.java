@@ -289,7 +289,7 @@ final class Validator {
                 MotionRig rig = motion.family().equals(gun.animationFamily()) ? motionRigs.get(motion.id()) : null;
                 if (rig == null || gun.animations().containsKey(motion.action())) continue;
                 for (MotionChannel channel : rig.channels().keySet()) {
-                    if (channel.part() == null) continue;
+                    if (channel.part() == null || channel.optional()) continue;
                     for (RigRole role : List.of(channel.part(), channel.origin())) {
                         if (semanticRig == null || !semanticRig.has(role)) {
                             err(raw.get(gun.id()), "model: family motion " + motion.id() + " part channel "

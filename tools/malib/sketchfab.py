@@ -1486,9 +1486,19 @@ def place(body: Body, gun: dict, final: bool):
         if role not in roles and not final:
             continue
         at, rotation = (f['at'], f.get('rotation')) if isinstance(f, dict) else (f, None)
-        roles[role]['translation'] = [v / 1000 / body.metres for v in at]
+        node = roles[role]
+        slot = next(i for i, n in enumerate(body.doc['nodes']) if n is node)
+        parent = body.scene.parents[slot] if slot < len(body.scene.parents) else body.root
+        frame = np.eye(4) if parent in (-1, body.root) \
+            else np.linalg.inv(body.scene.world[body.root]) @ body.scene.world[parent]  # rails riding a part
+        frame_inverse = np.linalg.inv(frame)
+        node['translation'] = (frame_inverse @ np.r_[np.asarray(at, float) / 1000 / body.metres, 1])[:3].tolist()
         if rotation:
-            roles[role]['rotation'] = rotation
+            turn = frame_inverse[:3, :3] / np.linalg.norm(frame_inverse[:3, :3], axis=0)
+            node['rotation'] = quaternion_from_rotation(turn @ quaternion_matrix(rotation)[:3, :3]).tolist()
+        elif parent not in (-1, body.root) and not np.allclose(frame[:3, :3] / np.linalg.norm(frame[:3, :3], axis=0),
+                                                                 np.eye(3)):
+            raise ValueError(f'{role}: unrotated frame under a turned parent')
 
 
 def insert(motion: dict) -> str:

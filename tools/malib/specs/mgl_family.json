@@ -1,0 +1,144 @@
+{
+ "actions": {
+  "draw": [{"clip": "draw", "start": 0.0, "end": 0.26669999957084656}],
+  "loadStart": [{"clip": "reload_empty", "start": 0.0, "end": 0.8667}],
+  "inspect": [
+   {"clip": "inspect", "start": 0.0, "end": 1.166700005531311},
+   {"clip": "inspect", "start": 1.166700005531311, "end": 1.899999976158142},
+   {"clip": "inspect", "start": 1.899999976158142, "end": 4.5},
+   {"clip": "inspect", "start": 4.5, "end": 5.433300018310547},
+   {"clip": "inspect", "start": 5.433300018310547, "end": 6.066699981689453},
+   {"clip": "inspect", "start": 6.066699981689453, "end": 6.933300018310547},
+   {"clip": "inspect", "start": 6.933300018310547, "end": 7.3333001136779785},
+   {"clip": "inspect", "start": 7.3333001136779785, "end": 7.933300018310547}
+  ],
+  "inspectEmpty": [
+   {"clip": "inspect_empty", "start": 0.0, "end": 1.166700005531311},
+   {"clip": "inspect_empty", "start": 1.166700005531311, "end": 1.899999976158142},
+   {"clip": "inspect_empty", "start": 1.899999976158142, "end": 4.5},
+   {"clip": "inspect_empty", "start": 4.5, "end": 5.433300018310547},
+   {"clip": "inspect_empty", "start": 5.433300018310547, "end": 6.066699981689453},
+   {"clip": "inspect_empty", "start": 6.066699981689453, "end": 6.933300018310547},
+   {"clip": "inspect_empty", "start": 6.933300018310547, "end": 7.3333001136779785},
+   {"clip": "inspect_empty", "start": 7.3333001136779785, "end": 7.933300018310547}
+  ],
+  "loadLoop": [{"clip": "reload_empty", "start": 0.8667, "end": 1.45}],
+  "loadEnd": [{"clip": "reload_empty", "start": 2.0, "end": 2.3333}],
+  "unload": [
+   {"clip": "reload_empty", "start": 0.0, "end": 0.6667},
+   {"clip": "reload_empty", "start": 1.3667, "end": 1.45, "reverse": true, "rate": 0.25, "blend": 0.25},
+   {"clip": "reload_empty", "start": 0.8916, "end": 1.3667, "reverse": true},
+   {"clip": "reload_empty", "start": 2.0, "end": 2.3333, "blend": 0.2}
+  ]
+ },
+ "reversed": {"takedown": "draw"},
+ "realLengthM": 1.05,
+ "motion": {"pack": "content/packs/ma_motions_mgl", "family": "ma_motions_mgl:mgl"},
+ "source": {
+  "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/db_long.glb",
+  "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/db_long.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "Db",
+  "reference": {"clip": "static_idle", "time": 0.0},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
+  "contacts": {
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "load_socket": {"node": "bullet_1"},
+   "chamber_grab": {"hand": "hand_left"}
+  },
+  "body": {"meshes": ["rear_steel", "wood_stock"], "exclude": ["bullet_1", "bullet_2", "ejector"]},
+  "parts": {
+   "chamber": {
+    "node": "front_part",
+    "turn": [0, 0, -1],
+    "ease": [["reload_empty", 0.19, 0.46, "heavy"], ["reload_empty", 2.0, 2.2, "latch"]]
+   },
+   "round": {
+    "node": "bullet_1",
+    "origin": "load_socket",
+    "actions": ["loadStart", "loadLoop", "unload"],
+    "hide": [0.0, 0.86],
+    "carrier": "chamber",
+    "byAction": {
+     "unload": {
+      "hide": [[0.0, 0.8916], [1.9, 2.4]]
+     }
+    }
+   }
+  }
+ },
+ "foley": {
+  "pack": "content/T1/tz_tacz.tacz_default_gun",
+  "namespace": "tz_tacz",
+  "prefix": ["db_short/", "db_long/", "m320/"],
+  "events": ["dry_fire"],
+  "description": "[MA] MGL drum launcher motions: open, one round per loop, close (TACZ double barrel)",
+  "credits": "# Credit required\n\n- `models/motions/mgl/*.glb`, `sounds/{db_short,db_long,m320}/*.ogg`: TACZ default gun pack `tacz_default_gun` double barrel (`gun/db_long`) clips (reload cut to open / per-round load / close) + foley, M320 shoot foley, extracted by `tools/ma.py motion-extract mgl_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+ },
+ "sounds": {
+  "draw": "draw",
+  "dryFire": "dryFire",
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "inspect": "inspect",
+  "inspectEmpty": "inspectEmpty",
+  "loadStart": "loadStart",
+  "takedown": "holster"
+ },
+ "tails": {},
+ "reaches": {
+  "loadStart": [
+   {
+    "hand": "hand_left",
+    "contact": "chamber_grab",
+    "ride": "chamber",
+    "at": [0, 0, 0],
+    "keys": [[0.0, 1], [0.8667, 1]]
+   }
+  ],
+  "loadLoop": [
+   {
+    "hand": "hand_left",
+    "contact": "chamber_grab",
+    "ride": "chamber",
+    "at": [0, 0, 0],
+    "keys": [[0.85, 1], [1.46, 1]]
+   },
+   {
+    "hand": "hand_right",
+    "contact": "load_socket",
+    "ride": ["round", "chamber"],
+    "at": [0, 0.022, 0.03],
+    "keys": [[0.8667, 0], [0.892, 1], [1.15, 1], [1.3, 0]]
+   }
+  ],
+  "loadEnd": [
+   {
+    "hand": "hand_left",
+    "contact": "chamber_grab",
+    "ride": "chamber",
+    "at": [0, 0, 0],
+    "keys": [[2.0, 1], [2.3333, 1]]
+   }
+  ],
+  "unload": [
+   {
+    "hand": "hand_left",
+    "contact": "chamber_grab",
+    "ride": "chamber",
+    "at": [0, 0, 0],
+    "keys": [[0.0, 1], [2.3333, 1]]
+   },
+   {
+    "hand": "hand_right",
+    "contact": "load_socket",
+    "ride": ["round", "chamber"],
+    "at": [0, 0.022, 0.03],
+    "keys": [[0.8916, 1], [1.4, 1], [1.45, 0]]
+   }
+  ]
+ }
+}

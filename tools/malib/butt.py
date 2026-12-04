@@ -50,6 +50,8 @@ def probe(model: Gltf, definition: dict):
     frames = irons.model_frames(model, world)
     if 'muzzle' not in frames or 'breech' not in frames or launcher(definition):
         return None
+    if (definition.get('pose') or {}).get('hold') == 'pistol':
+        return {'stockless': 0.0}
     mpu = metres_per_unit(definition)
     scene = {d for r in model.doc['scenes'][model.doc.get('scene', 0)]['nodes'] for d in model.descendants(r)}
     loose = {d for slot, n in enumerate(model.nodes) if (n.get('extras') or {}).get(assetcheck.ROLE) in LOOSE

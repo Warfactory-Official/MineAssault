@@ -46,7 +46,7 @@
   "body": {"meshes": ["gun_body", "grip"]},
   "parts": {
    "chamber": {"node": "cylinder_crane", "actions": ["loadStart", "inspect", "inspectEmpty"]},
-   "cylinder": {"node": "cy_base", "actions": ["fire", "loadStart", "inspect", "inspectEmpty"]},
+   "cylinder": {"node": "cy_base", "actions": ["fire", "loadStart", "inspect", "inspectEmpty"], "carrier": "chamber"},
    "hammer": {"node": "hammer", "actions": ["fire"]}
   }
  },

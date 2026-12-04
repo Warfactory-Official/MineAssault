@@ -85,6 +85,7 @@ public class GunPoser {
     private final Function<String, BlendMask[]> drivenOf = this::driven;
     /** GRIP_RIGHT, GRIP_LEFT; -1 none. */
     protected final int[] grip = new int[2];
+    private final int chamberGrab;
     protected final int[] animatedHandTarget = new int[2];
     /** Node motions pose as the gun body: {@code weapon} motion target, else {@link RigRole#ROOT}. */
     public final int weaponSlot;
@@ -139,6 +140,7 @@ public class GunPoser {
         sprintRest = sprintMask == null ? null : sprintMask.complement(table);
         grip[0] = roleSlot(RigRole.GRIP_RIGHT);
         grip[1] = roleSlot(RigRole.GRIP_LEFT);
+        chamberGrab = roleSlot(RigRole.CHAMBER_GRAB);
         animatedHandTarget[0] = motionTargets == null || motionTargets.get(MotionChannel.HAND_RIGHT) == null ? -1
                 : motionTargets.get(MotionChannel.HAND_RIGHT).nodeSlot();
         animatedHandTarget[1] = motionTargets == null || motionTargets.get(MotionChannel.HAND_LEFT) == null ? -1
@@ -537,7 +539,7 @@ public class GunPoser {
     @Nullable
     private Matrix4f[] restInverse;
     @Nullable
-    private boolean[] free, carried;
+    private boolean[] free;
     private final Matrix4f bodyMove = new Matrix4f(), bodyFix = new Matrix4f();
     private final Vector3f gripRest = new Vector3f(), pinScratch = new Vector3f();
     private static final Matrix4fc IDENTITY = new Matrix4f();
@@ -578,11 +580,10 @@ public class GunPoser {
             restInverse = restInverses(rest, table.parentSlots());
             free = free(table.parentSlots(), roleSlot(MotionChannel.MAGAZINE.part()),
                     roleSlot(MotionChannel.MAGAZINE_DROP.part()), roleSlot(MotionChannel.ROUND.part()));
-            carried = free(table.parentSlots(), roleSlot(MotionChannel.ROUND.part()));
         }
         resolveHands(IDENTITY, sample);
         mirrorBody(palette, weaponSlot, restInverse, free, grip[0], gripRest, rightWork(true), bodyMove, bodyFix,
-                pinScratch, carried, rightWork(false), bore().x());
+                pinScratch, rightWork(false), bore().x());
         for (GltfPaletteLayout.SkinBlock block : skeleton.layout().skins()) {
             int[] joints = block.jointSlots();
             for (int j = 0; j < joints.length; j++) {
@@ -601,18 +602,18 @@ public class GunPoser {
      */
     public static void mirrorBody(Matrix4f[] palette, int weapon, Matrix4f[] restInverse, boolean[] free, int pivot,
                                   Vector3fc pivotRest, float pin, Matrix4f move, Matrix4f fix, Vector3f scratch) {
-        mirrorBody(palette, weapon, restInverse, free, pivot, pivotRest, pin, move, fix, scratch, null, 0, 0);
+        mirrorBody(palette, weapon, restInverse, free, pivot, pivotRest, pin, move, fix, scratch, 0, 0);
     }
 
     /**
-     * {@code carried} free nodes (held round) blended by {@code work} from mirrored toward rigid (fix): the right arm
-     * works the gun unmirrored by that share ({@link #rightWork}), the round in its hand goes with it (bolt actions
-     * loaded by the right hand left the round mirrored off the unmirrored hand). {@code plane}: mirror plane x, model
-     * units ({@link #bore}).
+     * Free nodes blended by {@code work} from mirrored toward rigid (fix): the right arm works the gun unmirrored by
+     * that share ({@link #rightWork}), what its hand holds goes with it. Round only FORBIDDEN: Garand en-bloc clip
+     * (magazine / magazine drop, right hand on the op rod) mirrored off the hand to the gun's left. {@code plane}:
+     * mirror plane x, model units ({@link #bore}).
      */
     public static void mirrorBody(Matrix4f[] palette, int weapon, Matrix4f[] restInverse, boolean[] free, int pivot,
                                   Vector3fc pivotRest, float pin, Matrix4f move, Matrix4f fix, Vector3f scratch,
-                                  @Nullable boolean[] carried, float work, float plane) {
+                                  float work, float plane) {
         move.set(palette[weapon]).mul(restInverse[weapon]);
         mirrorX(fix.set(move), plane).mul(move.invertAffine());
         scratch.zero();
@@ -624,8 +625,8 @@ public class GunPoser {
         // node slots only: skin slots (joint x inverse bind) past them
         for (int i = 0; i < free.length; i++) {
             if (free[i]) {
-                // carried: held round only, while the right arm works (server + client threads => no shared scratch)
-                Matrix4f rigid = carried != null && carried[i] && work > 0 ? new Matrix4f(palette[i]).mulLocal(fix) : null;
+                // server + client threads => no shared scratch
+                Matrix4f rigid = work > 0 ? new Matrix4f(palette[i]).mulLocal(fix) : null;
                 mirrorX(palette[i].mul(restInverse[i]), plane).mul(move.set(restInverse[i]).invertAffine())
                         .translateLocal(scratch);
                 if (rigid != null) {
@@ -723,6 +724,7 @@ public class GunPoser {
             GunAnimator.idle(def, idle);
             Matrix4f[] base = pose(idle);
             if (gripOverride != null && grip[1] >= 0) base[grip[1]].mul(gripOverride.delta());
+            if (gripOverride != null && chamberGrab >= 0) base[chamberGrab].mul(gripOverride.delta());
             MotionBinding.Bound bound = MotionBinding.bind(motion, sourceRig, motionModel.layout(), source, targetRig,
                     semantic, table, base, def.metresPerUnit(), sourceRig.under() ? under.binding() : null);
             poleTracks.put(clipKey, new MotionBinding.PoleTrack[]{bound.rightPole(), bound.leftPole()});

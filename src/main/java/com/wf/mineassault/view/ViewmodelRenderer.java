@@ -21,6 +21,7 @@ import com.wf.mineassault.attach.WeaponLight;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.norwood.ahf.stance.AhfStance;
+import net.minecraft.core.Direction;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.anim.GunAnimator;
@@ -353,7 +354,7 @@ public final class ViewmodelRenderer {
         if (SpectateView.target() == null && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             LocalGun.sightFollow((float) e.getPartialTick(), FOLLOW_DEG);
             e.setYaw(e.getYaw() + FOLLOW_DEG[0]);
-            e.setPitch(e.getPitch() + FOLLOW_DEG[1]);
+            e.setPitch(e.getPitch() + FOLLOW_DEG[1] - LocalGun.punch((float) e.getPartialTick()));
         }
         if (shake(SHAKE_DEG)) {
             e.setYaw(e.getYaw() - SHAKE_DEG[0]);
@@ -629,10 +630,9 @@ public final class ViewmodelRenderer {
                 ? toWorld(cam, DRAW.set(DRAWN_X).mul(UNDER_NODE).getTranslation(TIP))
                 : rig.eject < 0 ? null
                 : toWorld(cam, DRAW.set(DRAWN_X).mul(rig.palette[rig.eject]).getTranslation(TIP));
+        Vector3f out = cam.rotation().transform(DRAW.transformDirection(TIP.set(1, 0, 0)).normalize());
         Vector3f dir = cam.rotation().transform(W.set(V));
-        Vector3f left = cam.getLeftVector();
-        MuzzleFx.drawn(p, def, s, muzzle, eject, new Vec3(dir.x, dir.y, dir.z), new Vec3(-left.x, -left.y, -left.z),
-                pt);
+        MuzzleFx.drawn(p, def, s, muzzle, eject, new Vec3(dir.x, dir.y, dir.z), new Vec3(out.x, out.y, out.z), pt);
         long c0 = System.nanoTime();
         if (p == local) {
             crosshair(local, def, s, pt, cam, sprint, ads);
@@ -779,7 +779,9 @@ public final class ViewmodelRenderer {
 
     /**
      * Wall: butt -> muzzle of the unpulled pose against blocks; overlap + {@link #WALL_MARGIN} => pull back along the
-     * gun axis, beyond {@link #PULL_MAX} tilt down; eased ({@link #WALL_TAU_S}). No muzzle => none.
+     * gun axis, beyond {@link #PULL_MAX} tilt down; eased ({@link #WALL_TAU_S}). No muzzle => none. Lying: block tops
+     * ignored (gun rests on the ground; counted => MG42 prone 30 deg down tilted 55 deg, fire blocked while it eased
+     * back, user 2026-12-04).
      */
     private static void wall(AbstractClientPlayer p, Camera cam, GunDef def, GunState state, GunRig rig, float ads, float sprint,
                              long nanos) {
@@ -793,7 +795,8 @@ public final class ViewmodelRenderer {
         Vec3 to = toWorld(cam, XS.mul(MUZZLE_FRAME, DRAW).getTranslation(TIP));
         BlockHitResult hit = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, p));
-        if (hit.getType() != HitResult.Type.MISS) {
+        if (hit.getType() != HitResult.Type.MISS
+                && !(hit.getDirection() == Direction.UP && AhfStance.posture(p).lying())) {
             need = (float) to.distanceTo(hit.getLocation()) + WALL_MARGIN;
         }
         float pullTo = Math.min(need, PULL_MAX);

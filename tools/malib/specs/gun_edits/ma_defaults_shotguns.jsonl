@@ -6,3 +6,9 @@
 {"gun": "vepr12", "op": "well", "rock": true, "time": "2026-12-03T14:47:09+00:00"}
 {"gun": "saiga12", "op": "well", "rock": true, "time": "2026-12-03T15:01:31+00:00"}
 {"gun": "vepr12", "op": "well", "rock": true, "time": "2026-12-03T15:01:40+00:00"}
+{"gun": "ks23", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:21+00:00"}
+{"gun": "ks23", "op": "def", "path": "ejectDelay", "value": 0.15, "time": "2026-12-04T14:02:21+00:00"}
+{"gun": "spas12", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:23+00:00"}
+{"gun": "spas12", "op": "def", "path": "ejectDelay", "value": 0.15, "time": "2026-12-04T14:02:23+00:00"}
+{"gun": "rem870", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:23+00:00"}
+{"gun": "rem870", "op": "def", "path": "ejectDelay", "value": 0.15, "time": "2026-12-04T14:02:23+00:00"}

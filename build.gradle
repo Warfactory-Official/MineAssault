@@ -277,7 +277,25 @@ neoForge.runs.named('gameTestServer') {
 }
 tasks.named('processResources').configure { dependsOn stageBuiltinPacks, compressBuiltinGlbs }
 
+// compress_png: built-in pack PNGs -> lossless WebP bytes under the same .png path (tools/texpack.py, python3 + Pillow; GemRender >= 0.1.25 decodes).
+def compressedPngDir = layout.buildDirectory.dir('generated/compressedPngs')
+def compressPngs = tasks.register('compressPngs', Exec) {
+    dependsOn stageBuiltinPacks
+    inputs.dir(builtinDir)
+    inputs.file('tools/texpack.py')
+    outputs.dir(compressedPngDir)
+    commandLine 'python3', '-I', file('tools/texpack.py').absolutePath,
+            builtinDir.get().asFile.absolutePath, compressedPngDir.get().asFile.absolutePath
+}
+
 tasks.named('jar', Jar).configure {
+    if (compress_png.toBoolean()) {
+        dependsOn compressPngs
+        from(compressedPngDir)
+        filesMatching('mineassault_packs/**/*.png') {
+            if (compressedPngDir.get().file(it.relativePath.pathString).asFile.exists() && !it.file.toPath().startsWith(compressedPngDir.get().asFile.toPath())) it.exclude()
+        }
+    }
     doLast {
         File jar = archiveFile.get().asFile
         Map<String, Long> sizes = [:]
@@ -495,4 +513,15 @@ idea {
         // Worlds/logs + pack dumps, ~7 GB => IDE heap exhaustion while indexing.
         excludeDirs += projectDir.listFiles().findAll { it.directory && it.name.startsWith('run') } + file('content/incoming')
     }
+}
+
+// -PbundleWflib: `<jar>-standalone.jar` with WFLib jar-in-jar. Nested WFLib => its systems default off, requirements
+// turn on only what this mod needs (WFSystems). A WFLib jar in mods/ at a higher version wins and runs full.
+if (project.hasProperty('bundleWflib')) {
+    dependencies {
+        jarJar("com.wf.wflib:wflib") {
+            version { strictly "[${wflib_version}-SNAPSHOT,2)"; prefer "${wflib_version}-SNAPSHOT" }
+        }
+    }
+    tasks.named('jar', Jar).configure { archiveClassifier = 'standalone' }
 }

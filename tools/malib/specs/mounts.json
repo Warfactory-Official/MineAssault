@@ -10,7 +10,7 @@
   "laser": ["peq15"],
   "lights": ["klesch_2d", "weapon_light"],
   "accessories": ["peq15", "klesch_2d", "weapon_light"],
-  "grips": ["magpul_afg", "magpul_rvg"],
+  "grips": ["magpul_afg", "magpul_rvg", "mgl_vfg"],
   "optics_dmr": [
    "atacr",
    "elcan_specterdr",
@@ -746,7 +746,10 @@
    "rpk": {"slots": {"barrel": null}}
   },
   "ma_defaults_smgs": {
-   "bizon": {"slots": {"barrel": null}},
+   "bizon": {
+    "frames": {"mount_socket:sight": [-31.0, 27.0, -7.5]},
+    "slots": {"sight": {"accepts": "dovetail_optics"}, "barrel": null}
+   },
    "colt9mm": {
     "slots": {"barrel": {"accepts": "can_pistol"}}
    },
@@ -992,6 +995,10 @@
    "m249": {
     "frames": {"rail_start:top": [-6.76, 80.18, 254.0], "rail_end:top": [-6.76, 80.18, 26.0]},
     "slots": {"sight": {"accepts": "optics", "rail": "top"}, "barrel": {"accepts": "can_intermediate"}}
+   },
+   "pkm": {
+    "frames": {"mount_socket:sight": [-32.5, 20.0, 285.0]},
+    "slots": {"sight": {"accepts": "dovetail_optics"}}
    }
   },
   "ma_defaults_ww2": {
@@ -1499,8 +1506,14 @@
    "sr2m": {"slots": {"barrel": null}}
   },
   "ma_defaults_bolt": {
-   "kar98k": {"frames": {"mount_socket:sight": [-8.7, 94.0, 157.0]}, "slots": {"sight": {"accepts": "ww2_optics"}}},
-   "mosin": {"frames": {"mount_socket:sight": [-18.8, 87.0, 198.0]}, "slots": {"sight": {"accepts": "ww2_optics"}}}
+   "kar98k": {
+    "frames": {"mount_socket:sight": [-8.7, 94.0, 157.0]},
+    "slots": {"sight": {"accepts": "ww2_optics"}}
+   },
+   "mosin": {
+    "frames": {"mount_socket:sight": [-18.8, 87.0, 198.0]},
+    "slots": {"sight": {"accepts": "ww2_optics"}}
+   }
   },
   "ma_defaults_revolvers": {
    "rhino": {
@@ -1527,6 +1540,33 @@
     "slots": {
      "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"},
      "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"}
+    }
+   }
+  },
+  "ma_defaults_launchers": {
+   "mgl": {
+    "frames": {
+     "rail_start:top": [0.6, 106.9, 21.8],
+     "rail_end:top": [0.6, 106.9, -59.2],
+     "rail_start:top_front": [0.0, 85.5, -116.5],
+     "rail_end:top_front": [0.0, 85.5, -289.9],
+     "rail_start:left": {"at": [-39.7, 45.75, -116.5], "rotation": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476]},
+     "rail_end:left": {"at": [-39.7, 45.75, -289.9], "rotation": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476]},
+     "rail_start:right": {"at": [39.8, 45.75, -116.5], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]},
+     "rail_end:right": {"at": [39.8, 45.75, -289.9], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]},
+     "rail_start:bottom": {"at": [0.0, 6.0, -186.5], "rotation": [0.0, 0.0, 1.0, 0.0]},
+     "rail_end:bottom": {"at": [0.0, 6.0, -289.9], "rotation": [0.0, 0.0, 1.0, 0.0]}
+    },
+    "slots": {
+     "sight": {"accepts": ["elcan_specterdr", "romeo_8t", "ta11_acog", "ta33_acog"], "rail": "top"},
+     "rail_top_front": {"accepts": "accessories", "rail": "top_front"},
+     "rail_left": {"accepts": "accessories", "rail": "left"},
+     "rail_right": {"accepts": "accessories", "rail": "right"},
+     "rail_bottom": {
+      "accepts": ["klesch_2d", "magpul_rvg", "mgl_vfg", "peq15", "weapon_light"],
+      "rail": "bottom",
+      "default": "mgl_vfg"
+     }
     }
    }
   }

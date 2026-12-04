@@ -27,6 +27,9 @@ public final class SemanticRig {
     @Nullable private final Press press;
     private final boolean triggerPull;
     private final boolean supportPull;
+    private final float index;
+    private final float unloadTurn;
+    private final float magTurnRate;
 
     /**
      * {@code selector} node extras: lever turned {@code detents[mode]} deg about local {@code axis} (rest = mode 0's),
@@ -43,7 +46,7 @@ public final class SemanticRig {
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
                         Map<RigRole, Float> travel, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
                         @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press,
-                        boolean triggerPull, boolean supportPull) {
+                        boolean triggerPull, boolean supportPull, float index, float unloadTurn, float magTurnRate) {
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
         this.roles = Collections.unmodifiableMap(roleCopy);
@@ -58,6 +61,9 @@ public final class SemanticRig {
         this.press = press;
         this.triggerPull = triggerPull;
         this.supportPull = supportPull;
+        this.index = index;
+        this.unloadTurn = unloadTurn;
+        this.magTurnRate = magTurnRate;
     }
 
     /**
@@ -74,6 +80,23 @@ public final class SemanticRig {
      */
     public boolean supportPull() {
         return supportPull;
+    }
+
+    /**
+     * {@code cylinder} node {@code extras.mineassaultIndex}: deg about its +Z per fed round (drum indexed by count:
+     * round node k rests at {@code -(k + 1) * index} => the next shot at the bore, the next load one chamber after it);
+     * 0 => none.
+     */
+    public float index() {
+        return index;
+    }
+
+    /**
+     * {@code cylinder} node {@code extras.mineassaultUnloadTurn}: s into {@code unload} (frame open) when the indexed drum
+     * turns back one step, last fed round to the load gate; -1 => none.
+     */
+    public float unloadTurn() {
+        return unloadTurn;
     }
 
     /** {@link Press} data; null => none (authored release channel, if any). */
@@ -118,6 +141,14 @@ public final class SemanticRig {
     @Nullable
     public Vector3fc wellHinge() {
         return wellHinge;
+    }
+
+    /**
+     * {@code mag_socket} node {@code extras.mineassaultMagTurnRate} (deg/s in the file): family magazine turn capped at
+     * this rate, rad/s; 0 => uncapped. Long magazine (Bizon helical) carried by the hand: source AK flick 530 deg/s.
+     */
+    public float magTurnRate() {
+        return magTurnRate;
     }
 
     public boolean isEmpty() {
@@ -182,6 +213,9 @@ public final class SemanticRig {
         Press press = null;
         boolean triggerPull = false;
         boolean supportPull = false;
+        float index = 0;
+        float unloadTurn = -1;
+        float magTurnRate = 0;
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonElement e = nodes.get(slot);
             JsonObject node = e.getAsJsonObject();
@@ -243,6 +277,15 @@ public final class SemanticRig {
                 }
                 wellDepth = l.getAsFloat();
             }
+            if (extras.has("mineassaultMagTurnRate")) {
+                JsonElement r = extras.get("mineassaultMagTurnRate");
+                if (role != RigRole.MAG_SOCKET || !r.isJsonPrimitive() || !r.getAsJsonPrimitive().isNumber()
+                        || !(r.getAsFloat() > 0) || !Float.isFinite(r.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultMagTurnRate must be a positive number on mag_socket, not "
+                            + name);
+                }
+                magTurnRate = (float) Math.toRadians(r.getAsFloat());
+            }
             if (extras.has("mineassaultWellHinge")) {
                 if (role != RigRole.MAG_SOCKET || !extras.has("mineassaultWellDepth")) {
                     throw new IllegalArgumentException("mineassaultWellHinge only beside mineassaultWellDepth on mag_socket, not "
@@ -280,6 +323,22 @@ public final class SemanticRig {
                             + name);
                 }
                 supportPull = t.getAsBoolean();
+            }
+            if (extras.has("mineassaultIndex")) {
+                JsonElement d = extras.get("mineassaultIndex");
+                if (role != RigRole.CYLINDER || !d.isJsonPrimitive() || !d.getAsJsonPrimitive().isNumber()
+                        || d.getAsFloat() == 0 || !Float.isFinite(d.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultIndex must be a non-zero number on cylinder, not " + name);
+                }
+                index = d.getAsFloat();
+            }
+            if (extras.has("mineassaultUnloadTurn")) {
+                JsonElement d = extras.get("mineassaultUnloadTurn");
+                if (role != RigRole.CYLINDER || !d.isJsonPrimitive() || !d.getAsJsonPrimitive().isNumber()
+                        || !(d.getAsFloat() >= 0) || !Float.isFinite(d.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultUnloadTurn must be a number >= 0 on cylinder, not " + name);
+                }
+                unloadTurn = d.getAsFloat();
             }
             if (extras.has("mineassaultDetents")) {
                 if (role != RigRole.SELECTOR) {
@@ -331,7 +390,7 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull);
+        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, magTurnRate);
     }
 
     private static Selector selector(JsonObject extras, String name) {

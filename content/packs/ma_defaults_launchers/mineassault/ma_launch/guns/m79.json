@@ -207,5 +207,6 @@
   },
   "roundNodes": {
     "ma_round": 0
-  }
+  },
+  "ejectDelay": 0.45
 }

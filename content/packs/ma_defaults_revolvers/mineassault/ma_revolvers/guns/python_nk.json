@@ -150,6 +150,17 @@
     }
   },
   "roundNodes": {
-    "ma_round": 0
+    "cartridge_8": 0,
+    "cartridge.001_9": 1,
+    "cartridge.002_10": 2,
+    "cartridge.003_11": 3,
+    "cartridge.004_12": 4,
+    "cartridge.005_13": 5
+  },
+  "hide": [
+    "ma_round"
+  ],
+  "pose": {
+    "hold": "pistol"
   }
 }

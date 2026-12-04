@@ -46,20 +46,38 @@ public final class Recoil {
         return offhandBusy && r.physics().brace() == GunDef.Brace.PISTOL;
     }
 
+    /** Def prone factors x this, <= 1 (user 2026-12-04: prone too soft). */
+    static final float PRONE_EXTRA = 1.3F;
+    /** Viewmodel kick + roll prone (Arma CfgWeaponHandling kickVisual prone 1.25). */
+    static final float PRONE_KICK = 1.25F;
+
     public static float pitchFactor(GunDef.Recoil r, float ads, Posture p, Rest rest) {
-        return (1 + (r.ads() - 1) * ads) * rest(r, rest) * switch (p) {
-            case STAND -> 1.0F;
-            case KNEEL -> r.kneel();
-            case PRONE, DOWNED -> r.pronePitch();
-        };
+        return (1 + (r.ads() - 1) * ads) * brace(r, p, rest);
     }
 
     public static float yawFactor(GunDef.Recoil r, float ads, Posture p, Rest rest) {
         return (1 + (r.ads() - 1) * ads) * rest(r, rest) * switch (p) {
             case STAND -> 1.0F;
             case KNEEL -> r.kneel();
-            case PRONE, DOWNED -> r.proneYaw();
+            case PRONE, DOWNED -> Math.min(1, r.proneYaw() * PRONE_EXTRA);
         };
+    }
+
+    /** Pitch share posture x rest leave of the standing unrested climb. */
+    public static float brace(GunDef.Recoil r, Posture p, Rest rest) {
+        return rest(r, rest) * switch (p) {
+            case STAND -> 1.0F;
+            case KNEEL -> r.kneel();
+            case PRONE, DOWNED -> Math.min(1, r.pronePitch() * PRONE_EXTRA);
+        };
+    }
+
+    /**
+     * {@code RecoilRing.shot} visualGain: kick + roll at the standing size whatever posture / rest take off the climb
+     * (scaled with it => prone bipod 0.2 of standing, user 2026-12-04 "not enough kick"), x {@link #PRONE_KICK} prone.
+     */
+    public static float visualGain(float brace, Posture p) {
+        return (p == Posture.PRONE || p == Posture.DOWNED ? PRONE_KICK : 1) / Math.max(brace, 0.05F);
     }
 
     private static float rest(GunDef.Recoil r, Rest rest) {

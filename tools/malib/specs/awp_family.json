@@ -37,7 +37,7 @@
   ],
   "loadStart": [
    {"clip": "reload_tactical", "start": 0.0, "end": 0.5833},
-   {"clip": "reload_tactical", "start": 0.5833, "end": 1.3167},
+   {"clip": "reload_tactical", "start": 1.2, "end": 1.3167, "blend": 0.15},
    {"clip": "reload_tactical", "start": 1.3167, "end": 1.55},
    {"clip": "reload_tactical", "start": 1.55, "end": 1.6667},
    {"clip": "reload_tactical", "start": 1.6667, "end": 2.0},
@@ -123,7 +123,8 @@
     "node": "magzine",
     "origin": "mag_socket",
     "byAction": {
-     "unload": {"hide": [0.95, 99.0]}
+     "unload": {"hide": [0.95, 99.0]},
+     "loadStart": {"hide": [0.0, 0.6]}
     }
    },
    "trigger": {
@@ -185,8 +186,6 @@
   "inspectEmpty.8": "inspectEmpty.8",
   "inspectEmpty.9": "inspectEmpty.9",
   "loadStart.0": "loadStart.0",
-  "loadStart.1": "loadStart.1",
-  "loadStart.2": "loadStart.2",
   "loadStart.3": "loadStart.3",
   "loadStart.4": "loadStart.4",
   "loadStart.5": "loadStart.5",

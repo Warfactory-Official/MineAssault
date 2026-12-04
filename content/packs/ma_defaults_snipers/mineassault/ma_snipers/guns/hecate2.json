@@ -296,14 +296,6 @@
       "event": "ma_motions_awp:ai_awp/awp_inspect_end",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_stalker:h/m82/reload_empty/magout",
-      "range": 16
-    },
-    "loadStart.2": {
-      "event": "ma_motions_awp:ai_awp/awp_reload_empty_mag_drop",
-      "range": 16
-    },
     "loadStart.5": {
       "event": "ma_stalker:h/m82/reload_empty/magin",
       "range": 16
@@ -605,5 +597,6 @@
   "barrel": {
     "perShot": 7.68,
     "tau": 200
-  }
+  },
+  "ejectDelay": 0.5
 }

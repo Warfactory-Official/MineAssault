@@ -207,6 +207,10 @@ public final class LocalGun {
     @Nullable
     private static Round zeroRound;
     private static final RecoilRing recoil = new RecoilRing();
+    /** Last shot's climb share taken off by posture / rest, 0..1 ({@link #punch(float)}). */
+    private static float punch;
+    /** Camera punch: share of that climb shown; spring rad/s, damping. */
+    static final float PUNCH = 0.6F, PUNCH_OMEGA = 30, PUNCH_ZETA = 0.55F;
     /** Armed weapon ({@link Underbarrel}) of the last tick: recoil curves + sight flex. */
     @Nullable
     private static GunDef fireDef;
@@ -420,6 +424,14 @@ public final class LocalGun {
         return out.set(0, back * k.rise(), back);
     }
 
+    /**
+     * Camera punch, deg up: the climb posture / rest took off the last shot ({@link #punch}) x {@link #PUNCH} through
+     * a stiff spring; render only (aim, rounds unchanged).
+     */
+    public static float punch(float pt) {
+        return held == null ? 0 : punch * PUNCH * recoil.spring(now(pt), RecoilRing.PITCH, PUNCH_OMEGA, PUNCH_ZETA);
+    }
+
     /** Visual roll, deg clockwise, about a view-parallel axis ({@code WeaponPose.roll}): bore direction kept. */
     public static float kickRoll(float pt) {
         GunDef.Visual.Roll r = fireDef.recoil().visual().roll();
@@ -542,6 +554,7 @@ public final class LocalGun {
         LocalPlayer p = Minecraft.getInstance().player;
         boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
         boolean busy = !p.getOffhandItem().isEmpty();
+        float brace = Recoil.brace(r, posture, aim.rest);
         float scale = Recoil.shotScale(r, aim.rest, aim.fatigue, recoil.gap(now), air())
                 * Recoil.gripScale(r, moving, busy) * (float) Exo.recoilMul(p)
                 * (round == null ? 1 : RecoilPhysics.shotFactor(def, s, round, KineticPresets.get(round.id()),
@@ -549,8 +562,9 @@ public final class LocalGun {
         recoil.shot(r.profile(), seed, now,
                 Recoil.pitchFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
                 Recoil.yawFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
-                aim.rest == Rest.BIPOD ? r.visual().bipodGain() : 1, r.visual().roll().jitter(),
+                Recoil.visualGain(brace, posture), r.visual().roll().jitter(),
                 Recoil.gripStretch(r, moving, busy, posture, aim.rest));
+        punch = 1 - brace;
     }
 
     /**
@@ -1129,7 +1143,17 @@ public final class LocalGun {
             free = false;
         }
         while (GunKeys.RELOAD.consumeClick()) {
-            if (free && ws.bolt() == Bolt.JAMMED) {
+            if (!blocked && (act == GunAction.LOAD_START || act == GunAction.LOAD_LOOP)) {
+                float end = (armed.under() ? underAnim : anim).stopLoad(now);
+                if (end >= 0) {
+                    if (armed.under()) {
+                        anim.mirror(underAnim, now);
+                    }
+                    GunFx.cancelAfter(p, end);
+                    GunFx.action(p, w, GunAction.LOAD_END, end);
+                    send(GunActions.Kind.RELOAD);
+                }
+            } else if (free && ws.bolt() == Bolt.JAMMED) {
                 if (armed.under()) {
                     underPlay(GunAction.UNJAM, now);
                 } else {

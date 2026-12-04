@@ -33,6 +33,9 @@ public enum RigRole {
     PUMP,
     /** Break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed. */
     CHAMBER,
+    /** Hand hold on the {@code chamber} part (MGL front frame): rides its swing; rest = {@code grip_left}'s frame, a
+     * fitted grip's hold moves both. */
+    CHAMBER_GRAB,
     /** Revolver cylinder moving node; origin on its axis. */
     CYLINDER,
     /** Hammer moving node; origin at its pin, rest = down. */

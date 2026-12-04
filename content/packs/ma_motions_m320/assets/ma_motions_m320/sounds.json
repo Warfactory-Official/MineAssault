@@ -1,0 +1,58 @@
+{
+ "dry_fire": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:dry_fire"
+   }
+  ]
+ },
+ "m320/m320_draw": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_draw"
+   }
+  ]
+ },
+ "m320/m320_inspect": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_inspect"
+   }
+  ]
+ },
+ "m320/m320_put_away": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_put_away"
+   }
+  ]
+ },
+ "m320/m320_reload_empty": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_reload_empty"
+   }
+  ]
+ },
+ "m320/m320_reload_tactical": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_reload_tactical"
+   }
+  ]
+ },
+ "m320/m320_shoot": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_shoot"
+   }
+  ]
+ },
+ "m320/m320_shoot.gen_distant": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_shoot.gen_distant"
+   }
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] MGL drum launcher motions: open, one round per loop, close (TACZ double barrel)"
+  },
+  "mineassault": {
+    "id": "ma_motions_mgl"
+  }
+}

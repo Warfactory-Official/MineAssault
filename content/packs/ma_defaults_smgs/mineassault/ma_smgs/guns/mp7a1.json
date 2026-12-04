@@ -45,9 +45,9 @@
   "display": {
     "thirdPerson": {
       "translate": [
-        -0.0471,
-        0.65019,
-        -0.03606
+        -0.05182,
+        0.64248,
+        -0.02502
       ],
       "rotate": [
         -90,
@@ -55,9 +55,9 @@
         180
       ],
       "scale": [
-        1.6360547488540564,
-        1.6360547488540564,
-        1.6360547488540564
+        1.064204890783088,
+        1.064204890783088,
+        1.064204890783088
       ]
     },
     "gui": {
@@ -69,16 +69,16 @@
     },
     "ground": {
       "scale": [
-        1.5338013270506778,
-        1.5338013270506778,
-        1.5338013270506778
+        0.9976920851091451,
+        0.9976920851091451,
+        0.9976920851091451
       ]
     },
     "frame": {
       "scale": [
-        3.0676026541013557,
-        3.0676026541013557,
-        3.0676026541013557
+        1.9953841702182902,
+        1.9953841702182902,
+        1.9953841702182902
       ]
     }
   },
@@ -238,14 +238,6 @@
       "event": "ma_stalker:h/mp7/reload_empty/magin",
       "range": 16
     },
-    "reloadEmpty.8": {
-      "event": "ma_stalker:h/mp7/reload_empty/charge",
-      "range": 16
-    },
-    "charge.0": {
-      "event": "ma_stalker:h/mp7/reload_empty/charge",
-      "range": 16
-    },
     "loadStart.1": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_mag_drop",
       "range": 16
@@ -260,6 +252,14 @@
     },
     "drawEmpty": {
       "event": "ma_stalker:h/mp7/draw",
+      "range": 16
+    },
+    "charge.1": {
+      "event": "ma_stalker:h/mp7/reload_empty/charge",
+      "range": 16
+    },
+    "reloadEmpty.9": {
+      "event": "ma_stalker:h/mp7/reload_empty/charge",
       "range": 16
     }
   },
@@ -319,5 +319,98 @@
   "barrel": {
     "perShot": 0.74,
     "tau": 103
+  },
+  "animations": {
+    "charge": [
+      {
+        "clip": "@motion/ma_motions_ar:ar/charge",
+        "start": 0.0,
+        "end": 0.7,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar/charge",
+        "start": 0.7,
+        "end": 1.2333,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar/charge",
+        "start": 1.2333,
+        "end": 1.4,
+        "speed": 1.0
+      }
+    ],
+    "reloadEmpty": [
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 0.0,
+        "end": 0.1333,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 0.1333,
+        "end": 0.6333,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 0.6333,
+        "end": 1.3333,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 1.3333,
+        "end": 1.4667,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 1.4667,
+        "end": 1.8333,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 1.8333,
+        "end": 2.0,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 2.0,
+        "end": 2.3,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "start": 2.3,
+        "end": 2.4,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar/charge",
+        "start": 0.0,
+        "end": 0.7,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar/charge",
+        "start": 0.7,
+        "end": 1.2333,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar/charge",
+        "start": 1.2333,
+        "end": 1.4,
+        "speed": 1.0
+      }
+    ]
+  },
+  "commit": {
+    "reloadEmpty": 2.4
   }
 }

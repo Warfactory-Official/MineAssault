@@ -4,6 +4,9 @@
   "model": "ma_motions_gl:models/motions/break/load_start.glb",
   "clip": "loadStart",
   "start": 0.0,
-  "end": 1.802464,
-  "speed": 1.0
+  "end": 1.816633,
+  "speed": 1.0,
+  "cuts": [
+    1.483333
+  ]
 }

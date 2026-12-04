@@ -29,7 +29,8 @@
     "node": "mag_standard",
     "origin": "mag_socket",
     "byAction": {
-     "unload": {"hide": [1.8, 99.0]}
+     "unload": {"hide": [1.8, 99.0]},
+     "loadStart": {"hide": [0.0, 0.66]}
     }
    },
    "trigger": {
@@ -77,9 +78,9 @@
   ],
   "loadStart": [
    {"clip": "reload_tactical", "start": 0.0, "end": 0.65},
-   {"clip": "reload_tactical", "start": 0.65, "end": 1.1},
-   {"clip": "reload_tactical", "start": 1.1, "end": 1.8},
-   {"clip": "reload_tactical", "start": 1.8, "end": 2.35},
+   {"clip": "reload_tactical", "start": 2.2, "end": 2.25, "blend": 0.15},
+   {"clip": "reload_tactical", "start": 2.25, "end": 2.3},
+   {"clip": "reload_tactical", "start": 2.3, "end": 2.35},
    {"clip": "reload_tactical", "start": 2.35, "end": 2.9},
    {"clip": "reload_tactical", "start": 2.9, "end": 3.15},
    {"clip": "reload_tactical", "start": 3.15, "end": 3.65},
@@ -147,8 +148,6 @@
   "inspectEmpty.5": "inspectEmpty.5",
   "inspectEmpty.6": "inspectEmpty.6",
   "loadStart.0": "reloadTactical.0",
-  "loadStart.1": "reloadTactical.1",
-  "loadStart.2": "reloadTactical.2",
   "loadStart.3": "reloadTactical.3",
   "loadStart.4": "reloadTactical.4",
   "loadStart.5": "reloadTactical.5",

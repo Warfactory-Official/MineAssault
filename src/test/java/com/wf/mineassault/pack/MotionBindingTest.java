@@ -24,6 +24,30 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MotionBindingTest {
+    /** Right-fed belt: support hand mirrored across the bore plane, over the top mid-crossing, rotation proper. */
+    @Test
+    void crossMirrorsTheSupportHandOverTheReceiver() {
+        Quaternionf r = new Quaternionf().rotateXYZ(0.3F, -0.5F, 0.2F);
+        Matrix4f hand = new Matrix4f().translationRotate(new Vector3f(-0.08F, 0.02F, 0.05F), r);
+        Matrix4f full = new Matrix4f(hand);
+        MotionBinding.cross(full, 0.01F, 0.1F, 1);
+        Vector3f p = full.getTranslation(new Vector3f());
+        assertEquals(0.10F, p.x, 1e-6, "mirrored across x = 0.01");
+        assertEquals(0.02F, p.y, 1e-6, "no lift once across");
+        assertEquals(1, full.determinant3x3(), 1e-5, "still a rotation");
+        Vector3f palm = r.transform(new Vector3f(0, -1, 0)), mirrored = full.transformDirection(new Vector3f(0, -1, 0));
+        assertEquals(-palm.x, mirrored.x, 1e-5);
+        assertEquals(palm.y, mirrored.y, 1e-5);
+        Matrix4f half = new Matrix4f(hand);
+        MotionBinding.cross(half, 0.01F, 0.1F, 0.5F);
+        Vector3f q = half.getTranslation(new Vector3f());
+        assertEquals(0.01F, q.x, 1e-6, "mid-crossing over the bore plane");
+        assertEquals(0.1F, q.y, 1e-6, "lifted to the top");
+        Matrix4f none = new Matrix4f(hand);
+        MotionBinding.cross(none, 0.01F, 0.1F, 0);
+        assertTrue(none.equals(hand, 0));
+    }
+
     private static final float MPU = 0.1F;
     private static final String SOURCE = """
             {"extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[

@@ -99,6 +99,15 @@ public final class MotionBinding {
     static final float MAG_OUT = 0.03F;
     /** s: ride weight 0 -> 1 at most this fast (mag shown already in the hand: G36 pouch 130 mm one-key snap). */
     static final float MAG_RIDE_IN = 0.15F;
+    /**
+     * Belt motions authored left-fed (TACZ M249). Right-fed target ({@code belt_feed} X toward +X): support hand
+     * mirrored across the bore plane over {@code belt.held} widened by {@link #CROSS_S}, lifted to the feed +
+     * {@link #CROSS_CLEAR} mid-crossing (over the receiver, never through it); gun rolled right side up by
+     * {@link #CROSS_ROLL}.
+     */
+    static final float CROSS_S = 0.3F;
+    static final float CROSS_CLEAR = 0.06F;
+    static final float CROSS_ROLL = (float) Math.toRadians(22);
     /** Contacts whose frames are hand frames (+Y forearm -> fist, vanilla arm cube axes). */
     public static final Set<RigRole> HAND_ORIENTED = EnumSet.of(RigRole.GRIP_RIGHT,
             RigRole.GRIP_LEFT);
@@ -365,22 +374,56 @@ public final class MotionBinding {
                 targetT[c][i] = seated.lerp(targetT[c][i], k[i]);
             }
         }
+        // magazine turn capped forward then backward: seated / hidden keys exact, a shown run never outpaces the cap
+        float turnRate = semantic.magTurnRate();
+        for (int c = 0; c < parts.size() && turnRate > 0; c++) {
+            Part part = parts.get(c);
+            if (part.under || part.channel != MotionChannel.MAGAZINE && part.channel != MotionChannel.MAGAZINE_DROP) continue;
+            Quaternionf[] r = new Quaternionf[samples];
+            for (int i = 0; i < samples; i++) r[i] = new Quaternionf(targetR[c][i]);
+            for (int pass = 0; pass < 2; pass++) {
+                for (int j = 1; j < samples; j++) {
+                    int i = pass == 0 ? j : samples - 1 - j, prev = pass == 0 ? i - 1 : i + 1;
+                    if (partS[c][i].x <= WEIGHT_EPSILON || partS[c][prev].x <= WEIGHT_EPSILON) continue;
+                    float most = turnRate * Math.abs(times[i] - times[prev]);
+                    float angle = new Quaternionf(r[prev]).conjugate().mul(r[i]).angle();
+                    if (angle > most) r[prev].slerp(r[i], most / angle, r[i]);
+                }
+            }
+            targetR[c] = r;
+        }
+        // part whose target node sits under another bound part's (round under the MGL front frame): its offset is in
+        // that part's rest frame => riders + carried goals compose the parent's motion; -1 none
+        int[] parentPart = new int[parts.size()];
+        for (int c = 0; c < parts.size(); c++) {
+            parentPart[c] = -1;
+            if (parts.get(c).under) continue;
+            for (int s = targetTable.parentSlots()[parts.get(c).slot]; s >= 0 && parentPart[c] < 0;
+                 s = targetTable.parentSlots()[s]) {
+                for (int q = 0; q < parts.size(); q++) {
+                    if (q != c && !parts.get(q).under && parts.get(q).slot == s) parentPart[c] = q;
+                }
+            }
+        }
         // rider contact per key: source K(t) = O + d + R (K - O); target K'(t) the target part's same offset; hidden => rest
         Vector3f[][] riderSource = new Vector3f[riders.size()][samples];
         Vector3f[][] riderTarget = new Vector3f[riders.size()][samples];
         for (int r = 0; r < riders.size(); r++) {
-            int contact = riders.get(r)[0], c = riders.get(r)[1];
+            int contact = riders.get(r)[0], c = riders.get(r)[1], q = parentPart[c];
             Vector3f origin = parts.get(c).origin;
             for (int i = 0; i < samples; i++) {
                 if (partS[c][i].x <= WEIGHT_EPSILON) {  // hidden (round in the pouch / seated): static contact
-                    riderSource[r][i] = sourceK[contact];
-                    riderTarget[r][i] = targetK[contact];
+                    riderSource[r][i] = q < 0 ? sourceK[contact] : moved(sourceK[contact], parts.get(q).origin, partR[q][i],
+                            partT[q][i], 1);
+                    riderTarget[r][i] = q < 0 ? targetK[contact] : riderAt(riderGrabs.get(r), partOrigins[q], targetR[q][i],
+                            targetT[q][i], null, null, null, base[weaponSlot], pivotPosition, targetMetresPerUnit);
                     continue;
                 }
-                riderSource[r][i] = new Vector3f(sourceK[contact]).sub(origin).rotate(partR[c][i]).add(origin)
-                        .add(partT[c][i]);
-                riderTarget[r][i] = riderAt(riderGrabs.get(r), partOrigins[c], partR[c][i], targetT[c][i], base[weaponSlot],
-                        pivotPosition, targetMetresPerUnit);
+                riderSource[r][i] = moved(sourceK[contact], origin, partR[c][i], partT[c][i], 1);
+                if (q >= 0) riderSource[r][i] = moved(riderSource[r][i], parts.get(q).origin, partR[q][i], partT[q][i], 1);
+                riderTarget[r][i] = riderAt(riderGrabs.get(r), partOrigins[c], partR[c][i], targetT[c][i],
+                        q < 0 ? null : partOrigins[q], q < 0 ? null : targetR[q][i], q < 0 ? null : targetT[q][i],
+                        base[weaponSlot], pivotPosition, targetMetresPerUnit);
             }
         }
         // charge: hand on the handle from contact through the pull peak; a clip starting with the handle back (bolt
@@ -432,7 +475,9 @@ public final class MotionBinding {
                 if (parts.get(c).under) continue;
                 for (int i = 0; i < samples; i++) {
                     if (partS[c][i].x <= WEIGHT_EPSILON) continue;
+                    int q = parentPart[c];
                     riderTarget[r][i] = riderAt(riderGrabs.get(r), partOrigins[c], targetR[c][i], targetT[c][i],
+                            q < 0 ? null : partOrigins[q], q < 0 ? null : targetR[q][i], q < 0 ? null : targetT[q][i],
                             base[weaponSlot], pivotPosition, targetMetresPerUnit);
                 }
             }
@@ -593,14 +638,26 @@ public final class MotionBinding {
                 for (int i = from; i < start; i++) {
                     if (partS[c][i].x <= WEIGHT_EPSILON) continue;
                     Vector3f goal = new Vector3f(handPositions[side][i]).add(handShift[side][i]).sub(offset);
-                    targetT[c][i] = weaponBaseInverse.transformPosition(goal.mul(unitsPerMetre).add(pivotPosition))
-                            .sub(partOrigins[c]).mul(targetMetresPerUnit);
+                    Vector3f at = weaponBaseInverse.transformPosition(goal.mul(unitsPerMetre).add(pivotPosition));
+                    int q = parentPart[c];
+                    if (q >= 0) {  // into the parent's rest frame: O + R^-1 (p - O - d)
+                        at.sub(partOrigins[q]).fma(-unitsPerMetre, targetT[q][i])
+                                .rotate(new Quaternionf(targetR[q][i]).conjugate()).add(partOrigins[q]);
+                    }
+                    targetT[c][i] = at.sub(partOrigins[c]).mul(targetMetresPerUnit);
                 }
             }
         }
 
         float[][] releaseValues = release(semantic, targetTable, base, times, parts, partS, targetT, pivotPosition,
                 targetMetresPerUnit, hands, handPositions, handShift);
+
+        float[] cross = cross(definition, semantic, targetTable, base, times);
+        int crossing = cross == null ? -1 : hands.indexOf(MotionChannel.HAND_LEFT);
+        Vector3f crossFeed = cross == null ? null : base[contactSlot(semantic, targetTable, RigRole.BELT_FEED)]
+                .getTranslation(new Vector3f()).sub(pivotPosition);
+        float crossPlane = cross == null ? 0 : base[contactSlot(semantic, targetTable, RigRole.BREECH)].m30() - pivotPosition.x;
+        float crossTop = cross == null ? 0 : crossFeed.y + CROSS_CLEAR * unitsPerMetre;
 
         float[][] weaponValues = new float[samples][];
         float[][][] handValues = new float[hands.size()][samples][];
@@ -614,6 +671,7 @@ public final class MotionBinding {
             Matrix4f w = sourceWeapons[i];
             motion.set(w);
             motion.setTranslation(w.getTranslation(h).mul(unitsPerMetre));
+            if (cross != null) motion.rotateZ(CROSS_ROLL * cross[i]);
             weaponModel.set(pivot).mul(motion).mul(pivotInverse).mul(base[weaponSlot]);
             weaponValues[i] = trs(local.set(parentInverse).mul(weaponModel));
             weaponModel.invertAffine(weaponModelInverse);
@@ -622,6 +680,7 @@ public final class MotionBinding {
                 hand.getTranslation(h);
                 hand.getUnnormalizedRotation(rotation).normalize();
                 hand.translationRotate(h.add(handShift[c][i]).mul(unitsPerMetre), rotation.mul(handOffset[c][i]));
+                if (c == crossing) cross(hand, crossPlane, crossTop, cross[i]);
                 local.set(weaponModelInverse).mul(pivot).mul(motion).mul(hand);
                 handValues[c][i] = trs(local);
             }
@@ -668,6 +727,36 @@ public final class MotionBinding {
         return new Bound(new GltfAnimation(definition.clipKey(), drivers, definition.clipEnd()), rightPole, leftPole,
                 under == null ? null : new GltfAnimation(definition.clipKey(), underDrivers, definition.clipEnd()),
                 List.copyOf(works));
+    }
+
+    /** Per key mirror weight ({@link #CROSS_S}); null => not a belt motion on a right-fed gun. */
+    @Nullable
+    static float[] cross(MotionDef definition, SemanticRig semantic, NodeTable table, Matrix4f[] base, float[] times) {
+        MotionDef.Held held = definition.beltHeld();
+        if (held == null || definition.action() != GunAction.BELT_FEED && definition.action() != GunAction.BELT_REMOVE
+                || !semantic.has(RigRole.BELT_FEED)
+                || base[contactSlot(semantic, table, RigRole.BELT_FEED)].m00() <= 0) return null;
+        float[] w = new float[times.length];
+        for (int i = 0; i < w.length; i++) {
+            w[i] = smoothstep(held.from() - CROSS_S, held.from(), times[i])
+                    * (1 - smoothstep(held.to(), held.to() + CROSS_S, times[i]));
+        }
+        return w;
+    }
+
+    /**
+     * {@code hand} (pivot frame, units) toward its mirror across {@code x = plane} by {@code w}: rotation S R S
+     * (palm / fingers mirrored, still a left hand), height raised toward {@code top} peaking mid-crossing.
+     */
+    static void cross(Matrix4f hand, float plane, float top, float w) {
+        if (w <= 0) return;
+        Vector3f p = hand.getTranslation(new Vector3f());
+        Quaternionf r = hand.getUnnormalizedRotation(new Quaternionf()).normalize();
+        Quaternionf m = new Quaternionf(r.x, -r.y, -r.z, r.w);
+        Vector3f q = new Vector3f(2 * plane - p.x, p.y, p.z);
+        p.lerp(q, w);
+        p.y += Math.max(0, top - p.y) * 4 * w * (1 - w);
+        hand.translationRotate(p, r.slerp(m, w));
     }
 
     /**
@@ -866,10 +955,19 @@ public final class MotionBinding {
 
     /** Target rider contact: rest {@code grab} (weapon-local units) turned {@code r} about {@code origin}, moved {@code d} m;
      * pivot-relative metres. */
-    private static Vector3f riderAt(Vector3f grab, Vector3f origin, Quaternionf r, Vector3f d, Matrix4f weaponBase,
-                                    Vector3f pivot, float metresPerUnit) {
-        Vector3f moved = new Vector3f(grab).sub(origin).rotate(r).add(origin).fma(1 / metresPerUnit, d);
-        return weaponBase.transformPosition(moved).sub(pivot).mul(metresPerUnit);
+    /** {@code p} carried by a part offset about {@code origin}: O + d x scale + R (p - O). */
+    private static Vector3f moved(Vector3f p, Vector3f origin, Quaternionf r, Vector3f d, float scale) {
+        return new Vector3f(p).sub(origin).rotate(r).add(origin).fma(scale, d);
+    }
+
+    /** Weapon-local {@code grab} moved by its part (+ that part's parent part, {@code parentOrigin} non-null) -> pivot
+     * frame m. */
+    private static Vector3f riderAt(Vector3f grab, @Nullable Vector3f origin, @Nullable Quaternionf r, @Nullable Vector3f d,
+                                    @Nullable Vector3f parentOrigin, @Nullable Quaternionf parentR,
+                                    @Nullable Vector3f parentD, Matrix4f weaponBase, Vector3f pivot, float metresPerUnit) {
+        Vector3f at = origin == null ? new Vector3f(grab) : moved(grab, origin, r, d, 1 / metresPerUnit);
+        if (parentOrigin != null) at = moved(at, parentOrigin, parentR, parentD, 1 / metresPerUnit);
+        return weaponBase.transformPosition(at).sub(pivot).mul(metresPerUnit);
     }
 
     /**

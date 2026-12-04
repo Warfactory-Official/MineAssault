@@ -184,6 +184,13 @@ public final class GunFx {
         ThirdPersonGuns.play(e, a, t);
     }
 
+    /** Local load stopped: its cues from {@code delay} s on dropped. */
+    public static void cancelAfter(Entity e, float delay) {
+        int id = e.getId();
+        float t = now(0) + delay;
+        CUES.removeIf(c -> c.entity == id && c.at >= t);
+    }
+
     /** Local action cancelled (server refusal / slot change): its pending sounds dropped. */
     public static void cancel(Entity e) {
         int id = e.getId();

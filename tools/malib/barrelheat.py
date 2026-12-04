@@ -32,7 +32,10 @@ HEAVY = {'rpk': 1.4, 'rpd': 1.3, 'mk12': 1.3, 'mk14': 1.2, 'm110': 1.2, 'sr25': 
 OVERRIDES: dict[str, dict] = {}
 EXCLUDED = {'12ga'}
 # user-detachable barrels, source-backed only (docs/GUN-PARTS.md); absent => fixed barrel. SCAR / MCX Spear (torque wrench), RPD, RPK, ACR, Bren 2 FORBIDDEN
-QUICK_CHANGE = {'m249', 'm60', 'mg42', 'pkm', 'hk21e', 'm240b', 'mg3', 'ultimax', 'bren', 'aug', 'arx160', 'hk433'}
+# value = spare barrel kg (`spareKg`; barrel + handle, M60 + gas cylinder / bipod); manufacturer / manual figures, ultimax
+# hk433 arx160 aug estimated
+QUICK_CHANGE = {'m249': 1.5, 'm60': 3.7, 'mg42': 1.8, 'pkm': 2.4, 'hk21e': 1.7, 'm240b': 3.0, 'mg3': 1.8,
+                'ultimax': 1.0, 'bren': 2.7, 'aug': 1.1, 'arx160': 1.0, 'hk433': 1.0}
 # swap seconds ~ 3 + 0.3 * mass; coop = 0.4 * self
 SWAP_BASE = 3.0
 SWAP_PER_KG = 0.3
@@ -43,7 +46,8 @@ def quick_change(ns: str, gun_id: str, mass_kg: float) -> dict:
     if gun_id not in QUICK_CHANGE:
         return {}
     own = round(SWAP_BASE + SWAP_PER_KG * mass_kg, 1)
-    return {'type': f'{ns}:{gun_id}', 'swap': {'self': own, 'coop': round(own * SWAP_COOP, 1)}}
+    return {'type': f'{ns}:{gun_id}', 'swap': {'self': own, 'coop': round(own * SWAP_COOP, 1)},
+            'spareKg': QUICK_CHANGE[gun_id]}
 
 
 def spec(gun_id: str, calibre: str, mass_kg: float) -> dict | None:

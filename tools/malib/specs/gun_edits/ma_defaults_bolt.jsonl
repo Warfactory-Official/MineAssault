@@ -1,0 +1,4 @@
+{"gun": "mosin", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:28+00:00"}
+{"gun": "mosin", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:02:28+00:00"}
+{"gun": "kar98k", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:32+00:00"}
+{"gun": "kar98k", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:02:32+00:00"}

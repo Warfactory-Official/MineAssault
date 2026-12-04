@@ -150,6 +150,17 @@
     }
   },
   "roundNodes": {
-    "ma_round": 0
+    "357 Magnum 1": 0,
+    "357 Magnum 1.001": 1,
+    "357 Magnum 1.002": 2,
+    "357 Magnum 1.003": 3,
+    "357 Magnum 1.004": 4,
+    "357 Magnum 1.005": 5
+  },
+  "hide": [
+    "ma_round"
+  ],
+  "pose": {
+    "hold": "pistol"
   }
 }

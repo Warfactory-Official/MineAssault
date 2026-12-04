@@ -93,7 +93,7 @@
     }
   },
   "flash": "launcher",
-  "animationFamily": "ma_motions_gl:break",
+  "animationFamily": "ma_motions_mgl:mgl",
   "sounds": {
     "dryFire": {
       "event": "ma_motions_gl:dry_fire",
@@ -171,6 +171,16 @@
       "range": 16,
       "delay": 4.78
     },
+    "takedown.0.0": {
+      "event": "ma_motions_gl:m320/m320_put_away.a0",
+      "range": 16,
+      "delay": 0.32
+    },
+    "takedown.0.1": {
+      "event": "ma_motions_gl:m320/m320_put_away.a1",
+      "range": 16,
+      "delay": 0.6
+    },
     "loadStart.0.0": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a0",
       "range": 16,
@@ -181,28 +191,97 @@
       "range": 16,
       "delay": 0.62
     },
-    "loadStart.0.2": {
+    "loadLoop.0.0": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a2",
       "range": 16,
-      "delay": 1.18
+      "delay": 0.31
     },
-    "loadStart.0.3": {
+    "loadEnd.0.0": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a3",
       "range": 16,
-      "delay": 2.17
+      "delay": 0.0
     },
-    "takedown.0.0": {
-      "event": "ma_motions_gl:m320/m320_put_away.a0",
+    "unload.0.0": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a0",
       "range": 16,
-      "delay": 0.32
+      "delay": 0.0
     },
-    "takedown.0.1": {
-      "event": "ma_motions_gl:m320/m320_put_away.a1",
+    "unload.0.1": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a1",
       "range": 16,
-      "delay": 0.6
+      "delay": 0.62
+    },
+    "unload.1.0": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a2",
+      "range": 16,
+      "delay": 0.25
+    },
+    "unload.3.0": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a3",
+      "range": 16,
+      "delay": 0.0
     }
   },
   "roundNodes": {
-    "ma_round": 0
+    "ma_round 1": 0,
+    "ma_round 2": 1,
+    "ma_round 3": 2,
+    "ma_round 4": 3,
+    "ma_round 5": 4,
+    "ma_round": 5
+  },
+  "ejectDelay": 0.45,
+  "rails": {
+    "bottom": {},
+    "left": {},
+    "right": {},
+    "top": {},
+    "top_front": {}
+  },
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_attachments:elcan_specterdr",
+        "ma_attachments:romeo_8t",
+        "ma_attachments:ta11_acog",
+        "ma_attachments:ta33_acog"
+      ],
+      "rail": "top"
+    },
+    "rail_top_front": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "top_front"
+    },
+    "rail_left": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "left"
+    },
+    "rail_right": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "right"
+    },
+    "rail_bottom": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:magpul_rvg",
+        "ma_attachments:mgl_vfg",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "bottom",
+      "default": "ma_attachments:mgl_vfg"
+    }
   }
 }
