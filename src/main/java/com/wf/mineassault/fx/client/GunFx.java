@@ -3,7 +3,7 @@ package com.wf.mineassault.fx.client;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.wflib.audio.api.SoundSpec;
-import com.norwood.ahf.config.AhfConfig;
+import com.wf.ahf.config.AhfConfig;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.wflib.fx.api.WFLights;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;

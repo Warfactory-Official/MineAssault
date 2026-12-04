@@ -1,6 +1,6 @@
 package com.wf.mineassault.fire;
 
-import com.norwood.ahf.stance.Rest;
+import com.wf.ahf.stance.Rest;
 import com.wf.wflib.core.api.Hook;
 import net.minecraft.world.entity.player.Player;
 

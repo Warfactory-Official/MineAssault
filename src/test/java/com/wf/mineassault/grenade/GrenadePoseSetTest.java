@@ -1,6 +1,6 @@
 package com.wf.mineassault.grenade;
 
-import com.norwood.ahf.pose.PoseClip;
+import com.wf.ahf.pose.PoseClip;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

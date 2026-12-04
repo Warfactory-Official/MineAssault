@@ -1,6 +1,6 @@
 package com.wf.mineassault.gun;
 
-import com.norwood.ahf.stance.AhfStance;
+import com.wf.ahf.stance.AhfStance;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.aim.Medical;
 import com.wf.mineassault.attach.Sights;

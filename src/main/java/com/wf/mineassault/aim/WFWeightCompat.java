@@ -1,7 +1,7 @@
 package com.wf.mineassault.aim;
 
-import com.warfactory.ultimateweight.api.IWeightCompatProvider;
-import com.warfactory.ultimateweight.api.WeightCompatRegistry;
+import com.wf.wfweight.api.IWeightCompatProvider;
+import com.wf.wfweight.api.WeightCompatRegistry;
 import com.wf.mineassault.gun.Weights;
 import net.minecraft.world.item.ItemStack;
 

@@ -1,6 +1,6 @@
 package com.wf.mineassault.stance;
 
-import com.norwood.ahf.stance.Posture;
+import com.wf.ahf.stance.Posture;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

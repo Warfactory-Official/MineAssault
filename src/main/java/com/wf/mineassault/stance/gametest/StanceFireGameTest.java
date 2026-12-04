@@ -2,10 +2,10 @@ package com.wf.mineassault.stance.gametest;
 
 import com.wf.mineassault.fire.gametest.FireGameTest;
 import com.wf.mineassault.fire.gametest.FireGameTest.Shooter;
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
-import com.norwood.ahf.stance.StanceRequest;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
+import com.wf.ahf.stance.StanceRequest;
 import com.wf.mineassault.MineAssault;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

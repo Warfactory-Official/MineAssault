@@ -1,8 +1,8 @@
 package com.wf.mineassault.anim;
 
-import com.norwood.ahf.hook.AhfHooks;
-import com.norwood.ahf.pose.GunPoses;
-import com.norwood.ahf.stance.AhfStance;
+import com.wf.ahf.hook.AhfHooks;
+import com.wf.ahf.pose.GunPoses;
+import com.wf.ahf.stance.AhfStance;
 import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunState;

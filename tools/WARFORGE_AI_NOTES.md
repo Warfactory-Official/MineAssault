@@ -262,7 +262,7 @@ python3 -m unittest discover -s tools -p test_harness.py -v
 From Advanced-Hitbox-Framework:
 
 ```bash
-env JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :1.21.1:test --tests com.norwood.ahf.stance.StanceTransitionTest :1.21.1:jar --offline --console=plain
+env JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :1.21.1:test --tests com.wf.ahf.stance.StanceTransitionTest :1.21.1:jar --offline --console=plain
 ```
 
 Passed: **16 MineAssault Java tests, 16 Python checks and 6 AHF transition tests**.

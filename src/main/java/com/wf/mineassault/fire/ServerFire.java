@@ -1,12 +1,12 @@
 package com.wf.mineassault.fire;
 
-import com.norwood.ahf.lagcomp.EntityHistory;
-import com.norwood.ahf.lagcomp.RttProbe;
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
-import com.norwood.ahf.stance.StanceRequest;
-import com.norwood.ahf.stance.StanceState;
+import com.wf.ahf.lagcomp.EntityHistory;
+import com.wf.ahf.lagcomp.RttProbe;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
+import com.wf.ahf.stance.StanceRequest;
+import com.wf.ahf.stance.StanceState;
 import com.wf.mineassault.aim.AdsRamp;
 import com.wf.mineassault.aim.BreathHold;
 import com.wf.mineassault.aim.Deadzone;

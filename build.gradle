@@ -93,7 +93,7 @@ repositories {
         content { includeGroupAndSubgroups 'dev.engine-room' }
     }
     mavenLocal {
-        content { includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.wflib'; includeGroup 'com.warfactory.medical' }
+        content { includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.wflib'; includeGroup 'com.wf.wfmedical' }
     }
     exclusiveContent {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
@@ -113,7 +113,7 @@ repositories {
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.wflib'; includeGroup 'com.norwood'; includeGroup 'com.wf.gemrender'; includeGroup 'com.warfactory.medical' }
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.wfmedical' }
         // Anonymous reads work on this server; only `publish` needs credentials. A present-but-null
         // credentials block makes Gradle refuse anonymous reads too, so omit it entirely when unset.
         def warfactoryUser = project.findProperty('warfactoryUser') ?: System.getenv('WARFACTORY_MAVEN_USER')
@@ -149,10 +149,10 @@ dependencies {
     localRuntime "maven.modrinth:sable:${sable_version}"
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     localRuntime "curse.maven:create-328085:${create_curse_file}"
-    implementation "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+    implementation "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
     // Optional at runtime (aim.Medical ModList-gated); on dev runs so the hands-disabled gametest drives it.
-    compileOnly "com.warfactory.medical:wfmedical:${wfmedical_version}-SNAPSHOT"
-    localRuntime "com.warfactory.medical:wfmedical:${wfmedical_version}-SNAPSHOT"
+    compileOnly "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
+    localRuntime "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
     // Client-only mod (client mixins); harmless on server runs.
 
     // Both sides (server gun posing); Flywheel inside => run mods/ dirs (installClientMods), not the run classpath.

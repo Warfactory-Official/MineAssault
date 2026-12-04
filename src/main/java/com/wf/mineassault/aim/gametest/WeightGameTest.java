@@ -1,7 +1,7 @@
 package com.wf.mineassault.aim.gametest;
 
-import com.warfactory.ultimateweight.api.WeightCompatRegistry;
-import com.warfactory.ultimateweight.v1211.WeightViews1211;
+import com.wf.wfweight.api.WeightCompatRegistry;
+import com.wf.wfweight.v1211.WeightViews1211;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.aim.WFWeightCompat;

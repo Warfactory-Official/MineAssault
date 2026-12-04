@@ -1,6 +1,6 @@
 package com.wf.mineassault.anim.client;
 
-import com.norwood.ahf.pose.GunPoses;
+import com.wf.ahf.pose.GunPoses;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.view.ThirdPersonArmAdapter;

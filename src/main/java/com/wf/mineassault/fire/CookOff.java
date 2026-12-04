@@ -1,6 +1,6 @@
 package com.wf.mineassault.fire;
 
-import com.norwood.ahf.stance.AhfStance;
+import com.wf.ahf.stance.AhfStance;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;

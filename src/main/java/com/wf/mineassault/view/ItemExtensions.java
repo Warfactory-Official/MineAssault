@@ -1,8 +1,8 @@
 package com.wf.mineassault.view;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.StanceState;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.StanceState;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.client.LocalGun;

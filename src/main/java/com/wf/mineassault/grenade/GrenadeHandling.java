@@ -1,6 +1,6 @@
 package com.wf.mineassault.grenade;
 
-import com.norwood.ahf.lagcomp.EntityHistory;
+import com.wf.ahf.lagcomp.EntityHistory;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.wflib.grenade.api.Grenades;

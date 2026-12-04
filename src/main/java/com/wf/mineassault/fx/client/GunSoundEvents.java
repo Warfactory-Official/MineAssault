@@ -1,7 +1,7 @@
 package com.wf.mineassault.fx.client;
 
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.StanceState;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.StanceState;
 import com.wf.mineassault.fx.GunSoundClass;
 import com.wf.mineassault.fx.GunSoundEvent;
 import com.wf.mineassault.fx.GunSoundKeys;

@@ -1,7 +1,7 @@
 package com.wf.mineassault.aim;
 
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
 
 /** Sway inputs; every field synced or derivable server-side. Mutable, reused per player. */
 public final class AimState {

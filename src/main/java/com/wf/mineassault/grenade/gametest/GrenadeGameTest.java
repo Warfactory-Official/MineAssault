@@ -1,6 +1,6 @@
 package com.wf.mineassault.grenade.gametest;
 
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.grenade.GrenadeHandling;

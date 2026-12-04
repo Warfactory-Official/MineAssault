@@ -2,7 +2,7 @@ package com.wf.mineassault.gun.client;
 
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.gemrender.ui.Canvas;
-import com.norwood.ahf.stance.AhfStance;
+import com.wf.ahf.stance.AhfStance;
 import com.wf.mineassault.view.ViewmodelRenderer;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.wflib.ui.api.Binder;

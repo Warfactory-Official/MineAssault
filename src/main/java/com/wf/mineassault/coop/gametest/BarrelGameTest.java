@@ -1,6 +1,6 @@
 package com.wf.mineassault.coop.gametest;
 
-import com.norwood.ahf.stance.Posture;
+import com.wf.ahf.stance.Posture;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.fire.CookOff;

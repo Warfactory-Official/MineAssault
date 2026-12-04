@@ -1,7 +1,7 @@
 package com.wf.mineassault.aim;
 
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.api.CalibreKind;
 import org.junit.jupiter.api.Test;

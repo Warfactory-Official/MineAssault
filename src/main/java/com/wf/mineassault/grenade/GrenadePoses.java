@@ -1,7 +1,7 @@
 package com.wf.mineassault.grenade;
 
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
-import com.norwood.ahf.pose.GunPoses;
+import com.wf.ahf.pose.GunPoses;
 import com.wf.mineassault.MineAssault;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;

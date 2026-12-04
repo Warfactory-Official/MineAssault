@@ -1,6 +1,6 @@
 package com.wf.mineassault.anim;
 
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.Content;

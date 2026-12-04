@@ -1,6 +1,6 @@
 package com.wf.mineassault.fx;
 
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.wflib.round.api.RoundDamageSource;
 import net.minecraft.server.level.ServerPlayer;

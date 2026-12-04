@@ -1,6 +1,6 @@
 package com.wf.mineassault.view;
 
-import com.norwood.ahf.rig.ArmSolver;
+import com.wf.ahf.rig.ArmSolver;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;

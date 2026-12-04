@@ -8,7 +8,7 @@ import com.wf.mineassault.grenade.client.LocalGrenade;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.anim.PoseSets;

@@ -1,14 +1,14 @@
 package com.wf.mineassault.soldier;
 
-import com.warfactory.medical.body.MedicalProfile;
-import com.warfactory.medical.body.api.MedicalState;
-import com.warfactory.medical.body.attachment.MedicalAttachments;
-import com.warfactory.medical.body.limb.LimbType;
-import com.warfactory.medical.body.trauma.TreatmentAction;
-import com.warfactory.medical.treatment.MedicalActionService;
-import com.warfactory.medical.treatment.MedicalItem;
-import com.warfactory.medical.treatment.Treatment;
-import com.warfactory.medical.treatment.TreatmentService;
+import com.wf.wfmedical.body.MedicalProfile;
+import com.wf.wfmedical.body.api.MedicalState;
+import com.wf.wfmedical.body.attachment.MedicalAttachments;
+import com.wf.wfmedical.body.limb.LimbType;
+import com.wf.wfmedical.body.trauma.TreatmentAction;
+import com.wf.wfmedical.treatment.MedicalActionService;
+import com.wf.wfmedical.treatment.MedicalItem;
+import com.wf.wfmedical.treatment.Treatment;
+import com.wf.wfmedical.treatment.TreatmentService;
 import com.wf.wflib.soldier.api.SoldierMedical;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -128,7 +128,7 @@ final class MaMedical implements SoldierMedical {
     @Override
     public void giveUp(ServerPlayer p) {
         try {
-            Class.forName("com.warfactory.medical.body.MedicalEngine").getMethod("giveUp", ServerPlayer.class).invoke(null, p);
+            Class.forName("com.wf.wfmedical.body.MedicalEngine").getMethod("giveUp", ServerPlayer.class).invoke(null, p);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("WFMedical give-up unavailable", e);
         }

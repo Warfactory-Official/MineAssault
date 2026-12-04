@@ -1,8 +1,8 @@
 package com.wf.mineassault.view;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.Rest;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.Rest;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.texture.Paint;

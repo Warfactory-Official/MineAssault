@@ -1,7 +1,7 @@
 package com.wf.mineassault.aim;
 
-import com.warfactory.ultimateweight.neoforge.attachment.StaminaAttachmentData;
-import com.warfactory.ultimateweight.neoforge.attachment.WeightAttachments;
+import com.wf.wfweight.neoforge.attachment.StaminaAttachmentData;
+import com.wf.wfweight.neoforge.attachment.WeightAttachments;
 import net.minecraft.world.entity.player.Player;
 
 /** Server fatigue from WFWeight's stamina attachment. Class-loaded only with wfweight present. */

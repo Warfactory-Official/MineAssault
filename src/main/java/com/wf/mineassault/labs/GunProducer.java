@@ -1,7 +1,7 @@
 package com.wf.mineassault.labs;
 
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.gun.CycleRate;

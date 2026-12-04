@@ -1,12 +1,12 @@
 package com.wf.mineassault.stance.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.norwood.ahf.client.StanceClient;
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
-import com.norwood.ahf.stance.StanceRequest;
-import com.norwood.ahf.stance.StanceState;
+import com.wf.ahf.client.StanceClient;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
+import com.wf.ahf.stance.StanceRequest;
+import com.wf.ahf.stance.StanceState;
 import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.stance.RestLogic;
 import com.wf.mineassault.stance.StanceLadder;

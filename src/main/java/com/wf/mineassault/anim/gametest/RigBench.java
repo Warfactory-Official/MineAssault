@@ -1,8 +1,8 @@
 package com.wf.mineassault.anim.gametest;
 
 import com.mojang.logging.LogUtils;
-import com.norwood.ahf.pose.GunPoses;
-import com.norwood.ahf.rig.HumanoidRig;
+import com.wf.ahf.pose.GunPoses;
+import com.wf.ahf.rig.HumanoidRig;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.pack.def.GunAction;

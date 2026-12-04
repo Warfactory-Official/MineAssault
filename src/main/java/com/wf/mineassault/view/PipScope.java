@@ -1,7 +1,7 @@
 package com.wf.mineassault.view;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.norwood.ahf.stance.AhfStance;
+import com.wf.ahf.stance.AhfStance;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.mineassault.aim.client.RangeReadout;
 import com.wf.mineassault.attach.Sights;

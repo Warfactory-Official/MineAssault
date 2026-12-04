@@ -1,6 +1,6 @@
 package com.wf.mineassault.aim;
 
-import com.warfactory.medical.body.api.MedicalState;
+import com.wf.wfmedical.body.api.MedicalState;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
 

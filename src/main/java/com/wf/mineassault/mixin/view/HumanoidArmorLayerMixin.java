@@ -1,7 +1,7 @@
 package com.wf.mineassault.mixin.view;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.norwood.ahf.client.body.AhfBody;
+import com.wf.ahf.client.body.AhfBody;
 import com.wf.mineassault.view.ThirdPersonArmAdapter;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;

@@ -17,7 +17,7 @@ import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
 /**
- * Left-shoulder viewmodel, {@code w} = {@link com.norwood.ahf.stance.AhfStance#shoulder} (0 right .. 1 left). Gun
+ * Left-shoulder viewmodel, {@code w} = {@link com.wf.ahf.stance.AhfStance#shoulder} (0 right .. 1 left). Gun
  * moved rigidly, never reflected (sights, PiP, decals, culling intact); past {@link #ARMS} the arms swap. Not
  * thread-safe (scratch).
  */

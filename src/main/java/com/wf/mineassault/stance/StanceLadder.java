@@ -1,6 +1,6 @@
 package com.wf.mineassault.stance;
 
-import com.norwood.ahf.stance.Posture;
+import com.wf.ahf.stance.Posture;
 
 /**
  * Adjust + W / S rungs, upright -> prone; box height non-increasing down it. Cross-posture rung waits out

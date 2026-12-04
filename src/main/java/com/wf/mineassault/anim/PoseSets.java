@@ -1,9 +1,9 @@
 package com.wf.mineassault.anim;
 
-import com.norwood.ahf.hook.AhfHooks;
-import com.norwood.ahf.pose.GunPoses;
-import com.norwood.ahf.pose.PoseClip;
-import com.norwood.ahf.pose.PoseLibrary;
+import com.wf.ahf.hook.AhfHooks;
+import com.wf.ahf.pose.GunPoses;
+import com.wf.ahf.pose.PoseClip;
+import com.wf.ahf.pose.PoseLibrary;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.PoseFile;

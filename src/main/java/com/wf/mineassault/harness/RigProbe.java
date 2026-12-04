@@ -1,10 +1,10 @@
 package com.wf.mineassault.harness;
 
-import com.norwood.ahf.config.AhfConfig;
-import com.norwood.ahf.geometry.Obb;
-import com.norwood.ahf.lagcomp.EntityHistory;
-import com.norwood.ahf.lagcomp.Snapshot;
-import com.norwood.ahf.rig.HumanoidRig;
+import com.wf.ahf.config.AhfConfig;
+import com.wf.ahf.geometry.Obb;
+import com.wf.ahf.lagcomp.EntityHistory;
+import com.wf.ahf.lagcomp.Snapshot;
+import com.wf.ahf.rig.HumanoidRig;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 

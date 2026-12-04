@@ -1,11 +1,11 @@
 package com.wf.mineassault.stance.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
-import com.norwood.ahf.stance.StanceLogic;
-import com.norwood.ahf.stance.StanceRequest;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
+import com.wf.ahf.stance.StanceLogic;
+import com.wf.ahf.stance.StanceRequest;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.stance.BipodAnchor;

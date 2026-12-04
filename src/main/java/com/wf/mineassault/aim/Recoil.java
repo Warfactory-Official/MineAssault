@@ -1,7 +1,7 @@
 package com.wf.mineassault.aim;
 
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.Rest;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.Rest;
 import com.wf.mineassault.pack.def.GunDef;
 
 /** Per-shot recoil factors on wflib {@code RecoilCurves} / {@code RecoilRing}. */

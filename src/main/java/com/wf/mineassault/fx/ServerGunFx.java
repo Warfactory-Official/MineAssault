@@ -1,8 +1,8 @@
 package com.wf.mineassault.fx;
 
 import com.wf.wflib.audio.api.SoundSpec;
-import com.norwood.ahf.lagcomp.EntityHistory;
-import com.norwood.ahf.pose.GunPoses;
+import com.wf.ahf.lagcomp.EntityHistory;
+import com.wf.ahf.pose.GunPoses;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.anim.ServerGunMotion;
 import com.wf.mineassault.gun.Durability;

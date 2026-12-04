@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.norwood.ahf.client.body.AhfBody;
+import com.wf.ahf.client.body.AhfBody;
 import com.wf.mineassault.view.DrawProbe;
 import com.wf.mineassault.view.ThirdPersonArmAdapter;
 import net.minecraft.client.model.EntityModel;

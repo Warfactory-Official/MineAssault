@@ -1,6 +1,6 @@
 package com.wf.mineassault.anim.client;
 
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.mineassault.anim.debug.PoseTuner;
 import com.wf.mineassault.view.ThirdPersonArmAdapter;
 import net.minecraft.world.entity.player.Player;

@@ -20,7 +20,7 @@ import com.wf.mineassault.fx.client.WeaponLights;
 import com.wf.mineassault.attach.WeaponLight;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
-import com.norwood.ahf.stance.AhfStance;
+import com.wf.ahf.stance.AhfStance;
 import net.minecraft.core.Direction;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.fire.Zeroing;
