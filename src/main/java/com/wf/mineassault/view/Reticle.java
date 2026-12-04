@@ -1,6 +1,6 @@
 package com.wf.mineassault.view;
 
-import com.wf.mineassault.view.debug.ViewProbe;
+import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.sight.api.client.ReticleMath;
 import com.wf.wflib.sight.api.client.ReticleTextures;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -190,7 +190,7 @@ public final class Reticle {
         texture = sight.reticle();
         pending = true;
         var win = Minecraft.getInstance().getWindow();
-        ViewProbe.PROBE.imagePx = ReticleMath.imagePx(halfTan, fovDeg, win.getHeight());
+        ViewObservers.get().reticleImage(ReticleMath.imagePx(halfTan, fovDeg, win.getHeight()));
         Matrix4f proj = RenderSystem.getProjectionMatrix();
         Vector3f centre = etched ? P : A;
         CENTRE_PX[0] = (1 + proj.m00() * centre.x / -centre.z) / 2 * win.getWidth();

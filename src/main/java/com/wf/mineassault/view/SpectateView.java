@@ -1,8 +1,10 @@
 package com.wf.mineassault.view;
 
 import com.wf.ahf.hook.AhfHooks;
+import com.wf.mineassault.aim.Smoothed;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.client.GunFrame;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.GunItem;
@@ -25,7 +27,7 @@ import java.util.Arrays;
  * a reload or cycle) and as replicated state (item, aim, sprint): an animator driven from those stands in for the
  * prediction {@link com.wf.mineassault.gun.client.LocalGun} runs for the local player.
  */
-public final class SpectateView implements ViewSource {
+public final class SpectateView {
     public static final SpectateView INSTANCE = new SpectateView();
     private static final float SPRINT_RATE = 0.15F;
 
@@ -34,7 +36,8 @@ public final class SpectateView implements ViewSource {
     private GunItem held;
     @Nullable
     private GunAnimator anim;
-    private float adsO, ads, sprintO, sprint, strideO, stride, selectorO, selector;
+    private final Smoothed ads = new Smoothed(), sprint = new Smoothed(), stride = new Smoothed(),
+            selector = new Smoothed();
     private int ticks;
 
     private SpectateView() {
@@ -70,24 +73,21 @@ public final class SpectateView implements ViewSource {
             held = item;
             anim = new GunAnimator(item.def());
             anim.equip(!GunLogic.tactical(item.def(), s), now);
-            adsO = ads = AhfHooks.gunAimProgress(p);
-            sprintO = sprint = p.isSprinting() ? 1 : 0;
-            strideO = stride;
-            selectorO = selector = Math.max(0, item.def().fireModes().indexOf(s.mode()));
+            ads.set(AhfHooks.gunAimProgress(p));
+            sprint.set(p.isSprinting() ? 1 : 0);
+            stride.set(stride.v());
+            selector.set(Math.max(0, item.def().fireModes().indexOf(s.mode())));
         }
-        adsO = ads;
-        ads = AhfHooks.gunAimProgress(p);
-        sprintO = sprint;
-        sprint = approach(sprint, p.isSprinting() ? 1 : 0, SPRINT_RATE);
-        strideO = stride;
+        ads.put(AhfHooks.gunAimProgress(p));
+        sprint.step(p.isSprinting() ? 1 : 0, SPRINT_RATE);
+        stride.shift();
         if (p.isSprinting() && p.onGround()) {
-            stride += (p.walkDist - p.walkDistO) / 0.6F;
+            stride.add((p.walkDist - p.walkDistO) / 0.6F);
         }
-        selectorO = selector;
-        selector = approach(selector, item.def().fireModes().indexOf(s.mode()), GunAnimator.selectorStep(item.def()));
-        anim.base(GunAnimator.base(item.def(), ads, !GunLogic.tactical(item.def(), s)), now);
-        anim.hints(ads);
-        anim.stride(stride);
+        selector.step(item.def().fireModes().indexOf(s.mode()), GunAnimator.selectorStep(item.def()));
+        anim.base(GunAnimator.base(item.def(), ads.v(), !GunLogic.tactical(item.def(), s)), now);
+        anim.hints(ads.v());
+        anim.stride(stride.v());
     }
 
     /** A step of the gun {@code e} holds started (shot, reload step, cycle ...): its clip, when {@code e} is watched. */
@@ -95,7 +95,7 @@ public final class SpectateView implements ViewSource {
         SpectateView v = INSTANCE;
         if (v.anim != null && e.getId() == v.subject) {
             v.anim.play(a == GunAction.FIRE || a == GunAction.FIRE_LAST
-                    ? GunAnimator.shotAction(a == GunAction.FIRE_LAST, v.ads > 0.5F) : a, v.clock(0));
+                    ? GunAnimator.shotAction(a == GunAction.FIRE_LAST, v.ads.v() > 0.5F) : a, v.clock(0));
         }
     }
 
@@ -103,125 +103,15 @@ public final class SpectateView implements ViewSource {
         return (ticks + pt) / 20F;
     }
 
-    private static float approach(float v, float to, float step) {
-        return v < to ? Math.min(to, v + step) : Math.max(to, v - step);
-    }
-
-    @Override
-    public GunItem held() {
-        return held;
-    }
-
-    @Override
+    /** The spectated player's gun at {@code pt}; null => none. */
     @Nullable
-    public ItemStack holstered() {
-        return null;
-    }
-
-    @Override
-    public ItemStack equipped(Player p) {
-        return p.getMainHandItem();
-    }
-
-    @Override
-    public GunAnimator animator() {
-        return anim;
-    }
-
-    @Override
-    @Nullable
-    public GunAnimator underAnimator() {
-        return null;
-    }
-
-    @Override
-    public float underHold(float now) {
-        return 0;
-    }
-
-    @Override
-    public float now(float pt) {
-        return clock(pt);
-    }
-
-    @Override
-    public float ads(float pt) {
-        return Mth.lerp(pt, adsO, ads);
-    }
-
-    @Override
-    public float sprint(float pt) {
-        return Mth.lerp(pt, sprintO, sprint);
-    }
-
-    @Override
-    public float stride(float pt) {
-        return Mth.lerp(pt, strideO, stride);
-    }
-
-    @Override
-    public float bipod(float pt) {
-        return 0;
-    }
-
-    @Override
-    public float selector(float pt) {
-        return Mth.lerp(pt, selectorO, selector);
-    }
-
-    @Override
-    public GunState state(ItemStack stack) {
-        return Guns.state(stack);
-    }
-
-    @Override
-    public boolean triggerHeld() {
-        return false;
-    }
-
-    @Override
-    @Nullable
-    public MagDraw.Incoming incoming() {
-        return null;
-    }
-
-    @Override
-    public boolean unloadPending() {
-        return false;
-    }
-
-    @Override
-    public boolean swapPending() {
-        return false;
-    }
-
-    @Override
-    public float stanceFactor() {
-        return 1;
-    }
-
-    @Override
-    public Vector3f kick(float pt, Vector3f out) {
-        return out.zero();
-    }
-
-    @Override
-    public float kickRoll(float pt) {
-        return 0;
-    }
-
-    @Override
-    public Vector3f walkShift(float pt, Vector3f out) {
-        return out.zero();
-    }
-
-    @Override
-    public void offset(Minecraft mc, float pt, float[] out) {
-        Arrays.fill(out, 0);
-    }
-
-    @Override
-    public void lead(float[] out) {
-        Arrays.fill(out, 0);
+    public GunFrame frame(float pt, Player p) {
+        if (held == null) {
+            return null;
+        }
+        ItemStack stack = p.getMainHandItem();
+        return new GunFrame(held, stack, Guns.state(stack), anim, null, 0, clock(pt), ads.lerp(pt), sprint.lerp(pt),
+                stride.lerp(pt), 0, selector.lerp(pt), false, null, false, false, 1, new Vector3f(), 0,
+                new Vector3f(), new float[2], new float[2]);
     }
 }

@@ -2,14 +2,14 @@ package com.wf.mineassault.gun.client;
 
 import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
-import com.wf.mineassault.view.PackItemAppearance;
+import com.wf.mineassault.view.PackItemBody;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Lying flat: thinnest axis vertical, bottom on y 0, centred on x/z; extents kept. */
 class DroppedGearTest {
     static void check(float[] box, float thin, float longA, float longB) {
-        float[] out = PackItemAppearance.box(DroppedGearRenderer.lie(box, new Matrix4f()), box);
+        float[] out = PackItemBody.box(DroppedGearRenderer.lie(box, new Matrix4f()), box);
         assertEquals(0, out[1], 1e-6, "bottom on the ground");
         assertEquals(thin, out[4] - out[1], 1e-6, "thinnest extent vertical");
         assertEquals(0, out[0] + out[3], 1e-6, "centred x");

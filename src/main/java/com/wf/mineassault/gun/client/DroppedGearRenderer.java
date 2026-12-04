@@ -19,6 +19,7 @@ import org.joml.Matrix4f;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import com.wf.mineassault.view.PackItemAppearance;
+import com.wf.mineassault.view.PackItemBody;
 import com.wf.mineassault.view.ItemExtensions;
 
 /**
@@ -90,7 +91,7 @@ public final class DroppedGearRenderer extends EntityRenderer<DroppedGear> {
         BakedModel m = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0);
         PoseStack p = new PoseStack();
         m.applyTransform(ItemDisplayContext.GROUND, p, false);
-        return PackItemAppearance.box(p.last().pose(), SPRITE);
+        return PackItemBody.box(p.last().pose(), SPRITE);
     }
 
     @Override

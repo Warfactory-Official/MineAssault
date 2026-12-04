@@ -28,7 +28,8 @@ import org.joml.Vector3fc;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import com.wf.mineassault.attach.Muzzles;
-import com.wf.mineassault.view.debug.ClipCheck;
+import com.wf.mineassault.view.debug.ViewObserver;
+import com.wf.mineassault.view.debug.ViewObservers;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -274,11 +275,10 @@ public final class MountRender {
             if (model != null && pose != null) {
                 DirectRenderer.submit(model, drawn, null,
                         DRAW.set(pose).mul(f), light,
-                        overlay, ClipCheck.tint(ClipCheck.GUN), pass, VariantUv.NONE, Paint.NONE, 0, rest);
+                        overlay, ViewObservers.get().tint(ViewObserver.Part.GUN), pass, VariantUv.NONE, Paint.NONE, 0, rest);
                 if (pass == DirectPass.HAND) {
                     Matrix4f[] at = drawn == posed.drawn ? posed.posed : drawn;
-                    NodePoints.capture(a.id().toString(), model.layout().nodeTable(), at, DRAW);
-                    NodePoints.captureSemantic(a.id().toString(), a.semanticRig(), at, DRAW);
+                    ViewObservers.get().nodes(a.id().toString(), model.layout().nodeTable(), a.semanticRig(), at, DRAW);
                 }
             }
             if (aims != null && a.magnifier() != null) {

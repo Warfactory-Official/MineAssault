@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.aim.Smoothed;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -31,7 +32,7 @@ public final class ViewmodelMath {
 
     /** Smoothstep. */
     public static float ease(float x) {
-        return x * x * (3 - 2 * x);
+        return Smoothed.ease(x);
     }
 
     /**

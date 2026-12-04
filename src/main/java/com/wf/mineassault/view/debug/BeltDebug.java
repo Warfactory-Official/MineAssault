@@ -48,8 +48,8 @@ import com.wf.mineassault.view.ViewmodelRenderer;
  * the restart). Replay: wflib {@code BeltReplayTest} {@code -PbeltReplay=<file>}. Off => one enum + a few fields per
  * frame.
  */
-public final class BeltDebug {
-    public enum Hidden {DRAWN, NO_MAG, NOT_BELT, NO_FEED_NODE, EMPTY, NO_LINK_MODEL, NO_LINKS, CUT_OFF_SCREEN, NOT_HELD, STOWED}
+public final class BeltDebug implements ViewObserver {
+    public static final BeltDebug INSTANCE = new BeltDebug();
 
     private static final Logger LOG = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
@@ -60,7 +60,7 @@ public final class BeltDebug {
     private static final PoseStack IDENTITY = new PoseStack();
     private static final Vector4f CLIP = new Vector4f();
 
-    private static Hidden hidden = Hidden.NO_MAG;
+    private static BeltHidden hidden = BeltHidden.NO_MAG;
     @Nullable
     private static ResourceLocation gun, mag, link;
     private static boolean seated, boxed, spawn, handAuthored;
@@ -74,7 +74,7 @@ public final class BeltDebug {
     @Nullable
     private static Path recordFile;
     @Nullable
-    private static Hidden recordedHidden;
+    private static BeltHidden recordedHidden;
     private static long lastWarn, lastDump;
     @Nullable
     private static Path lastDumpFile;
@@ -83,11 +83,31 @@ public final class BeltDebug {
     private BeltDebug() {
     }
 
-    public static boolean gizmo() {
-        return gizmo;
+    @Override
+    public void beltHidden(BeltHidden why, @Nullable ResourceLocation gunId, @Nullable ResourceLocation magId,
+                           @Nullable ResourceLocation linkId, int rounds) {
+        hidden(why, gunId, magId, linkId, rounds);
     }
 
-    public static void hidden(Hidden why, @Nullable ResourceLocation gunId, @Nullable ResourceLocation magId,
+    @Override
+    public void beltChain(BeltChain chain) {
+        chain(chain);
+    }
+
+    @Override
+    public void beltDrawn(BeltChain chain, ResourceLocation gunId, ResourceLocation magId, ResourceLocation linkId,
+                          boolean seated, boolean boxed, boolean spawn, int rounds, int count, float shift, int drawn,
+                          Vector3fc feed, @Nullable Matrix4fc clip, Vector3fc hand, boolean handAuthored,
+                          Vector3fc feedOut, Vector3fc feedAxis, List<? extends Vector3fc> guides,
+                          @Nullable Vector3fc end, @Nullable Vector3fc into) {
+        drawn(chain, gunId, magId, linkId, seated, boxed, spawn, rounds, count, shift, drawn, feed, clip, hand,
+                handAuthored);
+        if (gizmo) {
+            gizmo(chain, feed, feedOut, feedAxis, guides, end, into);
+        }
+    }
+
+    private static void hidden(BeltHidden why, @Nullable ResourceLocation gunId, @Nullable ResourceLocation magId,
                        @Nullable ResourceLocation linkId, int r) {
         hidden = why;
         gun = gunId;
@@ -105,7 +125,7 @@ public final class BeltDebug {
     }
 
     /** New chain: probe attached, reset line recorded. */
-    public static void chain(BeltChain chain) {
+    private static void chain(BeltChain chain) {
         chain.probe(probe);
         if (recording != null) write(BeltProbe.resetJson(chain.pitch()));
     }
@@ -115,7 +135,7 @@ public final class BeltDebug {
      * target, same (gun-pose) space as {@code feed}; {@code handAuthored}: current clip defines a HAND_LEFT motion
      * channel (false => {@code hand} is just the static grip, not a belt-drag candidate).
      */
-    public static void drawn(BeltChain chain, ResourceLocation gunId, ResourceLocation magId, ResourceLocation linkId,
+    private static void drawn(BeltChain chain, ResourceLocation gunId, ResourceLocation magId, ResourceLocation linkId,
                       boolean isSeated, boolean isBoxed, boolean hasSpawn, int r, int c, float s, int d,
                       Vector3fc feed, @Nullable Matrix4fc clip, Vector3fc hand, boolean isHandAuthored) {
         gun = gunId;
@@ -136,8 +156,8 @@ public final class BeltDebug {
             clip.transform(CLIP.set(feed.x(), feed.y(), feed.z(), 1));
             feedY = CLIP.w > 0 ? CLIP.y / CLIP.w : Float.NaN;
         } else feedY = Float.NaN;
-        hidden = links == 0 || d == 0 ? Hidden.NO_LINKS : clip != null && d < links + (s > 0 ? 1 : 0)
-                ? Hidden.CUT_OFF_SCREEN : Hidden.DRAWN;
+        hidden = links == 0 || d == 0 ? BeltHidden.NO_LINKS : clip != null && d < links + (s > 0 ? 1 : 0)
+                ? BeltHidden.CUT_OFF_SCREEN : BeltHidden.DRAWN;
         recordedHidden = null;
         BeltProbe.Frame f = probe == null ? null : probe.last();
         if (f == null) return;
@@ -165,7 +185,7 @@ public final class BeltDebug {
     }
 
     /** Lines in the hand pass buffers (flushed with the hand projection). */
-    public static void gizmo(BeltChain chain, Vector3fc feed, Vector3fc out, Vector3fc axis, List<? extends Vector3fc> guides,
+    private static void gizmo(BeltChain chain, Vector3fc feed, Vector3fc out, Vector3fc axis, List<? extends Vector3fc> guides,
                       @Nullable Vector3fc end, @Nullable Vector3fc into) {
         VertexConsumer lines = Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(RenderType.lines());
         float p = chain.pitch();
@@ -236,7 +256,7 @@ public final class BeltDebug {
         GuiGraphics g = e.getGuiGraphics();
         int y = 4;
         for (String line : status()) {
-            g.drawString(mc.font, line, 4, y, hidden == Hidden.DRAWN ? 0xFFFFFF : 0xFF8080);
+            g.drawString(mc.font, line, 4, y, hidden == BeltHidden.DRAWN ? 0xFFFFFF : 0xFF8080);
             y += 10;
         }
     }

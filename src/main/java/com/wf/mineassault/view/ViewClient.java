@@ -1,10 +1,13 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.mineassault.view.debug.BarrelProbe;
 import com.wf.mineassault.view.debug.BeltDebug;
 import com.wf.mineassault.view.debug.ClipCheck;
+import com.wf.mineassault.view.debug.DebugObservers;
 import com.wf.mineassault.view.debug.ViewmodelTrace;
+import com.wf.wflib.cam.api.client.CameraEffects;
 import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.EventPriority;
@@ -20,8 +23,10 @@ final class ViewClient {
     }
 
     static void register(IEventBus modBus) {
+        LocalGun.bind(new ViewPortImpl());
         PoseOverrides.init(FMLPaths.CONFIGDIR.get());
-        com.wf.wflib.cam.api.client.CameraEffects.register(pt -> 1.0f - ViewmodelMath.ease(LocalView.INSTANCE.ads(pt)));
+        DebugObservers.install();
+        CameraEffects.register(pt -> 1.0f - ViewmodelMath.ease(LocalGun.ads(pt)));
         modBus.addListener(RegisterClientExtensionsEvent.class, ItemExtensions::onClientExtensions);
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(BarrelProbe::register));
         modBus.addListener(GunModels::onReload);

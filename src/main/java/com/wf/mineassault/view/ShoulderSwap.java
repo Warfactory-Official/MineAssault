@@ -27,6 +27,10 @@ final class ShoulderSwap {
     /** w past which the left arm holds grip_right. */
     static final float ARMS = 0.5F;
 
+    static boolean left(float w) {
+        return w > ARMS;
+    }
+
     /** m, right-shoulder hand -> part: held at or under NEAR, free from FAR ({@link #onParts}). */
     static final float NEAR = 0.04F, FAR = 0.08F;
     /**

@@ -20,6 +20,7 @@ public final class AnimClient {
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> AhfHooks.addItemOffset(
                 entity -> entity instanceof Player p ? ThirdPersonArmAdapter.buttOffset(p) : null)));
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(ThirdPersonArmAdapter::onRenderPlayerPost);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayerPost);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PoseTuner::onTick);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onCommands);

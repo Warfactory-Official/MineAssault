@@ -18,7 +18,8 @@ import org.joml.Matrix4fc;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import com.wf.mineassault.view.debug.ClipCheck;
+import com.wf.mineassault.view.debug.ViewObserver;
+import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.ammo.api.client.AmmoModels;
 
 /** Round models on an internal-feed gun's round nodes and held seat. Render thread; one gun at a time. */
@@ -95,7 +96,7 @@ final class HeldRounds {
 
     private static void submit(Round h, Matrix4f at, int light, DirectPass pass) {
         DirectRenderer.submit(h.model, h.palette, h.morphs, at, light, OverlayTexture.NO_OVERLAY,
-                ClipCheck.tint(ClipCheck.REST), pass, VariantUv.NONE, Paint.NONE, 0, null);
+                ViewObservers.get().tint(ViewObserver.Part.REST), pass, VariantUv.NONE, Paint.NONE, 0, null);
     }
 
     /** Round's {@code heldModel}; none and {@code own} => WFLib's model of its variant (cartridge / rocket). */

@@ -29,8 +29,21 @@ class PackItemBodyTest {
                 .build();
         Matrix4f[] palette = {new Matrix4f(), new Matrix4f()};
         float[] out = new float[6];
-        List<Integer> parked = PackItemAppearance.body(b, palette, t, out);
+        List<Integer> parked = PackItemBody.measure(b, palette, out);
         assertArrayEquals(new float[]{0, 0, -0.1F, 1, 0.2F, 0.1F}, out, 1e-6F);
         assertEquals(List.of(1), parked);
+    }
+
+    @Test
+    void boxThroughTransform() {
+        Matrix4f m = new Matrix4f().translate(1, 2, 3).scale(2);
+        float[] out = PackItemBody.box(m, new float[]{0, 0, 0, 1, 1, 1});
+        assertArrayEquals(new float[]{1, 2, 3, 3, 4, 5}, out, 1e-6F);
+    }
+
+    @Test
+    void guiScaleFitsLongestSide() {
+        assertEquals(PackItemBody.GUI_FILL / 4, PackItemBody.guiScale(new float[]{0, 0, 0, 4, 1, 2}), 1e-6F);
+        assertEquals(1, PackItemBody.guiScale(new float[6]), 0);
     }
 }

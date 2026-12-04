@@ -332,12 +332,12 @@ public final class GunRig extends GunPoser {
 
     /**
      * {@link #butt}, {@link #length} ({@link #deriveButt(SkinnedBounds, NodeTable, Matrix4fc[], int[], int, Matrix4fc,
-     * float, Vector3f, String)}); {@code hide} + parked parts ({@link PackItemAppearance#body}: spare MW magazines
+     * float, Vector3f, String)}); {@code hide} + parked parts ({@link PackItemBody#measure}: spare MW magazines
      * stowed metres away read as a stocked body) left out. Throws => rederived next frame.
      */
     void deriveButt(Matrix4fc aligned) {
         int[] skip = IntStream.concat(Arrays.stream(hidden),
-                PackItemAppearance.body(model.bounds(), reference, table, new float[6]).stream()
+                PackItemBody.measure(model.bounds(), reference, new float[6]).stream()
                         .mapToInt(Integer::intValue)).toArray();
         length = deriveButt(model.bounds(), reference, skip, buttNode, aligned, metres, butt,
                 def.id() + " in " + model.atlas());

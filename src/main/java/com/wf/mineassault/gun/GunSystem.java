@@ -14,6 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.gun.client.GunClient;
@@ -83,15 +84,17 @@ public final class GunSystem implements MineAssaultSystem {
             ServerPlayer p = (ServerPlayer) ctx.player();
             PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
         });
-        r.playToServer(FillMag.TYPE, FillMag.CODEC, (f, ctx) -> {
-            if (f.mix().isPresent() && f.count() < 1) {
-                return;
-            }
-            int n = MagazineActions.fillRequested(ctx.player(), f.preset());
-            ctx.player().displayClientMessage(n < 0 ? Component.translatable("mineassault.load.refused")
-                    : Component.translatable("mineassault.load.done", n), true);
-        });
+        r.playToServer(FillMag.TYPE, FillMag.CODEC, GunSystem::onFillMag);
         r.playToClient(GunActionResult.TYPE, GunActionResult.CODEC, (a, ctx) -> LocalGun.onActionResult(a));
+    }
+
+    private static void onFillMag(FillMag f, IPayloadContext ctx) {
+        if (f.mix().isPresent() && f.count() < 1) {
+            return;
+        }
+        int n = MagazineActions.fillRequested(ctx.player(), f.preset());
+        ctx.player().displayClientMessage(n < 0 ? Component.translatable("mineassault.load.refused")
+                : Component.translatable("mineassault.load.done", n), true);
     }
 
     @Override

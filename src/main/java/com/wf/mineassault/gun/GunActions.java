@@ -44,48 +44,32 @@ public final class GunActions {
     /** {@code CANCELLED}: co-op step on the holder's gun ended unfinished. {@code STOPPING}: per-round load ends early. */
     public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED, CANCELLED, STOPPING}
 
-    private enum Phase {MAIN, LOAD_START, LOAD_LOOP, LOAD_END}
-
     private static final class Running {
         final Kind kind;
         final int slot;
         final Item gun;
+        final ActionClock clock;
         /** Armed weapon at start: the underbarrel. */
         boolean under;
-        Phase phase;
-        int left;
         /** RELOAD, magazine feed: inventory slot + stack at start. */
         int magSlot = -1;
         ItemStack magSnapshot = ItemStack.EMPTY;
-        /** RELOAD, coupled magazine: flip to the next half. */
-        boolean quick;
         /** RELOAD, internal feed. */
-        boolean perRound;
-        /** Per-round load: RELOAD again => loadEnd after the round in hand (none from loadStart). */
-        boolean stop;
         @Nullable
         ResourceLocation round;
         /** UNLOAD: the played action; {@link GunAction#BELT_REMOVE} for a boxless seated belt. */
         GunAction unloadAction = GunAction.UNLOAD;
-        /** MAIN magazine reload: steps after the first, broadcast when {@link #left} reaches {@link #stepLeft}. */
-        List<GunAction> steps = List.of();
-        int[] stepLeft = {};
-        int nextStep;
-        /** RELOAD swap / flip applied when {@link #left} reaches it; {@code < 0} => at the end. */
-        int commitLeft = -1;
-        boolean committed;
         /** SERVICE: role + spare slot + stack at start. */
         @Nullable
         PartRole role;
         int partSlot = -1;
         ItemStack partSnapshot = ItemStack.EMPTY;
 
-        Running(Kind kind, int slot, Item gun, Phase phase, int left) {
+        Running(Kind kind, int slot, Item gun, ActionClock clock) {
             this.kind = kind;
             this.slot = slot;
             this.gun = gun;
-            this.phase = phase;
-            this.left = left;
+            this.clock = clock;
         }
     }
 
@@ -113,9 +97,7 @@ public final class GunActions {
             return Result.NO_GUN;
         }
         Running running = RUNNING.get(p);
-        if (kind == Kind.RELOAD && running != null && running.kind == Kind.RELOAD && running.perRound
-                && (running.phase == Phase.LOAD_START || running.phase == Phase.LOAD_LOOP)) {
-            running.stop = true;
+        if (kind == Kind.RELOAD && running != null && running.clock.requestStop()) {
             return Result.STOPPING;
         }
         if (running != null || Switching.busy(p) || Busy.others(p)) {
@@ -179,7 +161,7 @@ public final class GunActions {
             return Result.REFUSED;
         }
         r.under = armed.under();
-        ServerGunFx.action(p, headline(def, s, r));
+        ServerGunFx.action(p, headline(r));
         if (advance(p, r)) {
             return Result.DONE;
         }
@@ -188,7 +170,7 @@ public final class GunActions {
     }
 
     /** First step the client animates for {@code r} (LocalGun's choice). */
-    private static GunAction headline(GunDef def, GunState s, Running r) {
+    private static GunAction headline(Running r) {
         return switch (r.kind) {
             case MODE -> GunAction.MODE_SWITCH;
             case CYCLE -> GunAction.CYCLE;
@@ -196,9 +178,7 @@ public final class GunActions {
             case UNJAM -> GunAction.UNJAM;
             case BARREL -> GunAction.BARREL_CHANGE;
             case SERVICE, CLEAN -> GunAction.SERVICE;
-            case RELOAD -> r.phase != Phase.MAIN ? GunAction.LOAD_START
-                    : r.quick ? GunAction.RELOAD_QUICK
-                    : r.steps.getFirst();
+            case RELOAD -> r.clock.headline();
         };
     }
 
@@ -210,56 +190,25 @@ public final class GunActions {
     }
 
     private static Running main(Kind kind, ServerPlayer p, GunItem g, int ticks) {
-        return new Running(kind, p.getInventory().selected, g, Phase.MAIN, ticks);
+        return new Running(kind, p.getInventory().selected, g, ActionClock.main(ticks));
     }
 
     @Nullable
     private static Running startSwap(ServerPlayer p, GunItem g, GunDef def, GunState s, int magSlot) {
         if (GunLogic.quick(def, s)) {
-            Running r = main(Kind.RELOAD, p, g, ActionTimes.ticks(def, QUICK));
-            r.quick = true;
-            r.commitLeft = commitLeft(def, r.left, QUICK);
-            return r;
+            return new Running(Kind.RELOAD, p.getInventory().selected, g, ActionClock.quick(def));
         }
         Inventory inv = p.getInventory();
         int slot = magazineSlot(inv, def, s, magSlot);
         if (slot < 0) {
             return null;
         }
-        MagazineDef incomingDef = Guns.magRef(inv.items.get(slot)).def();
-        List<GunAction> steps = magazineSteps(def, s, MagFill.contents(inv.items.get(slot)).total(),
-                seatedBoxed(s), incomingDef.display().model() != null);
-        int[] ends = new int[steps.size()];
-        int ticks = 0;
-        for (int i = 0; i < ends.length; i++) {
-            ends[i] = ticks += stepTicks(def, steps.get(i));
-        }
-        Running r = main(Kind.RELOAD, p, g, ticks);
-        r.steps = steps;
-        r.stepLeft = new int[steps.size()];
-        for (int i = 1; i < ends.length; i++) {
-            r.stepLeft[i] = ticks - ends[i - 1];
-        }
-        r.nextStep = 1;
-        r.commitLeft = commitLeft(def, ticks, steps.getFirst() == GunAction.RELOAD_EMPTY
-                ? new GunAction[]{GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL} : new GunAction[]{steps.getFirst()});
-        if (r.commitLeft < 0 && steps.size() > 1) {
-            // RELOAD_TACTICAL/RELOAD_EMPTY split off its box-in half (magInTactical/magInEmpty): the commit lives there.
-            GunAction second = steps.get(1);
-            if ((second == GunAction.MAG_IN_TACTICAL || second == GunAction.MAG_IN_EMPTY)
-                    && ActionTimes.has(def, second)) {
-                Float t = def.commits().get(second);
-                if (t != null) {
-                    r.commitLeft = Math.max(0, ticks - ends[0] - Math.round(t * 20));
-                }
-            }
-        }
-        int beltFeed = steps.indexOf(GunAction.BELT_FEED);
-        if (beltFeed >= 0 && r.commitLeft < 0) {
-            r.commitLeft = r.stepLeft[beltFeed];
-        }
+        ItemStack incoming = inv.items.get(slot);
+        ActionClock clock = ActionClock.swap(def, s, MagFill.contents(incoming).total(), seatedBoxed(s),
+                Guns.magRef(incoming).def().display().model() != null);
+        Running r = new Running(Kind.RELOAD, inv.selected, g, clock);
         r.magSlot = slot;
-        r.magSnapshot = inv.items.get(slot).copy();
+        r.magSnapshot = incoming.copy();
         return r;
     }
 
@@ -314,17 +263,6 @@ public final class GunActions {
         return steps;
     }
 
-    /** Ticks left at the commit of the first animated of {@code chain}; none authored => -1. */
-    private static int commitLeft(GunDef def, int ticks, GunAction... chain) {
-        for (GunAction a : chain) {
-            if (ActionTimes.has(def, a)) {
-                Float t = def.commits().get(a);
-                return t == null ? -1 : Math.max(0, ticks - Math.round(t * 20));
-            }
-        }
-        return -1;
-    }
-
     /** One {@link #magazineSteps} step; {@code reloadEmpty} without a clip times as {@code reloadTactical}. */
     public static int stepTicks(GunDef def, GunAction a) {
         return a == GunAction.RELOAD_EMPTY ? ActionTimes.ticks(def, GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL)
@@ -361,17 +299,9 @@ public final class GunActions {
         if (round == null || GunLogic.internalFree(def, s) == 0) {
             return null;
         }
-        Running r = new Running(Kind.RELOAD, p.getInventory().selected, g, Phase.LOAD_START,
-                loadTicks(def, GunAction.LOAD_START));
-        r.perRound = ((GunDef.Feed.Internal) def.feed()).perRound()
-                && (ActionTimes.has(def, GunAction.LOAD_LOOP) || !ActionTimes.has(def, GunAction.LOAD_START));
+        Running r = new Running(Kind.RELOAD, p.getInventory().selected, g, ActionClock.load(def));
         r.round = round;
         return r;
-    }
-
-    /** Authored loadStart => other load phases absent = 0 s; nothing authored => fallback. */
-    private static int loadTicks(GunDef def, GunAction a) {
-        return ActionTimes.has(def, a) || !ActionTimes.has(def, GunAction.LOAD_START) ? ActionTimes.ticks(def, a) : 0;
     }
 
     /** Keeps {@code prefer} while the inventory has it. */
@@ -395,14 +325,15 @@ public final class GunActions {
             if (p.isRemoved() || !p.isAlive() || p.getInventory().selected != r.slot
                     || p.getMainHandItem().getItem() != r.gun
                     || Underbarrel.selected(Guns.state(p.getMainHandItem())) != null != r.under
-                    || --r.left <= 0 && advance(p, r)) {
+                    || r.clock.countdown() && advance(p, r)) {
                 it.remove();
             } else {
-                if (!r.committed && r.left <= r.commitLeft) {
+                if (r.clock.claimDueCommit()) {
                     commit(p, r);
                 }
-                if (r.nextStep < r.steps.size() && r.left <= r.stepLeft[r.nextStep]) {
-                    ServerGunFx.action(p, r.steps.get(r.nextStep++));
+                GunAction step = r.clock.nextStepDue();
+                if (step != null) {
+                    ServerGunFx.action(p, step);
                 }
             }
         }
@@ -414,7 +345,7 @@ public final class GunActions {
 
     /** Applies every phase whose timer ran out; true => action over. */
     private static boolean advance(ServerPlayer p, Running r) {
-        while (r.left <= 0) {
+        while (r.clock.expired()) {
             ItemStack gun = p.getMainHandItem();
             Underbarrel.Armed armed = Underbarrel.armed(((GunItem) gun.getItem()).def(), Guns.state(gun));
             GunDef def = armed.def();
@@ -483,8 +414,8 @@ public final class GunActions {
                     return true;
                 }
                 case RELOAD -> {
-                    if (r.quick || r.phase == Phase.MAIN) {
-                        if (!r.committed) {
+                    if (r.clock.main()) {
+                        if (r.clock.claimCommit()) {
                             commit(p, r);
                         }
                         return true;
@@ -505,10 +436,9 @@ public final class GunActions {
 
     /** RELOAD MAIN: the flip / swap, once. */
     private static void commit(ServerPlayer p, Running r) {
-        r.committed = true;
         ItemStack gun = p.getMainHandItem();
         Underbarrel.Armed armed = Underbarrel.armed(((GunItem) gun.getItem()).def(), Guns.state(gun));
-        if (!r.quick) {
+        if (!r.clock.quickFlip()) {
             finishSwap(p, r, gun, armed);
         } else if (GunLogic.quick(armed.def(), armed.state())) {
             set(gun, armed, GunLogic.flip(armed.def(), armed.state()));
@@ -542,26 +472,16 @@ public final class GunActions {
         GunDef def = armed.def();
         GunState s = armed.state();
         Inventory inv = p.getInventory();
-        switch (r.phase) {
+        switch (r.clock.phase()) {
             case LOAD_START -> {
-                if (r.perRound && r.stop) {
-                    toEnd(r, def);
-                    ServerGunFx.action(p, GunAction.LOAD_END);
-                    return false;
+                if (!r.clock.perRound()) {
+                    while (GunLogic.internalFree(def, s) > 0 && (r.round = nextRound(inv, def, r.round)) != null) {
+                        int n = new PlayerRounds(inv.player).take(r.round, GunLogic.internalFree(def, s));
+                        s = GunLogic.loadInternal(def, s, r.round, n);
+                    }
+                    set(gun, armed, s);
                 }
-                if (r.perRound) {
-                    r.phase = Phase.LOAD_LOOP;
-                    r.left = loadTicks(def, GunAction.LOAD_LOOP);
-                    ServerGunFx.action(p, GunAction.LOAD_LOOP);
-                    return false;
-                }
-                while (GunLogic.internalFree(def, s) > 0 && (r.round = nextRound(inv, def, r.round)) != null) {
-                    int n = new PlayerRounds(inv.player).take(r.round, GunLogic.internalFree(def, s));
-                    s = GunLogic.loadInternal(def, s, r.round, n);
-                }
-                set(gun, armed, s);
-                toEnd(r, def);
-                ServerGunFx.action(p, GunAction.LOAD_END);
+                ServerGunFx.action(p, r.clock.afterStart(def));
                 return false;
             }
             case LOAD_LOOP -> {
@@ -571,26 +491,16 @@ public final class GunActions {
                     s = GunLogic.loadInternal(def, s, r.round, 1);
                     set(gun, armed, s);
                 }
-                if (!r.stop && GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null) {
-                    r.left = loadTicks(def, GunAction.LOAD_LOOP);
-                    ServerGunFx.action(p, GunAction.LOAD_LOOP);
-                } else {
-                    toEnd(r, def);
-                    ServerGunFx.action(p, GunAction.LOAD_END);
-                }
+                ServerGunFx.action(p, r.clock.afterLoop(def,
+                        GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null));
                 return false;
             }
             case LOAD_END -> {
                 set(gun, armed, GunLogic.chamberIfEmpty(def, s));
                 return true;
             }
-            default -> throw new IllegalStateException(r.phase.name());
+            default -> throw new IllegalStateException(r.clock.phase().name());
         }
-    }
-
-    private static void toEnd(Running r, GunDef def) {
-        r.phase = Phase.LOAD_END;
-        r.left = loadTicks(def, GunAction.LOAD_END);
     }
 
     public static Optional<Kind> running(ServerPlayer p) {

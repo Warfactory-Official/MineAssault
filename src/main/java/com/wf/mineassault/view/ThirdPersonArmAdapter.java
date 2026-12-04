@@ -12,13 +12,12 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.rig.ArmSolver;
-import com.wf.ahf.stance.AhfStance;
+import com.wf.mineassault.anim.GunArmOwnership;
 import net.minecraft.client.Minecraft;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.anim.HandConstraints;
-import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.client.model.PlayerModel;
@@ -29,6 +28,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -47,7 +47,6 @@ import net.minecraft.util.RandomSource;
  */
 public final class ThirdPersonArmAdapter {
     @Nullable private static Player lastContactPlayer;
-    @Nullable private static Vec3 lastRightHandWorld;
     /** Grip-vs-rest choice shared with first person ({@link HandConstraints}); per gun def. */
     private static final Map<GunDef, HandConstraints[]> HANDS = new IdentityHashMap<>();
     private static final ArmSolver[] IK = {new ArmSolver(), new ArmSolver()};
@@ -78,14 +77,12 @@ public final class ThirdPersonArmAdapter {
 
     /** Null means the held model has no canonical right grip, so the authored body pose remains in charge. */
     @Nullable
-    public static State prepare(Player player, PlayerModel<?> model, Matrix4fc entityPose) {
+    public static State prepare(Player player, PlayerModel<?> model, Matrix4fc entityPose, boolean drawn,
+                                boolean leftShoulder) {
         lastContactPlayer = player;
-        lastRightHandWorld = null;
         CONTACT[0] = CONTACT[1] = 0;
         ThirdPersonGuns.unpose();
-        // Weapons blocked (DOWNED) / climbing: the stance clip owns the arms.
-        if (player.isInvisible() || ThirdPersonAnim.drawing() != player || AhfStance.weaponsBlocked(player)
-                || AhfStance.climb(player, 1.0F) > 0.0F) return null;
+        if (!drawn) return null;
         ItemStack stack = player.getMainHandItem();
         HumanoidArm heldArm = player.getMainArm();
         if (!(stack.getItem() instanceof GunItem)) {
@@ -95,7 +92,7 @@ public final class ThirdPersonArmAdapter {
         }
         GunDef definition = ((GunItem) stack.getItem()).def();
         SemanticRig rig = MineAssault.content().semanticRigs().get(definition.id());
-        if (rig == null || !rig.has(RigRole.GRIP_RIGHT)) return null;
+        if (!GunArmOwnership.drives(player, rig)) return null;
 
         PackItemAppearance appearance = ItemExtensions.appearance(stack.getItem());
         if (appearance == null) return null;
@@ -128,14 +125,14 @@ public final class ThirdPersonArmAdapter {
                 Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
         // Left shoulder (`_mirror` clips): the left arm takes the grip_right hand (motions too: draw, bolt, reload),
         // the right (item) arm the support.
-        HumanoidArm mainSide = ThirdPersonAnim.leftShoulder() ? heldArm.getOpposite() : heldArm;
+        HumanoidArm mainSide = leftShoulder ? heldArm.getOpposite() : heldArm;
         HumanoidArm supportSide = mainSide.getOpposite();
         boolean leftMain = mainSide == HumanoidArm.LEFT;
         int supportArm = leftMain ? 0 : 1;
         Vector3fc mainHand = posed ? ThirdPersonGuns.hand(0) : null;
         // Left shoulder, gun unreflected: right arm works the right-side bolt / charging handle, left holds the grip;
         // left arm works a left-side one, right holds the handguard
-        boolean work = mainHand != null && ThirdPersonAnim.leftShoulder();
+        boolean work = mainHand != null && leftShoulder;
         float hold = work ? ThirdPersonGuns.rightWork(WORK_GRIP, true) : 0;
         float rightWork = work ? ThirdPersonGuns.rightWork(WORK_GRIP, false) : 0;
         Vector3fc supportHand = posed ? ThirdPersonGuns.hand(1) : null;
@@ -174,7 +171,8 @@ public final class ThirdPersonArmAdapter {
                     0, WRIST);
             entityPose.transformPosition(WRIST);
             Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            lastRightHandWorld = camera.add(WRIST.x, WRIST.y, WRIST.z);
+            DrawProbe probe = DrawProbe.PROBE.get();
+            if (probe.on()) probe.grip(player, camera.add(WRIST.x, WRIST.y, WRIST.z));
         }
         if (STATE.supportActive) {
             STATE.supportActive = part(STATE.support, model, supportSide, SUPPORT_GOAL,
@@ -378,15 +376,9 @@ public final class ThirdPersonArmAdapter {
         if (armed == wearer) STATE.apply();
     }
 
-    @Nullable
-    public static Vec3 solvedRightHandWorld(Player player) {
-        return lastContactPlayer == player ? lastRightHandWorld : null;
-    }
-
-    public static void clearContact(Player player) {
-        if (lastContactPlayer == player) {
+    public static void onRenderPlayerPost(RenderPlayerEvent.Post e) {
+        if (lastContactPlayer == e.getEntity()) {
             lastContactPlayer = null;
-            lastRightHandWorld = null;
         }
     }
 

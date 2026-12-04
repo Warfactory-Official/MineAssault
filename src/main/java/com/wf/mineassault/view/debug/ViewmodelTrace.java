@@ -50,7 +50,9 @@ import com.wf.mineassault.view.GunRig;
 import com.wf.mineassault.view.ViewmodelRenderer;
 
 /** Opt-in JSONL capture of the viewmodel inputs and matrices used by each rendered held gun. */
-public final class ViewmodelTrace {
+public final class ViewmodelTrace implements ViewObserver {
+    public static final ViewmodelTrace INSTANCE = new ViewmodelTrace();
+
     private static final Logger LOG = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss.SSS'Z'")
@@ -183,8 +185,9 @@ public final class ViewmodelTrace {
         }
     }
 
-    /** Called once per rendered first-person gun frame; samples at 4 Hz plus all meaningful state changes. */
-    public static void frame(GunDef def, GunState state, GunRig rig, GunAnimator.Sample animation, ItemStack stack,
+    /** Samples at 4 Hz plus all meaningful state changes. */
+    @Override
+    public void gunFrame(GunDef def, GunState state, GunRig rig, GunAnimator.Sample animation, ItemStack stack,
                       ClientLevel level, float ads, float sprint, float pull, float tilt, float fov,
                       float cameraYaw, float cameraPitch, float cameraRoll, int windowWidth, int windowHeight,
                       Matrix4fc adsPlacement, Matrix4fc weaponPose,

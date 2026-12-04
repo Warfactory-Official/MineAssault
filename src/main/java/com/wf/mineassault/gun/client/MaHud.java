@@ -17,7 +17,7 @@ import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.view.NodePoints;
+import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.ammo.api.client.AmmoGlyph;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.wflib.barrel.api.BarrelState;
@@ -66,6 +66,13 @@ public final class MaHud {
     private static BarrelState barrelNow;
 
     private MaHud() {
+    }
+
+    private static WidgetDef[] debugOverlays() {
+        List<WidgetDef> out = new ArrayList<>();
+        ViewObservers.get().overlays(out::add);
+        out.add(new PoseTuner.Overlay());
+        return out.toArray(WidgetDef[]::new);
     }
 
     private static WidgetDef[] overlays() {
@@ -279,7 +286,7 @@ public final class MaHud {
         UiLayouts.register(layout(GUN, stack(
                 when("gun.present", stack(absolute(stack(overlays())),
                         readout(), barrelHud(), handlingHints(), gearHints())),
-                absolute(stack(new NodePoints.Overlay(), new PoseTuner.Overlay())))));
+                absolute(stack(debugOverlays())))));
         UiHud.addSource(UiHud.Layer.MAIN, MineAssault.id("hud_main"), 0, out -> {
             if (Minecraft.getInstance().player == null) {
                 return;

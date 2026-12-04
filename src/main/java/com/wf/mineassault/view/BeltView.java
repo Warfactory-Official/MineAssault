@@ -1,6 +1,5 @@
 package com.wf.mineassault.view;
 
-import com.wf.mineassault.view.debug.ViewProbe;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
@@ -24,8 +23,9 @@ import org.joml.Vector3fc;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.wf.mineassault.view.debug.BeltDebug;
-import com.wf.mineassault.view.debug.ClipCheck;
+import com.wf.mineassault.view.debug.ViewObserver;
+import com.wf.mineassault.view.debug.ViewObserver.BeltHidden;
+import com.wf.mineassault.view.debug.ViewObservers;
 
 /**
  * Belt links of one drawn belt-magazine gun by {@link Stage}; box mouth derived per gun x box (shared boxes seat at
@@ -87,7 +87,7 @@ final class BeltView {
      * {@code m}: gun pose; {@code magPose}: {@code magRig} -> gun model space; {@code action}, {@code clip},
      * {@code clipTime}: animator sample's;
      * {@code clip}: free hang cut (clip space), null => none; {@code floor}: free hang ends above this world y, NaN =>
-     * none; {@code debug} => {@link BeltDebug} fed.
+     * none; {@code debug} => {@link ViewObservers} fed.
      */
     void draw(@Nullable MagazineDef mag, GunRig rig, @Nullable MagRig magRig, Matrix4fc magPose, Matrix4fc m, int rounds,
               float rpm, @Nullable GunAction action, @Nullable String clipKey, float clipTime, Camera cam, float now,
@@ -98,9 +98,9 @@ final class BeltView {
         GemRenderGltfModel link = b == null || feed < 0 || rounds == 0 ? null : GunModels.model(b.link());
         if (link == null) {
             if (debug) {
-                BeltDebug.hidden(mag == null ? BeltDebug.Hidden.NO_MAG : b == null ? BeltDebug.Hidden.NOT_BELT
-                                : feed < 0 ? BeltDebug.Hidden.NO_FEED_NODE : rounds == 0 ? BeltDebug.Hidden.EMPTY
-                                : BeltDebug.Hidden.NO_LINK_MODEL, rig.def.id(), mag == null ? null : mag.id(),
+                ViewObservers.get().beltHidden(mag == null ? BeltHidden.NO_MAG : b == null ? BeltHidden.NOT_BELT
+                                : feed < 0 ? BeltHidden.NO_FEED_NODE : rounds == 0 ? BeltHidden.EMPTY
+                                : BeltHidden.NO_LINK_MODEL, rig.def.id(), mag == null ? null : mag.id(),
                         b == null ? null : b.link(), rounds);
             }
             chain = null;
@@ -109,7 +109,7 @@ final class BeltView {
         boolean boxed = magRig != null;
         if (boxed && magPose.getScale(C).x < 1e-6F) {
             if (debug) {
-                BeltDebug.hidden(BeltDebug.Hidden.STOWED, rig.def.id(), mag.id(), b.link(), rounds);
+                ViewObservers.get().beltHidden(BeltHidden.STOWED, rig.def.id(), mag.id(), b.link(), rounds);
             }
             chain = null;
             return;
@@ -129,7 +129,7 @@ final class BeltView {
         float drop = action == GunAction.BELT_REMOVE && !boxed && held != null ? held.from() - clipTime : -1;
         if (!boxed && stage == Stage.LOOSE && !(drop >= 0 && drop < DROP_S)) {
             if (debug) {
-                BeltDebug.hidden(BeltDebug.Hidden.NOT_HELD, rig.def.id(), mag.id(), b.link(), rounds);
+                ViewObservers.get().beltHidden(BeltHidden.NOT_HELD, rig.def.id(), mag.id(), b.link(), rounds);
             }
             chain = null;
             return;
@@ -138,13 +138,10 @@ final class BeltView {
         // HELD <-> FED: same belt carried on (beltRemove reverses beltFeed)
         if (chain == null || this.mag != mag || stage != this.stage && this.stage != Stage.HELD
                 && !(this.stage == Stage.FED && stage == Stage.HELD) || now < at
-                || debug && ViewProbe.PROBE.beltReset) {
-            if (debug) {
-                ViewProbe.PROBE.beltReset = false;
-            }
+                || debug && ViewObservers.get().beltResetPending()) {
             chain = new BeltChain(b.pitch());
             if (debug) {
-                BeltDebug.chain(chain);
+                ViewObservers.get().beltChain(chain);
             }
             origin = cam.getPosition();
             this.mag = mag;
@@ -209,13 +206,11 @@ final class BeltView {
                 dt);
         at = now;
         int drawn = BeltRenderer.submit(link, chain, chain.links(), fed ? shift : 0, FRAME.identity(),
-                anchored ? null : clip, light, OverlayTexture.NO_OVERLAY, ClipCheck.tint(ClipCheck.BELT), pass);
+                anchored ? null : clip, light, OverlayTexture.NO_OVERLAY, ViewObservers.get().tint(ViewObserver.Part.BELT), pass);
         if (debug) {
-            BeltDebug.drawn(chain, rig.def.id(), mag.id(), b.link(), fed, anchored, boxed, rounds, count, shift,
-                    drawn, ROOT, anchored ? null : clip, HAND_AT, rig.playerArmMotionTargetSlot(OFF_HAND) >= 0);
-            if (BeltDebug.gizmo()) {
-                BeltDebug.gizmo(chain, ROOT, ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null);
-            }
+            ViewObservers.get().beltDrawn(chain, rig.def.id(), mag.id(), b.link(), fed, anchored, boxed, rounds, count,
+                    shift, drawn, ROOT, anchored ? null : clip, HAND_AT, rig.playerArmMotionTargetSlot(OFF_HAND) >= 0,
+                    ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null);
         }
     }
 

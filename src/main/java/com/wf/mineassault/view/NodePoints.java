@@ -13,6 +13,7 @@ import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.client.ClientConfig;
+import com.wf.mineassault.view.debug.ViewObserver;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -23,24 +24,27 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /** First-person node origin overlay, projected through the same hand matrix used to draw each model. */
-public final class NodePoints {
+public final class NodePoints implements ViewObserver {
+    public static final NodePoints INSTANCE = new NodePoints();
+
     private record Point(float x, float y, String name, int color, boolean label) {
     }
     private record Axis(float x0, float y0, float x1, float y1, String name, int color) {
     }
 
-    private static final List<Point> POINTS = new ArrayList<>();
-    private static final List<Axis> AXES = new ArrayList<>();
-    private static final Matrix4f BASE = new Matrix4f();
+    private final List<Point> POINTS = new ArrayList<>();
+    private final List<Axis> AXES = new ArrayList<>();
+    private final Matrix4f BASE = new Matrix4f();
     private static final Vector4f CLIP = new Vector4f();
-    private static final Vector3f POSITION = new Vector3f();
-    private static final Vector3f PIXEL = new Vector3f();
-    private static String pose = "";
-    private static String pocketLine = "", pivotLine = "";
-    private static int totalNodes;
-    private static int visibleNodes;
+    private final Vector3f POSITION = new Vector3f();
+    private final Vector3f PIXEL = new Vector3f();
+    private String pose = "";
+    private String pocketLine = "", pivotLine = "";
+    private int totalNodes;
+    private int visibleNodes;
     private static Boolean override;
 
     private NodePoints() {
@@ -55,7 +59,8 @@ public final class NodePoints {
         return value;
     }
 
-    static void begin() {
+    @Override
+    public void frameBegin() {
         POINTS.clear();
         AXES.clear();
         pose = "";
@@ -64,8 +69,8 @@ public final class NodePoints {
         visibleNodes = 0;
     }
 
-    /** {@code pocket}: view target via {@code viewToPose}; gun points via {@code drawnViewToPose} (as drawn). */
-    static void pose(boolean pistol, String contact, Vector3fc pocket, Vector3fc pivot, Vector3fc butt,
+    @Override
+    public void pose(boolean pistol, String contact, Vector3fc pocket, Vector3fc pivot, Vector3fc butt,
                      Matrix4fc viewToPose, Matrix4fc drawnViewToPose) {
         if (!enabled()) {
             return;
@@ -82,10 +87,16 @@ public final class NodePoints {
         point("butt", butt, 0xFFFFAA33, true);
     }
 
-    static void capture(String prefix, NodeTable table, Matrix4f[] palette, Matrix4fc modelToPose) {
+    @Override
+    public void nodes(String prefix, NodeTable table, SemanticRig rig, Matrix4f[] palette, Matrix4fc modelToPose) {
         if (!enabled() || pose.isEmpty()) {
             return;
         }
+        capture(prefix, table, palette, modelToPose);
+        captureSemantic(prefix, rig, palette, modelToPose);
+    }
+
+    private void capture(String prefix, NodeTable table, Matrix4f[] palette, Matrix4fc modelToPose) {
         projection(modelToPose);
         point(prefix + ":model_origin", new Vector3f(), 0xFFFFFFFF, true);
         totalNodes += table.nodeCount();
@@ -99,8 +110,7 @@ public final class NodePoints {
         }
     }
 
-    static void captureSemantic(String prefix, SemanticRig rig, Matrix4f[] palette, Matrix4fc modelToPose) {
-        if (!enabled() || pose.isEmpty()) return;
+    private void captureSemantic(String prefix, SemanticRig rig, Matrix4f[] palette, Matrix4fc modelToPose) {
         projection(modelToPose);
         rig.roles().forEach((role, node) -> semanticPoint(prefix, role.key(), node, palette));
         for (SemanticInterface semanticInterface : rig.interfaces().values()) {
@@ -128,25 +138,26 @@ public final class NodePoints {
         }
     }
 
-    /** Motion target hand channels; slot -1 none. */
-    static void captureHandTargets(Matrix4f[] palette, Matrix4fc modelToPose, int right, int left) {
+    @Override
+    public void handTargets(Matrix4f[] palette, Matrix4fc modelToPose, int right, int left) {
         if (!enabled() || pose.isEmpty()) return;
         projection(modelToPose);
         if (right >= 0) point("hand_target:right", palette[right].getTranslation(POSITION), 0xFFFF50CB, true);
         if (left >= 0) point("hand_target:left", palette[left].getTranslation(POSITION), 0xFFFF50CB, true);
     }
 
-    /** Debug arm skeleton over the rendered meshes: body/shoulder -> elbow -> gun or motion palm. */
-    static void captureArmBones(Matrix4fc modelToPose, Vector3fc rightShoulder, Vector3fc rightElbow,
-                                Vector3fc rightPalm, Vector3fc leftShoulder, Vector3fc leftElbow,
-                                Vector3fc leftPalm) {
+    /** Arm skeleton over the rendered meshes: body/shoulder -> elbow -> gun or motion palm. */
+    @Override
+    public void armBones(Matrix4fc modelToPose, Vector3fc rightShoulder, Vector3fc rightElbow,
+                         Vector3fc rightPalm, Vector3fc leftShoulder, Vector3fc leftElbow,
+                         Vector3fc leftPalm) {
         if (!enabled() || pose.isEmpty()) return;
         projection(modelToPose);
         armBone("right", rightShoulder, rightElbow, rightPalm, 0xFFFFB72B);
         armBone("left", leftShoulder, leftElbow, leftPalm, 0xFF52E8FF);
     }
 
-    private static void armBone(String side, Vector3fc shoulder, Vector3fc elbow, Vector3fc palm, int color) {
+    private void armBone(String side, Vector3fc shoulder, Vector3fc elbow, Vector3fc palm, int color) {
         point("arm:" + side + ":shoulder", shoulder, color, true);
         point("arm:" + side + ":elbow", elbow, color, true);
         point("arm:" + side + ":palm", palm, color, true);
@@ -154,7 +165,7 @@ public final class NodePoints {
         addLine("arm:" + side + ":lower", elbow, palm, color);
     }
 
-    private static void addLine(String name, Vector3fc start, Vector3fc end, int color) {
+    private void addLine(String name, Vector3fc start, Vector3fc end, int color) {
         var window = Minecraft.getInstance().getWindow();
         Vector3f screenStart = new Vector3f(), screenEnd = new Vector3f();
         if (project(BASE, start, window.getWidth(), window.getHeight(), screenStart)
@@ -163,7 +174,7 @@ public final class NodePoints {
         }
     }
 
-    private static void semanticPoint(String prefix, String label, RigNode node, Matrix4f[] palette) {
+    private void semanticPoint(String prefix, String label, RigNode node, Matrix4f[] palette) {
         int slot = node.nodeSlot();
         if (slot < 0 || slot >= palette.length) return;
         palette[slot].getTranslation(POSITION);
@@ -180,7 +191,7 @@ public final class NodePoints {
         };
     }
 
-    private static void addAxis(String name, RigNode from, RigNode to, Matrix4f[] palette, int color) {
+    private void addAxis(String name, RigNode from, RigNode to, Matrix4f[] palette, int color) {
         int fromSlot = from.nodeSlot(), toSlot = to.nodeSlot();
         if (fromSlot < 0 || fromSlot >= palette.length || toSlot < 0 || toSlot >= palette.length) return;
         Vector3f start = palette[fromSlot].getTranslation(new Vector3f());
@@ -193,11 +204,11 @@ public final class NodePoints {
         }
     }
 
-    private static void projection(Matrix4fc modelToPose) {
+    private void projection(Matrix4fc modelToPose) {
         BASE.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(modelToPose);
     }
 
-    private static void point(String name, Vector3fc position, int color, boolean label) {
+    private void point(String name, Vector3fc position, int color, boolean label) {
         var window = Minecraft.getInstance().getWindow();
         if (!project(BASE, position, window.getWidth(), window.getHeight(), PIXEL)) {
             return;
@@ -215,8 +226,13 @@ public final class NodePoints {
         return true;
     }
 
+    @Override
+    public void overlays(Consumer<WidgetDef> out) {
+        out.accept(new Overlay());
+    }
+
     /** Debug node overlay ({@code ClientConfig.DEBUG_NODES} / {@code /ma nodes}); allocates while on. */
-    public record Overlay() implements WidgetDef {
+    private record Overlay() implements WidgetDef {
         @Override
         public Widget create(Binder binder) {
             return new Widget() {
@@ -226,13 +242,13 @@ public final class NodePoints {
 
                 @Override
                 public void draw(UiEval ev, float x, float y, float w, float h) {
-                    render(ev.canvas);
+                    INSTANCE.render(ev.canvas);
                 }
             };
         }
     }
 
-    private static void render(Canvas g) {
+    private void render(Canvas g) {
         Minecraft mc = Minecraft.getInstance();
         if (!enabled() || pose.isEmpty()) {
             return;

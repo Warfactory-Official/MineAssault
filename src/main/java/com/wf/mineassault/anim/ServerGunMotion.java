@@ -2,7 +2,6 @@ package com.wf.mineassault.anim;
 
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.pose.GunPoses;
-import com.wf.ahf.stance.AhfStance;
 import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunState;
@@ -25,7 +24,6 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
-import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
 
 /**
@@ -67,9 +65,7 @@ public final class ServerGunMotion {
 
     private static synchronized int targets(LivingEntity e, AhfHooks.HandFrame frame, long tick, Vector3f right,
                                             Vector3f leftHand) {
-        // Mirrors ThirdPersonArmAdapter.prepare's bail-outs: weapons blocked (DOWNED) / climbing => stance owns arms.
-        if (!(e instanceof ServerPlayer p) || p.isInvisible() || AhfStance.weaponsBlocked(p)
-                || AhfStance.climb(p, 1.0F) > 0.0F) {
+        if (!(e instanceof ServerPlayer p)) {
             return 0;
         }
         ItemStack stack = held(p);
@@ -77,7 +73,8 @@ public final class ServerGunMotion {
             return 0;
         }
         GunItem item = (GunItem) stack.getItem();
-        GunPoser poser = poser(item.def());
+        SemanticRig rig = MineAssault.content().semanticRigs().get(item.def().id());
+        GunPoser poser = GunArmOwnership.drives(p, rig) ? poser(item.def(), rig) : null;
         if (poser == null) {
             return 0;
         }
@@ -142,18 +139,17 @@ public final class ServerGunMotion {
         return en;
     }
 
-    /** Null: no semantic GRIP_RIGHT (drawn arms keep the body clip) or no skeleton. */
+    /** Null: no skeleton. */
     @Nullable
-    private static GunPoser poser(GunDef def) {
+    private static GunPoser poser(GunDef def, SemanticRig semantic) {
         Content c = MineAssault.content();
         if (c != content) {
             content = c;
             POSERS.clear();
         }
         return POSERS.computeIfAbsent(def, d -> {
-            SemanticRig semantic = c.semanticRigs().get(d.id());
             GltfSkeleton skeleton = c.skeletons().get(d.display().model());
-            if (semantic == null || !semantic.has(RigRole.GRIP_RIGHT) || skeleton == null) {
+            if (skeleton == null) {
                 return Optional.empty();
             }
             GunPoser poser = new GunPoser(skeleton, d, semantic, c.motionTargets().get(d.display().model()),

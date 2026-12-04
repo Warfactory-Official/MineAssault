@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.gun.MagIncoming;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -11,16 +12,12 @@ import org.jetbrains.annotations.Nullable;
  * {@code render}: the gun's {@code magazineRender} entry for it, if any.
  */
 public record MagDraw(MagazineDef def, int rounds, int half, @Nullable GunDef.MagRender render, boolean incoming) {
-    /** Magazine the running reload seats (local prediction of the server's pick). */
-    public record Incoming(MagazineDef def, int rounds) {
-    }
-
     /**
      * {@code seated}: magazine in the gun ({@code rounds} held, fed {@code half}); null => none. {@code out}: the
      * seated one is leaving on MAG_DROP or already out ({@link #inStep}) => the incoming one shows here.
      */
     @Nullable
-    public static MagDraw of(GunDef gun, @Nullable MagazineDef seated, int rounds, int half, @Nullable Incoming incoming,
+    public static MagDraw of(GunDef gun, @Nullable MagazineDef seated, int rounds, int half, @Nullable MagIncoming incoming,
                              boolean reloading, boolean out) {
         if (reloading && incoming != null && (seated == null || out)) {
             return new MagDraw(incoming.def(), incoming.rounds(), 0, gun.parts().magazineRender().get(incoming.def().id()),

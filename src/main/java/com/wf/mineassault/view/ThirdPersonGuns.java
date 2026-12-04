@@ -6,30 +6,21 @@ import com.wf.ahf.stance.Rest;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.texture.Paint;
-import com.wf.gemrender.texture.VariantUv;
-import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.mineassault.anim.GunPoser;
-import com.wf.mineassault.pack.MotionChannel;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticMount;
+import com.wf.mineassault.gun.MagIncoming;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.anim.GunMotionTrack;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
-import com.wf.mineassault.attach.Tree;
-import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
-import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.Slot;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.magazine.api.PlayerRounds;
@@ -63,49 +54,16 @@ public final class ThirdPersonGuns {
     private static final Map<Integer, Entry> ENTRIES = new HashMap<>();
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
     private static final Matrix4f IDENTITY = new Matrix4f();
-    private static final Matrix4f MAG_POSE = new Matrix4f();
-    private static final Matrix4f MAG_MOUNT_INV = new Matrix4f();
-    private static final Matrix4f DROP_POSE = new Matrix4f();
-    private static final Vector3f DROP_SCALE = new Vector3f();
-    private static final Matrix4f DRAW = new Matrix4f();
+    private static final GunAnimator.Sample UNDER_SAMPLE = new GunAnimator.Sample();
     private static final Vector3f ZERO = new Vector3f();
     private static int ticks;
 
     /** This draw's posed gun; null => idle appearance. */
+    private record Posed(Player player, GunRig rig, GunDrawState state, float now, double feet, BeltView belt) {
+    }
+
     @Nullable
-    private static Player posedFor;
-    @Nullable
-    private static GunRig posedRig;
-    @Nullable
-    private static MagRig posedMag;
-    @Nullable
-    private static MagDraw posedMagDraw;
-    /** Seated magazine leaving on MAG_DROP while the incoming one shows at MAG_SOCKET; null => none. */
-    @Nullable
-    private static MagRig posedDrop;
-    private static int posedDropRounds;
-    @Nullable
-    private static boolean[] posedHeld;
-    @Nullable
-    private static ResourceLocation posedIncoming;
-    private static int posedRounds;
-    private static float posedNow;
-    private static double posedFeet;
-    @Nullable
-    private static BeltView posedBelt;
-    @Nullable
-    private static GunAction posedAction;
-    @Nullable
-    private static String posedClip;
-    private static float posedClipTime;
-    @Nullable
-    private static List<Slot> posedUnderPath;
-    private static Matrix4f[] posedUnderPalette;
-    @Nullable
-    private static ResourceLocation posedUnderRound;
-    private static final Matrix4f posedUnderHeld = new Matrix4f();
-    private static float posedUnderUnit;
-    private static final Matrix4f UNDER_FRAME = new Matrix4f();
+    private static Posed posed;
 
     private static final class Entry {
         GunItem held;
@@ -115,8 +73,7 @@ public final class ThirdPersonGuns {
         PlacementNodes placed;
         final BeltView belt = new BeltView();
         int seen;
-        @Nullable
-        UnderbarrelRig under;
+        final GunDrawState state = new GunDrawState();
     }
 
     private ThirdPersonGuns() {
@@ -157,7 +114,7 @@ public final class ThirdPersonGuns {
 
     /** Start of a player's draw: nothing posed until {@link #pose}. */
     static void unpose() {
-        posedFor = null;
+        posed = null;
     }
 
     /**
@@ -180,90 +137,20 @@ public final class ThirdPersonGuns {
             en.placed = PlacementNodes.of(def, s, rig.table);
         }
         MagRef mag = s.mag().orElse(null);
-        boolean reloading = SAMPLE.action != null && GunAnimator.reloading(SAMPLE.action);
         // own swap clip ended, server state not synced: incoming shown seated (LocalGun.swapPending)
-        boolean swapping = !reloading && p == Minecraft.getInstance().player && LocalGun.swapPending();
-        MagDraw.Incoming incoming = reloading || swapping ? incoming(p, mag) : null;
-        int dropSlot = rig.roleSlot(RigRole.MAG_DROP);
-        MagRig dropRig = mag != null && incoming != null && dropSlot >= 0
-                && rig.hasMotionChannel(SAMPLE.clip, MotionChannel.MAGAZINE_DROP)
-                ? GunModels.magRig(rig, mag.def()) : null;
-        MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
-                mag == null ? 0 : mag.half(), incoming, reloading || swapping,
-                dropRig != null || swapping || MagDraw.inStep(SAMPLE.action));
-        MagRig magRig = md != null && GunAnimator.showsMag(true, SAMPLE.action) && md.modelled()
-                ? GunModels.magRig(rig, md.def()) : null;
-        boolean shownIncoming = md != null && md.incoming();
-        int rounds = shownIncoming ? md.rounds() : mag != null ? mag.live()
-                : GunLogic.internalFeed(def) ? s.internal().total() : 0;
-        int capacity = shownIncoming ? md.def().capacity() : mag != null ? mag.def().capacity()
-                : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
-        boolean loading = mag == null && rounds < capacity
-                && (SAMPLE.action == GunAction.LOAD_START || SAMPLE.action == GunAction.LOAD_LOOP);
-        ResourceLocation incomingRound = loading ? incomingRound(p, def, s) : null;
-        // HELD_ROUND carries the incoming round itself => round nodes count the fed ones only
-        int shown = rounds + (incomingRound != null && rig.roleSlot(RigRole.HELD_ROUND) < 0 ? 1 : 0);
-        boolean[] held = mag == null ? HeldRounds.of(rig, s.internal(), shown, incomingRound) : null;
-        rig.grip(GunPoser.grip(def, s));
-        rig.under(GunPoser.armed(def, s, GunModels::skeleton));
-        rig.pose(SAMPLE, en.placed, md == null ? null : rig.magNodes.get(md.def().id()), magRig == null ? shown : 0,
-                capacity - rounds, held);
+        boolean swapPending = p == Minecraft.getInstance().player && LocalGun.swapPending();
+        GunDrawState.Rounds rounds = (weapon, state) -> incomingRound(p, weapon, state);
+        GunDrawState ds = en.state;
+        ds.assemble(def, s, rig, SAMPLE, en.placed,
+                new GunDrawState.Feed(() -> incoming(p, mag), false, swapPending, true, rounds));
         rig.mirrorMotion(ThirdPersonAnim.leftShoulder(), true, SAMPLE);
-        if (magRig != null) {
-            SemanticMount.seat(rig.palette[rig.roleSlot(RigRole.MAG_SOCKET)], magRig.mountFrame(), def.metresPerUnit(),
-                    md.def().metresPerUnit(), MAG_POSE, MAG_MOUNT_INV);
-        }
-        if (dropRig != null && rig.palette[dropSlot].getScale(DROP_SCALE).x > 1e-6F) {
-            SemanticMount.seat(rig.palette[dropSlot], dropRig.mountFrame(), def.metresPerUnit(),
-                    mag.def().metresPerUnit(), DROP_POSE, MAG_MOUNT_INV);
-            posedDropRounds = mag.contents().total();
-        } else {
-            dropRig = null;
-        }
+        ds.seat(def, rig);
         rig.touch(0, ZERO, 0);
         rig.touch(1, ZERO, 0);
         rig.resolveArmTargets(IDENTITY, SAMPLE);
-        posedFor = p;
-        posedRig = rig;
-        posedMag = magRig;
-        posedMagDraw = md;
-        posedDrop = dropRig;
-        posedHeld = held;
-        posedIncoming = incomingRound;
-        posedRounds = rounds;
-        posedAction = SAMPLE.action;
-        posedClip = SAMPLE.clip;
-        posedClipTime = SAMPLE.time;
-        posedNow = now;
-        posedFeet = Mth.lerp(pt, p.yOld, p.getY());
-        posedBelt = en.belt;
-        poseUnder(p, en, def, s);
+        ds.poseUnder(def, s, rig, SAMPLE, null, UNDER_SAMPLE, now, 0, SAMPLE.action, false, rounds);
+        posed = new Posed(p, rig, ds, now, Mth.lerp(pt, p.yOld, p.getY()), en.belt);
         return true;
-    }
-
-    /** Fitted underbarrel with motions: its parts from the host sample ({@link #SAMPLE}), round held while keyed. */
-    private static void poseUnder(Player p, Entry en, GunDef def, GunState s) {
-        posedUnderPath = null;
-        posedUnderRound = null;
-        List<Slot> path = Underbarrel.path(s.attachments());
-        AttachmentDef a = path == null ? null : Tree.mount(s.attachments(), path).def();
-        GemRenderGltfModel model = a == null || a.weapon().animationFamily() == null ? null
-                : GunModels.model(a.display().model());
-        if (model == null) {
-            return;
-        }
-        if (en.under == null || en.under.model != model || en.under.weapon != a.weapon()) {
-            en.under = new UnderbarrelRig(model, a.weapon(), a.semanticRig());
-        }
-        posedUnderPath = path;
-        posedUnderPalette = en.under.pose(SAMPLE, 0, posedRig, s.under());
-        if (en.under.heldRound(posedUnderHeld)) {
-            posedUnderRound = SAMPLE.action == GunAction.LOAD_START || SAMPLE.action == GunAction.LOAD_LOOP
-                    ? incomingRound(p, a.weapon(), Underbarrel.armed(def, s).state())
-                    : Underbarrel.armed(def, s).state().internal().isEmpty() ? null
-                    : Underbarrel.armed(def, s).state().internal().at(0);
-            posedUnderUnit = a.metresPerUnit(def.metresPerUnit());
-        }
     }
 
     /**
@@ -271,11 +158,11 @@ public final class ThirdPersonGuns {
      * synced => the seated one's type, full.
      */
     @Nullable
-    private static MagDraw.Incoming incoming(Player p, @Nullable MagRef mag) {
+    private static MagIncoming incoming(Player p, @Nullable MagRef mag) {
         if (p == Minecraft.getInstance().player) {
             return LocalGun.incoming();
         }
-        return mag == null ? null : new MagDraw.Incoming(mag.def(), mag.def().capacity());
+        return mag == null ? null : new MagIncoming(mag.def(), mag.def().capacity());
     }
 
     /**
@@ -305,20 +192,20 @@ public final class ThirdPersonGuns {
 
     /** Posed gun's {@link GunPoser#rightWork}; grip_right -> {@code grip}, gun model space. 0 => none. */
     static float rightWork(Vector3f grip, boolean trigger) {
-        GunRig rig = posedRig;
+        GunRig rig = posed == null ? null : posed.rig();
         return rig != null && rig.rightGrip(grip) ? rig.rightWork(trigger) : 0;
     }
 
     /** Posed gun's {@link GunPoser#leftWork}; grip_left -> {@code grip}, gun model space. 0 => none. */
     static float leftWork(Vector3f grip, boolean hold) {
-        GunRig rig = posedRig;
+        GunRig rig = posed == null ? null : posed.rig();
         return rig != null && rig.leftGrip(grip) ? rig.leftWork(hold) : 0;
     }
 
     /** Hand {@code side} (0 right, 1 left) target of the posed gun, gun model space; null => none (authored arm). */
     @Nullable
     static Vector3fc hand(int side) {
-        GunRig rig = posedRig;
+        GunRig rig = posed == null ? null : posed.rig();
         return rig != null && rig.playerArmOriented(side) ? rig.playerArmHandModel(side) : null;
     }
 
@@ -328,45 +215,33 @@ public final class ThirdPersonGuns {
      */
     public static boolean draw(PackItemAppearance appearance, ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
                                int light, int overlay) {
-        GunRig rig = posedRig;
-        if (rig == null || posedFor == null || ThirdPersonAnim.drawing() != posedFor
+        Posed ps = posed;
+        if (ps == null || ThirdPersonAnim.drawing() != ps.player()
                 || ctx != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND && ctx != ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                || appearance.model(stack, ctx) != rig.model) {
+                || appearance.model(stack, ctx) != ps.rig().model) {
             return false;
         }
+        GunRig rig = ps.rig();
+        GunDrawState ds = ps.state();
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         appearance.transform(stack, ctx, pose);
         Matrix4f m = pose.last().pose();
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
                 DirectPass.LEVEL, appearance.variant(stack, ctx), Paint.NONE, 0, null);
-        if (posedDrop != null) {
-            posedDrop.pose(posedDropRounds);
-            DRAW.set(m).mul(DROP_POSE);
-            DirectRenderer.submit(posedDrop.model, posedDrop.palette, posedDrop.morphs, DRAW, light, overlay,
-                    0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, Paint.NONE, 0, null);
-        }
-        if (posedMag != null) {
-            posedMag.pose(posedMagDraw.rounds());
-            DRAW.set(m).mul(MAG_POSE);
-            DirectRenderer.submit(posedMag.model, posedMag.palette, posedMag.morphs, DRAW, light, overlay,
-                    0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, Paint.NONE, 0, null);
-        }
-        HeldRounds.draw(rig, posedHeld, posedIncoming, m, light, DirectPass.LEVEL);
+        ds.drawDrop(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
+        ds.drawMag(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
+        ds.drawHeldRounds(rig, m, light, DirectPass.LEVEL);
         GunState s = Guns.state(stack);
-        posedBelt.draw(posedMagDraw == null ? null : posedMagDraw.def(), rig, posedMag, MAG_POSE, m, posedRounds, CycleRate.nominal(rig.def, s), posedAction,
-                posedClip, posedClipTime, Minecraft.getInstance().gameRenderer.getMainCamera(), posedNow, light, null, posedFeet,
-                DirectPass.LEVEL, false);
-        MountRender.animate(posedUnderPath, posedUnderPalette);
-        var stance = AhfStance.get(posedFor);
+        ds.drawBelt(ps.belt(), rig.def, s, rig, m, Minecraft.getInstance().gameRenderer.getMainCamera(), ps.now(), light,
+                null, ps.feet(), DirectPass.LEVEL, false);
+        MountRender.animate(ds.underPath(), ds.underPalette());
+        var stance = AhfStance.get(ps.player());
         MountRender.deploy(stance != null && stance.rest() == Rest.BIPOD ? 1 : 0);
         MountRender.draw(appearance.gun(), s, SightControl.hinge(s, GunFx.now(0)), rig.palette, m, light, overlay,
                 DirectPass.LEVEL, null);
         MountRender.deploy(0);
-        if (posedUnderRound != null && MountRender.underFrame(appearance.gun(), s, rig.palette, UNDER_FRAME) != null) {
-            HeldRounds.underbarrel(posedUnderRound, m, UNDER_FRAME.mul(posedUnderHeld), posedUnderUnit, light,
-                    DirectPass.LEVEL);
-        }
+        ds.drawUnderRound(appearance.gun(), s, rig, m, light, DirectPass.LEVEL);
         MountRender.animate(null, null);
         appearance.held(stack, rig.palette);
         pose.popPose();

@@ -12,7 +12,8 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
  * {@link #tint}), and forces viewmodel sway + turn-inertia lag to their authored maxima on a continuous cycle
  * ({@link #STRESS_HZ}) instead of real input, for clipping review (belt vs. gun/mag) under worst-case motion.
  */
-public final class ClipCheck {
+public final class ClipCheck implements ViewObserver {
+    public static final ClipCheck INSTANCE = new ClipCheck();
     public static final int GUN = 0xFF2060FF, BELT = 0xFFFF3030, REST = 0xFF40E050;
     /** Forced sway/turn-lag cycle rate, Hz. */
     public static final float STRESS_HZ = 0.4F;
@@ -22,13 +23,18 @@ public final class ClipCheck {
     private ClipCheck() {
     }
 
-    public static boolean on() {
-        return on;
+    @Override
+    public float stressHz() {
+        return on ? STRESS_HZ : 0;
     }
 
-    /** {@code base} unchanged when off; one of {@link #GUN}/{@link #BELT}/{@link #REST} when on. */
-    public static int tint(int base) {
-        return on ? base : 0xFFFFFFFF;
+    @Override
+    public int tint(Part part) {
+        return !on ? NO_TINT : switch (part) {
+            case GUN -> GUN;
+            case BELT -> BELT;
+            case REST -> REST;
+        };
     }
 
     public static void onCommands(RegisterClientCommandsEvent e) {

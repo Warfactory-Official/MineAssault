@@ -3,7 +3,6 @@ package com.wf.mineassault.anim.client;
 import com.wf.ahf.pose.GunPoses;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.def.GunAction;
-import com.wf.mineassault.view.ThirdPersonArmAdapter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -34,7 +33,6 @@ public final class ThirdPersonAnim {
     }
 
     public static void onRenderPlayerPost(RenderPlayerEvent.Post e) {
-        ThirdPersonArmAdapter.clearContact(e.getEntity());
         drawing = null;
     }
 

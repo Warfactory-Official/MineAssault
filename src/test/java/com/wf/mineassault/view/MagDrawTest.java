@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.gun.MagIncoming;
 import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
@@ -45,7 +46,7 @@ class MagDrawTest {
 
     @Test
     void incomingShowsOnlyWhileNoneIsSeated() {
-        MagDraw.Incoming drum = new MagDraw.Incoming(DRUM, 100);
+        MagIncoming drum = new MagIncoming(DRUM, 100);
         assertSame(BOX, MagDraw.of(GUN, BOX, 7, 0, drum, true, false).def(), "seated until the server swaps");
         assertEquals(7, MagDraw.of(GUN, BOX, 7, 0, drum, true, false).rounds());
         assertSame(DRUM, MagDraw.of(GUN, null, 0, 0, drum, true, false).def(), "none seated => incoming");

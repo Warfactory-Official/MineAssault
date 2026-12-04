@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.wf.ahf.client.body.AhfBody;
+import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.view.DrawProbe;
 import com.wf.mineassault.view.ThirdPersonArmAdapter;
 import net.minecraft.client.model.EntityModel;
@@ -30,7 +31,8 @@ abstract class LivingEntityRendererMixin {
         }
         ThirdPersonArmAdapter.State arms = e instanceof Player player
                 && model instanceof PlayerModel<?> playerModel
-                ? ThirdPersonArmAdapter.prepare(player, playerModel, pose.last().pose()) : null;
+                ? ThirdPersonArmAdapter.prepare(player, playerModel, pose.last().pose(),
+                ThirdPersonAnim.drawing() == player, ThirdPersonAnim.leftShoulder()) : null;
         ThirdPersonArmAdapter.drawing(arms == null ? null : e);
         if (arms != null) {
             arms.apply();
