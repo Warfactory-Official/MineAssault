@@ -1,3 +1,4 @@
 {"gun": "m134", "op": "extras", "role": "sight_front", "key": "frontSight", "value": "none", "time": "2026-12-03T10:38:19+00:00"}
 {"gun": "spg9", "op": "irons", "rear": [0.0, 169.0, -300.0], "front": [0.0, 169.0, -1172.0], "time": "2026-12-03T10:38:20+00:00"}
 {"gun": "m134", "op": "def", "path": "feed.belt.accepts", "value": ["ma_lmgs:mag/7.62x51_100_belt", "ma_gpmg:mag/7.62x51_100_belt", "ma_lmgs:mag/7.62x51_50_loose"], "time": "2026-12-03T23:20:04+00:00"}
+{"gun": "spg9", "op": "extras", "role": "load_socket", "key": "mineassaultInsertDepth", "value": 0.9, "time": "2026-12-04T18:59:44+00:00"}

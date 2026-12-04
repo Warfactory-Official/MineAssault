@@ -1,0 +1,56 @@
+{
+ "actions": {
+  "draw": [{"clip": "draw", "start": 0.0, "end": 0.3333}, {"clip": "draw", "start": 0.3333, "end": 0.7333}],
+  "loadStart": [
+   {"clip": "reload_empty", "start": 0.0, "end": 1.0667},
+   {"clip": "reload_empty", "start": 1.0667, "end": 1.5333},
+   {"clip": "reload_empty", "start": 1.5333, "end": 1.8},
+   {"clip": "reload_empty", "start": 1.8, "end": 2.0333},
+   {"clip": "reload_empty", "start": 2.0333, "end": 2.4667},
+   {"clip": "reload_empty", "start": 2.4667, "end": 3.2}
+  ],
+  "inspect": [
+   {"clip": "inspect", "start": 0.0, "end": 1.7667},
+   {"clip": "inspect", "start": 1.7667, "end": 4.4},
+   {"clip": "inspect", "start": 4.4, "end": 5.8667}
+  ],
+  "inspectEmpty": [
+   {"clip": "inspect_empty", "start": 0.0, "end": 1.7667},
+   {"clip": "inspect_empty", "start": 1.7667, "end": 4.4},
+   {"clip": "inspect_empty", "start": 4.4, "end": 5.8667}
+  ]
+ },
+ "reversed": {"takedown": "draw"},
+ "realLengthM": 0.95,
+ "motion": {"pack": "content/packs/ma_motions_rpg7", "family": "ma_motions_rpg7:rpg7"},
+ "source": {
+  "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/rpg7.glb",
+  "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/rpg7.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "RPG",
+  "reference": {"clip": "static_idle", "time": 0.0},
+  "hands": {"hand_right": "rightArmModel", "hand_left": "leftArmModel"},
+  "contacts": {
+   "grip_right": {"hand": "hand_right"},
+   "grip_left": {"hand": "hand_left"},
+   "load_socket": {"node": "socket_muzzle"}
+  },
+  "body": {"meshes": ["RPG"], "exclude": []},
+  "parts": {
+   "round": {"node": "rocket", "origin": "load_socket", "actions": ["loadStart"]}
+  }
+ },
+ "sounds": {
+  "draw": "draw",
+  "dryFire": "dryFire",
+  "fire": "fire",
+  "fire3p": "fire3p",
+  "fireDistant": "fireDistant",
+  "inspect": "inspect",
+  "inspectEmpty": "inspectEmpty",
+  "loadStart": "loadStart",
+  "takedown": "holster"
+ },
+ "tails": {}
+}

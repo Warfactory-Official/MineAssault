@@ -108,6 +108,12 @@ public final class MotionBinding {
     static final float CROSS_S = 0.3F;
     static final float CROSS_CLEAR = 0.06F;
     static final float CROSS_ROLL = (float) Math.toRadians(22);
+    /** m: front-loaded round base this far ahead of the muzzle => swing + bore offset fully removed at the muzzle. */
+    static final float INSERT_APPROACH = 0.12F;
+    /** m: base this far off the bore line => full {@link #insert} lock, none at twice (carried past beside the tube). */
+    static final float INSERT_CAPTURE = 0.06F;
+    /** m: hand within this of the round's axis carries it ({@link #insert}): full correction, none at twice. */
+    static final float INSERT_HOLD = 0.1F;
     /** Contacts whose frames are hand frames (+Y forearm -> fist, vanilla arm cube axes). */
     public static final Set<RigRole> HAND_ORIENTED = EnumSet.of(RigRole.GRIP_RIGHT,
             RigRole.GRIP_LEFT);
@@ -649,6 +655,11 @@ public final class MotionBinding {
             }
         }
 
+        if (semantic.insertDepth() > 0 && semantic.has(RigRole.BREECH)) {
+            insert(semantic, targetTable, base, weaponSlot, weaponBaseInverse, parts, parentPart, partS, partOrigins,
+                    targetT, targetR, sourceHandFrames, handPositions, handShift, handOffset, targetMetresPerUnit,
+                    pivotPosition);
+        }
         float[][] releaseValues = release(semantic, targetTable, base, times, parts, partS, targetT, pivotPosition,
                 targetMetresPerUnit, hands, handPositions, handShift);
 
@@ -1021,6 +1032,70 @@ public final class MotionBinding {
     }
 
     /** 0 at {@code a}, 1 at {@code b} (either order), smoothstep between. */
+    /**
+     * Front-loaded tube ({@link SemanticRig#insertDepth}): each visible ROUND key's base (seat, depth behind the socket
+     * toward the breech) within {@link #INSERT_CAPTURE} of the bore line eased onto it and its swing off the bore removed
+     * (roll kept) over the last {@link #INSERT_APPROACH} before the muzzle, wholly once inside; a hand carrying it takes the same rigid
+     * correction. Retargeted hand goals otherwise slide a 40 mm booster into a 41 mm bore off axis.
+     */
+    private static void insert(SemanticRig semantic, NodeTable targetTable, Matrix4f[] base, int weaponSlot,
+                               Matrix4f weaponBaseInverse, List<Part> parts, int[] parentPart, Vector3f[][] partS,
+                               Vector3f[] partOrigins, Vector3f[][] targetT, Quaternionf[][] targetR,
+                               Matrix4f[][] sourceHandFrames, Vector3f[][] handPositions, Vector3f[][] handShift,
+                               Quaternionf[][] handOffset, float targetMetresPerUnit, Vector3f pivotPosition) {
+        float unitsPerMetre = 1F / targetMetresPerUnit;
+        Vector3f socket = weaponBaseInverse.transformPosition(
+                base[contactSlot(semantic, targetTable, RigRole.LOAD_SOCKET)].getTranslation(new Vector3f()));
+        Vector3f axis = weaponBaseInverse.transformPosition(
+                base[contactSlot(semantic, targetTable, RigRole.BREECH)].getTranslation(new Vector3f())).sub(socket).normalize();
+        float depth = semantic.insertDepth();
+        Quaternionf weaponTurn = base[weaponSlot].getUnnormalizedRotation(new Quaternionf()).normalize();
+        Vector3f seat = new Vector3f(axis).mul(depth);
+        for (int c = 0; c < parts.size(); c++) {
+            Part part = parts.get(c);
+            if (part.under || part.channel != MotionChannel.ROUND || parentPart[c] >= 0) continue;
+            targetT[c] = targetT[c].clone();
+            targetR[c] = targetR[c].clone();
+            for (int i = 0; i < targetT[c].length; i++) {
+                if (partS[c][i].x <= WEIGHT_EPSILON) continue;
+                Vector3f d = targetT[c][i];
+                Quaternionf r = targetR[c][i];
+                Vector3f based = r.transform(new Vector3f(seat)).add(d);
+                Vector3f lateral = new Vector3f(axis).mul(-based.dot(axis)).add(based);
+                float w = smoothstep(-INSERT_APPROACH, 0, based.dot(axis))
+                        * (1 - smoothstep(INSERT_CAPTURE, 2 * INSERT_CAPTURE, lateral.length()));
+                if (w <= 0) continue;
+                float along = r.x * axis.x + r.y * axis.y + r.z * axis.z;
+                Quaternionf roll = new Quaternionf(axis.x * along, axis.y * along, axis.z * along, r.w);
+                Quaternionf turned = roll.lengthSquared() > 1e-12F ? new Quaternionf(r).slerp(roll.normalize(), w)
+                        : new Quaternionf(r);
+                Vector3f moved = turned.transform(new Vector3f(seat)).negate().add(based).fma(-w, lateral);
+                // x -> d' + R' R^-1 (x - d), weapon-local metres about the socket
+                Quaternionf delta = new Quaternionf(turned).mul(new Quaternionf(r).conjugate());
+                for (int side = 0; side < handPositions.length; side++) {
+                    Vector3f hand = weaponBaseInverse.transformPosition(new Vector3f(handPositions[side][i])
+                            .add(handShift[side][i]).mul(unitsPerMetre).add(pivotPosition)).sub(socket)
+                            .mul(targetMetresPerUnit);
+                    Vector3f toSeat = new Vector3f(hand).sub(based);
+                    Vector3f span = new Vector3f(d).sub(based);
+                    float t = Math.clamp(toSeat.dot(span) / Math.max(span.lengthSquared(), 1e-12F), 0F, 1F);
+                    float hold = 1 - smoothstep(INSERT_HOLD, 2 * INSERT_HOLD, toSeat.fma(-t, span).length());
+                    if (hold <= 0) continue;
+                    Vector3f goal = delta.transform(new Vector3f(hand).sub(d)).add(moved);
+                    Vector3f shift = base[weaponSlot].transformDirection(goal.sub(hand).mul(hold * unitsPerMetre))
+                            .mul(targetMetresPerUnit);
+                    handShift[side][i] = new Vector3f(handShift[side][i]).add(shift);
+                    Quaternionf turn = new Quaternionf().slerp(delta, hold);
+                    Quaternionf source = sourceHandFrames[side][i].getUnnormalizedRotation(new Quaternionf()).normalize();
+                    handOffset[side][i] = new Quaternionf(source).conjugate().mul(new Quaternionf(weaponTurn).mul(turn)
+                            .mul(new Quaternionf(weaponTurn).conjugate())).mul(source).mul(handOffset[side][i]);
+                }
+                targetT[c][i] = moved;
+                targetR[c][i] = turned;
+            }
+        }
+    }
+
     static float smoothstep(float a, float b, float x) {
         float t = Math.clamp((x - a) / (b - a), 0F, 1F);
         return t * t * (3 - 2 * t);

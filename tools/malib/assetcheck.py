@@ -635,16 +635,16 @@ def grip_rolls(path, data):
 
 
 def check_pose_set(path):
-    """Java PoseSets.problems top level; clip contents (bones, channels, easings): `--game`."""
+    """Java PoseSets.problems top level; clip contents (nodes, interpolation, extras): `--game`."""
     report = Report()
     try:
-        data = json.loads(Path(path).read_text())
-    except (OSError, json.JSONDecodeError) as exc:
+        gltf, _ = load(path)
+    except (OSError, ValueError, KeyError) as exc:
         report.errors.append(f'unreadable: {exc}')
         return report
-    clips = data.get('animations') if isinstance(data, dict) else None
-    if not isinstance(clips, dict):
-        report.errors.append("no 'animations' object")
+    clips = [a.get('name', '') for a in gltf.get('animations') or []]
+    if not clips:
+        report.errors.append("no 'animations'")
         return report
     if len({name.lower() for name in clips}) != len(clips):
         report.errors.append('clip names collide ignoring case')
@@ -680,9 +680,9 @@ def check(paths):
         if path.is_dir() and (path / 'pack.mcmeta').is_file():
             for model in pack_models(path):
                 out[model] = check_model(model, stamp)
-            for pose in sorted(path.glob('assets/*/player_animator/**/*.json')):
+            for pose in sorted(path.glob('assets/*/animations/**/*.glb')):
                 out[pose] = check_pose_set(pose)
-        elif path.suffix == '.json' and 'player_animator' in path.parts:
+        elif path.suffix == '.glb' and 'animations' in path.parts:
             out[path] = check_pose_set(path)
         else:
             out[path] = check_model(path, stamp)

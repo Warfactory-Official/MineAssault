@@ -892,10 +892,11 @@ def loader(body: Body, family: dict, motion: dict, prepared: Path):
         trigger = body.points(body.find(family['parts']['trigger']))
         at = np.array((bore[0], bore[1] - spec['below'] / body.metres,
                        (trigger[:, 2].min() + trigger[:, 2].max()) / 2 - spec['ahead'] / body.metres))
-    body.frame('ma_load_socket', 'load_socket', at)
+    socket = body.frame('ma_load_socket', 'load_socket', at)
     doc = body.doc
     held = body.frame('ma_held_round', 'held_round', at)
     if 'rocket' in family:
+        socket['extras']['mineassaultInsertDepth'] = round(float(booster(family['rocket'])), 4)
         # empty held_round + empty seat => the loaded / incoming round's own model (WFLib's per variant)
         seat = {'name': 'ma_rocket', 'translation': [float(at[0]), float(at[1]),
                                                      float(at[2] + booster(family['rocket']) / body.metres)],

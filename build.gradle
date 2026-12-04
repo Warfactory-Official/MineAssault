@@ -104,11 +104,6 @@ repositories {
         url = 'https://maven.parchmentmc.org'
     }
     maven {
-        name = 'KosmX'
-        url = 'https://maven.kosmx.dev/'
-        content { includeGroup 'dev.kosmx.player-anim' }
-    }
-    maven {
         // CurseMaven, for curse.maven:* transitive dependencies pulled in by WFLib's published POM
         // (e.g. spark). Scoped to curse.maven so it can never shadow a real dependency.
         name = 'CurseMaven'
@@ -159,7 +154,6 @@ dependencies {
     compileOnly "com.warfactory.medical:wfmedical:${wfmedical_version}-SNAPSHOT"
     localRuntime "com.warfactory.medical:wfmedical:${wfmedical_version}-SNAPSHOT"
     // Client-only mod (client mixins); harmless on server runs.
-    implementation "dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}"
 
     // Both sides (server gun posing); Flywheel inside => run mods/ dirs (installClientMods), not the run classpath.
     compileOnly "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
@@ -288,13 +282,48 @@ def compressPngs = tasks.register('compressPngs', Exec) {
             builtinDir.get().asFile.absolutePath, compressedPngDir.get().asFile.absolutePath
 }
 
+// compress_ogg: tools/oggpack.py (ffmpeg): libvorbis q5 re-encode + cross-pack dedupe into pack ma_sounds_common (jar only).
+def packSoundDir = layout.buildDirectory.dir('generated/packSounds')
+def resSoundDir = layout.buildDirectory.dir('generated/resourceSounds')
+def compressPackSounds = tasks.register('compressPackSounds', Exec) {
+    dependsOn stageBuiltinPacks
+    inputs.dir(builtinDir)
+    inputs.file('tools/oggpack.py')
+    outputs.dir(packSoundDir)
+    commandLine 'python3', '-I', file('tools/oggpack.py').absolutePath, builtinDir.get().asFile.absolutePath,
+            packSoundDir.get().asFile.absolutePath, '--packs', 'mineassault_packs'
+}
+def compressResourceSounds = tasks.register('compressResourceSounds', Exec) {
+    inputs.dir('src/main/resources')
+    inputs.file('tools/oggpack.py')
+    outputs.dir(resSoundDir)
+    commandLine 'python3', '-I', file('tools/oggpack.py').absolutePath, file('src/main/resources').absolutePath,
+            resSoundDir.get().asFile.absolutePath
+}
+
 tasks.named('jar', Jar).configure {
+    def overlays = []
     if (compress_png.toBoolean()) {
         dependsOn compressPngs
         from(compressedPngDir)
-        filesMatching('mineassault_packs/**/*.png') {
-            if (compressedPngDir.get().file(it.relativePath.pathString).asFile.exists() && !it.file.toPath().startsWith(compressedPngDir.get().asFile.toPath())) it.exclude()
+        overlays << compressedPngDir
+    }
+    if (compress_ogg.toBoolean()) {
+        dependsOn compressPackSounds, compressResourceSounds
+        from(packSoundDir) { exclude 'removed.txt' }
+        from(resSoundDir) { exclude 'removed.txt' }
+        overlays << packSoundDir << resSoundDir
+    }
+    def overlayFiles = overlays.collect { it.get().asFile }
+    Set<String> removed = null
+    eachFile { d ->
+        if (overlayFiles.any { d.file.toPath().startsWith(it.toPath()) }) return
+        if (removed == null) {
+            def list = packSoundDir.get().file('removed.txt').asFile
+            removed = list.exists() ? list.readLines().findAll { !it.isEmpty() } as Set : [] as Set
         }
+        def path = d.relativePath.pathString
+        if (removed.contains(path) || overlayFiles.any { new File(it, path).exists() }) d.exclude()
     }
     doLast {
         File jar = archiveFile.get().asFile
@@ -454,10 +483,46 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// standaloneJar: `<jar>-standalone.jar` = jar + the slim WFLib jar (wflib `slim` classifier: no zone artifacts, doors,
+// anomaly X-Ray assets) jar-in-jar. Nested WFLib => its systems default off, requirements turn on only what this mod
+// needs (WFSystems). A WFLib jar in mods/ at a higher version wins and runs full. Published with the jar (`standalone` classifier).
+configurations { wflibSlim { transitive = false } }
+dependencies { wflibSlim "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT:slim" }
+def standaloneMeta = layout.buildDirectory.file('generated/standalone/metadata.json')
+def standaloneMetaTask = tasks.register('standaloneMetadata') {
+    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    dependsOn tasks.named('jar')
+    inputs.file(jarFile)
+    inputs.files(configurations.wflibSlim)
+    outputs.file(standaloneMeta)
+    doLast {
+        def zip = new java.util.zip.ZipFile(jarFile.get().asFile)
+        def entry = zip.getEntry('META-INF/jarjar/metadata.json')
+        def meta = entry == null ? [jars: []] : zip.getInputStream(entry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+        zip.close()
+        meta.jars << [identifier: [group: 'com.wf.wflib', artifact: 'wflib'],
+                      version: [range: "[${wflib_version}-SNAPSHOT,2)".toString(), artifactVersion: "${wflib_version}-SNAPSHOT".toString()],
+                      path: "META-INF/jarjar/${configurations.wflibSlim.singleFile.name}".toString(), isObfuscated: false]
+        standaloneMeta.get().asFile.parentFile.mkdirs()
+        standaloneMeta.get().asFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(meta))
+    }
+}
+def standaloneJar = tasks.register('standaloneJar', Jar) {
+    archiveClassifier = 'standalone'
+    dependsOn tasks.named('jar'), standaloneMetaTask
+    manifest.from(tasks.named('jar', Jar).get().manifest)
+    from(zipTree(tasks.named('jar', Jar).flatMap { it.archiveFile })) {
+        exclude 'META-INF/jarjar/metadata.json', 'META-INF/MANIFEST.MF'
+    }
+    from(configurations.wflibSlim) { into 'META-INF/jarjar' }
+    from(standaloneMeta) { into 'META-INF/jarjar' }
+}
+
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
             from components.java
+            artifact standaloneJar
             groupId = mod_group_id
             artifactId = mod_id
             version = "${mod_version}-SNAPSHOT"
@@ -513,15 +578,4 @@ idea {
         // Worlds/logs + pack dumps, ~7 GB => IDE heap exhaustion while indexing.
         excludeDirs += projectDir.listFiles().findAll { it.directory && it.name.startsWith('run') } + file('content/incoming')
     }
-}
-
-// -PbundleWflib: `<jar>-standalone.jar` with WFLib jar-in-jar. Nested WFLib => its systems default off, requirements
-// turn on only what this mod needs (WFSystems). A WFLib jar in mods/ at a higher version wins and runs full.
-if (project.hasProperty('bundleWflib')) {
-    dependencies {
-        jarJar("com.wf.wflib:wflib") {
-            version { strictly "[${wflib_version}-SNAPSHOT,2)"; prefer "${wflib_version}-SNAPSHOT" }
-        }
-    }
-    tasks.named('jar', Jar).configure { archiveClassifier = 'standalone' }
 }

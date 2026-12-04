@@ -49,7 +49,8 @@
       "ma_sounds_stalker",
       "ma_motions_ugl",
       "ma_motions_m320",
-      "ma_motions_mgl"
+      "ma_motions_mgl",
+      "ma_motions_rpg7"
     ],
     "T2": [
       "ma_rails",
@@ -1049,6 +1050,12 @@
       "tier": "T1",
       "source": "packs/ma_motions_mgl",
       "seededFrom": "tools/ma.py motion-extract mgl_family (T1 tz_tacz gun/db_long)",
+      "protected": false
+    },
+    "ma_motions_rpg7": {
+      "tier": "T1",
+      "source": "packs/ma_motions_rpg7",
+      "seededFrom": "tools/ma.py motion-extract rpg7_family (T1 tz_tacz gun/rpg7)",
       "protected": false
     }
   },

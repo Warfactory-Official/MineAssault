@@ -235,8 +235,8 @@ def main():
     a3p = commands.add_parser('a3-pose', help='tools/a3_dump moves -> built-in third-person pose sets + AHF '
                               'transitions / ladder (malib/a3_pose.py)')
     a3p.add_argument('sets', nargs='*', help='default: every set')
-    a3p.add_argument('--out', type=Path, help='MA clip folder (default: assets/mineassault/player_animator)')
-    a3p.add_argument('--ahf-out', type=Path, help='AHF clip folder (default: the AHF repo)')
+    a3p.add_argument('--out', type=Path, help='MA Bedrock JSON folder (default: tools/malib/specs/player_animator; GLBs baked to assets/mineassault/animations, or next to --out)')
+    a3p.add_argument('--ahf-out', type=Path, help='AHF Bedrock JSON folder (default: tools/malib/specs/ahf_player_animator; GLBs baked to the AHF repo)')
 
     canonical = commands.add_parser('canonicalize', help='T1 legacy packs -> canonical semantic-rig incoming candidate')
     canonical.add_argument('--name', default='t1-canonical')

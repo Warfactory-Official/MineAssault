@@ -1,7 +1,6 @@
 package com.wf.mineassault.pack;
 
 import com.wf.wflib.audio.api.SoundSpec;
-import com.google.gson.JsonObject;
 import com.wf.mineassault.pack.def.ArmorDef;
 import com.wf.mineassault.pack.def.BackpackDef;
 import com.wf.mineassault.pack.def.FamilyDef;
@@ -27,7 +26,7 @@ import java.util.Set;
  * {@code calibres} / {@code rounds}: pack-added WFLib ammo ({@link PackLoader#registerAmmo}) + references;
  * {@code roundSounds}: variant id -> merged round sounds. {@code semanticRigs}: model role frames by definition id
  * (guns, attachments, modelled magazines). {@code poseSets}:
- * {@code assets/<ns>/player_animator/<path>.json} player-animator files, validated. {@code unlinked}: non-null
+ * {@code assets/<ns>/animations/<path>.glb} AHF animation GLBs, validated. {@code unlinked}: non-null
  * until {@link PackLoader#link} (WFLib ammo final); unlinked guns' default {@code coopReload} is false.
  * {@code skeletons}: gun + motion model nodes and clips by model id (server gun posing).
  * {@code families}: part-sharing groups ({@code GunDef.maintenance} already resolved against them).
@@ -39,7 +38,7 @@ public record Content(List<ContentPack> packs, Map<ResourceLocation, Calibre> ca
                       Map<ResourceLocation, GunDef> guns, Map<ResourceLocation, AttachmentDef> attachments,
                       Map<ResourceLocation, GrenadeDef> grenades, Map<ResourceLocation, ArmorDef> armor,
                       Map<ResourceLocation, BackpackDef> backpacks, Map<ResourceLocation, FamilyDef> families,
-                      Map<ResourceLocation, JsonObject> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,
+                      Map<ResourceLocation, PoseFile> poseSets, Map<ResourceLocation, SemanticRig> semanticRigs,
                       Map<ResourceLocation, MotionDef> motions, Map<ResourceLocation, MotionRig> motionRigs,
                       Map<ResourceLocation, MotionTargetRig> motionTargets,
                       Map<ResourceLocation, GltfSkeleton> skeletons,

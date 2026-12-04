@@ -26,7 +26,7 @@ import static com.wf.mineassault.stance.gametest.StanceGameTest.req;
 import static com.wf.mineassault.stance.gametest.StanceGameTest.stander;
 
 /**
- * Server rig = AHF pose library (player-animator clips at rest frame), no PlayerAnimator on the server.
+ * Server rig = AHF pose library (GLB clips at rest frame).
  * Rifle = {@code mineassault:rifle_default}; test LMG = {@code mineassault:minigun} (no {@code lie*} clips =>
  * procedural PRONE); test carbine = pack set {@code matestg:spread} (arms out sideways).
  */

@@ -57,7 +57,7 @@ public final class PackLoader {
     private static final Logger LOG = LogUtils.getLogger();
     static final List<String> TYPES = List.of("calibres", "rounds", "magazines", "guns", "attachments", "motions",
             "grenades", "armor", "backpacks", "families", "recoils");
-    static final String POSES = "player_animator";
+    static final String POSES = "animations";
     /** Def types registered into WFLib ammo, not as items. */
     static final Set<String> ITEMLESS = Set.of("calibres", "rounds", "motions", "families", "recoils");
 
@@ -170,7 +170,7 @@ public final class PackLoader {
         final List<RawDef> tags = new ArrayList<>();
         final Map<ResourceLocation, JsonObject> sounds = new HashMap<>();
         final Set<String> lang = new HashSet<>();
-        final Map<ResourceLocation, RawDef> poses = new LinkedHashMap<>();
+        final Map<ResourceLocation, RawPose> poses = new LinkedHashMap<>();
         final String id;
         final String mod;
         final List<String> requires;
@@ -191,6 +191,9 @@ public final class PackLoader {
 
     /** {@code type}: "tags", "poses" or a {@link #TYPES} entry. */
     record RawDef(Pack pack, String type, ResourceLocation id, String file, JsonElement json) {
+    }
+
+    record RawPose(Pack pack, ResourceLocation id, String file, PoseFile pose) {
     }
 
     Sink sink(Pack p, String file) {
@@ -220,10 +223,10 @@ public final class PackLoader {
             read(p);
         }
         check();
-        Map<ResourceLocation, RawDef> poseSets = new LinkedHashMap<>();
+        Map<ResourceLocation, RawPose> poseSets = new LinkedHashMap<>();
         for (Pack p : packs) {
-            for (RawDef d : p.poses.values()) {
-                RawDef prev = poseSets.putIfAbsent(d.id, d);
+            for (RawPose d : p.poses.values()) {
+                RawPose prev = poseSets.putIfAbsent(d.id, d);
                 if (prev != null) {
                     problem(p, d.file, "pose set " + d.id + " also in " + prev.pack.id);
                 }
@@ -321,7 +324,7 @@ public final class PackLoader {
 
     private Content build(Map<ResourceLocation, Object> parsed, Map<ResourceLocation, Boolean> coop,
                           Map<ResourceLocation, Maintenance.Authored> upkeep, Validator v,
-                          Map<ResourceLocation, RawDef> poseSets) {
+                          Map<ResourceLocation, RawPose> poseSets) {
         Map<ResourceLocation, Calibre> calibres = new LinkedHashMap<>();
         Map<ResourceLocation, RoundDef> rounds = new LinkedHashMap<>();
         Map<ResourceLocation, MagazineDef> mags = new LinkedHashMap<>();
@@ -495,9 +498,9 @@ public final class PackLoader {
         return false;
     }
 
-    private static Map<ResourceLocation, JsonObject> poseSets(Map<ResourceLocation, RawDef> raw) {
-        Map<ResourceLocation, JsonObject> out = new LinkedHashMap<>();
-        raw.forEach((id, d) -> out.put(id, (JsonObject) d.json));
+    private static Map<ResourceLocation, PoseFile> poseSets(Map<ResourceLocation, RawPose> raw) {
+        Map<ResourceLocation, PoseFile> out = new LinkedHashMap<>();
+        raw.forEach((id, d) -> out.put(id, d.pose));
         return out;
     }
 
@@ -660,7 +663,7 @@ public final class PackLoader {
                     Path pa = ns.resolve(POSES);
                     if (Files.isDirectory(pa)) {
                         try (Stream<Path> w = Files.walk(pa)) {
-                            w.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".json"))
+                            w.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".glb"))
                                     .forEach(f -> poses.put(n + "/" + POSES + "/"
                                             + pa.relativize(f).toString().replace('\\', '/'), f));
                         }
@@ -692,10 +695,10 @@ public final class PackLoader {
         }
     }
 
-    /** {@code rel} = {@code <ns>/player_animator/<path>.json}. */
+    /** {@code rel} = {@code <ns>/animations/<path>.glb}. */
     private void pose(Pack p, String rel, String file, byte[] bytes) {
         String ns = rel.substring(0, rel.indexOf('/'));
-        String path = rel.substring(ns.length() + POSES.length() + 2, rel.length() - ".json".length());
+        String path = rel.substring(ns.length() + POSES.length() + 2, rel.length() - ".glb".length());
         if (!JsonIn.NAMESPACE.matcher(ns).matches() || !JsonIn.PATH.matcher(path).matches()) {
             problem(p, file, "id " + ns + ":" + path + " not [a-z0-9_.-]:[a-z0-9_.-/]");
             return;
@@ -704,21 +707,13 @@ public final class PackLoader {
             problem(p, file, "namespace " + ns + " is a mod id (built-in sets cannot be overridden)");
             return;
         }
-        JsonElement json = json(p, file, new String(bytes, StandardCharsets.UTF_8));
-        if (json == null) {
-            return;
-        }
-        if (!(json instanceof JsonObject o)) {
-            problem(p, file, "not a JSON object");
-            return;
-        }
-        List<String> bad = PoseSets.problems(o);
+        List<String> bad = PoseSets.problems(bytes);
         if (!bad.isEmpty()) {
             bad.forEach(m -> problem(p, file, m));
             return;
         }
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
-        p.poses.put(id, new RawDef(p, "poses", id, file, o));
+        p.poses.put(id, new RawPose(p, id, file, new PoseFile(bytes)));
     }
 
     /** Null => unreadable (reported). */

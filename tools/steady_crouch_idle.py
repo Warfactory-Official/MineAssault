@@ -6,7 +6,7 @@ The TACZ-derived `crouch_upper` clip of rifle_default / pistol_default / rpg swe
 moment is the same torso orientation as `crouch_aim_upper`, so: keep that moment's pose for every bone, and put back the
 breathing of the same set's standing `hold_upper` (its deviation from its own mean, resampled to this loop).
 
-  steady_crouch_idle.py [--check]      rewrite src/main/resources/assets/mineassault/player_animator/*.json (--check: report only)
+  steady_crouch_idle.py [--check]      rewrite tools/malib/specs/player_animator/*.json + bake GLBs (--check: report only)
 """
 import argparse
 import json
@@ -16,7 +16,10 @@ from pathlib import Path
 
 import numpy as np
 
-DIR = Path(__file__).resolve().parent.parent / "src/main/resources/assets/mineassault/player_animator"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from malib import pose_core as sp  # noqa: E402
+
+DIR = sp.OUT
 SETS = ("rifle_default", "pistol_default", "rpg")
 STEADY_DEG = 6.0          # a loop whose biggest rotation swing is under this is already an idle
 
@@ -96,6 +99,7 @@ def main():
             continue
         at = steady(anims)
         path.write_text(json.dumps(doc, indent=1) + "\n")
+        sp.bake(path, sp.GLB_OUT / f"{name}.glb")
         print(f"{name}: crouch_upper {before:.1f} -> {swing(anims['crouch_upper']):.1f} deg (held the pose at {at:.2f} s)")
 
 

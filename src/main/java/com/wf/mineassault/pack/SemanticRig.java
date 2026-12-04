@@ -29,6 +29,7 @@ public final class SemanticRig {
     private final boolean supportPull;
     private final float index;
     private final float unloadTurn;
+    private final float insertDepth;
     private final float magTurnRate;
 
     /**
@@ -46,7 +47,7 @@ public final class SemanticRig {
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
                         Map<RigRole, Float> travel, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
                         @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press,
-                        boolean triggerPull, boolean supportPull, float index, float unloadTurn, float magTurnRate) {
+                        boolean triggerPull, boolean supportPull, float index, float unloadTurn, float insertDepth, float magTurnRate) {
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
         this.roles = Collections.unmodifiableMap(roleCopy);
@@ -63,6 +64,7 @@ public final class SemanticRig {
         this.supportPull = supportPull;
         this.index = index;
         this.unloadTurn = unloadTurn;
+        this.insertDepth = insertDepth;
         this.magTurnRate = magTurnRate;
     }
 
@@ -97,6 +99,14 @@ public final class SemanticRig {
      */
     public float unloadTurn() {
         return unloadTurn;
+    }
+
+    /**
+     * {@code load_socket} node {@code extras.mineassaultInsertDepth}: m the seated round's base sits behind the socket
+     * toward the breech (front-loaded tube); 0 => none.
+     */
+    public float insertDepth() {
+        return insertDepth;
     }
 
     /** {@link Press} data; null => none (authored release channel, if any). */
@@ -215,6 +225,7 @@ public final class SemanticRig {
         boolean supportPull = false;
         float index = 0;
         float unloadTurn = -1;
+        float insertDepth = 0;
         float magTurnRate = 0;
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonElement e = nodes.get(slot);
@@ -340,6 +351,14 @@ public final class SemanticRig {
                 }
                 unloadTurn = d.getAsFloat();
             }
+            if (extras.has("mineassaultInsertDepth")) {
+                JsonElement d = extras.get("mineassaultInsertDepth");
+                if (role != RigRole.LOAD_SOCKET || !d.isJsonPrimitive() || !d.getAsJsonPrimitive().isNumber()
+                        || !(d.getAsFloat() > 0) || !Float.isFinite(d.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultInsertDepth must be a number > 0 on load_socket, not " + name);
+                }
+                insertDepth = d.getAsFloat();
+            }
             if (extras.has("mineassaultDetents")) {
                 if (role != RigRole.SELECTOR) {
                     throw new IllegalArgumentException("mineassaultDetents only on the selector, not " + name);
@@ -390,7 +409,7 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, magTurnRate);
+        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate);
     }
 
     private static Selector selector(JsonObject extras, String name) {

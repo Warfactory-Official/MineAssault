@@ -484,6 +484,11 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
                 scale = np.zeros(3)
             t, r, _ = decompose(offsets[channel])
             hands[channel].append((t * metres + carried.get(channel, 0), r, scale))
+    for channel in parts:  # hidden key before a shown one: at its pose (scale-in in place, not a streak from the last)
+        keys = hands[channel]
+        for i in range(len(keys) - 2, -1, -1):
+            if not np.any(keys[i][2]) and np.any(keys[i + 1][2]):
+                keys[i] = (keys[i + 1][0], keys[i + 1][1], keys[i][2])
 
     channels = ['weapon', *source.hands(), *source.poles(), *parts]
     doc = {'asset': {'version': '2.0', 'generator': 'MineAssault tools/ma.py motion extract'}, 'scene': 0,

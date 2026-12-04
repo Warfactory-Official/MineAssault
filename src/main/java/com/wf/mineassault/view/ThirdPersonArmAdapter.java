@@ -6,17 +6,13 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import com.norwood.ahf.client.body.AhfBody;
 import com.norwood.ahf.client.body.BodyRenderer;
+import com.norwood.ahf.client.pose.RenderPose;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.norwood.ahf.hook.AhfHooks;
 import com.norwood.ahf.rig.ArmSolver;
 import com.norwood.ahf.stance.AhfStance;
-import dev.kosmx.playerAnim.api.TransformType;
-import dev.kosmx.playerAnim.core.util.Pair;
-import dev.kosmx.playerAnim.core.util.Vec3f;
-import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
-import dev.kosmx.playerAnim.impl.animation.AnimationApplier;
 import net.minecraft.client.Minecraft;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.RigRole;
@@ -118,7 +114,7 @@ public final class ThirdPersonArmAdapter {
         boolean leftContext = context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         ITEM_POSE.translate((leftContext ? -1 : 1) / 16F, 0.125F, -0.625F);
         ITEM_FRAME.set(ITEM_POSE.last().pose());
-        paItem(player, heldArm, ITEM_POSE);
+        RenderPose.item(player, heldArm, ITEM_POSE);
         // Keep weapon pose resolution in MineAssault's item-space transform, not Minecraft's baked-model path.
         appearance.transformHeldPose(context, ITEM_POSE);
         ENTITY_INVERSE.set(entityPose).invertAffine();
@@ -249,6 +245,7 @@ public final class ThirdPersonArmAdapter {
     private static final float HEAD_PITCH = (float) Math.toRadians(14), HEAD_ROLL = (float) Math.toRadians(12);
     /** Gun-side eye, head part px: x off the midline, above the neck, ahead of the face. */
     private static final float EYE_X = 2F, EYE_Y = -3.5F, EYE_Z = -4.5F;
+    private static final float[] ALL_BENDS = new float[BodyRenderer.BENDS * 2];
     private static final PoseStack HEAD_POSE = new PoseStack();
     private static final Vector3f DELTA = new Vector3f(), AXIS = new Vector3f(), ACROSS = new Vector3f(),
             EYE = new Vector3f(), LINE = new Vector3f();
@@ -372,21 +369,6 @@ public final class ThirdPersonArmAdapter {
         return ENTITY_INVERSE.transformPosition(out);
     }
 
-    /** PlayerAnimator {@code rightItem} / {@code leftItem} on the held item, as its {@code HeldItemMixin}. */
-    private static void paItem(Player player, HumanoidArm arm, PoseStack pose) {
-        AnimationApplier anim = ((IAnimatedPlayer) player).playerAnimator_getAnimation();
-        if (!anim.isActive()) return;
-        String part = arm == HumanoidArm.LEFT ? "leftItem" : "rightItem";
-        Vec3f scale = anim.get3DTransform(part, TransformType.SCALE, new Vec3f(1, 1, 1));
-        Vec3f rot = anim.get3DTransform(part, TransformType.ROTATION, Vec3f.ZERO);
-        Vec3f pos = anim.get3DTransform(part, TransformType.POSITION, Vec3f.ZERO).scale(1 / 16F);
-        pose.scale(scale.getX(), scale.getY(), scale.getZ());
-        pose.translate(pos.getX(), pos.getY(), pos.getZ());
-        pose.mulPose(Axis.ZP.rotation(rot.getZ()));
-        pose.mulPose(Axis.YP.rotation(rot.getY()));
-        pose.mulPose(Axis.XP.rotation(rot.getX()));
-    }
-
     public static void drawing(@Nullable LivingEntity wearer) {
         armed = wearer;
     }
@@ -415,22 +397,21 @@ public final class ThirdPersonArmAdapter {
         state.side = side;
         state.arm = arm;
         state.skin = SEGMENTS.computeIfAbsent(arm, ThirdPersonArmAdapter::landmarks);
-        bend(left ? "leftArm" : "rightArm", BEND);
+        bend(model, left, BEND);
         IK[left ? 1 : 0].solve(arm.x, arm.y, arm.z, arm.xRot, arm.yRot, arm.zRot, state.skin, left, target, BEND[0],
                 BEND[1], state.upper, state.lower);
         return true;
     }
 
-    /** PlayerAnimator bend {@code (axis, angle)} of {@code part} on the player being drawn; none => 0. */
-    private static void bend(String part, float[] out) {
+    /** AHF {@code RenderPose} bend {@code (axis, angle)} of the arm slot in {@code model}'s current draw; none => 0. */
+    private static void bend(PlayerModel<?> model, boolean left, float[] out) {
         out[0] = 0;
         out[1] = 0;
-        if (!(ThirdPersonAnim.drawing() instanceof IAnimatedPlayer p)) return;
-        AnimationApplier anim = p.playerAnimator_getAnimation();
-        if (!anim.isActive()) return;
-        Pair<Float, Float> b = anim.getBend(part);
-        out[0] = b.getLeft();
-        out[1] = b.getRight();
+        if (BodyRenderer.bends(model, ALL_BENDS)) {
+            int slot = left ? BodyRenderer.LEFT_ARM : BodyRenderer.RIGHT_ARM;
+            out[0] = ALL_BENDS[slot * 2];
+            out[1] = ALL_BENDS[slot * 2 + 1];
+        }
     }
 
     /**

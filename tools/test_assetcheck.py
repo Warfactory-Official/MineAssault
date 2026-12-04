@@ -94,9 +94,11 @@ class AssetCheckTest(unittest.TestCase):
                     path.write_text(original)
 
     def test_pose_set(self):
-        path = self.temp / 'matest_guns/assets/matestg/player_animator/spread.json'
+        path = self.temp / 'matest_guns/assets/matestg/animations/spread.glb'
         self.assertEqual([], assetcheck.check([path])[path].errors)
-        edit_json(path, lambda d: d['animations'].pop('hold_upper'))
+        gltf, binary = assetcheck.load(path)
+        gltf['animations'] = [a for a in gltf['animations'] if a['name'] != 'hold_upper']
+        path.write_bytes(glb_format.encode(gltf, binary))
         self.assertEqual(["missing clip 'hold_upper'"], assetcheck.check([path])[path].errors)
         if GAME:
             self.assertTrue(assetcheck.game_check(self.temp / 'matest_guns', ROOT))

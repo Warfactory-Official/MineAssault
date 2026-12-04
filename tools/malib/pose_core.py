@@ -1,4 +1,4 @@
-"""Pose maths shared by the third-person generator `a3_pose.py`: PlayerAnimator clip JSON from per-frame bone matrices of the AHF jointed body
+"""Pose maths shared by the third-person generator `a3_pose.py`: Bedrock / GeckoLib clip JSON (source) baked to AHF animation GLB (`bake`) from per-frame bone matrices of the AHF jointed body
 (Blender armature space), two-bone arm solves, barrel levelling, bend canonicalisation.
 
 Channels: PA `body` = hip translation only (upper clips layer over any lower); torso part = pelvis orientation + chest twist (bends cannot twist),
@@ -9,13 +9,19 @@ from __future__ import annotations
 import gzip
 import json
 import math
+import os
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
 
 from malib.rig import ROOT
 
-OUT = ROOT / 'src/main/resources/assets/mineassault/player_animator'
+# Bedrock JSON sources; shipped GLBs = `bake` of them
+OUT = ROOT / 'tools/malib/specs/player_animator'
+GLB_OUT = ROOT / 'src/main/resources/assets/mineassault/animations'
 TICK = 20.0
 SCALE = 0.9375
 # model px -> Blender m: (x, z, 24 - y) / 16
@@ -44,7 +50,9 @@ GUN_POINTS = {
 # WFMedical item use sets (MedicalPoses); TACZ ride_lower / empty as the gun sets
 SET_TACZ = {'medkit': 'rifle_default', 'bandage': 'rifle_default', 'rpg': 'rifle_default'}
 # AHF stance clips (StanceClips): every bone absolute; set -> file
-AHF_CLIPS = ROOT.parent / 'Advanced-Hitbox-Framework/common/src/main/resources/assets/ahf/player_animator'
+AHF_CLIPS = ROOT / 'tools/malib/specs/ahf_player_animator'
+AHF_REPO = ROOT.parent / 'Advanced-Hitbox-Framework'
+AHF_GLB = AHF_REPO / 'common/src/main/resources/assets/ahf/animations'
 AHF_SETS = {'downed': AHF_CLIPS / 'downed.json', 'ladder': AHF_CLIPS / 'ladder.json',
             'transitions': AHF_CLIPS / 'transitions.json'}
 # source torso aims: barrel leveled on the look, head faces it
@@ -76,6 +84,31 @@ GRENADE_KEEP = ROOT / 'tools/malib/specs/grenade_lying.json'
 # otherwise pops), last SETTLE_FRAMES source frames eased in
 SETTLE = ('grenade',)
 SETTLE_FRAMES = 6
+
+
+def _gson():
+    """Gson jar: `$GSON_JAR`, else the newest in the gradle caches."""
+    env = os.environ.get('GSON_JAR')
+    if env:
+        return Path(env)
+    jars = [j for root in (Path.home() / '.gradle', Path.home() / '.local/share/gradle')
+            for j in root.glob('caches/modules-2/files-2.1/com.google.code.gson/gson/*/*/gson-*.jar')
+            if not j.name.endswith('-sources.jar')]
+    if not jars:
+        raise RuntimeError('no gson jar: set GSON_JAR')
+    return max(jars, key=lambda j: (j.parent.parent.name, j.name))
+
+
+def bake(src: Path, dst: Path):
+    """Bedrock JSON `src` -> AHF animation GLB `dst` (AHF `tools/bedrock2glb`, javac + java on PATH)."""
+    tool = AHF_REPO / 'tools/bedrock2glb'
+    gson = str(_gson())
+    with tempfile.TemporaryDirectory(prefix='ma-bake-') as classes:
+        subprocess.run(['javac', '-cp', gson, '-d', classes, *map(str, tool.glob('*.java'))], check=True,
+                       capture_output=True)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['java', '-cp', f'{gson}{os.pathsep}{classes}', 'Bedrock2Glb', str(src), str(dst)],
+                       check=True, capture_output=True)
 
 
 def tr(t):

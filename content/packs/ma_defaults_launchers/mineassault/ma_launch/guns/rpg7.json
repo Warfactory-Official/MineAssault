@@ -83,7 +83,7 @@
     }
   },
   "flash": "launcher",
-  "animationFamily": "ma_motions_rpg:rpg",
+  "animationFamily": "ma_motions_rpg7:rpg7",
   "sounds": {
     "draw": {
       "event": "ma_motions_rpg:rpg7/rpg7_draw",

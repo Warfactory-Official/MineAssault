@@ -79,9 +79,7 @@ public final class MineAssault {
         if (!path.startsWith("assets/")) {
             return false;
         }
-        String[] parts = path.split("/");
-        return path.endsWith(".gltf") || path.endsWith(".glb")
-                || parts.length > 3 && parts[2].equals("player_animator") && path.endsWith(".json");
+        return path.endsWith(".gltf") || path.endsWith(".glb");
     }
 
     /** Installed packs; linked at item registration, replaced by a content reload. */

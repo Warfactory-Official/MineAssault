@@ -32,10 +32,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,7 +76,7 @@ class PackLoaderTest {
     static final String MAGNIFIER = BASE + "mineassault/matest/attachments/magnifier.json";
     static final String FLASHLIGHT = BASE + "mineassault/matest/attachments/flashlight.json";
     static final String CARBINE = GUNS + "mineassault/matestg/guns/carbine.json";
-    static final String SPREAD = GUNS + "assets/matestg/player_animator/spread.json";
+    static final String SPREAD = GUNS + "assets/matestg/animations/spread.glb";
     static final String FX_IGNITE = BASE + "mineassault/matest/rounds/fx_ignite.json";
     static final String FX_DAMAGE = BASE + "mineassault/matest/rounds/fx_damage.json";
     static final String FX_EXPLODE = BASE + "mineassault/matest/rounds/fx_explode.json";
@@ -512,7 +516,7 @@ class PackLoaderTest {
     void hashTracksPoseSets() {
         Path dir = copy();
         String before = load(dir).packs().get(1).sha256();
-        edit(SPREAD, o -> o.addProperty("format_version", "1.8.1")).accept(dir);
+        editGlb(SPREAD, o -> o.getAsJsonObject("asset").addProperty("generator", "edited")).accept(dir);
         assertNotEquals(before, load(dir).packs().get(1).sha256());
     }
 
@@ -820,24 +824,34 @@ class PackLoaderTest {
                         JsonParser.parseString("[300, 100]"))), OPTIC, "sight.zeros: not strictly ascending"),
                 new Case("magnifier slot", edit(MAGNIFIER, o -> o.addProperty("slot", "sight")), MAGNIFIER,
                         "magnifier: slot sight (magnifier slot only)"),
-                new Case("pose clip missing", edit(SPREAD, o -> o.getAsJsonObject("animations").remove("hold_lower")),
-                        SPREAD, "missing clip 'hold_lower'"),
-                new Case("pose bone", edit(SPREAD, o -> o.getAsJsonObject("animations").getAsJsonObject("hold_upper")
-                        .getAsJsonObject("bones").add("tail", obj("{\"rotation\":[0,0,0]}"))), SPREAD,
-                        "invalid clip: hold_upper: unknown bone tail"),
-                new Case("pose no animations", write(SPREAD, "{}"), SPREAD, "no 'animations' object"),
-                new Case("pose built-in namespace", move(SPREAD, GUNS + "assets/mineassault/player_animator/rifle_default.json"),
-                        GUNS + "assets/mineassault/player_animator/rifle_default.json",
+                new Case("pose clip missing", editGlb(SPREAD, o -> {
+                    var anims = o.getAsJsonArray("animations");
+                    for (int i = 0; i < anims.size(); i++) {
+                        if (anims.get(i).getAsJsonObject().get("name").getAsString().equals("hold_lower")) {
+                            anims.remove(i);
+                            break;
+                        }
+                    }
+                }), SPREAD, "missing clip 'hold_lower'"),
+                new Case("pose bone", editGlb(SPREAD, o -> {
+                    var first = o.getAsJsonArray("animations").get(0).getAsJsonObject();
+                    int node = first.getAsJsonArray("channels").get(0).getAsJsonObject().getAsJsonObject("target")
+                            .get("node").getAsInt();
+                    o.getAsJsonArray("nodes").get(node).getAsJsonObject().addProperty("name", "tail");
+                }), SPREAD, "invalid clip: hold_upper: unsupported target tail.rotation"),
+                new Case("pose not a glb", write(SPREAD, "not a glb"), SPREAD, "invalid clip: not a glTF 2 binary"),
+                new Case("pose built-in namespace", move(SPREAD, GUNS + "assets/mineassault/animations/rifle_default.glb"),
+                        GUNS + "assets/mineassault/animations/rifle_default.glb",
                         "namespace mineassault is a mod id"),
-                new Case("pose set twice", copyFile(SPREAD, BASE + "assets/matestg/player_animator/spread.json", false),
+                new Case("pose set twice", copyFile(SPREAD, BASE + "assets/matestg/animations/spread.glb", false),
                         SPREAD, "pose set matestg:spread also in matest.base"),
                 new Case("pose set unknown", edit(CARBINE, o -> o.getAsJsonObject("thirdPerson")
                         .addProperty("animation", "matestg:nope")), CARBINE,
-                        "thirdPerson.animation: no pose set matestg:nope (assets/matestg/player_animator/nope.json)"),
+                        "thirdPerson.animation: no pose set matestg:nope (assets/matestg/animations/nope.glb)"),
                 new Case("pose built-in unknown", edit(CARBINE, o -> o.getAsJsonObject("thirdPerson")
                         .addProperty("animation", "nope")), CARBINE, "thirdPerson.animation: unknown pose set nope"),
                 new Case("pose set unrequired", write("aaa/pack.mcmeta", MCMETA.formatted("aaa", ""))
-                        .andThen(move(SPREAD, "aaa/assets/matestg/player_animator/spread.json")), CARBINE,
+                        .andThen(move(SPREAD, "aaa/assets/matestg/animations/spread.glb")), CARBINE,
                         "thirdPerson.animation: references pack aaa not in mineassault.requires"),
                 new Case("guided seeker", edit(STINGER, o -> guided(o).addProperty("seeker", "beam_riding")), STINGER,
                         "guided.seeker: \"beam_riding\" not in"),
@@ -1158,6 +1172,33 @@ class PackLoaderTest {
                 JsonObject o = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
                 f.accept(o);
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        };
+    }
+
+    /** {@code edit} of a GLB's glTF JSON chunk; binary chunk kept. */
+    static Consumer<Path> editGlb(String file, Consumer<JsonObject> f) {
+        return dir -> {
+            try {
+                Path p = dir.resolve(file);
+                ByteBuffer in = ByteBuffer.wrap(Files.readAllBytes(p)).order(ByteOrder.LITTLE_ENDIAN);
+                in.position(12);
+                byte[] json = new byte[in.getInt()];
+                in.getInt();
+                in.get(json);
+                byte[] bin = new byte[in.remaining()];
+                in.get(bin);
+                JsonObject o = JsonParser.parseString(new String(json, StandardCharsets.UTF_8)).getAsJsonObject();
+                f.accept(o);
+                byte[] edited = o.toString().getBytes(StandardCharsets.UTF_8);
+                byte[] padded = Arrays.copyOf(edited, (edited.length + 3) & ~3);
+                Arrays.fill(padded, edited.length, padded.length, (byte) ' ');
+                ByteBuffer out = ByteBuffer.allocate(12 + 8 + padded.length + bin.length).order(ByteOrder.LITTLE_ENDIAN);
+                out.putInt(0x46546C67).putInt(2).putInt(out.capacity());
+                out.putInt(padded.length).putInt(0x4E4F534A).put(padded).put(bin);
+                Files.write(p, out.array());
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

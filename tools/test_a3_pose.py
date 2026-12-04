@@ -89,7 +89,7 @@ def body_track(clip):
 
 
 class Pair:
-    """Upper + lower clip of a set played at one loop phase (AHF PhasedClip: both by the same walk position)."""
+    """Upper + lower clip of a set played at one loop phase (AHF stride: both by the same walk position)."""
 
     def __init__(self, anims, upper, lower):
         self.up, self.lo = Clip(anims[upper]['bones']), Clip(anims[lower]['bones'])

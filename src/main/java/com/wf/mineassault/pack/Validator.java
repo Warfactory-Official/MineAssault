@@ -1058,7 +1058,7 @@ final class Validator {
             Pack owner = owner(d.pack(), p -> p.poses.containsKey(poseSet));
             if (owner == null) {
                 err(d, "thirdPerson.animation: no pose set " + g.poseSet() + " (assets/" + g.poseSet().getNamespace()
-                        + "/" + PackLoader.POSES + "/" + g.poseSet().getPath() + ".json)");
+                        + "/" + PackLoader.POSES + "/" + g.poseSet().getPath() + ".glb)");
             }
             ref(d, "thirdPerson.animation", owner);
         }

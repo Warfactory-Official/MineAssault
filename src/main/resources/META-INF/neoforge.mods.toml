@@ -43,16 +43,9 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "ahf"
 type = "required"
-versionRange = "[1.0.7,2)"
+versionRange = "[1.0.10,2)"
 ordering = "AFTER"
 side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "playeranimator"
-type = "required"
-versionRange = "[2.0.4,)"
-ordering = "AFTER"
-side = "CLIENT"
 
 [[dependencies.${mod_id}]]
 modId = "wfmedical"

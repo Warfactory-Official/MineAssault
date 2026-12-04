@@ -1089,23 +1089,28 @@ def ahf_docs(folder: Path | None = None):
 SETS = tuple(GUN_SETS) + ('grenade', 'transitions', 'ladder')
 
 
-def write(out: Path = sp.OUT, ahf: Path | None = None, sets=SETS):
-    """sets -> `out` (MA) / `ahf` (default: AHF repo clips); [(set, clip names)]"""
+def write(out: Path = sp.OUT, ahf: Path | None = None, sets=SETS, glb: Path | None = None,
+          ahf_glb: Path | None = None):
+    """sets -> Bedrock JSON `out` (MA) / `ahf` (default: this repo's AHF sources) + baked GLBs `glb` (default: MA
+    resources, or next to custom `out`) / `ahf_glb` (default: AHF repo animations); [(set, clip names)]"""
     report = []
+    glb = glb or (sp.GLB_OUT if out == sp.OUT else out)
+    ahf_glb = ahf_glb or (sp.AHF_GLB if ahf is None else ahf)
 
-    def emit(name, doc, folder):
+    def emit(name, doc, folder, glb_folder):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f'{name}.json').write_text(json.dumps(doc, indent=1) + '\n')
+        sp.bake(folder / f'{name}.json', glb_folder / f'{name}.glb')
         report.append((name, sorted(doc['animations'])))
 
     for name in sets:
         if name in GUN_SETS:
-            emit(name, gun_doc(name, gun_set(name)), out)
+            emit(name, gun_doc(name, gun_set(name)), out, glb)
         elif name == 'grenade':
-            emit(name, grenade_doc(grenade_set()), out)
+            emit(name, grenade_doc(grenade_set()), out, glb)
     ahf_sets = [n for n in sets if n in ('transitions', 'ladder')]
     if ahf_sets:
         docs = ahf_docs(ahf)
         for name in ahf_sets:
-            emit(name, docs[name], ahf or sp.AHF_CLIPS)
+            emit(name, docs[name], ahf or sp.AHF_CLIPS, ahf_glb)
     return report

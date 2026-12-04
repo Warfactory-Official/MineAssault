@@ -276,9 +276,9 @@ class Validator(up.Validator):
             if not up.RL.match(pose) or pose.startswith('mineassault:'):
                 self.err(p, rid, f'thirdPerson.animation {pose!r}: not a built-in set nor <ns>:<path>')
             else:
-                owner = self.owner_of_asset(f'{pose}.json', 'player_animator')
+                owner = self.owner_of_asset(f'{pose}.glb', 'animations')
                 if owner is None:
-                    self.err(p, rid, f'thirdPerson.animation {pose}: no pose set assets/<ns>/player_animator/<path>.json')
+                    self.err(p, rid, f'thirdPerson.animation {pose}: no pose set assets/<ns>/animations/<path>.glb')
                 self.ref(p, f'{rid} thirdPerson.animation', owner)
         self.check_slots(p, rid, d.get('slots', {}), d.get('rails', {}), nodes, by_id)
         for act, v in d.get('animations', {}).items():
