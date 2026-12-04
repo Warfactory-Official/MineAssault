@@ -9,10 +9,10 @@ import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.core.Holder;
+import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -32,7 +32,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GunLogicTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final Holder<Item> MAG = BuiltInRegistries.ITEM.wrapAsHolder(Items.BOOK);
+    static final Holder<Item> MAG = item("matest:stanag"), LOOSE = item("matest:belt_loose");
+
+    static Holder<Item> item(String id) {
+        ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
+        return Holder.direct(new PackMagazineItem(C.magazines().get(ResourceLocation.parse(id))));
+    }
 
     static GunDef gun(String id) {
         return C.guns().get(ResourceLocation.parse(id));
@@ -109,6 +114,11 @@ class GunLogicTest {
                 "loose seated, boxed incoming: no removal, magIn only");
         assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, looseSeated, 0, false, false),
                 "loose seated, nothing incoming: still no removal motion");
+        a.put(GunAction.BELT_REMOVE, List.of(new GunDef.Segment("off", 0, 1.5F, 1)));
+        GunDef r = d.withAnimations(a);
+        assertEquals(List.of(GunAction.BELT_REMOVE, GunAction.BELT_FEED), GunActions.magazineSteps(r, looseSeated, 50, false, false),
+                "loose seated, loose incoming, beltRemove authored: old belt off first");
+        assertEquals(List.of(GunAction.BELT_FEED), GunActions.magazineSteps(r, unloaded, 50, false, false));
     }
 
     /**
@@ -134,6 +144,24 @@ class GunLogicTest {
                 GunActions.magazineSteps(d, dry, 30, true, true), "boxed -> boxed: both halves, empty-chamber");
         assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(d, dry, 30, true, false),
                 "boxed -> boxless, empty-chamber: box-out only");
+    }
+
+    /** Loose belt fired dry leaves the gun => next reload is a load (beltFeed only), never a removal. */
+    @Test
+    void looseBeltFiredDryUnseats() {
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.BELT_REMOVE, List.of(new GunDef.Segment("off", 0, 1.5F, 1)));
+        a.put(GunAction.BELT_FEED, List.of(new GunDef.Segment("feed", 0, 1.5F, 1)));
+        GunDef d = gun("matestg:lmg").withAnimations(a);
+        GunState s = new GunState(Optional.of(new MagRef(LOOSE, mag(1, BALL, 2))), MagContents.EMPTY, Optional.empty(),
+                Bolt.READY, d.fireModes().getFirst(), Map.of());
+        s = GunLogic.consume(d, s).after();
+        assertTrue(s.mag().isPresent(), "rounds left: belt stays");
+        s = GunLogic.consume(d, s).after();
+        assertTrue(s.mag().isEmpty(), "last round: belt gone");
+        assertEquals(List.of(GunAction.BELT_FEED), GunActions.magazineSteps(d, s, 50, false, false));
+        GunState box = withMag(d, mag(1, BALL, 1));
+        assertTrue(GunLogic.consume(d, box).after().mag().isPresent(), "box fired dry stays seated");
     }
 
     /** {@link GunAction#BELT_REMOVE} authored: a loose belt is shown leaving before a box goes in. */

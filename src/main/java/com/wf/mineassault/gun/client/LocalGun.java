@@ -233,6 +233,8 @@ public final class LocalGun {
     static final int MAX_RTT_TICKS = 40;
     static final int ADOPT_SLACK_TICKS = 2;
     private static float hudUntil = -1;
+    /** RELOAD pressed with a magazine choice: tap => reload, hold => {@link MagSelect}; -1 none. */
+    private static float reloadPressed = -1;
     /** Magazine the last predicted swap seats; read while a reload clip plays. */
     @Nullable
     private static MagDraw.Incoming incoming;
@@ -434,10 +436,12 @@ public final class LocalGun {
     /**
      * ADS view lock: eased ADS x recoil lead, degrees {@code [yaw, pitch]}; the camera turns onto the weapon, rounds
      * unchanged. Deadzone, turn lag, sway stay on the gun (followed => deadzone invisible in ADS, user 2026-12-03).
+     * Pistol brace: no cheek weld => eye holds, gun flips in the sight picture (user 2026-12-03: "mostly camera").
      */
     public static void sightFollow(float pt, float[] out) {
         out[0] = out[1] = 0;
-        float w = held == null ? 0 : ViewmodelMath.ease(ads(pt));
+        float w = held == null || fireDef.recoil().physics().brace() == GunDef.Brace.PISTOL ? 0
+                : ViewmodelMath.ease(ads(pt));
         if (w <= 0) {
             return;
         }
@@ -535,14 +539,18 @@ public final class LocalGun {
     /** {@code round} null (cook-off) => the reference shot. */
     private static void recoilShot(GunDef def, GunState s, @Nullable Round round, float now, Posture posture) {
         GunDef.Recoil r = def.recoil();
+        LocalPlayer p = Minecraft.getInstance().player;
+        boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
+        boolean busy = !p.getOffhandItem().isEmpty();
         float scale = Recoil.shotScale(r, aim.rest, aim.fatigue, recoil.gap(now), air())
-                * (float) Exo.recoilMul(Minecraft.getInstance().player)
+                * Recoil.gripScale(r, moving, busy) * (float) Exo.recoilMul(p)
                 * (round == null ? 1 : RecoilPhysics.shotFactor(def, s, round, KineticPresets.get(round.id()),
                 Stats.eval(s, Stat.VELOCITY, def.velocityFactor())));
         recoil.shot(r.profile(), seed, now,
                 Recoil.pitchFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
                 Recoil.yawFactor(r, ads, posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
-                aim.rest == Rest.BIPOD ? r.visual().bipodGain() : 1, r.visual().roll().jitter());
+                aim.rest == Rest.BIPOD ? r.visual().bipodGain() : 1, r.visual().roll().jitter(),
+                Recoil.gripStretch(r, moving, busy, posture, aim.rest));
     }
 
     /**
@@ -1114,6 +1122,12 @@ public final class LocalGun {
         Underbarrel.Armed armed = Underbarrel.armed(def, s);
         GunDef w = armed.def();
         GunState ws = armed.state();
+        int wheel = MagSelect.takePick();
+        if (wheel >= 0 && free && ws.bolt() != Bolt.JAMMED && reload(p.getInventory(), armed, now, wheel)) {
+            cues(p, w);
+            send(GunActions.Kind.RELOAD, wheel);
+            free = false;
+        }
         while (GunKeys.RELOAD.consumeClick()) {
             if (free && ws.bolt() == Bolt.JAMMED) {
                 if (armed.under()) {
@@ -1125,10 +1139,25 @@ public final class LocalGun {
                 send(GunActions.Kind.RELOAD);
                 hudUntil = now + HUD_SHOW_S;
                 free = false;
+            } else if (free && MagSelect.choosable(p, armed)) {
+                reloadPressed = now;
             } else if (free && reload(p.getInventory(), armed, now)) {
                 cues(p, w);
                 send(GunActions.Kind.RELOAD);
                 free = false;
+            }
+        }
+        if (reloadPressed >= 0) {
+            boolean tap = !GunKeys.RELOAD.isDown();
+            if (tap || now - reloadPressed >= MagSelect.HOLD_S) {
+                reloadPressed = -1;
+                if (free && tap && reload(p.getInventory(), armed, now)) {
+                    cues(p, w);
+                    send(GunActions.Kind.RELOAD);
+                    free = false;
+                } else if (free && !tap && MagSelect.open(p, armed)) {
+                    free = false;
+                }
             }
         }
         while (GunKeys.SERVICE.consumeClick()) {
@@ -1276,6 +1305,11 @@ public final class LocalGun {
      * Predicts the server's choice in {@code GunActions.start} for the armed weapon; false => server would refuse.
      */
     static boolean reload(Inventory inv, Underbarrel.Armed armed, float now) {
+        return reload(inv, armed, now, -1);
+    }
+
+    /** {@code magSlot}: as {@link GunActions#magazineSlot}. */
+    static boolean reload(Inventory inv, Underbarrel.Armed armed, float now, int magSlot) {
         GunDef def = armed.def();
         GunState s = armed.state();
         if (def.disposable() != null) {
@@ -1302,7 +1336,7 @@ public final class LocalGun {
                 hudUntil = now + HUD_SHOW_S;
                 return true;
             }
-            int slot = GunActions.bestMagazine(inv, def, s);
+            int slot = GunActions.magazineSlot(inv, def, s, magSlot);
             if (slot < 0) {
                 return false;
             }
@@ -1332,7 +1366,11 @@ public final class LocalGun {
     }
 
     private static void send(GunActions.Kind k) {
-        PacketDistributor.sendToServer(new GunCommand(k, -1));
+        send(k, -1);
+    }
+
+    private static void send(GunActions.Kind k, int magSlot) {
+        PacketDistributor.sendToServer(new GunCommand(k, magSlot));
     }
 
     private static void requestAds(LocalPlayer p, boolean target) {

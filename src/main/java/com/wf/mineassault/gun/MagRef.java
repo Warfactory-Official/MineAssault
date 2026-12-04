@@ -41,6 +41,12 @@ public record MagRef(Holder<Item> item, MagContents contents, int reserve) {
         return new MagRef(item, c, reserve);
     }
 
+    /** Boxless belt: fed dry => nothing left in the gun. */
+    public boolean loose() {
+        MagazineDef d = def();
+        return d.feed() == MagazineDef.Feed.BELT && d.display().model() == null;
+    }
+
     /** Rounds the fed half can still feed. */
     public int live() {
         return Math.max(contents.total() - reserve, 0);

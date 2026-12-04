@@ -367,11 +367,17 @@ public final class ServerFire {
                 WalkSway.air(st.onGround, st.landAge));
         scale *= (float) Exo.recoilMul(p) * RecoilPhysics.shotFactor(def, shot.after(), round,
                 KineticPresets.get(round.id()), Stats.eval(shot.after(), Stat.VELOCITY, def.velocityFactor()));
-        F4[0] = pitch(def, gs, lo, posture, rest, scale);
-        F4[1] = yaw(def, gs, lo, posture, rest, scale);
-        F4[2] = pitch(def, gs, hi, posture, rest, scale);
-        F4[3] = yaw(def, gs, hi, posture, rest, scale);
-        st.ring.add(t, F4);
+        // Client moving = its last tick delta: moving or just stopped => variants span still / moving.
+        boolean busy = !p.getOffhandItem().isEmpty();
+        boolean m0 = st.moving && st.stillAge > ADS_JITTER_TICKS, m1 = st.moving || st.stillAge <= ADS_JITTER_TICKS;
+        float s0 = scale * Recoil.gripScale(def.recoil(), m0, busy), s1 = scale * Recoil.gripScale(def.recoil(), m1, busy);
+        F4[0] = pitch(def, gs, lo, posture, rest, s0);
+        F4[1] = yaw(def, gs, lo, posture, rest, s0);
+        F4[2] = pitch(def, gs, hi, posture, rest, s1);
+        F4[3] = yaw(def, gs, hi, posture, rest, s1);
+        STRETCH[0] = Recoil.gripStretch(def.recoil(), m0, busy, posture, rest);
+        STRETCH[1] = Recoil.gripStretch(def.recoil(), m1, busy, posture, rest);
+        st.ring.add(t, F4, STRETCH);
         boolean moving = st.moving;
         float air = WalkSway.air(st.onGround, st.landAge);
         float c0 = spread(def, gs, posture, lo, moving, air, tick) * round.coneMul();
@@ -448,6 +454,7 @@ public final class ServerFire {
     private static final float[] DRIFT_LO = new float[2];
     private static final float[] DRIFT_HI = new float[2];
     private static final float[] F4 = new float[4];
+    private static final float[] STRETCH = new float[2];
 
     /**
      * {@code |offset - pain - recoil lead - a * pattern| <= cap + slack (+ WalkSway.BOUND walking)} for some sway

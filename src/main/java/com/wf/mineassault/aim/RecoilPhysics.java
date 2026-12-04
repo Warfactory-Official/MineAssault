@@ -118,8 +118,8 @@ public final class RecoilPhysics {
         return switch (h) {
             case SHOULDER -> new HumanParams(353.1F, 14.1F, 0.10F, 0.6F, 0.02F, 0.75F, 0.8F, 0.26F, 0.12F, 2.5F, 0F,
                     0.0086F, 1.04F);
-            case PISTOL -> new HumanParams(45F, 1.2F, 0.02F, 0.1F, 0.005F, 0.8F, 0.5F, 0.33F, 0.08F, 6F, 0.9F,
-                    0.0015F, 0.25F);
+            case PISTOL -> new HumanParams(45F, 0.8F, 0.02F, 0.1F, 0.005F, 0.8F, 0.5F, 0.33F, 0.08F, 6F, 0.9F,
+                    0.003F, 0.25F);
             case MOUNTED -> new HumanParams(3000F, 200F, 0.5F, 0.05F, 0, 0.2F, 0.3F, 0.26F, 0.1F, 8F, 1F, 0.002F,
                     0.3F);
         };

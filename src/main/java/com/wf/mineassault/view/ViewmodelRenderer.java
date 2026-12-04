@@ -102,7 +102,8 @@ public final class ViewmodelRenderer {
 
     /**
      * Pistol hold: no palm to wrap the grip => folded elbows read broken; arm kept this near straight (fraction of its
-     * length), shoulder moved back instead. Not anatomical; reads right in view.
+     * length), shoulder moved back instead. Not anatomical; reads right in view. Lowered by the recoil kick's
+     * rearward travel => elbows absorb the kick, shoulder stays.
      */
     static final float PISTOL_REACH = 0.92F;
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
@@ -235,9 +236,6 @@ public final class ViewmodelRenderer {
     private static final Quaternionf QA = new Quaternionf();
     private static final Quaternionf QR = new Quaternionf();
     private static final float[] LEAD = new float[2];
-    /** Hand-render target: {@link #OFFSET} less recoil lead, so the mesh tracks the camera's own kick 1:1. */
-    private static final float[] RENDER_OFF = new float[2];
-    private static final float[] ZERO_LEAD = new float[2];
     private static final Quaternionf QS = new Quaternionf();
     private static final Quaternionf QZ = new Quaternionf();
     private static final Vector3f SWAY = new Vector3f();
@@ -446,12 +444,14 @@ public final class ViewmodelRenderer {
         MagRig dropRig = reloading && mag != null && src.incoming() != null && dropSlot >= 0
                 && rig.hasMotionChannel(SAMPLE.clip, MotionChannel.MAGAZINE_DROP) ? GunModels.magRig(rig, mag.def()) : null;
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
-                mag == null ? 0 : mag.half(), src.incoming(), reloading || swapping, dropRig != null || swapping);
+                mag == null ? 0 : mag.half(), src.incoming(), reloading || swapping,
+                dropRig != null || swapping || MagDraw.inStep(SAMPLE.action));
         boolean showMag = GunAnimator.showsMag(md != null, SAMPLE.action);
         MagRig magRig = md != null && showMag && md.modelled() ? GunModels.magRig(rig, md.def()) : null;
-        int rounds = swapping ? md.rounds() : mag != null ? mag.live()
+        boolean shownIncoming = md != null && md.incoming();
+        int rounds = shownIncoming ? md.rounds() : mag != null ? mag.live()
                 : GunLogic.internalFeed(def) ? s.internal().total() : 0;
-        int capacity = swapping ? md.def().capacity() : mag != null ? mag.def().capacity()
+        int capacity = shownIncoming ? md.def().capacity() : mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
         // Internal load playing => the incoming round shown (its clip keys time the insertion).
         boolean loading = mag == null && rounds < capacity
@@ -511,10 +511,8 @@ public final class ViewmodelRenderer {
         src.offset(mc, pt, OFFSET);
         Camera cam = mc.gameRenderer.getMainCamera();
         src.lead(LEAD);
-        RENDER_OFF[0] = OFFSET[0] - LEAD[0];
-        RENDER_OFF[1] = OFFSET[1] - LEAD[1];
         offsets(cam.getYRot(), cam.getXRot(), cam.getRoll(), p.getViewYRot(pt), p.getViewXRot(pt),
-                AhfStance.cameraRoll(p, pt), RENDER_OFF, ZERO_LEAD, QOFF, QAIM, QREC);
+                AhfStance.cameraRoll(p, pt), OFFSET, LEAD, QOFF, QAIM, QREC);
         long w0 = System.nanoTime();
         wall(p, cam, def, s, rig, ads, sprint, w0);
         swayAt = now;
@@ -590,7 +588,8 @@ public final class ViewmodelRenderer {
             NodePoints.capture("mag", magRig.model.layout().nodeTable(), magRig.palette, DRAW);
             NodePoints.captureSemantic("mag", magRig.semantic, magRig.palette, DRAW);
         }
-        BELT.draw(mag, rig, magRig, MAG_POSE, m, rounds, CycleRate.nominal(def, s), cam, now, light,
+        BELT.draw(md == null ? null : md.def(), rig, magRig, MAG_POSE, m, rounds, CycleRate.nominal(def, s), SAMPLE.action, SAMPLE.clip,
+                SAMPLE.time, cam, now, light,
                 BELT_CLIP.set(HAND_PROJ).mul(RenderSystem.getModelViewMatrix()), Float.NaN, DirectPass.HAND, true);
         camera(rig, m);
         ViewProbe.PROBE.partsNanos += parts + System.nanoTime() - p0;
@@ -1398,11 +1397,13 @@ public final class ViewmodelRenderer {
             work(rig, drawn, ads, 0, rig.rightWork(false), rig.rightWork(true));
             work(rig, drawn, ads, 1, rig.leftWork(false), rig.leftWork(true));
         }
+        float minReach = pistolHold ? PISTOL_REACH
+                - Math.max(0, KICK.z) / (arms.lengths.upper() + arms.lengths.forearm()) : 0;
         for (int arm = 0; arm < 2; arm++) {
             Quaternionf hand = ARM_ORIENTED[arm] ? ARM_HAND[arm] : null;
             ARM_BEND[arm].limits(rig.def.pose().arms());
             float twist = ArmViewPose.solve(ARM_WRIST[arm], hand, ARM_SHOULDER[arm], ARM_POLE[arm], ARM_HINTED[arm],
-                    arms.lengths, pistolHold ? PISTOL_REACH : 0, ArmViewPose.MAX_REACH, ARM_BEND[arm], dt, ARM_UPPER,
+                    arms.lengths, minReach, ArmViewPose.MAX_REACH, ARM_BEND[arm], dt, ARM_UPPER,
                     ARM_LOWER, ARM_ELBOW[arm]);
             arms.pose(arm, ARM_UPPER, ARM_LOWER, twist, ArmViewPose.swing(hand, ARM_LOWER), rig.def.pose().arms().twist());
         }

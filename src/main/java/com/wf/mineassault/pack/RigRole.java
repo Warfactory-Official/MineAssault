@@ -56,8 +56,10 @@ public enum RigRole {
     SIGHT_LENS,
     BELT_FEED,
     BELT_BOX_SOCKET,
-    /** Belt box mouth (magazine model): drawn belt ends here. */
+    /** TODO strip from the shipped belt boxes + format: ignored. */
     BELT_SPAWN,
+    /** Belt box lid opening: origin over it at the rim the belt clears, -Y into the box; absent => mouth derived (BeltView). */
+    BELT_MOUTH,
     /**
      * Drawn belt path point after {@code belt_feed}; interface {@code belt_guide_<n>}, path order = n. Links lie on
      * the curve feed -> guides (belt has no collision), then hang from the last; box belts ignore them.

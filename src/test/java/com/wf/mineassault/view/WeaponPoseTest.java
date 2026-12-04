@@ -25,15 +25,21 @@ class WeaponPoseTest {
     static final Vector3f MUZZLE = new Vector3f(12, -0.5F, 0);
 
     @Test
-    void anchoredRecoilMovesAboutTheButtWithinTravelLimit() {
+    void anchoredRecoilMovesAboutTheButtWithinTravelLimitAtHipAboutTheEyeAtAds() {
         Vector3f b = new Vector3f(0, -0.1F, 0.6F);
         Quaternionf kick = new Quaternionf().rotateY((float) Math.toRadians(20));
-        Matrix4f eye = new WeaponPose().pose(new Matrix4f(), b, ZERO, 1, 0, 0, 0, ZERO,
-                new Quaternionf(), kick, false, new Matrix4f());
-        Matrix4f anchored = new WeaponPose().pose(new Matrix4f(), b, ZERO, 1, 0, 0, 0, ZERO,
-                new Quaternionf(), kick, true, new Matrix4f());
-        float moved = eye.transformPosition(new Vector3f(b)).distance(anchored.transformPosition(new Vector3f(b)));
-        assertTrue(moved > 0.02F && moved <= WeaponPose.RECOIL_PIVOT_TRAVEL + 1e-5F, "butt travel " + moved);
+        for (float ads : new float[] {0, 1}) {
+            Matrix4f eye = new WeaponPose().pose(new Matrix4f(), b, b, ads, 0, 0, 0, ZERO,
+                    new Quaternionf(), kick, false, new Matrix4f());
+            Matrix4f anchored = new WeaponPose().pose(new Matrix4f(), b, b, ads, 0, 0, 0, ZERO,
+                    new Quaternionf(), kick, true, new Matrix4f());
+            float moved = eye.transformPosition(new Vector3f(b)).distance(anchored.transformPosition(new Vector3f(b)));
+            if (ads == 0) {
+                assertTrue(moved > 0.02F && moved <= WeaponPose.RECOIL_PIVOT_TRAVEL + 1e-5F, "butt travel " + moved);
+            } else {
+                assertTrue(moved < 1e-6F, "ADS butt travel " + moved);
+            }
+        }
     }
 
     static Matrix4f ads(Vector3f buttAds) {

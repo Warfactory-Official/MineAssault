@@ -88,13 +88,16 @@ public final class ThirdPersonGuns {
     private static boolean[] posedHeld;
     @Nullable
     private static ResourceLocation posedIncoming;
-    @Nullable
-    private static MagRef posedMagRef;
     private static int posedRounds;
     private static float posedNow;
     private static double posedFeet;
     @Nullable
     private static BeltView posedBelt;
+    @Nullable
+    private static GunAction posedAction;
+    @Nullable
+    private static String posedClip;
+    private static float posedClipTime;
     @Nullable
     private static List<Slot> posedUnderPath;
     private static Matrix4f[] posedUnderPalette;
@@ -186,12 +189,14 @@ public final class ThirdPersonGuns {
                 && rig.hasMotionChannel(SAMPLE.clip, MotionChannel.MAGAZINE_DROP)
                 ? GunModels.magRig(rig, mag.def()) : null;
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
-                mag == null ? 0 : mag.half(), incoming, reloading || swapping, dropRig != null || swapping);
+                mag == null ? 0 : mag.half(), incoming, reloading || swapping,
+                dropRig != null || swapping || MagDraw.inStep(SAMPLE.action));
         MagRig magRig = md != null && GunAnimator.showsMag(true, SAMPLE.action) && md.modelled()
                 ? GunModels.magRig(rig, md.def()) : null;
-        int rounds = swapping && md != null ? md.rounds() : mag != null ? mag.live()
+        boolean shownIncoming = md != null && md.incoming();
+        int rounds = shownIncoming ? md.rounds() : mag != null ? mag.live()
                 : GunLogic.internalFeed(def) ? s.internal().total() : 0;
-        int capacity = swapping && md != null ? md.def().capacity() : mag != null ? mag.def().capacity()
+        int capacity = shownIncoming ? md.def().capacity() : mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
         boolean loading = mag == null && rounds < capacity
                 && (SAMPLE.action == GunAction.LOAD_START || SAMPLE.action == GunAction.LOAD_LOOP);
@@ -225,8 +230,10 @@ public final class ThirdPersonGuns {
         posedDrop = dropRig;
         posedHeld = held;
         posedIncoming = incomingRound;
-        posedMagRef = mag;
         posedRounds = rounds;
+        posedAction = SAMPLE.action;
+        posedClip = SAMPLE.clip;
+        posedClipTime = SAMPLE.time;
         posedNow = now;
         posedFeet = Mth.lerp(pt, p.yOld, p.getY());
         posedBelt = en.belt;
@@ -347,8 +354,8 @@ public final class ThirdPersonGuns {
         }
         HeldRounds.draw(rig, posedHeld, posedIncoming, m, light, DirectPass.LEVEL);
         GunState s = Guns.state(stack);
-        posedBelt.draw(posedMagRef, rig, posedMag, MAG_POSE, m, posedRounds, CycleRate.nominal(rig.def, s),
-                Minecraft.getInstance().gameRenderer.getMainCamera(), posedNow, light, null, posedFeet,
+        posedBelt.draw(posedMagDraw == null ? null : posedMagDraw.def(), rig, posedMag, MAG_POSE, m, posedRounds, CycleRate.nominal(rig.def, s), posedAction,
+                posedClip, posedClipTime, Minecraft.getInstance().gameRenderer.getMainCamera(), posedNow, light, null, posedFeet,
                 DirectPass.LEVEL, false);
         MountRender.animate(posedUnderPath, posedUnderPalette);
         var stance = AhfStance.get(posedFor);

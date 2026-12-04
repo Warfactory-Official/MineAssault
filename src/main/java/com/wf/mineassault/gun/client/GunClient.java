@@ -26,7 +26,10 @@ public final class GunClient {
         if (GunVerify.ENABLED) {
             VerifyKeys.register(modBus);
         }
-        modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(MaHud::register));
+        modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> {
+            MaHud.register();
+            MagSelect.register();
+        }));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(GunContent.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         NeoForge.EVENT_BUS.addListener(Crosshair::onRules);

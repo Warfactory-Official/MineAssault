@@ -11,7 +11,7 @@ import java.util.Map;
  * {@code hudShape} empty => generated from {@code feed}. {@code coupled}: magazines taped together, {@code capacity}
  * each; one feeds at a time ({@code MagRef.half}). {@code roundNodes}: own model node -> round index
  * ({@code capacity * half + i}), drawn while that half holds more than {@code i}. {@code belt}: link drawn per round
- * between the box's {@code belt_spawn} and the gun's {@code belt_feed} (no spawn: hanging from the feed).
+ * from the gun's {@code belt_feed}: into the modelled box, else hanging.
  */
 public record MagazineDef(ResourceLocation id, Display display, ResourceLocation calibre, int capacity, Feed feed,
                           int maxLinks, float massKg, List<Vector2fc> hudShape, int coupled,

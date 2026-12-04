@@ -112,8 +112,11 @@ public final class GunLogic {
         return internalFeed(def) ? s.internal() : s.mag().map(MagRef::contents).orElse(null);
     }
 
+    /** {@link MagRef#loose} belt fed dry => unseated (gun empty: next reload loads, nothing to remove). */
     private static GunState withFeed(GunDef def, GunState s, MagContents c) {
-        return internalFeed(def) ? s.withInternal(c) : s.withMag(Optional.of(s.mag().orElseThrow().with(c)));
+        if (internalFeed(def)) return s.withInternal(c);
+        MagRef m = s.mag().orElseThrow();
+        return s.withMag(c.isEmpty() && m.loose() ? Optional.empty() : Optional.of(m.with(c)));
     }
 
     /** Nothing to feed: internal empty, no magazine, or the seated coupled magazine's fed half dry. */

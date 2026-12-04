@@ -8,6 +8,7 @@ import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.RigRole;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.jetbrains.annotations.Nullable;
 
 /** Magazine model at rest, its {@code roundNodes} drawn by the rounds each coupled half holds. */
 public final class MagRig {
@@ -15,6 +16,7 @@ public final class MagRig {
     final MagazineDef def;
     public final SemanticRig semantic;
     private final Matrix4f mountFrame;
+    @Nullable final Matrix4fc beltMouth;
     public final Matrix4f[] palette;
     private final NodeTable table;
     private final float[] a;
@@ -28,6 +30,7 @@ public final class MagRig {
         this.def = def;
         this.semantic = semantic;
         this.mountFrame = semantic.require(RigRole.MOUNT).referenceTransform();
+        beltMouth = semantic.has(RigRole.BELT_MOUTH) ? semantic.require(RigRole.BELT_MOUTH).referenceTransform() : null;
         table = model.layout().nodeTable();
         a = table.newScratch();
         palette = model.newPalette();

@@ -7,6 +7,8 @@
   "key.mineassault.cycle": "Cycle action",
   "key.mineassault.inspect": "Inspect",
   "key.mineassault.mag_check": "Magazine check",
+  "gui.mineassault.mag_select": "Select magazine",
+  "gui.mineassault.mag_select.empty": "empty",
   "key.mineassault.zoom": "Scope zoom level",
   "key.mineassault.breath_hold": "Hold breath",
   "key.mineassault.light": "Weapon light",

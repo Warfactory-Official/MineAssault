@@ -2,8 +2,6 @@
   "feed": {
     "belt": {
       "accepts": [
-        "ma_lmgs:mag/7.62x51_100_belt",
-        "ma_gpmg:mag/7.62x51_50_drum",
         "ma_gpmg:mag/7.62x51_100_hk",
         "ma_lmgs:mag/7.62x51_50_loose"
       ]

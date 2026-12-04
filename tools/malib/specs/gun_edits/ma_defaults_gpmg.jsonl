@@ -1,1 +1,9 @@
 {"gun": "hk21e", "op": "selector-data", "time": "2026-12-03T12:49:06+00:00"}
+{"gun": "mg3", "op": "piece", "name": "mg3 cover", "box": [[-80, 40, 50], [90, 140, 430]], "under": "feed_cover", "nodes": "^mg3 hull$", "islands": true, "time": "2026-12-03T23:15:43+00:00"}
+{"gun": "mg3", "op": "piece", "name": "mg3 cover", "box": [[-80, 66, 55], [90, 140, 430]], "under": "feed_cover", "nodes": "^mg3 (dark|detail|trim)$", "islands": true, "time": "2026-12-03T23:15:43+00:00"}
+{"gun": "mg3", "op": "part", "role": "feed_cover", "pivot": [7.9, 76.4, 67.0], "time": "2026-12-03T23:15:43+00:00"}
+{"gun": "m240b", "op": "def", "path": "feed.belt.accepts", "value": ["ma_gpmg:mag/7.62x51_100_belt", "ma_lmgs:mag/7.62x51_100_belt", "ma_lmgs:mag/7.62x51_50_loose"], "time": "2026-12-03T23:19:46+00:00"}
+{"gun": "mg3", "op": "def", "path": "feed.belt.accepts", "value": ["ma_gpmg:mag/7.62x51_50_drum", "ma_gpmg:mag/7.62x51_50_dm1"], "time": "2026-12-03T23:19:53+00:00"}
+{"gun": "hk21e", "op": "def", "path": "feed.belt.accepts", "value": ["ma_gpmg:mag/7.62x51_100_hk", "ma_lmgs:mag/7.62x51_50_loose"], "time": "2026-12-03T23:20:04+00:00"}
+{"gun": "hk21e", "op": "belt-mouth", "mag": "ma_gpmg:mag/7.62x51_100_hk", "time": "2026-12-04T07:24:45+00:00"}
+{"gun": "mg3", "op": "belt-mouth", "mag": "ma_gpmg:mag/7.62x51_50_drum", "time": "2026-12-04T07:24:52+00:00"}

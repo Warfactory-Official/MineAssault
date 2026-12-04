@@ -1027,10 +1027,23 @@ final class DefParser {
         Float commit = definitionObject.has("commit") ? definitionObject.num("commit", 0, Range.POS) : null;
         float tail = definitionObject.num("tail", 0, Range.NONNEG);
         boolean reverse = definitionObject.bool("reverse", false);
+        MotionDef.Held held = null;
+        if (definitionObject.has("belt")) {
+            JsonObjectReader belt = definitionObject.obj("belt");
+            List<Float> span = belt.list("held", (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0),
+                    false, true);
+            belt.end();
+            if (span.size() == 2) {
+                held = new MotionDef.Held(span.get(0), span.get(1));
+            } else {
+                s.add("belt.held", "[from, to]");
+            }
+        }
         definitionObject.end();
         try {
             return family == null || action == null || model == null || clip == null ? null
-                    : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse);
+                    : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse,
+                    held);
         } catch (IllegalArgumentException error) {
             s.add("motion", error.getMessage());
             return null;

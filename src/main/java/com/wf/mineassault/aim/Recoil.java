@@ -21,6 +21,31 @@ public final class Recoil {
         return s * (1 + h.firstExtra() * x * x * (3 - 2 * x));
     }
 
+    /** Grip: moving x {@code MOVING_*}, one-handed pistol (off hand busy) x {@code ONE_HAND_*}. */
+    static final float MOVING_SCALE = 1.2F, MOVING_STRETCH = 1.3F, ONE_HAND_SCALE = 1.4F, ONE_HAND_STRETCH = 1.5F;
+    /** Flip return stretch by posture / rest (< 1 => quicker). */
+    static final float KNEEL_STRETCH = 0.9F, PRONE_STRETCH = 0.8F, REST_STRETCH = 0.75F;
+
+    /** Per-shot factor on both axes from grip quality. */
+    public static float gripScale(GunDef.Recoil r, boolean moving, boolean offhandBusy) {
+        return (moving ? MOVING_SCALE : 1) * (oneHanded(r, offhandBusy) ? ONE_HAND_SCALE : 1);
+    }
+
+    /** Flip time stretch ({@code RecoilRing.shot}): grip, posture, rest. */
+    public static float gripStretch(GunDef.Recoil r, boolean moving, boolean offhandBusy, Posture p, Rest rest) {
+        float s = (moving ? MOVING_STRETCH : 1) * (oneHanded(r, offhandBusy) ? ONE_HAND_STRETCH : 1);
+        s *= switch (p) {
+            case STAND -> 1.0F;
+            case KNEEL -> KNEEL_STRETCH;
+            case PRONE, DOWNED -> PRONE_STRETCH;
+        };
+        return rest == Rest.NONE ? s : s * REST_STRETCH;
+    }
+
+    private static boolean oneHanded(GunDef.Recoil r, boolean offhandBusy) {
+        return offhandBusy && r.physics().brace() == GunDef.Brace.PISTOL;
+    }
+
     public static float pitchFactor(GunDef.Recoil r, float ads, Posture p, Rest rest) {
         return (1 + (r.ads() - 1) * ads) * rest(r, rest) * switch (p) {
             case STAND -> 1.0F;

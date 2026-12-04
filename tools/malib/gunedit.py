@@ -570,24 +570,28 @@ def op_reparent(gun: Gun, to: str, role: str | None = None, node: str | None = N
     return f'{role or gun.body.names[slot]} {gun.body.names[old]} -> {gun.body.names[hits[0]]}'
 
 
-def op_piece(gun: Gun, name: str, box, proud=None, under=None):
+def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islands=False):
     """Triangles wholly inside `box` (root mm) split off to new node `name` beside their mesh node (same transform):
     welded part (lever fused into the receiver: Beryl). `proud` mm: only triangles reaching |x| >= proud (part raised
     off a side face; its walls come along, the face under it stays). `under` role: node parented there, world pose
-    kept (GB SCAR handle knob welded into the receiver => rides the `bolt`)."""
+    kept (GB SCAR handle knob welded into the receiver => rides the `bolt`). `nodes`: only those meshes; `islands`:
+    welded islands whose vertex centroid is inside, whole (MG3 cover shell + feed arm)."""
     body, sc = gun.body, gun.body.scene
     lo, hi = (np.asarray(v, float) for v in box)
+    only = set(body.find(nodes)) if nodes else None
+    if only == set():
+        raise ValueError(f'{gun.id}: {nodes} matched nothing')
     found = 0
     for slot in list(sc.subtree(body.root)):
         node = body.doc['nodes'][slot]
-        if 'mesh' not in node:
+        if 'mesh' not in node or (only is not None and slot not in only):
             continue
         mesh = body.doc['meshes'][node['mesh']]
         split = []
         for prim in mesh['primitives']:
             tri = sc.triangles(prim).reshape(-1, 3)
             p = sc.positions(slot, prim) * gun.mm
-            inside = np.all((p[tri] >= lo) & (p[tri] <= hi), axis=(1, 2))
+            inside = island_mask(tri, p, lo, hi) if islands else np.all((p[tri] >= lo) & (p[tri] <= hi), axis=(1, 2))
             if proud is not None:
                 inside &= np.abs(p[tri][:, :, 0]).max(1) >= proud
             if not inside.any():
@@ -785,6 +789,108 @@ def op_mag_scale(gun: Gun, factor, mag: str, axis: str = 'x'):
     return f'{mag} {axis} x {factor} about its mount ({len(done)} accessors); {file.name}'
 
 
+def magazine_file(mag: str) -> tuple[dict, Path]:
+    ns, path = mag.split(':', 1)
+    found = sorted(PACKS.glob(f'*/mineassault/{ns}/magazines/{path}.json'))
+    if len(found) != 1:
+        raise ValueError(f'magazine {mag}: {len(found)} defs')
+    definition = json.loads(found[0].read_text())
+    pack = next(p for p in found[0].parents if p.parent == PACKS)
+    return definition, pack / 'assets' / definition['model'].replace(':', '/', 1)
+
+
+def box_top(tris: np.ndarray, cell: float) -> tuple[np.ndarray, np.ndarray]:
+    """Highest surface y per (z, x) cell of triangles (T, 3, 3) mm; nan = no surface. -> (grid, lo xyz)."""
+    lo = tris.reshape(-1, 3).min(0)
+    hi = tris.reshape(-1, 3).max(0)
+    grid = np.full((int((hi[2] - lo[2]) / cell) + 1, int((hi[0] - lo[0]) / cell) + 1), -np.inf)
+    for a, b, c in tris:
+        n = max(2, int(max(np.linalg.norm(b - a), np.linalg.norm(c - a)) / (cell / 2)) + 1)
+        u, w = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n))
+        m = u + w <= 1
+        q = a + np.outer(u[m], b - a) + np.outer(w[m], c - a)
+        np.maximum.at(grid, (((q[:, 2] - lo[2]) / cell).astype(int), ((q[:, 0] - lo[0]) / cell).astype(int)), q[:, 1])
+    grid[np.isneginf(grid)] = np.nan
+    return grid, lo
+
+
+def lid_holes(grid: np.ndarray, cell: float, depth: float = 15, reach: float = 30) -> list[np.ndarray]:
+    """Interior troughs of a top height map: cells >= `depth` below the median top and below the highest surface within
+    `reach` along x (belt run) on both sides, 4-connected, not touching the footprint edge. -> [(n, 2) cell (z, x)]."""
+    r = int(reach / cell)
+    nz, nx = grid.shape
+    filled = np.where(np.isnan(grid), -np.inf, grid)
+    left = np.full_like(filled, -np.inf)
+    right = np.full_like(filled, -np.inf)
+    for k in range(1, r + 1):
+        left[:, k:] = np.maximum(left[:, k:], filled[:, :-k])
+        right[:, :-k] = np.maximum(right[:, :-k], filled[:, k:])
+    low = ~np.isnan(grid) & (filled <= np.minimum(np.minimum(left, right), np.nanmedian(grid)) - depth)
+    seen = np.zeros_like(low)
+    holes = []
+    for start in zip(*np.nonzero(low)):
+        if seen[start]:
+            continue
+        stack, cells, edge = [start], [], False
+        seen[start] = True
+        while stack:
+            z, x = stack.pop()
+            cells.append((z, x))
+            for dz, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                v, u = z + dz, x + dx
+                if not (0 <= v < nz and 0 <= u < nx) or np.isnan(grid[v, u]):
+                    edge = True
+                elif low[v, u] and not seen[v, u]:
+                    seen[v, u] = True
+                    stack.append((v, u))
+        if not edge:
+            holes.append(np.array(cells))
+    return holes
+
+
+def op_belt_mouth(gun: Gun, mag: str, at=None):
+    """Box `mag` (id) `belt_mouth` frame as seated in `gun`: lid opening, origin over it at the feed's belt line,
+    height = highest top within 30 mm on the feed side (lip / wall the belt clears), axes = gun's (-Y into the box).
+    `at` (mm) overrides the opening search (`lid_holes`, >= 8 mm across, nearest the feed along x)."""
+    from malib.glbedit import Glb
+    from malib.sketchfab import Body
+    definition, file = magazine_file(mag)
+    metres = metres_per_unit(definition)
+    body = Body(file, metres)
+    mount = next(i for i, n in enumerate(body.doc['nodes']) if body.role(n) == 'mount')
+    to_root = np.linalg.inv(body.scene.world[body.root]) @ body.scene.world[mount]
+    seat = gun.to_root(gun.slot('mag_socket')) @ np.diag([metres / gun.body.metres] * 3 + [1]) @ np.linalg.inv(to_root)
+    feed = gun.at(gun.slot('belt_feed'))
+    if at is None:
+        cell = 2.0
+        tris = body.triangles().tris.reshape(-1, 3)
+        tris = ((np.c_[tris, np.ones(len(tris))] @ seat.T)[:, :3] * gun.mm).reshape(-1, 3, 3)
+        grid, lo = box_top(tris, cell)
+        holes = [h for h in lid_holes(grid, cell) if np.ptp(h[:, 0]) * cell >= 8 and np.ptp(h[:, 1]) * cell >= 8]
+        if not holes:
+            raise ValueError(f'{mag} in {gun.id}: no lid opening (pass at)')
+        hole = min(holes, key=lambda h: abs(lo[0] + (h[:, 1].mean() + .5) * cell - feed[0]))
+        z = int(np.clip(round((feed[2] - lo[2]) / cell), hole[:, 0].min(), hole[:, 0].max()))
+        row = hole[hole[:, 0] == z, 1]
+        side = 1 if feed[0] > lo[0] + (row.mean() + .5) * cell else -1
+        edge = row.max() + 1 if side > 0 else row.min() - 1
+        rim = grid[z, edge:edge + side * int(30 / cell):side]
+        x = lo[0] + ((row.min() + row.max()) / 2 + .5) * cell
+        at = [x, float(np.nanmax(rim)), lo[2] + (z + .5) * cell]
+    world = np.eye(4)
+    world[:3, 3] = np.asarray(at, float) / gun.mm
+    local = np.linalg.inv(seat) @ world
+    local[:3, :3] /= np.linalg.norm(local[:3, :3], axis=0)
+    glb = Glb(file)
+    slot = next((i for i, n in enumerate(glb.nodes) if (n.get('extras') or {}).get('mineassaultRole') == 'belt_mouth'),
+                None)
+    if slot is None:
+        slot = glb.add_node('ma belt mouth', body.root, extras={'mineassaultRole': 'belt_mouth'})
+    glb.set_local(slot, local)
+    gun.extra[file] = glb.encode()
+    return f'{mag} belt_mouth at {np.round(at, 1).tolist()} mm (feed {np.round(feed, 1).tolist()}); {file.name}'
+
+
 def op_extras(gun: Gun, role: str, key: str, value):
     """Role node extras `key` = `value` (null => removed); e.g. sight_front `frontSight` (irons.FRONT_KINDS)."""
     extras = gun.body.doc['nodes'][gun.slot(role)].setdefault('extras', {})
@@ -869,7 +975,7 @@ def op_stroke(gun: Gun, mm: float, why: str, floor: bool = True):
 
 
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
-       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'reparent': op_reparent, 'prune': op_prune, 'dedupe': op_dedupe}
+       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'reparent': op_reparent, 'prune': op_prune, 'dedupe': op_dedupe}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

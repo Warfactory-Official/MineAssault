@@ -1744,22 +1744,12 @@ def build(spec: dict, out_root: Path) -> Path:
             lips = feed_lips(part, spec['guns'][m['model']]['lengthM'] / row['length'],
                              insert(families[spec['guns'][m['model']]['family']][1])).tolist()
 
-            gun_metres = spec['guns'][m['model']]['lengthM'] / row['length']
-
-            def mag_doc(d, b, key=key, lips=lips, m=m, gun_metres=gun_metres):
+            def mag_doc(d, b, key=key, lips=lips):
                 flat_materials(d, b, ns, f'mag_{key}', textures)
                 mount = [n for n in d['nodes'] if (n.get('extras') or {}).get('mineassaultRole') == 'mount']
                 if len(mount) != 1:
                     raise ValueError(f'{part}: {len(mount)} mount frames, need one')
                 mount[0]['translation'] = lips
-                if 'link' in m:
-                    d['nodes'].append({'name': 'ma_belt_spawn', 'extras': {'mineassaultRole': 'belt_spawn'},
-                                       **(belt_mouth(belts[m['model']], lips) if m['model'] in belts else {
-                                           'translation': [a + v / 1000 / gun_metres
-                                                           for a, v in zip(lips, m.get('spawn', (0, 0, 0)))],
-                                           'rotation': [0.0, 0.0, 0.7071068, 0.7071068]})})
-                    next(n for n in d['nodes'] if mount[0] in [d['nodes'][c] for c in n.get('children', [])])[
-                        'children'].append(len(d['nodes']) - 1)
             doc, binary = glb_doc(part), bytearray(chunks(part)[1][1])
             flat_uvs(doc, binary)
             mag_doc(doc, binary)
@@ -1795,21 +1785,6 @@ def build(spec: dict, out_root: Path) -> Path:
     print('top rails (length, section depth, eye mm):',
           {k: (round(v[0], 3), round(v[1] * 1000, 2), round(v[2], 1)) for k, v in rails.items() if v is not None})
     return out
-
-
-def belt_mouth(gun_belt: tuple, lips: list) -> dict:
-    """Box's `belt_spawn` TRS: the gun's modelled belt (`path`, feed first) crossing the box top (mag_socket height)
-    -> box frame (mag_socket -> `lips`), X back along the path (out of the box), Z = +Z."""
-    _, belt, socket = gun_belt
-    path = belt['path']
-    k = next(i for i in range(1, len(path)) if path[i, 1] < socket[1])
-    a, b = path[k - 1], path[k]
-    at = a + (b - a) * (a[1] - socket[1]) / (a[1] - b[1])
-    x = np.r_[(a - b)[:2], 0.0]
-    x /= np.linalg.norm(x)
-    z = np.array((0.0, 0.0, 1.0))
-    return {'translation': (at - socket + np.asarray(lips)).tolist(),
-            'rotation': quaternion_from_rotation(np.column_stack((x, np.cross(z, x), z))).tolist()}
 
 
 def link_glb(gun: Path, belt: dict, scale: float) -> bytes:

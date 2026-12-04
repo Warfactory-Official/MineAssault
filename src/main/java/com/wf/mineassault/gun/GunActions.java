@@ -214,8 +214,7 @@ public final class GunActions {
             return r;
         }
         Inventory inv = p.getInventory();
-        int slot = magSlot >= 0 ? (magSlot < inv.items.size() && fits(def, s, inv.items.get(magSlot)) ? magSlot : -1)
-                : bestMagazine(inv, def, s);
+        int slot = magazineSlot(inv, def, s, magSlot);
         if (slot < 0) {
             return null;
         }
@@ -266,9 +265,10 @@ public final class GunActions {
      * server timer = sum of {@link #stepTicks}. {@code beltFeed} authored + {@code incoming > 0} => after the load /
      * swap. Chamber left empty + {@code charge} authored => {@code charge} last, unless {@code reloadEmpty} is.
      * {@code seatedBoxed}/{@code incomingBoxed}: {@link #seatedBoxed} of the currently seated / swap-target
-     * magazine, i.e. a box to show coming out / going in. Both false (boxless belt both ends) => nothing to show
-     * removing or inserting, straight to {@code beltFeed}. A loose belt seated (not boxed, but present) swapped for
-     * a box => {@code beltRemove} first, if authored, so the belt is seen leaving before the box goes in.
+     * magazine, i.e. a box to show coming out / going in. Both false (boxless belt both ends) => no box motion:
+     * seated belt {@code beltRemove}d first (if authored), then {@code beltFeed}. A loose belt seated (not boxed, but
+     * present) swapped for a box => {@code beltRemove} first, if authored, so the belt is seen leaving before the box
+     * goes in.
      * {@link #RELOAD_TACTICAL}/{@link #RELOAD_EMPTY}: box-out only once its matching {@code magInTactical}/
      * {@code magInEmpty} is authored and {@code incomingBoxed}; unsplit family => box-out + box-in in one clip, as
      * before.
@@ -280,7 +280,9 @@ public final class GunActions {
         boolean feed = incoming > 0 && ActionTimes.has(def, GunAction.BELT_FEED);
         List<GunAction> steps = new ArrayList<>(4);
         if (!seatedBoxed && !incomingBoxed && feed) {
-            // boxless belt both ends: nothing to remove or insert, beltFeed alone drapes the belt
+            if (s.mag().isPresent() && ActionTimes.has(def, GunAction.BELT_REMOVE)) {
+                steps.add(GunAction.BELT_REMOVE);
+            }
         } else if (!seatedBoxed && ActionTimes.has(def, GunAction.LOAD_START)) {
             if (s.mag().isPresent() && ActionTimes.has(def, GunAction.BELT_REMOVE)) {
                 steps.add(GunAction.BELT_REMOVE);
@@ -321,7 +323,13 @@ public final class GunActions {
                 : ActionTimes.ticks(def, a);
     }
 
-    private static boolean fits(GunDef def, GunState s, ItemStack st) {
+    /** {@code magSlot >= 0} => that slot if it fits, else -1; {@code < 0} => {@link #bestMagazine}. */
+    public static int magazineSlot(Inventory inv, GunDef def, GunState s, int magSlot) {
+        return magSlot >= 0 ? (magSlot < inv.items.size() && fits(def, s, inv.items.get(magSlot)) ? magSlot : -1)
+                : bestMagazine(inv, def, s);
+    }
+
+    public static boolean fits(GunDef def, GunState s, ItemStack st) {
         return Guns.isMagazine(st) && GunLogic.canSwapTo(def, s, Guns.magRef(st));
     }
 

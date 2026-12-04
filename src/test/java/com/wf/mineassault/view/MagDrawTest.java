@@ -3,6 +3,7 @@ package com.wf.mineassault.view;
 import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import net.minecraft.resources.ResourceLocation;
@@ -51,5 +52,10 @@ class MagDrawTest {
         assertEquals(100, MagDraw.of(GUN, null, 0, 0, drum, true, false).rounds());
         assertNull(MagDraw.of(GUN, null, 0, 0, drum, false, false), "none seated, no reload => none");
         assertSame(DRUM, MagDraw.of(GUN, BOX, 0, 0, drum, true, true).def(), "seated dropping => incoming");
+        assertTrue(MagDraw.of(GUN, BOX, 0, 0, drum, true, true).incoming());
+        assertFalse(MagDraw.of(GUN, BOX, 7, 0, drum, true, false).incoming());
+        assertTrue(MagDraw.inStep(GunAction.MAG_IN_EMPTY) && MagDraw.inStep(GunAction.BELT_FEED)
+                && !MagDraw.inStep(GunAction.RELOAD_TACTICAL) && !MagDraw.inStep(GunAction.BELT_REMOVE),
+                "box-in / belt-feed steps follow the box-out => incoming");
     }
 }

@@ -9,7 +9,11 @@ import java.util.List;
 /** One reusable authored action clip, attached to an animation family and stored in a separate glTF asset. */
 public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                         String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
-                        float tail, boolean reverse) {
+                        float tail, boolean reverse, @Nullable Held beltHeld) {
+    /** Clip s the belt lead rides the off hand: grabbed at {@code from}, in the tray at {@code to}. */
+    public record Held(float from, float to) {
+    }
+
     public MotionDef {
         if (start < 0 || end <= start || speed <= 0 || !Float.isFinite(start) || !Float.isFinite(end)
                 || !Float.isFinite(speed)) {
@@ -32,6 +36,15 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
         if (reverse && (tail > 0 || commit != null)) {
             throw new IllegalArgumentException("motion reverse excludes tail and commit");
         }
+        if (beltHeld != null && !(start <= beltHeld.from() && beltHeld.from() < beltHeld.to() && beltHeld.to() <= end)) {
+            throw new IllegalArgumentException("motion belt.held needs start <= from < to <= end");
+        }
+    }
+
+    public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
+                     String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
+                     float tail, boolean reverse) {
+        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse, null);
     }
 
     public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,

@@ -19,7 +19,7 @@ public final class RigValidator {
             RigRole.BUTT, RigRole.CHEEK, RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT, RigRole.SIGHT_REAR,
             RigRole.SIGHT_FRONT, RigRole.MAG_SOCKET, RigRole.MAG_DROP, RigRole.LOAD_SOCKET, RigRole.PUMP_GRAB,
             RigRole.CHARGING_GRAB, RigRole.MOUNT, RigRole.GRAB, RigRole.SIGHT_EYE, RigRole.BELT_FEED,
-            RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
+            RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.BELT_MOUTH, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
             RigRole.BOLT_GRAB, RigRole.MAG_RELEASE_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
             RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE, RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT);

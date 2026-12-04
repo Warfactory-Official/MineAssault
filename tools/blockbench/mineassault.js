@@ -53,7 +53,7 @@ const ROLE_HINTS = {
 	sight_lens: 'lens surface MESH of that channel; same interface',
 	belt_feed: 'belt entry (belt feed)',
 	belt_box_socket: 'belt box seat (belt feed)',
-	belt_spawn: 'belt box mouth (magazine model): drawn belt ends here',
+	belt_spawn: 'ignored (mouth derived per gun x box)',
 	belt_guide: 'drawn belt path point after belt_feed; interface belt_guide_<n> = path order',
 	feed_cover: 'belt top cover; origin = hinge; driven by motion channel cover',
 	rail_start: 'rail rear; interface = rail name; -Z toward rail_end',

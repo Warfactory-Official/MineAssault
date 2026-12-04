@@ -20,12 +20,12 @@ from malib.axes import AXIS_VECTORS, source_to_canonical_basis
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
                       'mag_socket mag_drop load_socket held_round pump chamber cylinder hammer pump_grab charging_handle charging_grab '
                       'bolt slide trigger '
-                      'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn rail_start rail_end '
+                      'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn belt_mouth rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
                       'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide sight_fold '
                       'sight_stowed elbow_right elbow_left mag_release mag_release_grab'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
-                        'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn '
+                        'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn belt_mouth '
                         'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
                         'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide '
                         'sight_fold sight_stowed elbow_right elbow_left mag_release_grab'.split())

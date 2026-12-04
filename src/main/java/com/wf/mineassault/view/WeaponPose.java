@@ -12,7 +12,8 @@ import org.joml.Vector3fc;
 /**
  * Weapon pose in camera view space (eye origin, -Z forward, +Y up, metres):
  * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b {@link #carry} T(hip + (0,0,pull)) P_ads};
- * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about an authored butt, with travel capped); {@code P_ads} =
+ * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about an authored butt, travel capped, fading to the eye at
+ * ADS: view lock => sight picture kept; handgun: about the wrist); {@code P_ads} =
  * aligned sight frame in metres; {@code pocket} = posture pocket + pack / override hip offset. Hip translation places a stocked
  * sight line at the shoulder pocket, or a handgun grip at the hand pocket. The rifle turns about its butt; a pistol
  * turns about the right shoulder so its grip and attached arms travel together. Both fade to the eye at ADS.
@@ -69,6 +70,8 @@ public final class WeaponPose {
     private final Vector3f bh = new Vector3f();
     private final Vector3f recoilPivot = new Vector3f();
     private final Vector3f hipPivot = new Vector3f();
+    /** Handgun recoil pivot relative to the grip, view m: wrist below and behind the hand. */
+    static final Vector3fc WRIST = new Vector3f(0, -0.03F, 0.07F);
     /** Maximum receiver travel added by an anchored recoil pivot, metres. */
     static final float RECOIL_PIVOT_TRAVEL = 0.03F;
     /** Butt of the last {@link #pose}, view space. */
@@ -180,7 +183,11 @@ public final class WeaponPose {
         }
         float travel = 2 * (float) Math.sin(qRecoil.angle() / 2) * bh.length();
         float fraction = anchoredButt && travel > 1e-6F ? Math.min(1, RECOIL_PIVOT_TRAVEL / travel) : 0;
-        recoilPivot.set(bh).mul(fraction);
+        if (gripAds != null) {
+            recoilPivot.set(gripAds).add(dx, dy, dz).add(WRIST);
+        } else {
+            recoilPivot.set(bh).mul(fraction * h);
+        }
         t.translation(sway).translate(recoilPivot).rotate(qRecoil).translate(-recoilPivot.x, -recoilPivot.y,
                         -recoilPivot.z).translate(h * hipPivot.x, h * hipPivot.y, h * hipPivot.z).rotate(q)
                 .translate(-h * hipPivot.x, -h * hipPivot.y, -h * hipPivot.z);

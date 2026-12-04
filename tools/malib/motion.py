@@ -310,6 +310,40 @@ class Source:
         return self.contact(role)[:3, 3]
 
 
+BELT_REST_M = 0.005
+BELT_STILL_MPS = 0.05
+
+
+def belt_held(source: Source) -> list[float] | None:
+    """Spec `source.belt {lead, actions}`: [grab, lay] motion s = lead link's last run moving (body frame) ending at
+    its reference pose (tray); walk back stops at a splice or a still key."""
+    belt = source.spec['source'].get('belt')
+    if belt is None or source.action not in belt['actions']:
+        return None
+    weapon, lead = source.spec['source']['weapon'], belt['lead']
+
+    def local(pose):
+        return (np.linalg.inv(pose.node(weapon)) @ pose.node(lead))[:3, 3] * source.metres
+
+    rest = local(source.reference)
+    at = [local(source.pose(t, c)) for t, c in zip(source.times, source.clips)]
+    seated = [float(np.linalg.norm(p - rest)) < BELT_REST_M for p in at]
+    lay = len(at) - 1
+    while lay > 0 and seated[lay - 1]:
+        lay -= 1
+    if not seated[lay] or lay == 0:
+        raise ValueError(f'{source.action}: belt lead {lead} never comes to rest in the tray')
+    splices = set(int(i) for i in source.splices)
+    grab = lay
+    while grab > 0 and grab not in splices:
+        dt = source.out_times[grab] - source.out_times[grab - 1]
+        if dt > 0 and np.linalg.norm(at[grab] - at[grab - 1]) / dt < BELT_STILL_MPS:
+            break
+        grab -= 1
+    base = source.out_times[0]
+    return [round(float(source.out_times[grab] - base), 6), round(float(source.out_times[lay] - base), 6)]
+
+
 def reach(hand, spec: dict, contact, time: float):
     """Spec `reaches.<action>[]` {hand, contact, at (m, weapon axes, from contact), point (hand +Y onto this weapon
     axis), keys [[t, w]] (source s), carry [part channels]}: hand (pivot frame, m) moved w of the way to `contact + at`,
@@ -471,6 +505,9 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         definition['commit'] = round(out_time(source.segment, spec['commits'][action]) - first, 6)
     if len(segments) > 1:
         definition['cuts'] = [round(out_time(source.segment, s['start'], s['clip']) - first, 6) for s in segments[1:]]
+    held = belt_held(source)
+    if held is not None:
+        definition['belt'] = {'held': held}
     return writer.encode(), definition
 
 

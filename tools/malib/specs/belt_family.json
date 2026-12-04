@@ -92,10 +92,11 @@
    {"clip": "reload_empty", "start": 6.8333, "end": 7.5667}
   ]
  },
- "reversed": {"takedown": "draw"},
+ "reversed": {"takedown": "draw", "beltRemove": "beltFeed"},
  "realLengthM": 1.04,
  "motion": {"pack": "content/packs/ma_motions_belt", "family": "ma_motions_belt:belt"},
  "source": {
+  "belt": {"lead": "8", "actions": ["beltFeed"]},
   "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/m249.glb",
   "def": "content/T1/tz_tacz.tacz_default_gun/mineassault/tz_tacz/guns/gun/m249.json",
   "forward": "-Z",
