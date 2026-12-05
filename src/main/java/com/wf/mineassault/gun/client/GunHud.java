@@ -1,6 +1,7 @@
 package com.wf.mineassault.gun.client;
 
 import com.wf.gemrender.ui.Canvas;
+import com.wf.mineassault.gun.ActionAdmission;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.MagRef;
 import com.wf.mineassault.gun.PackMagazineItem;
@@ -121,7 +122,7 @@ public final class GunHud {
             return -1;
         }
         if (def.feed() instanceof GunDef.Feed.Internal) {
-            return LocalGun.acceptedRounds(p.getInventory(), def);
+            return ActionAdmission.acceptedRounds(p.getInventory(), def);
         }
         int n = 0;
         var items = p.getInventory().items;

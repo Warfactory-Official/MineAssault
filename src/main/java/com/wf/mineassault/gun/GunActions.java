@@ -18,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -30,18 +31,15 @@ import java.util.Optional;
 /**
  * Timed gun actions on the held gun's armed weapon ({@link Underbarrel}), server thread only. Effect applies when the
  * timer ends, or a one-step magazine reload at its {@link GunDef#commits} point; switching slot, item or armed weapon,
- * death, removal => cancelled, nothing applied unless committed.
+ * death, removal, weapons blocked => cancelled, nothing applied unless committed.
  */
 public final class GunActions {
-    /**
-     * {@code RELOAD} on a jammed weapon runs {@code UNJAM}; {@code BARREL}: self barrel change, host weapon,
-     * {@code maintenance.modularBarrel} only; {@code SERVICE}: field part swap ({@link Service}), host weapon, off hand
-     * empty;
-     * {@code CLEAN}: field cleaning ({@link Cleaning}), host weapon, off hand empty, kit in the inventory.
-     */
     public enum Kind {RELOAD, UNLOAD, CYCLE, MODE, UNJAM, BARREL, SERVICE, CLEAN}
 
-    /** {@code CANCELLED}: co-op step on the holder's gun ended unfinished. {@code STOPPING}: per-round load ends early. */
+    /**
+     * {@code CANCELLED}: running action cancelled by weapons blocked, or co-op step on the holder's gun ended
+     * unfinished. {@code STOPPING}: per-round load ends early.
+     */
     public enum Result {STARTED, DONE, BUSY, NO_GUN, REFUSED, CANCELLED, STOPPING}
 
     private static final class Running {
@@ -57,8 +55,8 @@ public final class GunActions {
         /** RELOAD, internal feed. */
         @Nullable
         ResourceLocation round;
-        /** UNLOAD: the played action; {@link GunAction#BELT_REMOVE} for a boxless seated belt. */
-        GunAction unloadAction = GunAction.UNLOAD;
+        /** Headline; RELOAD: the clock's. */
+        GunAction clip;
         /** SERVICE: role + spare slot + stack at start. */
         @Nullable
         PartRole role;
@@ -97,7 +95,10 @@ public final class GunActions {
             return Result.NO_GUN;
         }
         Running running = RUNNING.get(p);
-        if (kind == Kind.RELOAD && running != null && running.clock.requestStop()) {
+        Underbarrel.Armed armed = Underbarrel.armed(g.def(), Guns.state(held));
+        ActionAdmission.Plan plan = ActionAdmission.plan(kind, armed, running == null ? null : running.clock.loadPhase(),
+                new ActionAdmission.PlayerFacts(p), magSlot);
+        if (plan instanceof ActionAdmission.StopLoad && running.clock.requestStop()) {
             return Result.STOPPING;
         }
         Gates.Refusal no = Gates.refusal(p, Gates.Activity.ACTION);
@@ -108,54 +109,36 @@ public final class GunActions {
                 case OWN_ACTION, SWITCHING, OTHERS -> Result.BUSY;
             };
         }
-        Underbarrel.Armed armed = Underbarrel.armed(g.def(), Guns.state(held));
+        Inventory inv = p.getInventory();
         GunDef def = armed.def();
-        GunState s = armed.state();
-        if (kind == Kind.RELOAD && s.bolt() == Bolt.JAMMED) {
-            kind = Kind.UNJAM;
-        }
-        if (def.disposable() != null && (kind == Kind.RELOAD || kind == Kind.UNLOAD)) {
-            return Result.REFUSED;
-        }
-        Running r = switch (kind) {
-            case MODE -> def.fireModes().size() < 2 ? null
-                    : main(kind, p, g, ActionTimes.ticks(def, GunAction.MODE_SWITCH));
-            case CYCLE -> def.action() != GunDef.Action.MANUAL ? null
-                    : main(kind, p, g, ActionTimes.ticks(def, GunAction.CYCLE));
-            case UNLOAD -> {
-                if (GunLogic.internalFeed(def) ? s.internal().isEmpty() : s.mag().isEmpty()) {
-                    yield null;
-                }
-                GunAction a = !GunLogic.internalFeed(def) && !seatedBoxed(s) && ActionTimes.has(def, GunAction.BELT_REMOVE)
-                        ? GunAction.BELT_REMOVE : GunAction.UNLOAD;
-                Running run = main(kind, p, g, ActionTimes.ticks(def, a));
-                run.unloadAction = a;
+        Running r = switch (plan) {
+            case null -> null;
+            case ActionAdmission.StopLoad x -> null;
+            case ActionAdmission.Clip c -> {
+                Running run = new Running(c.kind(), inv.selected, g, ActionClock.main(c.ticks()));
+                run.clip = c.clip();
                 yield run;
             }
-            case RELOAD -> GunLogic.internalFeed(def) ? startLoad(p, g, def, s) : startSwap(p, g, def, s, magSlot);
-            case UNJAM -> s.bolt() != Bolt.JAMMED ? null : main(kind, p, g, ActionTimes.ticks(def, UNJAM));
-            case BARREL -> armed.under() || !def.maintenance().modularBarrel() || spare(p, def) == null ? null
-                    : main(kind, p, g, ActionTimes.ticks(def, GunAction.BARREL_CHANGE));
-            case CLEAN -> {
-                int kit = Cleaning.kit(p.getInventory().items);
-                if (armed.under() || !p.getOffhandItem().isEmpty() || kit < 0 || !Cleaning.needed(def, s)) {
-                    yield null;
-                }
-                Running run = main(kind, p, g, Cleaning.TICKS);
-                run.partSlot = kit;
-                run.partSnapshot = p.getInventory().items.get(kit).copy();
+            case ActionAdmission.Job j -> {
+                Running run = new Running(j.kind(), inv.selected, g, ActionClock.main(j.ticks()));
+                run.clip = GunAction.SERVICE;
+                run.role = j.role();
+                run.partSlot = j.slot();
+                run.partSnapshot = inv.items.get(j.slot()).copy();
                 yield run;
             }
-            case SERVICE -> {
-                Service.Pick pick = armed.under() || !p.getOffhandItem().isEmpty() ? null
-                        : Service.pick(def, s, p.getInventory().items);
-                if (pick == null) {
-                    yield null;
-                }
-                Running run = main(kind, p, g, Service.ticks(def, pick.role()));
-                run.role = pick.role();
-                run.partSlot = pick.slot();
-                run.partSnapshot = p.getInventory().items.get(pick.slot()).copy();
+            case ActionAdmission.Load l -> {
+                Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.load(def));
+                run.round = nextRound(inv, def, null);
+                yield run;
+            }
+            case ActionAdmission.Quick q -> new Running(Kind.RELOAD, inv.selected, g, ActionClock.quick(def));
+            case ActionAdmission.Swap sw -> {
+                GunState s = armed.state();
+                Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.swap(def, s,
+                        sw.incoming().contents().total(), seatedBoxed(s), sw.incoming().def().display().model() != null));
+                run.magSlot = sw.slot();
+                run.magSnapshot = inv.items.get(sw.slot()).copy();
                 yield run;
             }
         };
@@ -171,17 +154,9 @@ public final class GunActions {
         return Result.STARTED;
     }
 
-    /** First step the client animates for {@code r} (LocalGun's choice). */
+    /** First step the client animates for {@code r}. */
     private static GunAction headline(Running r) {
-        return switch (r.kind) {
-            case MODE -> GunAction.MODE_SWITCH;
-            case CYCLE -> GunAction.CYCLE;
-            case UNLOAD -> r.unloadAction;
-            case UNJAM -> GunAction.UNJAM;
-            case BARREL -> GunAction.BARREL_CHANGE;
-            case SERVICE, CLEAN -> GunAction.SERVICE;
-            case RELOAD -> r.clock.headline();
-        };
+        return r.kind == Kind.RELOAD ? r.clock.headline() : r.clip;
     }
 
     /** Coolest spare barrel of {@code def}'s quick-change type in {@code p}'s inventory, else null. */
@@ -189,29 +164,6 @@ public final class GunActions {
     public static ItemStack spare(Player p, GunDef def) {
         return def.barrel().type().map(t -> Barrels.coolest(p.getInventory().items, t, p.level().getGameTime()))
                 .orElse(null);
-    }
-
-    private static Running main(Kind kind, ServerPlayer p, GunItem g, int ticks) {
-        return new Running(kind, p.getInventory().selected, g, ActionClock.main(ticks));
-    }
-
-    @Nullable
-    private static Running startSwap(ServerPlayer p, GunItem g, GunDef def, GunState s, int magSlot) {
-        if (GunLogic.quick(def, s)) {
-            return new Running(Kind.RELOAD, p.getInventory().selected, g, ActionClock.quick(def));
-        }
-        Inventory inv = p.getInventory();
-        int slot = magazineSlot(inv, def, s, magSlot);
-        if (slot < 0) {
-            return null;
-        }
-        ItemStack incoming = inv.items.get(slot);
-        ActionClock clock = ActionClock.swap(def, s, MagFill.contents(incoming).total(), seatedBoxed(s),
-                Guns.magRef(incoming).def().display().model() != null);
-        Running r = new Running(Kind.RELOAD, inv.selected, g, clock);
-        r.magSlot = slot;
-        r.magSnapshot = incoming.copy();
-        return r;
     }
 
     /** Seated magazine has a {@link MagazineDef.Display#model}, i.e. a box to show coming out; none seated => false. */
@@ -295,17 +247,6 @@ public final class GunActions {
         return best;
     }
 
-    @Nullable
-    private static Running startLoad(ServerPlayer p, GunItem g, GunDef def, GunState s) {
-        ResourceLocation round = nextRound(p.getInventory(), def, null);
-        if (round == null || GunLogic.internalFree(def, s) == 0) {
-            return null;
-        }
-        Running r = new Running(Kind.RELOAD, p.getInventory().selected, g, ActionClock.load(def));
-        r.round = round;
-        return r;
-    }
-
     /** Keeps {@code prefer} while the inventory has it. */
     @Nullable
     private static ResourceLocation nextRound(Inventory inv, GunDef def, @Nullable ResourceLocation prefer) {
@@ -324,7 +265,10 @@ public final class GunActions {
             Map.Entry<ServerPlayer, Running> en = it.next();
             ServerPlayer p = en.getKey();
             Running r = en.getValue();
-            if (p.isRemoved() || !p.isAlive() || p.getInventory().selected != r.slot
+            if (Gates.blocked(p)) {
+                it.remove();
+                PacketDistributor.sendToPlayer(p, new GunActionResult(r.kind, Result.CANCELLED));
+            } else if (p.isRemoved() || !p.isAlive() || p.getInventory().selected != r.slot
                     || p.getMainHandItem().getItem() != r.gun
                     || Underbarrel.selected(Guns.state(p.getMainHandItem())) != null != r.under
                     || r.clock.countdown() && advance(p, r)) {

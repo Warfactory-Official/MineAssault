@@ -1,13 +1,11 @@
 package com.wf.mineassault.gun.client;
 
 import com.wf.mineassault.attach.WeaponLight;
-import com.wf.mineassault.gun.ActionTimes;
+import com.wf.mineassault.gun.ActionAdmission;
 import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.Cleaning;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Service;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -19,49 +17,22 @@ import org.jetbrains.annotations.Nullable;
  * Effects (animator, cues, packets) are the caller's; reload tap-vs-hold state survives equip.
  */
 final class KeyLogic {
-    /** Inventory facts, queried lazily. */
-    interface Facts {
-        boolean offhandEmpty();
-
+    /** Read lazily. */
+    interface Facts extends ActionAdmission.Facts {
         boolean magChoosable(Underbarrel.Armed armed);
 
-        int acceptedRounds(GunDef def);
-
-        int magazineSlot(GunDef def, GunState s, int magSlot);
-
-        @Nullable
-        Service.Pick servicePick(GunDef def, GunState s);
-
-        boolean cleaningKit();
-
-        boolean spareBarrel(GunDef def);
-
         boolean underMotions();
-    }
-
-    enum ReloadKind {QUICK, INTERNAL, MAGAZINE}
-
-    /** {@code loops}: INTERNAL load-loop count; {@code slot}: MAGAZINE inventory slot. */
-    record ReloadPlan(ReloadKind kind, int loops, int slot) {
     }
 
     sealed interface ReloadDecision {
     }
 
-    record Reload(ReloadPlan plan, int magSlot) implements ReloadDecision {
-    }
-
-    record StopLoad() implements ReloadDecision {
-    }
-
-    record Unjam() implements ReloadDecision {
+    /** {@link ActionAdmission.StopLoad}, {@code UNJAM} clip, or a reload. */
+    record Start(ActionAdmission.Plan plan) implements ReloadDecision {
     }
 
     /** Wheel not yet shown: caller {@link #spend}s when it opened. */
     record OpenWheel() implements ReloadDecision {
-    }
-
-    record Hold(GunActions.Kind command, int ticks) {
     }
 
     record Inspect(GunAction clip, boolean under) {
@@ -90,6 +61,7 @@ final class KeyLogic {
     private boolean underTo;
     private float underUntil;
 
+    /** Call after {@link #tickUnder}: underbarrel switch pending => keys refused. */
     void begin(GunDef def, GunState s, @Nullable GunAction act, boolean blocked, float now, Facts facts) {
         this.def = def;
         this.s = s;
@@ -97,7 +69,7 @@ final class KeyLogic {
         this.now = now;
         this.facts = facts;
         armed = Underbarrel.armed(def, s);
-        free = !blocked && ActionGate.keysFree(act);
+        free = !blocked && ActionGate.keysFree(act) && underUntil == 0;
     }
 
     Underbarrel.Armed armed() {
@@ -118,62 +90,40 @@ final class KeyLogic {
         underUntil = 0;
     }
 
-    /** Predicts the server's choice in {@code GunActions.start} for the armed weapon; null => server would refuse. */
+    /** Spends {@code free}; null => refused. */
     @Nullable
-    static ReloadPlan plan(Underbarrel.Armed armed, Facts f, int magSlot) {
-        GunDef d = armed.def();
-        GunState st = armed.state();
-        if (d.disposable() != null) {
-            return null;
+    private ActionAdmission.Plan start(GunActions.Kind kind, int magSlot) {
+        ActionAdmission.Plan p = free ? ActionAdmission.plan(kind, armed, act, facts, magSlot) : null;
+        if (p != null) {
+            free = false;
         }
-        if (d.feed() instanceof GunDef.Feed.Internal in) {
-            int room = GunLogic.internalFree(d, st);
-            int have = f.acceptedRounds(d);
-            if (room == 0 || have == 0) {
-                return null;
-            }
-            boolean perRound = in.perRound() && (d.animations().containsKey(GunAction.LOAD_LOOP)
-                    || !d.animations().containsKey(GunAction.LOAD_START));
-            return new ReloadPlan(ReloadKind.INTERNAL, perRound ? Math.min(room, have) : 0, -1);
-        }
-        if (GunLogic.quick(d, st)) {
-            return new ReloadPlan(ReloadKind.QUICK, 0, -1);
-        }
-        int slot = f.magazineSlot(d, st, magSlot);
-        return slot < 0 ? null : new ReloadPlan(ReloadKind.MAGAZINE, 0, slot);
+        return p;
     }
 
     @Nullable
-    private Reload tryReload(int magSlot) {
-        ReloadPlan p = plan(armed, facts, magSlot);
-        if (p == null) {
-            return null;
-        }
-        free = false;
-        return new Reload(p, magSlot);
+    private Start reload(int magSlot) {
+        ActionAdmission.Plan p = start(GunActions.Kind.RELOAD, magSlot);
+        return p == null ? null : new Start(p);
     }
 
     /** Wheel pick (inventory slot, -1 none). */
     @Nullable
-    Reload wheelPick(int wheel) {
-        return wheel >= 0 && free && armed.state().bolt() != Bolt.JAMMED ? tryReload(wheel) : null;
+    Start wheelPick(int wheel) {
+        return wheel >= 0 && armed.state().bolt() != Bolt.JAMMED ? reload(wheel) : null;
     }
 
     /** One RELOAD press; {@code blocked} => cannot end a running load. */
     @Nullable
     ReloadDecision reloadClick(boolean blocked) {
-        if (!blocked && (act == GunAction.LOAD_START || act == GunAction.LOAD_LOOP)) {
-            return new StopLoad();
+        if (!free) {
+            ActionAdmission.Plan p = blocked ? null : ActionAdmission.plan(GunActions.Kind.RELOAD, armed, act, facts, -1);
+            return p instanceof ActionAdmission.StopLoad ? new Start(p) : null;
         }
-        if (free && armed.state().bolt() == Bolt.JAMMED) {
-            free = false;
-            return new Unjam();
-        }
-        if (free && facts.magChoosable(armed)) {
+        if (armed.state().bolt() != Bolt.JAMMED && facts.magChoosable(armed)) {
             reloadPressed = now;
             return null;
         }
-        return free ? tryReload(-1) : null;
+        return reload(-1);
     }
 
     /** After the click loop: pending press resolves on release (tap) or {@link MagSelect#HOLD_S} (hold). */
@@ -187,64 +137,41 @@ final class KeyLogic {
             return null;
         }
         reloadPressed = -1;
-        if (free && tap) {
-            return tryReload(-1);
+        if (tap) {
+            return reload(-1);
         }
         return free ? new OpenWheel() : null;
     }
 
     @Nullable
-    Hold service() {
-        Service.Pick pick = free && !armed.under() && facts.offhandEmpty() ? facts.servicePick(def, s) : null;
-        if (pick == null) {
-            return null;
-        }
-        free = false;
-        return new Hold(GunActions.Kind.SERVICE, Service.ticks(def, pick.role()));
+    ActionAdmission.Job service() {
+        return (ActionAdmission.Job) start(GunActions.Kind.SERVICE, -1);
     }
 
     @Nullable
-    Hold clean() {
-        if (free && !armed.under() && facts.offhandEmpty() && Cleaning.needed(def, s) && facts.cleaningKit()) {
-            free = false;
-            return new Hold(GunActions.Kind.CLEAN, Cleaning.TICKS);
-        }
-        return null;
+    ActionAdmission.Job clean() {
+        return (ActionAdmission.Job) start(GunActions.Kind.CLEAN, -1);
     }
 
     boolean barrel() {
-        if (free && !armed.under() && def.maintenance().modularBarrel() && def.barrel().quickChange()
-                && facts.spareBarrel(def)) {
-            free = false;
-            return true;
-        }
-        return false;
+        return start(GunActions.Kind.BARREL, -1) != null;
     }
 
     /** Clip of the unload; null => nothing to unload. */
     @Nullable
     GunAction unload() {
-        GunDef w = armed.def();
-        GunState ws = armed.state();
-        if (!free || w.disposable() != null
-                || (GunLogic.internalFeed(w) ? ws.internal().isEmpty() : ws.mag().isEmpty())) {
-            return null;
-        }
-        free = false;
-        return !GunLogic.internalFeed(w) && !GunActions.seatedBoxed(ws) && ActionTimes.has(w, GunAction.BELT_REMOVE)
-                ? GunAction.BELT_REMOVE : GunAction.UNLOAD;
+        return start(GunActions.Kind.UNLOAD, -1) instanceof ActionAdmission.Clip c ? c.clip() : null;
     }
 
     boolean mode() {
-        GunDef w = armed.def();
-        GunState ws = armed.state();
-        if (!free || w.fireModes().size() <= 1) {
+        ActionAdmission.Plan p = start(GunActions.Kind.MODE, -1);
+        if (p == null) {
             return false;
         }
+        GunState ws = armed.state();
         modeFrom = ws.mode();
-        modeTo = GunLogic.nextMode(w, ws).mode();
-        modeUntil = now + (ActionTimes.ticks(w, GunAction.MODE_SWITCH) + ShotPrediction.MAX_RTT_TICKS) / 20F;
-        free = false;
+        modeTo = GunLogic.nextMode(armed.def(), ws).mode();
+        modeUntil = now + (((ActionAdmission.Clip) p).ticks() + ShotPrediction.MAX_RTT_TICKS) / 20F;
         return true;
     }
 
@@ -266,11 +193,10 @@ final class KeyLogic {
             cycleUntil = 0;
         }
         boolean cycle = autoCycle && act == null && ws.bolt() == Bolt.SPENT && cycleUntil == 0 || clicked;
-        if (!cycle || !free || armed.def().action() != GunDef.Action.MANUAL) {
+        if (!cycle || !(start(GunActions.Kind.CYCLE, -1) instanceof ActionAdmission.Clip c)) {
             return false;
         }
-        cycleUntil = now + (ActionTimes.ticks(armed.def(), GunAction.CYCLE) + ShotPrediction.MAX_RTT_TICKS) / 20F;
-        free = false;
+        cycleUntil = now + (c.ticks() + ShotPrediction.MAX_RTT_TICKS) / 20F;
         return true;
     }
 

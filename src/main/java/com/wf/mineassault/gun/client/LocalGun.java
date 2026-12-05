@@ -33,11 +33,10 @@ import com.wf.mineassault.fire.SightDynamics;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.fx.client.GunSoundEvents;
+import com.wf.mineassault.gun.ActionAdmission;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.Cleaning;
 import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.gun.Service;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunItem;
@@ -62,13 +61,10 @@ import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.gun.MagIncoming;
-import com.wf.wflib.ammo.api.AmmoItems;
-import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.core.api.Seeded;
-import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.magazine.api.Magazine;
 import com.wf.wflib.recoil.api.RecoilRing;
 import com.wf.wflib.round.api.KineticPreset;
@@ -82,7 +78,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
@@ -943,10 +938,7 @@ public final class LocalGun {
         keyLogic.begin(def, s, anim.action(now), blocked, now, new PlayerFacts(p));
         Underbarrel.Armed armed = keyLogic.armed();
         GunDef w = armed.def();
-        KeyLogic.Reload wheel = keyLogic.wheelPick(MagSelect.takePick());
-        if (wheel != null) {
-            startReload(p, armed, wheel, now);
-        }
+        reloadDecision(p, armed, keyLogic.wheelPick(MagSelect.takePick()), now);
         while (GunKeys.RELOAD.consumeClick()) {
             reloadDecision(p, armed, keyLogic.reloadClick(blocked), now);
         }
@@ -1060,8 +1052,7 @@ public final class LocalGun {
         switch (d) {
             case null -> {
             }
-            case KeyLogic.Reload r -> startReload(p, armed, r, now);
-            case KeyLogic.StopLoad x -> {
+            case KeyLogic.Start(ActionAdmission.StopLoad x) -> {
                 float end = (armed.under() ? underAnim : anim).stopLoad(now);
                 if (end >= 0) {
                     if (armed.under()) {
@@ -1072,16 +1063,17 @@ public final class LocalGun {
                     send(GunActions.Kind.RELOAD);
                 }
             }
-            case KeyLogic.Unjam x -> {
+            case KeyLogic.Start(ActionAdmission.Clip c) -> {
                 if (armed.under()) {
-                    underPlay(GunAction.UNJAM, now);
+                    underPlay(c.clip(), now);
                 } else {
-                    anim.play(GunAction.UNJAM, now);
+                    anim.play(c.clip(), now);
                 }
                 cues(p, w);
                 send(GunActions.Kind.RELOAD);
                 hudUntil = now + HUD_SHOW_S;
             }
+            case KeyLogic.Start r -> startReload(p, armed, r.plan(), now);
             case KeyLogic.OpenWheel x -> {
                 if (MagSelect.open(p, armed)) {
                     keyLogic.spend();
@@ -1090,93 +1082,59 @@ public final class LocalGun {
         }
     }
 
-    private static void hold(LocalPlayer p, GunDef def, @Nullable KeyLogic.Hold h, float now) {
+    private static void hold(LocalPlayer p, GunDef def, @Nullable ActionAdmission.Job h, float now) {
         if (h != null) {
             anim.hold(GunAction.SERVICE, now, h.ticks() / 20F);
             cues(p, def);
-            send(h.command());
+            send(h.kind());
         }
     }
 
-    private static void startReload(LocalPlayer p, Underbarrel.Armed armed, KeyLogic.Reload r, float now) {
-        KeyLogic.ReloadPlan plan = r.plan();
+    private static void startReload(LocalPlayer p, Underbarrel.Armed armed, ActionAdmission.Plan plan, float now) {
         GunDef def = armed.def();
         GunState s = armed.state();
-        switch (plan.kind()) {
-            case QUICK -> anim.play(GunAction.RELOAD_QUICK, now);
-            case INTERNAL -> {
+        int slot = -1;
+        switch (plan) {
+            case ActionAdmission.Quick q -> anim.play(GunAction.RELOAD_QUICK, now);
+            case ActionAdmission.Load l -> {
                 if (armed.under()) {
-                    underAnim.load(plan.loops(), now);
+                    underAnim.load(l.loops(), now);
                     anim.mirror(underAnim, now);
                 } else {
-                    anim.load(plan.loops(), now);
+                    anim.load(l.loops(), now);
                 }
             }
-            case MAGAZINE -> {
-                ItemStack st = p.getInventory().items.get(plan.slot());
-                incoming = new MagIncoming(Guns.magRef(st).def(), MagFill.contents(st).total());
+            case ActionAdmission.Swap sw -> {
+                slot = sw.slot();
+                incoming = new MagIncoming(sw.incoming().def(), sw.incoming().contents().total());
                 magSwap.swap(s.mag().orElse(null), armed.under(), now);
                 anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds(), GunActions.seatedBoxed(s),
                         incoming.def().display().model() != null), now);
             }
+            default -> throw new IllegalArgumentException("not a reload: " + plan);
         }
         hudUntil = now + HUD_SHOW_S;
         cues(p, def);
-        send(GunActions.Kind.RELOAD, r.magSlot());
+        send(GunActions.Kind.RELOAD, slot);
     }
 
-    private record PlayerFacts(LocalPlayer p) implements KeyLogic.Facts {
-        @Override
-        public boolean offhandEmpty() {
-            return p.getOffhandItem().isEmpty();
+    private static final class PlayerFacts extends ActionAdmission.PlayerFacts implements KeyLogic.Facts {
+        private final LocalPlayer local;
+
+        PlayerFacts(LocalPlayer p) {
+            super(p);
+            local = p;
         }
 
         @Override
         public boolean magChoosable(Underbarrel.Armed armed) {
-            return MagSelect.choosable(p, armed);
-        }
-
-        @Override
-        public int acceptedRounds(GunDef def) {
-            return LocalGun.acceptedRounds(p.getInventory(), def);
-        }
-
-        @Override
-        public int magazineSlot(GunDef def, GunState s, int magSlot) {
-            return GunActions.magazineSlot(p.getInventory(), def, s, magSlot);
-        }
-
-        @Override
-        public Service.Pick servicePick(GunDef def, GunState s) {
-            return Service.pick(def, s, p.getInventory().items);
-        }
-
-        @Override
-        public boolean cleaningKit() {
-            return Cleaning.kit(p.getInventory().items) >= 0;
-        }
-
-        @Override
-        public boolean spareBarrel(GunDef def) {
-            return GunActions.spare(p, def) != null;
+            return MagSelect.choosable(local, armed);
         }
 
         @Override
         public boolean underMotions() {
             return anim.underMotions();
         }
-    }
-
-    static int acceptedRounds(Inventory inv, GunDef def) {
-        int n = 0;
-        for (int i = -1; i < inv.items.size(); i++) {
-            ItemStack st = i < 0 ? inv.offhand.getFirst() : inv.items.get(i);
-            AmmoVariant v = AmmoItems.variantOf(st);
-            if (v != null && GunLogic.acceptsRound(def, v)) {
-                n += st.getCount();
-            }
-        }
-        return n;
     }
 
     private static void send(GunActions.Kind k) {

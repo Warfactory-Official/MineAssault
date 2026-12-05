@@ -1,8 +1,11 @@
 package com.wf.mineassault.gun.client;
 
+import com.wf.mineassault.attach.AttachmentItem;
+import com.wf.mineassault.gun.ActionAdmission;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.PackMagazineItem;
 import com.wf.mineassault.gun.Service;
 import com.wf.mineassault.gun.Underbarrel;
@@ -11,6 +14,7 @@ import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
 import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
@@ -50,7 +54,7 @@ class KeyLogicTest {
     }
 
     static final class Fake implements KeyLogic.Facts {
-        boolean offhandEmpty = true, choosable, kit, spare, underMotions;
+        boolean offhandEmpty = true, choosable, spare, underMotions;
         int accepted = 10, magSlot = 3;
         Service.Pick pick;
 
@@ -80,8 +84,13 @@ class KeyLogicTest {
         }
 
         @Override
-        public boolean cleaningKit() {
-            return kit;
+        public MagRef magazine(int slot) {
+            return new MagRef(MAG, MagContents.EMPTY);
+        }
+
+        @Override
+        public int cleaningKit() {
+            return -1;
         }
 
         @Override
@@ -105,10 +114,8 @@ class KeyLogicTest {
     void magazineTapReloadsFromInventorySlotAndSpendsFree() {
         GunDef d = gun("pistol");
         KeyLogic k = begin(d, state(d, true, Bolt.READY), null, false, 1F, new Fake());
-        KeyLogic.Reload r = assertInstanceOf(KeyLogic.Reload.class, k.reloadClick(false));
-        assertEquals(KeyLogic.ReloadKind.MAGAZINE, r.plan().kind());
-        assertEquals(3, r.plan().slot());
-        assertEquals(-1, r.magSlot());
+        KeyLogic.Start r = assertInstanceOf(KeyLogic.Start.class, k.reloadClick(false));
+        assertEquals(3, assertInstanceOf(ActionAdmission.Swap.class, r.plan()).slot());
         assertFalse(k.free());
         assertNull(k.reloadClick(false));
     }
@@ -138,7 +145,8 @@ class KeyLogicTest {
     void reloadDuringLoadLoopStopsLoadEvenWhenNotFree() {
         GunDef d = gun("shotgun");
         KeyLogic k = begin(d, state(d, false, Bolt.READY), GunAction.LOAD_LOOP, false, 1F, new Fake());
-        assertInstanceOf(KeyLogic.StopLoad.class, k.reloadClick(false));
+        assertInstanceOf(ActionAdmission.StopLoad.class,
+                assertInstanceOf(KeyLogic.Start.class, k.reloadClick(false)).plan());
         assertFalse(k.free());
         KeyLogic blocked = begin(d, state(d, false, Bolt.READY), GunAction.LOAD_LOOP, true, 1F, new Fake());
         assertNull(blocked.reloadClick(true));
@@ -148,23 +156,13 @@ class KeyLogicTest {
     void jamUnjamsAndWheelPickIgnoresJam() {
         GunDef d = gun("pistol");
         GunState jam = state(d, true, Bolt.JAMMED);
-        assertInstanceOf(KeyLogic.Unjam.class, begin(d, jam, null, false, 1F, new Fake()).reloadClick(false));
+        assertEquals(GunAction.UNJAM, assertInstanceOf(ActionAdmission.Clip.class,
+                assertInstanceOf(KeyLogic.Start.class, begin(d, jam, null, false, 1F, new Fake()).reloadClick(false))
+                        .plan()).clip());
         assertNull(begin(d, jam, null, false, 1F, new Fake()).wheelPick(2));
         KeyLogic k = begin(d, state(d, true, Bolt.READY), null, false, 1F, new Fake());
-        assertEquals(2, k.wheelPick(2).magSlot());
+        assertEquals(2, assertInstanceOf(ActionAdmission.Swap.class, k.wheelPick(2).plan()).slot());
         assertNull(begin(d, state(d, true, Bolt.READY), null, false, 1F, new Fake()).wheelPick(-1));
-    }
-
-    @Test
-    void internalFeedPlansPerRoundLoopsFromRoomAndStock() {
-        GunDef d = gun("shotgun");
-        Fake f = new Fake();
-        f.accepted = 2;
-        KeyLogic.ReloadPlan p = KeyLogic.plan(Underbarrel.armed(d, state(d, false, Bolt.READY)), f, -1);
-        assertEquals(KeyLogic.ReloadKind.INTERNAL, p.kind());
-        assertTrue(p.loops() <= 2);
-        f.accepted = 0;
-        assertNull(KeyLogic.plan(Underbarrel.armed(d, state(d, false, Bolt.READY)), f, -1));
     }
 
     @Test
@@ -187,7 +185,7 @@ class KeyLogicTest {
         KeyLogic t = begin(d, s, null, false, 10F, f);
         t.reloadClick(false);
         t.begin(d, s, null, false, 10.05F, f);
-        assertInstanceOf(KeyLogic.Reload.class, t.reloadHeld(false));
+        assertInstanceOf(KeyLogic.Start.class, t.reloadHeld(false));
         assertFalse(t.free());
     }
 
@@ -273,22 +271,28 @@ class KeyLogicTest {
     }
 
     @Test
-    void barrelNeedsModularQuickChangeAndSpare() {
-        GunDef d = gun("rifle");
-        Fake f = new Fake();
-        f.spare = true;
-        assertEquals(d.maintenance().modularBarrel() && d.barrel().quickChange(),
-                begin(d, state(d, true, Bolt.READY), null, false, 1F, f).barrel());
-        f.spare = false;
-        assertFalse(begin(d, state(d, true, Bolt.READY), null, false, 1F, f).barrel());
-    }
-
-    @Test
     void underSwitchNeedsFittedUnderbarrel() {
         GunDef d = gun("pistol");
         KeyLogic k = begin(d, state(d, true, Bolt.READY), null, false, 1F, new Fake());
         assertFalse(k.underSwitch());
         assertFalse(k.underPending());
+        assertTrue(k.free());
+    }
+
+    @Test
+    void pendingUnderbarrelSwitchHoldsKeysUntilSynced() {
+        GunDef d = gun("rifle");
+        ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
+        Mount ub = new Mount(Holder.direct(new AttachmentItem(C.attachments().get(
+                ResourceLocation.parse("matest:underbarrel")))), 0, 0, Map.of());
+        GunState s = state(d, true, Bolt.READY).withAttachments(Map.of(Slot.GRIP, ub));
+        KeyLogic k = begin(d, s, null, false, 1F, new Fake());
+        assertTrue(k.underSwitch());
+        k.tickUnder(s, 1.05F);
+        k.begin(d, s, null, false, 1.05F, new Fake());
+        assertFalse(k.free());
+        k.tickUnder(s.withUnder(true), 1.1F);
+        k.begin(d, s.withUnder(true), null, false, 1.1F, new Fake());
         assertTrue(k.free());
     }
 

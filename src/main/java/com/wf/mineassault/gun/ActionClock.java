@@ -80,9 +80,8 @@ final class ActionClock {
 
     /** Internal-feed load, starting in {@link Phase#LOAD_START}. */
     static ActionClock load(GunDef def) {
-        boolean perRound = ((GunDef.Feed.Internal) def.feed()).perRound()
-                && (ActionTimes.has(def, GunAction.LOAD_LOOP) || !ActionTimes.has(def, GunAction.LOAD_START));
-        return new ActionClock(Phase.LOAD_START, loadTicks(def, GunAction.LOAD_START), false, perRound);
+        return new ActionClock(Phase.LOAD_START, loadTicks(def, GunAction.LOAD_START), false,
+                ActionAdmission.perRound(def));
     }
 
     /** Ticks left at the commit of the first animated of {@code chain}; none authored => -1. */
@@ -103,6 +102,17 @@ final class ActionClock {
 
     Phase phase() {
         return phase;
+    }
+
+    /** {@link ActionAdmission#plan} {@code running}. */
+    @Nullable
+    GunAction loadPhase() {
+        return switch (phase) {
+            case MAIN -> null;
+            case LOAD_START -> GunAction.LOAD_START;
+            case LOAD_LOOP -> GunAction.LOAD_LOOP;
+            case LOAD_END -> GunAction.LOAD_END;
+        };
     }
 
     int left() {
