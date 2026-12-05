@@ -43,12 +43,13 @@ final class MaWeapon implements SoldierWeapon {
 
     @Override
     public boolean busy(ServerPlayer p) {
-        return GunActions.busy(p);
+        Gates.Refusal no = Gates.refusal(p, Gates.Activity.FIRE);
+        return no == Gates.Refusal.OWN_ACTION || no == Gates.Refusal.SWITCHING || no == Gates.Refusal.OTHERS;
     }
 
     @Override
     public boolean blocked(ServerPlayer p) {
-        return Gates.blocked(p);
+        return Gates.refusal(p, Gates.Activity.FIRE) == Gates.Refusal.BLOCKED;
     }
 
     @Override

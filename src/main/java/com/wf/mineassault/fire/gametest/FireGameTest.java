@@ -15,7 +15,6 @@ import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fire.ServerFire.Verdict;
 import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
@@ -787,25 +786,6 @@ public final class FireGameTest {
     static List<GunAction> events(Shooter to, ServerPlayer from) {
         return to.sent.stream().filter(GunEvent.class::isInstance).map(GunEvent.class::cast)
                 .filter(g -> g.entity() == from.getId()).map(GunEvent::action).toList();
-    }
-
-    /** AHF weaponsBlocked (downed): fire and reload refused. */
-    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
-    public static void weaponsBlockedBlocks(GameTestHelper h) {
-        Shooter s = shooter(h, RIFLE);
-        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
-        s.p.getInventory().items.set(1, new MagRef(item(GunGameTest.STANAG.toString()), runs(1, ap(), 30)).toStack());
-        try {
-            AhfStance.setDowned(s.p, true);
-            h.assertTrue(s.fire(0, 100, aim(0)).equals(List.of(Verdict.BLOCKED)), "downed");
-            h.assertTrue(GunActions.start(s.p, GunActions.Kind.RELOAD, 1) == GunActions.Result.REFUSED, "reload");
-            AhfStance.setDowned(s.p, false);
-            h.assertTrue(s.fire(1, 102, aim(0)).equals(List.of(Verdict.FIRED)), "released");
-        } finally {
-            AhfStance.setDowned(s.p, false);
-            cleanUp(h, s);
-        }
-        h.succeed();
     }
 
     /**

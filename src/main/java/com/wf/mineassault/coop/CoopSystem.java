@@ -8,7 +8,7 @@ import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.coop.client.CoopProbe;
 import com.wf.mineassault.coop.debug.CoopCommands;
-import com.wf.mineassault.gun.Busy;
+import com.wf.mineassault.gun.Gates;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -33,7 +33,7 @@ public final class CoopSystem implements MineAssaultSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.tests(modBus, BarrelGameTest.class, CoopGameTest.class, CoopFireGameTest.class);
-        Busy.OTHERS.register(MineAssault.id("coop_barrel"), 0, CoopBarrel::changing);
+        Gates.OTHERS.register(MineAssault.id("coop_barrel"), 0, CoopBarrel::changing);
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> {
             CoopReload.register();
             CoopBarrel.register();

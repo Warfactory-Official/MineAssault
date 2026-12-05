@@ -21,16 +21,13 @@ import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.gun.Busy;
 import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Stats;
-import com.wf.mineassault.gun.Switching;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.aim.BreathHoldState;
 import com.wf.mineassault.aim.SpreadKey;
@@ -299,14 +296,16 @@ public final class ServerFire {
             return Launch.refused(Verdict.MALFORMED);
         }
         ItemStack gun = p.getMainHandItem();
-        if (!(gun.getItem() instanceof GunItem g) || Gates.inactive(p)) {
+        if (!(gun.getItem() instanceof GunItem g)) {
             return Launch.refused(Verdict.NO_GUN);
         }
-        if (Gates.blocked(p)) {
-            return Launch.refused(Verdict.BLOCKED);
-        }
-        if (GunActions.busy(p) || Switching.busy(p) || Busy.others(p)) {
-            return Launch.refused(Verdict.BUSY);
+        Gates.Refusal no = Gates.refusal(p, Gates.Activity.FIRE);
+        if (no != null) {
+            return Launch.refused(switch (no) {
+                case INACTIVE -> Verdict.NO_GUN;
+                case BLOCKED -> Verdict.BLOCKED;
+                case OWN_ACTION, SWITCHING, OTHERS -> Verdict.BUSY;
+            });
         }
         st.equip(p);
         GunDef host = g.def();

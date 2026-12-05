@@ -4,7 +4,6 @@ import com.wf.wflib.magazine.api.PlayerRounds;
 
 import com.wf.mineassault.gun.CommandBudget;
 import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
@@ -43,12 +42,16 @@ public final class AttachServer {
         GunState s = Guns.state(gun);
         boolean editsTree = t.op() == GunTune.Op.FIT || t.op() == GunTune.Op.SPAWN || t.op() == GunTune.Op.REMOVE || t.op() == GunTune.Op.SLIDE;
         boolean under = t.op() == GunTune.Op.UNDER;
-        if ((editsTree || under) && GunActions.busy(p)
-                || (under || t.op() == GunTune.Op.LIGHT) && !TOGGLES.take(p)) {
-            return Fit.Refusal.BUSY;
+        Gates.Refusal no = editsTree || under ? Gates.refusal(p, Gates.Activity.TUNE) : null;
+        if (no != null) {
+            return switch (no) {
+                case INACTIVE -> Fit.Refusal.NO_GUN;
+                case BLOCKED -> Fit.Refusal.BLOCKED;
+                case OWN_ACTION, SWITCHING, OTHERS -> Fit.Refusal.BUSY;
+            };
         }
-        if ((editsTree || under) && Gates.blocked(p)) {
-            return Fit.Refusal.BLOCKED;
+        if ((under || t.op() == GunTune.Op.LIGHT) && !TOGGLES.take(p)) {
+            return Fit.Refusal.BUSY;
         }
         Loadout.Result r = switch (t.op()) {
             case FIT -> fit(p.getInventory(), def, s, t.path(), t.a(), t.b());

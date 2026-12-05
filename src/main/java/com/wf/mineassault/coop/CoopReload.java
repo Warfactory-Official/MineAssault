@@ -69,10 +69,10 @@ public final class CoopReload {
                 || !(gunner.getMainHandItem().getItem() instanceof GunItem g) || !g.def().coopReload()) {
             return refuse(why, "no_gunner");
         }
-        if (Gates.blocked(assistant)) {
+        if (handsBusy(assistant)) {
             return refuse(why, "hands");
         }
-        if (gunner instanceof ServerPlayer sp && GunActions.busy(sp)) {
+        if (gunner instanceof ServerPlayer sp && Gates.refusal(sp, Gates.Activity.COOP) != null) {
             return refuse(why, "busy");
         }
         GunDef def = g.def();
@@ -102,6 +102,12 @@ public final class CoopReload {
             }
         }
         return refuse(why, any ? "full" : "no_ammo");
+    }
+
+    /** Client: {@link Gates#blocked} only; the rest of the gate is server state. */
+    static boolean handsBusy(Player assistant) {
+        return assistant instanceof ServerPlayer sp ? Gates.refusal(sp, Gates.Activity.ACTION) != null
+                : Gates.blocked(assistant);
     }
 
     /** Empty gun seats it; else same belt item, links within {@code maxLinks}. */

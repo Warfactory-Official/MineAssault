@@ -58,11 +58,12 @@ public final class CoopBarrel {
                 || !(gunner.getMainHandItem().getItem() instanceof GunItem g) || !g.def().barrel().quickChange()) {
             return refuse(why, "no_gunner");
         }
-        if (Gates.blocked(assistant)) {
+        if (CoopReload.handsBusy(assistant)) {
             return refuse(why, "hands");
         }
         Change c = CHANGES.get(gunner.getUUID());
-        if (gunner instanceof ServerPlayer sp && GunActions.busy(sp) || c != null && c.assistant != assistant) {
+        if (gunner instanceof ServerPlayer sp && Gates.refusal(sp, Gates.Activity.COOP) != null
+                || c != null && c.assistant != assistant) {
             return refuse(why, "busy");
         }
         GunDef def = g.def();

@@ -4,8 +4,7 @@ import com.wf.ahf.stance.AhfStance;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.Busy;
-import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.Durability;
@@ -47,7 +46,7 @@ public final class CookOff {
     /** Could cook off now (rate aside). */
     public static boolean armed(ServerPlayer p, long now) {
         ItemStack gun = p.getMainHandItem();
-        if (!(gun.getItem() instanceof GunItem g) || !p.isAlive() || GunActions.busy(p) || Busy.others(p)) {
+        if (!(gun.getItem() instanceof GunItem g) || Gates.refusal(p, Gates.Activity.COOK_OFF) != null) {
             return false;
         }
         GunDef def = g.def();

@@ -93,18 +93,20 @@ public final class GunActions {
     /** {@code magSlot}: RELOAD candidate inventory slot; {@code < 0} => fullest differing accepted magazine. */
     public static Result start(ServerPlayer p, Kind kind, int magSlot) {
         ItemStack held = p.getMainHandItem();
-        if (!(held.getItem() instanceof GunItem g) || Gates.inactive(p)) {
+        if (!(held.getItem() instanceof GunItem g)) {
             return Result.NO_GUN;
         }
         Running running = RUNNING.get(p);
         if (kind == Kind.RELOAD && running != null && running.clock.requestStop()) {
             return Result.STOPPING;
         }
-        if (running != null || Switching.busy(p) || Busy.others(p)) {
-            return Result.BUSY;
-        }
-        if (Gates.blocked(p)) {
-            return Result.REFUSED;
+        Gates.Refusal no = Gates.refusal(p, Gates.Activity.ACTION);
+        if (no != null) {
+            return switch (no) {
+                case INACTIVE -> Result.NO_GUN;
+                case BLOCKED -> Result.REFUSED;
+                case OWN_ACTION, SWITCHING, OTHERS -> Result.BUSY;
+            };
         }
         Underbarrel.Armed armed = Underbarrel.armed(g.def(), Guns.state(held));
         GunDef def = armed.def();
