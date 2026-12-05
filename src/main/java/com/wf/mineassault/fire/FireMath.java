@@ -94,6 +94,11 @@ public final class FireMath {
             }
             return true;
         }
+
+        /** Client tick at {@code nowNanos} by the anchor; NaN unanchored. */
+        public double tick(long nowNanos) {
+            return anchored ? c0 + (nowNanos - w0) / NANOS_PER_TICK : Double.NaN;
+        }
     }
 
     static final double NANOS_PER_TICK = 50_000_000.0;

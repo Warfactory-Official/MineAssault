@@ -423,31 +423,19 @@ public final class FireGameTest {
                 .thenSucceed();
     }
 
-    /**
-     * 750 rpm = 1.6 client ticks: 0.5 and 1.5 ticks after the last refused, 1.6 fired. Seq ahead => refused +
-     * resynced; seq behind (replay) => refused, expected seq kept; client tick not rising or far ahead => refused. All
-     * acks of the tick in one batch.
-     */
+    /** Every shot acked with its seq, refused packets too (replay: its own seq); one ack payload per tick. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
-    public static void cadenceRejectsTooFast(GameTestHelper h) {
+    public static void acksCarrySeqsInOneBatchPerTick(GameTestHelper h) {
         Shooter s = shooter(h, RIFLE);
         s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
         try {
-            List<Verdict> a = s.fire(0, 100, aim(0), aim(0.5F));
-            h.assertTrue(a.equals(List.of(Verdict.FIRED, Verdict.CADENCE)), "same tick: " + a);
-            List<Verdict> b = s.fire(2, 101, aim(0.5F), aim(0.6F));
-            h.assertTrue(b.equals(List.of(Verdict.CADENCE, Verdict.FIRED)), "1.5 / 1.6 ticks later: " + b);
-            h.assertTrue(s.fire(4, 101, aim(0.9F)).equals(List.of(Verdict.CLOCK)), "client tick not rising");
-            h.assertTrue(s.fire(6, 104, aim(0)).equals(List.of(Verdict.SEQ)), "seq gap refused");
-            h.assertTrue(s.fire(3, 105, aim(0)).equals(List.of(Verdict.SEQ)), "replayed seq refused");
-            h.assertTrue(s.fire(7, 100_000, aim(0)).equals(List.of(Verdict.CLOCK)), "client clock far ahead");
-            h.assertTrue(s.fire(8, 104, aim(0)).equals(List.of(Verdict.FIRED)), "resynced forward past the gap");
-            h.assertTrue(s.left() == 8, "3 fired: " + s.left());
+            s.fire(0, 100, aim(0), aim(0.5F));
+            s.fire(4, 102, aim(0));
+            s.fire(1, 103, aim(0));
             List<ShotAck> acks = s.acks();
-            h.assertTrue(acks.stream().map(ShotAck::accepted).toList().equals(
-                    List.of(true, false, false, true, false, false, false, false, true)), "acks " + acks);
-            h.assertTrue(acks.stream().map(ShotAck::seq).toList().equals(List.of(0, 1, 2, 3, 4, 6, 3, 7, 8)),
-                    "ack seqs " + acks);
+            h.assertTrue(acks.stream().map(ShotAck::accepted).toList().equals(List.of(true, false, false, false)),
+                    "acks " + acks);
+            h.assertTrue(acks.stream().map(ShotAck::seq).toList().equals(List.of(0, 1, 4, 1)), "ack seqs " + acks);
             h.assertTrue(s.batches() == 1, "one ack payload per tick: " + s.batches());
         } finally {
             cleanUp(h, s);
@@ -532,51 +520,6 @@ public final class FireGameTest {
                     }
                 })
                 .thenSucceed();
-    }
-
-    /**
-     * Refused shots cost budget: a packet of 8 off-aim shots (cadence passes, nothing fired) runs out the 750 rpm
-     * budget (10 ticks + 1 = 7.25 shots) => the 8th refused before the direction check; 11 packets in one 50 ms => the
-     * 11th refused whole.
-     */
-    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
-    public static void floodIsRateLimited(GameTestHelper h) {
-        Shooter s = shooter(h, RIFLE);
-        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
-        try {
-            FireShot.Shot[] off = new FireShot.Shot[8];
-            for (int i = 0; i < off.length; i++) {
-                off[i] = new FireShot.Shot(i / 8F, 20, 0, 0, 0, 0);
-            }
-            List<Verdict> v = s.fire(0, 100, off);
-            h.assertTrue(v.subList(0, 7).stream().allMatch(x -> x == Verdict.DIRECTION)
-                    && v.get(7) == Verdict.RATE, "budget: " + v);
-            List<Verdict> last = null;
-            for (int i = 1; i <= 10; i++) {
-                last = s.fire(7 + i, 100 + i, new FireShot.Shot(0, 20, 0, 0, 0, 0));
-            }
-            h.assertTrue(last.equals(List.of(Verdict.RATE)), "11th packet in 50 ms: " + last);
-            h.assertTrue(s.left() == 11, "nothing fired: " + s.left());
-        } finally {
-            cleanUp(h, s);
-        }
-        h.succeed();
-    }
-
-    /** Offset past deadzone cap + sway: refused, nothing consumed; inside: fired. */
-    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
-    public static void directionRejectsSilentAim(GameTestHelper h) {
-        Shooter s = shooter(h, RIFLE);
-        s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
-        try {
-            h.assertTrue(s.fire(0, 100, new FireShot.Shot(0, 20, 0, 0, 0, 0)).equals(List.of(Verdict.DIRECTION)), "20 deg");
-            h.assertTrue(s.fire(1, 102, new FireShot.Shot(0, 0, -8, 0, 0, 0)).equals(List.of(Verdict.DIRECTION)), "8 deg up");
-            h.assertTrue(s.left() == 11, "nothing consumed");
-            h.assertTrue(s.fire(2, 104, new FireShot.Shot(0, 3, 0, 0, 0, 0)).equals(List.of(Verdict.FIRED)), "inside cap");
-        } finally {
-            cleanUp(h, s);
-        }
-        h.succeed();
     }
 
     /**

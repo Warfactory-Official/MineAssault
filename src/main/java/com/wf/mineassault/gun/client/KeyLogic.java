@@ -116,7 +116,8 @@ final class KeyLogic {
     @Nullable
     ReloadDecision reloadClick(boolean blocked) {
         if (!free) {
-            ActionAdmission.Plan p = blocked ? null : ActionAdmission.plan(GunActions.Kind.RELOAD, armed, act, facts, -1);
+            ActionAdmission.Plan p = blocked ? null
+                    : ActionAdmission.plan(GunActions.Kind.RELOAD, armed, act, facts, -1);
             return p instanceof ActionAdmission.StopLoad ? new Start(p) : null;
         }
         if (armed.state().bolt() != Bolt.JAMMED && facts.magChoosable(armed)) {

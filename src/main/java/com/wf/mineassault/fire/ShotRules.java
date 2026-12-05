@@ -50,7 +50,8 @@ public final class ShotRules {
 
     /**
      * Cone half-angle, degrees: posture (or moving) blended to ADS, then attachments, widened by {@code air}
-     * ({@link WalkSway#air}), plus barrel at tick {@code now}; x {@code rd}'s cone factor ({@code rd} null => gun only).
+     * ({@link WalkSway#air}), plus barrel at tick {@code now}; x {@code rd}'s cone factor ({@code rd} null => gun
+     * only).
      * {@code durability}: {@link Durability#on} server, {@link Durability#client} client.
      */
     public static float cone(GunDef def, GunState gs, @Nullable Round rd, Posture posture, float ads, boolean moving,

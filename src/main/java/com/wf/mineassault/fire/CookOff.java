@@ -77,5 +77,6 @@ public final class CookOff {
             Rounds.launch(p.serverLevel(), l.preset(), origin, l.pellet(look, cone, seed, k, carrier), p, null,
                     l.damage(), 0, Rounds.NO_SEQ);
         }
+        ServerFire.cookedOff(p, def, shot.after());
     }
 }
