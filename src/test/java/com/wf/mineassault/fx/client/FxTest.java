@@ -1,13 +1,13 @@
 package com.wf.mineassault.fx.client;
 
-import com.wf.mineassault.pack.PackTestHost;
-import com.wf.wflib.audio.api.Acoustics;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
+import com.wf.mineassault.pack.PackTestHost;
+import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.RoundDef;
-import com.wf.mineassault.pack.Round;
 import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.audio.api.Acoustics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
 import org.junit.jupiter.api.Test;
@@ -15,11 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Muzzle presets, pass acoustics (closed forms vs brute force), pass sound choice, surfaces, mark inset. */
 class FxTest {

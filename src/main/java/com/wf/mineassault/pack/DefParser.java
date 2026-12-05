@@ -1,74 +1,40 @@
 package com.wf.mineassault.pack;
 
 
-import com.wf.wflib.audio.api.SoundSpec;
-import com.wf.wflib.barrel.api.BarrelSpec;
-import com.wf.mineassault.pack.def.FamilyDef;
-import com.wf.mineassault.pack.def.Maintenance;
-import com.wf.mineassault.pack.def.RecoilDef;
-import com.wf.mineassault.wear.Curve;
-import com.wf.mineassault.wear.GunClass;
-import com.wf.mineassault.wear.PartRole;
-import com.wf.wflib.recoil.api.RecoilProfile;
-import com.wf.wflib.view.api.ArmLimits;
-import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
-import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.mineassault.pack.def.*;
+import com.wf.mineassault.wear.Curve;
+import com.wf.mineassault.wear.GunClass;
+import com.wf.mineassault.wear.PartRole;
+import com.wf.wflib.ammo.api.*;
 import com.wf.wflib.armor.api.ArmorSounds;
-import com.wf.mineassault.pack.def.BackpackDef;
-import com.wf.wflib.backpack.api.Backpacks;
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.def.Display;
-import com.wf.mineassault.pack.def.Sensor;
-import com.wf.mineassault.pack.def.GuidedDef;
-import com.wf.mineassault.pack.def.GunAction;
-import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.Flashlight;
-import com.wf.mineassault.pack.def.Laser;
-import com.wf.mineassault.pack.def.GunOperation;
-import com.wf.mineassault.pack.def.GrenadeDef;
-import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.mineassault.pack.def.MassProperties;
-import com.wf.mineassault.pack.def.MotionDef;
-import com.wf.mineassault.pack.def.Named;
-import com.wf.mineassault.pack.def.RoundDef;
-import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.pack.def.Transform;
-import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.armor.api.ArmorUnits;
 import com.wf.wflib.armor.api.ProtectionRow;
 import com.wf.wflib.armor.api.ProtectionType;
-import com.wf.wflib.ammo.api.Calibre;
-import com.wf.wflib.ammo.api.CalibreKind;
-import com.wf.wflib.ammo.api.CaseMaterial;
-import com.wf.wflib.ammo.api.Casing;
-import com.wf.wflib.ammo.api.ProjectileLook;
 import com.wf.wflib.armor.api.exo.ExoSpec;
+import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.barrel.api.BarrelSpec;
+import com.wf.wflib.recoil.api.RecoilProfile;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.round.api.ImpactEffects;
 import com.wf.wflib.round.api.ImpactTrigger;
+import com.wf.wflib.view.api.ArmLimits;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2f;
-import org.joml.Vector3f;
 import org.joml.Vector2fc;
+import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -404,9 +370,10 @@ final class DefParser {
             belt = new MagazineDef.Belt(beltObject.reqRl("link"), beltObject.reqNum("pitch", Range.POS));
             beltObject.end();
         }
+        float loadSeconds = definitionObject.num("loadSecondsPerRound", 0, Range.POS);
         definitionObject.end();
         return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud, coupled, roundNodes,
-                massProperties, belt);
+                massProperties, belt, loadSeconds);
     }
 
     static GrenadeDef grenade(ResourceLocation id, JsonElement e, Sink s) {
@@ -1312,21 +1279,42 @@ final class DefParser {
         GunDef.Visual.Kick kick = d.kick();
         JsonObjectReader kickObject = visualObject.obj("kick");
         if (kickObject != null) {
-            kick = new GunDef.Visual.Kick(kickObject.num("gain", kick.gain(), Range.NONNEG),
-                    kickObject.num("omega", kick.omega(), Range.POS), kickObject.num("zeta", kick.zeta(), DAMPING),
-                    kickObject.num("rise", kick.rise(), Range.NONNEG), kickObject.num("max", kick.max(), Range.NONNEG));
+            RecoilResponse.Pulse k = (RecoilResponse.Pulse) kick.back().kernel();
+            float attack = kickObject.num("attack", k.attack(), Range.POS);
+            float decay = kickObject.num("decay", k.decay(), Range.POS);
+            if (attack >= decay) {
+                kickObject.sink.add(kickObject.at("decay"), "must exceed attack");
+            }
+            kick = new GunDef.Visual.Kick(response(kickObject, kick.back(), new RecoilResponse.Pulse(attack, decay)),
+                    kickObject.num("rise", kick.rise(), Range.NONNEG), kickObject.num("tilt", kick.tilt(), Range.NONNEG));
             kickObject.end();
         }
         GunDef.Visual.Roll roll = d.roll();
         JsonObjectReader rollObject = visualObject.obj("roll");
         if (rollObject != null) {
-            roll = new GunDef.Visual.Roll(rollObject.num("gain", roll.gain(), Range.NONNEG),
-                    rollObject.num("omega", roll.omega(), Range.POS), rollObject.num("zeta", roll.zeta(), DAMPING),
-                    rollObject.num("jitter", roll.jitter(), Range.UNIT), rollObject.num("max", roll.max(), Range.NONNEG));
+            roll = new GunDef.Visual.Roll(spring(rollObject, roll.response()),
+                    rollObject.num("jitter", roll.jitter(), Range.UNIT));
             rollObject.end();
         }
+        RecoilResponse shake = d.shake();
+        JsonObjectReader shakeObject = visualObject.obj("shake");
+        if (shakeObject != null) {
+            shake = spring(shakeObject, shake);
+            shakeObject.end();
+        }
         visualObject.end();
-        return new GunDef.Visual(kick, roll);
+        return new GunDef.Visual(kick, roll, shake);
+    }
+
+    /** {@code omega} / {@code zeta} over {@code d}'s spring. */
+    private static RecoilResponse spring(JsonObjectReader o, RecoilResponse d) {
+        RecoilResponse.Spring k = (RecoilResponse.Spring) d.kernel();
+        return response(o, d, new RecoilResponse.Spring(o.num("omega", k.omega(), Range.POS),
+                o.num("zeta", k.zeta(), DAMPING)));
+    }
+
+    private static RecoilResponse response(JsonObjectReader o, RecoilResponse d, RecoilResponse.Kernel kernel) {
+        return new RecoilResponse(o.num("gain", d.gain(), Range.NONNEG), kernel, o.num("max", d.max(), Range.NONNEG));
     }
 
     private static GunDef.SlotDef slot(JsonElement e, String path, Sink s) {

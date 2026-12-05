@@ -1,7 +1,5 @@
 package com.wf.mineassault.view.debug;
 
-import com.wf.mineassault.view.debug.ViewObserver.BeltHidden;
-import com.wf.mineassault.view.debug.ViewObserver.Part;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.gun.GunState;
@@ -9,8 +7,8 @@ import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.GunRig;
 import com.wf.wflib.belt.api.BeltChain;
-import com.wf.wflib.ui.api.WidgetDef;
 import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.ui.api.WidgetDef;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;

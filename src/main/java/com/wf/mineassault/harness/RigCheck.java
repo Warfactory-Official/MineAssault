@@ -11,6 +11,7 @@ import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.pose.GunPoses;
 import com.wf.ahf.rig.HumanoidRig;
 import com.wf.ahf.stance.StancePose;
+import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -21,14 +22,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import com.wf.mineassault.anim.client.ThirdPersonAnim;
 
 /**
  * Rigging test, client half (harness): every drawn frame of player {@link RigProbe#checkTarget}, the model cubes as the renderer

@@ -1,9 +1,9 @@
 package com.wf.mineassault.aim.client;
 
+import com.wf.mineassault.aim.AimState;
 import com.wf.wfweight.v1211.client.UltimateWeightClientState1211;
 import com.wf.wfweight.v1211.network.StaminaUpdatePacket1211;
 import com.wf.wfweight.v1211.network.WeightUpdatePacket1211;
-import com.wf.mineassault.aim.AimState;
 
 /** Local player's load + fatigue from WFWeight's client state. Class-loaded only with wfweight present. */
 public final class WeightClient {

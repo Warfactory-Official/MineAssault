@@ -4,12 +4,7 @@ import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 /** Model-space boxes of a posed item: body (parked parts excluded), transformed box, GUI fit. Boxes = min xyz, max xyz. */
 public final class PackItemBody {

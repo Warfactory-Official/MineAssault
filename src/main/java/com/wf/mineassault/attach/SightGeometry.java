@@ -1,12 +1,12 @@
 package com.wf.mineassault.attach;
 
-import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
-import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;

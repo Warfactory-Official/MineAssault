@@ -1,11 +1,11 @@
 package com.wf.mineassault.anim;
 
-import com.wf.mineassault.anim.gametest.ThirdPersonGameTest;
-import com.wf.mineassault.anim.gametest.RigBench;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.anim.client.AnimClient;
+import com.wf.mineassault.anim.gametest.RigBench;
+import com.wf.mineassault.anim.gametest.ThirdPersonGameTest;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 

@@ -1,7 +1,7 @@
 package com.wf.mineassault.pack;
 
-import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.mineassault.pack.def.Display;
 import com.wf.wflib.armor.api.ArmorPieceItem;
 import com.wf.wflib.armor.api.ArmorPreset;
 import com.wf.wflib.armor.api.ArmorProfiles;

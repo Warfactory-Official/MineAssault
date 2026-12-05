@@ -1,10 +1,10 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import com.wf.mineassault.pack.def.GunDef;
 import org.junit.jupiter.api.Test;
 
 import java.util.Random;

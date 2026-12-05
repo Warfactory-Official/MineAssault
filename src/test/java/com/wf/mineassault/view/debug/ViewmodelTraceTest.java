@@ -1,7 +1,7 @@
 package com.wf.mineassault.view.debug;
 
-import com.wf.mineassault.pack.Content;
 import com.google.gson.JsonParser;
+import com.wf.mineassault.pack.Content;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

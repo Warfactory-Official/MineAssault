@@ -15,12 +15,7 @@ import com.wf.wflib.round.api.KineticPresets;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
+import java.util.*;
 
 /** Gun x round x single stat-changing attachment, from the loaded content. */
 final class GunConfigs {

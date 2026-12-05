@@ -5,9 +5,9 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 
 /** Mount tree addressing: path = slot keys from the gun down; {@code path[i > 0]} = slot of the attachment above. */

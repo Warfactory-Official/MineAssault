@@ -1,23 +1,13 @@
 package com.wf.mineassault.coop;
 
-import com.wf.wflib.magazine.api.MagFill;
-import com.wf.wflib.magazine.api.PlayerRounds;
-
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fx.ServerGunFx;
-import com.wf.mineassault.gun.ActionTimes;
-import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.GunItem;
-import com.wf.mineassault.gun.PackMagazineItem;
-import com.wf.mineassault.gun.GunActionResult;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.wflib.magazine.api.MagFill;
+import com.wf.wflib.magazine.api.PlayerRounds;
 import com.wf.wflib.probe.api.ProbeActions;
 import com.wf.wflib.probe.api.ProbeJobs;
 import net.minecraft.network.chat.Component;

@@ -1,16 +1,7 @@
 package com.wf.mineassault.view;
 
-import com.wf.gemrender.gltf.GemRenderGltfModel;
-import com.wf.gemrender.gltf.GltfAnimation;
-import com.wf.gemrender.gltf.GltfPose;
-import com.wf.gemrender.gltf.NodeHide;
-import com.wf.gemrender.gltf.NodeTable;
-import com.wf.gemrender.gltf.PoseDriver;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.Mount;
+import com.wf.gemrender.gltf.*;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.PackItem;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -19,12 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Idle clip of a pack item per fitted attachments + shown rounds; parked parts hidden in every variant. Render thread.

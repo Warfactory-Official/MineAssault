@@ -1,31 +1,23 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.pack.def.Display;
-import com.wf.wflib.magazine.api.MagContents;
-import com.wf.wflib.magazine.api.MagFill;
-import com.wf.wflib.magazine.api.Magazine;
-import com.wf.wflib.magazine.api.PlayerRounds;
-import com.wf.wflib.magazine.api.RoundStore;
-import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.CompatibilityTooltip;
 import com.wf.mineassault.pack.Content;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.mineassault.pack.PackItem;
+import com.wf.mineassault.pack.def.Display;
+import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.wflib.magazine.api.*;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.entity.Entity;
-import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import com.wf.mineassault.pack.CompatibilityTooltip;
-import com.wf.mineassault.pack.PackItem;
 
-/** Use: load loose rounds; sneak-use: unload. */
 public final class PackMagazineItem extends Item implements PackItem, Magazine {
     private volatile MagazineDef def;
 
@@ -66,17 +58,6 @@ public final class PackMagazineItem extends Item implements PackItem, Magazine {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         CompatibilityTooltip.magazine(def, tooltip, flag);
-    }
-
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            return InteractionResultHolder.success(stack);
-        }
-        RoundStore store = new PlayerRounds(player);
-        int moved = player.isShiftKeyDown() ? MagFill.unload(store, stack) : MagFill.fill(store, stack);
-        return moved > 0 ? InteractionResultHolder.consume(stack) : InteractionResultHolder.pass(stack);
     }
 
     @Override

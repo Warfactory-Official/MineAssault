@@ -3,11 +3,11 @@ package com.wf.mineassault.attach;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.RigValidator;
+import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
@@ -17,13 +17,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static com.wf.mineassault.attach.FitTest.CARBINE;
-import static com.wf.mineassault.attach.FitTest.at;
-import static com.wf.mineassault.attach.FitTest.def;
-import static com.wf.mineassault.attach.FitTest.state;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static com.wf.mineassault.attach.FitTest.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Carbine: irons 60 mm, rail 50 mm; optic sight 40 + piggy slot 55; rmr 20; offset mount slot 30 mm at 45 deg. */
 class SightsTest {

@@ -1,16 +1,17 @@
 package com.wf.mineassault.aim.gametest;
 
-import com.wf.wfweight.api.WeightCompatRegistry;
-import com.wf.wfweight.v1211.WeightViews1211;
-import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.aim.WFWeightCompat;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.Guns;
-import com.wf.wflib.magazine.api.MagContents;
 import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.pack.gametest.PackGameTest;
+import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.Run;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.wfweight.api.WeightCompatRegistry;
+import com.wf.wfweight.v1211.WeightViews1211;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -18,12 +19,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Optional;
-import com.wf.mineassault.pack.gametest.PackGameTest;
-import com.wf.mineassault.gun.gametest.GunGameTest;
 
-import static com.wf.mineassault.gun.gametest.GunGameTest.ap;
-import static com.wf.mineassault.gun.gametest.GunGameTest.ball;
-import static com.wf.mineassault.gun.gametest.GunGameTest.item;
+import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 
 /** Needs wfweight on the run classpath (localRuntime). Masses: rifle 3.1, red_dot 0.2, stanag 0.13, r556 0.012. */
 @PrefixGameTestTemplate(false)

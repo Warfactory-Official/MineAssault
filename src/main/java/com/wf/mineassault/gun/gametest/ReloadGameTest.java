@@ -1,12 +1,13 @@
 package com.wf.mineassault.gun.gametest;
 
-import com.wf.wflib.packs.api.PackHost;
-import com.wf.mineassault.pack.ContentReload;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
+import com.wf.mineassault.pack.ContentReload;
+import com.wf.mineassault.pack.gametest.PackGameTest;
 import com.wf.wflib.packs.api.PackException;
+import com.wf.wflib.packs.api.PackHost;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,7 +21,6 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
-import com.wf.mineassault.pack.gametest.PackGameTest;
 
 /** Content reload; own batches: swaps {@link MineAssault#content} under every other test. */
 @PrefixGameTestTemplate(false)

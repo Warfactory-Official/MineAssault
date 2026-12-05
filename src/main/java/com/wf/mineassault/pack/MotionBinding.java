@@ -1,29 +1,13 @@
 package com.wf.mineassault.pack;
 
-import com.wf.gemrender.gltf.GltfAnimation;
-import com.wf.gemrender.gltf.GltfPaletteLayout;
-import com.wf.gemrender.gltf.GltfPose;
-import com.wf.gemrender.gltf.NodeTable;
-import com.wf.gemrender.gltf.PoseChannel;
-import com.wf.gemrender.gltf.PoseDriver;
+import com.wf.gemrender.gltf.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MotionDef;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.joml.*;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.lang.Math;
+import java.util.*;
 
 /**
  * Contact-relative retarget. Gun: source pivot motion replayed about the target {@code grip_right} contact. Hands: source

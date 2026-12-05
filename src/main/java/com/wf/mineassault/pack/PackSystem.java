@@ -1,15 +1,14 @@
 package com.wf.mineassault.pack;
 
-import com.wf.mineassault.pack.gametest.PackGameTest;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
-import com.wf.mineassault.pack.client.ClientContent;
 import com.wf.mineassault.pack.client.ClientConfig;
+import com.wf.mineassault.pack.client.ClientContent;
 import com.wf.mineassault.pack.client.PackClient;
 import com.wf.mineassault.pack.debug.ArmorGallery;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
+import com.wf.mineassault.pack.gametest.PackGameTest;
 import com.wf.wflib.core.api.WFLibContent;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.missile.api.MissileModels;
@@ -27,10 +26,10 @@ import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.slf4j.Logger;
 
-import java.util.List;
 import java.util.Set;
 
 /** Content packs: load at construction (before every other system's {@code register}), items index, tabs, config. */
@@ -89,14 +88,14 @@ public final class PackSystem implements MineAssaultSystem {
         NeoForge.EVENT_BUS.addListener(ContentReload::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, e -> e.getDispatcher().register(
                 Commands.literal(MineAssault.MOD_ID).requires(s -> s.hasPermission(2)).then(ArmorGallery.node())));
-        container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, "mineassault/server.toml");
         if (FMLEnvironment.dist.isClient()) {
-            container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+            container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, "mineassault/client.toml");
         }
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("pack-6")
+        event.registrar("pack-7")
                 .playToClient(ServerRules.TYPE, ServerRules.CODEC, (r, ctx) -> NeoForge.EVENT_BUS.post(r.event()));
     }
 

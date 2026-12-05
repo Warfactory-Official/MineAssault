@@ -1,16 +1,16 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.sight.api.Optic;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.pack.RigRole;
+import com.wf.wflib.sight.api.Optic;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Map;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /**
  * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model

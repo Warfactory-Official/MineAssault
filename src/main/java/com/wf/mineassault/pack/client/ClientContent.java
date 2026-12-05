@@ -1,8 +1,8 @@
 package com.wf.mineassault.pack.client;
 
-import com.wf.mineassault.pack.ContentReload;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.Content;
+import com.wf.mineassault.pack.ContentReload;
 import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.wflib.packs.api.PackEntry;
 import com.wf.wflib.packs.api.PackException;

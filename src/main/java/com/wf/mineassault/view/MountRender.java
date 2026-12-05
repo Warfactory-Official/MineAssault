@@ -6,32 +6,28 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.attach.Bipods;
+import com.wf.mineassault.attach.Muzzles;
 import com.wf.mineassault.attach.Tree;
-import com.wf.mineassault.pack.Hinge;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticInterface;
-import com.wf.mineassault.pack.SemanticMount;
-import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.gun.Underbarrel;
+import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.def.Transform;
+import com.wf.mineassault.view.debug.ViewObserver;
+import com.wf.mineassault.view.debug.ViewObservers;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
-import com.wf.mineassault.attach.Muzzles;
-import com.wf.mineassault.view.debug.ViewObserver;
-import com.wf.mineassault.view.debug.ViewObservers;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Fitted attachment models on the posed gun, every context. Frame = parent {@code mount_socket} (rail: rail frame at

@@ -1,11 +1,7 @@
 package com.wf.mineassault.fx.client;
 
 import com.wf.gemrender.gltf.GemRenderGltfModel;
-import com.wf.gemrender.particle.GemRenderParticleTypes;
-import com.wf.gemrender.particle.ParticleBuffer;
-import com.wf.gemrender.particle.ParticleInstance;
-import com.wf.gemrender.particle.ParticleModels;
-import com.wf.gemrender.particle.ParticleStyle;
+import com.wf.gemrender.particle.*;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.view.GunModels;
 import com.wf.wflib.ammo.api.Casing;

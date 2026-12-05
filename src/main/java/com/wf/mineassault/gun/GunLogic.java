@@ -1,29 +1,20 @@
 package com.wf.mineassault.gun;
 
+import com.wf.mineassault.attach.Fit;
+import com.wf.mineassault.pack.def.*;
+import com.wf.mineassault.pack.def.GunDef.Action;
+import com.wf.mineassault.wear.WearMath;
+import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.barrel.api.BarrelState;
 import com.wf.wflib.magazine.api.MagContents;
 import it.unimi.dsi.fastutil.HashCommon;
-
-import com.wf.mineassault.attach.Fit;
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.GunDef.Action;
-import com.wf.mineassault.pack.def.Maintenance;
-import com.wf.mineassault.wear.WearMath;
-import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.wflib.ammo.api.AmmoVariant;
-import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.function.Function;
 
 /** Gun state transitions; pure over defs + state. */

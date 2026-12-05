@@ -1,17 +1,16 @@
 package com.wf.mineassault.fx;
 
-import com.wf.mineassault.pack.PackTestHost;
-import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
-import com.wf.wflib.magazine.api.MagContents;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
+import com.wf.mineassault.pack.PackTestHost;
+import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.Round;
 import com.wf.wflib.ammo.api.Ammo;
-import net.minecraft.client.resources.sounds.Sound;
+import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -21,11 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Sound keys + cue times (both sides), suppression near-miss math. */
 class GunFxTest {

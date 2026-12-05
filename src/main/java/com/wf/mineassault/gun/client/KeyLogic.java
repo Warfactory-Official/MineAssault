@@ -1,12 +1,7 @@
 package com.wf.mineassault.gun.client;
 
 import com.wf.mineassault.attach.WeaponLight;
-import com.wf.mineassault.gun.ActionAdmission;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Underbarrel;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;

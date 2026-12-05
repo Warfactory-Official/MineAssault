@@ -1,30 +1,21 @@
 package com.wf.mineassault.view;
 
-import com.wf.wflib.view.api.ArmViewPose;
-
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.anim.GunPoser;
-import com.wf.mineassault.pack.MotionBinding;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.pack.MotionChannel;
-import com.wf.mineassault.pack.MotionTargetRig;
+import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.view.api.ArmViewPose;
 import net.minecraft.resources.ResourceLocation;
-import com.wf.gemrender.gltf.skin.SkinnedBounds;
-import java.util.Arrays;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Quaternionfc;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.jetbrains.annotations.Nullable;
+import org.joml.*;
 
+import java.lang.Math;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.IntStream;

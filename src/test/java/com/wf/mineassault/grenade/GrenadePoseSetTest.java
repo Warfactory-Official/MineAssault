@@ -1,15 +1,13 @@
 package com.wf.mineassault.grenade;
 
 import com.wf.ahf.pose.PoseClip;
+import com.wf.mineassault.anim.PoseSets;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import com.wf.mineassault.anim.PoseSets;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class GrenadePoseSetTest {
 

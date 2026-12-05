@@ -2,10 +2,10 @@ package com.wf.mineassault.fx;
 
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.audio.api.SoundSpec;
-import java.util.LinkedHashMap;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 

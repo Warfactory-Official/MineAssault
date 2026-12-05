@@ -10,9 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumMap;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class HandTouchTest {
     static final Vector3f RIGHT = new Vector3f(1, 0, 0), LEFT = new Vector3f(0, 1, 0), MAG = new Vector3f(0, 0, 1),

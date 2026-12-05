@@ -2,8 +2,8 @@ package com.wf.mineassault.view;
 
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
-import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;

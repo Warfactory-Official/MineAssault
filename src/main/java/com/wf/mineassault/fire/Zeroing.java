@@ -1,19 +1,19 @@
 package com.wf.mineassault.fire;
 
-import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.SightGeometry;
+import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.Round;
+import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3fc;
 import org.joml.Matrix4d;
+import org.joml.Vector3fc;
 
 import java.util.Objects;
 import java.util.function.DoubleUnaryOperator;

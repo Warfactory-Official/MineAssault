@@ -41,3 +41,5 @@
 {"gun": "m93", "op": "piece", "name": "m93 bolt knob", "box": [[30, 68, 246], [78, 110, 296]], "under": "bolt", "nodes": "raw:^Object_6$", "time": "2026-12-04T14:04:46+00:00"}
 {"gun": "m93", "op": "piece", "name": "m93 bolt stem", "box": [[16, 78, 270], [35, 106, 292]], "under": "bolt", "nodes": "raw:^m93 body$", "time": "2026-12-04T14:04:46+00:00"}
 {"gun": "m93", "op": "frame", "role": "bolt_grab", "at": [58, 89, 272], "time": "2026-12-04T14:04:46+00:00"}
+{"gun": "hecate2", "op": "frame", "role": "butt", "by": [0, 21, 0], "time": "2026-12-05T12:19:47+00:00"}
+{"gun": "osv96", "op": "frame", "role": "butt", "by": [0, -27, 0], "time": "2026-12-05T12:20:00+00:00"}

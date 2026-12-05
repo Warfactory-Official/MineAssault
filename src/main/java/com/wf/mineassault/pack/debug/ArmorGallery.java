@@ -2,8 +2,10 @@ package com.wf.mineassault.pack.debug;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.wf.mineassault.pack.PackArmorItem;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.ContentPack;
+import com.wf.mineassault.pack.PackArmorItem;
+import com.wf.mineassault.pack.PackItems;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -21,8 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.pack.PackItems;
 
 /**
  * {@code armor gallery [pack]}: one named armour stand per armour set, facing -Z, rows of {@link #ROW} along +X from the

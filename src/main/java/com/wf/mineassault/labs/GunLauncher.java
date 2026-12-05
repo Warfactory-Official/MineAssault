@@ -1,9 +1,9 @@
 package com.wf.mineassault.labs;
 
-import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.fire.ShotRules;
 import com.wf.ahf.stance.Posture;
+import com.wf.mineassault.fire.ShotRules;
 import com.wf.mineassault.gun.CycleRate;
+import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.Round;

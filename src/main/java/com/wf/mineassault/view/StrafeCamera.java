@@ -1,10 +1,10 @@
 package com.wf.mineassault.view;
 
-import com.wf.mineassault.aim.Ease;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.gun.client.LocalGun;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

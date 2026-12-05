@@ -3,9 +3,7 @@ package com.wf.mineassault.stance;
 import com.wf.ahf.stance.Posture;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class StanceRulesTest {
     /** Kneel = vanilla sneak factor once (never twice with the crouch key); prone on top of vanilla's crawl 0.3. */

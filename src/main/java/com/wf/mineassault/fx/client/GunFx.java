@@ -1,30 +1,27 @@
 package com.wf.mineassault.fx.client;
 
 import com.mojang.logging.LogUtils;
-import com.wf.mineassault.fx.debug.FxProbe;
-import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.ahf.config.AhfConfig;
-import com.wf.mineassault.gun.client.LocalGun;
-import com.wf.wflib.fx.api.WFLights;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
-import com.wf.mineassault.view.ThirdPersonGuns;
-import com.wf.mineassault.fx.GunSoundKeys;
-import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.pack.Round;
-import org.jetbrains.annotations.Nullable;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Underbarrel;
-import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.fx.GunEvent;
 import com.wf.mineassault.fx.GunSound;
+import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.fx.HitConfirm;
+import com.wf.mineassault.fx.debug.FxProbe;
+import com.wf.mineassault.gun.*;
+import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.SpectateView;
+import com.wf.mineassault.view.ThirdPersonGuns;
 import com.wf.wflib.ammo.api.Casing;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.client.Emitter;
 import com.wf.wflib.audio.api.client.Voices;
+import com.wf.wflib.fx.api.Replay;
+import com.wf.wflib.fx.api.ReplayClock;
+import com.wf.wflib.fx.api.WFLights;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -32,12 +29,11 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import com.wf.wflib.fx.api.Replay;
-import com.wf.wflib.fx.api.ReplayClock;
 
 /**
  * Client gun FX per shooter entity: action sounds on their cue times, third-person body clips, muzzle FX

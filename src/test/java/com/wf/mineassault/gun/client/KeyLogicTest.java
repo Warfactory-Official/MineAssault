@@ -1,14 +1,7 @@
 package com.wf.mineassault.gun.client;
 
 import com.wf.mineassault.attach.AttachmentItem;
-import com.wf.mineassault.gun.ActionAdmission;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.gun.PackMagazineItem;
-import com.wf.mineassault.gun.Service;
-import com.wf.mineassault.gun.Underbarrel;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.PackTestHost;
@@ -28,11 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class KeyLogicTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(),

@@ -1,5 +1,6 @@
 package com.wf.mineassault.soldier;
 
+import com.wf.wflib.soldier.api.SoldierMedical;
 import com.wf.wfmedical.body.MedicalProfile;
 import com.wf.wfmedical.body.api.MedicalState;
 import com.wf.wfmedical.body.attachment.MedicalAttachments;
@@ -9,7 +10,6 @@ import com.wf.wfmedical.treatment.MedicalActionService;
 import com.wf.wfmedical.treatment.MedicalItem;
 import com.wf.wfmedical.treatment.Treatment;
 import com.wf.wfmedical.treatment.TreatmentService;
-import com.wf.wflib.soldier.api.SoldierMedical;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;

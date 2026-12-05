@@ -1,11 +1,7 @@
 package com.wf.mineassault.grenade;
 
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.pack.CompatibilityTooltip;
-import com.wf.mineassault.pack.Content;
-import com.wf.mineassault.pack.PackItem;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.wflib.grenade.api.ChargeItem;

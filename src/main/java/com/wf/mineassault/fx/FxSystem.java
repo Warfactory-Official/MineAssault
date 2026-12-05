@@ -1,15 +1,15 @@
 package com.wf.mineassault.fx;
 
-import com.wf.mineassault.fx.gametest.FxGameTest;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
-import com.wf.mineassault.fx.client.GunFx;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.fx.client.FxClient;
+import com.wf.mineassault.fx.client.GunFx;
+import com.wf.mineassault.fx.gametest.FxGameTest;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Set;
 

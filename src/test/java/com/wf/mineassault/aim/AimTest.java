@@ -3,16 +3,13 @@ package com.wf.mineassault.aim;
 import com.wf.ahf.stance.Posture;
 import com.wf.ahf.stance.Rest;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.recoil.api.RecoilProfile;
+import com.wf.wflib.sway.api.PainSway;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import com.wf.wflib.recoil.api.RecoilProfile;
-import com.wf.wflib.sway.api.PainSway;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AimTest {
     static final long SEED = 0x1234_5678_9ABCL;

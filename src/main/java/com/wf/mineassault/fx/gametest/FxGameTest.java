@@ -1,10 +1,13 @@
 package com.wf.mineassault.fx.gametest;
 
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.gun.DroppedGear;
 import com.wf.mineassault.fire.ServerFire.Verdict;
-import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.fire.gametest.FireGameTest;
 import com.wf.mineassault.fx.HitConfirm;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.DroppedGear;
+import com.wf.mineassault.gun.GunContent;
+import com.wf.mineassault.gun.gametest.GunGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -16,20 +19,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Optional;
-import com.wf.mineassault.gun.GunContent;
-import com.wf.mineassault.fire.gametest.FireGameTest;
-import com.wf.mineassault.gun.gametest.GunGameTest;
 
-import static com.wf.mineassault.fire.gametest.FireGameTest.aim;
-import static com.wf.mineassault.fire.gametest.FireGameTest.cleanUp;
-import static com.wf.mineassault.fire.gametest.FireGameTest.face;
-import static com.wf.mineassault.fire.gametest.FireGameTest.lane;
-import static com.wf.mineassault.fire.gametest.FireGameTest.shooter;
-import static com.wf.mineassault.fire.gametest.FireGameTest.stanag;
-import static com.wf.mineassault.fire.gametest.FireGameTest.target;
-import static com.wf.mineassault.gun.gametest.GunGameTest.ball;
-import static com.wf.mineassault.gun.gametest.GunGameTest.item;
-import static com.wf.mineassault.gun.gametest.GunGameTest.runs;
+import static com.wf.mineassault.fire.gametest.FireGameTest.*;
+import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 
 /** Phase 9 server side: dropped gear entity, hit confirmation to the shooter. */
 @PrefixGameTestTemplate(false)

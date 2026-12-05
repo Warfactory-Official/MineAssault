@@ -1,13 +1,13 @@
 package com.wf.mineassault.stance;
 
-import com.wf.mineassault.stance.gametest.StanceGameTest;
-import com.wf.mineassault.stance.gametest.StanceFireGameTest;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.fire.Rests;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.stance.client.StanceClient;
 import com.wf.mineassault.stance.debug.StanceCommands;
+import com.wf.mineassault.stance.gametest.StanceFireGameTest;
+import com.wf.mineassault.stance.gametest.StanceGameTest;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;

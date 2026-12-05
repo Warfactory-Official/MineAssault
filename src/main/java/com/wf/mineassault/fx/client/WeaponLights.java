@@ -1,20 +1,20 @@
 package com.wf.mineassault.fx.client;
 
-import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.gemrender.light.LightCookie;
 import com.wf.gemrender.light.LightSink;
 import com.wf.gemrender.light.Lights;
+import com.wf.mineassault.attach.WeaponLight;
+import com.wf.mineassault.fx.debug.FxProbe;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.attach.WeaponLight;
-import com.wf.mineassault.view.WeaponPose;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.view.WeaponPose;
 import com.wf.wflib.cam.api.client.FeedPass;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;

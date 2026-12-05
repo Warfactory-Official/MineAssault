@@ -2,9 +2,9 @@ package com.wf.mineassault.gun;
 
 import com.mojang.serialization.Codec;
 import com.wf.mineassault.MineAssault;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.registries.DeferredHolder;

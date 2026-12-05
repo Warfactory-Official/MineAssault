@@ -1,19 +1,20 @@
 package com.wf.mineassault.pack.def;
 
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticInterface;
+import com.wf.mineassault.pack.SemanticMount;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.wflib.recoil.api.RecoilProfile;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.view.api.ArmLimits;
 import net.minecraft.resources.ResourceLocation;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticInterface;
-import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.pack.SemanticMount;
-import java.util.EnumSet;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -442,16 +443,22 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         public static final Human DEFAULT = new Human(1, 0, 0.6F);
     }
 
-    public record Visual(Kick kick, Roll roll) {
-        public static final Visual DEFAULT = new Visual(new Kick(0.012F, 35F, 0.45F, 0.25F, 0.048F),
-                new Roll(1.44F, 22F, 0.35F, 0.4F, 4.8F));
+    /** Gains per degree of peak climb. {@code shake}: camera roll deg, render only. */
+    public record Visual(Kick kick, Roll roll, RecoilResponse shake) {
+        public static final Visual DEFAULT = new Visual(
+                new Kick(new RecoilResponse(0.02F, new RecoilResponse.Pulse(0.006F, 0.08F), 0.08F), 0.25F, 50),
+                new Roll(new RecoilResponse(1.44F, new RecoilResponse.Spring(22, 0.35F), 4.8F), 0.4F),
+                new RecoilResponse(0.8F, new RecoilResponse.Spring(125, 0.12F), 2));
 
-        /** m per degree of peak climb; spring rad/s; damping; vertical share; cap m. */
-        public record Kick(float gain, float omega, float zeta, float rise, float max) {
+        /**
+         * Back m, pulse (TACZ shoot clips: back by 17 ms, held ~0.1 s); {@code rise} vertical share; {@code tilt}
+         * viewmodel muzzle-up deg per m back (aim unchanged).
+         */
+        public record Kick(RecoilResponse back, float rise, float tilt) {
         }
 
-        /** deg per degree of peak climb; spring rad/s; damping; per-shot weight {@code 1 +- jitter}; cap deg. */
-        public record Roll(float gain, float omega, float zeta, float jitter, float max) {
+        /** deg; per-shot weight {@code 1 +- jitter}. */
+        public record Roll(RecoilResponse response, float jitter) {
         }
     }
 

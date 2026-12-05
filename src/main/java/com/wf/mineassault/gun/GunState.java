@@ -1,29 +1,23 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.ammo.api.AmmoCodecs;
-import com.wf.wflib.barrel.api.BarrelState;
-import com.wf.wflib.magazine.api.MagContents;
-
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wf.mineassault.pack.def.GunDef.FireMode;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.wflib.ammo.api.AmmoCodecs;
+import com.wf.wflib.barrel.api.BarrelState;
+import com.wf.wflib.magazine.api.MagContents;
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.handler.codec.DecoderException;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * {@code mag}: magazine / belt feeds. {@code internal}: internal feed, links 1. {@code sight}: active entry of

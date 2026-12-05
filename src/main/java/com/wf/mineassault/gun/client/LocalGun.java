@@ -1,66 +1,31 @@
 package com.wf.mineassault.gun.client;
 
-import com.wf.mineassault.fire.ShotRules;
-import com.wf.mineassault.aim.Ease;
-import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.wf.ahf.client.StanceClient;
 import com.wf.ahf.config.AhfConfig;
-import com.wf.ahf.stance.AhfStance;
-import com.wf.ahf.stance.Posture;
-import com.wf.ahf.stance.Rest;
-import com.wf.ahf.stance.StanceRequest;
-import com.wf.ahf.stance.StanceState;
-import com.wf.mineassault.aim.AdsRamp;
-import com.wf.mineassault.aim.AimState;
-import com.wf.mineassault.aim.Deadzone;
-import com.wf.mineassault.aim.Recoil;
-import com.wf.mineassault.aim.Smoothed;
-import com.wf.mineassault.aim.Sway;
-import com.wf.mineassault.aim.WalkSway;
+import com.wf.ahf.stance.*;
+import com.wf.mineassault.aim.*;
 import com.wf.mineassault.aim.client.RangeReadout;
 import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.aim.client.WeightClient;
 import com.wf.mineassault.anim.GunAnimator;
-import com.wf.mineassault.attach.Bipods;
-import com.wf.mineassault.attach.SightGeometry;
-import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.attach.*;
 import com.wf.mineassault.attach.client.AttachScreen;
-import com.wf.mineassault.attach.client.LoadPresetScreen;
-import com.wf.mineassault.fire.SightDynamics;
-import com.wf.mineassault.fire.Zeroing;
+import com.wf.mineassault.fire.*;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.fx.client.GunSoundEvents;
-import com.wf.mineassault.gun.ActionAdmission;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.GunItem;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Underbarrel;
-import com.wf.mineassault.aim.BreathHoldCommand;
-import com.wf.mineassault.aim.BreathHoldState;
-import com.wf.mineassault.fire.FireShot;
-import com.wf.mineassault.gun.GunActionResult;
-import com.wf.mineassault.gun.GunCommand;
-import com.wf.mineassault.attach.GunTune;
-import com.wf.mineassault.fire.ShotAck;
-import com.wf.mineassault.aim.SpreadKey;
-import com.wf.mineassault.attach.TuneResult;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.ServerConfig;
+import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.gun.MagIncoming;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.core.api.Seeded;
-import com.wf.wflib.magazine.api.Magazine;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.recoil.api.RecoilRing;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
@@ -72,7 +37,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
@@ -150,8 +114,6 @@ public final class LocalGun {
     private static final RecoilRing recoil = new RecoilRing();
     /** Last shot's climb share taken off by posture / rest, 0..1 ({@link #punch(float)}). */
     private static float punch;
-    /** Camera punch: share of that climb shown; spring rad/s, damping. */
-    static final float PUNCH = 0.6F, PUNCH_OMEGA = 30, PUNCH_ZETA = 0.55F;
     /** Armed weapon ({@link Underbarrel}) of the last tick: recoil curves + sight flex. */
     @Nullable
     private static GunDef fireDef;
@@ -272,7 +234,7 @@ public final class LocalGun {
         return GunFrame.assemble(pt, held, holster.stack(), equipped(p), LocalGun::state, anim, underAnim,
                 underHold(now), now, ads, sprint, stride, bipod.lerp(pt), selector, triggerHeld, incoming,
                 magSwap.unloadPending(), magSwap.swapPending(), stanceFactor(), kick(pt, FRAME_KICK), kickRoll(pt),
-                walkShift(pt, FRAME_WALK), FRAME_OFFSET, FRAME_LEAD);
+                kickTilt(pt), walkShift(pt, FRAME_WALK), FRAME_OFFSET, FRAME_LEAD);
     }
 
     /** Stack in the slot {@link #held} was equipped from (hotbar may have moved since the last tick). */
@@ -345,28 +307,41 @@ public final class LocalGun {
         offsetAt(clock + pt, ads(pt), out);
     }
 
+    /** ADS share kept: kick back, tilt, shake (user 2026-12-05: heavy limit, sight picture clear). */
+    static final float ADS_KICK = 0.3F, ADS_TILT = 0.1F, ADS_SHAKE = 0.1F;
+    /** Camera punch: share of the climb posture / rest took off ({@link #punch}) shown, deg. */
+    static final RecoilResponse PUNCH = new RecoilResponse(0.6F, new RecoilResponse.Spring(30, 0.55F),
+            Float.MAX_VALUE);
+
     /**
-     * Visual kick, view m (+y up, +z back): pitch kick through {@link RecoilRing#spring} (< 0 = forward overshoot).
-     * Translation only: bore keeps the aim ({@code WeaponPose.OFF_AIM_DEG} gate), sight picture kept at ADS.
+     * Visual kick, view m (+y up, +z back). Translation: bore keeps the aim ({@code WeaponPose.OFF_AIM_DEG} gate).
      */
     public static Vector3f kick(float pt, Vector3f out) {
         GunDef.Visual.Kick k = fireDef.recoil().visual().kick();
-        float back = Math.clamp(k.gain() * recoil.spring(now(pt), RecoilRing.PITCH, k.omega(), k.zeta()), -k.max(), k.max());
+        float back = k.back().at(recoil, now(pt), RecoilRing.PITCH) * Mth.lerp(ads(pt), 1, ADS_KICK);
         return out.set(0, back * k.rise(), back);
     }
 
-    /**
-     * Camera punch, deg up: the climb posture / rest took off the last shot ({@link #punch}) x {@link #PUNCH} through
-     * a stiff spring; render only (aim, rounds unchanged).
-     */
+    /** Viewmodel muzzle-up, deg: drawn only, rounds / aim / camera unchanged. */
+    public static float kickTilt(float pt) {
+        GunDef.Visual.Kick k = fireDef.recoil().visual().kick();
+        return k.tilt() * k.back().at(recoil, now(pt), RecoilRing.PITCH) * Mth.lerp(ads(pt), 1, ADS_TILT);
+    }
+
+    /** Camera punch, deg up; render only (aim, rounds unchanged). */
     public static float punch(float pt) {
-        return held == null ? 0 : punch * PUNCH * recoil.spring(now(pt), RecoilRing.PITCH, PUNCH_OMEGA, PUNCH_ZETA);
+        return held == null ? 0 : punch * PUNCH.at(recoil, now(pt), RecoilRing.PITCH);
+    }
+
+    /** Camera roll shake, deg clockwise; render only. */
+    public static float shake(float pt) {
+        return held == null ? 0 : fireDef.recoil().visual().shake().at(recoil, now(pt), RecoilRing.ROLL)
+                * Mth.lerp(ads(pt), 1, ADS_SHAKE);
     }
 
     /** Visual roll, deg clockwise, about a view-parallel axis ({@code WeaponPose.roll}): bore direction kept. */
     public static float kickRoll(float pt) {
-        GunDef.Visual.Roll r = fireDef.recoil().visual().roll();
-        return Math.clamp(r.gain() * recoil.spring(now(pt), RecoilRing.ROLL, r.omega(), r.zeta()), -r.max(), r.max());
+        return fireDef.recoil().visual().roll().response().at(recoil, now(pt), RecoilRing.ROLL);
     }
 
     /** Recoil lead part of {@link #offset}, deg {@code [yaw, pitch]}. */
@@ -733,9 +708,6 @@ public final class LocalGun {
         }
         if (held == null) {
             releaseBreathHold();
-            if (stack.getItem() instanceof Magazine && mc.screen == null && GunKeys.LOAD_PRESET.consumeClick()) {
-                mc.setScreen(new LoadPresetScreen());
-            }
             GunKeys.drain();
             return;
         }

@@ -23,10 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 class GunFrameTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
@@ -54,7 +51,7 @@ class GunFrameTest {
     static GunFrame build(ItemStack holstered, ItemStack equipped, Function<ItemStack, GunState> stateOf, float pt,
                           Smoothed ads, Vector3f kick, float[] offset) {
         return GunFrame.assemble(pt, HELD, holstered, equipped, stateOf, null, null, 0, 1, ads, new Smoothed(),
-                new Smoothed(), 0.25F, new Smoothed(), true, null, true, false, 0.5F, kick, 0, new Vector3f(), offset,
+                new Smoothed(), 0.25F, new Smoothed(), true, null, true, false, 0.5F, kick, 0, 0, new Vector3f(), offset,
                 new float[2]);
     }
 

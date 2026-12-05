@@ -1,28 +1,27 @@
 package com.wf.mineassault.coop.gametest;
 
-import com.wf.mineassault.fire.gametest.FireGameTest;
-import com.wf.mineassault.fire.gametest.FireGameTest.Shooter;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.coop.CoopReload;
 import com.wf.mineassault.fire.ServerFire.Verdict;
-import com.wf.wflib.magazine.api.MagContents;
+import com.wf.mineassault.fire.gametest.FireGameTest;
+import com.wf.mineassault.fire.gametest.FireGameTest.Shooter;
 import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.Run;
+import com.wf.wflib.probe.api.ProbeActions;
+import com.wf.wflib.probe.api.ProbeJobs;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
 import java.util.List;
 import java.util.Optional;
-import com.wf.mineassault.gun.gametest.GunGameTest;
-import com.wf.wflib.probe.api.ProbeActions;
-import com.wf.wflib.probe.api.ProbeJobs;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import static com.wf.mineassault.gun.gametest.GunGameTest.ap;
-import static com.wf.mineassault.gun.gametest.GunGameTest.ball;
-import static com.wf.mineassault.gun.gametest.GunGameTest.item;
-import static com.wf.mineassault.gun.gametest.GunGameTest.runs;
+
+import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 
 /** Co-op reload link under fire. */
 @PrefixGameTestTemplate(false)

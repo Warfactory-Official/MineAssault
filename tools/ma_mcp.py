@@ -124,7 +124,7 @@ def enable_session(game, port, quiet=False, filming=False):
     session = game / "mineassault/harness-session.json"
     if session.exists():
         raise RuntimeError("a harness session already exists; run stop to restore it before starting again")
-    system = game / "config/mineassault-systems.toml"
+    system = game / "config/mineassault/systems.toml"
     before = system.read_text() if system.exists() else None
     text = before or "[systems]\n"
     settings = tomllib.loads(text)
@@ -132,7 +132,7 @@ def enable_session(game, port, quiet=False, filming=False):
         text += "\n[systems]\n"
     section = re.search(r"(?m)^\[systems\][^\n]*(?:\n|$)", text)
     if section is None:
-        raise RuntimeError("cannot locate [systems] in mineassault-systems.toml")
+        raise RuntimeError("cannot locate [systems] in mineassault/systems.toml")
     following = re.search(r"(?m)^\[", text[section.end():])
     end = section.end() + following.start() if following else len(text)
     body = text[section.end():end]

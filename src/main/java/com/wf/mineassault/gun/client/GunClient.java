@@ -27,6 +27,7 @@ public final class GunClient {
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> {
             MaHud.register();
             MagSelect.register();
+            MagLoadClient.register();
         }));
         NeoForge.EVENT_BUS.addListener(Crosshair::onRules);
         NeoForge.EVENT_BUS.addListener(LocalGun::onServerRules);
@@ -36,8 +37,16 @@ public final class GunClient {
         NeoForge.EVENT_BUS.addListener(PackAmmoTooltip::onTooltip);
         NeoForge.EVENT_BUS.addListener(LocalGun::onFrame);
         NeoForge.EVENT_BUS.addListener(LocalGun::onInteract);
+        NeoForge.EVENT_BUS.addListener(MagLoadClient::onInteract);
+        NeoForge.EVENT_BUS.addListener(MagLoadClient::onTick);
+        NeoForge.EVENT_BUS.addListener(MagLoadClient::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(MagLoadClient::onScreenOpening);
+        NeoForge.EVENT_BUS.addListener(MagLoadClient::onRules);
         NvgHand.claim(MineAssault.id("held_gun"), () -> LocalGun.held() != null);
         NeoForge.EVENT_BUS.addListener(GunHud::onLayer);
-        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> LocalGun.reset());
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            LocalGun.reset();
+            MagLoadClient.reset();
+        });
     }
 }

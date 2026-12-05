@@ -1,11 +1,7 @@
 package com.wf.mineassault.gun.client;
 
 import com.wf.gemrender.ui.Canvas;
-import com.wf.mineassault.gun.ActionAdmission;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.PackMagazineItem;
-import com.wf.mineassault.gun.Underbarrel;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -17,7 +13,6 @@ import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -297,6 +292,12 @@ public final class GunHud {
 
     /** Dark rim, then fill: below {@code fill} (of the shape's own height) bright, above grey. */
     static void draw(Canvas c, float[] shape, float x, float y, float w, float h, float fill, float alpha) {
+        draw(c, shape, x, y, w, h, fill, fill, FULL_RGB, alpha);
+    }
+
+    /** + {@code ghostRgb} band from {@code fill} up to {@code ghost >= fill} (rounds about to move). */
+    static void draw(Canvas c, float[] shape, float x, float y, float w, float h, float fill, float ghost, int ghostRgb,
+                     float alpha) {
         int a = Math.round(alpha * 255) << 24;
         int n = MagShape.toScreen(shape, x, y, w, h, PTS);
         float top = Float.POSITIVE_INFINITY;
@@ -307,7 +308,10 @@ public final class GunHud {
         }
         MagShape.dilate(PTS, n, OUTLINE, RIM);
         emit(c, RIM, n, Float.NEGATIVE_INFINITY, a | OUTLINE_RGB, 0);
-        emit(c, PTS, n, bottom - fill * (bottom - top), a | FULL_RGB, a | EMPTY_RGB);
+        emit(c, PTS, n, bottom - ghost * (bottom - top), a | ghostRgb, a | EMPTY_RGB);
+        if (ghost > fill) {
+            emit(c, PTS, n, bottom - fill * (bottom - top), a | FULL_RGB, 0);
+        }
     }
 
     private static void emit(Canvas c, float[] pts, int n, float cut, int below, int above) {
@@ -316,7 +320,9 @@ public final class GunHud {
             float y0 = TRAPS[6 * i];
             float y1 = TRAPS[6 * i + 1];
             int color = y0 >= cut ? below : above;
-            c.quad(TRAPS[6 * i + 2], y0, TRAPS[6 * i + 3], y1, TRAPS[6 * i + 5], y1, TRAPS[6 * i + 4], y0, color);
+            if ((color >>> 24) != 0) {
+                c.quad(TRAPS[6 * i + 2], y0, TRAPS[6 * i + 3], y1, TRAPS[6 * i + 5], y1, TRAPS[6 * i + 4], y0, color);
+            }
         }
     }
 }

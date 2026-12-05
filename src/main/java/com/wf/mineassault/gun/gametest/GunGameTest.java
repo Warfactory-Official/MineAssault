@@ -1,30 +1,18 @@
 package com.wf.mineassault.gun.gametest;
 
-import com.wf.wflib.magazine.api.MagFill;
-import com.wf.wflib.magazine.api.PlayerRounds;
-
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.DynamicOps;
-import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.GunActions.Kind;
 import com.wf.mineassault.gun.GunActions.Result;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.gun.Guns;
-import com.wf.wflib.magazine.api.LoadPreset;
-import com.wf.wflib.magazine.api.MagContents;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.MagazineActions;
-import com.wf.mineassault.gun.GunContent;
-import com.wf.wflib.magazine.api.Run;
-import com.wf.mineassault.gun.Switching;
-import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.pack.gametest.PackGameTest;
+import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.magazine.api.*;
+import com.wf.wflib.round.api.KineticPresets;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.Holder;
@@ -46,13 +34,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import com.wf.mineassault.pack.gametest.PackGameTest;
-import com.wf.wflib.round.api.KineticPresets;
+import java.util.*;
 
 /** Server gun state machine on a FakePlayer; main hand = slot 0. */
 @PrefixGameTestTemplate(false)
@@ -441,7 +423,8 @@ public final class GunGameTest {
                 "catalogue variant in both");
         h.assertTrue(p.getInventory().items.get(1).isEmpty() && p.getInventory().items.get(2).getCount() == 20,
                 "12 gauge (pack calibre item) untouched");
-        h.assertTrue(MagazineActions.fillRequested(p, LoadPreset.of(rl("matest:r12g"))) == -1, "12 gauge refused");
+        p.getInventory().items.set(0, box);
+        h.assertTrue("calibre".equals(MagLoad.refusal(p, LoadPreset.of(rl("matest:r12g")))), "12 gauge refused");
         h.succeed();
     }
 
@@ -488,52 +471,83 @@ public final class GunGameTest {
                 .thenSucceed();
     }
 
-    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
-    public static void magazineItemLoadsAndUnloads(GameTestHelper h) {
+    /**
+     * {@link MagLoad}: one round per interval by preset, stopped => seated rounds stay, ends when a kind runs out;
+     * unload top first at half the interval; leaving the slot stops it.
+     */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 300)
+    public static void timedLoadSeatsRoundByRound(GameTestHelper h) {
         FakePlayer p = player(h, RIFLE);
         ItemStack mag = magazine(STANAG, MagContents.EMPTY);
         p.getInventory().items.set(0, mag);
         p.getInventory().offhand.set(0, AmmoItems.stack(ap(), 5));
         p.getInventory().items.set(1, AmmoItems.stack(ball(), 64));
-        p.getInventory().items.set(2, AmmoItems.stack(rl("matest:r12g"), 64));
-        mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(MagFill.contents(mag).equals(runs(1, ap(), 5)), "offhand kind first");
-        mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(MagFill.contents(mag).equals(new MagContents(List.of(new Run(ap(), 5), new Run(ball(), 25)), 1)),
-                "ball on top, stops at capacity: " + MagFill.contents(mag));
-        h.assertTrue(p.getInventory().items.get(1).getCount() == 39, "25 taken");
-        h.assertTrue(p.getInventory().items.get(2).getCount() == 64, "other calibre untouched");
-        p.setShiftKeyDown(true);
-        mag.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        p.setShiftKeyDown(false);
-        h.assertTrue(MagFill.contents(mag).isEmpty(), "unloaded");
-        h.assertTrue(new PlayerRounds(p).count(ball()) == 64, "ball back");
-        h.assertTrue(new PlayerRounds(p).count(ap()) == 5, "ap back");
+        double seconds = ServerConfig.MAG_LOAD_SECONDS.get();
+        int t = MagLoad.roundTicks(mag, seconds, false);
+        int u = MagLoad.roundTicks(mag, seconds, true);
         LoadPreset tracer3 = new LoadPreset(ap(), new LoadPreset.Mix(ball(), LoadPreset.Pattern.EVERY_NTH, 3));
-        h.assertTrue(MagFill.fill(new PlayerRounds(p), mag, tracer3) == 8, "stops when AP (5) runs out at position 9");
-        h.assertTrue(MagFill.contents(mag).runs().equals(List.of(new Run(ball(), 1), new Run(ap(), 2),
-                new Run(ball(), 1), new Run(ap(), 2), new Run(ball(), 1), new Run(ap(), 1))),
-                "preset: " + MagFill.contents(mag));
-        h.succeed();
+        h.assertTrue("no_rounds".equals(MagLoad.refusal(p, LoadPreset.of(rl("wflib:5.56x45/tracer")))),
+                "uncarried kind refused");
+        MagLoad.start(p, 1, tracer3);
+        h.assertTrue(MagLoad.running(p), "started");
+        h.startSequence()
+                .thenIdle(4 * t + t / 2)
+                .thenExecute(() -> {
+                    h.assertTrue(MagFill.contents(mag).total() == 4, "4 intervals: " + MagFill.contents(mag));
+                    MagLoad.stop(p, MagLoad.End.REQUESTED);
+                })
+                .thenIdle(2 * t)
+                .thenExecute(() -> {
+                    h.assertTrue(MagFill.contents(mag).total() == 4, "stopped: " + MagFill.contents(mag));
+                    MagLoad.start(p, 2, tracer3);
+                })
+                .thenIdle(6 * t)
+                .thenExecute(() -> {
+                    h.assertTrue(!MagLoad.running(p), "ended: AP (5) gone at position 9");
+                    h.assertTrue(MagFill.contents(mag).runs().equals(List.of(new Run(ball(), 1), new Run(ap(), 2),
+                            new Run(ball(), 1), new Run(ap(), 2), new Run(ball(), 1), new Run(ap(), 1))),
+                            "preset: " + MagFill.contents(mag));
+                    h.assertTrue(new PlayerRounds(p).count(ap()) == 0 && new PlayerRounds(p).count(ball()) == 61,
+                            "taken from the inventory");
+                    MagLoad.start(p, 3, null);
+                })
+                .thenIdle(2 * u + 1)
+                .thenExecute(() -> {
+                    h.assertTrue(MagFill.contents(mag).runs().equals(List.of(new Run(ball(), 1), new Run(ap(), 2),
+                            new Run(ball(), 1), new Run(ap(), 2))), "2 off the top: " + MagFill.contents(mag));
+                    h.assertTrue(new PlayerRounds(p).count(ap()) == 1 && new PlayerRounds(p).count(ball()) == 62,
+                            "back to the inventory");
+                    p.getInventory().selected = 2;
+                })
+                .thenIdle(2 * u)
+                .thenExecute(() -> {
+                    h.assertTrue(!MagLoad.running(p) && MagFill.contents(mag).total() == 6, "slot left: stopped");
+                })
+                .thenSucceed();
     }
 
-    /** {@code FillMag} handler: main-hand magazine by preset; wrong calibre or no magazine refused. */
-    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    /** {@code LoadMag}: refusals; mix LAST_N = bottom rounds. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void loadPresetRequest(GameTestHelper h) {
         FakePlayer p = player(h, RIFLE);
         p.getInventory().items.set(1, AmmoItems.stack(ball(), 20));
         p.getInventory().items.set(2, AmmoItems.stack(ap(), 20));
         p.getInventory().items.set(3, AmmoItems.stack(rl("matest:r12g"), 20));
         LoadPreset mix = new LoadPreset(ball(), new LoadPreset.Mix(ap(), LoadPreset.Pattern.LAST_N, 4));
-        h.assertTrue(MagazineActions.fillRequested(p, mix) == -1, "gun in hand");
+        h.assertTrue("no_magazine".equals(MagLoad.refusal(p, mix)), "gun in hand");
         p.getInventory().items.set(0, magazine(STANAG, MagContents.EMPTY));
-        h.assertTrue(MagazineActions.fillRequested(p, LoadPreset.of(rl("matest:r12g"))) == -1, "12g in a 5.56 magazine");
-        h.assertTrue(MagazineActions.fillRequested(p, new LoadPreset(ball(), new LoadPreset.Mix(rl("matest:r12g"),
-                LoadPreset.Pattern.LAST_N, 4))) == -1, "12g mix");
-        h.assertTrue(MagazineActions.fillRequested(p, mix) == 24, "20 ball on 4 ap");
-        h.assertTrue(MagFill.contents(p.getMainHandItem()).runs().equals(List.of(new Run(ap(), 4), new Run(ball(), 20))),
-                "last 4 = bottom = ap: " + MagFill.contents(p.getMainHandItem()));
-        h.succeed();
+        h.assertTrue("calibre".equals(MagLoad.refusal(p, LoadPreset.of(rl("matest:r12g")))), "12g in a 5.56 magazine");
+        h.assertTrue("calibre".equals(MagLoad.refusal(p, new LoadPreset(ball(), new LoadPreset.Mix(rl("matest:r12g"),
+                LoadPreset.Pattern.LAST_N, 4)))), "12g mix");
+        h.assertTrue("empty".equals(MagLoad.refusal(p, null)), "nothing to unload");
+        MagLoad.start(p, 1, mix);
+        int t = MagLoad.roundTicks(p.getMainHandItem(), ServerConfig.MAG_LOAD_SECONDS.get(), false);
+        h.runAfterDelay(25L * t, () -> {
+            h.assertTrue(!MagLoad.running(p), "ended: ball gone");
+            h.assertTrue(MagFill.contents(p.getMainHandItem()).runs().equals(List.of(new Run(ap(), 4),
+                    new Run(ball(), 20))), "last 4 = bottom = ap: " + MagFill.contents(p.getMainHandItem()));
+            h.succeed();
+        });
     }
 
     /** Coupled magazine loads {@code capacity} per half; its bar reads the whole pair. */

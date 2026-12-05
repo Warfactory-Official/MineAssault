@@ -2,11 +2,9 @@ package com.wf.mineassault.view;
 
 import com.wf.mineassault.anim.GunAnimator;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Vector2fc;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.joml.*;
+
+import java.lang.Math;
 
 /**
  * First-person hand frame decision: sway + kick + offsets -> wall ({@link Wall}) -> {@link WeaponPose} layers ->
@@ -28,7 +26,7 @@ final class HandFrame {
     static final class In {
         GunAnimator.Sample sample;
         boolean sprintDriven;
-        float now, ads, sprint, shoulder, stanceFactor, kickRoll, handFov, adsCut, drawProgress = Float.NaN;
+        float now, ads, sprint, shoulder, stanceFactor, kickRoll, kickTilt, handFov, adsCut, drawProgress = Float.NaN;
         boolean bobView, pistolHold, anchored;
         boolean leftArms() {
             return ShoulderSwap.left(shoulder);
@@ -106,6 +104,9 @@ final class HandFrame {
                 in.anchored, x);
         if (in.kickRoll != 0) {
             WeaponPose.roll(x, pocket, ads, in.kickRoll, roll);
+        }
+        if (in.kickTilt != 0) {
+            WeaponPose.tilt(x, pocket, ads, in.kickTilt, roll);
         }
         float lead = DrawLead.weight(in.drawProgress);
         if (lead > 0) {

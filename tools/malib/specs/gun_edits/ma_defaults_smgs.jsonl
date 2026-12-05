@@ -31,3 +31,4 @@
 {"gun": "bizon", "op": "stroke", "mm": 96, "why": "carrier rear -18 mm -> receiver rear wall 86 mm (Object_14); fire clip 1.08x => 104", "time": "2026-12-04T15:47:43+00:00"}
 {"gun": "bizon", "op": "extras", "role": "mag_socket", "key": "mineassaultMagBase", "value": [0.0, -0.062, 0.0], "time": "2026-12-04T15:55:56+00:00"}
 {"gun": "bizon", "op": "extras", "role": "mag_socket", "key": "mineassaultMagTurnRate", "value": 200, "time": "2026-12-04T16:05:15+00:00"}
+{"gun": "mp5k", "op": "frame", "role": "butt", "by": [0, -17, 0], "time": "2026-12-05T12:19:53+00:00"}

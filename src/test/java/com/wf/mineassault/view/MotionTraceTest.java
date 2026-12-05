@@ -1,12 +1,6 @@
 package com.wf.mineassault.view;
 
-import com.wf.mineassault.anim.GunPoser;
-
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
 import com.google.gson.stream.JsonWriter;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPaletteLayout;
@@ -16,13 +10,8 @@ import com.wf.gemrender.vendor.jgltf.model.AnimationModel;
 import com.wf.gemrender.vendor.jgltf.model.GltfModel;
 import com.wf.gemrender.vendor.jgltf.model.io.GltfModelReader;
 import com.wf.gemrender.vendor.mcgltf.animation.GltfAnimationCreator;
-import com.wf.mineassault.pack.MotionChannel;
-import com.wf.mineassault.pack.MotionRig;
-import com.wf.mineassault.pack.MotionTargetRig;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.pack.MotionBinding;
-import com.wf.mineassault.pack.ModelFrames;
+import com.wf.mineassault.anim.GunPoser;
+import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.wflib.view.api.ArmLimits;
@@ -30,6 +19,7 @@ import com.wf.wflib.view.api.ArmViewPose;
 import com.wf.wflib.view.api.ForearmTwist;
 import com.wf.wflib.view.api.PlayerArms;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -46,7 +36,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.jetbrains.annotations.Nullable;
 
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 

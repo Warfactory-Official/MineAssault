@@ -1,12 +1,12 @@
 package com.wf.mineassault.pack;
 
+import com.wf.wflib.packs.api.PackException;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import com.wf.wflib.packs.api.PackException;
 
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 

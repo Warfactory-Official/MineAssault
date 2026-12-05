@@ -9,7 +9,6 @@ import com.wf.mineassault.pack.def.Slot;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Pure edits of a gun's attachments and sight settings; each re-checks fit and leaves tree-derived state

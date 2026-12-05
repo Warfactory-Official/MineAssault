@@ -1,9 +1,9 @@
 package com.wf.mineassault.view;
 
 import com.wf.mineassault.gun.MagIncoming;
-import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
+import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -13,12 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Magazine shown at MAG_SOCKET: own model per magazine; the seated one until the server swaps it. */
 class MagDrawTest {

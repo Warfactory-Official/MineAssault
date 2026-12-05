@@ -15,6 +15,8 @@ public final class ServerConfig {
     public static final ModConfigSpec.EnumValue<Cycle> CYCLE_ACTION;
     public static final ModConfigSpec.DoubleValue FLASHBANG_STUN_SECONDS;
     public static final ModConfigSpec.BooleanValue DURABILITY;
+    public static final double DEFAULT_MAG_LOAD_SECONDS = 0.35;
+    public static final ModConfigSpec.DoubleValue MAG_LOAD_SECONDS;
 
     public enum Cycle {AUTOMATIC, MANUAL}
 
@@ -41,6 +43,9 @@ public final class ServerConfig {
         DURABILITY = b.comment("Gun part and suppressor wear: shots, rain, swimming, barrel heat wear, and the jams, misfires "
                         + "and lost suppression it causes; off => none applied and worn parts act new; synced.")
                 .define("durability", true);
+        MAG_LOAD_SECONDS = b.comment("Seconds to load one round into a magazine by hand (unloading: half); a magazine's "
+                        + "own loadSecondsPerRound wins; synced.")
+                .defineInRange("magLoadSecondsPerRound", DEFAULT_MAG_LOAD_SECONDS, 0.05, 10.0);
         SPEC = b.build();
     }
 

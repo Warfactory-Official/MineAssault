@@ -188,6 +188,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `inertia` | vec3 | diagonal `[Ix, Iy, Iz]`, kg m^2 | geometry-box estimate | n |
 | `hudShape` | vec2[3..32] | closed polygon in [0,1]^2 (box 11:20, y up); filled bottom -> top over its own height; `tools/mag_hud_shapes.py --write` derives it from `model` | from `feed` | n |
 | `coupled` | int 1..8 | magazines taped together, `capacity` each; not with `feed: belt` | 1 | n |
+| `loadSecondsPerRound` | float > 0 | s per round loaded by hand; unloading half | server `magLoadSecondsPerRound` (0.35) | n |
 | `roundNodes` | map node -> int >= 0 | own model; node `n` drawn while its half (`n / capacity`, fed order) holds more than `n % capacity`; uncoupled: while rounds > `n` | {} | n |
 | `belt` | `{link: RL, pitch: m}` | `feed: belt` only; `link` = model of one link + round (origin on the cartridge axis, X along the belt away from the feed, Z = cartridge axis, metres); drawn per loaded round from the gun's `belt_feed` (X = belt leaving, Z = cartridge axis) through its `belt_guide`s (links pinned on the curve; belt has no collision => guides route it clear of the gun) into the seated box (mouth = box `belt_mouth`, else derived: belt's hang from the tray, first link inside the box bounds; guides unused; `belt_spawn` ignored), no box model => hanging from the last guide, cut at the screen bottom | | n |
 
@@ -334,8 +335,9 @@ Physics, built at link (`aim.RecoilPhysics`; calibration + sources: memory `ma-r
 ### recoil.visual
 | field | type | unit | default |
 |---|---|---|---|
-| `kick` | `{gain, omega, zeta, rise, max}` | gain m per deg of standing unrested peak climb (posture / rest never shrink it; prone x1.25) >= 0; omega rad/s > 0; zeta damping (0,1); rise = vertical share >= 0; max m >= 0 | 0.012 / 35 / 0.45 / 0.25 / 0.048 |
+| `kick` | `{gain, attack, decay, rise, max, tilt}` | gain m back per deg of standing unrested peak climb (posture / rest never shrink it; prone x1.25) >= 0; pulse `e^(-t/decay) - e^(-t/attack)` s, attack < decay (no overshoot => bursts hold back); rise = vertical share >= 0; max m >= 0; tilt = drawn muzzle-up deg per m back (aim unchanged). ADS keeps 0.3 back, 0.1 tilt | 0.02 / 0.006 / 0.08 / 0.25 / 0.08 / 50 |
 | `roll` | `{gain, omega, zeta, jitter, max}` | gain deg per deg of peak climb >= 0; omega rad/s > 0; zeta (0,1); jitter [0,1]: per-shot weight `1 +- jitter`; max deg >= 0 | 1.44 / 22 / 0.35 / 0.4 / 4.8 |
+| `shake` | `{gain, omega, zeta, max}` | camera roll, render only; gain deg per deg of peak climb >= 0; spring as `roll`; ADS keeps 0.1 | 0.8 / 125 / 0.12 / 2 |
 
 - Missing key => default; unknown key => error.
 
@@ -632,7 +634,7 @@ Gun `maintenance` / family def `maintenance`; precedence gun > family > class. S
 - Hip placement: a shouldered gun seats its rear body behind and right of the eye; a pistol places `grip_right` at the forward hand pocket, then turns about the right shoulder. `pose.hip.offset` corrects an individual gun.
 - Left shoulder: none on the `rpg` set (any view; right shoulder only).
 - First-person left shoulder (left step, AHF `StanceState.shoulder` w): gun moved rigidly to the mirror of its rest pose about the bore plane (hip; through `breech`, model X normal) -> active sight's eye frame (ADS, by ADS weight; full ADS = right-shoulder sight picture), never reflected (sights, PiP, decals intact), dipped 0.35 m at w 0.5; input motion (sway, aim lag, recoil, inertia) carried, not mirrored. w > 0.5: arms = exact mirror of the right-shoulder solve about the same plane (hand on contact h -> drawn gun's mirror of h); weapon-frame motion mirrored, mechanisms carried rigidly (bolt / charging handle travel unmirrored), magazine / dropped magazine / held round mirrored about their rest, blended to rigid by the right arm's work share below (en-bloc clip, held round ride its hand); grip_right hand on a bolt / charging handle not left of the bore => right arm works it unmirrored, left hand holds the grip, gun motion pinned about the grip (any view); grip_left hand working a bolt / charging handle grab > 1 cm left of the bore (source hand < 0.12 m of the grab, span touching a part run) off its grip => left arm works it unmirrored, right arm holds its goal (any view; 0.25 s ease, hold leads 0.4 s); a keyed hand within 4 cm of a part (part channel grab / part, `belt_guide`) carried onto the drawn part (side parts: else 2|x| off). Gap: hand rotation stays mirrored on side parts.
-- Client debug: set `debugNodes = true` in `config/mineassault-client.toml`, or toggle `/ma pose nodes [on|off]` in a dev world / with permission 2. Every gun, attachment, and separate magazine node is drawn as a screen-space cross; sight, socket, grip, hip pivot, and butt points are labelled. The overlay reports visible node count, pocket/pivot/butt coordinates in metres, and the node closest to the screen centre.
+- Client debug: set `debugNodes = true` in `config/mineassault/client.toml`, or toggle `/ma pose nodes [on|off]` in a dev world / with permission 2. Every gun, attachment, and separate magazine node is drawn as a screen-space cross; sight, socket, grip, hip pivot, and butt points are labelled. The overlay reports visible node count, pocket/pivot/butt coordinates in metres, and the node closest to the screen centre.
 
 ### pose sets
 `assets/<ns>/animations/<path>.glb`, id `<ns>:<path>`; AHF animation GLB (AHF `docs/DESIGN.md` "Animation files"; Bedrock / TACZ player-animation JSON: bake with AHF `tools/bedrock2glb`). Loaded both sides from pack files at construction: server rig == client render.
@@ -719,7 +721,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `occupies` | slot[] != `slot`, unique | suit: listed slots kept empty while worn (equip refused / ejected), hits there resolve against this piece; not with `nvgMount` | [] | n |
 
 | `exo` | object, see [Exoskeleton](#exoskeleton) | powered-armour capabilities | none | n |
-| `selfDress` | bool | wearer may equip / remove unaided; false => only another player or an armour stand, via the probe (WFLib `wflib-armor.toml`: `assistTicks`, `standTicks`; its `selfDress = false` covers every piece) | true | n |
+| `selfDress` | bool | wearer may equip / remove unaided; false => only another player or an armour stand, via the probe (WFLib `wflib/armor.toml`: `assistTicks`, `standTicks`; its `selfDress = false` covers every piece) | true | n |
 | `sounds` | map cue -> sound | cues `walk` `jump` `land` `hitAbsorbed` `hitPenetrated`; sound = `{event, volume = 1, pitch = 1, pitchRandom = 0, range = 16, delay = 0}`, `event` = any id in a loaded `sounds.json`. Server-side, layered over vanilla step / jump / fall. Movement cues: outermost of feet, legs, chest, head defining it. Hit cues: `hitAbsorbed` = stopped, `hitPenetrated` = reduced or through; silent when nothing absorbed. Landing needs fall > 1 block. Slider: Options > Music & Sounds > Armour | {} | n |
 
 - `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.

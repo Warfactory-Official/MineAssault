@@ -1,11 +1,11 @@
 package com.wf.mineassault.fire;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
 import java.util.function.DoubleUnaryOperator;
-import net.minecraft.util.Mth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

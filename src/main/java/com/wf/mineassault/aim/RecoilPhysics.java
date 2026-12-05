@@ -1,9 +1,9 @@
 package com.wf.mineassault.aim;
 
+import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Weights;
-import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.SemanticRig;
@@ -14,6 +14,7 @@ import com.wf.wflib.ammo.api.CalibreKind;
 import com.wf.wflib.recoil.api.RecoilCurves;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.recoil.api.RecoilProfile.CurveKey;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.round.api.KineticPreset;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
@@ -107,21 +108,23 @@ public final class RecoilPhysics {
      * the mouse is the hold; field data = RecoilPhysicsTest.FIELD_RESIDUAL), lateral
      * contact offset m (right of the bore => right drift), weapon share of the transient, yaw scatter x peak climb,
      * gun inertia {@code I = ratio M l^2} (fit over the default models' meshes: shoulder median 0.256, pistol 0.328),
-     * recovery delay s / rate 1/s / pulled share, viewmodel kick m and roll deg per m/s recoil velocity.
+     * recovery delay s / rate 1/s / pulled share, viewmodel kick m, roll deg, camera shake deg per m/s recoil
+     * velocity. Shoulder kick 0.012 = 1.4x 0.0086 (user 2026-12-05: TACZ reads stronger; 1.7x + 2.5x stack cap =>
+     * AKM 5.2 cm hip "excessive"; TACZ AK-47 ~3 cm held).
      */
     record HumanParams(float k, float c, float armInertia, float residual, float lateral, float weaponShare,
                        float scatter, float inertiaRatio, float recoveryDelay, float recoveryRate, float pull,
-                       float kickPerVelocity, float rollPerVelocity) {
+                       float kickPerVelocity, float rollPerVelocity, float shakePerVelocity) {
     }
 
     static HumanParams human(GunDef.Brace h) {
         return switch (h) {
             case SHOULDER -> new HumanParams(353.1F, 14.1F, 0.10F, 0.6F, 0.02F, 0.75F, 0.8F, 0.26F, 0.12F, 2.5F, 0F,
-                    0.0086F, 1.04F);
+                    0.012F, 1.04F, 0.38F);
             case PISTOL -> new HumanParams(45F, 0.8F, 0.02F, 0.1F, 0.005F, 0.8F, 0.5F, 0.33F, 0.08F, 6F, 0.9F,
-                    0.003F, 0.25F);
+                    0.003F, 0.25F, 0.2F);
             case MOUNTED -> new HumanParams(3000F, 200F, 0.5F, 0.05F, 0, 0.2F, 0.3F, 0.26F, 0.1F, 8F, 1F, 0.002F,
-                    0.3F);
+                    0.3F, 0.1F);
         };
     }
 
@@ -137,6 +140,10 @@ public final class RecoilPhysics {
     static final float DEFAULT_D = 0.045F, DEFAULT_L_SHOULDER = 0.8F, DEFAULT_L_PISTOL = 0.15F;
     /** Bore height floor, m: rigs with the contact at / over the bore (lahti_l39, spg9, kord) would dip or not rise. */
     static final float MIN_D = 0.015F;
+    /** Pistol kick decay s: quicker return than the shoulder default. */
+    static final float PISTOL_KICK_DECAY = 0.05F;
+    /** Kick cap x one nominal shot: bursts hold back, spread draws never stack past it. */
+    static final float KICK_CAP = 1.2F;
 
     private RecoilPhysics() {
     }
@@ -353,18 +360,22 @@ public final class RecoilPhysics {
         return out;
     }
 
-    /** Kick / roll sized by recoil velocity, gains per degree of the camera's peak climb. */
+    /** Kick / roll / shake sized by recoil velocity, gains per degree of the camera's peak climb. */
     static GunDef.Visual visual(float recoilVelocity, float peak, float w, HumanParams h, GunDef.Brace hold) {
         GunDef.Visual d = GunDef.Visual.DEFAULT;
         float cameraPeak = Math.max((1 - w + h.residual()) * peak, 0.05F);
         float kick = h.kickPerVelocity() * recoilVelocity, roll = h.rollPerVelocity() * recoilVelocity;
+        float shake = h.shakePerVelocity() * recoilVelocity;
         GunDef.Visual.Kick k = d.kick();
-        GunDef.Visual.Roll r = d.roll();
         boolean pistol = hold == GunDef.Brace.PISTOL;
+        RecoilResponse back = pistol
+                ? new RecoilResponse(0, new RecoilResponse.Pulse(((RecoilResponse.Pulse) k.back().kernel()).attack(),
+                PISTOL_KICK_DECAY), 0) : k.back();
         return new GunDef.Visual(
-                new GunDef.Visual.Kick(kick / cameraPeak, pistol ? 45 : k.omega(), k.zeta(), pistol ? 0.8F : k.rise(),
-                        2.5F * kick),
-                new GunDef.Visual.Roll(roll / cameraPeak, r.omega(), r.zeta(), r.jitter(), 2.5F * roll));
+                new GunDef.Visual.Kick(back.withGain(kick / cameraPeak, KICK_CAP * kick), pistol ? 0.8F : k.rise(),
+                        k.tilt()),
+                new GunDef.Visual.Roll(d.roll().response().withGain(roll / cameraPeak, 2.5F * roll), d.roll().jitter()),
+                d.shake().withGain(shake / cameraPeak, 2.5F * shake));
     }
 
     private static float smooth(float x) {

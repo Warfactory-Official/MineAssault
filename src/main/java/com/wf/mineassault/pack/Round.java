@@ -1,11 +1,11 @@
 package com.wf.mineassault.pack;
 
-import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.mineassault.MineAssault;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.Casing;
+import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

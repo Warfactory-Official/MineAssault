@@ -7,8 +7,8 @@ import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.GunRig;
 import com.wf.wflib.belt.api.BeltChain;
-import com.wf.wflib.ui.api.WidgetDef;
 import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.ui.api.WidgetDef;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.List;

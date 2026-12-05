@@ -1,11 +1,12 @@
 package com.wf.mineassault.aim.client;
 
-import com.wf.mineassault.aim.debug.AimProbe;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.wf.mineassault.aim.debug.AimProbe;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -16,6 +17,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -24,8 +26,6 @@ import org.joml.Matrix4f;
 
 import java.util.List;
 import java.util.Locale;
-import com.wf.mineassault.gun.client.LocalGun;
-import net.minecraft.world.phys.AABB;
 
 /**
  * Sight rangefinder ({@code sight.rangefinder}), key {@code rangefind}: ray from the camera along the aim (sway +

@@ -6,22 +6,10 @@ import com.wf.ahf.stance.AhfStance;
 import com.wf.ahf.stance.Rest;
 import com.wf.ahf.stance.StanceRequest;
 import com.wf.ahf.stance.StanceState;
-import com.wf.mineassault.aim.AdsRamp;
-import com.wf.mineassault.aim.BreathHold;
-import com.wf.mineassault.aim.Deadzone;
-import com.wf.mineassault.aim.Sway;
-import com.wf.mineassault.aim.WeightServer;
+import com.wf.mineassault.aim.*;
 import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.fx.ServerGunFx;
-import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.gun.GunItem;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Underbarrel;
-import com.wf.mineassault.aim.BreathHoldState;
-import com.wf.mineassault.aim.SpreadKey;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.BreathHoldTime;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.ServerConfig;
@@ -42,6 +30,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -50,13 +39,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import net.neoforged.neoforge.common.NeoForge;
+import java.util.*;
 
 /**
  * Server half of the fire netcode: per player {@link ShotSession} fed from the world, consume, launch, ack. Server

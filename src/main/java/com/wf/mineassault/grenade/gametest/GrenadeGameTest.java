@@ -1,24 +1,22 @@
 package com.wf.mineassault.grenade.gametest;
 
 import com.wf.ahf.hook.AhfHooks;
-import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.grenade.GrenadeHandling;
+import com.wf.mineassault.coop.gametest.CoopGameTest;
+import com.wf.mineassault.grenade.*;
 import com.wf.mineassault.grenade.GrenadeHandling.Command;
 import com.wf.mineassault.grenade.GrenadeHandling.State;
-import com.wf.mineassault.grenade.GrenadePoses;
-import com.wf.mineassault.grenade.Stun;
-import com.wf.mineassault.grenade.GrenadeItem;
+import com.wf.mineassault.pack.ServerConfig;
 import com.wf.wflib.grenade.api.ChargeSpec;
 import com.wf.wflib.grenade.api.ThrownCharge;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -26,8 +24,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
-import com.wf.mineassault.grenade.GrenadeContent;
-import com.wf.mineassault.coop.gametest.CoopGameTest;
 
 import static com.wf.mineassault.gun.gametest.GunGameTest.item;
 

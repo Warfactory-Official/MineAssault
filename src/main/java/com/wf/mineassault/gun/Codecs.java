@@ -3,7 +3,6 @@ package com.wf.mineassault.gun;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.wf.mineassault.attach.AttachmentItem;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.mineassault.pack.def.Named;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;

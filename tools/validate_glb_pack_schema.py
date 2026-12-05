@@ -68,7 +68,8 @@ up.GUN_FIELDS['inertia'] = up.VEC3
 up.MAGAZINE = up.obj(dict(up.COMMON, calibre=up.rl, capacity=up.num(1, integer=True),
                           feed=up.enum('box', 'belt'), maxLinks=up.num(1, integer=True), massKg=up.NONNEG,
                           hudShape=up.polygon, coupled=up.num(1, 8, integer=True), roundNodes=up.NODE_COUNTS,
-                          centerOfMass=up.VEC3, inertia=up.VEC3), ('calibre', 'capacity'))
+                          centerOfMass=up.VEC3, inertia=up.VEC3, loadSecondsPerRound=up.POS),
+                     ('calibre', 'capacity'))
 _old_attachment = up.ATTACHMENT
 def _attachment_with_mass_properties(value, path, errors):
     if not isinstance(value, dict):

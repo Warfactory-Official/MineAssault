@@ -1,18 +1,14 @@
 package com.wf.mineassault.pack.def;
 
-import com.wf.wflib.armor.api.ArmorSounds;
-import com.wf.wflib.armor.api.ArmorSpec;
-import com.wf.wflib.armor.api.ArmorUnits;
-import com.wf.wflib.armor.api.ProtectionRow;
-import com.wf.wflib.armor.api.ProtectionType;
+import com.wf.wflib.armor.api.*;
 import com.wf.wflib.armor.api.exo.ExoSpec;
-import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.jetbrains.annotations.Nullable;
 
 /** Worn armour piece => WFLib {@code ArmorPieceItem}; {@code display.model} = armour-frame glTF. */
 public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int durability,

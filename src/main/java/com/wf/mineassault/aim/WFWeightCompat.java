@@ -1,8 +1,8 @@
 package com.wf.mineassault.aim;
 
+import com.wf.mineassault.gun.Weights;
 import com.wf.wfweight.api.IWeightCompatProvider;
 import com.wf.wfweight.api.WeightCompatRegistry;
-import com.wf.mineassault.gun.Weights;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.OptionalDouble;

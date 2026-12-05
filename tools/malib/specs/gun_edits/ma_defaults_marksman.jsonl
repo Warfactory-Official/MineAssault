@@ -46,3 +46,4 @@
 {"gun": "vss", "op": "piece", "name": "selector lever", "box": [[7.5, 25, 55], [15, 55, 110]], "proud": 8.5, "under": "selector", "time": "2026-12-03T21:15:04+00:00"}
 {"gun": "vss", "op": "selector", "axis": "x", "degs": [0, -10], "time": "2026-12-03T21:15:04+00:00"}
 {"gun": "sks", "op": "stroke", "mm": 72, "why": "user: carrier penetrates the stock; 73 mm free to the receiver end cap", "floor": false, "time": "2026-12-03T21:17:45+00:00"}
+{"gun": "svdk", "op": "frame", "role": "butt", "by": [0, 40, 0], "time": "2026-12-05T12:19:42+00:00"}

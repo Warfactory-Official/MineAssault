@@ -7,22 +7,23 @@ import com.mojang.math.Axis;
 import com.wf.ahf.client.body.AhfBody;
 import com.wf.ahf.client.body.BodyRenderer;
 import com.wf.ahf.client.pose.RenderPose;
-import com.wf.mineassault.attach.Sights;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Guns;
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.rig.ArmSolver;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.ArmGoals;
 import com.wf.mineassault.anim.GunArmOwnership;
 import com.wf.mineassault.anim.GunPoser;
-import net.minecraft.client.Minecraft;
-import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -31,16 +32,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.joml.*;
 
+import java.lang.Math;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.util.RandomSource;
 
 /**
  * Applies semantic grip targets to third-person player arms without per-axis scaling. Render-thread only: one

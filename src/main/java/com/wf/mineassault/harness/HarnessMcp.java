@@ -1,51 +1,40 @@
 package com.wf.mineassault.harness;
 
-import com.wf.mineassault.fx.debug.FxProbe;
-import net.neoforged.bus.api.EventPriority;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import com.wf.gemrender.particle.ParticleClock;
-import com.wf.mineassault.fx.client.FlashlightFlare;
 import com.wf.mineassault.fx.client.FxWorld;
-import com.wf.mineassault.fx.client.GunFx;
+import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.mineassault.view.SpectateView;
 import com.wf.wflib.audio.api.client.SoundScheduler;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import org.slf4j.Logger;
 
-import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.UncheckedIOException;
+import java.io.*;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Base64;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 /**
  * Test harness: a Model Context Protocol server (streamable HTTP, JSON responses) inside the client, so an MCP client

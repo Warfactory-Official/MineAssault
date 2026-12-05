@@ -3,11 +3,7 @@ package com.wf.mineassault.pack;
 import com.wf.wflib.packs.api.Pack;
 import net.minecraft.resources.ResourceKey;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.function.Predicate;
 
 /** Appended to NeoForge's registry-sync unknown-keys disconnect: which namespaces point at content packs. */

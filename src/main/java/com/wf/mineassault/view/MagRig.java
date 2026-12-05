@@ -3,12 +3,12 @@ package com.wf.mineassault.view;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
-import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.pack.def.MagazineDef;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-import org.jetbrains.annotations.Nullable;
 
 /** Magazine model at rest, its {@code roundNodes} drawn by the rounds each coupled half holds. */
 public final class MagRig {

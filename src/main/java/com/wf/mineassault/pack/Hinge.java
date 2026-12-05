@@ -1,10 +1,8 @@
 package com.wf.mineassault.pack;
 
-import org.joml.AxisAngle4f;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
+import org.joml.*;
+
+import java.lang.Math;
 
 /** Partial rigid motion {@code identity -> full}: screw about the motion's own axis, scale lerped. */
 public final class Hinge {

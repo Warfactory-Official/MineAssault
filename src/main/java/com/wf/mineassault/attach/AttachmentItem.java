@@ -1,19 +1,19 @@
 package com.wf.mineassault.attach;
 
 import com.wf.mineassault.gun.Parts;
+import com.wf.mineassault.pack.CompatibilityTooltip;
+import com.wf.mineassault.pack.Content;
+import com.wf.mineassault.pack.PackItem;
+import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.Display;
 import net.minecraft.ChatFormatting;
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.Content;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
-import com.wf.mineassault.pack.CompatibilityTooltip;
-import com.wf.mineassault.pack.PackItem;
 
 public final class AttachmentItem extends Item implements PackItem {
     private volatile AttachmentDef def;

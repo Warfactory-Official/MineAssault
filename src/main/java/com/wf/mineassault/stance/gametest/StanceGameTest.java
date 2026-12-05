@@ -1,13 +1,12 @@
 package com.wf.mineassault.stance.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.wf.ahf.stance.AhfStance;
-import com.wf.ahf.stance.Posture;
-import com.wf.ahf.stance.Rest;
-import com.wf.ahf.stance.StanceLogic;
-import com.wf.ahf.stance.StanceRequest;
+import com.wf.ahf.stance.*;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fire.ServerFire;
+import com.wf.mineassault.fire.gametest.FireGameTest;
+import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.pack.gametest.PackGameTest;
 import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.stance.RestLogic;
 import net.minecraft.core.BlockPos;
@@ -29,9 +28,6 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
-import com.wf.mineassault.pack.gametest.PackGameTest;
-import com.wf.mineassault.fire.gametest.FireGameTest;
-import com.wf.mineassault.gun.gametest.GunGameTest;
 
 import static com.wf.mineassault.gun.gametest.GunGameTest.item;
 

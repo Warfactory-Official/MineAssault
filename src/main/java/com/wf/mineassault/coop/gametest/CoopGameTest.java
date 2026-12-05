@@ -1,28 +1,24 @@
 package com.wf.mineassault.coop.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.coop.CoopReload;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Guns;
-import com.wf.wflib.magazine.api.MagContents;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.wflib.magazine.api.Run;
-import com.wf.mineassault.gun.GunActionResult;
+import com.wf.mineassault.fire.gametest.FireGameTest;
 import com.wf.mineassault.fx.GunEvent;
+import com.wf.mineassault.gun.*;
+import com.wf.mineassault.gun.gametest.GunGameTest;
 import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.gametest.PackGameTest;
+import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.Run;
 import com.wf.wflib.probe.api.ProbeActions;
 import com.wf.wflib.probe.api.ProbeJobs;
-import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -33,14 +29,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import com.wf.mineassault.pack.gametest.PackGameTest;
-import com.wf.mineassault.fire.gametest.FireGameTest;
-import com.wf.mineassault.gun.gametest.GunGameTest;
 
-import static com.wf.mineassault.gun.gametest.GunGameTest.ap;
-import static com.wf.mineassault.gun.gametest.GunGameTest.ball;
-import static com.wf.mineassault.gun.gametest.GunGameTest.item;
-import static com.wf.mineassault.gun.gametest.GunGameTest.runs;
+import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 
 /** Co-op reload through WFLib's timed probe action; jobs tick on the server tick. */
 @PrefixGameTestTemplate(false)

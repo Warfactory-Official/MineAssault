@@ -1,8 +1,8 @@
 package com.wf.mineassault.fx.client;
 
-import com.wf.mineassault.fx.debug.FxProbe;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.wflib.cam.api.client.FeedPass;

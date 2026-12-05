@@ -4,17 +4,7 @@ import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.attach.GunTune;
 import com.wf.mineassault.fire.ServerFire.Verdict;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.GunItem;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.gun.PartItem;
-import com.wf.mineassault.gun.PartWear;
-import com.wf.mineassault.gun.Cleaning;
-import com.wf.mineassault.gun.Parts;
-import com.wf.mineassault.gun.Service;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
@@ -37,15 +27,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-import static com.wf.mineassault.fire.gametest.FireGameTest.Shooter;
-import static com.wf.mineassault.fire.gametest.FireGameTest.aim;
-import static com.wf.mineassault.fire.gametest.FireGameTest.cleanUp;
-import static com.wf.mineassault.fire.gametest.FireGameTest.shooter;
-import static com.wf.mineassault.fire.gametest.FireGameTest.stanag;
+import static com.wf.mineassault.fire.gametest.FireGameTest.*;
+import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 import static com.wf.mineassault.gun.gametest.GunGameTest.RIFLE;
-import static com.wf.mineassault.gun.gametest.GunGameTest.ball;
-import static com.wf.mineassault.gun.gametest.GunGameTest.item;
-import static com.wf.mineassault.gun.gametest.GunGameTest.runs;
 
 /** Part wear on the server fire path, toggle, field swap, suppressor wear ({@code matestg:rifle}, test family). */
 @PrefixGameTestTemplate(false)

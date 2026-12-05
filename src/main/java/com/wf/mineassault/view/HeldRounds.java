@@ -9,6 +9,9 @@ import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.def.RoundDef;
+import com.wf.mineassault.view.debug.ViewObserver;
+import com.wf.mineassault.view.debug.ViewObservers;
+import com.wf.wflib.ammo.api.client.AmmoModels;
 import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -18,9 +21,6 @@ import org.joml.Matrix4fc;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import com.wf.mineassault.view.debug.ViewObserver;
-import com.wf.mineassault.view.debug.ViewObservers;
-import com.wf.wflib.ammo.api.client.AmmoModels;
 
 /** Round models on an internal-feed gun's round nodes and held seat. Render thread; one gun at a time. */
 final class HeldRounds {

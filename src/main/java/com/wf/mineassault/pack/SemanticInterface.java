@@ -2,9 +2,9 @@ package com.wf.mineassault.pack;
 
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Map;
 
 /** A named, repeatable semantic interface such as one optic channel or one rail segment. */
 public record SemanticInterface(String id, Map<RigRole, RigNode> nodes) {

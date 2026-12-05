@@ -6,17 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
-import static com.wf.mineassault.gun.Gates.Refusal.BLOCKED;
-import static com.wf.mineassault.gun.Gates.Refusal.INACTIVE;
-import static com.wf.mineassault.gun.Gates.Refusal.OTHERS;
-import static com.wf.mineassault.gun.Gates.Refusal.OWN_ACTION;
-import static com.wf.mineassault.gun.Gates.Refusal.SWITCHING;
+import static com.wf.mineassault.gun.Gates.Refusal.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 

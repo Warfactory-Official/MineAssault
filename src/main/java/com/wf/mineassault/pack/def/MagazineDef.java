@@ -1,8 +1,8 @@
 package com.wf.mineassault.pack.def;
 
 import net.minecraft.resources.ResourceLocation;
-import org.joml.Vector2fc;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector2fc;
 
 import java.util.List;
 import java.util.Map;
@@ -11,19 +11,20 @@ import java.util.Map;
  * {@code hudShape} empty => generated from {@code feed}. {@code coupled}: magazines taped together, {@code capacity}
  * each; one feeds at a time ({@code MagRef.half}). {@code roundNodes}: own model node -> round index
  * ({@code capacity * half + i}), drawn while that half holds more than {@code i}. {@code belt}: link drawn per round
- * from the gun's {@code belt_feed}: into the modelled box, else hanging.
+ * from the gun's {@code belt_feed}: into the modelled box, else hanging. {@code loadSecondsPerRound} 0 => server
+ * {@code magLoadSecondsPerRound}.
  */
 public record MagazineDef(ResourceLocation id, Display display, ResourceLocation calibre, int capacity, Feed feed,
                           int maxLinks, float massKg, List<Vector2fc> hudShape, int coupled,
                           Map<String, Integer> roundNodes, @Nullable MassProperties massProperties,
-                          @Nullable Belt belt) {
+                          @Nullable Belt belt, float loadSecondsPerRound) {
     public static final int MAX_HUD_POINTS = 32;
     public static final int MAX_COUPLED = 8;
 
     public MagazineDef(ResourceLocation id, Display display, ResourceLocation calibre, int capacity, Feed feed,
                        int maxLinks, float massKg, List<Vector2fc> hudShape, int coupled,
                        Map<String, Integer> roundNodes) {
-        this(id, display, calibre, capacity, feed, maxLinks, massKg, hudShape, coupled, roundNodes, null, null);
+        this(id, display, calibre, capacity, feed, maxLinks, massKg, hudShape, coupled, roundNodes, null, null, 0);
     }
 
     /** {@code link}: model of one link + round (origin on the cartridge axis, X along the belt, Z = cartridge axis, m);

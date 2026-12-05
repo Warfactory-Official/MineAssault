@@ -1,10 +1,6 @@
 package com.wf.mineassault.stance;
 
-import com.wf.ahf.stance.AhfStance;
-import com.wf.ahf.stance.Posture;
-import com.wf.ahf.stance.Rest;
-import com.wf.ahf.stance.StanceLogic;
-import com.wf.ahf.stance.StanceState;
+import com.wf.ahf.stance.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;

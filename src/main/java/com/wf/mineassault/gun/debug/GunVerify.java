@@ -1,9 +1,9 @@
 package com.wf.mineassault.gun.debug;
 
-import com.mojang.logging.LogUtils;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.logging.LogUtils;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunActions;
 import com.wf.mineassault.pack.ContentPack;

@@ -12,13 +12,8 @@ import java.util.Map;
 
 import static com.wf.mineassault.gun.Feeds.BALL;
 import static com.wf.mineassault.gun.Feeds.mag;
-import static com.wf.mineassault.gun.GunLogicTest.C;
-import static com.wf.mineassault.gun.GunLogicTest.gun;
-import static com.wf.mineassault.gun.GunLogicTest.withMag;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static com.wf.mineassault.gun.GunLogicTest.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PartWearTest {
     static GunDef wearing(GunDef g, float wear) {

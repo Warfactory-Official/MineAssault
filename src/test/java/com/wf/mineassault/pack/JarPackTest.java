@@ -1,9 +1,8 @@
 package com.wf.mineassault.pack;
 
-import com.wf.wflib.packs.api.PackHosts;
-import com.wf.wflib.packs.api.PackHost;
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.pack.client.ClientPacks;
+import com.wf.wflib.packs.api.PackHost;
+import com.wf.wflib.packs.api.PackHosts;
 import cpw.mods.jarhandling.JarContents;
 import cpw.mods.jarhandling.SecureJar;
 import net.minecraft.resources.ResourceLocation;
@@ -27,11 +26,7 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Production path: mod jar through FML's union file system ({@code ModFile.findResource}), not zipfs. */
 class JarPackTest {

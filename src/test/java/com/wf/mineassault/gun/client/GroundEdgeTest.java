@@ -3,9 +3,7 @@ package com.wf.mineassault.gun.client;
 import com.wf.mineassault.aim.WalkSway;
 import org.junit.jupiter.api.Test;
 
-import static com.wf.mineassault.gun.client.GroundEdge.Edge.LAND;
-import static com.wf.mineassault.gun.client.GroundEdge.Edge.NONE;
-import static com.wf.mineassault.gun.client.GroundEdge.Edge.TAKEOFF;
+import static com.wf.mineassault.gun.client.GroundEdge.Edge.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 

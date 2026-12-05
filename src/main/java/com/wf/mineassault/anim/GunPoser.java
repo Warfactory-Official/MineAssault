@@ -1,11 +1,6 @@
 package com.wf.mineassault.anim;
 
-import com.wf.gemrender.gltf.GltfAnimation;
-import com.wf.gemrender.gltf.GltfPaletteLayout;
-import com.wf.gemrender.gltf.GltfPose;
-import com.wf.gemrender.gltf.GltfSkeleton;
-import com.wf.gemrender.gltf.NodeTable;
-import com.wf.gemrender.gltf.PoseDriver;
+import com.wf.gemrender.gltf.*;
 import com.wf.gemrender.gltf.blend.AdditiveReference;
 import com.wf.gemrender.gltf.blend.AnimationBlend;
 import com.wf.gemrender.gltf.blend.BlendEvaluator;
@@ -14,37 +9,23 @@ import com.wf.gemrender.gltf.morph.GltfMorphLayout;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.MountChain;
 import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
-import com.wf.mineassault.pack.MotionResolver;
+import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.joml.*;
 
-import java.util.ArrayList;
-import java.util.BitSet;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.lang.Math;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import com.wf.mineassault.pack.MotionBinding;
-import com.wf.mineassault.pack.MotionChannel;
-import com.wf.mineassault.pack.MotionTargetRig;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.gun.ActionTimes;
-import com.wf.mineassault.pack.SemanticRig;
-import java.util.Collections;
-import java.util.WeakHashMap;
 
 /**
  * One gun def's posing core, both sides: {@link GunAnimator.Sample} -> node state -> palette -> hand goals. Client

@@ -209,8 +209,8 @@ class HarnessTest(unittest.TestCase):
     def test_session_restores_existing_files_and_preserves_audio(self):
         with tempfile.TemporaryDirectory() as directory:
             game = Path(directory)
-            config = game / "config/mineassault-systems.toml"
-            config.parent.mkdir()
+            config = game / "config/mineassault/systems.toml"
+            config.parent.mkdir(parents=True)
             original = "# custom\n[systems]\nharness = false # diagnostic\nstance = true\n[other]\nharness = false\n"
             config.write_text(original)
             trigger = game / "mineassault/harness.json"
@@ -228,7 +228,7 @@ class HarnessTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             game = Path(directory)
             ma_mcp.enable_session(game, 25581)
-            config = game / "config/mineassault-systems.toml"
+            config = game / "config/mineassault/systems.toml"
             config.write_text(config.read_text() + "stance = false\n")
             edited = config.read_text()
             ma_mcp.restore_session(game)

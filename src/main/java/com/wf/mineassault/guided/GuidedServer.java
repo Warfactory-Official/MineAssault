@@ -2,16 +2,14 @@ package com.wf.mineassault.guided;
 
 import com.wf.ahf.stance.AhfStance;
 import com.wf.ahf.stance.StanceState;
+import com.wf.mineassault.guided.api.event.GuidedLaunchEvent;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.pack.def.GuidedDef;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.grenade.api.SightBlocker;
-import com.wf.wflib.missile.api.FlightStages;
-import com.wf.wflib.missile.api.MissilePresets;
-import com.wf.wflib.missile.api.MissileBuilder;
+import com.wf.wflib.missile.api.*;
 import com.wf.wflib.recon.api.SignatureProviders;
 import com.wf.wflib.sim.api.SimTargets;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -43,8 +41,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import com.wf.wflib.missile.api.MissileContent;
-import com.wf.mineassault.guided.api.event.GuidedLaunchEvent;
 
 /**
  * Server-authoritative lock per shooter: ADS with a {@code guided} gun, candidate = gate + signature + target kind +

@@ -2,18 +2,15 @@ package com.wf.mineassault.stance.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.ahf.client.StanceClient;
-import com.wf.ahf.stance.AhfStance;
-import com.wf.ahf.stance.Posture;
-import com.wf.ahf.stance.Rest;
-import com.wf.ahf.stance.StanceRequest;
-import com.wf.ahf.stance.StanceState;
+import com.wf.ahf.stance.*;
+import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.stance.RestLogic;
 import com.wf.mineassault.stance.StanceLadder;
 import com.wf.mineassault.stance.StanceRules;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Options;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
@@ -24,7 +21,6 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
-import com.wf.mineassault.pack.client.ClientConfig;
 
 /**
  * Stance keys -> AHF requests (owner-predicted through {@link StanceRules}); rest tracked per tick; posture movement

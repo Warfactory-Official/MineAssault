@@ -1,7 +1,7 @@
 package com.wf.mineassault.fx.client;
 
-import com.wf.mineassault.fx.debug.FxProbe;
 import com.mojang.logging.LogUtils;
+import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.client.Emitter;

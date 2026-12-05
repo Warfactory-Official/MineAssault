@@ -1,13 +1,13 @@
 package com.wf.mineassault.fx.client;
 
-import java.util.IdentityHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.IdentityHashMap;
 import java.util.Map;
-import net.minecraft.tags.FluidTags;
 
 /** Landing surface of a spent case; {@code key} = clip suffix and {@code casing.<key>} sound key. */
 public enum CasingSurface {

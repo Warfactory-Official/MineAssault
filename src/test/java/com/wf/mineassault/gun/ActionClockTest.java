@@ -12,10 +12,7 @@ import static com.wf.mineassault.gun.Feeds.BALL;
 import static com.wf.mineassault.gun.Feeds.mag;
 import static com.wf.mineassault.gun.GunLogicTest.gun;
 import static com.wf.mineassault.gun.GunLogicTest.withMag;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ActionClockTest {
     static Map<GunAction, List<GunDef.Segment>> clips(Object... actionSeconds) {

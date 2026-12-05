@@ -1,25 +1,25 @@
 package com.wf.mineassault.grenade;
 
-import com.wf.mineassault.grenade.gametest.GrenadeGameTest;
-import com.wf.mineassault.grenade.gametest.EffectGameTest;
-import com.wf.mineassault.gun.CommandBudget;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
-import com.wf.mineassault.grenade.client.LocalGrenade;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.grenade.client.GrenadeClient;
+import com.wf.mineassault.grenade.client.LocalGrenade;
 import com.wf.mineassault.grenade.debug.GrenadeCommands;
+import com.wf.mineassault.grenade.gametest.EffectGameTest;
+import com.wf.mineassault.grenade.gametest.GrenadeGameTest;
+import com.wf.mineassault.gun.CommandBudget;
 import com.wf.mineassault.pack.PackItems;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.Set;

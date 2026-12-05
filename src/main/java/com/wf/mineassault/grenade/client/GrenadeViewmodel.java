@@ -8,11 +8,13 @@ import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.grenade.GrenadeItem;
 import com.wf.mineassault.pack.Hinge;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.grenade.GrenadeItem;
 import com.wf.mineassault.pack.def.GrenadeDef;
+import com.wf.mineassault.view.GunModels;
+import com.wf.mineassault.view.ViewmodelRenderer;
 import com.wf.wflib.view.api.ArmLimits;
 import com.wf.wflib.view.api.ArmViewPose;
 import com.wf.wflib.view.api.PlayerArms;
@@ -28,8 +30,6 @@ import org.joml.Vector3f;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
-import com.wf.mineassault.view.GunModels;
-import com.wf.mineassault.view.ViewmodelRenderer;
 
 /**
  * First-person grenade: model at the right fist ({@code grip_right} = fist end), pose from {@link GrenadePose}; left

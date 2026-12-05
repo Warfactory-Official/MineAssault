@@ -1,14 +1,10 @@
 package com.wf.mineassault.attach;
 
 import com.google.gson.JsonParser;
-import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.ModelFrames;
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.def.Display;
-import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.pack.def.Transform;
+import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.pack.def.*;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,12 +15,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static com.wf.mineassault.attach.FitTest.CARBINE;
-import static com.wf.mineassault.attach.FitTest.def;
-import static com.wf.mineassault.attach.FitTest.state;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static com.wf.mineassault.attach.FitTest.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Guns as the loader produces them: semantic rig, no legacy anchors. */
 class CanonicalGeometryTest {

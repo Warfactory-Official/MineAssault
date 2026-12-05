@@ -1,26 +1,26 @@
 package com.wf.mineassault.gun;
 
+import com.wf.mineassault.pack.CompatibilityTooltip;
+import com.wf.mineassault.pack.Content;
+import com.wf.mineassault.pack.PackItem;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Maintenance;
 import com.wf.mineassault.wear.PartRole;
+import com.wf.wflib.barrel.api.Barrels;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import com.wf.wflib.barrel.api.Barrels;
-import com.wf.mineassault.pack.Content;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import com.wf.mineassault.pack.CompatibilityTooltip;
-import com.wf.mineassault.pack.PackItem;
 
 public final class GunItem extends Item implements PackItem {
     private volatile GunDef def;

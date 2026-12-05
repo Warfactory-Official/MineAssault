@@ -8,7 +8,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.Set;
 
-/** Test tooling: rig probes, pose traces, MCP bridge; off unless {@code mineassault-systems.toml} turns it on. */
+/** Test tooling: rig probes, pose traces, MCP bridge; off unless {@code mineassault/systems.toml} turns it on. */
 public final class HarnessSystem implements MineAssaultSystem {
 
     @Override

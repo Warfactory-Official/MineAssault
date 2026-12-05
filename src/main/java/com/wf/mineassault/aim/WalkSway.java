@@ -1,9 +1,9 @@
 package com.wf.mineassault.aim;
 
+import com.wf.wflib.core.api.Seeded;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
-import com.wf.wflib.core.api.Seeded;
 
 /**
  * ADS footfall jolt, degrees {@code [yaw, pitch]}: each step (integer {@code walkDist}, vanilla bob's foot strike)

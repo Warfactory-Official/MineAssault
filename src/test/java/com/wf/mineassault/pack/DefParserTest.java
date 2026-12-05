@@ -1,35 +1,26 @@
 package com.wf.mineassault.pack;
 
-import com.wf.wflib.recoil.api.RecoilProfile;
 import com.google.gson.JsonParser;
+import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.pack.JsonIn.Sink;
-import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.mineassault.pack.def.*;
+import com.wf.mineassault.wear.GunClass;
+import com.wf.mineassault.wear.PartRole;
 import com.wf.wflib.armor.api.ArmorSounds;
-import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.wflib.armor.api.ArmorSpec;
 import com.wf.wflib.armor.api.ArmorUnits;
 import com.wf.wflib.armor.api.ProtectionType;
-import com.wf.mineassault.pack.def.GrenadeDef;
-import com.wf.mineassault.pack.def.GunAction;
-import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.GunOperation;
-import com.wf.mineassault.pack.def.FamilyDef;
-import com.wf.mineassault.pack.def.Maintenance;
-import com.wf.mineassault.wear.GunClass;
-import com.wf.mineassault.wear.PartRole;
+import com.wf.wflib.barrel.api.BarrelSpec;
+import com.wf.wflib.recoil.api.RecoilProfile;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
-import com.wf.mineassault.gun.ActionTimes;
-import com.wf.wflib.barrel.api.BarrelSpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class DefParserTest {
     @Test
@@ -421,15 +412,17 @@ class DefParserTest {
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
                  "recoil":{"mechanism":"long_stroke","device":"slant_comp","brace":"shoulder","character":"test:ak",
                   "feel":0.8,"rested":0.5,"bipod":0.2,"wander":4,"fatigue":0.3,"firstShot":{"extra":0.5},
-                  "visual":{"kick":{"gain":0.02,"zeta":0.6},"roll":{"jitter":0.1}}}}}
+                  "visual":{"kick":{"gain":0.03,"decay":0.1},"roll":{"jitter":0.1},"shake":{"zeta":0.2}}}}}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertEquals(List.of(), errors);
         var r = a.weapon().recoil();
         assertEquals(0.5F, r.rested());
         assertEquals(0.2F, r.bipod());
-        assertEquals(0.02F, r.visual().kick().gain());
-        assertEquals(0.6F, r.visual().kick().zeta());
-        assertEquals(GunDef.Visual.DEFAULT.kick().omega(), r.visual().kick().omega());
+        assertEquals(0.03F, r.visual().kick().back().gain());
+        assertEquals(new RecoilResponse.Pulse(((RecoilResponse.Pulse) GunDef.Visual.DEFAULT.kick().back().kernel())
+                .attack(), 0.1F), r.visual().kick().back().kernel());
+        assertEquals(new RecoilResponse.Spring(((RecoilResponse.Spring) GunDef.Visual.DEFAULT.shake().kernel())
+                .omega(), 0.2F), r.visual().shake().kernel());
         assertEquals(0.1F, r.visual().roll().jitter());
         assertEquals(new GunDef.Physics(GunDef.Mechanism.LONG_STROKE, GunDef.Device.SLANT_COMP, GunDef.Brace.SHOULDER,
                 ResourceLocation.parse("test:ak"), 0.8F, 4, r.visual(), 0, 0), r.physics());

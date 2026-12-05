@@ -1,16 +1,16 @@
 package com.wf.mineassault.grenade;
 
-import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.ahf.pose.GunPoses;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.Collections;
 
 /**
  * Third-person grenade body on AHF's gun layers, both sides (server rig = render). Pose set {@link #SET}; cocked =>

@@ -1,10 +1,6 @@
 package com.wf.mineassault.harness;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Pose trace analysis (no Minecraft types, unit-tested): per drawn player frame, the axes of the rig's leg / torso

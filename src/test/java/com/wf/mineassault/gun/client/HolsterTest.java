@@ -2,15 +2,8 @@ package com.wf.mineassault.gun.client;
 
 import org.junit.jupiter.api.Test;
 
-import static com.wf.mineassault.gun.client.Holster.Step.ENDED;
-import static com.wf.mineassault.gun.client.Holster.Step.HOLDING;
-import static com.wf.mineassault.gun.client.Holster.Step.IDLE;
-import static com.wf.mineassault.gun.client.Holster.Step.RETURNED;
-import static com.wf.mineassault.gun.client.Holster.Step.TAKEDOWN;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static com.wf.mineassault.gun.client.Holster.Step.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 class HolsterTest {
     @Test

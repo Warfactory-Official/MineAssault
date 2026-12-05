@@ -3,11 +3,11 @@ package com.wf.mineassault.view;
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.mineassault.aim.Smoothed;
 import com.wf.mineassault.anim.GunAnimator;
+import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.client.GunFrame;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.client.GunFrame;
 import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -109,6 +109,6 @@ public final class SpectateView {
             return null;
         }
         return GunFrame.assemble(pt, held, null, p.getMainHandItem(), Guns::state, anim, null, 0, clock(pt), ads,
-                sprint, stride, 0, selector, false, null, false, false, 1, NO_KICK, 0, NO_KICK, NO_AIM, NO_AIM);
+                sprint, stride, 0, selector, false, null, false, false, 1, NO_KICK, 0, 0, NO_KICK, NO_AIM, NO_AIM);
     }
 }

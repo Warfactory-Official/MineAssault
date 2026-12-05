@@ -1,15 +1,15 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.Content;
+import com.wf.mineassault.pack.PackItem;
 import com.wf.mineassault.pack.def.BackpackDef;
+import com.wf.mineassault.pack.def.Display;
 import com.wf.wflib.backpack.api.BackpackItem;
 import com.wf.wflib.backpack.api.BackpackSpec;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
-import com.wf.mineassault.pack.PackItem;
 
 /** WFLib backpack from a pack def; spec follows {@code /reload}. */
 public final class PackBackpackItem extends BackpackItem implements PackItem {

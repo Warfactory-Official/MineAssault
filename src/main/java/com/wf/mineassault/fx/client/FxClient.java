@@ -1,13 +1,13 @@
 package com.wf.mineassault.fx.client;
 
 import com.wf.mineassault.MineAssault;
+import com.wf.wflib.fx.api.Replay;
 import com.wf.wflib.suppression.api.Suppression;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import com.wf.wflib.fx.api.Replay;
 
 /** Client half of {@code fx}. */
 public final class FxClient {

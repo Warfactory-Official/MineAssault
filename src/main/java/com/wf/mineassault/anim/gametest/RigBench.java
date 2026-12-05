@@ -5,6 +5,7 @@ import com.wf.ahf.pose.GunPoses;
 import com.wf.ahf.rig.HumanoidRig;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.mineassault.gun.gametest.GunGameTest;
 import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -13,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
-import com.wf.mineassault.gun.gametest.GunGameTest;
 
 import static com.wf.mineassault.stance.gametest.StanceGameTest.stander;
 

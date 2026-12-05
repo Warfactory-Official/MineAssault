@@ -1,17 +1,9 @@
 package com.wf.mineassault.pack;
 
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.GunOperation;
-import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.mineassault.pack.def.Slot;
+import com.wf.mineassault.pack.def.*;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /** Capability-derived requirements for role-annotated models. */
 public final class RigValidator {

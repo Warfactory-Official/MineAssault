@@ -1,18 +1,18 @@
 package com.wf.mineassault.guided;
 
-import com.wf.mineassault.guided.gametest.GuidedGameTest;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.fire.ShotModes;
 import com.wf.mineassault.guided.client.GuidedClient;
+import com.wf.mineassault.guided.gametest.GuidedGameTest;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;

@@ -1,22 +1,21 @@
 package com.wf.mineassault.anim.debug;
 
-import com.wf.wflib.ui.api.Binder;
-import com.wf.wflib.ui.api.UiEval;
-import com.wf.wflib.ui.api.Widget;
-import com.wf.wflib.ui.api.WidgetDef;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.view.NodePoints;
 import com.wf.mineassault.view.PoseOverrides;
 import com.wf.mineassault.view.ViewmodelRenderer;
-import com.wf.mineassault.view.NodePoints;
-import com.wf.mineassault.gun.GunItem;
-import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.ui.api.Binder;
+import com.wf.wflib.ui.api.UiEval;
+import com.wf.wflib.ui.api.Widget;
+import com.wf.wflib.ui.api.WidgetDef;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
@@ -31,7 +30,6 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.Locale;
-import com.wf.mineassault.gun.client.LocalGun;
 
 /**
  * First-person pose tuner (view only, client): {@code /ma pose ...} + unbound keys nudge the held gun's hip offset

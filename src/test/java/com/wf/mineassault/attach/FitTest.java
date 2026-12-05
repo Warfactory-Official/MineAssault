@@ -1,24 +1,21 @@
 package com.wf.mineassault.attach;
 
-import com.wf.mineassault.pack.PackTestHost;
-import com.wf.mineassault.gun.GunState;
-import com.wf.wflib.magazine.api.MagContents;
-import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.pack.Content;
-import com.wf.mineassault.pack.PackLoader;
-import com.wf.mineassault.pack.ModelFrames;
-import com.wf.mineassault.pack.SemanticRig;
 import com.google.gson.JsonParser;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.Mount;
+import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -26,7 +23,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.joml.Matrix4f;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;

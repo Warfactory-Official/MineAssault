@@ -1,11 +1,8 @@
 package com.wf.mineassault.gun;
 
 import com.wf.wflib.magazine.api.MagFill;
-
-import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 

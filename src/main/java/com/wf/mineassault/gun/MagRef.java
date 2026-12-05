@@ -1,11 +1,10 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.api.MagContents;
-import com.wf.wflib.magazine.api.MagazineItems;
-
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.wflib.magazine.api.MagContents;
+import com.wf.wflib.magazine.api.MagazineItems;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;

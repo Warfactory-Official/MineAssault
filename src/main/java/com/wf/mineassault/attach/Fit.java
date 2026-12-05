@@ -1,13 +1,13 @@
 package com.wf.mineassault.attach;
 
 import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.SemanticMount;
 import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.pack.def.AttachmentDef;
+import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Slot;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

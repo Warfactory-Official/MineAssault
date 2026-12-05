@@ -1,10 +1,6 @@
 package com.wf.mineassault.stance;
 
-import com.wf.ahf.stance.AhfStance;
-import com.wf.ahf.stance.Posture;
-import com.wf.ahf.stance.Rest;
-import com.wf.ahf.stance.StanceRequest;
-import com.wf.ahf.stance.StanceState;
+import com.wf.ahf.stance.*;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.Guns;

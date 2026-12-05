@@ -1,12 +1,7 @@
 package com.wf.mineassault.view;
 
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.MagIncoming;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.gun.PackMagazineItem;
 import com.wf.mineassault.attach.AttachmentItem;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.PackTestHost;
@@ -14,7 +9,6 @@ import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.wflib.barrel.api.BarrelState;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.Run;
 import net.minecraft.core.Holder;
@@ -29,11 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class GunDrawStateTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")),

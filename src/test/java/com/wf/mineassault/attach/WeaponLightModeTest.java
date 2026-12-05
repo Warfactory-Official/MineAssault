@@ -1,12 +1,12 @@
 package com.wf.mineassault.attach;
 
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import com.wf.mineassault.attach.WeaponLight.Mode;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunState;
-import com.wf.wflib.magazine.api.MagContents;
 import com.wf.mineassault.pack.def.GunDef;
-import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
+import com.wf.wflib.magazine.api.MagContents;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.junit.jupiter.api.Test;
@@ -14,9 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class WeaponLightModeTest {
     private static GunState bare() {

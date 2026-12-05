@@ -1,9 +1,9 @@
 package com.wf.mineassault.pack;
 
+import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MotionDef;
-import com.wf.mineassault.anim.GunAnimator;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 

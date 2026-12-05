@@ -2,9 +2,9 @@ package com.wf.mineassault.soldier;
 
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
+import com.wf.mineassault.fire.ShotFired;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.soldier.gametest.SoldierGameTest;
-import com.wf.mineassault.fire.ShotFired;
 import com.wf.wflib.soldier.api.SoldierControl;
 import com.wf.wflib.soldier.api.SoldierServices;
 import net.minecraft.core.registries.Registries;

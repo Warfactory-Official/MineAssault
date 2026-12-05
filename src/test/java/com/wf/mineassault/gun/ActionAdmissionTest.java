@@ -1,10 +1,6 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.gun.ActionAdmission.Clip;
-import com.wf.mineassault.gun.ActionAdmission.Job;
-import com.wf.mineassault.gun.ActionAdmission.Load;
-import com.wf.mineassault.gun.ActionAdmission.StopLoad;
-import com.wf.mineassault.gun.ActionAdmission.Swap;
+import com.wf.mineassault.gun.ActionAdmission.*;
 import com.wf.mineassault.gun.GunActions.Kind;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -19,10 +15,7 @@ import static com.wf.mineassault.gun.Feeds.BALL;
 import static com.wf.mineassault.gun.Feeds.mag;
 import static com.wf.mineassault.gun.GunLogicTest.gun;
 import static com.wf.mineassault.gun.GunLogicTest.withMag;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ActionAdmissionTest {
     static final class Fake implements ActionAdmission.Facts {

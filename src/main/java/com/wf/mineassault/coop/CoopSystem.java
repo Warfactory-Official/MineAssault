@@ -1,14 +1,14 @@
 package com.wf.mineassault.coop;
 
-import com.wf.mineassault.coop.gametest.CoopGameTest;
-import com.wf.mineassault.coop.gametest.CoopFireGameTest;
-import com.wf.mineassault.coop.gametest.BarrelGameTest;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.coop.client.CoopProbe;
 import com.wf.mineassault.coop.debug.CoopCommands;
+import com.wf.mineassault.coop.gametest.BarrelGameTest;
+import com.wf.mineassault.coop.gametest.CoopFireGameTest;
+import com.wf.mineassault.coop.gametest.CoopGameTest;
 import com.wf.mineassault.gun.Gates;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;

@@ -573,7 +573,7 @@ for clean world exports. Turn that off for a future HUD shot.
 - `--filming` temporarily disables both existing JourneyMap minimap profiles
   under `journeymap/config/*/journeymap.minimap*.config`. Live inspection confirmed
   the map was hidden while other HUD remained. This is independent of Hide GUI.
-- Startup temporarily enables `config/mineassault-systems.toml`'s harness gate
+- Startup temporarily enables `config/mineassault/systems.toml`'s harness gate
   and writes `mineassault/harness.json`. Audio is preserved unless `--quiet` is
   explicitly supplied. Pause on lost focus is disabled for the session.
 - `mineassault/harness-session.json` journals exact before/after file text.

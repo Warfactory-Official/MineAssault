@@ -1,27 +1,27 @@
 package com.wf.mineassault.gun;
 
-import com.wf.mineassault.gun.gametest.ReloadGameTest;
-import com.wf.mineassault.gun.gametest.GunGameTest;
-import com.wf.mineassault.gun.gametest.WearGameTest;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
-import com.wf.mineassault.gun.client.LocalGun;
-import com.wf.wflib.carry.api.Shoulder;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.gun.client.GunClient;
+import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.mineassault.gun.client.MagLoadClient;
 import com.wf.mineassault.gun.debug.GunCommands;
+import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.gun.gametest.ReloadGameTest;
+import com.wf.mineassault.gun.gametest.WearGameTest;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
+import com.wf.wflib.carry.api.Shoulder;
+import com.wf.wflib.magazine.api.LoadPreset;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.Set;
@@ -64,6 +64,11 @@ public final class GunSystem implements MineAssaultSystem {
         NeoForge.EVENT_BUS.addListener(Switching::onLogout);
         NeoForge.EVENT_BUS.addListener(Switching::onServerStopped);
         NeoForge.EVENT_BUS.addListener(GunActions::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(MagLoad::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(MagLoad::onServerTick);
+        NeoForge.EVENT_BUS.addListener(MagLoad::onDamage);
+        NeoForge.EVENT_BUS.addListener(MagLoad::onLogout);
+        NeoForge.EVENT_BUS.addListener(MagLoad::onServerStopped);
         NeoForge.EVENT_BUS.addListener(GunCommands::onRegister);
         Shoulder.WEAPONS.register(MineAssault.id("shoulder_only"), 0, new Shoulder.Weapon() {
             @Override
@@ -79,22 +84,23 @@ public final class GunSystem implements MineAssaultSystem {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("gun-17");
+        PayloadRegistrar r = event.registrar("gun-18");
         r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
             ServerPlayer p = (ServerPlayer) ctx.player();
             PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
         });
-        r.playToServer(FillMag.TYPE, FillMag.CODEC, GunSystem::onFillMag);
+        r.playToServer(LoadMag.TYPE, LoadMag.CODEC, (l, ctx) -> {
+            LoadPreset preset = l.preset();
+            if (preset != null) {
+                MagLoad.start((ServerPlayer) ctx.player(), l.seq(), preset);
+            }
+        });
+        r.playToServer(UnloadMag.TYPE, UnloadMag.CODEC, (u, ctx) -> MagLoad.start((ServerPlayer) ctx.player(), u.seq(),
+                null));
+        r.playToServer(StopMagLoad.TYPE, StopMagLoad.CODEC, (x, ctx) -> MagLoad.stop((ServerPlayer) ctx.player(),
+                MagLoad.End.REQUESTED));
         r.playToClient(GunActionResult.TYPE, GunActionResult.CODEC, (a, ctx) -> LocalGun.onActionResult(a));
-    }
-
-    private static void onFillMag(FillMag f, IPayloadContext ctx) {
-        if (f.mix().isPresent() && f.count() < 1) {
-            return;
-        }
-        int n = MagazineActions.fillRequested(ctx.player(), f.preset());
-        ctx.player().displayClientMessage(n < 0 ? Component.translatable("mineassault.load.refused")
-                : Component.translatable("mineassault.load.done", n), true);
+        r.playToClient(LoadEnded.TYPE, LoadEnded.CODEC, (l, ctx) -> MagLoadClient.onEnded(l));
     }
 
     @Override

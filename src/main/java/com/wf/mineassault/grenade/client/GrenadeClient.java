@@ -1,8 +1,8 @@
 package com.wf.mineassault.grenade.client;
 
 import com.wf.mineassault.fx.client.GunFx;
-import com.wf.mineassault.grenade.GrenadePoses;
 import com.wf.mineassault.grenade.GrenadePayloads;
+import com.wf.mineassault.grenade.GrenadePoses;
 import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

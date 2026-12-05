@@ -11,13 +11,7 @@ import com.wf.wflib.armor.api.exo.ExoStats;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 /** {@code exo} block of an armour def. */
 final class ExoParser {

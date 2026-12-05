@@ -2,8 +2,8 @@ package com.wf.mineassault.gun;
 
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.Content;
-import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.mineassault.pack.PackItems;
+import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.wflib.barrel.api.BarrelTypes;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagazineItems;

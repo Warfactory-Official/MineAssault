@@ -2,12 +2,9 @@ package com.wf.mineassault.view;
 
 import com.wf.mineassault.pack.def.GunDef;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Quaternionfc;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.joml.*;
+
+import java.lang.Math;
 
 /**
  * Weapon pose in camera view space (eye origin, -Z forward, +Y up, metres):
@@ -222,6 +219,13 @@ public final class WeaponPose {
         float h = 1 - ads;
         return x.mulLocal(scratch.translation(h * pocket.x(), h * pocket.y(), 0).rotateZ(-ViewmodelMath.rad(deg))
                 .translate(-h * pocket.x(), -h * pocket.y(), 0));
+    }
+
+    /** {@code x} turned {@code deg} muzzle up about the view X axis through {@link #roll}'s pivot. */
+    public static Matrix4f tilt(Matrix4f x, Vector3fc pocket, float ads, float deg, Matrix4f scratch) {
+        float h = 1 - ads;
+        return x.mulLocal(scratch.translation(h * pocket.x(), h * pocket.y(), h * pocket.z())
+                .rotateX(ViewmodelMath.rad(deg)).translate(-h * pocket.x(), -h * pocket.y(), -h * pocket.z()));
     }
 
     /** {@code x} turned about {@code pivot}: {@code yawDeg} muzzle left, {@code rollDeg} clockwise (shooter's view). */

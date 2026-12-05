@@ -1,18 +1,13 @@
 package com.wf.mineassault.coop.gametest;
 
-import com.wf.mineassault.gun.Durability;
-import com.wf.mineassault.fire.ShotRules;
 import com.wf.ahf.stance.Posture;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.fire.CookOff;
 import com.wf.mineassault.fire.ServerFire.Verdict;
-import com.wf.mineassault.gun.ActionTimes;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.MagRef;
-import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.fire.ShotRules;
+import com.wf.mineassault.gun.*;
+import com.wf.mineassault.gun.gametest.GunGameTest;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.barrel.api.BarrelState;
 import com.wf.wflib.barrel.api.Barrels;
@@ -31,17 +26,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Optional;
-import com.wf.mineassault.gun.gametest.GunGameTest;
 
-import static com.wf.mineassault.fire.gametest.FireGameTest.Shooter;
-import static com.wf.mineassault.fire.gametest.FireGameTest.aim;
-import static com.wf.mineassault.fire.gametest.FireGameTest.cleanUp;
-import static com.wf.mineassault.fire.gametest.FireGameTest.lane;
-import static com.wf.mineassault.fire.gametest.FireGameTest.shooter;
-import static com.wf.mineassault.fire.gametest.FireGameTest.stanag;
-import static com.wf.mineassault.gun.gametest.GunGameTest.ball;
-import static com.wf.mineassault.gun.gametest.GunGameTest.item;
-import static com.wf.mineassault.gun.gametest.GunGameTest.runs;
+import static com.wf.mineassault.fire.gametest.FireGameTest.*;
+import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 
 /** Barrel heat, jams, self / co-op barrel change, cook-off on the server path ({@code matestg:lmg} quick-change). */
 @PrefixGameTestTemplate(false)

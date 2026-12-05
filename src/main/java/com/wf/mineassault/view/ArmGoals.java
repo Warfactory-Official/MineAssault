@@ -1,11 +1,7 @@
 package com.wf.mineassault.view;
 
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Quaternionfc;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.joml.*;
 
 /** Per-arm solver goals, view space; [right, left] = arm index. Zero allocation. */
 final class ArmGoals {

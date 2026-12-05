@@ -7,19 +7,16 @@ import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.pack.gametest.PackGameTest;
+import com.wf.mineassault.soldier.SoldierSides;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.magazine.api.MagazineItems;
 import com.wf.wflib.magazine.api.Run;
-import com.wf.mineassault.pack.gametest.PackGameTest;
-import com.wf.mineassault.soldier.SoldierSides;
 import com.wf.wflib.soldier.api.SoldierConnection;
 import com.wf.wflib.soldier.api.SoldierControl;
 import com.wf.wflib.soldier.api.SoldierPlayer;
 import com.wf.wflib.soldier.api.Soldiers;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -27,9 +24,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -37,9 +35,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.world.item.ItemStack;
 
 /** Soldiers are real server players with a working AI: they join, arm, fight on opposite sides and leave. */
 @PrefixGameTestTemplate(false)

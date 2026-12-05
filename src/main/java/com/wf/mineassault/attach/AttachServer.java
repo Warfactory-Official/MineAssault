@@ -1,19 +1,12 @@
 package com.wf.mineassault.attach;
 
-import com.wf.wflib.magazine.api.PlayerRounds;
-
-import com.wf.mineassault.gun.CommandBudget;
-import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Mount;
-import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.fx.ServerGunFx;
-import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.wflib.magazine.api.PlayerRounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /** Server side of {@link GunTune}: every change re-checked here; the client's own check is a preview. */
 public final class AttachServer {

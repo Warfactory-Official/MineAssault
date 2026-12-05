@@ -1,18 +1,18 @@
 package com.wf.mineassault.view;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.TextureSlots;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
-import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.texture.VariantUv;
-import com.wf.wflib.view.api.ArmLimits;
 import com.wf.wflib.artifact.api.Bolts;
 import com.wf.wflib.artifact.api.DetectorItem;
 import com.wf.wflib.artifact.api.DetectorTier;
 import com.wf.wflib.artifact.api.client.DetectorAnim;
 import com.wf.wflib.artifact.api.client.DetectorClient;
+import com.wf.wflib.view.api.ArmLimits;
 import com.wf.wflib.view.api.ArmViewPose;
 import com.wf.wflib.view.api.PlayerArms;
 import net.minecraft.client.Minecraft;
@@ -26,11 +26,9 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import org.joml.*;
+
+import java.lang.Math;
 
 /**
  * STALKER's way of walking the Zone, first person on the arm rig: an artefact detector in the left hand on DAR's baked

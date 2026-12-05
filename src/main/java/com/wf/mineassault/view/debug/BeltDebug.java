@@ -9,6 +9,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.view.ViewmodelRenderer;
 import com.wf.wflib.belt.api.BeltChain;
 import com.wf.wflib.belt.api.BeltProbe;
 import com.wf.wflib.geom.api.client.DebugLines;
@@ -38,7 +39,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import com.wf.mineassault.view.ViewmodelRenderer;
 
 /**
  * First-person belt diagnostics, {@code /ma belt}: {@code status} (why hidden / last probe frame / flag counts),

@@ -1,7 +1,7 @@
 package com.wf.mineassault.gun.client;
 
-import com.wf.mineassault.aim.BreathHoldSway;
 import com.wf.mineassault.aim.BreathHoldState;
+import com.wf.mineassault.aim.BreathHoldSway;
 import com.wf.mineassault.pack.BreathHoldTime;
 
 /**

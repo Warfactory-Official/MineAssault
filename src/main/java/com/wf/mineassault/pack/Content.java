@@ -1,19 +1,10 @@
 package com.wf.mineassault.pack;
 
-import com.wf.wflib.audio.api.SoundSpec;
-import com.wf.mineassault.pack.def.ArmorDef;
-import com.wf.mineassault.pack.def.BackpackDef;
-import com.wf.mineassault.pack.def.FamilyDef;
-import com.wf.mineassault.pack.def.AttachmentDef;
-import com.wf.mineassault.pack.def.GrenadeDef;
-import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.MagazineDef;
-import com.wf.mineassault.pack.def.RecoilDef;
-import com.wf.mineassault.pack.def.MotionDef;
-import com.wf.mineassault.pack.def.RoundDef;
-import com.wf.wflib.ammo.api.Calibre;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.gemrender.gltf.GltfSkeleton;
+import com.wf.mineassault.pack.def.*;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.audio.api.SoundSpec;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

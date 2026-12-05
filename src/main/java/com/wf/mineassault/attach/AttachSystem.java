@@ -1,24 +1,24 @@
 package com.wf.mineassault.attach;
 
-import com.wf.wflib.core.api.WFLibContent;
-import com.wf.mineassault.attach.gametest.AttachGameTest;
-import com.wf.mineassault.pack.gametest.GameTestSetup;
-import com.wf.mineassault.gun.client.LocalGun;
-import java.util.Optional;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.attach.debug.AttachCommands;
+import com.wf.mineassault.attach.gametest.AttachGameTest;
+import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.PackItems;
+import com.wf.mineassault.pack.gametest.GameTestSetup;
+import com.wf.wflib.core.api.WFLibContent;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
+import java.util.Optional;
 import java.util.Set;
 
 /** Attachments: items, fitting, sights, bipods, lights. */

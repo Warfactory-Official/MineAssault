@@ -5,11 +5,7 @@ import com.wf.mineassault.pack.def.Named;
 import java.util.EnumSet;
 import java.util.Set;
 
-import static com.wf.mineassault.wear.PartRole.BARREL;
-import static com.wf.mineassault.wear.PartRole.BOLT_GROUP;
-import static com.wf.mineassault.wear.PartRole.FIRE_CONTROL;
-import static com.wf.mineassault.wear.PartRole.GAS_SYSTEM;
-import static com.wf.mineassault.wear.PartRole.SPRING;
+import static com.wf.mineassault.wear.PartRole.*;
 
 /**
  * GUN-PARTS class: wear roles, default {@code wear} (points per shot), barrel length reference for the barrel part's

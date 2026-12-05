@@ -1,8 +1,9 @@
 package com.wf.mineassault.fire;
 
 import com.wf.wflib.core.api.Seeded;
-import java.util.Arrays;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Arrays;
 
 
 /** Shot validation + spread math; pure. Times in client clock ticks. */

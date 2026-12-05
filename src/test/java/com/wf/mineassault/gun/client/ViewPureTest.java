@@ -4,9 +4,7 @@ import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.pack.def.GunAction;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** HUD silhouette, magazine visibility; GemRender-free. */
 class ViewPureTest {

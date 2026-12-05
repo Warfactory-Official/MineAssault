@@ -2,13 +2,7 @@ package com.wf.mineassault.soldier;
 
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fire.ServerFire;
-import com.wf.mineassault.gun.Bolt;
-import com.wf.mineassault.gun.Gates;
-import com.wf.mineassault.gun.GunActions;
-import com.wf.mineassault.gun.GunItem;
-import com.wf.mineassault.gun.GunLogic;
-import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.MagRef;
+import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.ammo.api.AmmoVariant;

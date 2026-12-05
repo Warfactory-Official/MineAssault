@@ -6,14 +6,7 @@ import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.morph.GltfMorphLayout;
-import com.wf.mineassault.pack.MotionBinding;
-import com.wf.mineassault.pack.MotionChannel;
-import com.wf.mineassault.pack.MotionRig;
-import com.wf.mineassault.pack.MotionTargetRig;
-import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticMount;
-import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.pack.ModelFrames;
+import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MotionDef;
@@ -27,9 +20,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@code ma_motions_ugl:slide} bound onto the default M4A1 with the M203 on its grip socket: hands on the M203 grips in

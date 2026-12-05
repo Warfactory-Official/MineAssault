@@ -1,21 +1,17 @@
 package com.wf.mineassault.gun;
 
-import com.wf.wflib.magazine.api.MagContents;
-
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.magazine.api.MagContents;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.Optional;
 
-import static com.wf.mineassault.gun.GunLogicTest.MAG;
-import static com.wf.mineassault.gun.GunLogicTest.gun;
 import static com.wf.mineassault.gun.Feeds.BALL;
 import static com.wf.mineassault.gun.Feeds.mag;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static com.wf.mineassault.gun.GunLogicTest.MAG;
+import static com.wf.mineassault.gun.GunLogicTest.gun;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Coupled magazines: the fed half (reserve below it), dry half => reloadQuick. */
 class MagRefTest {

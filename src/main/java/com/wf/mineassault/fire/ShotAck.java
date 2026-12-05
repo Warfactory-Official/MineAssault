@@ -1,7 +1,7 @@
 package com.wf.mineassault.fire;
 
-import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.pack.def.GunDef;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.codec.ByteBufCodecs;

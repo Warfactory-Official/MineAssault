@@ -6,11 +6,14 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.pack.MotionResolver;
-import com.wf.mineassault.pack.def.MotionDef;
-import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticMount;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.pack.def.MotionDef;
+import com.wf.mineassault.view.debug.ViewObserver;
+import com.wf.mineassault.view.debug.ViewObserver.BeltHidden;
+import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.belt.api.BeltChain;
 import com.wf.wflib.belt.api.client.BeltRenderer;
 import net.minecraft.client.Camera;
@@ -24,9 +27,6 @@ import org.joml.Vector3fc;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.wf.mineassault.view.debug.ViewObserver;
-import com.wf.mineassault.view.debug.ViewObserver.BeltHidden;
-import com.wf.mineassault.view.debug.ViewObservers;
 
 /**
  * Belt links of one drawn belt-magazine gun by {@link Stage}; box mouth derived per gun x box (shared boxes seat at
