@@ -14,10 +14,10 @@ import com.wf.mineassault.anim.GunSeat;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.gun.*;
+import com.wf.mineassault.gun.client.BipodSurface;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.magazine.api.PlayerRounds;
@@ -57,7 +57,8 @@ public final class ThirdPersonGuns {
     private static int ticks;
 
     /** This draw's posed gun; null => idle appearance. */
-    private record Posed(Player player, GunRig rig, GunDrawState state, float now, double feet, BeltView belt) {
+    private record Posed(Player player, GunRig rig, GunDrawState state, float now, double feet, BeltView belt,
+                         Jiggle.State jiggle) {
     }
 
     @Nullable
@@ -70,6 +71,7 @@ public final class ThirdPersonGuns {
         GunRig fittedRig;
         PlacementNodes placed;
         final BeltView belt = new BeltView();
+        final Jiggle.State jiggle = new Jiggle.State();
         int seen;
         final GunDrawState state = new GunDrawState();
     }
@@ -147,7 +149,7 @@ public final class ThirdPersonGuns {
         rig.touch(1, ZERO, 0);
         rig.resolveArmTargets(IDENTITY, SAMPLE);
         ds.poseUnder(def, s, rig, SAMPLE, null, UNDER_SAMPLE, now, 0, SAMPLE.action, false, rounds);
-        posed = new Posed(p, rig, ds, now, Mth.lerp(pt, p.yOld, p.getY()), en.belt);
+        posed = new Posed(p, rig, ds, now, Mth.lerp(pt, p.yOld, p.getY()), en.belt, en.jiggle);
         return true;
     }
 
@@ -215,6 +217,7 @@ public final class ThirdPersonGuns {
         pose.translate(0.5F, 0.5F, 0.5F);
         appearance.transform(stack, ctx, pose);
         Matrix4f m = pose.last().pose();
+        Jiggle.apply(rig, ps.jiggle(), m, Minecraft.getInstance().gameRenderer.getMainCamera());
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
                 DirectPass.LEVEL, appearance.variant(stack, ctx), Paint.NONE, 0, null);
         ds.drawDrop(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
@@ -225,10 +228,10 @@ public final class ThirdPersonGuns {
                 null, ps.feet(), DirectPass.LEVEL, false);
         MountRender.animate(ds.underPath(), ds.underPalette());
         var stance = AhfStance.get(ps.player());
-        BipodAnchor.Anchor seat = stance != null && stance.rest() == Rest.BIPOD ? BipodAnchor.get(ps.player()) : null;
+        double seat = stance != null && stance.rest() == Rest.BIPOD ? BipodSurface.HOOK.get().y(ps.player()) : Double.NaN;
         // Level pose space: world axes, camera-relative.
-        MountRender.deploy(stance != null && stance.rest() == Rest.BIPOD ? 1 : 0, seat == null ? null : GROUND.set(0, 1, 0,
-                (float) (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y - seat.pivot().y)));
+        MountRender.deploy(stance != null && stance.rest() == Rest.BIPOD ? 1 : 0, Double.isNaN(seat) ? null : GROUND.set(0, 1, 0,
+                (float) (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y - seat)));
         MountRender.draw(appearance.gun(), s, SightControl.hinge(s, GunFx.now(0)), rig.palette, m, light, overlay,
                 DirectPass.LEVEL, null);
         MountRender.deploy(0);

@@ -113,3 +113,6 @@
 {"gun": "mk20_gb", "op": "dedupe", "time": "2026-12-03T21:00:55+00:00"}
 {"gun": "scar_h_gb", "op": "dedupe", "time": "2026-12-03T21:00:57+00:00"}
 {"gun": "scar_l_gb", "op": "dedupe", "time": "2026-12-03T21:01:00+00:00"}
+{"gun": "mk16", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-05T19:42:42+00:00"}
+{"gun": "mk17", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-05T19:42:53+00:00"}
+{"gun": "scar_sc", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-05T19:43:20+00:00"}

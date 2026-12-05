@@ -21,6 +21,7 @@ import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.fx.client.WeaponLights;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.client.GunFrame;
+import com.wf.mineassault.gun.client.BipodSurface;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.RigNode;
@@ -28,7 +29,6 @@ import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.mineassault.pack.def.*;
-import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.view.debug.ViewObserver;
 import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.belt.api.BeltChain;
@@ -132,6 +132,7 @@ public final class ViewmodelRenderer {
     private static final Quaternionf SHAKE = new Quaternionf();
     private static final Quaternionf Q = new Quaternionf();
     private static final BeltView BELT = new BeltView();
+    private static final Jiggle.State JIGGLE = new Jiggle.State();
     private static final Matrix4f BELT_CLIP = new Matrix4f();
     private static final Quaternionf R = new Quaternionf();
     private static final Quaternionf IDENTITY = new Quaternionf();
@@ -481,6 +482,7 @@ public final class ViewmodelRenderer {
         view.handTargets(rig.palette, m, rig.playerArmMotionTargetSlot(0), rig.playerArmMotionTargetSlot(1));
         long pose = System.nanoTime() - w0;
 
+        Jiggle.apply(rig, JIGGLE, m, cam);
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY,
                 view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
         DRAW_STATE.drawHeldRounds(rig, m, light, DirectPass.HAND);
@@ -560,8 +562,8 @@ public final class ViewmodelRenderer {
     /** Rest surface, draw-pose space (BASE x view), + above; null => none. */
     @Nullable
     private static Vector4f bipodGround(Player p, Camera cam, float deployed) {
-        BipodAnchor.Anchor a = BipodAnchor.get(p);
-        groundY = a != null ? a.pivot().y : deployed > 0 ? groundY : Double.NaN;
+        double seat = BipodSurface.HOOK.get().y(p);
+        groundY = !Double.isNaN(seat) ? seat : deployed > 0 ? groundY : Double.NaN;
         if (Double.isNaN(groundY)) {
             return null;
         }

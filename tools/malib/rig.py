@@ -145,6 +145,8 @@ class Pose:
             return right_end(points)
         if spec['feature'] == 'left_end':
             return left_end(points)
+        if spec['feature'] == 'knob_end':
+            return knob_end(points)
         if spec['feature'] == 'rear_end':
             return rear_end(points)
         if spec['feature'] == 'front_end':
@@ -184,6 +186,12 @@ def right_end(points: np.ndarray) -> np.ndarray:
     lo, hi = points.min(0), points.max(0)
     knob = points[points[:, 0] >= hi[0] - 0.2 * (hi[0] - lo[0])]
     return (knob.min(0) + knob.max(0)) / 2
+
+
+def knob_end(points: np.ndarray) -> np.ndarray:
+    """Outermost fifth on the side reaching farther from the bore plane x = 0: handle knob, either side (SCAR)."""
+    lo, hi = points.min(0), points.max(0)
+    return right_end(points) if hi[0] > -lo[0] else left_end(points)
 
 
 def left_end(points: np.ndarray) -> np.ndarray:

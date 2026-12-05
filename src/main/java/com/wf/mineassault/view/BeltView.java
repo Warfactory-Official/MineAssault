@@ -17,6 +17,8 @@ import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.belt.api.BeltChain;
 import com.wf.wflib.belt.api.client.BeltRenderer;
 import net.minecraft.client.Camera;
+import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.texture.VariantUv;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -46,6 +48,8 @@ final class BeltView {
 
     /** Free hang cap; loose lead out of a box's mouth. */
     private static final int HANG = 96, STUB = 4;
+    /** Anchored: links drawn past the mouth along it, into the box (belt end otherwise visible at the opening). */
+    private static final int TAIL = 4;
     /**
      * Mouth -> hand, hand -> tray blends, s. Cover angle / hand distance as triggers FORBIDDEN: vary per gun. Lay = source
      * lead on the tray (TACZ M249 1.6 -> 1.9 s); retargeted hand ends 45-55 mm off the tray => 0.1 s lay snapped.
@@ -69,8 +73,10 @@ final class BeltView {
     private static final Vector3f FEED_AT = new Vector3f(), OUT = new Vector3f(), AXIS = new Vector3f(),
             END = new Vector3f(), INTO = new Vector3f(), G = new Vector3f(), HAND_AT = new Vector3f(),
             ROOT = new Vector3f(), ROOT_OUT = new Vector3f(), ROOT_AXIS = new Vector3f(), LO = new Vector3f(),
-            HI = new Vector3f(), C = new Vector3f(), FEED_X = new Vector3f();
+            HI = new Vector3f(), C = new Vector3f(), FEED_X = new Vector3f(), TAIL_Y = new Vector3f(),
+            TAIL_AT = new Vector3f();
     private static final float[] AABB = new float[6];
+    private static final Matrix4f TAIL_POSE = new Matrix4f();
     private static final List<Vector3f> GUIDES = new ArrayList<>(), GUIDE_POOL = new ArrayList<>();
 
     private Vec3 origin = Vec3.ZERO;
@@ -176,10 +182,12 @@ final class BeltView {
                 ROOT.set(FEED_AT);
                 ROOT_OUT.set(OUT);
                 ROOT_AXIS.set(AXIS);
-                // box: mouth anchors it; guides route the free hang
-                for (int i = 0; !boxed && i < rig.beltGuides.length; i++) {
+                // box: guides up to the mouth plane; later ones route the box-less hang (M60: 90 mm below the mouth)
+                for (int i = 0; i < rig.beltGuides.length; i++) {
                     if (GUIDE_POOL.size() == i) GUIDE_POOL.add(new Vector3f());
-                    GUIDES.add(FRAME.set(m).mul(rig.palette[rig.beltGuides[i]]).getTranslation(GUIDE_POOL.get(i)));
+                    Vector3f g = FRAME.set(m).mul(rig.palette[rig.beltGuides[i]]).getTranslation(GUIDE_POOL.get(i));
+                    if (boxed && C.set(g).sub(END).dot(INTO) >= 0) break;
+                    GUIDES.add(g);
                 }
             }
             case LOOSE -> {
@@ -209,14 +217,28 @@ final class BeltView {
         if (stage != Stage.FED) ROOT_AXIS.set(AXIS).fma(-AXIS.dot(ROOT_OUT), ROOT_OUT).normalize();
         double above = WORLD.transformPosition(C.set(ROOT)).y + origin.y - floor;
         int hang = Double.isNaN(floor) ? HANG : Math.clamp((long) (above / b.pitch()), 0, HANG);
-        float rampT = Math.min(1F, (now - resetAt) / DRAG_S);
-        int count = Math.min(rounds, Math.round((!boxed ? hang : stage == Stage.LOOSE ? STUB : rounds) * rampT));
         boolean anchored = boxed && stage != Stage.LOOSE;
+        // anchored ramp FORBIDDEN: short count => free hang, kept as a hook into the mouth for seconds (fresh 3P PKM)
+        float rampT = anchored ? 1 : Math.min(1F, (now - resetAt) / DRAG_S);
+        int count = Math.min(rounds, Math.round((!boxed ? hang : stage == Stage.LOOSE ? STUB : rounds) * rampT));
         chain.update(ROOT, ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null, count, G, WORLD,
                 dt);
         at = now;
         int drawn = BeltRenderer.submit(link, chain, chain.links(), fed ? shift : 0, FRAME.identity(),
                 anchored ? null : clip, light, OverlayTexture.NO_OVERLAY, ViewObservers.get().tint(ViewObserver.Part.BELT), pass);
+        int last = chain.links() - 1;
+        if (anchored && last >= 0) {
+            // along INTO, not the last link's heading: unconverged chain => tail out through the box wall
+            Vector3f z = chain.link(last, TAIL_POSE).getColumn(2, C).fma(-C.dot(INTO), INTO).normalize(),
+                    y = z.cross(INTO, TAIL_Y);
+            TAIL_POSE.set(INTO.x, INTO.y, INTO.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1);
+            for (int k = 1, n = Math.min(TAIL, rounds - last - 1); k <= n; k++) {
+                TAIL_POSE.setTranslation(TAIL_AT.set(INTO).mul(b.pitch() * (k + (fed ? shift : 0)))
+                        .add(chain.position(last)));
+                DirectRenderer.submit(link, null, 0, TAIL_POSE, light, OverlayTexture.NO_OVERLAY,
+                        ViewObservers.get().tint(ViewObserver.Part.BELT), pass, VariantUv.NONE);
+            }
+        }
         if (debug) {
             ViewObservers.get().beltDrawn(chain, rig.def.id(), mag.id(), b.link(), fed, anchored, boxed, rounds, count,
                     shift, drawn, ROOT, anchored ? null : clip, HAND_AT, rig.playerArmMotionTargetSlot(OFF_HAND) >= 0,

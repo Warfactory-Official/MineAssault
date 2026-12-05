@@ -64,6 +64,9 @@ final class DefParser {
     private static final Range CONE_MUL = new Range(AmmoVariant.MIN_CONE_MUL, false, AmmoVariant.MAX_CONE_MUL, false);
     private static final Range LIGHT = new Range(0, false, 256, false);
     private static final Range FOV = new Range(0, true, 180, false);
+    /** Upper bound: {@code Jiggle.SUBSTEP} stability ({@code omega h < 2}) with margin. */
+    private static final Range JIGGLE_HZ = new Range(0, true, 40, false);
+    private static final Range JIGGLE_LIMIT = new Range(0, true, 180, false);
 
     private DefParser() {
     }
@@ -666,6 +669,20 @@ final class DefParser {
     }
 
     @Nullable
+    private static GunDef.Jiggle jiggle(JsonElement e, String path, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, path, s);
+        Vector3f axis = o.optVec3("axis");
+        if (axis != null && !(axis.lengthSquared() > 1e-12F)) {
+            s.add(o.at("axis"), "zero vector");
+            axis = null;
+        }
+        GunDef.Jiggle j = new GunDef.Jiggle(o.num("hz", 6, JIGGLE_HZ), o.num("damping", 0.15, Range.POS),
+                o.num("limit", 10, JIGGLE_LIMIT), axis == null ? null : axis.normalize(),
+                o.num("gravity", 0, Range.NONNEG));
+        o.end();
+        return j;
+    }
+
     private static Laser laser(JsonObjectReader parent, Sink s) {
         JsonObjectReader laserObject = parent.obj("laser");
         if (laserObject == null) {
@@ -908,7 +925,8 @@ final class DefParser {
                     return magazineRender;
                 }));
         GunDef.Parts parts = new GunDef.Parts(camera, nodeCounts(definitionObject, "roundNodes"), nodeCounts(definitionObject, "shellNodes"),
-                magRender, laser(definitionObject, s), flashlight(definitionObject, null, s));
+                magRender, laser(definitionObject, s), flashlight(definitionObject, null, s),
+                Map.copyOf(definitionObject.map("jiggle", JsonIn::string, DefParser::jiggle)));
         GunDef.Effects effects = new GunDef.Effects(definitionObject.num("ejectDelay", 0, Range.NONNEG), definitionObject.bool("ejectSmoke", false),
                 definitionObject.num("smoke", 1, Range.NONNEG));
         ResourceLocation poseSet = null;

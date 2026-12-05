@@ -19,7 +19,7 @@ public final class ClientConfig {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         LEAN_MODE = b.defineEnum("leanMode", LeanMode.HOLD);
         DEADZONE = b.comment("Aim deadzone radius, degrees; 0 = off. Capped by the server.")
-                .defineInRange("deadzoneDeg", 0.0, 0.0, 30.0);
+                .defineInRange("deadzoneDeg", 0.0, 15.0, 30.0);
         SCOPE_RESOLUTION = b.comment("PiP scope picture cap, px square; picture follows the lens size on screen.")
                 .defineInRange("scopeResolutionCap", 2048, 128, 4096);
         ADS_REFERENCE_FOV = b.comment("Aiming down sights: FOV above this is aimed as at this FOV (sight size fixed),"

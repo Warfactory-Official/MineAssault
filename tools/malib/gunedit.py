@@ -14,12 +14,12 @@ import numpy as np
 
 from malib import assetcheck, irons
 from malib.gltf import decompose, quaternion_from_rotation, quaternion_matrix
-from malib.rig import ROOT, front_end, left_end, load_def, metres_per_unit, rear_end, right_end
+from malib.rig import ROOT, front_end, knob_end, left_end, load_def, metres_per_unit, rear_end, right_end
 
 PACKS = ROOT / 'content/packs'
 JOURNAL = Path(__file__).resolve().parent / 'specs/gun_edits'
 BACKUP = ROOT / 'build/gun-edit-backups'
-FEATURES = {'left_end': left_end, 'right_end': right_end, 'rear_end': rear_end, 'front_end': front_end,
+FEATURES = {'left_end': left_end, 'right_end': right_end, 'knob_end': knob_end, 'rear_end': rear_end, 'front_end': front_end,
             'centre': lambda p: (p.min(0) + p.max(0)) / 2}
 SPECS = Path(__file__).resolve().parent / 'specs'
 # selector: lever tip side-plane angle (deg about +X, 0 = rear) detents; mode targets along rear -> down -> forward
@@ -134,9 +134,11 @@ class Gun:
 
 # ops: (gun, **args) -> human summary; the Gun is written only when every op of the call succeeded and checks hold
 
-def op_frame(gun: Gun, role: str, at=None, by=None, rotation=None, like=None):
+def op_frame(gun: Gun, role: str, at=None, by=None, rotation=None, like=None, on=None, feature=None):
     """Role frame moved; absent => created at `at` (`role:interface`: fixed sight mount of a built-in optic; plain:
-    SCAR `bolt_grab`)."""
+    SCAR `bolt_grab`). `on` role + `feature` (FEATURES) => `at` = that feature of the role's points (grab on its knob)."""
+    if feature is not None:
+        at = FEATURES[feature](gun.points([gun.slot(on)])).tolist()
     base, _, interface = role.partition(':')
     if not any(gun.body.role(n) == base and (n.get('extras') or {}).get('mineassaultInterface') == (interface or None)
                for n in gun.body.doc['nodes']):
@@ -459,6 +461,28 @@ def op_drop(gun: Gun, material: str):
     return f'{dropped} primitives of /{material}/ dropped'
 
 
+def op_copy(gun: Gun, node, name: str):
+    """Mesh node `node` (Body.find, one match) duplicated as `name`, same mesh + local TRS, same parent: state variant
+    (PKM dust cover open, shown via def `magazineRender`)."""
+    import copy
+    slots = gun.body.find(node)
+    if len(slots) != 1:
+        raise ValueError(f'{gun.id}: {node} matched {len(slots)} nodes, need 1')
+    doc = gun.body.doc
+    src = doc['nodes'][slots[0]]
+    dup = {k: copy.deepcopy(v) for k, v in src.items() if k not in ('children', 'name', 'extras')}
+    dup['name'] = name
+    doc['nodes'].append(dup)
+    new = len(doc['nodes']) - 1
+    parent = gun.parent(slots[0])
+    if parent is not None and parent >= 0:
+        doc['nodes'][parent]['children'].append(new)
+    else:
+        doc['scenes'][doc.get('scene', 0)]['nodes'].append(new)
+    gun.body.rescan()
+    return f'{src.get("name")} -> {name}'
+
+
 def op_turn(gun: Gun, nodes, deg: float, about, axis='y'):
     """Subtrees of `nodes` (Body.find) turned `deg` about root-frame `axis` through `about` mm (mesh modelled
     backwards: StG 44 / MP38 barrel at +Z => 180 about y)."""
@@ -547,6 +571,38 @@ def op_trs(gun: Gun, nodes):
     return f'{len(slots)} nodes -> TRS {[gun.body.names[s] for s in slots]}'
 
 
+def op_unlink(gun: Gun, node):
+    """Childless node `node` (Body.find, one match) deleted, node indices remapped (children, scene roots, skins,
+    animation targets): superseded state variant (PKM dust cover baked open)."""
+    slots = gun.body.find(node)
+    if len(slots) != 1:
+        raise ValueError(f'{gun.id}: {node} matched {len(slots)} nodes, need 1')
+    doc, k = gun.body.doc, slots[0]
+    if doc['nodes'][k].get('children'):
+        raise ValueError(f'{gun.id}: {node} has children')
+    name = doc['nodes'][k].get('name')
+    shift = lambda i: i - (i > k)
+    for nd in doc['nodes']:
+        if 'children' in nd:
+            nd['children'] = [shift(c) for c in nd['children'] if c != k]
+    for sc in doc['scenes']:
+        sc['nodes'] = [shift(c) for c in sc['nodes'] if c != k]
+    for skin in doc.get('skins', []):
+        if k in skin['joints'] or skin.get('skeleton') == k:
+            raise ValueError(f'{gun.id}: {node} is a skin joint')
+        skin['joints'] = [shift(c) for c in skin['joints']]
+        if 'skeleton' in skin:
+            skin['skeleton'] = shift(skin['skeleton'])
+    for anim in doc.get('animations', []):
+        anim['channels'] = [c for c in anim['channels'] if c['target'].get('node') != k]
+        for c in anim['channels']:
+            if 'node' in c['target']:
+                c['target']['node'] = shift(c['target']['node'])
+    del doc['nodes'][k]
+    gun.body.rescan()
+    return f'{name} deleted'
+
+
 def op_prune(gun: Gun):
     """Primitives with no triangles dropped (empty => gltfpack drops it, compress check fails); meshless => mesh key gone."""
     doc, dropped = gun.body.doc, 0
@@ -589,15 +645,20 @@ def op_reparent(gun: Gun, to: str, role: str | None = None, node: str | None = N
     return f'{role or gun.body.names[slot]} {gun.body.names[old]} -> {gun.body.names[hits[0]]}'
 
 
-def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islands=False):
+def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islands=False, pivot=None):
     """Triangles wholly inside `box` (root mm) split off to new node `name` beside their mesh node (same transform):
-    welded part (lever fused into the receiver: Beryl). `proud` mm: only triangles reaching |x| >= proud (part raised
-    off a side face; its walls come along, the face under it stays). `under` role: node parented there, world pose
-    kept (GB SCAR handle knob welded into the receiver => rides the `bolt`). `nodes`: only those meshes; `islands`:
-    welded islands whose vertex centroid is inside, whole (MG3 cover shell + feed arm)."""
+    welded part (lever fused into the receiver: Beryl). `box` list of boxes => every vertex in one of them (L-shaped
+    PKM carry handle). `proud` mm: only triangles reaching |x| >= proud (part raised off a side face; its walls come
+    along, the face under it stays). `under` role: node parented there, world pose kept (GB SCAR handle knob welded
+    into the receiver => rides the `bolt`). `nodes`: only those meshes; `islands`: welded islands whose vertex centroid
+    is inside, whole (MG3 cover shell + feed arm). `pivot` mm: `name` = empty root-frame node there, split meshes
+    (`name mesh`) under it, world kept (def `jiggle` swings about it); `name` existing at `pivot` => joined."""
     body, sc = gun.body, gun.body.scene
-    lo, hi = (np.asarray(v, float) for v in box)
+    boxes = [np.asarray(b, float) for b in (box if np.ndim(box) == 3 else [box])]
+    lo, hi = boxes[0]
     only = set(body.find(nodes)) if nodes else None
+    made = []
+    label_of = f'{name} mesh' if pivot is not None else name
     if only == set():
         raise ValueError(f'{gun.id}: {nodes} matched nothing')
     found = 0
@@ -610,7 +671,13 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
         for prim in mesh['primitives']:
             tri = sc.triangles(prim).reshape(-1, 3)
             p = sc.positions(slot, prim) * gun.mm
-            inside = island_mask(tri, p, lo, hi) if islands else np.all((p[tri] >= lo) & (p[tri] <= hi), axis=(1, 2))
+            if islands:
+                inside = island_mask(tri, p, lo, hi)
+            else:
+                held = np.zeros(tri.shape, bool)
+                for b_lo, b_hi in boxes:
+                    held |= np.all((p[tri] >= b_lo) & (p[tri] <= b_hi), axis=2)
+                inside = held.all(1)
             if proud is not None:
                 inside &= np.abs(p[tri][:, :, 0]).max(1) >= proud
             if not inside.any():
@@ -625,15 +692,14 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
             if not mesh['primitives']:
                 del node['mesh']
             # several source mesh nodes => `name N` (norm_name strips it; raw glTF names must stay unique)
-            taken = sum(1 for n in body.doc['nodes'] if re.fullmatch(re.escape(name) + r'( \d+)?', n.get('name') or ''))
-            label = name if not taken else f'{name} {taken + 1}'
+            taken = sum(1 for n in body.doc['nodes'] if re.fullmatch(re.escape(label_of) + r'( \d+)?', n.get('name') or ''))
+            label = label_of if not taken else f'{label_of} {taken + 1}'
             body.doc['meshes'].append({'name': label, 'primitives': split})
             body.doc['nodes'].append({'name': label, 'mesh': len(body.doc['meshes']) - 1,
                                       **{k: node[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in node}})
             new = len(body.doc['nodes']) - 1
             parent = sc.parents[slot] if under is None else gun.slot(under)
             if under is not None:
-                from malib.gltf import decompose
                 t, rot, scale = decompose(np.linalg.inv(sc.world[parent]) @ sc.world[slot])
                 node_new = body.doc['nodes'][new]
                 for k in ('matrix', 'translation', 'rotation', 'scale'):
@@ -641,9 +707,32 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
                 node_new.update(translation=t.tolist(), rotation=rot.tolist(), scale=scale.tolist())
             body.doc['nodes'][parent].setdefault('children', []).append(new)
             body.rescan()
+            made.append(new)
     if not found:
         raise ValueError(f'{gun.id}: no triangles inside {box}' + (f' reaching {proud} mm' if proud else ''))
-    return f'{found} triangles -> {name}'
+    if pivot is not None:
+        frame = next((i for i, n in enumerate(body.doc['nodes']) if n.get('name') == name), None)
+        if frame is None:
+            at = np.asarray(pivot, float) / gun.mm
+            body.doc['nodes'].append({'name': name, 'translation': at.tolist(), 'children': []})
+            frame = len(body.doc['nodes']) - 1
+            body.doc['nodes'][body.root].setdefault('children', []).append(frame)
+            body.rescan()
+        elif np.abs(gun.at(frame) - np.asarray(pivot, float)).max() > 1e-3:
+            raise ValueError(f'{gun.id}: node {name} exists at {np.round(gun.at(frame), 3).tolist()}, not {pivot}')
+        sc = body.scene
+        for s in made:
+            t, rot, scale = decompose(np.linalg.inv(sc.world[frame]) @ sc.world[s])
+            for n in body.doc['nodes']:
+                if s in n.get('children', []):
+                    n['children'].remove(s)
+            node_new = body.doc['nodes'][s]
+            for k in ('matrix', 'translation', 'rotation', 'scale'):
+                node_new.pop(k, None)
+            node_new.update(translation=t.tolist(), rotation=rot.tolist(), scale=scale.tolist())
+            body.doc['nodes'][frame]['children'].append(s)
+        body.rescan()
+    return f'{found} triangles -> {name}' + (f' pivoted at {np.round(pivot, 2).tolist()}' if pivot is not None else '')
 
 
 def island_mask(tri: np.ndarray, p: np.ndarray, lo, hi) -> np.ndarray:
@@ -955,8 +1044,9 @@ def lid_holes(grid: np.ndarray, cell: float, depth: float = 15, reach: float = 3
 
 
 def op_belt_mouth(gun: Gun, mag: str, at=None, into=None):
-    """Box `mag` (id) `belt_mouth` frame as seated in `gun`: lid opening, origin over it at the feed's belt line,
-    height = highest top within 30 mm on the feed side (lip / wall the belt clears), axes = gun's (-Y into the box).
+    """Box `mag` (id) `belt_mouth` frame as seated in `gun`: lid opening, origin over it; along the feed's +Z the
+    link's cartridge span centred on the box (feed belt line: PKM / M60 tips 6-7 mm through the box front), height =
+    highest top within 30 mm on the feed side (lip / wall the belt clears), axes = gun's (-Y into the box).
     `at` (mm) overrides the opening search (`lid_holes`, >= 8 mm across, nearest the feed along x); `into` (gun axes,
     side port, e.g. drum) = -Y, Z kept nearest the gun's."""
     from malib.glbedit import Glb
@@ -983,7 +1073,13 @@ def op_belt_mouth(gun: Gun, mag: str, at=None, into=None):
         edge = row.max() + 1 if side > 0 else row.min() - 1
         rim = grid[z, edge:edge + side * int(30 / cell):side]
         x = lo[0] + ((row.min() + row.max()) / 2 + .5) * cell
-        at = [x, float(np.nanmax(rim)), lo[2] + (z + .5) * cell]
+        at = np.array([x, float(np.nanmax(rim)), lo[2] + (z + .5) * cell])
+        ns, rel = definition['belt']['link'].split(':', 1)
+        span = Body(next(PACKS.glob(f'*/assets/{ns}/{rel}')), 1.0).triangles().tris.reshape(-1, 3)[:, 2] * 1000
+        axis = gun.to_root(gun.slot('belt_feed'))[:3, 2]
+        axis /= np.linalg.norm(axis)
+        box = tris.reshape(-1, 3) @ axis
+        at = (at + ((box.min() + box.max()) / 2 - at @ axis - (span.min() + span.max()) / 2) * axis).tolist()
     world = np.eye(4)
     world[:3, 3] = np.asarray(at, float) / gun.mm
     if into is not None:
@@ -1004,10 +1100,11 @@ def op_belt_mouth(gun: Gun, mag: str, at=None, into=None):
             + f' (feed {np.round(feed, 1).tolist()}); {file.name}')
 
 
-def op_box_lid(gun: Gun, mag: str, box, hinge, axis, deg: float):
+def op_box_lid(gun: Gun, mag: str, box, hinge, axis, deg: float, faces: bool = False):
     """Box `mag` (id) lid welded into its mesh: islands whose vertex centroid lies in `box` (box model mm) split to
     node `ma lid`, turned `deg` about box-model `axis` through `hinge` (mm): drawn open (RPD drum: source's in-use
-    drum has it open, belt out through it)."""
+    drum has it open, belt out through it). `faces`: triangles by centroid instead (lid fused to the box: M60); up
+    faces on the box floor plane kept (rim under the lid)."""
     from malib.sketchfab import Body
     from malib.sketchfab_attachments import components
     definition, file = magazine_file(mag)
@@ -1025,9 +1122,16 @@ def op_box_lid(gun: Gun, mag: str, box, hinge, axis, deg: float):
             tri = sc.triangles(prim).reshape(-1, 3)
             pos = sc.positions(slot, prim)
             inside = np.zeros(len(tri), bool)
-            for faces in components(tri, pos * 1000):  # lid seam within 1e-5 of the body at mm scale
-                c = pos[np.unique(tri[faces])].mean(0) * mm
-                inside[faces] = np.all((c >= lo) & (c <= hi))
+            if faces:
+                q = pos[tri] * mm
+                c = q.mean(1)
+                n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+                rim = (n[:, 1] > 0.9 * np.linalg.norm(n, axis=1)) & (np.abs(c[:, 1] - lo[1]) < 0.5)
+                inside = np.all((c >= lo) & (c <= hi), axis=1) & ~rim
+            else:
+                for island in components(tri, pos * 1000):  # lid seam within 1e-5 of the body at mm scale
+                    c = pos[np.unique(tri[island])].mean(0) * mm
+                    inside[island] = np.all((c >= lo) & (c <= hi))
             if not inside.any():
                 continue
             split.append({**prim, 'indices': body.indices(tri[inside])})
@@ -1141,8 +1245,8 @@ def op_stroke(gun: Gun, mm: float, why: str, floor: bool = True):
 
 
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
-       'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'dedupe': op_dedupe, 'trs': op_trs,
-       'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring}
+       'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
+       'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

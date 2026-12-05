@@ -169,7 +169,9 @@ public final class GunActions {
     /**
      * Magazine-feed reload (not quick) from {@code s} with a magazine of {@code incoming} rounds: played in order,
      * server timer = sum of {@link #stepTicks}. {@code beltFeed} authored + {@code incoming > 0} => after the load /
-     * swap. Chamber left empty + {@code charge} authored => {@code charge} last, unless {@code reloadEmpty} is.
+     * swap. Chamber left empty + {@code charge} authored => {@code charge} last, unless {@code reloadEmpty} is. Open bolt:
+     * magazine fed + run dry (bolt forward) => swap + {@code charge}, {@code reloadEmpty} ignored (its source pull
+     * is a closed-bolt rifle's: Ultimax left handle pulled on the right).
      * {@code seatedBoxed}/{@code incomingBoxed}: {@link #seatedBoxed} of the currently seated / swap-target
      * magazine, i.e. a box to show coming out / going in. Both false (boxless belt both ends) => no box motion:
      * seated belt {@code beltRemove}d first (if authored), then {@code beltFeed}. A loose belt seated (not boxed, but
@@ -181,8 +183,9 @@ public final class GunActions {
      */
     public static List<GunAction> magazineSteps(GunDef def, GunState s, int incoming, boolean seatedBoxed,
                                                  boolean incomingBoxed) {
-        boolean charge = ActionTimes.has(def, GunAction.CHARGE) && def.action() != GunDef.Action.OPEN
-                && s.chamber().isEmpty();
+        boolean open = def.action() == GunDef.Action.OPEN;
+        boolean charge = ActionTimes.has(def, GunAction.CHARGE) && (open
+                ? def.feed() instanceof GunDef.Feed.Magazine && !GunLogic.tactical(def, s) : s.chamber().isEmpty());
         boolean feed = incoming > 0 && ActionTimes.has(def, GunAction.BELT_FEED);
         List<GunAction> steps = new ArrayList<>(4);
         if (!seatedBoxed && !incomingBoxed && feed) {
@@ -199,7 +202,7 @@ public final class GunActions {
             steps.add(GunAction.RELOAD_TACTICAL);
             if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);
             charge = false;
-        } else if (charge && !ActionTimes.has(def, GunAction.RELOAD_EMPTY)) {
+        } else if (charge && (open || !ActionTimes.has(def, GunAction.RELOAD_EMPTY))) {
             steps.add(GunAction.RELOAD_TACTICAL);
             if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);
         } else {

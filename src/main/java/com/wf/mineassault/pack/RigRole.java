@@ -65,7 +65,7 @@ public enum RigRole {
     BELT_MOUTH,
     /**
      * Drawn belt path point after {@code belt_feed}; interface {@code belt_guide_<n>}, path order = n. Links lie on
-     * the curve feed -> guides (belt has no collision), then hang from the last; box belts ignore them.
+     * the curve feed -> guides (belt has no collision), then hang from the last; box: guides before its mouth plane, then curve into the mouth.
      */
     BELT_GUIDE,
     /** Belt feed top cover moving node; origin at its hinge, rest = closed. */

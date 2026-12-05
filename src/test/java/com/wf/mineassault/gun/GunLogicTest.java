@@ -70,6 +70,21 @@ class GunLogicTest {
     }
 
     @Test
+    void openBoltRunDryChargesAfterTheSwap() {
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.RELOAD_TACTICAL, List.of(new GunDef.Segment("swap", 0, 2, 1)));
+        a.put(GunAction.RELOAD_EMPTY, List.of(new GunDef.Segment("empty", 0, 3, 1)));
+        GunDef noCharge = gun("matestg:open_smg").withAnimations(Map.copyOf(a));
+        a.put(GunAction.CHARGE, List.of(new GunDef.Segment("charge", 0, 0.5F, 1)));
+        GunDef d = gun("matestg:open_smg").withAnimations(a);
+        GunState dry = withMag(d, MagContents.EMPTY);
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), GunActions.magazineSteps(d, dry, 30, true, true));
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, withMag(d, mag(1, BALL, 5)), 30, true, true),
+                "bolt held back");
+        assertEquals(List.of(GunAction.RELOAD_EMPTY), GunActions.magazineSteps(noCharge, dry, 30, true, true));
+    }
+
+    @Test
     void beltFeedOnlyForALoadedBox() {
         Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
         a.put(GunAction.RELOAD_TACTICAL, List.of(new GunDef.Segment("swap", 0, 2, 1)));

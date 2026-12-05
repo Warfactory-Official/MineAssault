@@ -12,3 +12,7 @@
 {"gun": "rpd", "op": "frame", "role": "eject", "at": [-3.3, 34.8, 100.6], "rotation": [0, 0, -0.70710678, 0.70710678], "time": "2026-12-04T12:10:42+00:00"}
 {"gun": "rpd", "op": "box-lid", "mag": "ma_gpmg:mag/7.62x39_100_drum", "box": [[-45, -40, -15], [-20, -20, 10]], "hinge": [-55.9, -55.2, 0], "axis": [0, 0, 1], "deg": 153.04, "time": "2026-12-04T16:14:44+00:00"}
 {"gun": "rpd", "op": "belt-mouth", "mag": "ma_gpmg:mag/7.62x39_100_drum", "at": [-60.3, -38.5, 74.9], "into": [0.746, -0.666, 0], "time": "2026-12-04T16:14:44+00:00"}
+{"gun": "m240b", "op": "reparent", "node": "raw:^ma_rail_top_start$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:51:05+00:00"}
+{"gun": "m240b", "op": "reparent", "node": "raw:^ma_rail_top_end$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:51:05+00:00"}
+{"gun": "mg3", "op": "reparent", "node": "raw:^ma_rail_top_start$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:51:14+00:00"}
+{"gun": "mg3", "op": "reparent", "node": "raw:^ma_rail_top_end$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:51:14+00:00"}

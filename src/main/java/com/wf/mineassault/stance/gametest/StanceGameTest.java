@@ -199,7 +199,7 @@ public final class StanceGameTest {
             seat(h, p, Posture.KNEEL, 1, 3.0, "kneel high, block");
             seat(h, p, Posture.STAND, -2, 3.0, "stand low, block");
             seat(h, p, Posture.STAND, 0, Double.NaN, "standing, block");
-            h.assertTrue(RestLogic.bipodLevel(p, Posture.KNEEL, 0) == 1, "deploy kneeling at a block => kneel high");
+            h.assertTrue(RestLogic.seatLevel(p, Posture.KNEEL, 0) == 1, "deploy kneeling at a block => kneel high");
             h.setBlock(AHEAD, Blocks.COBBLESTONE_WALL);
             seat(h, p, Posture.STAND, 0, 3.5, "standing, wall");
             h.setBlock(AHEAD, Blocks.OAK_FENCE);
@@ -210,6 +210,41 @@ public final class StanceGameTest {
                 for (int l = q.minLevel(); l <= q.maxLevel(); l++) {
                     seat(h, p, q, l, Double.NaN, q + " " + l + ", 2-high wall");
                 }
+            }
+        } finally {
+            p.discard();
+        }
+        h.succeed();
+    }
+
+    /** Rifle braced on a 3-wide 1.5 wall: limits; A / D slide stops at each end, held + rested throughout. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "floor7")
+    public static void braceSlidesAlongWall(GameTestHelper h) {
+        FakePlayer p = stander(h, GunGameTest.RIFLE, 3.5, 3.5);
+        try {
+            h.assertTrue(RestLogic.brace(p, Posture.STAND, 0) == null, "nothing ahead");
+            for (int x = 2; x <= 4; x++) {
+                h.setBlock(new BlockPos(x, 2, 4), Blocks.STONE);
+                h.setBlock(new BlockPos(x, 3, 4),
+                        Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            }
+            BipodAnchor.Anchor a = RestLogic.brace(p, Posture.STAND, 0);
+            h.assertTrue(a != null && a.yawLimit() == BipodAnchor.BRACE_YAW_LIMIT, "braced: " + a);
+            h.assertTrue(BipodAnchor.turn(p, a, 0, 30).yaw() == a.yaw() + BipodAnchor.BRACE_YAW_LIMIT, "yaw limit");
+            h.assertTrue(BipodAnchor.clampPitch(a, -90) == -BipodAnchor.BRACE_PITCH_LIMIT, "pitch limit");
+            h.assertTrue(RestLogic.brace(p, Posture.PRONE, 0) == null, "no brace lying");
+            for (int side : new int[]{1, -1}) {
+                BipodAnchor.Anchor b = a;
+                for (BipodAnchor.Slide s; (s = BipodAnchor.slide(p, b, 0, side * BipodAnchor.BRACE_SLIDE)) != null; ) {
+                    b = s.anchor();
+                    p.setPos(s.pos());
+                    h.assertTrue(RestLogic.braceHolds(p, b, Posture.STAND, 0) && RestLogic.rested(p),
+                            "held at " + b.pivot());
+                }
+                double end = h.relativeVec(b.pivot()).x;
+                h.assertTrue(side > 0 ? end > 4.95 && end <= 5 + 1e-6 : end < 2.05 && end >= 2 - 1e-6,
+                        "side " + side + " stopped at " + end);
+                p.setPos(BipodAnchor.place(p, a, 0));
             }
         } finally {
             p.discard();

@@ -297,8 +297,16 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
      */
     public record Parts(@Nullable Camera camera, Map<String, Integer> roundNodes, Map<String, Integer> shellNodes,
                         Map<ResourceLocation, MagRender> magazineRender, @Nullable Laser laser,
-                        @Nullable Flashlight flashlight) {
-        public static final Parts NONE = new Parts(null, Map.of(), Map.of(), Map.of(), null, null);
+                        @Nullable Flashlight flashlight, Map<String, Jiggle> jiggle) {
+        public static final Parts NONE = new Parts(null, Map.of(), Map.of(), Map.of(), null, null, Map.of());
+    }
+
+    /**
+     * Loose part swinging about its node origin: tip (subtree mesh centre) = damped spring toward its animated place,
+     * {@code hz} natural frequency, {@code damping} ratio, {@code limit} deg off it; {@code axis} (node-local, unit) =>
+     * hinge, else free cone; {@code gravity} x g on the tip.
+     */
+    public record Jiggle(float hz, float damping, float limit, @Nullable Vector3fc axis, float gravity) {
     }
 
     /** {@code scale}: fraction of the node's rotation applied to the camera. */

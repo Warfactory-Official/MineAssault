@@ -19,8 +19,6 @@ import org.jetbrains.annotations.Nullable;
 
 /** Weapon rest; one function both sides (owner predicts, server validates). */
 public final class RestLogic {
-    /** Forend samples along the horizontal look, blocks from the eye. */
-    static final double[] REACH = {0.6, 0.9};
     /** Forend below the eye. */
     static final double GUN_DROP = 0.15;
     /** Rest surface window around the forend: {@code [drop - DOWN, drop + UP]}. */
@@ -33,7 +31,10 @@ public final class RestLogic {
     private RestLogic() {
     }
 
-    /** A block top under the forend (window, not inside a block); never while lying (prone is its own support). */
+    /**
+     * A block top under the forend (window, not inside a block, samples = {@link BipodAnchor#REACH}: a brace seat stays
+     * rested); never while lying (prone is its own support).
+     */
     public static boolean rested(Player p) {
         if (AhfStance.posture(p).lying() || Math.abs(p.getXRot()) > MAX_PITCH) {
             return false;
@@ -45,7 +46,7 @@ public final class RestLogic {
         double rad = Math.toRadians(yaw);
         double dx = -Math.sin(rad);
         double dz = Math.cos(rad);
-        for (double d : REACH) {
+        for (double d : BipodAnchor.REACH) {
             double x = eye.x + dx * d;
             double z = eye.z + dz * d;
             double y = eye.y - GUN_DROP;
@@ -86,6 +87,24 @@ public final class RestLogic {
         return s == null ? Rest.NONE : target(p, bipodWanted, s.effective(), s.effectiveLevel());
     }
 
+    /** Brace (no bipod, owner only, synced as RESTED): gun in hand, upright, seat in reach; else null. */
+    public static BipodAnchor.@Nullable Anchor brace(Player p, Posture posture, int level) {
+        if (!braceable(p, posture)) {
+            return null;
+        }
+        BipodAnchor.Anchor a = BipodAnchor.seat(p, posture, level);
+        return a == null ? null : a.brace(p.getXRot());
+    }
+
+    public static boolean braceHolds(Player p, BipodAnchor.Anchor a, Posture posture, int level) {
+        return braceable(p, posture) && BipodAnchor.holds(p, a, posture, level);
+    }
+
+    private static boolean braceable(Player p, Posture posture) {
+        return p.getMainHandItem().getItem() instanceof GunItem && !posture.lying() && !AhfStance.posture(p).lying()
+                && Math.abs(p.getXRot()) <= MAX_PITCH;
+    }
+
     /** Anchored => it still holds; else a seat in reach. */
     static boolean seated(Player p, Posture posture, int level) {
         BipodAnchor.Anchor a = BipodAnchor.get(p);
@@ -93,11 +112,11 @@ public final class RestLogic {
     }
 
     /**
-     * Deploying (fitted, not anchored): {@code level} if it seats, else the nearest level of {@code posture} that does
-     * (support too high or low for this eye); none => {@code level}.
+     * Deploying: {@code level} if it seats, else the nearest level of {@code posture} that does (support too high or low
+     * for this eye); none => {@code level}.
      */
-    public static int bipodLevel(Player p, Posture posture, int level) {
-        if (!hasBipod(p) || BipodAnchor.get(p) != null || BipodAnchor.seat(p, posture, level) != null) {
+    public static int seatLevel(Player p, Posture posture, int level) {
+        if (BipodAnchor.seat(p, posture, level) != null) {
             return level;
         }
         for (int d = 1; d <= posture.maxLevel() - posture.minLevel(); d++) {

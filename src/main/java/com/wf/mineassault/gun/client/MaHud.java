@@ -23,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static com.wf.wflib.ui.api.Ui.*;
@@ -183,6 +184,10 @@ public final class MaHud {
     private static WidgetDef gearHints() {
         return when("!player.passenger", place("ui.width - " + GunHud.MARGIN,
                 "ui.height - " + (GunHud.MARGIN + GunHud.READOUT_H + 16), Point.BOTTOM_RIGHT, column(1.5F, Align.END,
+                        keyHint("gun.rest_bipod", hintLabel("rest_bipod"), true, key("bipod")),
+                        keyHint("gun.rest_brace", hintLabel("rest_brace"), true, key("bipod")),
+                        keyHint("gun.rest_stow_bipod", hintLabel("rest_stow_bipod"), true, key("bipod")),
+                        keyHint("gun.rest_unbrace", hintLabel("rest_unbrace"), true, key("bipod")),
                         keyHint("gun.zeros > 1", hintLabel("zero"), true, key("zero_up"), key("zero_down")),
                         keyHint("gun.ads >= 0.5 && gun.sights > 1", hintLabel("sight"), true, key("sight")),
                         keyHint("gun.ads >= 0.5", hintLabel("breath"), true, key("breath_hold")),
@@ -264,6 +269,10 @@ public final class MaHud {
             memo();
             return under;
         });
+        for (RestKey.Action a : RestKey.Action.values()) {
+            Signals.bool(SUBJECT, "rest_" + a.name().toLowerCase(Locale.ROOT),
+                    g -> RestKey.HOOK.get().action(Minecraft.getInstance().player) == a);
+        }
         Signals.bool(SUBJECT, "barrel_change", g -> g.def().barrel().quickChange() && g.def().maintenance().modularBarrel());
         Signals.bool(SUBJECT, "service", g -> Service.pick(g.def(), Guns.state(Minecraft.getInstance().player.getMainHandItem()),
                 Minecraft.getInstance().player.getInventory().items) != null);

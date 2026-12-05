@@ -96,7 +96,7 @@ class RigValidatorTest {
                 gun.velocityFactor(), gun.damageFactor(), gun.barrelMm(), gun.spread(), gun.recoil(), gun.ads(),
                 gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
                 gun.bipod(), gun.poseSet(), gun.flash(), new GunDef.Parts(p.camera(), p.roundNodes(), p.shellNodes(),
-                p.magazineRender(), p.laser(), Flashlight.DEFAULT), gun.effects(), gun.crosshair(), gun.magazines(),
+                p.magazineRender(), p.laser(), Flashlight.DEFAULT, p.jiggle()), gun.effects(), gun.crosshair(), gun.magazines(),
                 gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
                 gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily(), gun.commits(), gun.tails(), gun.barrel(), gun.cycle());
     }

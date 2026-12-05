@@ -117,6 +117,10 @@ public final class GunRig extends GunPoser {
     private final int trigger;
     /** TRIGGER local translation of a full {@link #TRIGGER_TRAVEL} pull (rearward). */
     private final Vector3f triggerPull = new Vector3f();
+    @Nullable
+    final Jiggle jiggle;
+    /** {@link #palette} already swung by {@link Jiggle#apply} since the last {@link #pose}. */
+    boolean jiggled;
 
     GunRig(GemRenderGltfModel model, GunDef def, SemanticRig semantic, @Nullable MotionTargetRig motionTargets) {
         super(model.skeleton(), def, semantic, motionTargets, GunModels::skeleton);
@@ -169,6 +173,7 @@ public final class GunRig extends GunPoser {
         }
         heldSeat = seat;
         heldSeatRest = seat < 0 ? null : new Matrix4f(reference[heldRound]).invertAffine().mul(reference[seat]);
+        jiggle = Jiggle.of(def, model.bounds(), parents, reference, this::require);
         trigger = roleSlot(RigRole.TRIGGER);
         if (trigger >= 0) {
             int parent = parents[trigger];
@@ -509,6 +514,7 @@ public final class GunRig extends GunPoser {
             a[aim * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION + 1] += aperture;
         }
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
+        jiggled = false;
     }
 
 

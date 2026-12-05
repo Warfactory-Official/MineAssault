@@ -17,7 +17,8 @@ import java.util.WeakHashMap;
  * Seated bipod (Arma): feet = pivot on any collider top (block, slab, wall, fence) in the forend window of the
  * posture + level eye ({@link RestLogic#GUN_DROP}, {@link RestLogic#WINDOW_UP} / {@link RestLogic#WINDOW_DOWN});
  * turning swings the body on its arc about the pivot. Both sides; owner moves the body ({@link #turn}), server
- * re-checks ({@link #holds}).
+ * re-checks ({@link #holds}). Brace (no bipod): same seat, owner only, synced as RESTED (server: passive rest rule),
+ * {@link Anchor#brace} limits, {@link #slide} along the support.
  */
 public final class BipodAnchor {
     /** Permissible step off the seat floor, blocks (2 carpets, 2 snow layers). */
@@ -26,6 +27,11 @@ public final class BipodAnchor {
     public static final float YAW_LIMIT = 35;
     /** Pitch from the seat pitch, degrees. */
     public static final float PITCH_LIMIT = 20;
+    /** Braced on a block, no bipod: swing / pitch from the seat, degrees. */
+    public static final float BRACE_YAW_LIMIT = 8;
+    public static final float BRACE_PITCH_LIMIT = 6;
+    /** Brace A / D slide along the support, blocks / tick. */
+    public static final double BRACE_SLIDE = 0.05;
     /** Feet samples ahead of the body centre, blocks. */
     static final double[] REACH = {0.6, 0.75, 0.9};
     /** Server: body off its arc (knockback, teleport) past this => unseated. */
@@ -33,8 +39,22 @@ public final class BipodAnchor {
     /** Blocked swing: contact found to this fraction of the step. */
     private static final int SEARCH = 10;
 
-    /** {@code floor}: body y when seated; {@code eye}: eye height of the seated posture + level. */
-    public record Anchor(Vec3 pivot, double radius, float yaw, float pitch, double floor, double eye) {
+    /**
+     * {@code floor}: body y when seated; {@code eye}: eye height of the seated posture + level; {@code yawLimit} about
+     * {@code yaw}; pitch within {@code [pitchLo, pitchHi]}.
+     */
+    public record Anchor(Vec3 pivot, double radius, float yaw, double floor, double eye, float yawLimit,
+                         float pitchLo, float pitchHi) {
+        /** Brace limits; pitch also within {@link RestLogic#MAX_PITCH} (server's RESTED rule). */
+        public Anchor brace(float pitch) {
+            return new Anchor(pivot, radius, yaw, floor, eye, BRACE_YAW_LIMIT,
+                    Math.max(-RestLogic.MAX_PITCH, pitch - BRACE_PITCH_LIMIT),
+                    Math.min(RestLogic.MAX_PITCH, pitch + BRACE_PITCH_LIMIT));
+        }
+
+        Anchor at(Vec3 p) {
+            return new Anchor(p, radius, yaw, floor, eye, yawLimit, pitchLo, pitchHi);
+        }
     }
 
     /** Yaw reached and body position there. */
@@ -82,18 +102,38 @@ public final class BipodAnchor {
             Vec3 at = RestLogic.support(level, e, pos.x + dx * d, forend + RestLogic.WINDOW_UP, forend - RestLogic.WINDOW_DOWN,
                     pos.z + dz * d);
             if (at != null) {
-                return new Anchor(at, d, yaw, pitch, pos.y, eye);
+                return new Anchor(at, d, yaw, pos.y, eye, YAW_LIMIT, Math.max(-90, pitch - PITCH_LIMIT),
+                        Math.min(90, pitch + PITCH_LIMIT));
             }
         }
         return null;
     }
 
     public static float clampYaw(Anchor a, float yaw) {
-        return a.yaw + Mth.clamp(Mth.wrapDegrees(yaw - a.yaw), -YAW_LIMIT, YAW_LIMIT);
+        return a.yaw + Mth.clamp(Mth.wrapDegrees(yaw - a.yaw), -a.yawLimit, a.yawLimit);
     }
 
     public static float clampPitch(Anchor a, float pitch) {
-        return Mth.clamp(pitch, Math.max(-90, a.pitch - PITCH_LIMIT), Math.min(90, a.pitch + PITCH_LIMIT));
+        return Mth.clamp(pitch, a.pitchLo, a.pitchHi);
+    }
+
+    /**
+     * {@code a} moved {@code d} blocks left (seat frame) with the body at {@code yaw}: support under the new pivot within
+     * {@link #STEP} of the old, body placed ({@link #place}); null => off the support or blocked.
+     */
+    public static @Nullable Slide slide(Entity e, Anchor a, float yaw, double d) {
+        double rad = Math.toRadians(a.yaw);
+        double x = a.pivot.x + Math.cos(rad) * d, z = a.pivot.z + Math.sin(rad) * d;
+        Vec3 at = RestLogic.support(e.level(), e, x, a.pivot.y + STEP, a.pivot.y - STEP, z);
+        if (at == null) {
+            return null;
+        }
+        Anchor b = a.at(at);
+        Vec3 pos = place(e, b, yaw);
+        return pos == null ? null : new Slide(b, pos);
+    }
+
+    public record Slide(Anchor anchor, Vec3 pos) {
     }
 
     /**

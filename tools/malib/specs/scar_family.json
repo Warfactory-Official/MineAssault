@@ -14,7 +14,7 @@
    "grip_right": {"hand": "hand_right"},
    "grip_left": {"hand": "hand_left"},
    "mag_socket": {"meshes": ["mag_standard"], "feature": "feed_lips"},
-   "bolt_grab": {"meshes": ["bolt"], "feature": "left_end"}
+   "bolt_grab": {"meshes": ["bolt"], "feature": "knob_end"}
   },
   "body": {
    "meshes": ["scar_h"],

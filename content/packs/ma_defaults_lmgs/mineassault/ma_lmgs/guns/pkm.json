@@ -37,7 +37,25 @@
   },
   "ads": {
     "time": 0.3,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000,
+      1100,
+      1200,
+      1300,
+      1400,
+      1500
+    ],
+    "ladder": "wflib:7.62x54r/ball"
   },
   "massKg": 7.5,
   "model": "ma_lmgs:models/pkm.glb",
@@ -475,5 +493,17 @@
       "coop": 2.1
     },
     "spareKg": 2.4
+  },
+  "jiggle": {
+    "carry_handle": {
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "hz": 4,
+      "damping": 0.4,
+      "limit": 12
+    }
   }
 }

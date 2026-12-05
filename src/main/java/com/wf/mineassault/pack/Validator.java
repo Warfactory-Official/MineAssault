@@ -1134,6 +1134,7 @@ final class Validator {
         }
         p.roundNodes().keySet().forEach(n -> node(d, nodes, n, "roundNodes"));
         p.shellNodes().keySet().forEach(n -> node(d, nodes, n, "shellNodes"));
+        p.jiggle().keySet().forEach(n -> node(d, nodes, n, "jiggle"));
         Set<ResourceLocation> accepted = g.feed() instanceof GunDef.Feed.Internal ? Set.of()
                 : new LinkedHashSet<>(acceptedMagazines(g));
         boolean coupled = false;

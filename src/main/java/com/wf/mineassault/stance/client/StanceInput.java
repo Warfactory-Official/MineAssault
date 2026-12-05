@@ -3,6 +3,7 @@ package com.wf.mineassault.stance.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.ahf.client.StanceClient;
 import com.wf.ahf.stance.*;
+import com.wf.mineassault.gun.client.RestKey;
 import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.stance.RestLogic;
@@ -18,13 +19,16 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 
 /**
  * Stance keys -> AHF requests (owner-predicted through {@link StanceRules}); rest tracked per tick; posture movement
- * factors, sprint block, slide. Seated bipod: movement input stows it, else the body only swings ({@link #swing}).
+ * factors, sprint block, slide. Deploy key: bipod if fitted, else brace on the block ahead ({@link RestLogic#brace});
+ * stays until the key again or support lost. Seated: body only swings ({@link #swing}); brace A / D slides along the
+ * support; lying bipod: movement stows it.
  */
 public final class StanceInput {
     private static final String CATEGORY = "key.categories.mineassault";
@@ -41,6 +45,9 @@ public final class StanceInput {
 
     private static float leanToggle;
     private static boolean bipodWanted;
+    private static BipodAnchor.@Nullable Anchor brace;
+    /** Per tick: deploy key action for the key hint. */
+    static RestKey.Action restKey = RestKey.Action.NONE;
     /** Movement keys down last tick (W, S, A, D) while adjusting. */
     private static final boolean[] MOVE_DOWN = new boolean[4];
     /** Last lean press tick per side {left, right}, prone. */
@@ -69,6 +76,8 @@ public final class StanceInput {
     static void reset() {
         leanToggle = 0;
         bipodWanted = false;
+        brace = null;
+        restKey = RestKey.Action.NONE;
         slideLeft = 0;
         slideDir = Vec3.ZERO;
         ladderTarget = -1;
@@ -105,10 +114,14 @@ public final class StanceInput {
             ladderTarget = -1;
             posture = posture == Posture.PRONE ? Posture.STAND : Posture.PRONE;
         }
-        boolean deploying = false;
+        boolean toggle = false;
         while (BIPOD.consumeClick()) {
-            bipodWanted = !bipodWanted;
-            deploying = bipodWanted;
+            toggle = !toggle;
+        }
+        boolean deploying = toggle && !bipodWanted && brace == null;
+        if (toggle && !deploying) {
+            bipodWanted = false;
+            brace = null;
         }
         boolean prone = posture == Posture.PRONE && cur.effective() == Posture.PRONE;
         long now = p.level().getGameTime();
@@ -176,30 +189,57 @@ public final class StanceInput {
             }
         }
         if (deploying) {
-            level = RestLogic.bipodLevel(p, posture, level);
+            level = RestLogic.seatLevel(p, posture, level);
+            if (RestLogic.hasBipod(p)) {
+                bipodWanted = true;
+            } else {
+                brace = RestLogic.brace(p, posture, level);
+            }
         }
-        Rest rest = RestLogic.target(p, bipodWanted, posture, level);
+        boolean moved = posture != cur.requested() || level != cur.level();
+        if (brace != null && !RestLogic.braceHolds(p, brace, posture, level)) {
+            brace = moved ? RestLogic.brace(p, posture, level) : null;
+        }
+        Rest rest = brace != null ? Rest.RESTED : RestLogic.target(p, bipodWanted, posture, level);
+        // Upright: no seat (not on a posture change: re-seats next tick) => disarmed, never seats on its own later.
+        if (bipodWanted && rest != Rest.BIPOD && !posture.lying() && !moved) {
+            bipodWanted = false;
+        }
         request(cur, StanceRules.request(cur, posture, lean, rest).withLevel(level).withSide(side));
-        BipodAnchor.Anchor a = BipodAnchor.get(p);
+        BipodAnchor.Anchor a = anchor(p);
         if (a != null) {
             swing(p, a, p.getYRot(), p.getXRot());
         }
+        restKey = restKey(p, posture, level);
         if (!StanceRules.sprintAllowed(cur.effective()) && p.isSprinting()) {
             p.setSprinting(false);
         }
     }
 
-    private static float lookFloor(StanceState s) {
-        return s.effective().lying() || s.crawl() ? -StanceRules.PRONE_LOOK_UP : -90;
+    /** {@link #onTick}'s deploy path, probed. */
+    private static RestKey.Action restKey(LocalPlayer p, Posture posture, int level) {
+        if (brace != null) {
+            return RestKey.Action.UNBRACE;
+        }
+        if (bipodWanted) {
+            return RestKey.Action.STOW_BIPOD;
+        }
+        int l = RestLogic.seatLevel(p, posture, level);
+        if (RestLogic.hasBipod(p)) {
+            return BipodAnchor.seat(p, posture, l) != null ? RestKey.Action.BIPOD : RestKey.Action.NONE;
+        }
+        return RestLogic.brace(p, posture, l) != null ? RestKey.Action.BRACE : RestKey.Action.NONE;
     }
 
-    /** After a mouse turn from pitch {@code before}: no further up than the lying floor ({@link #onTick} eases in). */
-    public static void limitLook(LocalPlayer p, float before) {
-        float min = Math.min(before, lookFloor(p.getData(AhfStance.TYPE)));
-        if (p.getXRot() < min) {
-            p.xRotO += min - p.getXRot();
-            p.setXRot(min);
-        }
+    /** Seated bipod, else the brace. */
+    static BipodAnchor.@Nullable Anchor anchor(LocalPlayer p) {
+        BipodAnchor.Anchor a = BipodAnchor.get(p);
+        return a != null ? a : brace;
+    }
+
+    /** Lying: {@link StanceRules#PRONE_LOOK_UP}; mouse clamp {@code LookFloor}, {@link #onTick} eases in. */
+    static float lookFloor(StanceState s) {
+        return s.effective().lying() || s.crawl() ? -StanceRules.PRONE_LOOK_UP : -90;
     }
 
     /**
@@ -291,10 +331,20 @@ public final class StanceInput {
             in.up = in.down = in.left = in.right = false;
             return;
         }
-        if (BipodAnchor.get(p) != null) {
+        BipodAnchor.Anchor a = anchor(p);
+        if (a != null) {
             var in = e.getInput();
-            if (in.forwardImpulse != 0 || in.leftImpulse != 0 || in.jumping) {
-                bipodWanted = false;
+            if (s.effective().lying() || s.crawl()) {
+                if (in.forwardImpulse != 0 || in.leftImpulse != 0 || in.jumping) {
+                    bipodWanted = false;
+                }
+            } else if (a == brace && in.leftImpulse != 0) {
+                BipodAnchor.Slide sl = BipodAnchor.slide(p, a, p.getYRot(),
+                        Math.signum(in.leftImpulse) * BipodAnchor.BRACE_SLIDE);
+                if (sl != null) {
+                    brace = sl.anchor();
+                    p.setPos(sl.pos());
+                }
             }
             in.forwardImpulse = in.leftImpulse = 0;
             in.up = in.down = in.left = in.right = in.jumping = false;

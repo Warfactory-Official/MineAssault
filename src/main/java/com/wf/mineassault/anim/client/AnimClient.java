@@ -1,5 +1,6 @@
 package com.wf.mineassault.anim.client;
 
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.mineassault.anim.debug.PoseTuner;
 import com.wf.mineassault.view.ThirdPersonArmAdapter;
 import net.neoforged.bus.api.EventPriority;
@@ -16,6 +17,7 @@ public final class AnimClient {
         modBus.addListener(RegisterKeyMappingsEvent.class, PoseTuner::registerKeys);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(ThirdPersonArmAdapter::onRenderPlayerPost);
+        AhfHooks.addHandTargets(ThirdPersonArmAdapter::targets);
         NeoForge.EVENT_BUS.addListener(ThirdPersonAnim::onRenderPlayerPost);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PoseTuner::onTick);
         NeoForge.EVENT_BUS.addListener(PoseTuner::onCommands);

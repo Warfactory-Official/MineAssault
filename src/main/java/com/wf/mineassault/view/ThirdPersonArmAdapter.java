@@ -67,8 +67,38 @@ public final class ThirdPersonArmAdapter {
 
     private ThirdPersonArmAdapter() { }
 
+    /** Per player: last draw's solved wrist goals, model space; client rig solves its arms to them. */
+    private static final Map<Player, Targets> TARGETS = new WeakHashMap<>();
+
+    private static final class Targets {
+        final Vector3f right = new Vector3f(), left = new Vector3f();
+        int mask;
+        long tick;
+    }
+
     public static void clear() {
         LINES.clear();
+        TARGETS.clear();
+    }
+
+    /**
+     * {@link AhfHooks.HandTargets} of client players: the drawn arms' goals (server = {@code ServerGunMotion}).
+     * Stale past one tick (not drawn: first person, culled, gun lowered) => no opinion.
+     */
+    public static int targets(LivingEntity e, AhfHooks.HandFrame frame, long tick, Vector3f right, Vector3f left) {
+        Targets t = e instanceof Player p && e.level().isClientSide ? TARGETS.get(p) : null;
+        if (t == null || t.mask == 0 || tick - t.tick > 1) {
+            return 0;
+        }
+        right.set(t.right);
+        left.set(t.left);
+        return t.mask;
+    }
+
+    private static void target(Player player, HumanoidArm side, Vector3fc goal) {
+        Targets t = TARGETS.computeIfAbsent(player, k -> new Targets());
+        (side == HumanoidArm.RIGHT ? t.right : t.left).set(goal);
+        t.mask |= 1 << side.ordinal();
     }
 
     /** Null means the held model has no canonical right grip, so the authored body pose remains in charge. */
@@ -78,6 +108,11 @@ public final class ThirdPersonArmAdapter {
         lastContactPlayer = player;
         if (seated == player) seated = null;
         CONTACT[0] = CONTACT[1] = 0;
+        Targets last = TARGETS.get(player);
+        if (last != null) {
+            last.mask = 0;
+            last.tick = player.level().getGameTime();
+        }
         ThirdPersonGuns.unpose();
         if (!drawn) return null;
         ItemStack stack = Guns.held(player);
@@ -140,6 +175,7 @@ public final class ThirdPersonArmAdapter {
             ITEM_TO_ENTITY.transformPosition(SUPPORT_GOAL);
         }
         if (!part(STATE.main, model, mainSide, MAIN_GOAL, leftMain)) return null;
+        target(player, mainSide, MAIN_GOAL);
         contact(STATE.main, entityPose);
         if (mainSide == HumanoidArm.RIGHT && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z) {
             STATE.main.lower.transformPosition(0, (STATE.main.skin.wristY() - STATE.main.skin.elbowY()) / 16F,
@@ -152,7 +188,10 @@ public final class ThirdPersonArmAdapter {
         if (STATE.supportActive) {
             STATE.supportActive = part(STATE.support, model, supportSide, SUPPORT_GOAL,
                     supportSide == HumanoidArm.LEFT);
-            if (STATE.supportActive) contact(STATE.support, entityPose);
+            if (STATE.supportActive) {
+                target(player, supportSide, SUPPORT_GOAL);
+                contact(STATE.support, entityPose);
+            }
             // The item arm carries the gun transform: turning it would move the gun.
             if (STATE.supportActive && supportSide != heldArm) followSolvedArm(STATE.support);
         }

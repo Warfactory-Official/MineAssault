@@ -15,14 +15,14 @@ from malib import barrelheat, irons, mounts, picatinny, policy
 from malib.gltf import Gltf, compose, decompose, quaternion_from_rotation, quaternion_matrix
 from malib.motion import HANDS, canonical_matrix, cut_sound, foley_event, load_spec
 from malib.motion import sound_key as sound_key_of
-from malib.rig import (ROOT, Pose, front_end, left_end, load_def, loops, metres_per_unit, rear_end, right_end, section,
+from malib.rig import (ROOT, Pose, front_end, knob_end, left_end, load_def, loops, metres_per_unit, rear_end, right_end, section,
                        standard_grip, stock_probe)
 from malib.rig import feed_lips as rig_feed_lips
 
 SKETCH = ROOT.parent / 'skech-models'
 SPECS = Path(__file__).resolve().parent / 'specs'
 TACZ = ROOT / 'content/T1/tz_tacz.tacz_default_gun'
-FEATURES = {'right_end': right_end, 'rear_end': rear_end, 'front_end': front_end}
+FEATURES = {'right_end': right_end, 'left_end': left_end, 'knob_end': knob_end, 'rear_end': rear_end, 'front_end': front_end}
 # metres
 RAIL_TOLERANCE = 0.003
 RAIL_GAP = 0.015

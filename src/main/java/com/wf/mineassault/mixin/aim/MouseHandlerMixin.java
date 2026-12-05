@@ -3,7 +3,7 @@ package com.wf.mineassault.mixin.aim;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.wf.mineassault.gun.client.LocalGun;
-import com.wf.mineassault.stance.client.StanceInput;
+import com.wf.mineassault.gun.client.LookFloor;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,6 +17,6 @@ abstract class MouseHandlerMixin {
     private void mineassault$aim(LocalPlayer p, double yRot, double xRot, Operation<Void> op) {
         float before = p.getXRot();
         LocalGun.turn(p, yRot, xRot, op);
-        StanceInput.limitLook(p, before);
+        LookFloor.limit(p, before);
     }
 }

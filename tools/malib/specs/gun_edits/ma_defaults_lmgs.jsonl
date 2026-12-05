@@ -33,3 +33,41 @@
 {"gun": "m60", "op": "extras", "role": "sight_rear", "key": "rearSight", "value": "notch", "time": "2026-12-04T20:14:45+00:00"}
 {"gun": "m60", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100], "time": "2026-12-04T20:14:45+00:00"}
 {"gun": "m60", "op": "def", "path": "ads.ladder", "value": "wflib:7.62x51/ball", "time": "2026-12-04T20:14:45+00:00"}
+{"gun": "pkm", "op": "frame", "role": "mag_socket", "by": [0, 0, -40], "time": "2026-12-05T20:13:48+00:00"}
+{"gun": "pkm", "op": "frame", "role": "mag_drop", "by": [0, 0, -40], "time": "2026-12-05T20:13:48+00:00"}
+{"gun": "pkm", "op": "frame", "role": "belt_box_socket", "by": [0, 0, -40], "time": "2026-12-05T20:13:48+00:00"}
+{"gun": "pkm", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.62x54r_100_belt", "time": "2026-12-05T20:13:48+00:00"}
+{"gun": "pkm", "op": "frame", "role": "mag_socket", "by": [0, 0, -12], "time": "2026-12-05T20:20:12+00:00"}
+{"gun": "pkm", "op": "frame", "role": "mag_drop", "by": [0, 0, -12], "time": "2026-12-05T20:20:12+00:00"}
+{"gun": "pkm", "op": "frame", "role": "belt_box_socket", "by": [0, 0, -12], "time": "2026-12-05T20:20:12+00:00"}
+{"gun": "pkm", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.62x54r_100_belt", "time": "2026-12-05T20:20:12+00:00"}
+{"gun": "pkm", "op": "copy", "node": "raw:^Object_23$", "name": "dust cover open", "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "turn", "nodes": "raw:^dust cover open$", "deg": 100, "about": [40, 73.8, 35], "axis": "z", "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "frame", "role": "belt_feed", "at": [-9.5, 52, 37], "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.62x54r_100_belt", "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "frame", "role": "belt_guide:belt_guide_1", "at": [50, 46, 37], "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "frame", "role": "belt_guide:belt_guide_2", "at": [65, 7, 37], "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "def", "path": "hide", "value": ["dust cover open"], "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "def", "path": "magazineRender", "value": {"ma_lmgs:mag/7.62x54r_100_belt": {"hide": ["Object_23"], "show": ["dust cover open"]}}, "time": "2026-12-05T20:26:46+00:00"}
+{"gun": "pkm", "op": "trs", "nodes": "raw:^dust cover open$", "time": "2026-12-05T20:28:39+00:00"}
+{"gun": "pkm", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "time": "2026-12-05T20:29:18+00:00"}
+{"gun": "pkm", "op": "def", "path": "ads.ladder", "value": "wflib:7.62x54r/ball", "time": "2026-12-05T20:29:18+00:00"}
+{"gun": "pkm", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500], "time": "2026-12-05T20:29:57+00:00"}
+{"gun": "pkm", "op": "leaf", "window": [0.6166, 0.6835], "above": [0.0426, 0.0616], "node": "^Object_21$", "hinge": [-9.5, 77.3, 212.5], "notch": [-9.5, 92.0, 144.8], "time": "2026-12-05T20:37:45+00:00"}
+{"gun": "m60", "op": "box-lid", "mag": "ma_lmgs:mag/7.62x51_100_belt", "box": [[12.4, -6, -42], [64.5, 0.1, 42]], "hinge": [12.3, 0, 0], "axis": [0, 0, 1], "deg": 110, "faces": true, "time": "2026-12-05T21:16:27+00:00"}
+{"gun": "m60", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.62x51_100_belt", "time": "2026-12-05T21:16:27+00:00"}
+{"gun": "ultimax", "op": "extras", "role": "charging_handle", "key": "mineassaultSupportPull", "value": true, "time": "2026-12-05T21:20:04+00:00"}
+{"gun": "pkm", "op": "piece", "name": "carry_handle", "box": [[[-60, 38, -105], [-12, 135, -50]], [[-60, 95, -80], [-12, 135, 45]]], "nodes": "raw:^Object_9$", "pivot": [-16, 43, -80], "time": "2026-12-05T21:42:18+00:00"}
+{"gun": "pkm", "op": "def", "path": "jiggle", "value": {"carry_handle": {"axis": [0, 0, 1], "hz": 5, "damping": 0.12, "limit": 6}}, "time": "2026-12-05T21:42:18+00:00"}
+{"gun": "pkm", "op": "piece", "name": "carry_handle", "box": [[-60, 90, -80], [-25, 135, 45]], "nodes": "raw:^Object_10$", "pivot": [-16, 43, -80], "time": "2026-12-05T21:48:22+00:00"}
+{"gun": "pkm", "op": "def", "path": "jiggle.carry_handle", "value": {"axis": [0, 0, 1], "hz": 2, "damping": 0.35, "limit": 12}, "time": "2026-12-05T21:49:25+00:00"}
+{"gun": "m249", "op": "reparent", "node": "raw:^ma_rail_top_start$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:50:56+00:00"}
+{"gun": "m249", "op": "reparent", "node": "raw:^ma_rail_top_end$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:50:56+00:00"}
+{"gun": "pkm", "op": "turn", "nodes": "raw:^Object_23$", "deg": 100, "about": [40, 73.8, 35], "axis": "z", "time": "2026-12-05T21:52:31+00:00"}
+{"gun": "pkm", "op": "trs", "nodes": "raw:^Object_23$", "time": "2026-12-05T21:52:31+00:00"}
+{"gun": "pkm", "op": "unlink", "node": "raw:^dust cover open$", "time": "2026-12-05T21:52:31+00:00"}
+{"gun": "pkm", "op": "def", "path": "hide", "value": null, "time": "2026-12-05T21:52:31+00:00"}
+{"gun": "pkm", "op": "def", "path": "magazineRender", "value": null, "time": "2026-12-05T21:52:31+00:00"}
+{"gun": "pkm", "op": "def", "path": "jiggle.carry_handle", "value": {"axis": [0, 0, 1], "hz": 4, "damping": 0.4, "limit": 12}, "time": "2026-12-05T22:05:16+00:00"}
+{"gun": "pkm", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.62x54r_100_belt", "time": "2026-12-05T22:17:44+00:00"}
+{"gun": "m60", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.62x51_100_belt", "time": "2026-12-05T22:17:52+00:00"}
