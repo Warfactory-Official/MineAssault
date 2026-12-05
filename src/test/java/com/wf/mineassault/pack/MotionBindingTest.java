@@ -102,6 +102,21 @@ class MotionBindingTest {
         return palette;
     }
 
+    @Test
+    void trackStepsVisibility() {
+        float[] hidden = key(new Vector3f(), new Quaternionf()), shown = key(new Vector3f(0, 0, 1), new Quaternionf());
+        hidden[7] = hidden[8] = hidden[9] = 0;
+        float[] out = new float[NodeTable.TRS_STRIDE];
+        MotionBinding.Track in = new MotionBinding.Track(new float[]{0, 1}, new float[][]{hidden, shown}, 0);
+        in.apply(0.9F, out);
+        assertEquals(0, out[NodeTable.SCALE]);
+        assertEquals(0.9F, out[2], 1e-6F);
+        in.apply(1, out);
+        assertEquals(1, out[NodeTable.SCALE]);
+        new MotionBinding.Track(new float[]{0, 1}, new float[][]{shown, hidden}, 0).apply(0.9F, out);
+        assertEquals(1, out[NodeTable.SCALE]);
+    }
+
     private static float[] key(Vector3f t, Quaternionf r) {
         return new float[]{t.x, t.y, t.z, r.x, r.y, r.z, r.w, 1, 1, 1};
     }

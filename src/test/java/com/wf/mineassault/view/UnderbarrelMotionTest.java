@@ -206,8 +206,8 @@ class UnderbarrelMotionTest {
         assertNotNull(parts);
         float rest = t.m203Rest[t.m203Rig.require(RigRole.PUMP).nodeSlot()].m32();
         assertEquals(rest - 0.118F, part(t, parts, 1.2F, RigRole.PUMP)[2], 0.005F);
-        assertEquals(0, part(t, parts, 1.0F, RigRole.HELD_ROUND)[3], 1e-6F);
-        float[] seated = part(t, parts, 2.5F, RigRole.HELD_ROUND);
+        assertEquals(0, part(t, parts, 0.5F, RigRole.HELD_ROUND)[3], 1e-6F);
+        float[] seated = part(t, parts, 2.0F, RigRole.HELD_ROUND);
         assertEquals(1, seated[3], 1e-4F);
         float socket = t.m203Rest[t.m203Rig.require(RigRole.LOAD_SOCKET).nodeSlot()].m32();
         assertEquals(socket - 0.118F, seated[2], 0.02F);

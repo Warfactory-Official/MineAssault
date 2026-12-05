@@ -229,7 +229,7 @@ public final class SightControl {
         List<Slot> under = Underbarrel.selected(s);
         if (under != null) {
             Mount m = Tree.mount(s.attachments(), under);
-            sight = new Sights.Sight(under, 0, 1, 0, false, 0, 0, m.def().weapon().ads().zeros(), m.zero());
+            sight = Sights.Sight.plain(under, 0, 1, 0, false, 0, 0, m.def().weapon().ads().zeros(), m.zero());
         }
         int z = sight.ranged() > 0 ? 0 : Math.min(Math.max(sight.zero() + step, 0), sight.zeros().size() - 1);
         if (z == sight.zero() && sight.ranged() == 0) {

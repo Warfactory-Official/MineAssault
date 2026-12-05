@@ -35,7 +35,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -190,23 +189,10 @@ public final class ThirdPersonGuns {
                 && a != GunAction.FIRE_LAST;
     }
 
-    /** Posed gun's {@link GunPoser#rightWork}; grip_right -> {@code grip}, gun model space. 0 => none. */
-    static float rightWork(Vector3f grip, boolean trigger) {
-        GunRig rig = posed == null ? null : posed.rig();
-        return rig != null && rig.rightGrip(grip) ? rig.rightWork(trigger) : 0;
-    }
-
-    /** Posed gun's {@link GunPoser#leftWork}; grip_left -> {@code grip}, gun model space. 0 => none. */
-    static float leftWork(Vector3f grip, boolean hold) {
-        GunRig rig = posed == null ? null : posed.rig();
-        return rig != null && rig.leftGrip(grip) ? rig.leftWork(hold) : 0;
-    }
-
-    /** Hand {@code side} (0 right, 1 left) target of the posed gun, gun model space; null => none (authored arm). */
+    /** Posed gun's solved poser; null => none. */
     @Nullable
-    static Vector3fc hand(int side) {
-        GunRig rig = posed == null ? null : posed.rig();
-        return rig != null && rig.playerArmOriented(side) ? rig.playerArmHandModel(side) : null;
+    static GunPoser poser() {
+        return posed == null ? null : posed.rig();
     }
 
     /**

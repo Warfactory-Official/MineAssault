@@ -44,8 +44,7 @@ public final class ThirdPersonAnim {
             return;
         }
         GunPoses.Selection sel = GunPoses.select(p, limbSwing(p, e.getPartialTick()));
-        // Another mod's set (CombinedAssault seats) owns its shoulder.
-        leftShoulder = sel != null && sel.mirror() && PoseSets.ids().contains(sel.set());
+        leftShoulder = PoseSets.leftShoulder(sel);
     }
 
     /** {@code walkAnimation.speed(pt)} clamped to 1, as {@code LivingEntityRenderer} passes it. */

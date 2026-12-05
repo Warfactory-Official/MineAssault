@@ -1,7 +1,6 @@
 package com.wf.mineassault.gun.client;
 
 import com.wf.mineassault.MineAssault;
-import com.wf.mineassault.gun.GunContent;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.debug.GunVerify;
 import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
@@ -11,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -30,8 +28,6 @@ public final class GunClient {
             MaHud.register();
             MagSelect.register();
         }));
-        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
-                e -> e.registerEntityRenderer(GunContent.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         NeoForge.EVENT_BUS.addListener(Crosshair::onRules);
         NeoForge.EVENT_BUS.addListener(LocalGun::onServerRules);
         NeoForge.EVENT_BUS.addListener(ContentReloadedEvent.class,

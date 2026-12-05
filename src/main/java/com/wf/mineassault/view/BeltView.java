@@ -9,6 +9,7 @@ import com.wf.mineassault.pack.MotionResolver;
 import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticMount;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.belt.api.BeltChain;
 import com.wf.wflib.belt.api.client.BeltRenderer;
@@ -45,8 +46,11 @@ final class BeltView {
 
     /** Free hang cap; loose lead out of a box's mouth. */
     private static final int HANG = 96, STUB = 4;
-    /** Mouth -> hand, hand -> tray blends, s. Cover angle / hand distance as triggers FORBIDDEN: vary per gun. */
-    private static final float GRAB_S = 0.1F, LAY_S = 0.1F;
+    /**
+     * Mouth -> hand, hand -> tray blends, s. Cover angle / hand distance as triggers FORBIDDEN: vary per gun. Lay = source
+     * lead on the tray (TACZ M249 1.6 -> 1.9 s); retargeted hand ends 45-55 mm off the tray => 0.1 s lay snapped.
+     */
+    private static final float GRAB_S = 0.1F, LAY_S = 0.3F;
     /** Boxless {@code beltRemove} past release: belt let go, root falls this far (m) over this long, then hidden. */
     private static final float DROP_M = 0.4F, DROP_S = 0.3F;
     /** Feed stroke / fire interval; pending advance cap, pitches. */
@@ -77,6 +81,12 @@ final class BeltView {
     private float at, shift, resetAt;
     private int rounds;
     private Stage stage = Stage.FED;
+    /** Derived mouth of {@link #mouthRig} x {@link #mouthMag}, box model space. */
+    @Nullable
+    private GunRig mouthRig;
+    @Nullable
+    private MagRig mouthMag;
+    private final Vector3f mouthAt = new Vector3f(), mouthInto = new Vector3f();
 
     @Nullable
     BeltChain chain() {
@@ -134,7 +144,7 @@ final class BeltView {
             chain = null;
             return;
         }
-        if (boxed) mouth(rig, magRig, magPose, m, b.pitch());
+        if (boxed) mouth(rig, magRig, mag.metresPerUnit(), magPose, m, b.pitch());
         // HELD <-> FED: same belt carried on (beltRemove reverses beltFeed)
         if (chain == null || this.mag != mag || stage != this.stage && this.stage != Stage.HELD
                 && !(this.stage == Stage.FED && stage == Stage.HELD) || now < at
@@ -220,33 +230,45 @@ final class BeltView {
     }
 
     /**
-     * {@link #END} / {@link #INTO} (sim space): box's {@link RigRole#BELT_MOUTH}, else from its gun-model bounds
-     * ({@link #mouth(Vector3fc, Vector3fc, Vector3fc, Vector3fc, float, Vector3f, Vector3f)}).
+     * {@link #END} / {@link #INTO} (sim space): box's {@link RigRole#BELT_MOUTH}, else derived once per gun x box at the
+     * reference seat ({@link #mouth(Vector3fc, Vector3fc, Vector3fc, Vector3fc, float, Vector3f, Vector3f)}) and carried
+     * by the box. Per-frame derivation FORBIDDEN: whole-pitch hang hits flip between links as the box moves (M60
+     * beltFeed: mouth hopped 27 mm, 5 <-> 6 links).
      */
-    private static void mouth(GunRig rig, MagRig magRig, Matrix4fc magPose, Matrix4fc m, float pitch) {
+    private void mouth(GunRig rig, MagRig magRig, float magMetres, Matrix4fc magPose, Matrix4fc m, float pitch) {
         if (magRig.beltMouth != null) {
             opening(BOX.set(magPose).mul(magRig.beltMouth), END, INTO);
             m.transformPosition(END);
             m.transformDirection(INTO).normalize();
             return;
         }
-        var bounds = magRig.model.bounds();
-        LO.set(Float.POSITIVE_INFINITY);
-        HI.set(Float.NEGATIVE_INFINITY);
-        for (int i = 0; i < bounds.size(); i++) {
-            bounds.box(i, AABB);
-            BOX.set(magPose).mul(magRig.palette[bounds.slot(i)]);
-            for (int k = 0; k < 8; k++) {
-                BOX.transformPosition(C.set(AABB[(k & 1) * 3], AABB[1 + (k >> 1 & 1) * 3], AABB[2 + (k >> 2 & 1) * 3]));
-                LO.min(C);
-                HI.max(C);
+        if (mouthRig != rig || mouthMag != magRig) {
+            Matrix4f seat = SemanticMount.seat(rig.reference[rig.roleSlot(RigRole.MAG_SOCKET)], magRig.mountFrame(),
+                    rig.def.metresPerUnit(), magMetres, new Matrix4f());
+            var bounds = magRig.model.bounds();
+            LO.set(Float.POSITIVE_INFINITY);
+            HI.set(Float.NEGATIVE_INFINITY);
+            for (int i = 0; i < bounds.size(); i++) {
+                bounds.box(i, AABB);
+                BOX.set(seat).mul(magRig.palette[bounds.slot(i)]);
+                for (int k = 0; k < 8; k++) {
+                    BOX.transformPosition(C.set(AABB[(k & 1) * 3], AABB[1 + (k >> 1 & 1) * 3], AABB[2 + (k >> 2 & 1) * 3]));
+                    LO.min(C);
+                    HI.max(C);
+                }
             }
+            Matrix4f feed = rig.reference[rig.roleSlot(RigRole.BELT_FEED)];
+            mouth(feed.getTranslation(C), feed.getColumn(0, FEED_X).normalize(), LO, HI,
+                    pitch / rig.def.metresPerUnit(), END, INTO);
+            seat.invertAffine();
+            seat.transformPosition(mouthAt.set(END));
+            seat.transformDirection(mouthInto.set(INTO));
+            mouthRig = rig;
+            mouthMag = magRig;
         }
-        Matrix4f feed = rig.palette[rig.roleSlot(RigRole.BELT_FEED)];
-        mouth(feed.getTranslation(C), feed.getColumn(0, FEED_X).normalize(), LO, HI, pitch / rig.def.metresPerUnit(),
-                END, INTO);
-        m.transformPosition(END);
-        m.transformDirection(INTO).normalize();
+        BOX.set(m).mul(magPose);
+        BOX.transformPosition(END.set(mouthAt));
+        BOX.transformDirection(INTO.set(mouthInto)).normalize();
     }
 
     /** Seated {@link RigRole#BELT_MOUTH} frame -> {@code end} = origin, {@code into} = -Y. */

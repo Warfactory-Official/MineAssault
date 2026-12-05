@@ -22,10 +22,6 @@ public final class Smoothed {
     }
 
     /** Smoothstep. */
-    public static float ease(float x) {
-        return x * x * (3 - 2 * x);
-    }
-
     public float lerp(float pt) {
         return Mth.lerp(pt, o, v);
     }

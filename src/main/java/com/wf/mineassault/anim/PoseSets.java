@@ -51,6 +51,11 @@ public final class PoseSets {
     private PoseSets() {
     }
 
+    /** Gun on the left shoulder (`_mirror` upper clip); another mod's set (CombinedAssault seats) owns its shoulder. */
+    public static boolean leftShoulder(@Nullable GunPoses.Selection sel) {
+        return sel != null && sel.mirror() && ids().contains(sel.set());
+    }
+
     public record Extra(ResourceLocation set, Function<LivingEntity, ResourceLocation> poseSet) {
     }
 

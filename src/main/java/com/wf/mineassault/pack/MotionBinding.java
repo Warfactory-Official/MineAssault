@@ -332,6 +332,17 @@ public final class MotionBinding {
                 partT[c][i] = hand.getTranslation(new Vector3f());
             }
         }
+        // visibility track (any hidden key): source grow-in / shrink-out ramps (TACZ rocket, mags, shells; 35 tracks)
+        // shown at full scale; Track steps hidden <-> shown
+        for (Vector3f[] scales : partS) {
+            Vector3f full = new Vector3f();
+            boolean hides = false;
+            for (Vector3f v : scales) {
+                hides |= v.x <= WEIGHT_EPSILON;
+                full.max(v);
+            }
+            if (hides) for (Vector3f v : scales) if (v.x > WEIGHT_EPSILON) v.set(full);
+        }
 
         // target part translation: source x travel; source side (hold detection, pins) keeps the source's
         Vector3f[][] targetT = new Vector3f[parts.size()][samples];
@@ -1266,9 +1277,11 @@ public final class MotionBinding {
             float span = times[hi] - times[lo];
             float f = span <= 0 ? 0 : (t - times[lo]) / span;
             float[] x = values[lo], y = values[hi];
+            // hidden <-> shown: stepped at the later key; lerp => part grows from nothing
+            float g = hidden(x) != hidden(y) ? f >= 1 ? 1 : 0 : f;
             for (int k = 0; k < 3; k++) {
                 scratch[offset + k] = x[k] + (y[k] - x[k]) * f;
-                scratch[offset + NodeTable.SCALE + k] = x[7 + k] + (y[7 + k] - x[7 + k]) * f;
+                scratch[offset + NodeTable.SCALE + k] = x[7 + k] + (y[7 + k] - x[7 + k]) * g;
             }
             a.set(x[3], x[4], x[5], x[6]);
             b.set(y[3], y[4], y[5], y[6]);
@@ -1281,5 +1294,9 @@ public final class MotionBinding {
 
         @Override public float cycleSeconds() { return times[times.length - 1]; }
         @Override public int offset() { return offset; }
+
+        private static boolean hidden(float[] trs) {
+            return Math.max(Math.abs(trs[7]), Math.max(Math.abs(trs[8]), Math.abs(trs[9]))) <= WEIGHT_EPSILON;
+        }
     }
 }

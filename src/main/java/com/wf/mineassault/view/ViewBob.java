@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.client.Minecraft;
@@ -102,7 +103,7 @@ public final class ViewBob {
     public static float world(float bob, float pt) {
         Minecraft mc = Minecraft.getInstance();
         return LocalGun.held() == null || mc.getCameraEntity() != mc.player ? bob
-                : bob * scale(ViewmodelMath.ease(LocalGun.sprint(pt)), ViewmodelMath.ease(LocalGun.ads(pt)));
+                : bob * scale(Ease.smooth(LocalGun.sprint(pt)), Ease.smooth(LocalGun.ads(pt)));
     }
 
     /** Sway scale [0, 1]; 0 at full ADS or bob option off. {@code walk}: {@link #settle}. {@code stance}: {@code Sway.stanceFactor}. */

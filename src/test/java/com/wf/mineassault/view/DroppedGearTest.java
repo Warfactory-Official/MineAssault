@@ -1,8 +1,7 @@
-package com.wf.mineassault.gun.client;
+package com.wf.mineassault.view;
 
 import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
-import com.wf.mineassault.view.PackItemBody;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

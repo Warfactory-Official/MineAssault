@@ -1,4 +1,4 @@
-package com.wf.mineassault.gun.client;
+package com.wf.mineassault.view;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -18,9 +18,6 @@ import org.joml.Matrix4f;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
-import com.wf.mineassault.view.PackItemAppearance;
-import com.wf.mineassault.view.PackItemBody;
-import com.wf.mineassault.view.ItemExtensions;
 
 /**
  * {@link DroppedGear}: the {@code GROUND} item render laid on its largest face (thinnest box axis vertical), resting

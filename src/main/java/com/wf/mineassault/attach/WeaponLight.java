@@ -1,33 +1,21 @@
 package com.wf.mineassault.attach;
 
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.pack.def.Slot;
 import java.util.Locale;
 
-import java.util.Map;
 
 public final class WeaponLight {
     private WeaponLight() {
     }
 
     public static boolean fitted(GunDef def, GunState s) {
-        return def.parts().flashlight() != null || fitted(s.attachments());
+        return def.parts().flashlight() != null || Tree.any(s.attachments(), m -> m.def().flashlight() != null);
     }
 
     /** Light on and something to shine. */
     public static boolean shining(GunDef def, GunState s) {
         return s.light() && fitted(def, s);
-    }
-
-    private static boolean fitted(Map<Slot, Mount> level) {
-        for (Mount m : level.values()) {
-            if (m.def().flashlight() != null || fitted(m.children())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -62,16 +50,7 @@ public final class WeaponLight {
 
     /** The gun or a fitted attachment is a laser and a weapon light at once. */
     public static boolean combined(GunDef def, GunState s) {
-        return def.parts().laser() != null && def.parts().flashlight() != null || combined(s.attachments());
-    }
-
-    private static boolean combined(Map<Slot, Mount> level) {
-        for (Mount m : level.values()) {
-            if (m.def().laser() != null && m.def().flashlight() != null || combined(m.children())) {
-                return true;
-            }
-        }
-        return false;
+        return def.parts().laser() != null && def.parts().flashlight() != null || Tree.any(s.attachments(), m -> m.def().laser() != null && m.def().flashlight() != null);
     }
 
     /** Whether a laser is drawn: always, but a combined unit's laser follows {@link Mode}. */

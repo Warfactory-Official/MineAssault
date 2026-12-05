@@ -3,7 +3,6 @@ package com.wf.mineassault.gun.client;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.ahf.stance.AhfStance;
-import com.wf.mineassault.view.ViewmodelRenderer;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.UiEval;
@@ -75,7 +74,7 @@ public final class Crosshair {
 
     /**
      * At hip in first person when the server allows it, at the barrel ray's vanishing point
-     * ({@code ViewmodelRenderer.CROSS}; none this frame => centre; shots blocked => none).
+     * ({@link ViewPort#vanish}; none this frame => centre; shots blocked => none).
      */
     public record Hip() implements WidgetDef {
         @Override
@@ -90,7 +89,7 @@ public final class Crosshair {
                     Minecraft mc = Minecraft.getInstance();
                     GunItem held = LocalGun.held();
                     LocalPlayer p = mc.player;
-                    float[] c = ViewmodelRenderer.CROSS;
+                    float[] c = ViewPort.get().vanish();
                     if (held == null || p == null || !hipAllowed || LocalGun.ads(ev.partialTick) > 0 || c[2] < 0
                             || !mc.options.getCameraType().isFirstPerson() || p.getMainHandItem().getItem() != held) {
                         return;
@@ -123,7 +122,7 @@ public final class Crosshair {
                 LocalGun.air(), p.level().getGameTime(), Durability.client())
                 * (shapeRound == null ? 1 : shapeRound.coneMul());
         var win = Minecraft.getInstance().getWindow();
-        float target = Math.max(px(cone, ViewmodelRenderer.worldFovNow(), win.getHeight()) / (float) win.getGuiScale(),
+        float target = Math.max(px(cone, ViewPort.get().worldFov(), win.getHeight()) / (float) win.getGuiScale(),
                 MIN_GAP);
         long now = System.nanoTime();
         radius = approach(radius, target, Mth.clamp((now - lastNanos) / 1e9F, 0, 0.25F));

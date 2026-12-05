@@ -334,4 +334,27 @@ class WeaponPoseTest {
         assertEquals(0, x.transformPosition(new Vector3f(pivot)).distance(pivot), 1e-6);
         assertTrue(x.transformDirection(new Vector3f(0, 1, 0)).x > 0, "roll + = clockwise");
     }
+
+    @Test
+    void seatGripSlidesPistolBackByTheExcessDepth() {
+        float depth = WeaponPose.PISTOL_ADS_GRIP_DEPTH;
+        Matrix4f p = new Matrix4f().translation(0, 0, -0.1F);
+        Vector3f hip = new Vector3f(), butt = new Vector3f(0, 0, 1);
+        assertEquals(0.5F, WeaponPose.seatGrip(p, new Vector3f(), hip, butt, 0.2F), 1e-6F);
+        assertEquals(-depth, hip.z, 1e-6F);
+        assertEquals(1 - (depth - 0.1F), butt.z, 1e-6F);
+        assertEquals(-depth, p.m32(), 1e-6F);
+        p.translation(0, 0, -0.1F);
+        assertEquals(0, WeaponPose.seatGrip(p, new Vector3f(), hip, butt, 0), 0);
+    }
+
+    @Test
+    void seatGripKeepsAShallowGrip() {
+        Matrix4f p = new Matrix4f().translation(0, 0, -0.5F);
+        Vector3f hip = new Vector3f(), butt = new Vector3f(0, 0, 1);
+        assertEquals(0.2F, WeaponPose.seatGrip(p, new Vector3f(), hip, butt, 0.2F), 0);
+        assertEquals(-0.5F, hip.z, 0);
+        assertEquals(1, butt.z, 0);
+        assertEquals(-0.5F, p.m32(), 0);
+    }
 }

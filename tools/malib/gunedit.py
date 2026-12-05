@@ -354,7 +354,8 @@ def op_irons(gun: Gun, rear=None, front=None, centre: bool = True):
                                        gun.at(fs) / gun.mm, roles.get('cheek'), roles.get('breech'), roles.get('muzzle'),
                                        gun.body.metres, move_rear=rear is None, move_front=front is None,
                                        front_kind=(gun.body.doc['nodes'][fs].get('extras') or {}).get(irons.FRONT_KEY,
-                                                                                                     'post'))
+                                                                                                     'post'),
+                                       rear_kind=(gun.body.doc['nodes'][rs].get('extras') or {}).get(irons.REAR_KEY))
     gun.place(rs, r * gun.mm)
     gun.place(fs, f * gun.mm)
     return (f'rear {np.round(before[0], 2).tolist()} -> {np.round(r * gun.mm, 2).tolist()}, front '
@@ -431,6 +432,13 @@ def op_def(gun: Gun, path: str, value):
     else:
         node[keys[-1]] = value
     return f'def {path} = {json.dumps(value)}'
+
+
+def op_leaf(gun: Gun, **spec):
+    """`sketchfab.tangent_leaf` with gun spec `leaf` keys (hinge leaf / `slide` aperture); def `ads.ladder` via `def`."""
+    from malib.sketchfab import tangent_leaf
+    tangent_leaf(gun.body, spec)
+    return f'leaf {json.dumps(spec)}: sight_rear {np.round(gun.at(gun.slot("sight_rear")), 2).tolist()}'
 
 
 def op_drop(gun: Gun, material: str):
@@ -1133,7 +1141,7 @@ def op_stroke(gun: Gun, mm: float, why: str, floor: bool = True):
 
 
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
-       'grip-trigger': op_grip_trigger, 'def': op_def, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'dedupe': op_dedupe, 'trs': op_trs,
+       'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'dedupe': op_dedupe, 'trs': op_trs,
        'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring}
 
 

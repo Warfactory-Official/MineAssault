@@ -54,7 +54,7 @@ public final class Fit {
                 return Refusal.EXCLUDED;
             }
         }
-        SemanticRig parentRig = parentRig(gun, tree, path);
+        SemanticRig parentRig = MountChain.rig(gun, tree, path.subList(0, path.size() - 1));
         String interfaceId = sd.rail() == null ? path.getLast().key() : sd.rail();
         SemanticInterface parentInterface = parentRig.interfaceById(interfaceId);
         boolean resolved = sd.rail() == null
@@ -124,12 +124,8 @@ public final class Fit {
         return -1;
     }
 
-    private static SemanticRig parentRig(GunDef gun, Map<Slot, Mount> tree, List<Slot> path) {
-        return path.size() == 1 ? gun.semanticRig() : Tree.mount(tree, path.subList(0, path.size() - 1)).def().semanticRig();
-    }
-
     private static float railLengthMm(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, String railId) {
-        return SemanticMount.railLengthMm(parentRig(gun, tree, path).interfaceById(railId),
+        return SemanticMount.railLengthMm(MountChain.rig(gun, tree, path.subList(0, path.size() - 1)).interfaceById(railId),
                 Tree.metresPerUnit(gun, tree, path.subList(0, path.size() - 1)));
     }
 }

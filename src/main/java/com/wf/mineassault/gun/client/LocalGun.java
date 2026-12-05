@@ -1,5 +1,6 @@
 package com.wf.mineassault.gun.client;
 
+import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.wf.ahf.client.StanceClient;
@@ -61,7 +62,6 @@ import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.gun.MagIncoming;
-import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Casing;
@@ -118,9 +118,9 @@ public final class LocalGun {
     private static final BreathHoldClient breath = new BreathHoldClient(
             hold -> PacketDistributor.sendToServer(new BreathHoldCommand(hold)), WEIGHT);
     private static final WalkSway WALK_SWAY = new WalkSway();
-    private static boolean wasOnGround = true;
-    private static int landAge = WalkSway.LAND_TICKS;
-    private static float fallSpeed;
+    private static final GroundEdge ground = new GroundEdge();
+    private static final Vector3f FRAME_KICK = new Vector3f(), FRAME_WALK = new Vector3f();
+    private static final float[] FRAME_OFFSET = new float[2], FRAME_LEAD = new float[2];
     /** Server {@code cycleAction} AUTOMATIC: spent manual action cycles once the fire clip ends. */
     private static boolean autoCycle = true;
     private static int slot = -1;
@@ -146,11 +146,6 @@ public final class LocalGun {
     private static final float[] tmp = new float[2];
     private static final float[] tmp2 = new float[2];
     private static final AimState aim = new AimState();
-    private static ViewPort view;
-    public static void bind(ViewPort port) {
-        view = port;
-    }
-
     private static final Vector3f ORIGIN = new Vector3f();
     private static final float[] LEAD = new float[2];
     private static final float[] SIGHT_FLEX = new float[2];
@@ -281,16 +276,13 @@ public final class LocalGun {
         if (held == null) {
             return null;
         }
-        ItemStack stack = holster.stack() != null ? holster.stack() : equipped(p);
         float now = now(pt);
-        float[] offset = new float[2];
-        float[] lead = new float[2];
-        offset(Minecraft.getInstance(), pt, offset);
-        lead(lead);
-        return new GunFrame(held, stack, state(stack), anim, underAnim, underHold(now), now, ads.lerp(pt),
-                sprint.lerp(pt), stride.lerp(pt), bipod.lerp(pt), selector.lerp(pt), triggerHeld, incoming,
-                magSwap.unloadPending(), magSwap.swapPending(), stanceFactor(), kick(pt, new Vector3f()), kickRoll(pt),
-                walkShift(pt, new Vector3f()), offset, lead);
+        offset(Minecraft.getInstance(), pt, FRAME_OFFSET);
+        lead(FRAME_LEAD);
+        return GunFrame.assemble(pt, held, holster.stack(), equipped(p), LocalGun::state, anim, underAnim,
+                underHold(now), now, ads, sprint, stride, bipod.lerp(pt), selector, triggerHeld, incoming,
+                magSwap.unloadPending(), magSwap.swapPending(), stanceFactor(), kick(pt, FRAME_KICK), kickRoll(pt),
+                walkShift(pt, FRAME_WALK), FRAME_OFFSET, FRAME_LEAD);
     }
 
     /** Stack in the slot {@link #held} was equipped from (hotbar may have moved since the last tick). */
@@ -309,8 +301,8 @@ public final class LocalGun {
      * hold zoom.
      */
     public static float zoom(float pt) {
-        return ScopeMath.worldDivisor(SightControl.zoom(now(pt)), refZoom(), Smoothed.ease(ads(pt)),
-                AimInput.zoom(Smoothed.ease(hold.lerp(pt))));
+        return ScopeMath.worldDivisor(SightControl.zoom(now(pt)), refZoom(), Ease.smooth(ads(pt)),
+                AimInput.zoom(Ease.smooth(hold.lerp(pt))));
     }
 
     /** {@link ScopeMath#refZoom} of the configured FOV. */
@@ -350,7 +342,7 @@ public final class LocalGun {
 
     /** {@link WalkSway#air} of the local player. */
     public static float air() {
-        return WalkSway.air(wasOnGround, landAge);
+        return WalkSway.air(ground.onGround(), ground.age());
     }
 
     /** {@link WalkSway#shift} at {@code pt}, view m. */
@@ -402,7 +394,7 @@ public final class LocalGun {
     public static void sightFollow(float pt, float[] out) {
         out[0] = out[1] = 0;
         float w = held == null || fireDef.recoil().physics().brace() == GunDef.Brace.PISTOL ? 0
-                : Smoothed.ease(ads(pt));
+                : Ease.smooth(ads(pt));
         if (w <= 0) {
             return;
         }
@@ -455,14 +447,14 @@ public final class LocalGun {
             ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, dir.scale(speed).add(carrier),
                     shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS);
         }
-        ViewObservers.get().ownShot(p, shotSeq, at, z.dir(), speed, preset,
+        ViewPort.get().ownShot(p, shotSeq, at, z.dir(), speed, preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
 
     /** Eye -> muzzle of the shot at offset {@code off} ({@link Zeroing#shotOrigin}). */
     private static Vec3 origin(LocalPlayer p, GunDef def, GunState s, Round rd, float[] off) {
         lead(LEAD);
-        return Zeroing.shotOrigin(view.shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN), def, s, rd,
+        return Zeroing.shotOrigin(ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN), def, s, rd,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
 
@@ -568,7 +560,7 @@ public final class LocalGun {
                     @Override
                     public FireShot.Shot sample(float sub, GunState s, GunLogic.Shot sh) {
                         offsetAt(clock + (double) sub, ads.v(), tmp2);
-                        view.turnLag(tmp2);
+                        ViewPort.get().turnLag(tmp2);
                         geometry = SightGeometry.active(def, host);
                         sightFlex(geometry.selection(), now(sub), SIGHT_FLEX);
                         round = Round.of(sh.round());
@@ -719,7 +711,7 @@ public final class LocalGun {
         triggerHeld = false;
         breath.reset();
         WALK_SWAY.reset();
-        view.resetTurnInertia();
+        ViewPort.get().resetTurnInertia();
     }
 
     static void onTick(ClientTickEvent.Post e) {
@@ -831,9 +823,9 @@ public final class LocalGun {
         }
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
-        float sprinted = Smoothed.ease(Math.max(sprint.v(), Math.max(sprint.o(), sprint.oo())));
+        float sprinted = Ease.smooth(Math.max(sprint.v(), Math.max(sprint.o(), sprint.oo())));
         fire(mc, p, stack, def, !blocked && !keyLogic.underPending()
-                && !view.offAim(sprinted, Smoothed.ease(Math.min(ads.v(), ads.o())))
+                && !ViewPort.get().offAim(sprinted, Ease.smooth(Math.min(ads.v(), ads.o())))
                 && FireGates.allow(def) && ActionGate.triggerFree(act));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);
@@ -846,19 +838,12 @@ public final class LocalGun {
 
     /** Takeoff / landing => {@link WalkSway#impact}; landing strength from the last airborne fall speed. */
     private static void groundEdge(LocalPlayer p) {
-        boolean ground = p.onGround();
-        if (ground != wasOnGround) {
-            landAge = 0;
-            if (ground) {
-                WALK_SWAY.impact(clock, fallSpeed / WalkSway.FULL_FALL, false, seed);
-            } else if (p.getDeltaMovement().y > 0) {
-                WALK_SWAY.impact(clock, 1, true, seed);
+        switch (ground.tick(p.onGround(), p.getDeltaMovement().y)) {
+            case LAND -> WALK_SWAY.impact(clock, ground.landSpeed() / WalkSway.FULL_FALL, false, seed);
+            case TAKEOFF -> WALK_SWAY.impact(clock, 1, true, seed);
+            case NONE -> {
             }
-            wasOnGround = ground;
-        } else {
-            landAge = Math.min(landAge + 1, WalkSway.LAND_TICKS);
         }
-        fallSpeed = ground ? 0 : (float) Math.max(fallSpeed, -p.getDeltaMovement().y);
     }
 
     /** Frame start: recoil camera per frame (view rotation is not tick-lerped => a tick step would saw-tooth the sight). */
@@ -927,7 +912,7 @@ public final class LocalGun {
         keyLogic.clear();
         rmb.off();
         deadzone[0] = deadzone[1] = 0;
-        view.resetTurnInertia();
+        ViewPort.get().resetTurnInertia();
         recoil.reset();
         WALK_SWAY.reset();
         shots.dropOverlay();
@@ -953,7 +938,7 @@ public final class LocalGun {
             hudUntil = now + HUD_SHOW_S;
         }
         while (GunKeys.ZOOM.consumeClick()) {
-            view.cycleScope(1);
+            ViewPort.get().cycleScope(1);
         }
         keyLogic.begin(def, s, anim.action(now), blocked, now, new PlayerFacts(p));
         Underbarrel.Armed armed = keyLogic.armed();
@@ -1232,14 +1217,14 @@ public final class LocalGun {
             return;
         }
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float z = ScopeMath.turnZoom(zoom(pt), view.scopeMagnification(), Smoothed.ease(ads(pt)),
-                view.scopeShown());
+        float z = ScopeMath.turnZoom(zoom(pt), ViewPort.get().scopeMagnification(), Ease.smooth(ads(pt)),
+                ViewPort.get().scopeShown());
         float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
                 ServerConfig.DEADZONE_CAP.get().floatValue());
         float dYaw = (float) yRot * TURN_DEG / z;
         float dPitch = (float) xRot * TURN_DEG / z;
         // The inertial layer samples the full zoom-scaled input independently of Deadzone's camera split.
-        view.turnInput(dYaw, dPitch, System.nanoTime());
+        ViewPort.get().turnInput(dYaw, dPitch, System.nanoTime());
         // No deadzone on a seated bipod: a held offset folds into the camera.
         if (SeatedSwing.HOOK.get().swing(p, p.getYRot() + deadzone[0] + dYaw, p.getXRot() + deadzone[1] + dPitch)) {
             deadzone[0] = deadzone[1] = 0;

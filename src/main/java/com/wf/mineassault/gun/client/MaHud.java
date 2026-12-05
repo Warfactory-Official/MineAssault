@@ -17,7 +17,6 @@ import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
-import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.ammo.api.client.AmmoGlyph;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.wflib.barrel.api.BarrelState;
@@ -70,7 +69,7 @@ public final class MaHud {
 
     private static WidgetDef[] debugOverlays() {
         List<WidgetDef> out = new ArrayList<>();
-        ViewObservers.get().overlays(out::add);
+        ViewPort.get().debugOverlays(out::add);
         out.add(new PoseTuner.Overlay());
         return out.toArray(WidgetDef[]::new);
     }

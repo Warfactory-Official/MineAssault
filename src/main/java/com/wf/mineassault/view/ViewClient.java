@@ -1,6 +1,9 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.aim.Ease;
+import com.wf.mineassault.gun.GunContent;
 import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.mineassault.gun.client.ViewPort;
 import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.mineassault.view.debug.BarrelProbe;
 import com.wf.mineassault.view.debug.BeltDebug;
@@ -14,6 +17,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -23,13 +27,16 @@ final class ViewClient {
     }
 
     static void register(IEventBus modBus) {
-        LocalGun.bind(new ViewPortImpl());
+        ViewPortImpl port = new ViewPortImpl();
+        ViewPort.bind(port);
         PoseOverrides.init(FMLPaths.CONFIGDIR.get());
         DebugObservers.install();
-        CameraEffects.register(pt -> 1.0f - ViewmodelMath.ease(LocalGun.ads(pt)));
+        CameraEffects.register(pt -> 1.0f - Ease.smooth(LocalGun.ads(pt)));
         modBus.addListener(RegisterClientExtensionsEvent.class, ItemExtensions::onClientExtensions);
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(BarrelProbe::register));
         modBus.addListener(GunModels::onReload);
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
+                e -> e.registerEntityRenderer(GunContent.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         modBus.addListener(EndClientResourceReloadEvent.class, e -> {
             PoseOverrides.load();
             ViewmodelRenderer.onReload();

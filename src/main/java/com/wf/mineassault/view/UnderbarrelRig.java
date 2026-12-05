@@ -131,9 +131,8 @@ final class UnderbarrelRig {
     }
 
     private boolean keys(GunAnimator.Sample s, int slot) {
-        if (drives(s.clip, s.weight, slot)) return true;
-        for (int i = 0; i < s.fromCount; i++) {
-            if (drives(s.fromClip[i], s.fromWeight[i], slot)) return true;
+        for (int i = 0; i < s.baseCount(); i++) {
+            if (drives(s.baseClip(i), s.baseWeight(i), slot)) return true;
         }
         return false;
     }

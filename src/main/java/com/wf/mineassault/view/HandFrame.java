@@ -30,6 +30,9 @@ final class HandFrame {
         boolean sprintDriven;
         float now, ads, sprint, shoulder, stanceFactor, kickRoll, handFov, adsCut, drawProgress = Float.NaN;
         boolean bobView, pistolHold, anchored;
+        boolean leftArms() {
+            return ShoulderSwap.left(shoulder);
+        }
         float walk, bob, dx, dz, bodyYaw, stressHz;
         float camYaw, camPitch, camRoll, viewYaw, viewPitch, stanceRoll;
         Vector3fc kick, walkShift;
@@ -50,7 +53,7 @@ final class HandFrame {
     final Matrix4f baseInverse = new Matrix4f();
     /** Gun the arms are solved against: {@code view}, or its mirror for left arms. */
     Matrix4f armGun;
-    boolean leftArms;
+    /** Wall: pull m, drawn tilt deg; written by {@link Wall}, kept across frames (eased there). */
     float pull, tiltDrawn, handNear;
 
     private final Matrix4f view, base, pAds;
@@ -122,13 +125,12 @@ final class HandFrame {
             view.mulLocal(turn);
         }
         base.invertAffine(baseInverse);
-        leftArms = ShoulderSwap.left(shoulder);
         armGun = view;
         if (shoulder > 0) {
             ShoulderSwap.pose(swap.set(baseInverse).mul(view), restX, shoulder);
             view.set(base).mul(swap);
             ShoulderSwap.pose(x, restX, shoulder);
-            if (leftArms) {
+            if (in.leftArms()) {
                 armGun = armGunMirror.set(base).mul(ShoulderSwap.mirror(swapArms.set(swap), mirrorPlane));
             }
         }

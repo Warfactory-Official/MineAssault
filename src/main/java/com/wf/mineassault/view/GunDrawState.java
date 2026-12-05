@@ -106,30 +106,64 @@ final class GunDrawState {
         return (reloading || dropAtSwap && swapping) && magSeated && hasIncoming && hasSlot && hasChannel;
     }
 
-    /** Decides magazine / round state of {@code sample}; poses {@code rig} (grip, underbarrel arming, nodes). */
-    void assemble(GunDef def, GunState s, GunRig rig, GunAnimator.Sample sample, PlacementNodes placed, Feed feed) {
-        mag = s.mag().orElse(null);
-        boolean reloading = sample.action != null && GunAnimator.reloading(sample.action);
+    /**
+     * Pure magazine / round decisions. {@code mag}: seated after unload prediction. {@code drop}: seated mag drawn
+     * leaving. {@code shownMag}: {@code md} drawn as own model at MAG_SOCKET. {@code shown}: rounds on the gun's own
+     * round nodes.
+     */
+    record Plan(@Nullable MagRef mag, boolean drop, @Nullable MagDraw md, boolean shownMag, int rounds, int capacity,
+                @Nullable ResourceLocation incomingRound, int shown) {
+    }
+
+    static Plan plan(GunDef def, GunState s, @Nullable GunAction action, Feed feed, boolean dropSlot,
+                     boolean dropChannel, boolean heldRoundNode) {
+        MagRef mag = s.mag().orElse(null);
+        boolean reloading = action != null && GunAnimator.reloading(action);
         if (mag != null && !reloading && feed.unloadPending()) {
             mag = null;
         }
         boolean swapping = !reloading && feed.swapPending();
         MagIncoming incoming = reloading || swapping ? feed.incoming().get() : null;
-        dropSlot = rig.roleSlot(RigRole.MAG_DROP);
-        dropRig = dropping(reloading, swapping, feed.dropAtSwap(), mag != null, incoming != null, dropSlot >= 0,
-                rig.hasMotionChannel(sample.clip, MotionChannel.MAGAZINE_DROP)) ? GunModels.magRig(rig, mag.def()) : null;
-        md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
+        boolean drop = dropping(reloading, swapping, feed.dropAtSwap(), mag != null, incoming != null, dropSlot,
+                dropChannel);
+        MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
                 mag == null ? 0 : mag.half(), incoming, reloading || swapping,
-                dropRig != null || swapping || MagDraw.inStep(sample.action));
-        magRig = md != null && GunAnimator.showsMag(true, sample.action) && md.modelled()
-                ? GunModels.magRig(rig, md.def()) : null;
+                drop || swapping || MagDraw.inStep(action));
+        boolean shownMag = md != null && GunAnimator.showsMag(true, action) && md.modelled();
         boolean shownIncoming = md != null && md.incoming();
-        rounds = shownIncoming ? md.rounds() : mag != null ? mag.live()
+        int rounds = shownIncoming ? md.rounds() : mag != null ? mag.live()
                 : GunLogic.internalFeed(def) ? s.internal().total() : 0;
         int capacity = shownIncoming ? md.def().capacity() : mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
-        incomingRound = loading(mag != null, rounds, capacity, sample.action) ? feed.rounds().next(def, s) : null;
-        int shown = shownRounds(rounds, incomingRound != null, rig.roleSlot(RigRole.HELD_ROUND) >= 0);
+        ResourceLocation round = loading(mag != null, rounds, capacity, action) ? feed.rounds().next(def, s) : null;
+        return new Plan(mag, drop, md, shownMag, rounds, capacity, round, shownRounds(rounds, round != null,
+                heldRoundNode));
+    }
+
+    /** Round the underbarrel's held-round node shows; LOAD_* => next from {@code feed}, else top internal, then chamber if {@code chamberFallback}. */
+    @Nullable
+    static ResourceLocation underRound(GunDef def, GunState s, @Nullable GunAction underAction,
+                                       boolean chamberFallback, Rounds feed) {
+        Underbarrel.Armed armed = Underbarrel.armed(def, s);
+        return underAction == GunAction.LOAD_START || underAction == GunAction.LOAD_LOOP
+                ? feed.next(armed.def(), armed.state())
+                : !armed.state().internal().isEmpty() ? armed.state().internal().at(0)
+                : chamberFallback ? armed.state().chamber().orElse(null) : null;
+    }
+
+    /** Decides magazine / round state of {@code sample}; poses {@code rig} (grip, underbarrel arming, nodes). */
+    void assemble(GunDef def, GunState s, GunRig rig, GunAnimator.Sample sample, PlacementNodes placed, Feed feed) {
+        dropSlot = rig.roleSlot(RigRole.MAG_DROP);
+        Plan plan = plan(def, s, sample.action, feed, dropSlot >= 0,
+                rig.hasMotionChannel(sample.clip, MotionChannel.MAGAZINE_DROP), rig.roleSlot(RigRole.HELD_ROUND) >= 0);
+        mag = plan.mag();
+        md = plan.md();
+        dropRig = plan.drop() ? GunModels.magRig(rig, mag.def()) : null;
+        magRig = plan.shownMag() ? GunModels.magRig(rig, md.def()) : null;
+        rounds = plan.rounds();
+        int capacity = plan.capacity();
+        int shown = plan.shown();
+        incomingRound = plan.incomingRound();
         held = mag == null ? HeldRounds.of(rig, s.internal(), shown, incomingRound) : null;
         action = sample.action;
         clip = sample.clip;
@@ -178,11 +212,7 @@ final class GunDrawState {
         underPath = path;
         underPalette = underRig.pose(motions ? host : own.sample(now, 0, ownScratch), aperture, rig, s.under());
         if (underRig.heldRound(underHeld)) {
-            Underbarrel.Armed armed = Underbarrel.armed(def, s);
-            underRound = underAction == GunAction.LOAD_START || underAction == GunAction.LOAD_LOOP
-                    ? feed.next(armed.def(), armed.state())
-                    : !armed.state().internal().isEmpty() ? armed.state().internal().at(0)
-                    : chamberFallback ? armed.state().chamber().orElse(null) : null;
+            underRound = underRound(def, s, underAction, chamberFallback, feed);
             underUnit = a.metresPerUnit(rig.def.metresPerUnit());
         }
     }
@@ -204,11 +234,6 @@ final class GunDrawState {
     @Nullable
     MagRig magRig() {
         return magRig;
-    }
-
-    @Nullable
-    MagRef mag() {
-        return mag;
     }
 
     Matrix4f magPose() {

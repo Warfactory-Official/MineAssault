@@ -6,7 +6,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.PoseSets;
-import com.wf.mineassault.anim.HandConstraints;
 import com.wf.mineassault.pack.PackLoader.Pack;
 import com.wf.mineassault.pack.PackLoader.RawDef;
 import com.wf.mineassault.pack.def.ArmorDef;
@@ -1038,14 +1037,6 @@ final class Validator {
             g = g.withSemanticRig(info.semantic);
             defs.put(g.id(), g);
             semanticFramesVisible(d, g, info);
-            for (boolean left : new boolean[]{false, true}) {
-                try {
-                    HandConstraints.build(g.id().toString(), info.semantic, info.motionTargets, left);
-                } catch (IllegalArgumentException e) {
-                    err(d, "model " + g.display().model() + ": " + (left ? "left" : "right")
-                            + " hand constraints: " + e.getMessage());
-                }
-            }
         }
         switch (g.feed()) {
             case GunDef.Feed.Internal in -> in.calibres()

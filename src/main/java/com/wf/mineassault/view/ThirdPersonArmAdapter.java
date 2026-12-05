@@ -12,12 +12,13 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.rig.ArmSolver;
+import com.wf.mineassault.anim.ArmGoals;
 import com.wf.mineassault.anim.GunArmOwnership;
+import com.wf.mineassault.anim.GunPoser;
 import net.minecraft.client.Minecraft;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
-import com.wf.mineassault.anim.HandConstraints;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.client.model.PlayerModel;
@@ -47,15 +48,13 @@ import net.minecraft.util.RandomSource;
  */
 public final class ThirdPersonArmAdapter {
     @Nullable private static Player lastContactPlayer;
-    /** Grip-vs-rest choice shared with first person ({@link HandConstraints}); per gun def. */
-    private static final Map<GunDef, HandConstraints[]> HANDS = new IdentityHashMap<>();
     private static final ArmSolver[] IK = {new ArmSolver(), new ArmSolver()};
     private static final PoseStack ITEM_POSE = new PoseStack();
     private static final Matrix4f ENTITY_INVERSE = new Matrix4f();
     private static final Matrix4f ITEM_TO_ENTITY = new Matrix4f();
     private static final Matrix4f GRIP = new Matrix4f();
-    private static final Vector3f WRIST = new Vector3f(), WORK_GRIP = new Vector3f(),
-            LEFT_GRIP = new Vector3f();
+    private static final Vector3f WRIST = new Vector3f(), MAIN_REST = new Vector3f(), SUPPORT_REST = new Vector3f();
+    private static final ArmGoals GOALS = new ArmGoals();
     /** Last {@link #prepare}, per arm (0 right, 1 left): hand goal, gun model units; drawn wrist, camera-relative. */
     private static final Vector3f[] CONTACT_GOAL = {new Vector3f(), new Vector3f()},
             CONTACT_WRIST = {new Vector3f(), new Vector3f()};
@@ -71,7 +70,6 @@ public final class ThirdPersonArmAdapter {
     private ThirdPersonArmAdapter() { }
 
     public static void clear() {
-        HANDS.clear();
         LINES.clear();
     }
 
@@ -83,13 +81,9 @@ public final class ThirdPersonArmAdapter {
         CONTACT[0] = CONTACT[1] = 0;
         ThirdPersonGuns.unpose();
         if (!drawn) return null;
-        ItemStack stack = player.getMainHandItem();
-        HumanoidArm heldArm = player.getMainArm();
-        if (!(stack.getItem() instanceof GunItem)) {
-            stack = player.getOffhandItem();
-            heldArm = heldArm.getOpposite();
-            if (!(stack.getItem() instanceof GunItem)) return null;
-        }
+        ItemStack stack = Guns.held(player);
+        if (stack == null) return null;
+        HumanoidArm heldArm = stack == player.getMainHandItem() ? player.getMainArm() : player.getMainArm().getOpposite();
         GunDef definition = ((GunItem) stack.getItem()).def();
         SemanticRig rig = MineAssault.content().semanticRigs().get(definition.id());
         if (!GunArmOwnership.drives(player, rig)) return null;
@@ -117,9 +111,6 @@ public final class ThirdPersonArmAdapter {
         ENTITY_INVERSE.set(entityPose).invertAffine();
         ITEM_TO_ENTITY.set(ENTITY_INVERSE).mul(ITEM_POSE.last().pose());
 
-        HandConstraints[] hands = HANDS.computeIfAbsent(definition, d -> new HandConstraints[]{
-                HandConstraints.build(d.id().toString(), rig, null, false),
-                HandConstraints.build(d.id().toString(), rig, null, true)});
         // Posed family motion (reload, inspect, ...): hands on its contacts; else the idle grips.
         boolean posed = ThirdPersonGuns.pose(player, stack, (GunItem) stack.getItem(),
                 Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
@@ -129,39 +120,26 @@ public final class ThirdPersonArmAdapter {
         HumanoidArm supportSide = mainSide.getOpposite();
         boolean leftMain = mainSide == HumanoidArm.LEFT;
         int supportArm = leftMain ? 0 : 1;
-        Vector3fc mainHand = posed ? ThirdPersonGuns.hand(0) : null;
-        // Left shoulder, gun unreflected: right arm works the right-side bolt / charging handle, left holds the grip;
-        // left arm works a left-side one, right holds the handguard
-        boolean work = mainHand != null && leftShoulder;
-        float hold = work ? ThirdPersonGuns.rightWork(WORK_GRIP, true) : 0;
-        float rightWork = work ? ThirdPersonGuns.rightWork(WORK_GRIP, false) : 0;
-        Vector3fc supportHand = posed ? ThirdPersonGuns.hand(1) : null;
-        float leftWork = work && supportHand != null ? ThirdPersonGuns.leftWork(LEFT_GRIP, false) : 0;
-        float leftHold = work && supportHand != null ? ThirdPersonGuns.leftWork(LEFT_GRIP, true) : 0;
-        if (mainHand != null) {
-            MAIN_GOAL.set(mainHand).lerp(WORK_GRIP, hold);
-            if (leftWork > 0) MAIN_GOAL.lerp(supportHand, leftWork);
-        } else {
-            GRIP.getTranslation(MAIN_GOAL);
+        GunPoser poser = posed ? ThirdPersonGuns.poser() : null;
+        GRIP.getTranslation(MAIN_REST);
+        // Missing support grip (rest baseline) => the authored body pose keeps that arm, as in HandGoal.
+        boolean supportRest = false;
+        if (poser == null || poser.hand(1) == null) {
+            supportRest = appearance.idleFrame(stack, context, RigRole.GRIP_LEFT, GRIP) != null;
+            GRIP.getTranslation(SUPPORT_REST);
         }
+        GOALS.solve(poser, leftShoulder, MAIN_REST, supportRest ? SUPPORT_REST : null,
+                rig.has(RigRole.GRIP_LEFT));
+        STATE.supportActive = GOALS.supportActive;
+        boolean supportGoal = GOALS.hasSupport;
+        MAIN_GOAL.set(GOALS.main);
         CONTACT_GOAL[leftMain ? 1 : 0].set(MAIN_GOAL);
         ITEM_TO_ENTITY.transformPosition(MAIN_GOAL);
-        // Missing support grip (rest baseline) => the authored body pose keeps that arm, as in HandConstraints.
-        boolean supportGoal = supportHand != null;
         if (supportGoal) {
-            SUPPORT_GOAL.set(supportHand).lerp(LEFT_GRIP, leftHold);
-            STATE.supportActive = true;
-        } else {
-            supportGoal = appearance.idleFrame(stack, context, RigRole.GRIP_LEFT, GRIP) != null;
-            STATE.supportActive = hands[1].baselineIsGrip() && supportGoal;
-            GRIP.getTranslation(SUPPORT_GOAL);
+            SUPPORT_GOAL.set(GOALS.support);
+            CONTACT_GOAL[supportArm].set(SUPPORT_GOAL);
+            ITEM_TO_ENTITY.transformPosition(SUPPORT_GOAL);
         }
-        if (rightWork > 0) {
-            SUPPORT_GOAL.lerp(mainHand, STATE.supportActive ? rightWork : 1);
-            STATE.supportActive = true;
-        }
-        if (supportGoal || STATE.supportActive) CONTACT_GOAL[supportArm].set(SUPPORT_GOAL);
-        ITEM_TO_ENTITY.transformPosition(SUPPORT_GOAL);
         seat(player, model, stack, definition, appearance, context, rig, mainSide, posed && ThirdPersonGuns.acting(),
                 entityPose, STATE.supportActive);
         if (!part(STATE.main, model, mainSide, MAIN_GOAL, leftMain)) return null;

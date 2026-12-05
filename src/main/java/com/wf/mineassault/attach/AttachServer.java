@@ -10,7 +10,6 @@ import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Parts;
 import com.wf.mineassault.fx.ServerGunFx;
-import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
@@ -51,88 +50,65 @@ public final class AttachServer {
         if ((editsTree || under) && Gates.blocked(p)) {
             return Fit.Refusal.BLOCKED;
         }
-        Result r = switch (t.op()) {
+        Loadout.Result r = switch (t.op()) {
             case FIT -> fit(p.getInventory(), def, s, t.path(), t.a(), t.b());
-            case SPAWN -> p.hasInfiniteMaterials() ? spawn(def, s, t.path(), t.a(), t.b()) : no(Fit.Refusal.NO_ITEM);
+            case SPAWN -> p.hasInfiniteMaterials() ? spawn(def, s, t.path(), t.a(), t.b())
+                    : Loadout.no(Fit.Refusal.NO_ITEM);
             case REMOVE -> remove(p, def, s, t.path());
-            case SLIDE -> slide(def, s, t.path(), t.a());
-            case SIGHT -> t.a() >= 0 && t.a() < Sights.list(def, s).size() ? ok(s.withSight(t.a()))
-                    : no(Fit.Refusal.NO_SIGHT);
-            case ZERO -> zero(def, s, t.path(), t.a());
-            case MAGNIFIER -> magnifier(s, t.a() != 0);
-            case SENSOR -> sensor(s, t.path(), t.a());
-            case RANGE -> range(s, t.path(), t.a());
-            case LIGHT -> WeaponLight.fitted(def, s) ? ok(s.withLight(t.a() != 0).withLaserOff(t.b() != 0))
-                    : no(Fit.Refusal.NO_LIGHT);
-            case UNDER -> t.a() == 0 || Underbarrel.path(s.attachments()) != null ? ok(s.withUnder(t.a() != 0))
-                    : no(Fit.Refusal.NO_WEAPON);
-            case CHEEK -> t.a() >= 0 && t.a() < def.cheekNotches() ? ok(s.withCheek(t.a())) : no(Fit.Refusal.RAIL_RANGE);
+            case SLIDE -> Loadout.slide(def, s, t.path(), t.a());
+            case SIGHT -> Loadout.sight(def, s, t.a());
+            case ZERO -> Loadout.zero(def, s, t.path(), t.a());
+            case MAGNIFIER -> Loadout.magnifier(s, t.a() != 0);
+            case SENSOR -> Loadout.sensor(s, t.path(), t.a());
+            case RANGE -> Loadout.range(s, t.path(), t.a());
+            case LIGHT -> Loadout.light(def, s, t.a() != 0, t.b() != 0);
+            case UNDER -> Loadout.under(s, t.a() != 0);
+            case CHEEK -> Loadout.cheek(def, s, t.a());
         };
-        if (r.refusal == null) {
-            Guns.set(gun, r.state);
-            if (r.state.under() != s.under()) {
-                ServerGunFx.action(p, r.state.under() ? GunAction.SWITCH_IN : GunAction.SWITCH_OUT);
+        if (r.refusal() == null) {
+            Guns.set(gun, r.state());
+            if (r.state().under() != s.under()) {
+                ServerGunFx.action(p, r.state().under() ? GunAction.SWITCH_IN : GunAction.SWITCH_OUT);
             }
         }
-        return r.refusal;
+        return r.refusal();
     }
 
-    private record Result(@Nullable GunState state, @Nullable Fit.Refusal refusal) {
-    }
-
-    private static Result ok(GunState s) {
-        return new Result(s, null);
-    }
-
-    private static Result no(Fit.Refusal r) {
-        return new Result(null, r);
-    }
-
-    static Result fit(Inventory inv, GunDef def, GunState s, List<Slot> path, int invSlot, int notch) {
-        if (path.isEmpty() || invSlot < -1 || invSlot >= inv.items.size()) {
-            return no(Fit.Refusal.NO_ITEM);
+    static Loadout.Result fit(Inventory inv, GunDef def, GunState s, List<Slot> path, int invSlot, int notch) {
+        if (invSlot < -1 || invSlot >= inv.items.size()) {
+            return Loadout.no(Fit.Refusal.NO_ITEM);
         }
         ItemStack st = invSlot < 0 ? inv.offhand.getFirst() : inv.items.get(invSlot);
         if (!(st.getItem() instanceof AttachmentItem a)) {
-            return no(Fit.Refusal.NO_ITEM);
+            return Loadout.no(Fit.Refusal.NO_ITEM);
         }
-        Fit.Refusal why = Fit.check(def, s.attachments(), path, a.def(), notch, false);
-        if (why != null) {
-            return no(why);
-        }
-        Mount m = Mount.of(st.getItemHolder(), Tree.slot(def, s.attachments(), path).rail() == null ? 0 : notch);
+        Mount m = Mount.of(st.getItemHolder(), notch);
         AttachmentDef.Durability d = a.def().durability();
         if (d != null) {
             m = m.withUsed(d.dp() - Parts.dp(st, d.dp())).withDirt(Parts.dirt(st));
         }
-        st.shrink(1);
-        inv.setChanged();
-        return ok(s.withAttachments(Tree.with(s.attachments(), path, m)));
+        Loadout.Result r = Loadout.attach(def, s, path, m);
+        if (r.refusal() == null) {
+            st.shrink(1);
+            inv.setChanged();
+        }
+        return r;
     }
 
-    static Result spawn(GunDef def, GunState s, List<Slot> path, int itemId, int notch) {
-        if (path.isEmpty() || !(BuiltInRegistries.ITEM.byId(itemId) instanceof AttachmentItem a)) {
-            return no(Fit.Refusal.NO_ITEM);
+    static Loadout.Result spawn(GunDef def, GunState s, List<Slot> path, int itemId, int notch) {
+        if (!(BuiltInRegistries.ITEM.byId(itemId) instanceof AttachmentItem a)) {
+            return Loadout.no(Fit.Refusal.NO_ITEM);
         }
-        Fit.Refusal why = Fit.check(def, s.attachments(), path, a.def(), notch, false);
-        if (why != null) {
-            return no(why);
-        }
-        Mount m = Mount.of(BuiltInRegistries.ITEM.wrapAsHolder(a), Tree.slot(def, s.attachments(), path).rail() == null ? 0 : notch);
-        return ok(s.withAttachments(Tree.with(s.attachments(), path, m)));
+        return Loadout.attach(def, s, path, Mount.of(BuiltInRegistries.ITEM.wrapAsHolder(a), notch));
     }
 
     /** Mount + everything on it back to the inventory. */
-    static Result remove(ServerPlayer p, GunDef def, GunState s, List<Slot> path) {
-        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
-        if (m == null) {
-            return no(Fit.Refusal.EMPTY);
+    static Loadout.Result remove(ServerPlayer p, GunDef def, GunState s, List<Slot> path) {
+        Loadout.Result r = Loadout.detach(def, s, path);
+        if (r.refusal() == null) {
+            give(p, Tree.mount(s.attachments(), path));
         }
-        give(p, m);
-        GunState out = s.withAttachments(Tree.with(s.attachments(), path, null));
-        out = Sights.magnifiable(out) ? out : out.withMagnifier(false);
-        out = Underbarrel.path(out.attachments()) != null ? out : out.withUnder(false);
-        return ok(WeaponLight.fitted(def, out) ? out : out.withLight(false).withLaserOff(false));
+        return r;
     }
 
     /** Mount items (dp left on worn ones) + underbarrel rounds (chamber included). */
@@ -149,61 +125,5 @@ public final class AttachServer {
         new PlayerRounds(p).give(m.rounds().runs());
         m.chamber().ifPresent(r -> new PlayerRounds(p).give(r, 1));
         m.children().values().forEach(c -> give(p, c));
-    }
-
-    static Result slide(GunDef def, GunState s, List<Slot> path, int notch) {
-        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
-        if (m == null) {
-            return no(Fit.Refusal.EMPTY);
-        }
-        if (Tree.slot(def, s.attachments(), path).rail() == null) {
-            return no(Fit.Refusal.NOT_RAIL);
-        }
-        Fit.Refusal why = Fit.check(def, s.attachments(), path, m.def(), notch, true);
-        if (why != null) {
-            return no(why);
-        }
-        Map<Slot, Mount> tree = Tree.with(s.attachments(), path, m.withNotch(notch));
-        return ok(s.withTree(tree));
-    }
-
-    static Result zero(GunDef def, GunState s, List<Slot> path, int zero) {
-        if (path.isEmpty()) {
-            return zero >= 0 && zero < def.ads().zeros().size() ? ok(s.withIronZero(zero)) : no(Fit.Refusal.NO_ZERO);
-        }
-        Mount m = Tree.mount(s.attachments(), path);
-        AttachmentDef.Sight sight = m == null ? null : m.def().sight();
-        List<Float> zeros = m != null && m.def().weapon() != null ? m.def().weapon().ads().zeros()
-                : sight == null ? null : sight.zeros();
-        if (zeros == null) {
-            return no(Fit.Refusal.NO_SIGHT);
-        }
-        if (zero < 0 || zero >= zeros.size()) {
-            return no(Fit.Refusal.NO_ZERO);
-        }
-        Map<Slot, Mount> tree = Tree.with(s.attachments(), path, m.withZero(zero));
-        return ok(s.withTree(tree));
-    }
-
-    /** Active rangefinder of the mount at {@code path}; {@code metres} in {@code [1, maxRange]}. */
-    static Result range(GunState s, List<Slot> path, int metres) {
-        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
-        AttachmentDef.Rangefinder r = m == null ? null : m.def().rangefinder();
-        if (r == null || !r.active() || metres < 1 || metres > r.maxRange()) {
-            return no(Fit.Refusal.NO_RANGEFINDER);
-        }
-        return ok(s.withTree(Tree.with(s.attachments(), path, m.withRange(metres))));
-    }
-
-    static Result sensor(GunState s, List<Slot> path, int sensor) {
-        Mount m = path.isEmpty() ? null : Tree.mount(s.attachments(), path);
-        if (m == null || sensor < 0 || sensor > m.def().sensors().size() || m.def().sensors().isEmpty()) {
-            return no(Fit.Refusal.NO_SENSOR);
-        }
-        return ok(s.withTree(Tree.with(s.attachments(), path, m.withSensor(sensor))));
-    }
-
-    static Result magnifier(GunState s, boolean up) {
-        return Sights.magnifiable(s) ? ok(s.withMagnifier(up)) : no(Fit.Refusal.NO_MAGNIFIER);
     }
 }

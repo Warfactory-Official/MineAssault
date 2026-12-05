@@ -4,6 +4,7 @@ import com.wf.wflib.magazine.api.MagFill;
 
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -13,6 +14,15 @@ import java.util.Objects;
 /** Component access on stacks. */
 public final class Guns {
     private Guns() {
+    }
+
+    /** Main hand gun, else off hand gun (as the drawn arms); null none. */
+    @Nullable
+    public static ItemStack held(LivingEntity e) {
+        ItemStack stack = e.getMainHandItem();
+        if (stack.getItem() instanceof GunItem) return stack;
+        stack = e.getOffhandItem();
+        return stack.getItem() instanceof GunItem ? stack : null;
     }
 
     public static GunState state(ItemStack gun) {

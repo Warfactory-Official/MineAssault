@@ -1,6 +1,5 @@
 package com.wf.mineassault.view;
 
-import com.wf.mineassault.aim.Smoothed;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -31,10 +30,6 @@ public final class ViewmodelMath {
     }
 
     /** Smoothstep. */
-    public static float ease(float x) {
-        return Smoothed.ease(x);
-    }
-
     /**
      * Turn of {@code leaf} (hinge = origin, axis = X) about its X putting notch {@code a0} on {@code frame}'s line
      * (-z), both projected along the axis: exact line / notch circle intersection nearest the rest; line clear of the

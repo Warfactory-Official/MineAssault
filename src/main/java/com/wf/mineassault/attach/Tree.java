@@ -1,15 +1,14 @@
 package com.wf.mineassault.attach;
 
-import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /** Mount tree addressing: path = slot keys from the gun down; {@code path[i > 0]} = slot of the attachment above. */
 public final class Tree {
@@ -42,6 +41,16 @@ public final class Tree {
         return null;
     }
 
+    /** Some mount at any depth of {@code level} satisfies {@code test}. */
+    public static boolean any(Map<Slot, Mount> level, Predicate<Mount> test) {
+        for (Mount m : level.values()) {
+            if (test.test(m) || any(m.children(), test)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Nullable
     public static Mount mount(Map<Slot, Mount> tree, List<Slot> path) {
         Mount m = null;
@@ -66,11 +75,6 @@ public final class Tree {
             level = m.children();
         }
         return mpu;
-    }
-
-    /** Mount at {@code path}: its model -> gun model space, rest. */
-    public static Matrix4f frame(GunDef gun, GunState s, List<Slot> path) {
-        return SightFrames.mount(gun, s, path);
     }
 
     /** {@code tree} with {@code path} set to {@code m} (null => removed); parent must exist. */

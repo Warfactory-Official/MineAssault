@@ -60,6 +60,29 @@ public final class GunAnimator {
         public final String[] fromClip = new String[MAX_FADES];
         public final float[] fromTime = new float[MAX_FADES];
         public final float[] fromWeight = new float[MAX_FADES];
+        /** Base stack: {@code clip} then the outgoing layers; index 0 = {@code clip}. */
+        public int baseCount() {
+            return 1 + fromCount;
+        }
+
+        @Nullable
+        public String baseClip(int i) {
+            return i == 0 ? clip : fromClip[i - 1];
+        }
+
+        public float baseTime(int i) {
+            return i == 0 ? time : fromTime[i - 1];
+        }
+
+        public float baseWeight(int i) {
+            return i == 0 ? weight : fromWeight[i - 1];
+        }
+
+        public void setBaseWeight(int i, float w) {
+            if (i == 0) weight = w;
+            else fromWeight[i - 1] = w;
+        }
+
         /** Additive layers ({@link #layers}); clip null => off. */
         @Nullable
         public String bipodClip;

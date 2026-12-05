@@ -49,6 +49,7 @@ ALIGN_DONE = 2e-6  # m largest frame move that ends alignment
 CHUNK = 1 << 21  # ray x triangle pairs per batch
 FRONT_KEY = 'frontSight'  # sight_front node extras: FRONT_KINDS item, default post (tools only; game ignores it)
 FRONT_KINDS = ('post', 'ring', 'none')  # none: no sights modelled (M134); frames = nominal aim line, not checked
+REAR_KEY = 'rearSight'  # sight_rear node extras: notch => notch even when a frame closes over it (M60 leaf; tools only)
 
 
 def unit(v):
@@ -203,9 +204,10 @@ class View:
         return np.isfinite(d) & (d >= self.rear_depth + REAR_DEPTH / self.mpu) & (d <= self.far())
 
 
-def rear_sight(view):
-    """Radial walks from the line: nearest occluder = rear sight. Closed => aperture centre; open side(s) => notch
-    (centre across the opening; open up => height = lower shoulder top). Tangents; None axis = unbounded."""
+def rear_sight(view, kind=None):
+    """Radial walks from the line: nearest occluder = rear sight. Closed => aperture centre (`kind` notch: notch under
+    the frame's lower edge over the line); open side(s) => notch (centre across the opening; open up => height = lower
+    shoulder top). Tangents; None axis = unbounded."""
     angles = 2 * np.pi * np.arange(WALK_ANGLES) / WALK_ANGLES
     radii = np.tan(np.linspace(0, WINDOW, WALK_SAMPLES + 1)[1:])
     ca, sa = np.cos(angles)[:, None], np.sin(angles)[:, None]
@@ -241,13 +243,14 @@ def rear_sight(view):
         out['openings'] = openings(view, float(np.dot(np.subtract(view.front, view.at), view.f)))
         return out
     pairs = [i for i in range(half) if found[i] and found[i + half]]
-    if not out['open']:
+    if not out['open'] and kind != 'notch':
         mids = np.array([(edge[i] - edge[i + half]) / 2 * np.array([ca[i, 0], sa[i, 0]]) for i in pairs])
         # mean over directions of (c . d) d = c / 2
         out['kind'], out['x'], out['z'] = 'aperture', 2 * float(mids[:, 0].mean()), 2 * float(mids[:, 1].mean())
         return out
     out['kind'] = 'notch'
-    out.update(notch(view))
+    up = WALK_ANGLES // 4
+    out.update(notch(view, edge[up] if kind == 'notch' and found[up] else np.tan(WINDOW)))
     down = 3 * WALK_ANGLES // 4
     if out['x'] is None and (not found[down] or edge[down] > NOTCH_NEAR / view.mpu / view.rear_depth):
         # No opening at the line and not resting on the rear sight's top: looking past it.
@@ -323,12 +326,12 @@ def profile(view, test, xs, z_hi):
     return top
 
 
-def notch(view):
+def notch(view, z_hi=np.tan(WINDOW)):
     """Rear sight top-edge profile: notch floor = plateau reached stepping down from the line toward the nearer drop;
     its opening must come NOTCH_NEAR to the line (else no notch). Shoulders = where each wall stops climbing; centre between
     the walls SHOULDER_DROP under the lower shoulder. Tangents."""
     xs = np.tan(np.linspace(-WINDOW, WINDOW, 2 * WALK_SAMPLES + 1))
-    top = profile(view, view.is_rear, xs, np.tan(WINDOW))
+    top = profile(view, view.is_rear, xs, z_hi)
     open_below = -1e3  # column with no rear sight at all
     p = np.nan_to_num(top, nan=open_below)
     wall = NOTCH_WALL / view.mpu / view.rear_depth
@@ -529,7 +532,7 @@ def measure(view, heights, steps, columns):
             'depth': distance, 'part': view.mesh.owners[int(tri[0])] if tri[0] >= 0 else None}
 
 
-def check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, post_hint=None, front_kind='post'):
+def check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, post_hint=None, front_kind='post', rear_kind=None):
     """Report: line, bore comparison, rear sight + front sight (`post`: post / ring by `front_kind`) as seen from the
     eye (tangents x / z; mm / mrad keys)."""
     rear, front = np.asarray(rear, dtype=np.float64), np.asarray(front, dtype=np.float64)
@@ -551,7 +554,7 @@ def check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, post_hint=None
     near = near_cut(mesh, at, f, mpu)
     out['near_mm'] = near * 1000
     view = View(mesh, at, f, u, r, near, mpu, front, post_hint)
-    rs = rear_sight(view)
+    rs = rear_sight(view, rear_kind)
     if rs['status'] != 'none':
         rs['depth_mm'] = rs['depth'] * mm
         for axis in ('x', 'z'):
@@ -639,14 +642,15 @@ def lines(report):
     return out
 
 
-def align(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, move_rear=True, move_front=True, front_kind='post'):
+def align(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, move_rear=True, move_front=True, front_kind='post',
+          rear_kind=None):
     """Line onto rear sight centre (notch: lateral + shoulder height when open up) and post top (ring: its centre), each
     frame kept at its own depth along f; repeated (the eye follows the line). move_rear False => line pivots about sight_rear, front
     False => about sight_front. Returns (rear, front, report, passes); ValueError when a feature is missing."""
     rear, front = np.array(rear, dtype=np.float64), np.array(front, dtype=np.float64)
     report = hint = None
     for passes in range(1, ALIGN_PASSES + 1):
-        report = check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, hint, front_kind)
+        report = check(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, hint, front_kind, rear_kind)
         rs, fp = report['rear'], report['post']
         if rs['status'] == 'none':
             raise ValueError('no rear sight around the line')
@@ -700,7 +704,8 @@ def through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, 
     for x, z, depth in rs['openings']:
         trial = along(at + (f + x * r + z * u) * depth, front, (rear,), at, f)[0]
         for _ in range(ALIGN_PASSES):
-            report = check(mesh, trial, rear_up, front, cheek, breech, muzzle, mpu, front_kind=front_kind)
+            report = check(mesh, trial, rear_up, front, cheek, breech, muzzle, mpu, front_kind=front_kind,
+                           rear_kind=rear_kind)
             if report['rear']['status'] != 'ok':
                 break
             tf, tu, tr = basis(front - trial, rear_up)
@@ -716,13 +721,13 @@ def through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, 
                      % (SEARCH * 1e3, front_kind))
 
 
-def picture(mesh, rear, rear_up, front, cheek, mpu, half=0.04, size=161, front_kind='post'):
+def picture(mesh, rear, rear_up, front, cheek, mpu, half=0.04, size=161, front_kind='post', rear_kind=None):
     """Sight picture from the eye (near cut applied), +-half rad: RGB uint8 (size, size, 3). Rear sight dark, beyond
     grey (nearer = darker), nothing white, line of sight red cross."""
     f, u, r = basis(np.subtract(front, rear), rear_up)
     at = eye(rear, front, rear_up, cheek)
     view = View(mesh, at, f, u, r, near_cut(mesh, at, f, mpu), mpu, np.asarray(front, dtype=np.float64))
-    rs = rear_sight(view)
+    rs = rear_sight(view, rear_kind)
     steps = np.tan(np.linspace(-half, half, size))
     xs, zs = np.meshgrid(steps, steps[::-1])
     depth, _ = view.depth(xs, zs)
@@ -805,6 +810,12 @@ def model_mesh(model, world, hide=()):
     return Mesh(np.concatenate(tris) if tris else np.zeros((0, 3, 3)), owners)
 
 
+def model_rear_kind(model):
+    """sight_rear node's REAR_KEY extra, None = by shape."""
+    return next(((n.get('extras') or {}).get(REAR_KEY) for n in model.nodes
+                 if (n.get('extras') or {}).get('mineassaultRole') == 'sight_rear'), None)
+
+
 def model_front_kind(model):
     """sight_front node's FRONT_KEY extra, default post."""
     return next(((n.get('extras') or {}).get(FRONT_KEY, 'post') for n in model.nodes
@@ -885,5 +896,5 @@ def check_model(model, definition, mpu, lift=0.0):
     get = lambda role: frames[role][0] if role in frames else None  # noqa: E731
     rear, rear_up = frames['sight_rear']
     report = check(mesh, rear, rear_up, get('sight_front'), get('cheek'), get('breech'), get('muzzle'), mpu,
-                   front_kind=model_front_kind(model))
+                   front_kind=model_front_kind(model), rear_kind=model_rear_kind(model))
     return report, mesh, frames, pose

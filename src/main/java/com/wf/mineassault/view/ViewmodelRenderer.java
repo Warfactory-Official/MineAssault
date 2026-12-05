@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.view.debug.ViewObserver;
 import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
@@ -69,7 +70,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
-import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.joml.Vector2f;
@@ -112,13 +112,12 @@ public final class ViewmodelRenderer {
     private static final Vector4f P = new Vector4f();
     private static final Matrix4f ARM_VIEW = new Matrix4f();
     private static final Quaternionf ARM_DRAWN_ROTATION = new Quaternionf();
-    private static final Vector3f ARM_DIRECTION = new Vector3f();
     /** Solved first-person arms this frame, base view space m; [right, left]. */
-    public static final Vector3f[] ARM_SHOULDER = {new Vector3f(), new Vector3f()};
+    private static final ArmGoals GOALS = new ArmGoals();
+    public static final Vector3f[] ARM_SHOULDER = GOALS.shoulder;
     public static final Vector3f[] ARM_ELBOW = {new Vector3f(), new Vector3f()};
-    static final Vector3f[] ARM_WRIST = {new Vector3f(), new Vector3f()};
+    static final Vector3f[] ARM_WRIST = GOALS.wrist;
     private static final Matrix4f ARM_UPPER = new Matrix4f(), ARM_LOWER = new Matrix4f();
-    private static final Vector3f[] ARM_POLE = {new Vector3f(), new Vector3f()};
     private static final ArmViewPose.Bend[] ARM_BEND = {new ArmViewPose.Bend(), new ArmViewPose.Bend()};
     private static long armSolvedAt;
     /** Arms last solved swapped ({@link ShoulderSwap}): change => each arm takes the other's bend + twist, mirrored. */
@@ -161,7 +160,6 @@ public final class ViewmodelRenderer {
     private static final MountRender.Aims AIMS = new MountRender.Aims();
     /** {@link #AIMS} on {@link GunRig#reference}: alignment (animations move the gun off it). */
     private static final MountRender.Aims REF_AIMS = new MountRender.Aims();
-    private static final Vector3f TOUCH = new Vector3f();
     private static final Matrix4f NVG_VIEW = new Matrix4f();
     private static final SightAlign ALIGN = new SightAlign();
     /** This frame's {@link GunRig#reference} / {@link GunRig#referenceEmpty}, by the animator's base. */
@@ -228,7 +226,6 @@ public final class ViewmodelRenderer {
     };
     private static final Vector3f V = new Vector3f();
     private static final Vector3f W = new Vector3f();
-    private static final float[] BOX = new float[6];
     /** Pose stack after the vanilla lag undo: {@code frustum^-1 * hurt * bob}. */
     private static final Matrix4f BASE = new Matrix4f();
     private static final HandFrame HAND = new HandFrame(VIEW, BASE, P_ADS, BUTT_ADS, HIP_GRIP_ADS, RUN_PIVOT_VIEW, POCKET,
@@ -239,10 +236,8 @@ public final class ViewmodelRenderer {
     private static final Matrix4f X = HAND.x;
     private static final Quaternionf QOFF = HAND.qOff;
     private static final Vector3f SWAY = HAND.sway, KICK = HAND.kick;
-    private static float pull;
-    /** Wall tilt wanted (blocks shots), drawn ({@code <= tilt}); frame {@link #wall} last ran. */
+    /** Wall tilt wanted (blocks shots; drawn {@link HandFrame#tiltDrawn} {@code <= tilt}); frame {@link #wall} last ran. */
     private static float tilt;
-    private static float tiltDrawn;
     private static long wallFrame = -1;
     private static long wallNanos;
     /** Crosshair zeroing: launch minus aim {@code {pitch, yaw}} deg, for {@link #crossState} near {@link #CROSS_AIM}. */
@@ -291,7 +286,8 @@ public final class ViewmodelRenderer {
         muzzleValid = false;
         CROSS[2] = 0;
         if (wallFrame != frame) {
-            pull = tilt = tiltDrawn = 0;
+            HAND.pull = HAND.tiltDrawn = 0;
+            tilt = 0;
         }
         frame++;
     }
@@ -395,13 +391,13 @@ public final class ViewmodelRenderer {
         }
         long t0 = System.nanoTime();
         float now = f.now();
-        float ads = ViewmodelMath.ease(f.ads());
-        float sprint = ViewmodelMath.ease(f.sprint());
+        float ads = Ease.smooth(f.ads());
+        float sprint = Ease.smooth(f.sprint());
         GunState s = f.state();
 
         anim.stride(f.stride());
         anim.sample(now, ads, SAMPLE);
-        anim.layers(bipodLayer ? ViewmodelMath.ease(f.bipod()) : 0, f.selector(), sprint,
+        anim.layers(bipodLayer ? Ease.smooth(f.bipod()) : 0, f.selector(), sprint,
                 f.triggerHeld(), now, SAMPLE);
         if (s.attachments() != fitted || rig != fittedRig) {
             fitted = s.attachments();
@@ -482,9 +478,9 @@ public final class ViewmodelRenderer {
         Matrix4f armGun = HAND.armGun;
         touch(f, def, s, rig, now, pt, armGun);
         rig.resolveArmTargets(ARM_VIEW.set(BASE_INVERSE).mul(armGun), SAMPLE);
-        solveArms(rig, armGun, m, ads, HAND.leftArms);
+        solveArms(rig, armGun, m, ads, leftArms);
         if (mc.level != null) {
-            ViewObservers.get().gunFrame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, pull, tiltDrawn, worldFov,
+            ViewObservers.get().gunFrame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, HAND.pull, HAND.tiltDrawn, worldFov,
                     cam.getYRot(), cam.getXRot(), cam.getRoll(), win.getWidth(), win.getHeight(), P_ADS, X, BASE, m,
                     POCKET, HIP_GRIP_ADS, hipGripSource,
                     pistolHold, CLEAR, f.unloadPending());
@@ -511,7 +507,7 @@ public final class ViewmodelRenderer {
                 BELT_CLIP.set(HAND_PROJ).mul(RenderSystem.getModelViewMatrix()), Float.NaN, DirectPass.HAND, true);
         camera(rig, m);
         long partsNs = parts + System.nanoTime() - p0;
-        MountRender.deploy(bipodLayer ? ViewmodelMath.ease(f.bipod()) : 0);
+        MountRender.deploy(bipodLayer ? Ease.smooth(f.bipod()) : 0);
         MountRender.draw(def, s, hinge, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
         MountRender.deploy(0);
         DRAW_STATE.drawUnderRound(def, s, rig, m, light, DirectPass.HAND);
@@ -720,17 +716,15 @@ public final class ViewmodelRenderer {
         float tiltTo = need > PULL_MAX ? TILT_MAX_DEG * Math.min((need - PULL_MAX) / TILT_SPAN, 1) : 0;
         float k = (float) Math.exp(-Mth.clamp((nanos - wallNanos) / 1e9F, 0, 0.25F) / WALL_TAU_S);
         wallNanos = nanos;
-        pull = pullTo + (pull - pullTo) * k;
+        h.pull = pullTo + (h.pull - pullTo) * k;
         tilt = tiltTo + (tilt - tiltTo) * k;
-        tiltDrawn = 0;
+        h.tiltDrawn = 0;
         if (tilt > 1e-3F) {
             h.pose(sprint, PULL_MAX, 0, XS);
             XS.mul(MUZZLE_FRAME, DRAW).getTranslation(TIP);
-            tiltDrawn = Math.min(tilt, WeaponPose.tiltCap(POSE.butt, TIP,
+            h.tiltDrawn = Math.min(tilt, WeaponPose.tiltCap(POSE.butt, TIP,
                     1 / RenderSystem.getProjectionMatrix().m11(), TILT_MAX_DEG));
         }
-        h.pull = pull;
-        h.tiltDrawn = tiltDrawn;
     }
 
     public static float worldFovNow() {
@@ -776,16 +770,9 @@ public final class ViewmodelRenderer {
         HIP_GRIP_ADS.set(BUTT_ADS);
         hipGripSource = "rear fallback";
         if (pistolHold) {
-            reference[rig.roleSlot(RigRole.GRIP_RIGHT)].getTranslation(TIP);
-            P_ADS.transformPosition(TIP, HIP_GRIP_ADS);
             hipGripSource = rig.semantic.require(RigRole.GRIP_RIGHT).gltfNodeName();
-            float push = WeaponPose.PISTOL_ADS_GRIP_DEPTH + HIP_GRIP_ADS.z;
-            if (push > 0) {
-                P_ADS.translateLocal(0, 0, -push);
-                HIP_GRIP_ADS.z -= push;
-                BUTT_ADS.z -= push;
-                adsCut = adsCut > 0 ? adsCut + push : 0;
-            }
+            adsCut = WeaponPose.seatGrip(P_ADS, reference[rig.roleSlot(RigRole.GRIP_RIGHT)].getTranslation(TIP),
+                    HIP_GRIP_ADS, BUTT_ADS, adsCut);
         }
         runPivot(rig);
     }
@@ -972,12 +959,12 @@ public final class ViewmodelRenderer {
         muzzleFrame(def, s, reference, MUZZLE_FRAME);
         float yaw = p.getYRot(), pitch = p.getXRot(), roll = AhfStance.cameraRoll(p, 1);
         HandFrame.offsets(yaw, pitch, roll, yaw, pitch, roll, off, lead, QS, Q, QA, QR);
-        float e = ViewmodelMath.ease(ads);
-        float es = ViewmodelMath.ease(sprint);
+        float e = Ease.smooth(ads);
+        float es = Ease.smooth(sprint);
         Vector3f sway = HAND.shotSway(Minecraft.getInstance().options.bobView().get(), p.walkDist, e, es,
                 LocalGun.stanceFactor(), TIP);
         SHOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e,
-                es, pull, tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
+                es, HAND.pull, HAND.tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
         XS.mul(MUZZLE_FRAME).getTranslation(out);
         return WeaponPose.camera(yaw, pitch, roll, QS).transform(out);
     }
@@ -1264,30 +1251,30 @@ public final class ViewmodelRenderer {
         armSolvedAt = now;
         if (mirror != armsSwapped) {
             armsSwapped = mirror;
-            gripHeld[0] = gripHeld[1] = false;
+            GOALS.forgetHeld();
             arms.swapSides();
             ArmViewPose.Bend.swapMirrored(ARM_BEND[0], ARM_BEND[1]);
         }
         for (int side = 0; side < 2; side++) {
             int arm = mirror ? 1 - side : side;
-            Vector3f wrist = ARM_WRIST[arm], shoulder = ARM_SHOULDER[arm], poleOut = ARM_POLE[arm];
+            Vector3f wrist = ARM_WRIST[arm], shoulder = ARM_SHOULDER[arm], poleOut = GOALS.pole[arm];
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, wrist);
             if (pistolHold) ArmViewPose.shoulder(side == 1, shoulder);
             else ArmViewPose.stance(side == 1, ads, shoulder);
-            ARM_ORIENTED[arm] = rig.playerArmOriented(side);
-            if (ARM_ORIENTED[arm]) rig.playerArmRotation(side, ARM_DRAWN_ROTATION, ARM_HAND[arm]);
-            ARM_HINTED[arm] = false;
+            GOALS.oriented[arm] = rig.playerArmOriented(side);
+            if (GOALS.oriented[arm]) rig.playerArmRotation(side, ARM_DRAWN_ROTATION, GOALS.hand[arm]);
+            GOALS.hinted[arm] = false;
             if (rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, poleOut) == null) {
                 if (rig.playerArmHintView(side, BASE_INVERSE, renderMatrix, poleOut)) {
                     poleOut.sub(shoulder);
-                    ARM_HINTED[arm] = true;
+                    GOALS.hinted[arm] = true;
                 } else {
                     poleOut.set(side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE);
                 }
             }
             if (mirror) {
                 ARM_RIGHT_WRIST.set(wrist);
-                ShoulderSwap.arm(wrist, shoulder, poleOut, ARM_ORIENTED[arm] ? ARM_HAND[arm] : null);
+                ShoulderSwap.arm(wrist, shoulder, poleOut, GOALS.oriented[arm] ? GOALS.hand[arm] : null);
                 rig.mirroredWristOnParts(side, wrist, ARM_RIGHT_WRIST, ARM_VIEW.set(BASE_INVERSE).mul(renderMatrix),
                         ARM_DRAWN.set(BASE_INVERSE).mul(drawn), dt);
             }
@@ -1299,9 +1286,9 @@ public final class ViewmodelRenderer {
         float minReach = pistolHold ? PISTOL_REACH
                 - Math.max(0, KICK.z) / (arms.lengths.upper() + arms.lengths.forearm()) : 0;
         for (int arm = 0; arm < 2; arm++) {
-            Quaternionf hand = ARM_ORIENTED[arm] ? ARM_HAND[arm] : null;
+            Quaternionf hand = GOALS.oriented[arm] ? GOALS.hand[arm] : null;
             ARM_BEND[arm].limits(rig.def.pose().arms());
-            float twist = ArmViewPose.solve(ARM_WRIST[arm], hand, ARM_SHOULDER[arm], ARM_POLE[arm], ARM_HINTED[arm],
+            float twist = ArmViewPose.solve(ARM_WRIST[arm], hand, ARM_SHOULDER[arm], GOALS.pole[arm], GOALS.hinted[arm],
                     arms.lengths, minReach, ArmViewPose.MAX_REACH, ARM_BEND[arm], dt, ARM_UPPER,
                     ARM_LOWER, ARM_ELBOW[arm]);
             arms.pose(arm, ARM_UPPER, ARM_LOWER, twist, ArmViewPose.swing(hand, ARM_LOWER), rig.def.pose().arms().twist());
@@ -1310,16 +1297,7 @@ public final class ViewmodelRenderer {
                 ARM_WRIST[1]);
     }
 
-    private static final Quaternionf[] ARM_HAND = {new Quaternionf(), new Quaternionf()};
-    private static final boolean[] ARM_ORIENTED = new boolean[2], ARM_HINTED = new boolean[2];
-    /** Per arm: its goal, rendered gun body frame, last frame without a hold; false => none yet. */
-    private static final boolean[] gripHeld = new boolean[2], gripHeldOriented = new boolean[2],
-            gripHeldHinted = new boolean[2];
-    private static final Vector3f[] GRIP_HELD_WRIST = {new Vector3f(), new Vector3f()},
-            GRIP_HELD_POLE = {new Vector3f(), new Vector3f()};
-    private static final Quaternionf[] GRIP_HELD_HAND = {new Quaternionf(), new Quaternionf()};
-    private static final Quaternionf WORK_FRAME_ROT = new Quaternionf(), WORK_HAND = new Quaternionf(),
-            WORK_ROT = new Quaternionf();
+    private static final Quaternionf WORK_HAND = new Quaternionf(), WORK_ROT = new Quaternionf();
     private static final Matrix4f WORK_FRAME = new Matrix4f(), DRAWN_FIX = new Matrix4f();
     private static final Vector3f WORK_WRIST = new Vector3f(), WORK_SHOULDER = new Vector3f(),
             WORK_POLE = new Vector3f();
@@ -1327,30 +1305,12 @@ public final class ViewmodelRenderer {
     /**
      * Left shoulder, side bolt / charging handle work ({@link GunRig#rightWork} side 0, {@link GunRig#leftWork} side 1):
      * arm {@code side} -> the right-shoulder {@code side} hand goal, unmirrored on the drawn gun, by {@code w}; other
-     * arm -> its last goal, carried by the gun body, by {@code hold}. Mirrored path: the other hand reaches across the
-     * receiver.
+     * arm -> its last goal, carried by the gun body ({@link ArmGoals#carry}), by {@code hold}. Mirrored path: the other
+     * hand reaches across the receiver.
      */
     private static void work(GunRig rig, Matrix4f drawn, float ads, int side, float w, float hold) {
-        int other = 1 - side;
-        WORK_FRAME.set(BASE_INVERSE).mul(drawn).mul(rig.palette[rig.weaponSlot]).getUnnormalizedRotation(WORK_FRAME_ROT)
-                .normalize();
-        if (hold <= 0) {
-            WORK_FRAME.invertAffine(ARM_DRAWN).transformPosition(ARM_WRIST[other], GRIP_HELD_WRIST[other]);
-            WORK_FRAME_ROT.transformInverse(ARM_POLE[other], GRIP_HELD_POLE[other]);
-            WORK_FRAME_ROT.conjugate(GRIP_HELD_HAND[other]).mul(ARM_HAND[other]);
-            gripHeldOriented[other] = ARM_ORIENTED[other];
-            gripHeldHinted[other] = ARM_HINTED[other];
-            gripHeld[other] = true;
-            return;
-        }
-        if (gripHeld[other]) {
-            WORK_FRAME.transformPosition(GRIP_HELD_WRIST[other], WORK_WRIST);
-            WORK_FRAME_ROT.transform(GRIP_HELD_POLE[other], WORK_POLE);
-            blendGoal(other, hold, WORK_WRIST, ARM_SHOULDER[other], WORK_POLE,
-                    gripHeldOriented[other] ? WORK_HAND.set(WORK_FRAME_ROT).mul(GRIP_HELD_HAND[other]) : null,
-                    gripHeldHinted[other]);
-        }
-        if (w <= 0) return;
+        WORK_FRAME.set(BASE_INVERSE).mul(drawn).mul(rig.palette[rig.weaponSlot]);
+        if (!GOALS.carry(1 - side, hold, WORK_FRAME) || w <= 0) return;
         DRAWN_FIX.set(drawn).mul(rig.bodyFix());
         rig.playerArmWristView(side, BASE_INVERSE, DRAWN_FIX, WORK_WRIST);
         ARM_VIEW.set(BASE_INVERSE).mul(DRAWN_FIX).getUnnormalizedRotation(WORK_ROT).normalize();
@@ -1367,22 +1327,7 @@ public final class ViewmodelRenderer {
                 WORK_POLE.set(side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE);
             }
         }
-        blendGoal(side, w, WORK_WRIST, WORK_SHOULDER, WORK_POLE, oriented ? WORK_HAND : null, hinted);
-    }
-
-    /** {@code arm}'s goal -> the given one by {@code w}; orientation / hinted switch at w 0.5. */
-    private static void blendGoal(int arm, float w, Vector3fc wrist, Vector3fc shoulder, Vector3fc pole,
-                                  @Nullable Quaternionfc hand, boolean hinted) {
-        ARM_WRIST[arm].lerp(wrist, w);
-        ARM_SHOULDER[arm].lerp(shoulder, w);
-        ARM_POLE[arm].lerp(pole, w);
-        if (hand != null && ARM_ORIENTED[arm]) {
-            ARM_HAND[arm].slerp(hand, w);
-        } else if (w > 0.5F) {
-            ARM_ORIENTED[arm] = hand != null;
-            if (hand != null) ARM_HAND[arm].set(hand);
-        }
-        if (w > 0.5F) ARM_HINTED[arm] = hinted;
+        GOALS.blend(side, w, WORK_WRIST, WORK_SHOULDER, WORK_POLE, oriented ? WORK_HAND : null, hinted);
     }
 
     @Nullable
@@ -1413,103 +1358,121 @@ public final class ViewmodelRenderer {
         }
     }
 
-    /**
-     * Hands: armed underbarrel's {@code grip_right} / {@code grip_left} by {@link GunFrame#underHold} (its motions
-     * armed on the host animator: theirs instead); launcher (no {@code grip_left}): left on the host's magazine, right
-     * through its load / unload ({@link LauncherHands}). Left, first present: brow (NVG), magnifier being flipped
-     * ({@link MountRender.Aims#grab}), underbarrel action's {@code grab} / {@code pump_grab} (from its grip), PiP sight
-     * being touched ({@link SightControl#touchPath}), its grip.
-     */
+    private static final HandTouch HAND_TOUCH = new HandTouch();
+    private static final HandTouch.In TOUCH_IN = new HandTouch.In();
+    private static final Touch TOUCH_POINTS = new Touch();
+
+    /** {@link HandTouch} decision for this frame ({@code m}: drawn gun for the arms) -> {@link GunRig#touch}. */
     private static void touch(GunFrame f, GunDef def, GunState s, GunRig rig, float now, float pt, Matrix4f m) {
-        float hold = f.animator().underMotions() ? 0 : f.underHold();
-        boolean launcher = hold > 0 && MountRender.launcherHold(s);
-        boolean right = hold > 0 && underPoint(def, s, rig, RigRole.GRIP_RIGHT, TOUCH);
+        GunAnimator host = f.animator();
         GunAnimator ua = f.underAnimator();
-        float reach = ua == null ? 0 : ua.reach(now, GunAnimator.FADE_S);
-        if (launcher && right && reach > 0 && launcherPath(def, s, rig, ua.action(now), ua.stepFraction(now))) {
-            TOUCH.lerp(PATH, reach);
+        HandTouch.In in = TOUCH_IN;
+        in.hold = host.underMotions() ? 0 : f.underHold();
+        in.reach = ua == null ? 0 : ua.reach(now, GunAnimator.FADE_S);
+        in.stepFraction = ua == null ? 0 : ua.stepFraction(now);
+        in.action = ua == null ? null : ua.action(now);
+        in.underClipped = host.underMotions() && host.clipped(now);
+        in.nvg = NvgClient.reach(pt);
+        in.flip = SightControl.flipWeight(now);
+        in.sightWeight = SightControl.touchWeight(now);
+        in.grab = AIMS.grab;
+        in.grabValid = AIMS.grabValid;
+        TOUCH_POINTS.set(def, s, rig, m);
+        HAND_TOUCH.solve(in, TOUCH_POINTS);
+        rig.touch(0, HAND_TOUCH.at[0], HAND_TOUCH.weight[0]);
+        rig.touch(1, HAND_TOUCH.at[1], HAND_TOUCH.weight[1]);
+    }
+
+    /** Goal sources on this frame's posed nodes. */
+    private static final class Touch implements HandTouch.Points {
+        private static final Vector3f[] PATH_POINTS = new Vector3f[LauncherHands.Point.values().length];
+        /** Vest pocket below GRIP_RIGHT, gun model metres (+Y up, +Z back). */
+        private static final Vector3fc POUCH = new Vector3f(0.06F, -0.28F, 0.08F);
+
+        static {
+            Arrays.setAll(PATH_POINTS, i -> new Vector3f());
         }
-        rig.touch(0, TOUCH, right ? hold : 0);
-        boolean held = hold > 0 && (launcher ? magHold(def, rig, HOLD)
-                : underPoint(def, s, rig, RigRole.GRIP_LEFT, HOLD));
-        float nvg = NvgClient.reach(pt);
-        if (nvg > 0) {
-            rig.touch(NVG_VIEW.set(BASE_INVERSE).mul(m).invertAffine()
-                    .transformPosition(NvgHand.BROW, TOUCH), nvg);
-            return;
+
+        private GunDef def;
+        private GunState s;
+        private GunRig rig;
+        private Matrix4f m;
+
+        void set(GunDef def, GunState s, GunRig rig, Matrix4f m) {
+            this.def = def;
+            this.s = s;
+            this.rig = rig;
+            this.m = m;
         }
-        float flip = SightControl.flipWeight(now);
-        if (flip > 0) {
-            rig.touch(AIMS.grab, AIMS.grabValid ? flip : 0);
-            return;
+
+        @Override
+        public boolean launcherHold() {
+            return MountRender.launcherHold(s);
         }
-        if (!launcher && reach > 0 && !(f.animator().underMotions() && f.animator().clipped(now))
-                && (ua.action(now) == GunAction.CYCLE
-                ? MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.PUMP_GRAB, RigRole.GRAB)
-                : MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.GRAB))) {
-            UNDER_NODE.getTranslation(TOUCH);
-            rig.touch(held ? HOLD.lerp(TOUCH, reach) : TOUCH, held ? hold + (1 - hold) * reach : reach);
-            return;
+
+        @Override
+        public boolean underGrip(RigRole role, Vector3f out) {
+            List<Slot> path = Underbarrel.selected(s);
+            if (path == null || !Tree.mount(s.attachments(), path).def().semanticRig().has(role)
+                    || !MountRender.under(def, s, rig.palette, UNDER_NODE, role)) {
+                return false;
+            }
+            UNDER_NODE.getTranslation(out);
+            return true;
         }
-        float w = SightControl.touchWeight(now);
-        List<Slot> path = SightControl.touchPath();
-        int k = -1;
-        if (w > 0 && path != null) {
+
+        @Override
+        public boolean magHold(Vector3f out) {
+            int slot = rig.roleSlot(RigRole.MAG_SOCKET);
+            if (slot < 0) return false;
+            MountRender.magHold(rig.palette[slot], def.metresPerUnit(), out);
+            return true;
+        }
+
+        /** {@code trigger} = path start; points TRIGGER, POUCH, GRAB + BREECH (slide), MUZZLE. */
+        @Override
+        public boolean launcherPath(Vector3fc trigger, @Nullable GunAction action, float fraction, Vector3f out) {
+            int grip = rig.roleSlot(RigRole.GRIP_RIGHT);
+            if (grip < 0) return false;
+            PATH_POINTS[LauncherHands.Point.TRIGGER.ordinal()].set(trigger);
+            rig.palette[grip].getTranslation(PATH_POINTS[LauncherHands.Point.POUCH.ordinal()])
+                    .fma(1 / def.metresPerUnit(), POUCH);
+            boolean slide = underGrip(RigRole.GRAB, PATH_POINTS[LauncherHands.Point.GRAB.ordinal()])
+                    && underGrip(RigRole.EJECT, PATH_POINTS[LauncherHands.Point.BREECH.ordinal()]);
+            if (!underGrip(RigRole.MUZZLE, PATH_POINTS[LauncherHands.Point.MUZZLE.ordinal()])) return false;
+            return LauncherHands.at(action, slide, fraction, PATH_POINTS, out);
+        }
+
+        @Override
+        public boolean underGrab(boolean pump, Vector3f out) {
+            if (!(pump ? MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.PUMP_GRAB, RigRole.GRAB)
+                    : MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.GRAB))) {
+                return false;
+            }
+            UNDER_NODE.getTranslation(out);
+            return true;
+        }
+
+        @Override
+        public boolean sight(Vector3f out) {
+            List<Slot> path = SightControl.touchPath();
+            if (path == null) return false;
             List<Sights.Sight> list = SightControl.list(def, s);
             int skip = list.getFirst().path() == null ? 1 : 0;
             for (int i = 0; i < list.size(); i++) {
                 if (path.equals(list.get(i).path())) {
-                    k = i - skip;
-                    break;
+                    int k = i - skip;
+                    if (k < 0 || k >= AIMS.count) return false;
+                    AIMS.frames[k].getTranslation(out);
+                    return true;
                 }
             }
-        }
-        if (k >= 0 && k < AIMS.count) {
-            rig.touch(AIMS.frames[k].getTranslation(TOUCH), w);
-            return;
-        }
-        rig.touch(HOLD, held ? hold : 0);
-    }
-
-    /** Armed underbarrel's {@code role} node, posed, gun model space -> {@code out}; false => none. */
-    private static boolean underPoint(GunDef def, GunState s, GunRig rig, RigRole role, Vector3f out) {
-        List<Slot> path = Underbarrel.selected(s);
-        if (path == null || !Tree.mount(s.attachments(), path).def().semanticRig().has(role)
-                || !MountRender.under(def, s, rig.palette, UNDER_NODE, role)) {
             return false;
         }
-        UNDER_NODE.getTranslation(out);
-        return true;
-    }
 
-    private static final Vector3f HOLD = new Vector3f();
-    private static final Vector3f PATH = new Vector3f();
-    private static final Vector3f[] PATH_POINTS = new Vector3f[LauncherHands.Point.values().length];
-    /** Vest pocket below GRIP_RIGHT, gun model metres (+Y up, +Z back). */
-    private static final Vector3fc POUCH = new Vector3f(0.06F, -0.28F, 0.08F);
-
-    static {
-        Arrays.setAll(PATH_POINTS, i -> new Vector3f());
-    }
-
-    /** Host magazine hold point, gun model space -> {@code out}; false => host has no MAG_SOCKET. */
-    private static boolean magHold(GunDef def, GunRig rig, Vector3f out) {
-        int slot = rig.roleSlot(RigRole.MAG_SOCKET);
-        if (slot < 0) return false;
-        MountRender.magHold(rig.palette[slot], def.metresPerUnit(), out);
-        return true;
-    }
-
-    /** Launcher right hand goal for {@code action} -> {@link #PATH}; {@link #TOUCH} = its trigger. False => none. */
-    private static boolean launcherPath(GunDef def, GunState s, GunRig rig, GunAction action, float fraction) {
-        int grip = rig.roleSlot(RigRole.GRIP_RIGHT);
-        if (grip < 0) return false;
-        PATH_POINTS[LauncherHands.Point.TRIGGER.ordinal()].set(TOUCH);
-        rig.palette[grip].getTranslation(PATH_POINTS[LauncherHands.Point.POUCH.ordinal()])
-                .fma(1 / def.metresPerUnit(), POUCH);
-        boolean slide = underPoint(def, s, rig, RigRole.GRAB, PATH_POINTS[LauncherHands.Point.GRAB.ordinal()])
-                && underPoint(def, s, rig, RigRole.EJECT, PATH_POINTS[LauncherHands.Point.BREECH.ordinal()]);
-        if (!underPoint(def, s, rig, RigRole.MUZZLE, PATH_POINTS[LauncherHands.Point.MUZZLE.ordinal()])) return false;
-        return LauncherHands.at(action, slide, fraction, PATH_POINTS, PATH);
+        @Override
+        public void brow(Vector3f out) {
+            NVG_VIEW.set(BASE_INVERSE).mul(m).invertAffine().transformPosition(NvgHand.BROW, out);
+        }
     }
 }

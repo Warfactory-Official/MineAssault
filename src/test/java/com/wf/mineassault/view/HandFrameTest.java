@@ -7,7 +7,6 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,6 +32,10 @@ class HandFrameTest {
         in.turnLag = new Vector2f();
         in.leadDrop = (x, tan) -> 0;
         in.anchored = true;
+    }
+
+    void shoulder(float w) {
+        in.shoulder = w;
     }
 
     Vector3f at(Matrix4f m, Vector3f p) {
@@ -156,22 +159,19 @@ class HandFrameTest {
     }
 
     @Test
-    void shoulderSwapFlagsAndArmGun() {
+    void shoulderSwapMirrorsArmGunPastHalf() {
         in.ads = 0;
         h.decide(in, NO_WALL);
         Matrix4f right = new Matrix4f(view);
-        assertFalse(h.leftArms);
         assertSame(view, h.armGun);
 
-        in.shoulder = 0.4F;
+        shoulder(0.4F);
         h.decide(in, NO_WALL);
-        assertFalse(h.leftArms);
         assertSame(view, h.armGun);
         assertTrue(at(right, WeaponPoseTest.BUTT).distance(at(view, WeaponPoseTest.BUTT)) > 1e-3F);
 
-        in.shoulder = 1;
+        shoulder(1);
         h.decide(in, NO_WALL);
-        assertTrue(h.leftArms);
         assertNotSame(view, h.armGun);
         assertTrue(at(right, WeaponPoseTest.BUTT).distance(at(view, WeaponPoseTest.BUTT)) > 1e-3F);
     }
@@ -181,7 +181,7 @@ class HandFrameTest {
         in.ads = 1;
         h.decide(in, NO_WALL);
         Matrix4f right = new Matrix4f(view);
-        in.shoulder = 1;
+        shoulder(1);
         h.decide(in, NO_WALL);
         assertNear(view, right, 1e-5F);
     }

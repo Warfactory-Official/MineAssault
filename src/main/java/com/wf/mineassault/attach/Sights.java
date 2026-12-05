@@ -37,6 +37,8 @@ public final class Sights {
     /** Canted beyond this => the list already has a canted position. */
     static final float CANTED_MIN_DEG = 10;
 
+    public enum Kind {IRON, FITTED, CANTED, WEAPON}
+
     private Sights() {
     }
 
@@ -56,22 +58,22 @@ public final class Sights {
         }
         @Override public Matrix4f eyeFrame() { return eyeFrame == null ? null : new Matrix4f(eyeFrame); }
         @Override public Matrix4f lensFrame() { return lensFrame == null ? null : new Matrix4f(lensFrame); }
-        public Sight(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
-                     float boreX, float boreY, List<Float> zeros, int zero,
-                     float misalignmentYaw, float misalignmentPitch, Matrix4f eyeFrame, Matrix4f lensFrame) {
-            this(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, misalignmentYaw, misalignmentPitch,
-                    eyeFrame, lensFrame, 0, false);
+        /** Frameless sight: no eye/lens frame, no misalignment, no ranged zero. */
+        public static Sight plain(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
+                                  float boreX, float boreY, List<Float> zeros, int zero) {
+            return new Sight(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, 0, 0, null, null, 0, false);
         }
-        public Sight(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
-                     float boreX, float boreY, List<Float> zeros, int zero) {
-            this(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, 0, 0, null, null);
+
+        public Sight withMisalignment(float yaw, float pitch) {
+            return new Sight(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, yaw, pitch, eyeFrame,
+                    lensFrame, ranged, nvgCompatible);
         }
-        public Sight(@Nullable List<Slot> path, int channel, float zoom, float cant, boolean pip,
-                     float boreX, float boreY, List<Float> zeros, int zero,
-                     float misalignmentYaw, float misalignmentPitch) {
-            this(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero,
-                    misalignmentYaw, misalignmentPitch, null, null);
+
+        public Kind kind() {
+            return path == null ? channel == CANTED ? Kind.CANTED : Kind.IRON
+                    : channel == WEAPON ? Kind.WEAPON : Kind.FITTED;
         }
+
         /** Same line, zero steps {@code zeros} at {@code zero}, no ranged zero. */
         public Sight rezeroed(List<Float> zeros, int zero) {
             return new Sight(path, channel, zoom, cant, pip, boreX, boreY, zeros, zero, misalignmentYaw,
@@ -93,11 +95,11 @@ public final class Sights {
         }
 
         public boolean canted() {
-            return path == null && channel == CANTED;
+            return kind() == Kind.CANTED;
         }
 
         public boolean weapon() {
-            return path != null && channel == WEAPON;
+            return kind() == Kind.WEAPON;
         }
     }
 
@@ -115,7 +117,7 @@ public final class Sights {
         if (out.isEmpty() || Tree.kind(s.attachments(), Slot.SIGHT) == null) {
             float[] bore = SightFrames.iron(gun, s);
             out.addFirst(new Sight(null, 0, gun.ads().zoom(), 0, false, bore[0], bore[1],
-                    gun.ads().zeros(), s.ironZero(), 0, 0, ironLine(gun), null));
+                    gun.ads().zeros(), s.ironZero(), 0, 0, ironLine(gun), null, 0, false));
         }
         if (out.stream().noneMatch(x -> Math.abs(x.cant()) > CANTED_MIN_DEG)) {
             out.add(canted(gun, s));
@@ -129,7 +131,7 @@ public final class Sights {
         Matrix4f eye = ironLine(gun).translate(d[0] / (1000 * gun.metresPerUnit()),
                 d[1] / (1000 * gun.metresPerUnit()), 0).rotateZ((float) -Math.toRadians(CANT_DEG));
         return new Sight(null, CANTED, 1, CANT_DEG, false, 0, -d[2], gun.ads().zeros(), s.ironZero(), 0, 0, eye,
-                null);
+                null, 0, false);
     }
 
     /** Canted line minus iron line, gun frame, mm {x, y}; [2] = canted line height over the bore, mm. */
@@ -149,14 +151,14 @@ public final class Sights {
         if (rig == null || !rig.has(RigRole.SIGHT_REAR)) {
             return null;
         }
-        Matrix4f mount = SightFrames.mount(gun, s, path);
+        Matrix4f mount = MountChain.frame(gun, s, path);
         Matrix4f eye = new Matrix4f(mount).mul(ModelFrames.lineFrame(rig.require(RigRole.SIGHT_REAR)
                 .referenceTransform(), rig.require(RigRole.SIGHT_FRONT).referenceTransform(), new Matrix4f()));
         float[] bore = SightFrames.boreOffset(gun, eye, new Matrix4f(mount).mul(rig.require(RigRole.MUZZLE)
                 .referenceTransform()));
         GunDef.Ads ads = m.def().weapon().ads();
         return new Sight(path, WEAPON, ads.zoom(), 0, false, bore[0], bore[1], ads.zeros(), m.zero(), 0, 0, eye,
-                null);
+                null, 0, false);
     }
 
     static Matrix4f ironLine(GunDef gun) {
@@ -167,16 +169,7 @@ public final class Sights {
     /** Magnifier toggle has an effect: magnifier slot or an integrated magnifier anywhere in the tree. */
     public static boolean magnifiable(GunState s) {
         Mount m = Tree.kind(s.attachments(), Slot.MAGNIFIER);
-        return m != null && m.def().magnifier() != null || integrated(s.attachments());
-    }
-
-    private static boolean integrated(Map<Slot, Mount> level) {
-        for (Mount m : level.values()) {
-            if (m.def().magnifier() != null && m.def().magnifier().channel() != null || integrated(m.children())) {
-                return true;
-            }
-        }
-        return false;
+        return m != null && m.def().magnifier() != null || Tree.any(s.attachments(), x -> x.def().magnifier() != null && x.def().magnifier().channel() != null);
     }
 
     /** Index of {@code s.sight()} in {@code l}; out of range => 0. */
@@ -184,14 +177,16 @@ public final class Sights {
         return s.sight() < l.size() ? s.sight() : 0;
     }
 
+    /** Selected sight; an armed {@link Underbarrel} supplies the zero steps and its own zero. */
     public static Sight active(GunDef gun, GunState s) {
-        return SightGeometry.active(gun, s).selection();
-    }
-
-    /** Internal selection primitive; geometry resolution wraps this result without recursing through {@link #active}. */
-    static Sight selected(GunDef gun, GunState s) {
         List<Sight> l = list(gun, s);
-        return l.get(index(l, s));
+        Sight selected = l.get(index(l, s));
+        List<Slot> under = Underbarrel.selected(s);
+        if (under == null) {
+            return selected;
+        }
+        Mount m = Tree.mount(s.attachments(), under);
+        return selected.rezeroed(m.def().weapon().ads().zeros(), m.zero());
     }
 
     /** {@code parentFrame}: parent model -> gun model space. */
@@ -207,7 +202,7 @@ public final class Sights {
             }
             path.add(slot);
             AttachmentDef a = m.def();
-            Matrix4f mount = SightFrames.mount(parentRig, parentMetresPerUnit, parentFrame, sd, slot, m,
+            Matrix4f mount = MountChain.step(parentRig, parentMetresPerUnit, parentFrame, sd, slot, m,
                     magnifierUp);
             for (int channel = 0; channel < a.sightCount(); channel++) {
                 AttachmentDef.Sight mode = a.sight(channel);

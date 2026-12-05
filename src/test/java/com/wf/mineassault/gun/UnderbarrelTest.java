@@ -4,6 +4,7 @@ import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.attach.Sights;
+import com.wf.mineassault.attach.MountChain;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.pack.def.AttachmentDef;
@@ -66,7 +67,7 @@ class UnderbarrelTest {
         assertNull(GunPoser.grip(rifle, fitted(rifle)), "no grip_left on the plain underbarrel");
         GunState s = fitted(rifle, "matest:underbarrel_sighted", 0);
         GunPoser.Grip g = GunPoser.grip(rifle, s);
-        Matrix4f want = Tree.frame(rifle, s, List.of(Slot.GRIP)).mul(Tree.mount(s.attachments(), List.of(Slot.GRIP))
+        Matrix4f want = MountChain.frame(rifle, s, List.of(Slot.GRIP)).mul(Tree.mount(s.attachments(), List.of(Slot.GRIP))
                 .def().semanticRig().require(RigRole.GRIP_LEFT).referenceTransform());
         Matrix4f got = rifle.semanticRig().require(RigRole.GRIP_LEFT).referenceTransform(new Matrix4f()).mul(g.delta());
         assertTrue(got.getTranslation(new Vector3f()).distance(want.getTranslation(new Vector3f())) < 1e-5F);

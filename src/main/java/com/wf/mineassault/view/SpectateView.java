@@ -11,15 +11,12 @@ import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.pack.def.GunAction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
-
-import java.util.Arrays;
 
 /**
  * First-person view of a spectated player's gun (vanilla draws no hand for a spectator, so there was no gun at all).
@@ -30,6 +27,8 @@ import java.util.Arrays;
 public final class SpectateView {
     public static final SpectateView INSTANCE = new SpectateView();
     private static final float SPRINT_RATE = 0.15F;
+    private static final Vector3f NO_KICK = new Vector3f();
+    private static final float[] NO_AIM = new float[2];
 
     private int subject = Integer.MIN_VALUE;
     @Nullable
@@ -109,9 +108,7 @@ public final class SpectateView {
         if (held == null) {
             return null;
         }
-        ItemStack stack = p.getMainHandItem();
-        return new GunFrame(held, stack, Guns.state(stack), anim, null, 0, clock(pt), ads.lerp(pt), sprint.lerp(pt),
-                stride.lerp(pt), 0, selector.lerp(pt), false, null, false, false, 1, new Vector3f(), 0,
-                new Vector3f(), new float[2], new float[2]);
+        return GunFrame.assemble(pt, held, null, p.getMainHandItem(), Guns::state, anim, null, 0, clock(pt), ads,
+                sprint, stride, 0, selector, false, null, false, false, 1, NO_KICK, 0, NO_KICK, NO_AIM, NO_AIM);
     }
 }

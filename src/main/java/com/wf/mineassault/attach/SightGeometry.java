@@ -43,16 +43,13 @@ public record SightGeometry(Sights.Sight selection, Matrix4f eye, @Nullable Matr
 
     /** Resolve all shot-relevant and contact frames from the active fitted sight and gun rig. */
     public static SightGeometry active(GunDef gun, GunState state) {
-        Sights.Sight selected = Sights.selected(gun, state);
+        Sights.Sight selected = Sights.active(gun, state);
         ResourceLocation ladder = selected.path() == null ? gun.ads().ladder() : null;
         GunDef ladderWeapon = gun;
         List<Slot> under = Underbarrel.selected(state);
         if (under != null) {
-            Mount m = Tree.mount(state.attachments(), under);
-            ladderWeapon = m.def().weapon();
-            GunDef.Ads ads = ladderWeapon.ads();
-            selected = selected.rezeroed(ads.zeros(), m.zero());
-            ladder = ads.ladder();
+            ladderWeapon = Tree.mount(state.attachments(), under).def().weapon();
+            ladder = ladderWeapon.ads().ladder();
         }
         SemanticRig rig = gun.semanticRig();
         Matrix4f muzzle = Muzzles.effectiveMuzzle(gun, state.attachments(), new Matrix4f());

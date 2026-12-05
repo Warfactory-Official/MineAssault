@@ -29,3 +29,7 @@
 {"gun": "mg42", "op": "frame", "role": "belt_box_socket", "by": [0, 0, 50], "time": "2026-12-04T12:28:05+00:00"}
 {"gun": "mg42", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.92x57_50_belt", "at": [-58, 36.3, 175.6], "into": [-1, 0, 0], "time": "2026-12-04T12:28:05+00:00"}
 {"gun": "mg42", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.92x57_50_belt", "at": [-65.9, 36.3, 175.6], "into": [-1, 0, 0], "time": "2026-12-04T12:36:15+00:00"}
+{"gun": "m60", "op": "leaf", "window": [0.5949, 0.597], "above": [0.075, 0.0787], "cut": true, "slide": true, "notch": [0.13, 101.62, 106.23], "time": "2026-12-04T20:14:45+00:00"}
+{"gun": "m60", "op": "extras", "role": "sight_rear", "key": "rearSight", "value": "notch", "time": "2026-12-04T20:14:45+00:00"}
+{"gun": "m60", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100], "time": "2026-12-04T20:14:45+00:00"}
+{"gun": "m60", "op": "def", "path": "ads.ladder", "value": "wflib:7.62x51/ball", "time": "2026-12-04T20:14:45+00:00"}

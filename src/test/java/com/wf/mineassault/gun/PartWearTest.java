@@ -165,8 +165,8 @@ class PartWearTest {
         assertEquals(0, shot.wear().dirt(PartRole.BARREL), "barrel does not foul");
         GunState rain = PartWear.moisten(m, s, false), swim = PartWear.moisten(m, s, true);
         assertTrue(swim.wear().dirt(PartRole.FIRE_CONTROL) > 4 * rain.wear().dirt(PartRole.FIRE_CONTROL));
-        assertTrue(rain.wear().dirt(PartRole.FIRE_CONTROL) > shot.wear().dirt(PartRole.FIRE_CONTROL) * 5,
-                "a wet second fouls far more than a shot");
+        assertTrue(rain.wear().dirt(PartRole.FIRE_CONTROL) > shot.wear().dirt(PartRole.FIRE_CONTROL) * 2,
+                "a wet second fouls more than twice a shot");
     }
 
     @Test

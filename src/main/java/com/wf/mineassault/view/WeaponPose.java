@@ -142,6 +142,23 @@ public final class WeaponPose {
         return out;
     }
 
+    /**
+     * Pistol: {@code gripModel} through {@code pAds} -> {@code hipGripAds}; grip deeper than {@link #PISTOL_ADS_GRIP_DEPTH}
+     * => {@code pAds}, {@code hipGripAds}, {@code buttAds} slid back by the excess. Returns {@code adsCut} moved with
+     * them (0 stays 0).
+     */
+    static float seatGrip(Matrix4f pAds, Vector3fc gripModel, Vector3f hipGripAds, Vector3f buttAds, float adsCut) {
+        pAds.transformPosition(gripModel, hipGripAds);
+        float push = PISTOL_ADS_GRIP_DEPTH + hipGripAds.z;
+        if (push <= 0) {
+            return adsCut;
+        }
+        pAds.translateLocal(0, 0, -push);
+        hipGripAds.z -= push;
+        buttAds.z -= push;
+        return adsCut > 0 ? adsCut + push : 0;
+    }
+
     public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, Vector3fc pocket, float ads, float sprint, float pull,
                          float tiltDeg, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil, Matrix4f out) {
         return pose(pAds, buttAds, pocket, ads, sprint, pull, tiltDeg, sway, q, qRecoil, false, out);

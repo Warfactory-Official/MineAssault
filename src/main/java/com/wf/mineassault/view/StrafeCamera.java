@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.aim.Ease;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -90,7 +91,7 @@ public final class StrafeCamera {
         float[] target = new float[3];
         directions((float) (p.getX() - p.xo), (float) (p.getZ() - p.zo), p.getYRot(), target);
         float moving = Math.min(Mth.lerp(pt, p.oBob, p.bob) * 10, 1);
-        float amp = moving * (1 - ViewmodelMath.ease(LocalGun.ads(pt)));
+        float amp = moving * (1 - Ease.smooth(LocalGun.ads(pt)));
         float walk = p.walkDist + (p.walkDist - p.walkDistO) * pt;
         float x = 0, y = 0, roll = 0, pitch = 0;
         for (int d = 0; d < WEIGHT.length; d++) {

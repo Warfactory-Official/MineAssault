@@ -12,6 +12,7 @@ import com.wf.gemrender.gltf.blend.BlendEvaluator;
 import com.wf.gemrender.gltf.blend.BlendMask;
 import com.wf.gemrender.gltf.morph.GltfMorphLayout;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.attach.MountChain;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
@@ -89,7 +90,7 @@ public class GunPoser {
     protected final int[] animatedHandTarget = new int[2];
     /** Node motions pose as the gun body: {@code weapon} motion target, else {@link RigRole#ROOT}. */
     public final int weaponSlot;
-    private final ArmTargets.ConstraintBinding[] handConstraints = new ArmTargets.ConstraintBinding[2];
+    private final HandGoal[] handGoals = new HandGoal[2];
     protected final String[] playerArmTargetSource = {"unresolved", "unresolved"};
     protected final boolean[] playerArmExplicitTarget = new boolean[2];
     protected final float[] playerArmExplicitWeight = new float[2];
@@ -147,10 +148,28 @@ public class GunPoser {
                 : motionTargets.get(MotionChannel.HAND_LEFT).nodeSlot();
         weaponSlot = motionTargets != null && motionTargets.get(MotionChannel.WEAPON) != null
                 ? motionTargets.get(MotionChannel.WEAPON).nodeSlot() : roleSlot(RigRole.ROOT);
-        String component = def.id().toString();
-        handConstraints[0] = ArmTargets.constraints(component, semantic, motionTargets, false);
-        handConstraints[1] = ArmTargets.constraints(component, semantic, motionTargets, true);
+        handGoals[0] = new HandGoal(semantic, motionTargets, false);
+        handGoals[1] = new HandGoal(semantic, motionTargets, true);
     }
+
+    /**
+     * Whole frame for hand goals only (no palette consumer): {@link #grip(Grip)}, {@link #under(Under)}, {@link
+     * #blendState}, {@link #compose}, {@code mirror} => {@link #mirrorBody(GunAnimator.Sample)}, touches cleared,
+     * {@link #resolveHands}. {@link #hand}, {@link #rightWork}, {@link #leftWork} valid after.
+     */
+    public void solveHands(@Nullable Grip grip, @Nullable Under under, GunAnimator.Sample sample, boolean mirror,
+                           Matrix4fc viewToModel) {
+        grip(grip);
+        under(under);
+        blendState(sample);
+        compose();
+        if (mirror) mirrorBody(sample);
+        touch(0, ZERO_TOUCH, 0);
+        touch(1, ZERO_TOUCH, 0);
+        resolveHands(viewToModel, sample);
+    }
+
+    private static final Vector3fc ZERO_TOUCH = new Vector3f();
 
     /** Binds every clip {@code def}'s actions name now: motion binding is too slow for the first tick it plays. */
     public void warm() {
@@ -182,8 +201,7 @@ public class GunPoser {
             Matrix4f grip = gripFrame(side);
             playerArmTargetSource[side] = explicitOverride ? "motion_channel"
                     : grip != null ? table.nodeName(this.grip[side]) : "viewmodel_rest";
-            handConstraints[side].resolve(explicitWeight, animatedHandTarget[side], grip, handPalette, viewToModel,
-                    side == 1, hand);
+            handGoals[side].resolve(explicitWeight, animatedHandTarget[side], grip, handPalette, viewToModel, hand);
             if (touchWeight[side] > 0) {
                 hand.lerp(touch[side], touchWeight[side]);
             }
@@ -216,9 +234,8 @@ public class GunPoser {
 
     /** A sampled clip (current or fading) authors {@code channel}. */
     protected boolean keys(GunAnimator.Sample sample, MotionChannel channel) {
-        if (hasMotionChannel(sample.clip, channel)) return true;
-        for (int i = 0; i < sample.fromCount; i++) {
-            if (hasMotionChannel(sample.fromClip[i], channel)) return true;
+        for (int i = 0; i < sample.baseCount(); i++) {
+            if (hasMotionChannel(sample.baseClip(i), channel)) return true;
         }
         return false;
     }
@@ -226,9 +243,9 @@ public class GunPoser {
     /** Summed blend weight of sampled clips whose motion authors {@code channel}; 0 without a target channel. */
     private float handOverrideWeight(GunAnimator.Sample sample, int side, MotionChannel channel) {
         if (animatedHandTarget[side] < 0) return 0;
-        float weight = hasMotionChannel(sample.clip, channel) ? sample.weight : 0;
-        for (int i = 0; i < sample.fromCount; i++) {
-            if (hasMotionChannel(sample.fromClip[i], channel)) weight += sample.fromWeight[i];
+        float weight = 0;
+        for (int i = 0; i < sample.baseCount(); i++) {
+            if (hasMotionChannel(sample.baseClip(i), channel)) weight += sample.baseWeight(i);
         }
         if (sample.sprintClip != null) {
             float sprint = Math.min(1, sample.sprintWeight);
@@ -371,16 +388,14 @@ public class GunPoser {
     /** Full blend over the base clips whose {@code channel} authorship == {@code authoring}, weights / {@code total}. */
     private void evaluateSplit(GunAnimator.Sample s, MotionChannel channel, boolean authoring, float total) {
         if (splitState == null) splitState = table.newScratch();
-        savedWeights[0] = s.weight;
-        s.weight = hasMotionChannel(s.clip, channel) == authoring ? s.weight / total : 0;
-        for (int i = 0; i < s.fromCount; i++) {
-            savedWeights[i + 1] = s.fromWeight[i];
-            s.fromWeight[i] = hasMotionChannel(s.fromClip[i], channel) == authoring ? s.fromWeight[i] / total : 0;
+        for (int i = 0; i < s.baseCount(); i++) {
+            float w = s.baseWeight(i);
+            savedWeights[i] = w;
+            s.setBaseWeight(i, hasMotionChannel(s.baseClip(i), channel) == authoring ? w / total : 0);
         }
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest,
                 splitState, blendScratch);
-        s.weight = savedWeights[0];
-        for (int i = 0; i < s.fromCount; i++) s.fromWeight[i] = savedWeights[i + 1];
+        for (int i = 0; i < s.baseCount(); i++) s.setBaseWeight(i, savedWeights[i]);
     }
 
     /**
@@ -394,9 +409,8 @@ public class GunPoser {
             for (int parent : parents) if (parent >= 0) childCount[parent]++;
         }
         for (int n = leaf; n >= 0 && (n == leaf || childCount[n] == 1); n = parents[n]) {
-            if (animates(s.clip, s.weight, n, channel, authoring)) return;
-            for (int i = 0; i < s.fromCount; i++) {
-                if (animates(s.fromClip[i], s.fromWeight[i], n, channel, authoring)) return;
+            for (int i = 0; i < s.baseCount(); i++) {
+                if (animates(s.baseClip(i), s.baseWeight(i), n, channel, authoring)) return;
             }
             System.arraycopy(splitState, n * NodeTable.TRS_STRIDE, a, n * NodeTable.TRS_STRIDE, NodeTable.TRS_STRIDE);
         }
@@ -498,8 +512,8 @@ public class GunPoser {
     }
 
     private float leftWork(GunAnimator.Sample s, float lead) {
-        float w = s.weight * leftWork(s.clip, s.time, lead);
-        for (int i = 0; i < s.fromCount; i++) w += s.fromWeight[i] * leftWork(s.fromClip[i], s.fromTime[i], lead);
+        float w = 0;
+        for (int i = 0; i < s.baseCount(); i++) w += s.baseWeight(i) * leftWork(s.baseClip(i), s.baseTime(i), lead);
         return w;
     }
 
@@ -677,7 +691,9 @@ public class GunPoser {
     protected Matrix4f[] pose(GunAnimator.Sample ref) {
         Matrix4f[] out = skeleton.newPalette();
         float[] state = table.newScratch();
-        blend(table, blend, ref, clipOf, drivenOf, null, null, Map.of(), null, null, state, blendScratch);
+        // own blend: runs inside a frame's blend when a clip binds lazily; shared => that frame half idle
+        blend(table, new AnimationBlend(6 + 2 * GunAnimator.MAX_FADES + GunAnimator.MAX_STATE_LAYERS), ref, clipOf,
+                drivenOf, null, null, Map.of(), null, null, state, new BlendEvaluator.Scratch());
         GltfPose.evaluate(skeleton.layout(), state, out, GltfMorphLayout.NONE, null, scratch);
         return out;
     }
@@ -763,7 +779,7 @@ public class GunPoser {
         if (a.weapon().animationFamily() == null || a.semanticRig() == null) return null;
         GltfSkeleton skeleton = skeletons.apply(a.display().model());
         if (skeleton == null) return null;
-        Matrix4f frame = Tree.frame(host, s, path);
+        Matrix4f frame = MountChain.frame(host, s, path);
         Matrix4f[] rest = RESTS.computeIfAbsent(skeleton, k -> {
             NodeTable table = k.layout().nodeTable();
             float[] state = table.newScratch();
@@ -794,7 +810,7 @@ public class GunPoser {
         List<Slot> path = new ArrayList<>(2);
         if (!gripPath(s.attachments(), path)) return null;
         AttachmentDef a = Tree.mount(s.attachments(), path).def();
-        Matrix4f frame = Tree.frame(host, s, path).mul(a.semanticRig().require(RigRole.GRIP_LEFT).referenceTransform());
+        Matrix4f frame = MountChain.frame(host, s, path).mul(a.semanticRig().require(RigRole.GRIP_LEFT).referenceTransform());
         Matrix4f delta = rig.require(RigRole.GRIP_LEFT).referenceTransform().invertAffine(new Matrix4f()).mul(frame);
         delta.normalize3x3();
         return new Grip(new GripKey(a.id(), frame), delta);
@@ -974,9 +990,8 @@ public class GunPoser {
         if (k <= 0) {
             return;
         }
-        layer(table, blend, s, clips, driven, s.clip, s.time, s.weight * k, mask);
-        for (int i = 0; i < s.fromCount; i++) {
-            layer(table, blend, s, clips, driven, s.fromClip[i], s.fromTime[i], s.fromWeight[i] * k, mask);
+        for (int i = 0; i < s.baseCount(); i++) {
+            layer(table, blend, s, clips, driven, s.baseClip(i), s.baseTime(i), s.baseWeight(i) * k, mask);
         }
     }
 
