@@ -278,7 +278,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 - ADS: eye frame (iron: line at the cheek point; optic: `sight_eye`, on a rail at the rail `eye` plane, else the cheek point) at the camera, upright.
 - Cheek point: `cheek`; + `cheek_end` => `cheek` + `GunState.cheek` x 10 mm toward `cheek_end`, `floor(length / 10) + 1` notches; per gun item, attachment screen cheek marker (tune op `CHEEK`).
 - `laser` (gun or attachment) => >= 1 `laser` interface frame (beam -Z); frames without `laser` => error.
-- Bipod attachment (`slot: bipod`, fixed gun slot `bipod`, `hostUnits`): legs swing about `bipod` X by 90 deg, splay 12 deg (left -, right +), smoothstep over 0.5 s (`Bipods`); gun with one fitted => BIPOD rest allowed, gun `bipod: true` + clip unchanged.
+- Bipod attachment (`slot: bipod`, fixed gun slot `bipod`, `hostUnits`): legs swing about `bipod` X by 90 deg, splay 12 deg (left -, right +), smoothstep over 0.5 s (`Bipods`); seated => each leg stretched along itself x[0.75, 1.75] so its contact lands on the seat surface, nearer => swung short of 90 deg; gun with one fitted => BIPOD rest allowed, gun `bipod: true` + clip unchanged.
 - `flashlight`: gun => >= 1 `flashlight` interface frame (beam -Z, cookie up +Y); attachment => those frames, none => `mount`. Frames without `flashlight` => error.
 - Retired fields are unknown fields (load error): `viewmodel`, `ads.aimNode` / `heightOverBore`, `pose.ads`, `pose.hip.gripNode`, slot `node` / `transform` / `height` / `cant`, placement `node` / `transform` / `aimNode` / `aimOffset` / `aimRotate`, rail `start` / `end` / `length` / `height`, `magazineRender.transforms`, sight `aimNode` / `lensNode` / `height`, attachment `mount`; pack `mineassault.anchors`.
 - Magazine: gun `mag_socket` + modelled magazine without `mount` => link error. Seated magazine drawn until the server swaps it.
@@ -311,7 +311,7 @@ Physics, built at link (`aim.RecoilPhysics`; calibration + sources: memory `ma-r
 |---|---|---|---|
 | `mechanism` | `manual revolver long_stroke short_stroke direct_gas delayed blowback short_recoil gas_pistol long_recoil balanced shifted_pulse recoilless` | force-time pulse | req |
 | `device` | `bare flash_hider booster slant_comp ak74_brake brake big_brake suppressor` | built-in muzzle device; fitted suppressor replaces | `bare` |
-| `brace` | `shoulder pistol mounted` | human spring + contact | `pose.hold`, else rig `butt` => shoulder, else pistol |
+| `brace` | `shoulder pistol mounted` | human spring + contact | `pose.hold`, else rig `butt` => shoulder, else pistol; attachment `weapon` => shoulder, host mass 3.5 kg + attachment `massKg` |
 | `character` | RL | `recoils` def: personality | none (physics only) |
 | `feel` | float > 0 | factor on the built climb; escape hatch, prefer facts | 1 |
 | `ads` | float >= 0 | factor while ADS | 1 |

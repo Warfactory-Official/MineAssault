@@ -10,6 +10,8 @@ import com.wf.mineassault.pack.def.Slot;
 public final class Bipods {
     /** Legs down, outward splay, deploy time. */
     public static final float DEPLOY_DEG = 90, SPLAY_DEG = 12, SECONDS = 0.5F;
+    /** Leg length range (telescoping) reaching the rest surface, x modelled. Shorter still => legs swing forward. */
+    public static final float LEG_MIN = 0.75F, LEG_MAX = 1.75F;
 
     private Bipods() {
     }

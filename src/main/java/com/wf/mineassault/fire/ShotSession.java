@@ -210,7 +210,8 @@ final class ShotSession {
         string = CycleRate.string(def, shot.after(), lastShot, t, string);
         lastShot = t;
         lastInterval = CycleRate.interval(def, shot.after(), seed, string);
-        kick(def, shot.after(), round, t, b, lo, hi);
+        kick(def, shot.after(), round, ShotRules.loadedKg(f.host(), f.hostState(), weapon, shot.after()), t, b, lo,
+                hi);
         float air = WalkSway.air(onGround, landAge);
         float c0 = ShotRules.cone(def, gs, round, b.posture(), lo, moving, air, f.tick(), f.durability());
         float c1 = ShotRules.cone(def, gs, round, b.posture(), hi, moving, air, f.tick(), f.durability());
@@ -228,7 +229,8 @@ final class ShotSession {
             return;
         }
         float fast = AdsRamp.step(def, after, 0, 0);
-        kick(def, after, null, t, b, ads.lo(ADS_JITTER_TICKS, fast), ads.hi(ADS_JITTER_TICKS, fast));
+        kick(def, after, null, (float) Weights.gun(def, after), t, b, ads.lo(ADS_JITTER_TICKS, fast),
+                ads.hi(ADS_JITTER_TICKS, fast));
     }
 
     /** Owner's clock now: anchor + wall time since; NaN before the first packet. */
@@ -237,12 +239,13 @@ final class ShotSession {
     }
 
     /** Ring entry over ADS lo / hi x moving variants (client moving = its last tick delta: just stopped spans). */
-    private void kick(GunDef def, GunState after, @Nullable Round round, double t, Body b, float lo, float hi) {
+    private void kick(GunDef def, GunState after, @Nullable Round round, float loadedKg, double t, Body b, float lo,
+                      float hi) {
         float gap = ring.gap(t), air = WalkSway.air(onGround, landAge);
         boolean m0 = moving && stillAge > ADS_JITTER_TICKS, m1 = moving || stillAge <= ADS_JITTER_TICKS;
-        ShotRules.Kick k0 = ShotRules.kick(def, after, round, lo, b.posture(), b.rest(), b.fatigue(), gap, air, m0,
+        ShotRules.Kick k0 = ShotRules.kick(def, after, round, loadedKg, lo, b.posture(), b.rest(), b.fatigue(), gap, air, m0,
                 b.offhandBusy(), b.recoilExo());
-        ShotRules.Kick k1 = ShotRules.kick(def, after, round, hi, b.posture(), b.rest(), b.fatigue(), gap, air, m1,
+        ShotRules.Kick k1 = ShotRules.kick(def, after, round, loadedKg, hi, b.posture(), b.rest(), b.fatigue(), gap, air, m1,
                 b.offhandBusy(), b.recoilExo());
         ring.add(t, new float[]{k0.pitch(), k0.yaw(), k1.pitch(), k1.yaw()}, new float[]{k0.stretch(), k1.stretch()});
     }

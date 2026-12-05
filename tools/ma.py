@@ -229,7 +229,11 @@ def main():
     commands.add_parser('nvg-placeholder', help='placeholder WFLib helmet/harness (socket_nvg) + goggle GLBs (pivot)')
     commands.add_parser('blender-addon', help='Blender extension zip -> build/mineassault_tools.zip (Install from Disk)')
     commands.add_parser('player-reference', help='player + fist size boxes -> tools/reference/ (glb, obj, json)')
-    commands.add_parser('tp-audit', help='third-person MA rifle set vs Igblon reference dumps (tools/a3_ref, malib/tp_audit.py)')
+    tsk = commands.add_parser('tp-skeleton', help='drawn third-person skeleton dumps (mc-harness ma_skeleton.mjs) vs '
+                              'the A3 source moves (malib/tp_skeleton.py)')
+    tsk.add_argument('folder', type=Path, help='harness instance dir holding skeleton-<class>.jsonl')
+    tsk.add_argument('--classes', default='rifle,pistol,unarmed')
+    tsk.add_argument('--out', type=Path)
     commands.add_parser('a3-camera', help='A3 camera bone of the rifle strafe moves -> view/strafe_camera.json '
                         '(malib/a3_camera.py)')
     a3p = commands.add_parser('a3-pose', help='tools/a3_dump moves -> built-in third-person pose sets + AHF '
@@ -395,9 +399,9 @@ def main():
     elif args.command == 'sketchfab-rails':
         from malib import sketchfab
         print(json.dumps(sketchfab.rails_command(args.guns, args.write), indent=1))
-    elif args.command == 'tp-audit':
-        from malib import tp_audit
-        sys.exit(tp_audit.command())
+    elif args.command == 'tp-skeleton':
+        from malib import tp_skeleton
+        sys.exit(tp_skeleton.command(args.folder, args.classes.split(','), args.out))
     elif args.command == 'a3-camera':
         from malib import a3_camera
         print(a3_camera.write())

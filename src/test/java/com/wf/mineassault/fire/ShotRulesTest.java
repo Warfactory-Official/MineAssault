@@ -44,8 +44,8 @@ class ShotRulesTest {
 
     @Test
     void kickScalesByExoGripStretchDoesNot() {
-        ShotRules.Kick one = ShotRules.kick(RIFLE, S, null, 0, Posture.STAND, Rest.NONE, 0, 100, 0, false, false, 1);
-        ShotRules.Kick two = ShotRules.kick(RIFLE, S, null, 0, Posture.STAND, Rest.NONE, 0, 100, 0, false, false, 2);
+        ShotRules.Kick one = ShotRules.kick(RIFLE, S, null, 1, 0, Posture.STAND, Rest.NONE, 0, 100, 0, false, false, 1);
+        ShotRules.Kick two = ShotRules.kick(RIFLE, S, null, 1, 0, Posture.STAND, Rest.NONE, 0, 100, 0, false, false, 2);
         assertEquals(2 * one.pitch(), two.pitch(), 1e-6);
         assertEquals(2 * one.yaw(), two.yaw(), 1e-6);
         assertEquals(one.stretch(), two.stretch());

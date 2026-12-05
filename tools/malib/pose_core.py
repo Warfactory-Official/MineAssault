@@ -571,8 +571,8 @@ def smooth(u):
 
 def transition_lie(name):
     """AHF lie over a posture transition clip (StancePose: smoothstep of the blend)"""
-    if name.endswith('_to_prone'):
+    if name.endswith(('_to_prone', '_to_sit')):
         return smooth
-    if name.startswith('prone_to_'):
+    if name.startswith(('prone_to_', 'sit_to_')):
         return lambda u: 1 - smooth(u)
     return lambda u: 0.0

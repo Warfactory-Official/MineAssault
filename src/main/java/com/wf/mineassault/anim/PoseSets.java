@@ -92,6 +92,7 @@ public final class PoseSets {
         });
         AhfHooks.addHeldGun(stack -> stack.getItem() instanceof GunItem);
         AhfHooks.addPoseSet(e -> e.getMainHandItem().getItem() instanceof GunItem g ? of(g.def()) : null);
+        AhfHooks.addHeadTurn(GunSeat::headTurn);
         // over-the-shoulder launchers: sight + backblast side fixed
         AhfHooks.addRightShoulderOnly(stack -> stack.getItem() instanceof GunItem g && of(g.def()).equals(RPG));
         EXTRA.values().forEach(x -> AhfHooks.addPoseSet(x.poseSet()));

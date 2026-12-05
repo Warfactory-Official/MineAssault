@@ -9,6 +9,8 @@ import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Stats;
+import com.wf.mineassault.gun.Underbarrel;
+import com.wf.mineassault.gun.Weights;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
@@ -113,20 +115,27 @@ public final class ShotRules {
         return end.subtract(o.scale(Math.min(ORIGIN_BACKOFF, eye.distanceTo(end)) / o.length()));
     }
 
+    /** Whole carried gun after {@code armed} fired into {@code after}: host incl. underbarrel. */
+    public static float loadedKg(GunDef host, GunState hostState, Underbarrel.Armed armed, GunState after) {
+        return (float) Weights.gun(host, armed.put(hostState, after));
+    }
+
     /** One shot's recoil: pitch / yaw scale on the profile, grip stretch. */
     public record Kick(float pitch, float yaw, float stretch) {
     }
 
     /**
-     * {@code s}: state after the shot; {@code round} null => reference shot; {@code gap}: {@code ShotLedger.gap};
-     * {@code exo}: {@code Exo.recoilMul}. Order fixed: {@code ((shot x grip) x exo) x physics}, both sides.
+     * {@code s}: state after the shot; {@code round} null => reference shot; {@code loadedKg}: {@link #loadedKg};
+     * {@code gap}: {@code ShotLedger.gap}; {@code exo}: {@code Exo.recoilMul}. Order fixed:
+     * {@code ((shot x grip) x exo) x physics}, both sides.
      */
-    public static Kick kick(GunDef def, GunState s, @Nullable Round round, float ads, Posture posture, Rest rest,
+    public static Kick kick(GunDef def, GunState s, @Nullable Round round, float loadedKg, float ads, Posture posture,
+                            Rest rest,
                             float fatigue, float gap, float air, boolean moving, boolean offhandBusy, float exo) {
         GunDef.Recoil r = def.recoil();
         float scale = Recoil.shotScale(r, rest, fatigue, gap, air) * Recoil.gripScale(r, moving, offhandBusy) * exo
                 * (round == null ? 1 : RecoilPhysics.shotFactor(def, s, round, KineticPresets.get(round.id()),
-                Stats.eval(s, Stat.VELOCITY, def.velocityFactor())));
+                Stats.eval(s, Stat.VELOCITY, def.velocityFactor()), loadedKg));
         return new Kick(Recoil.pitchFactor(r, ads, posture, rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
                 Recoil.yawFactor(r, ads, posture, rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
                 Recoil.gripStretch(r, moving, offhandBusy, posture, rest));

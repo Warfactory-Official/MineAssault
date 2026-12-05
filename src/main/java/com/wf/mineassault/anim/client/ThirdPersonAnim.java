@@ -10,8 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Third-person body state of the drawn player. Poses = AHF {@code RenderPose} (clip choice {@link GunPoses#select},
- * crossfades, strides, one-shots {@link GunPoses#playOnce}; held-item offset {@code AhfHooks.addItemOffset},
- * {@link AnimClient}).
+ * crossfades, strides, one-shots {@link GunPoses#playOnce}).
  */
 public final class ThirdPersonAnim {
     /** Player being drawn (between {@link RenderPlayerEvent.Pre} and Post), render thread. */

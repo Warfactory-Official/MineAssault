@@ -23,6 +23,8 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.joml.Vector4f;
+import org.joml.Vector4fc;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -61,6 +63,12 @@ public final class MountRender {
     private static final Matrix4f SWING = new Matrix4f();
     private static final Matrix4f FRAME_H = new Matrix4f();
     private static final Vector3f PIVOT = new Vector3f();
+    /** {@link #deploy}: rest surface plane, draw-pose space, + above; {@code hasGround} false => legs at full swing. */
+    private static final Vector4f GROUND = new Vector4f();
+    private static boolean hasGround;
+    private static final Vector4f PLANE = new Vector4f();
+    private static final Matrix4f PLANE_FRAME = new Matrix4f();
+    private static final Vector3f FOOT = new Vector3f(), LEG = new Vector3f(), REACH = new Vector3f();
 
     static {
         for (int i = 0; i < FRAME.length; i++) {
@@ -140,7 +148,16 @@ public final class MountRender {
 
     /** Bipod attachments drawn at {@code progress} (deploy, eased) until the next call; 0 => stowed. */
     public static void deploy(float progress) {
+        deploy(progress, null);
+    }
+
+    /** {@code ground}: rest surface (draw-pose space, + above) the feet reach on drawn passes; null => full swing. */
+    public static void deploy(float progress, @Nullable Vector4fc ground) {
         deployed = progress;
+        hasGround = ground != null;
+        if (ground != null) {
+            GROUND.set(ground);
+        }
     }
 
     /** Mount {@code path} drawn with {@code palette} (its model's nodes) until the next call; null => rest. */
@@ -262,7 +279,9 @@ public final class MountRender {
             GemRenderGltfModel model = GunModels.model(a.display().model());
             Matrix4f[] rest = model == null ? null : rest(model);
             Posed posed = model == null ? null : a.slot().equals(Slot.BIPOD) && deployed > 0
-                    ? bipodPosed(model, rest, a, deployed) : posed(model, rest, a, integrated ? flip : 0);
+                    ? bipodPosed(model, rest, a, deployed, pose != null && hasGround
+                    ? PLANE_FRAME.set(pose).mul(f).transformTranspose(PLANE.set(GROUND)) : null)
+                    : posed(model, rest, a, integrated ? flip : 0);
             Matrix4f[] drawn = posed == null ? null : animPalette != null && path.equals(animPath) ? animPalette
                     : posed.drawn;
             if (model != null && visit != null) {
@@ -351,10 +370,13 @@ public final class MountRender {
     }
 
     /**
-     * Legs swung about the {@code bipod} frame's X axis through its origin, splayed about its Z axis (left -, right +),
-     * both x smoothstep({@code progress}); per-model scratch.
+     * Legs swung about the {@code bipod} frame's X axis through its origin, splayed about its Z axis (left -, right +).
+     * {@code ground} (model space, + above): each leg stretched along itself in [{@link Bipods#LEG_MIN},
+     * {@link Bipods#LEG_MAX}] so its contact lands on it, swung short of {@link Bipods#DEPLOY_DEG} when nearer.
+     * Swing, splay, stretch x smoothstep({@code progress}); per-model scratch.
      */
-    private static Posed bipodPosed(GemRenderGltfModel model, Matrix4f[] rest, AttachmentDef a, float progress) {
+    private static Posed bipodPosed(GemRenderGltfModel model, Matrix4f[] rest, AttachmentDef a, float progress,
+                                    @Nullable Vector4fc ground) {
         Posed p = BIPOD.get(model);
         if (p == null) {
             p = new Posed(fresh(rest.length), fresh(rest.length));
@@ -363,17 +385,39 @@ public final class MountRender {
         for (int i = 0; i < rest.length; i++) {
             p.posed[i].set(rest[i]);
         }
-        a.semanticRig().require(RigRole.BIPOD).referenceTransform(FRAME_H);
+        SemanticRig rig = a.semanticRig();
+        rig.require(RigRole.BIPOD).referenceTransform(FRAME_H);
         FRAME_H.getTranslation(PIVOT);
         float e = progress * progress * (3 - 2 * Math.min(progress, 1));
         int[][] legs = LEGS.computeIfAbsent(model, m -> new int[][]{
-                subtree(m, a.semanticRig().require(RigRole.BIPOD_LEG_LEFT).gltfNodeName()),
-                subtree(m, a.semanticRig().require(RigRole.BIPOD_LEG_RIGHT).gltfNodeName())});
+                subtree(m, rig.require(RigRole.BIPOD_LEG_LEFT).gltfNodeName()),
+                subtree(m, rig.require(RigRole.BIPOD_LEG_RIGHT).gltfNodeName())});
+        float deploy = (float) Math.toRadians(Bipods.DEPLOY_DEG);
         for (int side = 0; side < 2; side++) {
-            SWING.translation(PIVOT);
-            SWING.mul(basis(FRAME_H)).rotateZ((side == 0 ? -1 : 1) * (float) Math.toRadians(Bipods.SPLAY_DEG) * e)
-                    .rotateX((float) Math.toRadians(Bipods.DEPLOY_DEG) * e)
-                    .mul(basisInverse(FRAME_H)).translate(-PIVOT.x, -PIVOT.y, -PIVOT.z);
+            float splay = (side == 0 ? -1 : 1) * (float) Math.toRadians(Bipods.SPLAY_DEG);
+            float swing = deploy, stretch = 1;
+            if (ground != null) {
+                rest[rig.require(side == 0 ? RigRole.BIPOD_LEFT_CONTACT : RigRole.BIPOD_RIGHT_CONTACT).nodeSlot()]
+                        .getTranslation(FOOT).sub(PIVOT, LEG);
+                float hinge = ground.x() * PIVOT.x + ground.y() * PIVOT.y + ground.z() * PIVOT.z + ground.w();
+                float down = reach(ground, splay, deploy), need = down < 0 ? -hinge / down : Float.NaN;
+                if (need >= Bipods.LEG_MIN) {
+                    stretch = Math.min(need, Bipods.LEG_MAX);
+                } else if (need < Bipods.LEG_MIN) {
+                    stretch = Bipods.LEG_MIN;
+                    float lo = 0, hi = deploy;
+                    for (int i = 0; i < 16; i++) {
+                        float mid = (lo + hi) / 2;
+                        if (hinge + stretch * reach(ground, splay, mid) > 0) {
+                            lo = mid;
+                        } else {
+                            hi = mid;
+                        }
+                    }
+                    swing = lo;
+                }
+            }
+            legSwing(splay * e, swing * e, 1 + (stretch - 1) * e);
             for (int i : legs[side]) {
                 p.posed[i].set(SWING).mul(rest[i]);
             }
@@ -383,6 +427,29 @@ public final class MountRender {
         }
         return p;
     }
+
+    /** {@code ground} normal . (leg {@link #LEG} swung by {@code splay}, {@code swing}): < 0 => reaches down. */
+    private static float reach(Vector4fc ground, float splay, float swing) {
+        basisInverse(FRAME_H).transformDirection(LEG, REACH);
+        REACH.rotateX(swing).rotateZ(splay);
+        basis(FRAME_H).transformDirection(REACH);
+        return ground.x() * REACH.x + ground.y() * REACH.y + ground.z() * REACH.z;
+    }
+
+    /** {@link #SWING} = T(pivot) B Rz(splay) Rx(swing) B^-1 S(leg {@link #LEG}, stretch) T(-pivot). */
+    private static void legSwing(float splay, float swing, float stretch) {
+        STRETCH.identity();
+        if (stretch != 1) {
+            float k = (stretch - 1) / LEG.lengthSquared();
+            STRETCH.m00(1 + k * LEG.x * LEG.x).m01(k * LEG.x * LEG.y).m02(k * LEG.x * LEG.z)
+                    .m10(k * LEG.y * LEG.x).m11(1 + k * LEG.y * LEG.y).m12(k * LEG.y * LEG.z)
+                    .m20(k * LEG.z * LEG.x).m21(k * LEG.z * LEG.y).m22(1 + k * LEG.z * LEG.z);
+        }
+        SWING.translation(PIVOT).mul(basis(FRAME_H)).rotateZ(splay).rotateX(swing).mul(basisInverse(FRAME_H))
+                .mul(STRETCH).translate(-PIVOT.x, -PIVOT.y, -PIVOT.z);
+    }
+
+    private static final Matrix4f STRETCH = new Matrix4f();
 
     private static final Matrix4f BASIS = new Matrix4f();
 

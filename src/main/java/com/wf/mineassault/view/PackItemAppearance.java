@@ -205,8 +205,14 @@ public final class PackItemAppearance implements ItemAppearance {
     private void transformInner(ItemStack stack, ItemDisplayContext ctx, PoseStack pose) {
         switch (ctx) {
             case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
-                transformHeldPose(ctx, pose);
                 Entity drawn = ThirdPersonAnim.drawing();
+                Matrix4fc seat = ThirdPersonArmAdapter.seat(drawn instanceof Player p ? p : null);
+                if (seat != null && gun != null) {
+                    pose.last().pose().set(seat);
+                    pose.last().normal().set(seat).normal();
+                } else {
+                    transformHeldPose(ctx, pose);
+                }
                 if (fx != null && drawn != null) {
                     fx.drawn(drawn, stack, pose.last().pose());
                 }

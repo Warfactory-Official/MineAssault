@@ -448,11 +448,12 @@ public final class LocalGun {
     }
 
     /** {@code round} null (cook-off) => the reference shot. */
-    private static void recoilShot(GunDef def, GunState s, @Nullable Round round, float now, Posture posture) {
+    private static void recoilShot(GunDef def, GunState s, @Nullable Round round, float loadedKg, float now,
+                                   Posture posture) {
         GunDef.Recoil r = def.recoil();
         LocalPlayer p = Minecraft.getInstance().player;
         float brace = Recoil.brace(r, posture, aim.rest);
-        ShotRules.Kick k = ShotRules.kick(def, s, round, ads.v(), posture, aim.rest, aim.fatigue, recoil.gap(now), air(),
+        ShotRules.Kick k = ShotRules.kick(def, s, round, loadedKg, ads.v(), posture, aim.rest, aim.fatigue, recoil.gap(now), air(),
                 ShotRules.moving(p.getX() - p.xo, p.getZ() - p.zo), !p.getOffhandItem().isEmpty(),
                 (float) Exo.recoilMul(p));
         recoil.shot(r.profile(), seed, now, k.pitch(), k.yaw(), Recoil.visualGain(brace, posture),
@@ -464,11 +465,11 @@ public final class LocalGun {
      * One predicted round ({@code round}) of weapon {@code def} left {@code sub} ticks after this tick; underbarrel =>
      * its fire clip, on the host too while its motions are armed (ends the host's running action).
      */
-    private static void shot(GunDef def, GunState s, Round round, boolean last, float sub, boolean under,
-                             float cycleS) {
+    private static void shot(GunDef def, GunState s, Round round, float loadedKg, boolean last, float sub,
+                             boolean under, float cycleS) {
         float now = now(sub);
         Posture posture = AhfStance.posture(Minecraft.getInstance().player);
-        recoilShot(def, s, round, now, posture);
+        recoilShot(def, s, round, loadedKg, now, posture);
         GunAction shot = GunAnimator.shotAction(last, ads.v() > 0.5F);
         (under ? underAnim : anim).play(shot, now, cycleS);
         if (under && anim.underMotions()) {
@@ -547,7 +548,8 @@ public final class LocalGun {
                                 tmp2, origin, f.shot().sightYaw(), f.shot().sightPitch(), f.shot().cone());
                         LAST_SHOT[0] = tmp2[0];
                         LAST_SHOT[1] = tmp2[1];
-                        shot(w, f.after(), round, GunLogic.roundsLeft(w, f.after()) == 0, f.sub(), armed.under(),
+                        shot(w, f.after(), round, ShotRules.loadedKg(def, host, armed, f.after()),
+                                GunLogic.roundsLeft(w, f.after()) == 0, f.sub(), armed.under(),
                                 (float) f.interval() / 20);
                     }
                 });
@@ -592,7 +594,7 @@ public final class LocalGun {
         boolean last = GunLogic.roundsLeft(held.def(), s) == 0;
         float now = now(0);
         Posture posture = AhfStance.posture(p);
-        recoilShot(held.def(), s, null, now, posture);
+        recoilShot(held.def(), s, null, (float) Weights.gun(held.def(), s), now, posture);
         anim.play(GunAnimator.shotAction(last, ads.v() > 0.5F), now);
         GunFx.shot(p, held.def(), s, casing, last, true, null);
     }

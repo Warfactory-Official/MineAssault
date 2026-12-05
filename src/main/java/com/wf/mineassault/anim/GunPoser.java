@@ -518,6 +518,14 @@ public class GunPoser {
         return true;
     }
 
+    /** {@code role}'s node position this pose, model units; false => no such role. */
+    public boolean rolePoint(RigRole role, Vector3f out) {
+        int slot = roleSlot(role);
+        if (slot < 0) return false;
+        handPalette[slot].getTranslation(out);
+        return true;
+    }
+
     /** grip_right position this pose, model units; false => none. */
     public boolean rightGrip(Vector3f out) {
         if (grip[0] < 0) return false;

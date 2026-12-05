@@ -422,7 +422,7 @@ public final class PackLoader {
                 proceduralSelector(c, id)), c)));
         Map<ResourceLocation, AttachmentDef> attachments = new LinkedHashMap<>();
         c.attachments().forEach((id, a) -> attachments.put(id, a.weapon() == null ? a
-                : a.withWeapon(recoil(MotionResolver.withFamilyMotions(c.motions(), a.weapon(), false), c))));
+                : a.withWeapon(recoil(MotionResolver.withFamilyMotions(c.motions(), a.weapon(), false), c, a.massKg()))));
         return new Content(c.packs(), c.calibres(), c.rounds(), c.roundSounds(), c.magazines(),
                 Collections.unmodifiableMap(guns), Collections.unmodifiableMap(attachments), c.grenades(), c.armor(),
                 c.backpacks(), c.families(), c.poseSets(), c.semanticRigs(),
@@ -444,13 +444,20 @@ public final class PackLoader {
     }
 
     private static GunDef recoil(GunDef g, Content c) {
+        return recoil(g, c, Float.NaN);
+    }
+
+    /** {@code mountKg} non-NaN => underbarrel weapon of that mount ({@link RecoilPhysics#linkUnder}). */
+    private static GunDef recoil(GunDef g, Content c, float mountKg) {
         ResourceLocation calibre = g.feed() instanceof GunDef.Feed.Internal in ? in.calibres().getFirst()
                 : g.magazines().isEmpty() ? null : c.magazines().get(g.magazines().getFirst()).calibre();
         AmmoVariant v = calibre == null || Ammo.calibre(calibre) == null ? null : Ammo.defaultVariant(calibre);
         RecoilPhysics.Shot ref = v == null ? null
                 : RecoilPhysics.shot(g, Round.of(c, v), KineticPresets.get(v.id()), g.velocityFactor());
         ResourceLocation ch = g.recoil().physics().character();
-        return g.withRecoil(RecoilPhysics.link(g, ref, ch == null ? null : c.unlinked().recoils().get(ch)));
+        RecoilDef character = ch == null ? null : c.unlinked().recoils().get(ch);
+        return g.withRecoil(Float.isNaN(mountKg) ? RecoilPhysics.link(g, ref, character)
+                : RecoilPhysics.linkUnder(g, mountKg, ref, character));
     }
 
     /** WFLib and pack calibres are both available after registration, before content is linked. */

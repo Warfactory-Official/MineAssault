@@ -1,5 +1,5 @@
-"""malib/a3_pose.py: retarget segments == A3 segments, IK keeps joints + lengths, hands on the gun, emitted channels
-drawn through the AHF BodyRenderer emulation (`Clip`): feet on the floor, joint speeds, loop closure."""
+"""malib/a3_pose.py: retarget segments == A3 segments, A3 frame kept (stance blade, prone heading, strafe pelvis),
+emitted channels drawn through the AHF BodyRenderer emulation (`Clip`): feet on the floor, joint speeds, loop closure."""
 from __future__ import annotations
 
 import json
@@ -12,29 +12,25 @@ from malib import a3_pose as a3
 from malib import pose_core as sp
 
 SETS = ('rifle_default', 'pistol_default', 'rpg')
-REQUIRED = {'hold_upper', 'aim_upper', 'walk_upper', 'run_upper', 'crouch_walk_upper', 'normal_fire_upper',
-            'aim_fire_upper', 'crouch_upper', 'crouch_aim_upper', 'crouch_normal_fire_upper', 'crouch_aim_fire_upper',
-            'hold_lower', 'walk_lower', 'walk_back_lower', 'walk_left_lower', 'walk_right_lower', 'run_lower',
-            'crouch_lower', 'crouch_walk_lower', 'crouch_walk_back_lower', 'crouch_walk_left_lower',
-            'crouch_walk_right_lower', 'lie', 'lie_aim', 'lie_aim_fire', 'lie_normal_fire', 'lie_move', 'ride_lower',
-            'empty'}
-LOOPS = ('walk_upper', 'run_upper', 'crouch_walk_upper', 'walk_lower', 'walk_back_lower', 'walk_left_lower',
-         'walk_right_lower', 'run_lower', 'crouch_walk_lower', 'crouch_walk_back_lower', 'crouch_walk_left_lower',
-         'crouch_walk_right_lower', 'lie_move')
-PAIRS = (('hold_upper', 'hold_lower'), ('walk_upper', 'walk_lower'), ('run_upper', 'run_lower'),
-         ('walk_upper', 'walk_back_lower'), ('walk_upper', 'walk_left_lower'), ('walk_upper', 'walk_right_lower'),
-         ('crouch_walk_upper', 'crouch_walk_lower'), ('crouch_upper', 'crouch_lower'))
+DIRS = ('', '_back', '_left', '_right')
+WALKS = [f'{base}{d}_{layer}' for base in ('walk', 'crouch_walk') for d in DIRS for layer in ('upper', 'lower')]
+REQUIRED = {'hold_upper', 'aim_upper', 'run_upper', 'normal_fire_upper', 'aim_fire_upper', 'crouch_upper',
+            'crouch_aim_upper', 'crouch_normal_fire_upper', 'crouch_aim_fire_upper', 'hold_lower', 'run_lower',
+            'crouch_lower', 'lie', 'lie_aim', 'lie_aim_fire', 'lie_normal_fire', 'ride_lower', 'empty',
+            *WALKS, *(f'aim_walk{d}_upper' for d in DIRS), *(f'lie_move{d}' for d in DIRS),
+            'sit', 'lie_to_sit', 'sit_to_lie', *(f'sit_move{d}' for d in DIRS)}
+LOOPS = (*WALKS, 'run_upper', 'run_lower', *(f'lie_move{d}' for d in DIRS), *(f'sit_move{d}' for d in DIRS))
+PAIRS = (('hold_upper', 'hold_lower'), ('run_upper', 'run_lower'), ('crouch_upper', 'crouch_lower'),
+         *((f'walk{d}_upper', f'walk{d}_lower') for d in DIRS),
+         *((f'crouch_walk{d}_upper', f'crouch_walk{d}_lower') for d in DIRS))
 # model px -> m
 PX = sp.SCALE / 16
 # hand / foot world speed limit, m/s (sprint hand ~ 5)
 SPEED_MAX = 9.0
 # lowest foot end above the floor / below it, model px
-HOVER_MAX = {'hold_lower': 2.5, 'walk_lower': 3.5, 'walk_back_lower': 3.5, 'walk_left_lower': 3.5,
-             'walk_right_lower': 3.5, 'run_lower': 7.0}
+HOVER_MAX = {'hold_lower': 2.5, 'walk_lower': 7.0, 'walk_back_lower': 7.0, 'walk_left_lower': 7.0,
+             'walk_right_lower': 7.0, 'run_lower': 7.0}
 SINK_MAX = 0.6
-TORSO = {'chest': (np.array([-4.0, 0, -2]), np.array([4.0, 6, 2])), 'body': (np.array([-4.0, 6, -2]), np.array([4.0, 12, 2]))}
-TORSO_SKIN = 2.0
-
 DEFAULT = {'head': (0, 0, 0), 'torso': (0, 0, 0), 'right_arm': (-5, 2, 0), 'left_arm': (5, 2, 0),
            'right_leg': (-1.9, 12, 0.1), 'left_leg': (1.9, 12, 0.1)}
 BONES = ('body', 'chest', 'head', 'right_arm', 'right_forearm', 'left_arm', 'left_forearm', 'right_leg', 'right_shin',
@@ -139,60 +135,8 @@ class A3PoseTest(unittest.TestCase):
                     got = G[bone][:3, :3] @ axis
                     self.assertGreater(want @ got / np.linalg.norm(want), 1 - 1e-9, f'{name} {bone}')
 
-    def gun_frames(self, set_name, clip):
-        gun, tok, cat, bone = a3.GUN_SETS[set_name]
-        s = a3.Source(a3.load(a3.gun_sources(cat, tok)[clip], cat), True, bone)
-        free = a3.support_free(s)
-        return gun, s, a3.hold_gun(a3.build_frames(s, gun), gun, False, clip in a3.AIMED, free), free
-
-    def test_joints_connected_rigid(self):
-        """both arm parts share the elbow, bone lengths == rest after the gun IK"""
-        for set_name in SETS:
-            for clip in ('hold_upper', 'walk_upper', 'crouch_aim_upper'):
-                _, _, frames, _ = self.gun_frames(set_name, clip)
-                for G in frames:
-                    for side in a3.SIDE:
-                        s0, e0, w0 = sp.ARM_POINTS[side]
-                        elbow = (G[side + '_arm'] @ np.r_[e0, 1])[:3]
-                        self.assertLess(np.linalg.norm(elbow - (G[side + '_forearm'] @ np.r_[e0, 1])[:3]), 1e-6)
-                        wrist = (G[side + '_forearm'] @ np.r_[w0, 1])[:3]
-                        shoulder = (G[side + '_arm'] @ np.r_[s0, 1])[:3]
-                        self.assertAlmostEqual(np.linalg.norm(wrist - elbow), np.linalg.norm(w0 - e0), 6)
-                        self.assertAlmostEqual(np.linalg.norm(elbow - shoulder), np.linalg.norm(e0 - s0), 6)
-
-    def test_hands_on_gun(self):
-        """right wrist on the gun origin, left on its A3 gun-frame point (reach pull <= 4 cm); `Pose.clear` moves < 0.5 px"""
-        for set_name in SETS:
-            for clip in ('hold_upper', 'aim_upper', 'walk_upper', 'run_upper', 'crouch_upper', 'crouch_aim_upper'):
-                gun, s, frames, free = self.gun_frames(set_name, clip)
-                for k, G in enumerate(frames):
-                    wr = (G['right_forearm'] @ np.r_[a3.WRIST['right'], 1])[:3]
-                    self.assertLess(np.linalg.norm(wr - G['gun'][:3, 3]), 0.04, (set_name, clip, k))
-                    if not free:
-                        want = G['gun'][:3, 3] + G['gun'][:3, :3] @ frames.left_local[k]
-                        wl = (G['left_forearm'] @ np.r_[a3.WRIST['left'], 1])[:3]
-                        self.assertLess(np.linalg.norm(wl - want), 0.04, (set_name, clip, k))
-                with a3.clear_probe() as drops:
-                    for G in frames:
-                        sp.Pose(G, gun, 0.0, clip in a3.AIMED)
-                self.assertLess(max(np.linalg.norm(d) for d in drops), 0.5, (set_name, clip))
-
-    def test_limbs_clear_of_torso(self):
-        """elbows / fists outside the torso halves (rest boxes in the chest / body frames) by TORSO_SKIN px"""
-        for set_name in SETS:
-            for clip in ('hold_upper', 'aim_upper', 'walk_upper', 'run_upper', 'crouch_upper', 'crouch_aim_upper'):
-                _, _, frames, _ = self.gun_frames(set_name, clip)
-                for G in frames:
-                    for side in a3.SIDE:
-                        for bone, pt in ((side + '_arm', sp.ARM_POINTS[side][1]), (side + '_forearm', sp.ARM_POINTS[side][2])):
-                            world = (G[bone] @ np.r_[pt, 1])[:3]
-                            for part, (lo, hi) in TORSO.items():
-                                q = (sp.F_INV @ (np.linalg.inv(G[part]) @ np.r_[world, 1]))[:3]
-                                depth = np.minimum(q - lo, hi - q).min()
-                                self.assertLess(depth, TORSO_SKIN, (set_name, clip, bone, part))
-
     def test_fire_kicks_and_returns(self):
-        """one-shots start and end on their base pose, the kick moves the right arm"""
+        """one-shots start and end on their base pose, the kick bends the chest"""
         base = {'normal_fire_upper': 'hold_upper', 'aim_fire_upper': 'aim_upper', 'crouch_aim_fire_upper': 'crouch_aim_upper'}
         for s, anims in self.sets.items():
             for fire, hold in base.items():
@@ -201,8 +145,8 @@ class A3PoseTest(unittest.TestCase):
                     kf, kh = np.array(keys(f[b]['rotation'])), np.array(keys(h[b]['rotation']))
                     self.assertLess(np.abs(kf[0] - kh[0]).max(), 1.5, (s, fire, b))
                     self.assertLess(np.abs(kf[-1] - kf[0]).max(), 1.5, (s, fire, b))
-                kick = np.array(keys(f['right_arm']['rotation']))
-                self.assertGreater(np.abs(kick - kick[0]).max(), 1.5, (s, fire))
+                kick = np.array(keys(f['torso_bend']['rotation']))
+                self.assertGreater(np.abs(kick - kick[0]).max(), 0.5, (s, fire))
 
     def test_loop_closure(self):
         """the step from the last key to the first is no bigger than the clip's largest step"""
@@ -259,58 +203,74 @@ class Gait(unittest.TestCase):
         self.assertLess(np.abs(s.Wb[0] - a3.Source(a3.load('AmovPercMrunSlowWrflDf', 'rifle'), True,
                                                    gait=True).Wb[0]).max(), 1e-9)
 
-    def test_strafe_lowers_use_the_walk_moves_and_stride_rates(self):
+    def test_directional_clips_share_the_run_move_and_carry_a_stride_rate(self):
         src = a3.gun_sources('rifle', 'rfl')
-        for sfx in ('_back', '_left', '_right'):
-            self.assertIn('Mwlk', src[f'walk{sfx}_lower'])
         doc = json.loads((a3.sp.OUT / 'rifle_default.json').read_text())['animations']
-        for name, rate in a3.STRIDE_RATE.items():
-            self.assertEqual(doc[name]['stride_rate'], rate, name)
+        for sfx in DIRS:
+            self.assertIn('Mrun', src[f'walk{sfx}_lower'])
+            self.assertEqual(src[f'walk{sfx}_upper'], src[f'walk{sfx}_lower'])
+            self.assertEqual(doc[f'walk{sfx}_upper']['stride_rate'], doc[f'walk{sfx}_lower']['stride_rate'])
+            self.assertEqual(doc[f'walk{sfx}_lower']['stride_rate'], a3.RATE_SLOW if sfx else a3.RATE, sfx)
 
-    def test_aim_chest(self):
-        """aimed standing upper: chest AIM_CHEST_YAW right of the barrel, lean <= AIM_LEAN_MAX"""
-        src = a3.gun_sources('rifle', 'rfl')
-        s = a3.Source(a3.load(src['aim_upper'], 'rifle'), True, 'weapon')
-        fr = a3.hold_gun(a3.build_frames(s, 'rifle', False), 'rifle', False, True, a3.support_free(s),
-                         a3.seat_of('rifle', 'aim_upper'), a3.blade_of('rifle', 'aim_upper'))
-        G = fr[0]
-        yaw = math.degrees(sp.yaw_of(G['chest'][:3, :3] @ a3.FWD) - sp.yaw_of(G['gun'][:3, 0]))
-        lean = math.degrees(math.acos(float((G['chest'][:3, :3] @ a3.Z)[2])))
-        self.assertAlmostEqual(yaw, a3.AIM_CHEST_YAW['rifle'], delta=3.0)
-        self.assertLessEqual(lean, a3.AIM_LEAN_MAX + 0.5)
 
-    def test_gun_seat(self):
-        """every non-sprint upright upper of the generated sets: rifle butt in front of the chest at the right pocket,
-        pistol grip >= 0.45 m ahead of the chest (arms out), barrel level on the look, grip within the game arm's reach"""
-        for set_name, point in (('rifle_default', a3.BUTT_POINT), ('pistol_default', (0.0, 0.0, 0.0))):
-            clips = a3.gun_set(set_name)
-            for name in ('hold_upper', 'aim_upper', 'walk_upper', 'crouch_upper', 'crouch_aim_upper',
-                         'crouch_walk_upper', 'aim_fire_upper'):
-                G = clips[name]['frames'][0]
-                p = (np.linalg.inv(G['chest']) @ G['gun'] @ np.r_[point, 1])[:3]
-                if set_name == 'rifle_default':
-                    self.assertLess(p[1], -0.125, f'{set_name} {name} butt behind the chest front {p}')
-                else:
-                    self.assertLess(p[1], -0.45, f'{set_name} {name} grip tucked {p}')
-                self.assertGreater(-G['gun'][1, 0], 0.98, f'{set_name} {name} barrel off the look')
-                sh = (G['chest'] @ np.r_[a3.GAME_SHOULDER['right'], 1])[:3]
-                self.assertLess(np.linalg.norm(G['gun'][:3, 3] - sh), a3.GAME_REACH, f'{set_name} {name} grip out of reach')
+def chest_yaw(G):
+    """deg, + = right shoulder back"""
+    s = (G['chest'] @ np.r_[a3.SHOULDER['right'], 1] - G['chest'] @ np.r_[a3.SHOULDER['left'], 1])[:3]
+    return math.degrees(math.atan2(s[1], -s[0]))
 
-    def test_prone_directions(self):
-        anims = json.loads((sp.OUT / 'rifle_default.json').read_text())['animations']
-        for n in ('lie_move_back', 'lie_move_left', 'lie_move_right'):
-            self.assertIn(n, anims)
+
+class Frame(unittest.TestCase):
+    """A3 model frame kept: +Z (Blender -Y) = look"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.clips = a3.gun_set('rifle_default')
+
+    def test_stand_blade(self):
+        self.assertAlmostEqual(chest_yaw(self.clips['aim_upper']['frames'][0]), 27.0, delta=5.0)
+
+    def test_prone_lies_along_the_look(self):
+        G = self.clips['lie_aim']['frames'][0]
+        spine = (G['chest'] @ np.r_[a3.NECK, 1] - G['body'] @ np.r_[a3.HIP, 1])[:3]
+        heading = math.degrees(math.atan2(-spine[0], -spine[1]))
+        self.assertLess(abs(heading), 20.0)
+        self.assertLess(abs(spine[2]) / np.linalg.norm(spine), 0.45)
+
+    def test_strafe_turns_the_pelvis_into_the_travel(self):
+        def hip_yaw(name):
+            out = []
+            for G in self.clips[name]['frames']:
+                s = (G['right_leg'] @ np.r_[a3.LEG_HIP['right'], 1] - G['left_leg'] @ np.r_[a3.LEG_HIP['left'], 1])[:3]
+                out.append(math.degrees(math.atan2(s[1], -s[0])))
+            return float(np.mean(out))
+        self.assertLess(hip_yaw('walk_left_lower'), -25.0)
+        self.assertGreater(hip_yaw('walk_right_lower'), 25.0)
+
+    def test_no_gun_channel(self):
+        doc = json.loads((sp.OUT / 'rifle_default.json').read_text())['animations']
+        for name, clip in doc.items():
+            if name not in sp.KEEP:
+                self.assertNotIn('right_item', clip['bones'], name)
+
+    def test_stance_deltas_rebuild_the_target(self):
+        """reference channels + delta == target channels (rotation premultiplied)"""
+        name, target, ref, lying, bones = a3.STANCE_DELTA[0]
+        t, r = a3.stance_pose(target, lying), a3.stance_pose(ref, lying)
+        delta, _ = a3.stance_delta(t, r, lying, bones, np.eye(4))
+        pt, pr = sp.Pose(t, None, 1.0, False), sp.Pose(r, None, 1.0, False)
+        for b in bones:
+            d = zyx(*(math.radians(x) for x in delta[b][0]))[:3, :3]
+            self.assertLess(np.abs(d @ pr.ch[b][0] - pt.ch[b][0]).max(), 1e-6, b)
 
 
 if __name__ == '__main__':
     unittest.main()
 
 
-def test_mirror_frame_swaps_hands_and_keeps_gun_handed():
+def test_mirror_frame_swaps_sides():
     import numpy as np
-    from malib import a3_pose as a, pose_core as sp
-    src = a.Source(a.load('AmovPercMstpSlowWrflDnon', 'rifle'), True, 'weapon')
-    G = a.hold_gun(a.build_frames(src, 'rifle'), 'rifle', False, False, a.support_free(src))[0]
+    from malib import a3_pose as a
+    G = a.build_frames(a.Source(a.load('AmovPercMstpSrasWrflDnon', 'rifle'), True))[0]
     M = a.mirror_frame(G)
     twice = a.mirror_frame(M)
     for k in G:
@@ -318,8 +278,6 @@ def test_mirror_frame_swaps_hands_and_keeps_gun_handed():
     wr = (G['right_forearm'] @ np.r_[a.WRIST['right'], 1])[:3]
     wl = (M['left_forearm'] @ np.r_[a.WRIST['left'], 1])[:3]
     assert np.allclose(wl, wr * [-1, 1, 1], atol=1e-9)
-    assert np.linalg.det(M['gun'][:3, :3]) > 0.99
-    assert np.allclose(M['gun'][:3, 0], G['gun'][:3, 0] * [-1, 1, 1])
 
 
 def test_strafe_camera_curves_are_closed_and_rotation_means_removed():

@@ -1,62 +1,54 @@
 """Built-in third-person gun / grenade pose sets + AHF transitions / ladder from Arma 3 RTM moves (`tools/a3_dump`,
-schema `tools/a3/README.md`) retargeted onto the AHF jointed body. Same files, clip names, `clip_json` channels as
-`pose_core` (PA `body` = hip, torso = pelvis + chest twist, `*_bend` swings, `right_item` = gun).
+schema `tools/a3/README.md`) retargeted onto the AHF jointed body. `clip_json` channels as `pose_core` (PA `body` = hip,
+torso = pelvis + chest twist, `*_bend` swings).
 
 Retarget (A3 `pos` ignored except pelvis: not rigid pivots):
 - FK over rest pivots; Blender `Wb = M W M^T`, `M`: Arma (x, y, z) -> (-x, -z, y) (reflection).
 - MC bone rotation = A3 source bone `Wb Q`; `Q` = minimal turn MC rest axis -> A3 rest segment; MC lengths kept.
-- Looped travel moves: one gait cycle only (`gait_cycles`; A3 run / walk loops hold 2-4, MC plays one loop per stride).
+- Frame = A3 model frame, +Z = look / travel reference. Heading by mean pelvis yaw FORBIDDEN: stance blade (33 deg) and
+  strafe pelvis turn (-41 / +52 deg) lost.
+- Looped travel moves: one gait cycle only (`gait_cycles`; A3 run / walk loops hold 2-4, MC plays one loop per stride);
+  `stride_rate` fixed (`RATE`, `RATE_SLOW`).
 - Hip height = max(feet at A3 ankle height - `ANKLE`, `FLOOR_POINTS` >= 0); pelvis xy = A3 - clip mean.
-- Clip heading = mean pelvis yaw -> forward. Aimed clips: `level_barrel` (barrel onto the look).
-- Gun frame = A3 `weapon` / `launcher` bone (+Z barrel, +Y up), origin = right wrist + `PALM`. Grip + left hand mapped
-  from the shoulder midpoint in the chest frame (`S_LAT`, `S_ARM`), pulled in until reachable (`reach_fit`); arms
-  `two_bone`. Left hand free when its mean distance to the barrel > `SUPPORT_MAX`. Gun + hands out of the head cube.
-- Upright uppers except sprint (`hold_gun`): chest `AIM_CHEST_YAW[gun]` right of the barrel, lean <= `AIM_LEAN_MAX`
-  (`shoulder_aim`), head level on the look (`face_head`), gun seated in the chest frame (`seat_of`: rifle butt -> chest-front
-  pocket, pistol grip at the game arm's reach, launcher tube on the shoulder, rigid), frame 0's arms carried by the chest
-  (`carry_arms`), clip arms <= `CLIP_STRETCH` (elbow = game solve pole). A3 proportions: butt 0.05-0.22 m inside the MC
-  chest, pistol grip 0.37 m off the shoulder.
-- Unaimed uppers (`LEVELED`): barrel turned level onto the look about the right shoulder (A3 low ready aims 60-95 deg
-  across the body). Gait uppers: chest sway scaled `SWAY_KEEP` (`damp_sway`).
-- Fire = aim / hold pose + pitch kick (`KICK`); A3 has no fire move.
-- lie_move = crawl hips + legs, the propped aimed `lie_aim` upper (chest on the elbows, head up) riding the hips: A3 crawl wrist bend ~80 deg => Euler gimbal,
-  `right_item` x / z wind a turn per loop.
+- Gun sets = body only. Gun + both arms: runtime (`ThirdPersonArmAdapter` seat + IK); clip arms unused by gun sets.
+  A3 `weapon` bone FORBIDDEN as barrel: no constant axis fits (residual <= 43 deg over the aimed static moves, engine
+  aims at runtime); whole-body yaw by it lay prone bodies 68 deg off the look.
+- Heads level on the look (`face_head`); runtime adds look pitch + cheek weld.
+- Fire = base pose + chest pitch (`KICK`); A3 has no fire move.
 - Loop sources closing > 0.5 deg (pistol Ppne Mrun 14 deg): gap spread linearly (`Move.close`).
 
-Source map; move = `Amov<P stance>M<motion><S level>W<weapon><D dir>`, W rfl / pst / lnr (`launcher` bone) / non,
-Slow lowered, Sras raised, Perc stand, Pknl crouch, Ppne prone; Slow -> Sras where A3 has no lowered move
-(launcher crouch / prone). MC walk 4.3 m/s ~ A3 run, MC sprint ~ A3 eva.
+Source map; move = `Amov<P stance>M<motion><S level>W<weapon><D dir>`, W rfl / pst / lnr / non, Slow lowered, Sras
+raised, Perc stand, Pknl crouch, Ppne prone; first existing of Sras / Slow x motion fallbacks (`gun_sources`).
 | clip | A3 |
 |---|---|
-| hold_upper, hold_lower | Perc Mstp Slow Dnon |
-| aim_upper | Perc Mstp Sras Dnon |
-| walk_upper, walk(_dir)_lower | Perc Mrun Slow Df / Db / Dl / Dr |
+| hold_upper, aim_upper, hold_lower | Perc Mstp Sras Dnon |
+| walk(_dir)_upper, aim_walk(_dir)_upper (sway x `AIM_SWAY`), walk(_dir)_lower | Perc Mrun Sras Df / Db / Dl / Dr |
 | run_upper, run_lower | Perc Meva Slow Df |
-| crouch_upper, crouch_lower | Pknl Mstp Slow Dnon |
-| crouch_aim_upper | Pknl Mstp Sras Dnon |
-| crouch_walk_upper, crouch_walk(_dir)_lower | Pknl Mwlk Slow Df / Db / Dl / Dr |
+| crouch_upper, crouch_aim_upper, crouch_lower | Pknl Mstp Sras Dnon |
+| crouch_walk(_dir)_upper, crouch_walk(_dir)_lower | Pknl Mwlk Sras D* |
 | lie, lie_aim | Ppne Mstp Sras Dnon |
-| lie_move(_back / _left / _right) | Ppne Mrun Slow Df / Db / Dl / Dr hips + legs under the propped `lie_aim` upper (not read by AHF `GunPoses` yet: lying picks `lie_move` only) |
-| normal_fire (+ crouch_, lie_) | hold / crouch_upper / lie + kick |
-| aim_fire (+ crouch_, lie_) | aim / crouch_aim_upper / lie_aim + kick |
+| lie_move(_dir) | Ppne Mrun Slow D* |
+| sit (PRONE level 1) | `AadjPpne Mstp Sras Dup`; unarmed `AmovPsit .. _ground` |
+| sit_move(_dir) | `AadjPpne Mwlk Sras Dup_f / b / l / r`; unarmed: rifle body, arms of its `sit` on the chest |
+| lie_to_sit, sit_to_lie | `<lie>_<sit>`, `<sit>_<lie>`; hip travel between the ends off |
+| normal_fire / aim_fire (+ crouch_, lie_) | base + kick |
 | grenade hold / walk / run / crouch / lowers | unarmed Snon Wnon, same motions |
 | grenade aim_upper, crouch_aim_upper | `GestureThrowGrenadeUna` frame, right hand furthest back |
 | grenade (crouch_)(normal, aim)_fire_upper | `GestureThrowGrenadeUna`, last ticks eased into hold / crouch idle |
 | AHF transitions (6) | unarmed `AmovP<a>MstpSnonWnonDnon_AmovP<b>MstpSnonWnonDnon` |
 | AHF ladder `climb` | `LadderCivilUpLoop` |
-Mirror: `MIRRORED` upper clips + `_mirror` = the same pose reflected across x = 0 (`mirror_frame`: bones swapped `S G S`, gun frame
-keeps its handedness) = gun on the left shoulder, played while leaning / stepping left (AHF `GunPoses.MIRROR`, `StanceState.shoulder`).
-Gait: one A3 cycle per loop (`gait_cycles`); rifle `walk_lower` = Perc Mrun Sras Df, `walk_(back|left|right)_lower` = Perc Mwlk Slow D* (knee ranges of the Igblon reference); `STRIDE_RATE` -> clip key `stride_rate`.
+Mirror: every `*_upper` + `_mirror` = the pose reflected across x = 0 (`mirror_frame`), played with the gun on the left
+shoulder (AHF `GunPoses.MIRROR`, `StanceState.shoulder`); launcher none.
 Kept / hand-made (no A3 source): grenade `reload_upper` (pin pull: fists to the chest, `pin_pull`), `grenade_lying.json`,
 `ride_lower` / `empty` (TACZ), AHF `downed.json` + `stand_to_downed` / `downed_to_stand` (DOWNED = upright kneel,
-1.05 m; A3 injured moves lie flat), `stance.json` (hand-made), `minigun.json` (TACZ).
+1.05 m; A3 injured moves lie flat), `minigun.json` (TACZ).
 """
 from __future__ import annotations
 
-import contextlib
 import gzip
 import json
 import math
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -70,13 +62,7 @@ TICK = sp.TICK
 M = np.array([[-1.0, 0, 0], [0, 0, -1], [0, 1, 0]])
 # A3 flat-foot ankle height
 ANKLE = 0.1176
-# MC shoulder -> fist 0.633 m over A3 arm pivot -> hand pivot 0.563 m
-S_ARM = 0.633 / 0.563
-# chest-frame lateral scale: MC shoulder half width 0.3125 over A3 0.203
-S_LAT = 0.3125 / 0.203
 S_H = 1.1
-PALM = 0.05
-SUPPORT_MAX = 0.15
 
 BODY = ['pelvis', 'spine', 'spine1', 'spine2', 'spine3', 'neck', 'neck1', 'head', 'leftshoulder', 'leftarm',
         'leftarmroll', 'leftforearm', 'leftforearmroll', 'lefthand', 'rightshoulder', 'rightarm', 'rightarmroll',
@@ -323,19 +309,10 @@ def lift(G, h):
     return {k: t @ v for k, v in G.items()}
 
 
-def barrel_frame(Wg, origin):
-    """gun frame for `sp.Pose`: columns barrel, up x barrel, up (Blender)"""
-    b = Wg @ FWD
-    u = Wg @ Z
-    m = np.eye(4)
-    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = b, np.cross(u, b), u, origin
-    return m
-
-
 class Source:
-    """One A3 move sampled at 20 ticks/s, FK'd to Blender, heading-normalised."""
+    """One A3 move sampled at 20 ticks/s, FK'd to Blender; model +Z (look / travel reference) = Blender -Y."""
 
-    def __init__(self, mv: Move, loop: bool, gun_bone=None, travel=False, ticks=None, gait=False):
+    def __init__(self, mv: Move, loop: bool, travel=False, ticks=None, gait=False):
         self.mv, self.loop = mv, loop
         cyc = gait_cycles(mv) if gait and loop else 1
         if loop and len(mv.times) > 1 and cyc == 1:
@@ -351,26 +328,20 @@ class Source:
             rot, pos = sample(mv, phases, loop)
         Wb, Pb = zip(*(to_blender(*fk(r, p)) for r, p in zip(rot, pos)))
         self.Wb, self.Pb = np.array(Wb), np.array(Pb)
-        self.Wg = None
-        if gun_bone:
-            gi = mv.bones.index(gun_bone)
-            self.Wg = np.array([M @ sp.mat(np.r_[r[gi][3], r[gi][:3]]) @ M.T for r in rot])
-        v = (self.Wb[:, IDX['pelvis']] @ FWD)[:, :2].sum(0)
-        rz = sp.axis_angle(Z, sp.yaw_of((v[0], v[1], 0)))
-        self.Wb = np.einsum('ij,nbjk->nbik', rz, self.Wb)
-        self.Pb = self.Pb @ rz.T
-        if self.Wg is not None:
-            self.Wg = np.einsum('ij,njk->nik', rz, self.Wg)
         p = self.Pb[:, IDX['pelvis'], :2]
         self.xy = p - (p[0] if travel else p.mean(0))
         self.floor = np.array([[max(0.0, self.Pb[k, IDX[s + 'foot'], 2] - ANKLE) * K_Z for s in ('right', 'left')]
                                for k in range(len(self.Pb))])
 
-    def pose(self, k):
-        """(MC G dict with the hip on the ground plane) of tick k"""
+    def pose(self, k, spine=1.0):
+        """(MC G dict with the hip on the ground plane) of tick k; `spine`: share of the chest's turn off the pelvis"""
         q = rest_fix()
         Wb = self.Wb[k]
         R = {b: Wb[IDX[SOURCES[b][0]]] @ q[b] for b in SOURCES}
+        rel = sp.quat(R['body'].T @ R['chest'])
+        n = np.linalg.norm(rel[1:])
+        if spine != 1.0 and n > 1e-9:
+            R['chest'] = R['body'] @ sp.axis_angle(rel[1:], spine * 2 * math.atan2(n, rel[0]))
         return chain(R, S_H * self.xy[k])
 
     def grounded(self, k, G, lying):
@@ -381,131 +352,131 @@ class Source:
                 h = max(h, self.floor[k][j] - (G[s + '_shin'] @ np.r_[ANK[s], 1])[2])
         return lift(G, h)
 
-    def grip(self, k):
-        """A3 right-hand grip point + palm, left hand, gun frame (Blender, A3 metres)"""
-        Pb, Wb = self.Pb[k], self.Wb[k]
-        fore = Pb[IDX['righthand']] - Pb[IDX['rightforearm']]
-        fore /= np.linalg.norm(fore)
-        return Pb[IDX['righthand']] + PALM * fore, Pb[IDX['lefthand']], Pb[IDX['rightarm']]
+
+# upright: chest turn off the pelvis kept. A3 spine curves over 4 bones (pelvis 4 deg, chest 42 deg); one waist hinge at
+# the full angle reads hunched (user 2026-12-05)
+SPINE = 0.5
 
 
-def support_free(src: Source) -> bool:
-    """left hand off the gun for the whole clip"""
-    d = []
-    for k in range(len(src.Pb)):
-        og, lh, _ = src.grip(k)
-        b = src.Wg[k] @ FWD
-        v = lh - og
-        d.append(np.linalg.norm(v - (v @ b) * b))
-    return float(np.mean(d)) > SUPPORT_MAX
+# MC leg = thigh + shin, no foot: the shin end is the sole => A3 shin tilt (knee ahead of a flat foot) draws a planted
+# foot on its toe edge (user 2026-12-05: "walking on toes, the legs do not properly settle down"). Hip 5 cm under
+# full leg length = 42 deg knee, 21 deg sole => planted foot (A3 foot height < PLANT_H, shin tilt < PLANT_TILT): hip
+# raised to STRAIGHT of the leg, ankle on the floor, leg re-solved (`settle`).
+LEG_L = 0.375
+PLANT_H = 0.05
+PLANT_TILT = (50.0, 70.0)
+STRAIGHT = 0.99
+REACH = 2 * LEG_L * STRAIGHT
+# idle (single-frame) clips: planted foot at most this far from under its hip, m (A3 combat stance 0.15 - 0.2:
+# rear shin 30 deg)
+STANCE = 0.1
 
 
-class Frames(list):
-    """per-tick pose dicts; `left_local`: left hand target in the gun frame per tick (None: free)"""
-    left_local = None
+def leg_points(G, s):
+    return ((G[s + '_leg'] @ np.r_[LEG_HIP[s], 1])[:3], (G[s + '_shin'] @ np.r_[KNEE[s], 1])[:3],
+            (G[s + '_shin'] @ np.r_[ANK[s], 1])[:3])
 
 
-ARM_REACH = 0.97 * (np.linalg.norm(sp.ARM_POINTS['right'][1] - sp.ARM_POINTS['right'][0])
-                    + np.linalg.norm(sp.ARM_POINTS['right'][2] - sp.ARM_POINTS['right'][1]))
+def set_leg(G, s, hip, knee, ank):
+    """thigh / shin of side `s` onto the segments hip -> knee -> ankle, twist kept (minimal turn)"""
+    for bone, a, b, joint in ((s + '_leg', hip, knee, LEG_HIP[s]), (s + '_shin', knee, ank, KNEE[s])):
+        r = G[bone][:3, :3]
+        G[bone] = sp.tr(a) @ hom(turn(r @ DOWN, (b - a) / np.linalg.norm(b - a)) @ r) @ sp.tr(-joint)
 
 
-def chest_map(src: Source, k, G, p):
-    """A3 point -> MC: chest-frame offset from the shoulder midpoint scaled (S_LAT, S_ARM, S_ARM)"""
-    Wb, Pb = src.Wb[k][IDX['spine3']], src.Pb[k]
-    c0 = (Pb[IDX['rightarm']] + Pb[IDX['leftarm']]) / 2
-    return shoulder_mid(G) + Wb @ (np.array([S_LAT, S_ARM, S_ARM]) * (Wb.T @ (p - c0)))
+def solve_leg(hip, target, pole):
+    """(knee, ankle): ankle at `target` (pulled inside reach), knee on the side of `pole`"""
+    v = target - hip
+    n = np.linalg.norm(v)
+    reach = 2 * LEG_L * 0.999
+    if n > reach:
+        v, n = v * reach / n, reach
+    p = pole - hip
+    p = p - (p @ v) / (n * n) * v
+    if np.linalg.norm(p) < 1e-6:
+        p = FWD - (FWD @ v) / (n * n) * v
+    return hip + v / 2 + math.sqrt(LEG_L ** 2 - (n / 2) ** 2) * p / np.linalg.norm(p), hip + v
+
+
+def plant(src: Source, k, G):
+    """plant weight of the right, left foot of grounded `G`"""
+    out = []
+    for j, s in enumerate(('right', 'left')):
+        _, knee, ank = leg_points(G, s)
+        tilt = math.degrees(math.acos(np.clip((knee - ank)[2] / np.linalg.norm(knee - ank), -1, 1)))
+        out.append(sp.smooth(1 - np.clip(src.floor[k][j] / PLANT_H, 0, 1))
+                   * sp.smooth(np.clip((PLANT_TILT[1] - tilt) / (PLANT_TILT[1] - PLANT_TILT[0]), 0, 1)))
+    return out
+
+
+def settle(G, weights, idle):
+    """grounded `G`: hip raised until a planted leg reaches STRAIGHT of its length, planted ankles on the
+    floor; the other planted foot slid toward the hip into that reach (wide A3 stance: rear knee 60 deg)"""
+    legs = {}
+    dh = 0.0
+    for s, w in zip(('right', 'left'), weights):
+        hip, knee, ank = leg_points(G, s)
+        flat = np.linalg.norm((hip - ank)[:2])
+        if idle:
+            flat = min(flat, STANCE)
+        legs[s] = (w, hip, knee, ank)
+        dh = max(dh, w * (math.sqrt(max(REACH ** 2 - flat * flat, 0.0)) - hip[2]))
+    G = lift(G, dh)
+    up = np.array([0, 0, dh])
+    for s, (w, hip, knee, ank) in legs.items():
+        if w < 1e-3:
+            continue
+        hip = hip + up
+        at = np.array([ank[0], ank[1], 0.0])
+        off = (at - hip)[:2]
+        far = math.sqrt(max(REACH ** 2 - hip[2] ** 2, 0.0))
+        if idle:
+            far = min(far, STANCE)
+        if np.linalg.norm(off) > far:
+            at[:2] = hip[:2] + off * far / np.linalg.norm(off)
+        set_leg(G, s, hip, *solve_leg(hip, ank + up + (at - ank - up) * w, knee + up))
+    # tilted sole's corner under the floor: whole body up (ankle up instead = 2 cm shorter leg = 16 deg more knee)
+    return lift(G, max(0.0, -lowest(G)))
+
+
+def build_frames(src: Source, lying=False, ground=True, flat=False):
+    """per-tick pose dicts; `ground` False: hip bob only (ladder); `flat`: `settle`"""
+    bob = src.Pb[:, IDX['pelvis'], 2] - src.Pb[:, IDX['pelvis'], 2].mean()
+    spine = 1.0 if lying else SPINE
+    if flat:
+        gs = [src.grounded(k, src.pose(k, spine), False) for k in range(len(src.Pb))]
+        w = np.array([plant(src, k, g) for k, g in enumerate(gs)])
+        if len(gs) > 2 and src.loop:
+            # landing / lift-off over 3 ticks
+            w = (np.roll(w, 1, 0) + 2 * w + np.roll(w, -1, 0)) / 4
+        return [settle(g, wk, len(gs) == 1) for g, wk in zip(gs, w)]
+    return [src.grounded(k, src.pose(k, spine), lying) if ground else lift(src.pose(k, spine), K_Z * bob[k])
+            for k in range(len(src.Pb))]
+
+
+# chest pitch back per tick of a shot, deg (muzzle climb: the runtime seat keeps the barrel on the look)
+KICK = {'rifle': [0, 1.5, 0.9, 0.5, 0.25, 0.1, 0], 'pistol': [0, 1.0, 0.6, 0.3, 0.15, 0.05, 0],
+        'rpg': [0, 0.9, 1.5, 1.35, 0.9, 0.55, 0.3, 0.1, 0]}
+UPPER_KEYS = ('chest', 'head', 'right_arm', 'right_forearm', 'left_arm', 'left_forearm')
 
 
 def shoulder_mid(G):
     return sum((G['chest'] @ np.r_[SHOULDER[s], 1])[:3] for s in SIDE) / 2
 
 
-def reach_fit(G, points):
-    """`points` ((side, world point)) pulled toward the shoulder midpoint until every arm reaches (2% steps)"""
-    c = shoulder_mid(G)
-    sh = {s: (G['chest'] @ np.r_[SHOULDER[s], 1])[:3] for s in SIDE}
-    f = 1.0
-    while f > 0.5 and any(np.linalg.norm(c + f * (p - c) - sh[side]) > ARM_REACH for side, p in points):
-        f -= 0.02
-    return c, f
-
-
-def gun_pull(G, o, t):
-    """gun move (toward the shoulder midpoint, 2% steps) until the right fist at `o` (+ left at `t`, riding the gun)
-    reaches"""
-    c = shoulder_mid(G)
-    sh = {s: (G['chest'] @ np.r_[SHOULDER[s], 1])[:3] for s in SIDE}
-    f = 1.0
-    while True:
-        d = (f - 1) * (o - c)
-        if f <= 0.5 or (np.linalg.norm(o + d - sh['right']) <= ARM_REACH
-                        and (t is None or np.linalg.norm(t + d - sh['left']) <= ARM_REACH)):
-            return d
-        f -= 0.02
-
-
-def build_frames(src: Source, gun=None, lying=False, ground=True):
-    """per-tick pose dicts incl. `gun` (+ IK arms) when `gun`; `ground` False: hip bob only (ladder)"""
-    out = Frames()
-    free = gun is not None and support_free(src)
-    local = []
-    bob = src.Pb[:, IDX['pelvis'], 2] - src.Pb[:, IDX['pelvis'], 2].mean()
-    for k in range(len(src.Pb)):
-        G = src.grounded(k, src.pose(k), lying) if ground else lift(src.pose(k), K_Z * bob[k])
-        if gun is not None:
-            og, lh, _ = src.grip(k)
-            origin = chest_map(src, k, G, og)
-            target = None if free else chest_map(src, k, G, lh)
-            c, f = reach_fit(G, [('right', origin)] + ([] if free else [('left', target)]))
-            origin = c + f * (origin - c)
-            gm = barrel_frame(src.Wg[k], origin)
-            sp.two_bone(G, 'right', origin)
-            if not free:
-                target = c + f * (target - c)
-                sp.two_bone(G, 'left', target)
-                local.append(gm[:3, :3].T @ (target - origin))
-            G['gun'] = gm
-        out.append(G)
-    out.left_local = None if free else local
-    return out
-
-
-# muzzle pitch kick per tick, deg
-KICK = {'rifle': [0, 5.0, 3.0, 1.6, 0.8, 0.3, 0], 'pistol': [0, 9.0, 5.5, 3.0, 1.5, 0.6, 0],
-        'rpg': [0, 3.0, 5.0, 4.5, 3.0, 1.8, 1.0, 0.4, 0]}
-# torso share of the kick, rest about the right shoulder
-KICK_TORSO = 0.3
-GUN_ARMS = ('right_arm', 'right_forearm', 'left_arm', 'left_forearm')
-
-
-def kicked(base, deg, free, kind):
-    """`base` frame with the muzzle pitched up `deg`: chest group about the waist, gun + arms about the shoulder."""
+def kicked(base, deg):
+    """`base` frame, chest group pitched back `deg` about the waist"""
     g = {k: v.copy() for k, v in base.items()}
-    gun = g['gun']
-    b, u = gun[:3, 0], gun[:3, 2]
-    n = np.cross(b, u)
-    n /= np.linalg.norm(n)
-    th = math.radians(deg)
     waist = (g['body'] @ np.r_[WAIST, 1])[:3]
-    top = about(waist, sp.axis_angle(n, th * KICK_TORSO))
-    for k in ('chest', 'head') + GUN_ARMS + ('gun',):
+    top = about(waist, sp.axis_angle(g['chest'][:3, :3] @ np.array([1.0, 0, 0]), math.radians(deg)))
+    for k in UPPER_KEYS:
         g[k] = top @ g[k]
-    sh = (g['chest'] @ np.r_[SHOULDER['right'], 1])[:3]
-    arm = about(sh, sp.axis_angle(n, th * (1 - KICK_TORSO)))
-    left_local = np.linalg.inv(base['gun']) @ np.r_[(base['left_forearm'] @ np.r_[WRIST['left'], 1])[:3], 1]
-    for k in ('gun', 'right_arm', 'right_forearm', 'left_arm', 'left_forearm'):
-        g[k] = arm @ g[k]
-    clip_arm(g, "right", g["gun"][:3, 3], kind)
-    if not free:
-        clip_arm(g, 'left', (g['gun'] @ left_local)[:3], kind)
     return g
 
 
 FIRE_BASE = {'normal_fire_upper': 'hold_upper', 'aim_fire_upper': 'aim_upper',
              'crouch_normal_fire_upper': 'crouch_upper', 'crouch_aim_fire_upper': 'crouch_aim_upper',
              'lie_normal_fire': 'lie', 'lie_aim_fire': 'lie_aim'}
-AIMED = ('aim_upper', 'aim_fire_upper', 'crouch_aim_upper', 'crouch_aim_fire_upper', 'lie', 'lie_aim', 'lie_aim_fire',
-         'lie_normal_fire')
 LOWER_DIRS = {'': 'Df', '_back': 'Db', '_left': 'Dl', '_right': 'Dr'}
 
 
@@ -525,296 +496,76 @@ def pick(cat, *names):
 
 
 def gun_sources(cat, tok):
-    """clip name -> (A3 move, loop) of one gun set; Slow falls back to Sras where the weapon has no lowered move."""
-    def mv(stance, motion, level, d='Dnon'):
-        other = 'Sras' if level == 'Slow' else 'Slow'
-        return pick(cat, move_name(stance, motion, level, tok, d), move_name(stance, motion, other, tok, d))
+    """clip name -> A3 move of one set; first existing of level Sras / Slow (unarmed: Snon) x the motion fallbacks"""
+    raised, lowered = (('Snon',), ('Snon',)) if tok == 'non' else (('Sras', 'Slow'), ('Slow', 'Sras'))
 
-    out = {
-        'hold_upper': mv('Perc', 'stp', 'Slow'), 'aim_upper': mv('Perc', 'stp', 'Sras'),
-        'walk_upper': mv('Perc', 'run', 'Slow', 'Df'), 'run_upper': mv('Perc', 'eva', 'Slow', 'Df'),
-        'crouch_upper': mv('Pknl', 'stp', 'Slow'), 'crouch_aim_upper': mv('Pknl', 'stp', 'Sras'),
-        'crouch_walk_upper': mv('Pknl', 'wlk', 'Slow', 'Df'),
-        'hold_lower': mv('Perc', 'stp', 'Slow'), 'run_lower': mv('Perc', 'eva', 'Slow', 'Df'),
-        'crouch_lower': mv('Pknl', 'stp', 'Slow'),
-        'lie': mv('Ppne', 'stp', 'Sras'), 'lie_aim': mv('Ppne', 'stp', 'Sras'),
-        'lie_move': pick(cat, move_name('Ppne', 'run', 'Slow', tok, 'Df'), move_name('Ppne', 'run', 'Sras', tok, 'Df')),
-    }
+    def mv(stance, motion, d='Dnon', levels=raised):
+        motions = (motion,) + {'run': ('tac', 'wlk'), 'wlk': ('tac', 'run'), 'eva': ('spr', 'run')}.get(motion, ())
+        return pick(cat, *(move_name(stance, m, lv, tok, d) for m in motions for lv in levels))
+
+    stand, kneel, prone = mv('Perc', 'stp'), mv('Pknl', 'stp'), mv('Ppne', 'stp')
+    out = {'hold_upper': stand, 'aim_upper': stand, 'hold_lower': stand,
+           'crouch_upper': kneel, 'crouch_aim_upper': kneel, 'crouch_lower': kneel,
+           'run_upper': mv('Perc', 'eva', 'Df', lowered), 'run_lower': mv('Perc', 'eva', 'Df', lowered),
+           'lie': prone, 'lie_aim': prone}
     for sfx, d in LOWER_DIRS.items():
-        out[f'walk{sfx}_lower'] = mv('Perc', 'run', 'Slow', d)
-        out[f'crouch_walk{sfx}_lower'] = mv('Pknl', 'wlk', 'Slow', d)
-        if sfx and exists(move_name('Perc', 'wlk', 'Slow', tok, d), cat):
-            out[f'walk{sfx}_lower'] = move_name('Perc', 'wlk', 'Slow', tok, d)
-            if exists(move_name('Perc', 'wlk', 'Slow', tok, d) + '_ver2', cat) and d == 'Dl':
-                out[f'walk{sfx}_lower'] += '_ver2'
-    if exists(move_name('Perc', 'run', 'Sras', tok, 'Df'), cat):
-        out['walk_lower'] = move_name('Perc', 'run', 'Sras', tok, 'Df')
-    for sfx, d in LOWER_DIRS.items():
-        if sfx:
-            out[f'lie_move{sfx}'] = pick(cat, move_name('Ppne', 'run', 'Slow', tok, d),
-                                         move_name('Ppne', 'run', 'Sras', tok, d))
+        out[f'walk{sfx}_upper'] = out[f'aim_walk{sfx}_upper'] = out[f'walk{sfx}_lower'] = mv('Perc', 'run', d)
+        out[f'crouch_walk{sfx}_upper'] = out[f'crouch_walk{sfx}_lower'] = mv('Pknl', 'wlk', d)
+        out[f'lie_move{sfx}'] = mv('Ppne', 'run', d, lowered)
+    # launcher, unarmed: no A3 stance adjust, rifle body (unarmed: arms of its own sit, `gun_set`)
+    t = tok if tok == 'pst' else 'rfl'
+    for sfx, d in SIT_DIRS.items():
+        out[f'sit_move{sfx}'] = f'AadjPpneMwlkSrasW{t}Dup_{d}'
+    if tok == 'non':
+        sit, lie = 'AmovPsitMstpSnonWnonDnon_ground', prone
+    else:
+        sit, lie = f'AadjPpneMstpSrasW{t}Dup', f'AmovPpneMstpSrasW{t}Dnon'
+    out.update({'sit': sit, 'lie_to_sit': f'{lie}_{sit}', 'sit_to_lie': f'{sit}_{lie}'})
     return out
 
 
-# loop turns per vanilla limb cycle (`stride_rate`): Igblon reference stride per cycle (hip heights) vs the MC 3.29
-STRIDE_RATE = {'walk_back_lower': 0.727, 'walk_left_lower': 0.678, 'walk_right_lower': 0.713,
-               'crouch_walk_lower': 0.661, 'crouch_walk_upper': 0.661, 'crouch_walk_left_lower': 0.858,
-               'crouch_walk_right_lower': 0.84}
+SIT_DIRS = {'': 'f', '_back': 'b', '_left': 'l', '_right': 'r'}
+# PRONE level transitions, scrubbed by the eased level (AHF `GunPoses.level`)
+LEVEL_TRANSITIONS = ('lie_to_sit', 'sit_to_lie')
 
 
-GUN_SETS = {'rifle_default': ('rifle', 'rfl', 'rifle', 'weapon'), 'pistol_default': ('pistol', 'pst', 'pistol', 'weapon'),
-            'rpg': ('rpg', 'lnr', 'launcher', 'launcher')}
+def lying_name(name):
+    return name.startswith(('lie', 'sit'))
+
+
+# loops per vanilla limb cycle. Foot-plant-exact rates (A3 stride 1.5 m vs MC 4.3 m/s) = 1.6 - 2.5: reads sped up
+# (user 2026-12-05) => cadence fixed, planted foot slides.
+RATE = 1.0
+RATE_SLOW = 0.72
+
+
+def stride_rate(name):
+    """None: crawl (AHF default)"""
+    if lying_name(name):
+        return None
+    return RATE if name.split('_')[0] in ('walk', 'run', 'aim') and not re.search('back|left|right', name) else RATE_SLOW
+
+
+# AHF built-in set of players without a consumer set (`GunPoses.UNARMED`, `fullOverride`): no fire, no mirror
+UNARMED = 'unarmed'
+GUN_SETS = {'rifle_default': ('rifle', 'rfl', 'rifle'), 'pistol_default': ('pistol', 'pst', 'pistol'),
+            'rpg': ('rpg', 'lnr', 'launcher'), UNARMED: (None, 'non', 'unarmed')}
+# share of the gait chest swing kept on the aimed walking uppers
+AIM_SWAY = 0.5
 
 
 def pack(frames, kind, once):
     return {'kind': kind, 'once': once, 'fps': TICK, 'frames': frames}
 
 
-@contextlib.contextmanager
-def clear_probe():
-    """`sp.Pose.clear` drops (model px, grip frame) of the poses built inside, appended to the yielded list"""
-    drops = []
-    orig = sp.Pose.clear
-
-    def probe(grip, head, gun):
-        out = orig(grip, head, gun)
-        drops.append(out[:3, 3] - grip[:3, 3])
-        return out
-    sp.Pose.clear = staticmethod(probe)
-    try:
-        yield drops
-    finally:
-        sp.Pose.clear = staticmethod(orig)
-
-
-def declutter(frames, gun, lying, aim, free):
-    """gun (+ both hands) moved out of the head cube as `Pose.clear` would move the gun alone"""
-    lie = float(lying)
-    tilt = np.linalg.inv(sp.tr(sp.TILT_T * lie) @ sp.rx(lie * math.pi / 2))[:3, :3]
-    for G in frames:
-        with clear_probe() as drops:
-            sp.Pose(G, gun, lie, aim)
-        d = tilt.T @ sp.F[:3, :3] @ drops[0]
-        if not np.any(d):
-            continue
-        lw = (G['left_forearm'] @ np.r_[WRIST['left'], 1])[:3] + d
-        G['gun'] = sp.tr(d) @ G['gun']
-        clip_arm(G, 'right', G['gun'][:3, 3], gun)
-        if not free:
-            clip_arm(G, 'left', lw, gun)
-
-
-# aimed standing / kneeling chest: turned right of the barrel (bladed, right shoulder back), forward lean capped, deg
-# every non-sprint upper. Rifle 45: grip_left (0.61 m ahead of the pocket) within the MC left arm's reach (30 => 0.71 m
-# > 0.61); pistol square (isosceles, both arms out)
-AIM_CHEST_YAW = {'rifle': 45.0, 'pistol': 0.0, 'rpg': 30.0}
-AIM_LEAN_MAX = 10.0
-
-
-def shoulder_aim(frames, yaw_deg, lean_max=AIM_LEAN_MAX):
-    """A3 aim stance (chest ~66 deg off the barrel, 40 deg forward lean) reads hunched / sideways on MC boxes: frame 0
-    sets one chest turn (about the waist) onto `yaw_deg` right of the barrel (None: kept) and a lean <= `lean_max`; chest, head,
-    arms turned rigidly, the gun follows the right shoulder (barrel direction kept)."""
-    g0 = frames[0]
-    root = (g0['chest'] @ np.r_[WAIST, 1])[:3]
-    c = g0['chest'][:3, :3]
-    b = g0['gun'][:3, 0]
-    yaw = 0.0 if yaw_deg is None else math.radians(yaw_deg) - (sp.yaw_of(c @ FWD) - sp.yaw_of(b))
-    turn = sp.axis_angle(Z, -yaw)
-    up = turn @ c @ Z
-    lean = math.degrees(math.acos(np.clip(up[2], -1, 1)))
-    r = turn
-    if lean > lean_max:
-        axis = np.cross(up, Z)
-        axis /= np.linalg.norm(axis)
-        r = sp.axis_angle(axis, math.radians(lean - lean_max)) @ turn
-    t = about(root, r)
-    sh = (g0['chest'] @ np.r_[SHOULDER['right'], 1])[:3]
-    shift = (t @ np.r_[sh, 1])[:3] - sh
-    for G in frames:
-        for k in ('chest', 'head', 'right_arm', 'right_forearm', 'left_arm', 'left_forearm'):
-            G[k] = t @ G[k]
-        G['gun'] = sp.tr(shift) @ G['gun']
-
-
 def face_head(frames):
-    """head level on the look (A3 heads roll / pitch with the source chest), neck kept"""
+    """head level on the look (A3 heads carry the sighting tilt; the runtime adds look + cheek weld), neck kept"""
     for G in frames:
         G['head'] = sp.tr((G['chest'] @ np.r_[NECK, 1])[:3] - NECK)
 
 
-# gun-frame point (barrel, side, up; m) -> chest rest point (Blender m; right = -x, forward = -y). A3 proportions put
-# the rifle butt 0.05-0.22 m behind the MC chest front, the pistol grip 0.37 m off the shoulder (arms folded).
-# Default packs (171 stocked): butt 0.35 m behind grip_right (p5-p95 0.21-0.44), 0.04 up; grip_left 0.26 ahead.
-BUTT_POINT = (-0.35, 0.0, 0.04)
-# right shoulder pocket: chest front (half depth 0.125) + stock half width, 0.38 of the half shoulder width off the midline
-# (Igblon 0.445; -0.20 => grip 1.09 half widths out, gun beside the head), below the shoulder pivot
-POCKET = (-0.12, -0.145, 1.315)
-# pistol grip, two hands at arm's length (GAME_SHOULDER 0.70 / 0.70 m, 0.67 / 0.70 m <= GAME_REACH): aimed / ready
-PISTOL_AIM = (0.0, -0.56, 1.33)
-PISTOL_READY = (-0.02, -0.52, 1.26)
-# launcher tube axis (above grip_right) on top of the right shoulder, right of the head cube. Grip 0.45 ahead (tube rear
-# on the shoulder): tube drawn inside the head
-TUBE_POINT = (0.0, 0.0, 0.05)
-SHOULDER_TOP = (-0.32, -0.22, 1.56)
-
-
-def seat_of(gun, name):
-    """(gun point, chest point, rigid) of a clip; None: source placement (sprint carry); rigid: gun fixed in the chest
-    frame (A3 launcher carry sways the tube)"""
-    if name.startswith('run'):
-        return None
-    if gun == 'rifle':
-        return BUTT_POINT, POCKET, False
-    if gun == 'pistol':
-        return (0.0, 0.0, 0.0), PISTOL_AIM if name.removesuffix(MIRROR) in AIMED else PISTOL_READY, False
-    return TUBE_POINT, SHOULDER_TOP, True
-
-
-def seat_gun(frames, point, target, rigid):
-    """gun translated so `point` meets `target` on frame 0 (chest rest frame); same chest-frame shift on every frame
-    (sway / bob relative to the chest kept) or, `rigid`, `point` on `target` every frame, orientation of frame 0"""
-    g0 = frames[0]
-    inv0 = np.linalg.inv(g0['chest'])
-    cur = inv0 @ g0['gun'] @ np.r_[point, 1]
-    d = np.asarray(target) - cur[:3]
-    for G in frames:
-        if rigid:
-            G['gun'] = G['gun'].copy()
-            G['gun'][:3, :3] = g0['gun'][:3, :3]
-            G['gun'][:3, 3] += (G['chest'] @ np.r_[target, 1])[:3] - (G['gun'] @ np.r_[point, 1])[:3]
-        else:
-            G['gun'] = sp.tr(G['chest'][:3, :3] @ d) @ G['gun']
-
-
-# in-game arm solve (AHF ArmSolver, vanilla landmarks): root = arm cube top centre, 12 px to the fist, 0.97 reach; the
-# clip arms (pivot root, 10 px) only carry `right_item`, the game re-solves both onto the grips
-GAME_SHOULDER = {s: np.array((k * 0.375, 0, 1.5)) for s, k in SIDE.items()}
-GAME_REACH = 0.97 * 0.75
-# left hand slid back along the barrel at most this far when the support point is out of the game arm's reach
-SUPPORT_SLIDE = 0.15
-
-
-def support_reach(G, t, b):
-    sh = (G['chest'] @ np.r_[GAME_SHOULDER['left'], 1])[:3]
-    s = 0.0
-    while s < SUPPORT_SLIDE and np.linalg.norm(t - s * b - sh) > GAME_REACH:
-        s += 0.01
-    return t - s * b
-
-
-# clip arm stretch cap (of the 0.625 m pivot -> fist arm): straight clip arm => elbow pole (game solve) flips per tick
-CLIP_STRETCH = 0.92
-# gun-hold elbow pole (world): down, outward share per side (A3 / carried elbows put the support elbow above the arm line).
-# Launcher keeps its carried elbows: forced pole => tube drawn hanging / pitched (fist at the shoulder, bend ~140 deg)
-ELBOW_OUT = 0.35
-
-
-def clip_arm(G, side, t, gun=None):
-    """`t` pulled toward the clip shoulder pivot to CLIP_STRETCH of the arm: the clip elbow is the game solve's pole hint
-    (down / out, `ELBOW_OUT`), `right_item` keeps the gun on the grip"""
-    sh = (G['chest'] @ np.r_[SHOULDER[side], 1])[:3]
-    d = t - sh
-    lim = CLIP_STRETCH * ARM_REACH / 0.97
-    n = np.linalg.norm(d)
-    out = (G['chest'][:3, :3] @ np.array([SIDE[side], 0, 0])) * ELBOW_OUT
-    sp.two_bone(G, side, sh + d * min(1.0, lim / n), None if gun == 'rpg' else out - Z)
-
-
-ARM_KEYS = ('right_arm', 'right_forearm', 'left_arm', 'left_forearm')
-
-
-def carry_arms(frames):
-    """frame 0's arms carried by each frame's chest: the per-frame solve then starts from (and keeps) frame 0's elbow
-    (A3 elbows drift; RPG fist 0.28 m off the shoulder => upper arm X -17..-158 deg over the walk)"""
-    g0 = frames[0]
-    inv0 = np.linalg.inv(g0['chest'])
-    for G in frames[1:]:
-        c = G['chest'] @ inv0
-        for k in ARM_KEYS:
-            G[k] = c @ g0[k]
-
-
-def hold_gun(frames, gun, lying, aim, free, seat=None, blade=None):
-    """barrel onto the look (aim), chest bladed `blade` deg right of the barrel, head on the look, gun seated
-    (`seat_of`; else pulled into reach), hands back on the gun, gun out of the head"""
-    if aim:
-        sp.level_barrel(frames, lying)
-    if (blade is not None or seat is not None) and not lying:
-        shoulder_aim(frames, blade)
-    if (blade is not None or seat is not None) and not lying:
-        face_head(frames)
-    if seat is not None:
-        seat_gun(frames, *seat)
-        carry_arms(frames)
-    for k, G in enumerate(frames):
-        o = G['gun'][:3, 3]
-        t = None if free else o + G['gun'][:3, :3] @ frames.left_local[k]
-        d = np.zeros(3) if seat is not None else gun_pull(G, o, t)
-        G['gun'] = sp.tr(d) @ G['gun']
-        if seat is None:
-            sp.two_bone(G, 'right', G['gun'][:3, 3])
-            if not free:
-                sp.two_bone(G, 'left', t + d)
-            continue
-        clip_arm(G, 'right', G['gun'][:3, 3], gun)
-        if not free:
-            clip_arm(G, 'left', support_reach(G, t, G['gun'][:3, 0]), gun)
-    declutter(frames, gun, lying, aim, free)
-    return frames
-
-
-# unaimed upper clips of the rifle / pistol sets (run_upper kept: barrel 26 deg off the look, leveling breaks its loop seam): barrel onto the look about the right shoulder, chest kept (A3 low ready points
-# the barrel 60-95 deg across the body; Igblon hip hold = barrel on the look, `tools/malib/tp_audit.py`)
-LEVELED = ('hold_upper', 'walk_upper', 'crouch_upper', 'crouch_walk_upper')
-
-
-def level_gun(frames, free):
-    """barrel turned level onto the look about the right shoulder (up kept vertical), arms re-solved onto the grips"""
-    target = np.array([0, -1.0, 0])
-    for k, G in enumerate(frames):
-        gun = G['gun']
-        sh = (G['chest'] @ np.r_[SHOULDER['right'], 1])[:3]
-        left_local = None if free else frames.left_local[k]
-        r = sp.turn_onto(gun[:3, 0], target)
-        o = sh + r @ (gun[:3, 3] - sh)
-        up = Z - (Z @ target) * target
-        gm = np.eye(4)
-        gm[:3, 0], gm[:3, 1], gm[:3, 2], gm[:3, 3] = target, np.cross(up, target), up, o
-        G['gun'] = gm
-        t = None if free else o + gm[:3, :3] @ left_local
-        d = gun_pull(G, o, t)
-        G['gun'] = sp.tr(d) @ gm
-        sp.two_bone(G, 'right', G['gun'][:3, 3])
-        if not free:
-            sp.two_bone(G, 'left', t + d)
-
-
-def crawl(move, cat, still, gun):
-    """prone crawl legs / hips (A3 arms drag the gun: wrist bend ~80 deg, Euler gimbal) under the propped aimed upper
-    body of `still` (chest raised on the elbows, head up, gun + arms ahead): chest, head, arms, gun ride the moving hips"""
-    fr, s = still
-    static = hold_gun(fr, gun, True, True, support_free(s), seat_of(gun, 'lie_aim'), blade_of(gun, 'lie_aim'))[0]
-    body = build_frames(Source(load(move, cat), True, gait=True), None, True)
-    inv = np.linalg.inv(static['body'])
-    out = Frames()
-    for G in body:
-        rel = G['body'] @ inv
-        for k in ('chest', 'head', 'right_arm', 'right_forearm', 'left_arm', 'left_forearm', 'gun'):
-            G[k] = rel @ static[k]
-        out.append(G)
-    declutter(out, gun, True, True, support_free(s))
-    return out
-
-
-# share of the A3 gait chest swing kept on gun uppers (yaw: rifle walk 22 deg, launcher 46 deg peak to peak; launcher
-# tilt 12-27 deg: the gun swings with it)
-SWAY_KEEP = {'rifle': 0.3, 'pistol': 0.3, 'rpg': 0.15}
-UPPER_KEYS = ('body', 'chest', 'head', 'right_arm', 'right_forearm', 'left_arm', 'left_forearm', 'gun')
-
-
 def damp_sway(frames, keep):
-    """upper bones turned about the hip: chest rotation off its clip mean (quaternion average) scaled by `keep`"""
+    """upper bones turned about the waist: chest rotation off its clip mean (quaternion average) scaled by `keep`"""
     qs = np.array([sp.quat(G['chest'][:3, :3]) for G in frames])
     qs *= np.sign(qs @ qs[0])[:, None]
     mean = sp.mat(qs.mean(0))
@@ -824,67 +575,65 @@ def damp_sway(frames, keep):
         if n < 1e-9:
             continue
         ang = 2 * math.atan2(n, q[0])
-        hip = (G['body'] @ np.r_[HIP, 1])[:3]
-        t = about(hip, sp.axis_angle(q[1:], -(1 - keep) * ang))
+        waist = (G['body'] @ np.r_[WAIST, 1])[:3]
+        t = about(waist, sp.axis_angle(q[1:], -(1 - keep) * ang))
         for k in UPPER_KEYS:
-            if k in G:
-                G[k] = t @ G[k]
+            G[k] = t @ G[k]
 
 
-def blade_of(gun, name):
-    """chest yaw right of the barrel (deg) of an upright upper; None: source chest (sprint). A3 low ready turns the chest
-    27 deg left of the levelled rifle (grip at the shoulder, support out of reach) and swings the launcher seat 0.3 m
-    forward"""
-    return None if name.startswith('run') else AIM_CHEST_YAW[gun]
+def flat_name(name):
+    """standing clips: `settle` (kneeling shins lie on the floor)"""
+    return not lying_name(name) and not name.startswith('crouch')
 
 
 def gait_name(name):
-    return 'walk' in name or name.startswith('run')
+    return 'walk' in name or name.startswith(('run', 'lie_move', 'sit_move'))
 
 
 def gun_set(set_name):
-    """clip name -> clip dict (frames in Blender rest-to-posed) of a gun set"""
-    gun, tok, cat, bone = GUN_SETS[set_name]
+    """clip name -> clip dict (frames in Blender rest-to-posed) of a gun set. Body only: gun + both arms are placed at
+    runtime (`ThirdPersonArmAdapter` seat + IK), clip arms unused by gun sets."""
+    gun, tok, cat = GUN_SETS[set_name]
     src = gun_sources(cat, tok)
     cache = {}
     clips = {}
 
     def frames(name):
         move = src[name]
-        lying = name.startswith('lie')
-        lower = name.endswith('_lower')
-        if (move, lying, lower) not in cache:
-            s = Source(load(move, cat), True, None if lower else bone, gait=gait_name(name))
-            cache[(move, lying, lower)] = (build_frames(s, None if lower else gun, lying), s)
-        fr, s = cache[(move, lying, lower)]
-        out = Frames({k: v.copy() for k, v in g.items()} for g in fr)
-        out.left_local = fr.left_local
-        return out, s
-
-    def finish(fr, name, s):
-        if gait_name(name) and not name.startswith('run'):
-            damp_sway(fr, SWAY_KEEP[gun])
-        if name in LEVELED:
-            level_gun(fr, support_free(s))
-        return hold_gun(fr, gun, name.startswith('lie'), name in AIMED, support_free(s), seat_of(gun, name),
-                        blade_of(gun, name))
+        lying = lying_name(name)
+        if (move, lying, flat_name(name)) not in cache:
+            mv = load(move, cat if exists(move, cat) else None)
+            if name in LEVEL_TRANSITIONS:
+                s = Source(mv, False)
+                # hips of both ends on the posture's spot
+                u = np.linspace(0, 1, len(s.xy))[:, None]
+                s.xy = s.xy - (s.xy[0] + (s.xy[-1] - s.xy[0]) * u * u * (3 - 2 * u))
+            else:
+                # idle loops (sit: 12 s): AHF plays the rest frame
+                s = Source(mv, True, ticks=None if gait_name(name) else 1, gait=gait_name(name))
+            cache[(move, lying, flat_name(name))] = build_frames(s, lying, flat=flat_name(name))
+        return [{k: v.copy() for k, v in g.items()} for g in cache[(move, lying, flat_name(name))]]
 
     for name in src:
-        kind = 'lower' if name.endswith('_lower') else 'full' if name.startswith('lie') else 'upper'
-        if name.startswith('lie_move'):
-            clips[name] = pack(crawl(src[name], cat, frames('lie_aim'), gun), kind, False)
+        if gun is None and 'aim' in name:
             continue
-        fr, s = frames(name)
-        clips[name] = pack(fr if kind == 'lower' else finish(fr, name, s), kind, False)
-    for name, base in FIRE_BASE.items():
-        fr, s = frames(base)
-        fr = finish(fr, base, s)
-        free = support_free(s)
-        kind = 'full' if name.startswith('lie') else 'upper'
-        kicks = [kicked(fr[0], d, free, gun) for d in KICK[gun]]
-        declutter(kicks, gun, name.startswith('lie'), base in AIMED, free)
-        clips[name] = pack(kicks, kind, True)
-    for name in MIRRORED if gun != 'rpg' else ():
+        kind = 'lower' if name.endswith('_lower') else 'full' if lying_name(name) else 'upper'
+        fr = frames(name)
+        if gun is None and name.startswith('sit_move'):
+            sit = frames('sit')[0]
+            for g in fr:
+                hang = g['chest'] @ np.linalg.inv(sit['chest'])
+                for k in ('right_arm', 'right_forearm', 'left_arm', 'left_forearm'):
+                    g[k] = hang @ sit[k]
+        if kind != 'lower':
+            if name.startswith('aim_walk'):
+                damp_sway(fr, AIM_SWAY)
+            face_head(fr)
+        clips[name] = pack(fr, kind, name in LEVEL_TRANSITIONS)
+    for name, base in FIRE_BASE.items() if gun else ():
+        fr = clips[base]['frames']
+        clips[name] = pack([kicked(fr[0], d) for d in KICK[gun]], clips[base]['kind'], True)
+    for name in [n for n in clips if n.endswith('_upper')] if gun in ('rifle', 'pistol') else ():
         clips[name + MIRROR] = dict(clips[name], frames=[mirror_frame(g) for g in clips[name]['frames']])
     return clips
 
@@ -893,43 +642,32 @@ REST = {b: np.eye(4).tolist() for b in SOURCES}
 
 
 MIRROR_SX = np.diag([-1.0, 1, 1, 1])
-# upper clips played while strafing left: gun on the left shoulder (`GunPoses.MIRROR`). Launcher none: right shoulder only
-# (backblast, left-side optic)
-MIRRORED = ('hold_upper', 'aim_upper', 'walk_upper', 'crouch_upper', 'crouch_aim_upper', 'crouch_walk_upper',
-            'normal_fire_upper', 'aim_fire_upper', 'crouch_normal_fire_upper', 'crouch_aim_fire_upper')
+# `_mirror` uppers: gun on the left shoulder (`GunPoses.MIRROR`). Launcher none: right shoulder only (backblast,
+# left-side optic)
 MIRROR = '_mirror'
 
 
 def mirror_frame(G):
-    """pose `G` reflected across the sagittal plane (x = 0): left <-> right bones `S G S`; the gun frame keeps its
-    handedness (barrel + up reflected, side re-derived): the same gun on the other shoulder, not a mirrored gun"""
+    """pose `G` reflected across the sagittal plane (x = 0): left <-> right bones `S G S`"""
     S = MIRROR_SX
-    out = {}
-    for k, m in G.items():
-        if k == 'gun':
-            b, u, o = S[:3, :3] @ m[:3, 0], S[:3, :3] @ m[:3, 2], S[:3, :3] @ m[:3, 3]
-            g = np.eye(4)
-            g[:3, 0], g[:3, 1], g[:3, 2], g[:3, 3] = b, np.cross(u, b), u, o
-            out[k] = g
-            continue
-        name = ('left_' + k[6:] if k.startswith('right_') else 'right_' + k[5:] if k.startswith('left_') else k)
-        out[name] = S @ m @ S
-    return out
+    return {('left_' + k[6:] if k.startswith('right_') else 'right_' + k[5:] if k.startswith('left_') else k): S @ m @ S
+            for k, m in G.items()}
 
 
 def gun_doc(set_name, clips):
-    gun = GUN_SETS[set_name][0]
-    old = json.loads((sp.TACZ / f"{sp.SET_TACZ.get(set_name, set_name)}.json").read_text())
-    anims = {k: old['animations'][k] for k in sp.KEEP if k in old['animations']}
+    anims = {}
+    if set_name != UNARMED:
+        old = json.loads((sp.TACZ / f"{sp.SET_TACZ.get(set_name, set_name)}.json").read_text())['animations']
+        anims = {k: old[k] for k in sp.KEEP if k in old}
     for name, clip in clips.items():
         lower = clip['kind'] == 'lower'
-        anims[name] = sp.clip_json(clip, None if lower else gun, REST, name.removesuffix(MIRROR) in AIMED,
+        anims[name] = sp.clip_json(clip, None, REST, False,
                                    sp.CROUCH_LIFT if lower and name.startswith('crouch') else 0.0)
+        rate = stride_rate(name) if gait_name(name) and not clip['once'] else None
+        if rate is not None:
+            anims[name]['stride_rate'] = round(rate, 3)
     sp.canon_bends(anims)
-    for name, rate in STRIDE_RATE.items():
-        if name in anims:
-            anims[name]['stride_rate'] = rate
-    return {'format_version': old.get('format_version', '1.8.0'), 'animations': anims}
+    return {'format_version': '1.8.0', 'animations': anims}
 
 
 GRENADE_SRC = {
@@ -991,7 +729,7 @@ def grenade_set():
     for name, (stance, motion, d) in GRENADE_SRC.items():
         s = Source(load(pick('unarmed', move_name(stance, motion, 'Snon', 'non', d))), True, gait=gait_name(name))
         kind = 'lower' if name.endswith('_lower') else 'upper'
-        clips[name] = pack(build_frames(s), kind, False)
+        clips[name] = pack(build_frames(s, flat=flat_name(name)), kind, False)
     throw = Source(load(THROW), False)
     tf = build_frames(throw)
     cocked = [tf[windup(throw)]]
@@ -1061,7 +799,10 @@ TRANSITIONS = {'stand_to_kneel': 'AmovPercMstpSnonWnonDnon_AmovPknlMstpSnonWnonD
                'kneel_to_prone': 'AmovPknlMstpSnonWnonDnon_AmovPpneMstpSnonWnonDnon',
                'prone_to_kneel': 'AmovPpneMstpSnonWnonDnon_AmovPknlMstpSnonWnonDnon',
                'stand_to_prone': 'AmovPercMstpSnonWnonDnon_AmovPpneMstpSnonWnonDnon',
-               'prone_to_stand': 'AmovPpneMstpSnonWnonDnon_AmovPercMstpSnonWnonDnon'}
+               'prone_to_stand': 'AmovPpneMstpSnonWnonDnon_AmovPercMstpSnonWnonDnon',
+               # KNEEL <-> PRONE level 1 (AHF `StanceClips.transition`); no unarmed move: rifle body
+               'kneel_to_sit': 'AadjPknlMstpSrasWrflDdown_AadjPpneMstpSrasWrflDup',
+               'sit_to_kneel': 'AadjPpneMstpSrasWrflDup_AadjPknlMstpSrasWrflDdown'}
 LADDER = 'LadderCivilUpLoop'
 
 
@@ -1086,7 +827,108 @@ def ahf_docs(folder: Path | None = None):
     return out
 
 
-SETS = tuple(GUN_SETS) + ('grenade', 'transitions', 'ladder')
+# AHF stance clips rebuilt from A3 stance-adjust moves: (clip, A3 target, A3 reference, lying, bones). Stance clips are
+# deltas over the layers below (`StanceClips.add`): channel delta target - reference (rotation `R_t R_r^T`,
+# premultiplied at runtime), so the reference pose under them becomes the target. `body` (drop, side shift, prone
+# roll = eye / camera) kept from the hand-made clip (`stance_base.json`); step clips keep its legs too (feet planted,
+# step timeline: AHF `StanceMathTest.sideStepKeepsTheFeetPlanted`) and take the A3 lean.
+LIMBS = ('right_arm', 'left_arm', 'right_leg', 'left_leg')
+STANCE_DELTA = [
+    ('prone_side_right_library', 'AadjPpneMstpSrasWrflDright', 'AmovPpneMstpSrasWrflDnon', True,
+     ('head', 'torso') + LIMBS),
+    # own clip: a mirrored delta over the asymmetric rifle `lie` is not the left pose
+    ('prone_side_left_library', 'AadjPpneMstpSrasWrflDleft', 'AmovPpneMstpSrasWrflDnon', True,
+     ('head', 'torso') + LIMBS),
+    # over the AHF unarmed `lie`; A3 has no unarmed stance adjust: the rifle pose
+    ('prone_side_right_unarmed', 'AadjPpneMstpSrasWrflDright', 'AmovPpneMstpSnonWnonDnon', True,
+     ('head', 'torso') + LIMBS),
+    ('prone_side_left_unarmed', 'AadjPpneMstpSrasWrflDleft', 'AmovPpneMstpSnonWnonDnon', True,
+     ('head', 'torso') + LIMBS),
+    ('step_right', 'AadjPercMstpSrasWrflDright', 'AmovPercMstpSrasWrflDnon', False, ('head', 'torso')),
+    ('kneel_step_right', 'AadjPknlMstpSrasWrflDright', 'AmovPknlMstpSrasWrflDnon', False, ('head', 'torso')),
+]
+# hand-made clip whose `body` track + length a rebuilt clip keeps; True: x-mirrored
+STANCE_BODY = {'prone_side_right_library': ('prone_side_right', False),
+               'prone_side_left_library': ('prone_side_right', True),
+               'prone_side_right_unarmed': ('prone_side_right', False),
+               'prone_side_left_unarmed': ('prone_side_right', True)}
+
+
+def stance_pose(move, lying):
+    fr = build_frames(Source(load(move), True), lying)[:1]
+    face_head(fr)
+    return fr[0]
+
+
+def stance_delta(target, ref, lying, bones, body):
+    """PA JSON bone values (deg / px) of pose `target` over `ref`; `body`: whole-player transform (4x4, Blender) the
+    hand-made `body` track applies on top (prone roll), taken out of the target"""
+    t = {k: np.linalg.inv(body) @ v for k, v in target.items()}
+    pt, pr = sp.Pose(t, None, float(lying), False), sp.Pose(ref, None, float(lying), False)
+    out = {}
+    for b in bones:
+        rot = [math.degrees(x) for x in sp.euler_zyx(pt.ch[b][0] @ pr.ch[b][0].T)]
+        out[b] = (rot, list(pt.ch[b][1] - pr.ch[b][1]))
+        if b == 'head':
+            continue
+        name = 'torso_bend' if b == 'torso' else b + '_bend'
+        kt, kr = sp.bend_key(*pt.ch[name], sp.BEND_REF[name]), sp.bend_key(*pr.ch[name], sp.BEND_REF[name])
+        # (a, x) == (-a, x + 180): the target form nearest the reference axis; straight target => axis kept
+        if abs(kt[0]) < 1e-3:
+            kt = [0.0, kr[1]]
+        elif abs(kt[1] - kr[1]) > 90:
+            kt = [-kt[0], kt[1] - math.copysign(180, kt[1] - kr[1])]
+        out[name] = ([kt[0] - kr[0], kt[1] - kr[1], 0], None)
+    hip = (pt.body - pr.body) * 16
+    return out, [-hip[0], hip[1], hip[2]]
+
+
+def stance_doc():
+    """hand-made `stance_base.json` with the STANCE_DELTA clips rebuilt"""
+    doc = json.loads((sp.AHF_CLIPS / 'stance_base.json').read_text())
+    anims = doc['animations']
+    for name, target, ref, lying, bones in STANCE_DELTA:
+        base, flip = STANCE_BODY.get(name, (name, False))
+        keep = json.loads(json.dumps(anims[base]))
+        if flip:
+            body = keep['bones']['body']
+            body['rotation'] = [a * b for a, b in zip(sp_vec(body['rotation']), (1, -1, -1))]
+            body['position'] = [a * b for a, b in zip(sp_vec(body['position']), (-1, 1, 1))]
+        roll = np.eye(4)
+        rot = keep['bones'].get('body', {}).get('rotation')
+        if lying and rot is not None:
+            # PA body yaw under the lying tilt = roll about the body's long axis through the hip
+            hip = (stance_pose(ref, lying)['body'] @ np.r_[HIP, 1])[:3]
+            roll = about(hip, sp.axis_angle((0, 1.0, 0), math.radians(sp_vec(rot)[1])))
+        delta, hip = stance_delta(stance_pose(target, lying), stance_pose(ref, lying), lying, bones, roll)
+        end = keep['animation_length']
+        static = keep.get('loop') is True
+        bones_out = {b: json.loads(json.dumps(ch)) for b, ch in keep['bones'].items() if b == 'body' or not lying}
+        if lying:
+            # hips: floor contact is the runtime's (`StancePose.ground`); sideways / fore-aft travel from the target
+            pos = bones_out.setdefault('body', {}).get('position', [0, 0, 0])
+            bones_out['body']['position'] = [round(a + b, 4) for a, b in zip(sp_vec(pos), (hip[0], 0.0, hip[2]))]
+            if rot is not None:
+                bones_out['body']['rotation'] = [0, sp_vec(rot)[1], 0]
+        for b, (rot, pos) in delta.items():
+            ch = {'rotation': [round(x, 4) for x in rot]}
+            if pos is not None:
+                ch['position'] = [round(float(x), 4) for x in pos]
+            if not static:
+                ch = {k: {'0': [0, 0, 0], f'{end}': v} for k, v in ch.items()}
+            bones_out[b] = ch
+        anims[name] = dict({k: v for k, v in keep.items() if k != 'bones'}, bones=bones_out)
+    return doc
+
+
+def sp_vec(v):
+    """PA JSON channel value (vector | {vector} | {time: ..}) -> its last key's vector"""
+    if isinstance(v, dict) and 'vector' not in v:
+        v = v[max(v, key=float)]
+    return v['vector'] if isinstance(v, dict) else v
+
+
+SETS = tuple(GUN_SETS) + ('grenade', 'transitions', 'ladder', 'stance')
 
 
 def write(out: Path = sp.OUT, ahf: Path | None = None, sets=SETS, glb: Path | None = None,
@@ -1104,10 +946,15 @@ def write(out: Path = sp.OUT, ahf: Path | None = None, sets=SETS, glb: Path | No
         report.append((name, sorted(doc['animations'])))
 
     for name in sets:
-        if name in GUN_SETS:
+        if name == UNARMED:
+            emit(name, gun_doc(name, gun_set(name)), ahf or sp.AHF_CLIPS, ahf_glb)
+        elif name in GUN_SETS:
             emit(name, gun_doc(name, gun_set(name)), out, glb)
         elif name == 'grenade':
             emit(name, grenade_doc(grenade_set()), out, glb)
+    if 'stance' in sets:
+        folder = ahf or sp.AHF_CLIPS
+        emit('stance', stance_doc(), folder, ahf_glb)
     ahf_sets = [n for n in sets if n in ('transitions', 'ladder')]
     if ahf_sets:
         docs = ahf_docs(ahf)

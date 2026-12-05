@@ -27,6 +27,10 @@ public final class StanceRules {
     public static final int SLIDE_TICKS = 12;
     /** Slide speed at start, blocks/tick; falls linearly to 0 over {@link #SLIDE_TICKS}. */
     public static final double SLIDE_BOOST = 0.35;
+    /** Lying (prone, crawl): pitch >= -this, degrees. */
+    public static final float PRONE_LOOK_UP = 30;
+    /** Entered lying past {@link #PRONE_LOOK_UP}: pitch eased down, degrees / tick. */
+    public static final float PRONE_LOOK_EASE = 4;
 
     private static final Map<Player, Clock> CLIENT = new WeakHashMap<>();
     private static final Map<Player, Clock> SERVER = new WeakHashMap<>();

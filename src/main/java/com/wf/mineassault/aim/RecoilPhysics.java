@@ -3,7 +3,6 @@ package com.wf.mineassault.aim;
 import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Weights;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.SemanticRig;
@@ -144,6 +143,8 @@ public final class RecoilPhysics {
     static final float PISTOL_KICK_DECAY = 0.05F;
     /** Kick cap x one nominal shot: bursts hold back, spread draws never stack past it. */
     static final float KICK_CAP = 1.2F;
+    /** Underbarrel reference host, kg (loaded M4 3.4, AKM 3.9). */
+    static final float UNDER_HOST_KG = 3.5F;
 
     private RecoilPhysics() {
     }
@@ -278,15 +279,31 @@ public final class RecoilPhysics {
 
     /** Built profile + viewmodel + resolved physics of {@code def}; {@code ref} null => impulse-free (no calibre). */
     public static GunDef.Recoil link(GunDef def, @Nullable Shot ref, @Nullable RecoilDef character) {
+        return link(def, ref, character, hold(def), def.massKg());
+    }
+
+    /**
+     * Underbarrel {@code weapon}: no mass / rig of its own => fired from a shouldered host of {@link #UNDER_HOST_KG}
+     * + the mount's {@code mountKg}; per shot rescaled to the real host ({@link #shotFactor}).
+     */
+    public static GunDef.Recoil linkUnder(GunDef weapon, float mountKg, @Nullable Shot ref,
+                                          @Nullable RecoilDef character) {
+        GunDef.Brace b = weapon.recoil().physics().brace();
+        return link(weapon, ref, character, b != null ? b : GunDef.Brace.SHOULDER, UNDER_HOST_KG + mountKg);
+    }
+
+    private static GunDef.Recoil link(GunDef def, @Nullable Shot ref, @Nullable RecoilDef character,
+                                      GunDef.Brace hold, float mass) {
         GunDef.Recoil r = def.recoil();
         GunDef.Physics p = r.physics();
-        GunDef.Brace hold = hold(def);
         HumanParams h = human(hold);
         Contact contact = contact(def, hold);
-        float mass = def.massKg();
         if (ref == null) {
             return r.linked(p.reference(hold, 0, mass), GunDef.Recoil.UNLINKED,
                     p.visual() != null ? p.visual() : GunDef.Visual.DEFAULT);
+        }
+        if (!(mass > 0)) {
+            throw new IllegalArgumentException(def.id() + ": recoil needs massKg > 0");
         }
         Impulse imp = impulse(p, ref, p.device());
         MechParams m = mechanism(p.mechanism());
@@ -384,10 +401,12 @@ public final class RecoilPhysics {
     }
 
     /**
-     * Per-shot factor on the built profile: {@code J / refImpulse x sqrt(refMass / loaded mass)} ({@code I} ~ M at
-     * fixed length, impulsive peak ~ 1 / sqrt(I)); a fitted suppressor replaces the built-in device.
+     * Per-shot factor on the built profile: {@code J / refImpulse x sqrt(refMass / loadedKg)} ({@code I} ~ M at
+     * fixed length, impulsive peak ~ 1 / sqrt(I)); a fitted suppressor replaces the built-in device. {@code loadedKg}:
+     * whole carried gun after the shot (underbarrel => its host).
      */
-    public static float shotFactor(GunDef def, GunState s, Round rd, KineticPreset preset, float velocityFactor) {
+    public static float shotFactor(GunDef def, GunState s, Round rd, KineticPreset preset, float velocityFactor,
+                                   float loadedKg) {
         GunDef.Physics p = def.recoil().physics();
         if (p.refImpulse() <= 0) {
             return 1;
@@ -399,6 +418,6 @@ public final class RecoilPhysics {
             }
         }
         float j = impulse(p, shot(def, rd, preset, velocityFactor), device).rear();
-        return j / p.refImpulse() * (float) Math.sqrt(p.refMassKg() / Math.max(Weights.gun(def, s), 1e-3));
+        return j / p.refImpulse() * (float) Math.sqrt(p.refMassKg() / loadedKg);
     }
 }

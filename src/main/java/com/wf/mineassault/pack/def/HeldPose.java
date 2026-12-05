@@ -8,16 +8,22 @@ public final class HeldPose {
     /** Blocks per display transform unit. */
     public static final float MW_UNIT = 0.1F;
 
+    /**
+     * Held draw + rig over real size ({@code display.thirdPerson} scale): player model limbs / head ~2x human
+     * thickness, real-size guns read as toys (user 2026-12-05). 1.15 = user's half of the earlier 1.3.
+     */
+    public static final float THIRD_PERSON_SCALE = 1.15F;
+
     private HeldPose() {
     }
 
     /**
      * {@code m} (item frame {@code ItemInHandLayer} leaves) -> gun model frame: the layer's
-     * {@code Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625)} undone, then {@code t} ({@code display.thirdPerson}).
+     * {@code Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625)} undone, then {@code t} ({@code display.thirdPerson}) x {@link #THIRD_PERSON_SCALE}.
      */
     public static Matrix4f thirdPerson(@Nullable Transform t, boolean left, Matrix4f m) {
         m.translate((left ? 1 : -1) / 16F, -0.125F, 0.625F).rotateY((float) -Math.PI).rotateX((float) (Math.PI / 2));
-        return display(t, m);
+        return display(t, m).scale(THIRD_PERSON_SCALE);
     }
 
     /** {@code m} x display transform {@code t} (null => unit scale only). */

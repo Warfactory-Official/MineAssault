@@ -54,8 +54,11 @@ final class GunOutline {
         if (p.length == 0) {
             return 0;
         }
-        Matrix4f m = HeldPose.thirdPerson(def.display().thirdPerson(), arm == HumanoidArm.LEFT,
-                frame.heldItem(arm, new Matrix4f()));
+        Matrix4f m = ServerGunMotion.seat(e, frame, e.level().getGameTime());
+        if (m == null) {
+            m = HeldPose.thirdPerson(def.display().thirdPerson(), arm == HumanoidArm.LEFT,
+                    frame.heldItem(arm, new Matrix4f()));
+        }
         Vector3f v = new Vector3f();
         for (int i = 0; i < p.length; i += 3) {
             m.transformPosition(p[i], p[i + 1], p[i + 2], v);

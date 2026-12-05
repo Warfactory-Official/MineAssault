@@ -10,12 +10,14 @@ import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.anim.GunMotionTrack;
 import com.wf.mineassault.anim.GunPoser;
+import com.wf.mineassault.anim.GunSeat;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.magazine.api.PlayerRounds;
@@ -30,6 +32,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -48,6 +51,7 @@ public final class ThirdPersonGuns {
     private static final Map<Integer, Entry> ENTRIES = new HashMap<>();
     private static final GunAnimator.Sample SAMPLE = new GunAnimator.Sample();
     private static final Matrix4f IDENTITY = new Matrix4f();
+    private static final Vector4f GROUND = new Vector4f();
     private static final GunAnimator.Sample UNDER_SAMPLE = new GunAnimator.Sample();
     private static final Vector3f ZERO = new Vector3f();
     private static int ticks;
@@ -179,9 +183,12 @@ public final class ThirdPersonGuns {
 
     /** Posed gun's sample plays a motion (reload, inspect, cycle, ...): idle / fire excluded. */
     static boolean acting() {
-        GunAction a = SAMPLE.action;
-        return a != null && a != GunAction.IDLE && a != GunAction.IDLE_EMPTY && a != GunAction.FIRE
-                && a != GunAction.FIRE_LAST;
+        return GunSeat.acting(SAMPLE.action);
+    }
+
+    /** Posed gun's {@link GunSeat#kick}. */
+    static float kick() {
+        return GunSeat.kick(SAMPLE.action, SAMPLE.actionElapsed);
     }
 
     /** Posed gun's solved poser; null => none. */
@@ -218,7 +225,10 @@ public final class ThirdPersonGuns {
                 null, ps.feet(), DirectPass.LEVEL, false);
         MountRender.animate(ds.underPath(), ds.underPalette());
         var stance = AhfStance.get(ps.player());
-        MountRender.deploy(stance != null && stance.rest() == Rest.BIPOD ? 1 : 0);
+        BipodAnchor.Anchor seat = stance != null && stance.rest() == Rest.BIPOD ? BipodAnchor.get(ps.player()) : null;
+        // Level pose space: world axes, camera-relative.
+        MountRender.deploy(stance != null && stance.rest() == Rest.BIPOD ? 1 : 0, seat == null ? null : GROUND.set(0, 1, 0,
+                (float) (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y - seat.pivot().y)));
         MountRender.draw(appearance.gun(), s, SightControl.hinge(s, GunFx.now(0)), rig.palette, m, light, overlay,
                 DirectPass.LEVEL, null);
         MountRender.deploy(0);

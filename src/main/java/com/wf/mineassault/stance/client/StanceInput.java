@@ -82,6 +82,10 @@ public final class StanceInput {
         }
         StanceState cur = p.getData(AhfStance.TYPE);
         slide(p, cur);
+        float floor = lookFloor(cur);
+        if (p.getXRot() < floor) {
+            p.setXRot(Math.min(floor, p.getXRot() + StanceRules.PRONE_LOOK_EASE));
+        }
         Posture posture = cur.requested();
         while (KNEEL.consumeClick()) {
             ladderTarget = -1;
@@ -182,6 +186,19 @@ public final class StanceInput {
         }
         if (!StanceRules.sprintAllowed(cur.effective()) && p.isSprinting()) {
             p.setSprinting(false);
+        }
+    }
+
+    private static float lookFloor(StanceState s) {
+        return s.effective().lying() || s.crawl() ? -StanceRules.PRONE_LOOK_UP : -90;
+    }
+
+    /** After a mouse turn from pitch {@code before}: no further up than the lying floor ({@link #onTick} eases in). */
+    public static void limitLook(LocalPlayer p, float before) {
+        float min = Math.min(before, lookFloor(p.getData(AhfStance.TYPE)));
+        if (p.getXRot() < min) {
+            p.xRotO += min - p.getXRot();
+            p.setXRot(min);
         }
     }
 

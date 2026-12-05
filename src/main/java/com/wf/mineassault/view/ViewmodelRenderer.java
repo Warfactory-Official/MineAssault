@@ -28,6 +28,7 @@ import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.mineassault.pack.def.*;
+import com.wf.mineassault.stance.BipodAnchor;
 import com.wf.mineassault.view.debug.ViewObserver;
 import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.belt.api.BeltChain;
@@ -48,6 +49,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -493,7 +495,8 @@ public final class ViewmodelRenderer {
                 BELT_CLIP.set(HAND_PROJ).mul(RenderSystem.getModelViewMatrix()), Float.NaN, DirectPass.HAND, true);
         camera(rig, m);
         long partsNs = parts + System.nanoTime() - p0;
-        MountRender.deploy(bipodLayer ? Ease.smooth(f.bipod()) : 0);
+        float deployed = bipodLayer ? Ease.smooth(f.bipod()) : 0;
+        MountRender.deploy(deployed, bipodGround(p, cam, deployed));
         MountRender.draw(def, s, hinge, rig.palette, m, light, OverlayTexture.NO_OVERLAY, DirectPass.HAND, null);
         MountRender.deploy(0);
         DRAW_STATE.drawUnderRound(def, s, rig, m, light, DirectPass.HAND);
@@ -546,6 +549,24 @@ public final class ViewmodelRenderer {
         MountRender.animate(null, null);
         view.handTimings(partsNs, poseNs, System.nanoTime() - t0);
         return true;
+    }
+
+    /** Seated bipod rest surface, world y, held through the stow; NaN => none. */
+    private static double groundY = Double.NaN;
+    private static final Vector4f GROUND = new Vector4f();
+    private static final Vector3f UP = new Vector3f();
+    private static final Quaternionf CAM_INVERSE = new Quaternionf();
+
+    /** Rest surface, draw-pose space (BASE x view), + above; null => none. */
+    @Nullable
+    private static Vector4f bipodGround(Player p, Camera cam, float deployed) {
+        BipodAnchor.Anchor a = BipodAnchor.get(p);
+        groundY = a != null ? a.pivot().y : deployed > 0 ? groundY : Double.NaN;
+        if (Double.isNaN(groundY)) {
+            return null;
+        }
+        cam.rotation().conjugate(CAM_INVERSE).transform(UP.set(0, 1, 0));
+        return BASE_INVERSE.transformTranspose(GROUND.set(UP, (float) (cam.getPosition().y - groundY)));
     }
 
     /** View-space point (metres, unscaled pose) -> world: {@code camera + rotation * p} (hurt / bob shared with the world). */
