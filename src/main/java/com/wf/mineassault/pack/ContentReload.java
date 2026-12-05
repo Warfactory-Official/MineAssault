@@ -73,7 +73,6 @@ public final class ContentReload {
     public static void apply(Content c) {
         MineAssault.content(c);
         PackItems.rebind(c);
-        Round.clear();
         NeoForge.EVENT_BUS.post(new ContentReloadedEvent());
     }
 

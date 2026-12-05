@@ -14,7 +14,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** WFLib variant + its calibre + pack round sounds (none when no pack round def names it). */
 public record Round(AmmoVariant variant, Calibre calibre, Map<String, SoundSpec> sounds) {
-    private static final Map<ResourceLocation, Round> CACHE = new ConcurrentHashMap<>();
+    /** Per content instance: one map + clear on reload => reader of pre-reload content re-caches old sounds. */
+    private static volatile Cache cache = new Cache(Content.EMPTY, new ConcurrentHashMap<>());
+
+    private record Cache(Content content, Map<ResourceLocation, Round> rounds) {
+    }
 
     /** Unknown variant => {@link IllegalArgumentException}. */
     public static Round of(ResourceLocation id) {
@@ -25,14 +29,16 @@ public record Round(AmmoVariant variant, Calibre calibre, Map<String, SoundSpec>
         return r;
     }
 
-    /** Content reload: round sounds may change. */
-    public static void clear() {
-        CACHE.clear();
-    }
-
+    /** Against {@link MineAssault#content()}. */
     @Nullable
     public static Round orNull(ResourceLocation id) {
-        Round r = CACHE.get(id);
+        Content content = MineAssault.content();
+        Cache c = cache;
+        if (c.content != content) {
+            c = new Cache(content, new ConcurrentHashMap<>());
+            cache = c;
+        }
+        Round r = c.rounds.get(id);
         if (r != null) {
             return r;
         }
@@ -40,9 +46,14 @@ public record Round(AmmoVariant variant, Calibre calibre, Map<String, SoundSpec>
         if (v == null) {
             return null;
         }
-        r = new Round(v, Ammo.calibre(v.calibre()), MineAssault.content().roundSounds().getOrDefault(id, Map.of()));
-        CACHE.put(id, r);
+        r = of(content, v);
+        c.rounds.put(id, r);
         return r;
+    }
+
+    /** Uncached: {@code content} need not be published. */
+    static Round of(Content content, AmmoVariant v) {
+        return new Round(v, Ammo.calibre(v.calibre()), content.roundSounds().getOrDefault(v.id(), Map.of()));
     }
 
     public ResourceLocation id() {

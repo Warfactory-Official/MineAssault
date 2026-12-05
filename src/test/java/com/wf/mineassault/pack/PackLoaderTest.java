@@ -7,6 +7,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.pack.def.Flashlight;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GuidedDef;
@@ -1048,6 +1049,25 @@ class PackLoaderTest {
         Map<String, SoundSpec> s = load(dir).roundSounds().get(rl("wflib:5.56x45/ball"));
         assertEquals(3f, s.get("impact").range(), "aaa sorts first");
         assertEquals(Set.of("impact", "flyby"), s.keySet());
+    }
+
+    @Test
+    void roundSoundsFollowPublishedContent() {
+        Path dir = copy();
+        write("aaa/pack.mcmeta", MCMETA.formatted("aaa", ",\"requires\":[\"matest.base\"]")).accept(dir);
+        write("aaa/mineassault/aaa/rounds/b.json", "{\"variant\":\"wflib:5.56x45/ball\",\"sounds\":{\"impact\":"
+                + "{\"event\":\"matest:round.impact\",\"range\":3}}}").accept(dir);
+        Content withAaa = load(dir), without = load(copy());
+        ResourceLocation ball = rl("wflib:5.56x45/ball");
+        Content before = MineAssault.content();
+        try {
+            MineAssault.content(withAaa);
+            assertEquals(3f, Round.of(ball).sounds().get("impact").range());
+            MineAssault.content(without);
+            assertEquals(without.roundSounds().getOrDefault(ball, Map.of()), Round.of(ball).sounds());
+        } finally {
+            MineAssault.content(before);
+        }
     }
 
     /** Pack B's tag nests pack C's: B requires C; A (gun) requires only B. */

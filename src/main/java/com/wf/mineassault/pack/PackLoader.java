@@ -468,7 +468,7 @@ public final class PackLoader {
                 : g.magazines().isEmpty() ? null : c.magazines().get(g.magazines().getFirst()).calibre();
         AmmoVariant v = calibre == null || Ammo.calibre(calibre) == null ? null : Ammo.defaultVariant(calibre);
         RecoilPhysics.Shot ref = v == null ? null
-                : RecoilPhysics.shot(g, Round.of(v.id()), KineticPresets.get(v.id()), g.velocityFactor());
+                : RecoilPhysics.shot(g, Round.of(c, v), KineticPresets.get(v.id()), g.velocityFactor());
         ResourceLocation ch = g.recoil().physics().character();
         return g.withRecoil(RecoilPhysics.link(g, ref, ch == null ? null : c.unlinked().recoils().get(ch)));
     }
