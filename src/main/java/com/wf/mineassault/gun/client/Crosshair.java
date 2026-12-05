@@ -1,5 +1,6 @@
 package com.wf.mineassault.gun.client;
 
+import com.wf.mineassault.fire.ShotRules;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.ahf.stance.AhfStance;
@@ -8,7 +9,6 @@ import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
-import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
@@ -24,7 +24,7 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Hip crosshair sized by the current spread cone ({@code ServerFire.spread}): plus (gap = cone radius) or circle
+ * Hip crosshair sized by the current spread cone ({@code ShotRules.cone}): plus (gap = cone radius) or circle
  * (radius = cone radius), at the barrel vanishing point. GUI px.
  */
 public final class Crosshair {
@@ -117,10 +117,9 @@ public final class Crosshair {
         if (shape == GunDef.Crosshair.NONE) {
             return;
         }
-        boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
-        float cone = ServerFire.spread(armed.def(), armed.state(), AhfStance.posture(p), LocalGun.ads(pt), moving,
-                LocalGun.air(), p.level().getGameTime(), Durability.client())
-                * (shapeRound == null ? 1 : shapeRound.coneMul());
+        float cone = ShotRules.cone(armed.def(), armed.state(), shapeRound, AhfStance.posture(p), LocalGun.ads(pt),
+                ShotRules.moving(p.getX() - p.xo, p.getZ() - p.zo), LocalGun.air(), p.level().getGameTime(),
+                Durability.client());
         var win = Minecraft.getInstance().getWindow();
         float target = Math.max(px(cone, ViewPort.get().worldFov(), win.getHeight()) / (float) win.getGuiScale(),
                 MIN_GAP);

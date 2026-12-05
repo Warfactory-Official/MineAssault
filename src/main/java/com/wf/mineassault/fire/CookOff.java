@@ -2,7 +2,6 @@ package com.wf.mineassault.fire;
 
 import com.wf.ahf.stance.AhfStance;
 import com.wf.mineassault.fx.ServerGunFx;
-import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunItem;
@@ -10,17 +9,12 @@ import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.pack.Round;
-import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.barrel.api.BarrelState;
-import com.wf.wflib.round.api.KineticPreset;
-import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.Rounds;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -73,18 +67,15 @@ public final class CookOff {
         Guns.set(gun, shot.after());
         Round rd = Round.of(shot.round());
         ServerGunFx.fired(p, def, shot.after(), GunLogic.roundsLeft(def, shot.after()) == 0, rd, GunAction.COOK_OFF);
-        KineticPreset preset = KineticPresets.get(rd.id());
         Vec3 look = p.getLookAngle();
-        Vec3 origin = ServerFire.clip(p, p.getEyePosition(), look.scale(MUZZLE));
-        float cone = ServerFire.spread(def, s, AhfStance.posture(p), 0, false, now) * rd.coneMul();
-        double speed = BarrelVelocity.muzzleSpeed(preset, rd, def, s);
-        float damage = rd.damagePerKJ() > 0 ? Stats.eval(s, Stat.DAMAGE, def.damageFactor()) : 0;
-        Entity root = p.getRootVehicle();
-        Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
+        Vec3 origin = ShotRules.clip(p, p.getEyePosition(), look.scale(MUZZLE));
+        float cone = ShotRules.cone(def, s, rd, AhfStance.posture(p), 0, false, 0, now, Durability.on());
+        ShotRules.Launch l = ShotRules.launch(def, s, rd);
+        Vec3 carrier = ShotRules.carrier(p);
         long seed = p.getRandom().nextLong();
         for (int k = 0; k < rd.pellets(); k++) {
-            Vec3 v = FireMath.pellet(look, cone, rd.patternDeg(), seed, k).scale(speed).add(carrier);
-            Rounds.launch(p.serverLevel(), preset, origin, v, p, null, damage, 0, Rounds.NO_SEQ);
+            Rounds.launch(p.serverLevel(), l.preset(), origin, l.pellet(look, cone, seed, k, carrier), p, null,
+                    l.damage(), 0, Rounds.NO_SEQ);
         }
     }
 }

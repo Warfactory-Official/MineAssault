@@ -1,5 +1,6 @@
 package com.wf.mineassault.fire.gametest;
 
+import com.wf.mineassault.fire.ShotRules;
 import net.minecraft.world.level.ChunkPos;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import com.mojang.authlib.GameProfile;
@@ -587,8 +588,8 @@ public final class FireGameTest {
         Shooter s = shooter(h, RIFLE);
         s.set(s.state().withMag(Optional.of(stanag(runs(1, ball(), 10)))).withChamber(Optional.of(ball()), Bolt.READY));
         try {
-            float far = (float) ServerFire.reach(((GunItem) s.p.getMainHandItem().getItem()).def()) + 0.1F, side = (float) ServerFire.ORIGIN_LATERAL + 0.1F;
-            float[][] bad = {{0, 0, far}, {0, side, 0.5F}, {-side, 0, 0.5F}, {0, 0, -(float) ServerFire.ORIGIN_BEHIND - 0.1F}};
+            float far = (float) ShotRules.reach(((GunItem) s.p.getMainHandItem().getItem()).def()) + 0.1F, side = (float) ShotRules.ORIGIN_LATERAL + 0.1F;
+            float[][] bad = {{0, 0, far}, {0, side, 0.5F}, {-side, 0, 0.5F}, {0, 0, -(float) ShotRules.ORIGIN_BEHIND - 0.1F}};
             int seq = 0;
             for (float[] o : bad) {
                 List<Verdict> v = s.fire(seq, 100 + seq, new FireShot.Shot(0, 0, 0, o[0], o[1], o[2]));

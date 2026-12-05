@@ -1,10 +1,11 @@
 package com.wf.mineassault.coop.gametest;
 
+import com.wf.mineassault.gun.Durability;
+import com.wf.mineassault.fire.ShotRules;
 import com.wf.ahf.stance.Posture;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.coop.CoopBarrel;
 import com.wf.mineassault.fire.CookOff;
-import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.ServerFire.Verdict;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.Bolt;
@@ -70,12 +71,12 @@ public final class BarrelGameTest {
         Shooter s = shooter(h, LMG);
         GunDef def = def(s);
         long now = now(h);
-        float cold = ServerFire.spread(def, s.state(), Posture.STAND, 0, false, now);
-        float hot = ServerFire.spread(def, s.state().withBarrel(new BarrelState(600, now, 0)), Posture.STAND, 0,
-                false, now);
+        float cold = ShotRules.cone(def, s.state(), null, Posture.STAND, 0, false, 0, now, Durability.on());
+        float hot = ShotRules.cone(def, s.state().withBarrel(new BarrelState(600, now, 0)), null, Posture.STAND, 0,
+                false, 0, now, Durability.on());
         h.assertTrue(Math.abs(hot - cold - def.barrel().spread().value()) < 1e-4, "cold " + cold + " hot " + hot);
-        float worn = ServerFire.spread(def, s.state().withBarrel(new BarrelState(20, now, 1)), Posture.STAND, 0,
-                false, now);
+        float worn = ShotRules.cone(def, s.state().withBarrel(new BarrelState(20, now, 1)), null, Posture.STAND, 0,
+                false, 0, now, Durability.on());
         h.assertTrue(Math.abs(worn - cold - def.barrel().wear().spread()) < 1e-4, "worn " + worn);
         cleanUp(h, s);
         h.succeed();

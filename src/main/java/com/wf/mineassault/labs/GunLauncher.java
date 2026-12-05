@@ -1,17 +1,14 @@
 package com.wf.mineassault.labs;
 
+import com.wf.mineassault.gun.Durability;
+import com.wf.mineassault.fire.ShotRules;
 import com.wf.ahf.stance.Posture;
-import com.wf.mineassault.fire.ServerFire;
-import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.gun.GunState;
-import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.Round;
-import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.wflib.labs.api.LabContents;
 import com.wf.wflib.labs.api.LabLauncher;
-import com.wf.wflib.round.api.KineticPresets;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,22 +56,17 @@ final class GunLauncher implements LabLauncher {
 
     @Override
     public double muzzleVelocity() {
-        Round rd = round();
-        var preset = KineticPresets.get(config.round());
-        return (rd.motor() != null ? preset.muzzleSpeed()
-                : BarrelVelocity.muzzleSpeed(preset, rd, config.gun(), state())) * 20.0;
+        return ShotRules.launch(config.gun(), state(), round()).speed() * 20.0;
     }
 
     @Override
     public double dispersionMoa() {
-        return ServerFire.spread(config.gun(), state(), Posture.STAND, 1f, false, 0) * round().coneMul() * 60.0;
+        return ShotRules.cone(config.gun(), state(), round(), Posture.STAND, 1f, false, 0, 0, Durability.on()) * 60.0;
     }
 
     @Override
     public double damageScale() {
-        Round rd = round();
-        return rd.motor() != null ? 1.0
-                : rd.damagePerKJ() > 0 ? Stats.eval(state(), AttachmentDef.Stat.DAMAGE, config.gun().damageFactor()) : 0.0;
+        return round().motor() != null ? 1.0 : ShotRules.launch(config.gun(), state(), round()).damage();
     }
 
     @Override

@@ -1,9 +1,10 @@
 package com.wf.mineassault.labs;
 
+import com.wf.mineassault.gun.Durability;
+import com.wf.mineassault.fire.ShotRules;
 import com.wf.ahf.stance.Posture;
 import com.wf.ahf.stance.Rest;
 import com.wf.mineassault.aim.Recoil;
-import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.gun.CycleRate;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Stats;
@@ -19,9 +20,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Gun x round x attachment x stance x ads x moving x fire mode. Shot as {@code ServerFire.launch} builds it: muzzle
- * speed {@code BarrelVelocity}, cone {@code ServerFire.spread} x round cone factor, damage scale as launched
- * (0 when the round has no {@code damagePerKJ}), cycle rate {@code CycleRate.nominal}.
+ * Gun x round x attachment x stance x ads x moving x fire mode: {@link ShotRules} launch + cone, cycle rate
+ * {@code CycleRate.nominal}.
  */
 public final class GunProducer implements LabProducer {
 
@@ -68,7 +68,7 @@ public final class GunProducer implements LabProducer {
                 for (Posture posture : POSTURES) {
                     for (int ads = 0; ads <= 1; ads++) {
                         for (int moving = 0; moving <= 1; moving++) {
-                            float cone = ServerFire.spread(def, gs, posture, ads, moving == 1, 0) * rd.coneMul();
+                            float cone = ShotRules.cone(def, gs, rd, posture, ads, moving == 1, 0, 0, Durability.on());
                             float pitch = Recoil.pitchFactor(def.recoil(), ads, posture, Rest.NONE)
                                     * Stats.eval(gs, AttachmentDef.Stat.RECOIL_PITCH, 1);
                             float yaw = Recoil.yawFactor(def.recoil(), ads, posture, Rest.NONE)

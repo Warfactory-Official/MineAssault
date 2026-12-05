@@ -1,5 +1,6 @@
 package com.wf.mineassault.gun.client;
 
+import com.wf.mineassault.fire.ShotRules;
 import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -14,7 +15,6 @@ import com.wf.mineassault.aim.AdsRamp;
 import com.wf.mineassault.aim.AimState;
 import com.wf.mineassault.aim.Deadzone;
 import com.wf.mineassault.aim.Recoil;
-import com.wf.mineassault.aim.RecoilPhysics;
 import com.wf.mineassault.aim.Smoothed;
 import com.wf.mineassault.aim.Sway;
 import com.wf.mineassault.aim.WalkSway;
@@ -27,14 +27,11 @@ import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.client.AttachScreen;
 import com.wf.mineassault.attach.client.LoadPresetScreen;
-import com.wf.mineassault.fire.FireMath;
-import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.SightDynamics;
 import com.wf.mineassault.fire.Zeroing;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.fx.client.GunSoundEvents;
 import com.wf.mineassault.gun.ActionAdmission;
-import com.wf.mineassault.gun.BarrelVelocity;
 import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.Gates;
@@ -43,7 +40,6 @@ import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
-import com.wf.mineassault.gun.Stats;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.aim.BreathHoldCommand;
 import com.wf.mineassault.aim.BreathHoldState;
@@ -57,7 +53,6 @@ import com.wf.mineassault.attach.TuneResult;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.pack.client.ClientConfig;
-import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.gun.MagIncoming;
@@ -427,22 +422,20 @@ public final class LocalGun {
         if (rd.motor() != null || def.guided() != null || preset == null) {
             return;
         }
-        double speed = BarrelVelocity.muzzleSpeed(preset, rd, def, s);
-        Entity root = p.getRootVehicle();
-        Vec3 at = ServerFire.clip(p, p.getEyePosition(), origin);
+        ShotRules.Launch l = ShotRules.launch(def, s, rd);
+        Vec3 at = ShotRules.clip(p, p.getEyePosition(), origin);
         Zeroing.Solution z = Zeroing.sighted(geometry, preset,
-                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), speed,
+                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), l.speed(),
                 at.subtract(p.getEyePosition()), sightYaw, sightPitch);
-        Vec3 carrier = root == p ? Vec3.ZERO : root.getDeltaMovement();
+        Vec3 carrier = ShotRules.carrier(p);
         // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
         //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
         //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
         for (int k = 0; k < (shots.keyed() ? rd.pellets() : 1); k++) {
-            Vec3 dir = shots.keyed() ? FireMath.pellet(z.dir(), cone, rd.patternDeg(), seed, k) : z.dir();
-            ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, dir.scale(speed).add(carrier),
-                    shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS);
+            ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, shots.keyed() ? l.pellet(z.dir(), cone, seed, k, carrier)
+                    : z.dir().scale(l.speed()).add(carrier), shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS);
         }
-        ViewPort.get().ownShot(p, shotSeq, at, z.dir(), speed, preset,
+        ViewPort.get().ownShot(p, shotSeq, at, z.dir(), l.speed(), preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
     }
 
@@ -464,7 +457,7 @@ public final class LocalGun {
         if (preset == null || a.def().guided() != null) {
             return aim;
         }
-        double speed = launchSpeed(a.def(), a.state(), zeroRound, preset);
+        double speed = ShotRules.launch(a.def(), a.state(), zeroRound).speed();
         SightGeometry geometry = SightGeometry.active(def, s);
         sightFlex(geometry.selection(), now(0), SIGHT_FLEX);
         return (o == null ? Zeroing.sighted(geometry, preset, aim, speed, SIGHT_FLEX[0], SIGHT_FLEX[1])
@@ -479,27 +472,16 @@ public final class LocalGun {
         }
     }
 
-    /** Rockets: preset speed ({@code RocketEntity.fire}). */
-    private static double launchSpeed(GunDef def, GunState s, Round rd, KineticPreset preset) {
-        return rd.motor() != null ? preset.muzzleSpeed() : BarrelVelocity.muzzleSpeed(preset, rd, def, s);
-    }
-
     /** {@code round} null (cook-off) => the reference shot. */
     private static void recoilShot(GunDef def, GunState s, @Nullable Round round, float now, Posture posture) {
         GunDef.Recoil r = def.recoil();
         LocalPlayer p = Minecraft.getInstance().player;
-        boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
-        boolean busy = !p.getOffhandItem().isEmpty();
         float brace = Recoil.brace(r, posture, aim.rest);
-        float scale = Recoil.shotScale(r, aim.rest, aim.fatigue, recoil.gap(now), air())
-                * Recoil.gripScale(r, moving, busy) * (float) Exo.recoilMul(p)
-                * (round == null ? 1 : RecoilPhysics.shotFactor(def, s, round, KineticPresets.get(round.id()),
-                Stats.eval(s, Stat.VELOCITY, def.velocityFactor())));
-        recoil.shot(r.profile(), seed, now,
-                Recoil.pitchFactor(r, ads.v(), posture, aim.rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
-                Recoil.yawFactor(r, ads.v(), posture, aim.rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
-                Recoil.visualGain(brace, posture), r.visual().roll().jitter(),
-                Recoil.gripStretch(r, moving, busy, posture, aim.rest));
+        ShotRules.Kick k = ShotRules.kick(def, s, round, ads.v(), posture, aim.rest, aim.fatigue, recoil.gap(now), air(),
+                ShotRules.moving(p.getX() - p.xo, p.getZ() - p.zo), !p.getOffhandItem().isEmpty(),
+                (float) Exo.recoilMul(p));
+        recoil.shot(r.profile(), seed, now, k.pitch(), k.yaw(), Recoil.visualGain(brace, posture),
+                r.visual().roll().jitter(), k.stretch());
         punch = 1 - brace;
     }
 
@@ -535,7 +517,7 @@ public final class LocalGun {
         Underbarrel.Armed armed = Underbarrel.armed(def, host);
         GunDef w = armed.def();
         long gameTime = mc.level.getGameTime();
-        boolean moving = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) > ServerFire.MOVING;
+        boolean moving = ShotRules.moving(p.getX() - p.xo, p.getZ() - p.zo);
         ShotScheduler.Result r = scheduler.tick(trigger, p.isSprinting(), clock, w, armed.state(),
                 new ShotScheduler.Sink() {
                     private SightGeometry geometry;
@@ -560,8 +542,8 @@ public final class LocalGun {
                         sightFlex(geometry.selection(), now(sub), SIGHT_FLEX);
                         round = Round.of(sh.round());
                         origin = origin(p, def, host, round, tmp2);
-                        float cone = ServerFire.spread(w, s, AhfStance.posture(p), ads.v(), moving, air(), gameTime,
-                                Durability.client()) * round.coneMul();
+                        float cone = ShotRules.cone(w, s, round, AhfStance.posture(p), ads.v(), moving, air(), gameTime,
+                                Durability.client());
                         return new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) origin.x, (float) origin.y,
                                 (float) origin.z, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
                     }
@@ -809,7 +791,7 @@ public final class LocalGun {
         updateBreathHold(g != null && g == held && sel == slot && !blocked && mc.screen == null);
         ads.step(target ? 1 : 0, AdsRamp.step(def, s, aim.load, aim.fatigue));
         groundEdge(p);
-        WALK_SWAY.tick(p.walkDistO, p.walkDist, clock, (p.walkDist - p.walkDistO) / 0.6F, (float) ServerFire.MOVING,
+        WALK_SWAY.tick(p.walkDistO, p.walkDist, clock, (p.walkDist - p.walkDistO) / 0.6F, (float) ShotRules.MOVING,
                 p.onGround() ? ads.v() * Sway.stanceFactor(aim) : 0, seed);
         sprint.step(p.isSprinting() ? 1 : 0, SPRINT_RATE);
         stride.shift();
