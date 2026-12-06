@@ -46,8 +46,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install ffmpeg, Pillow, numpy
+        # texpack.py: Pillow with libimagequant (PyPI wheels lack it; Ubuntu's python3-pil has it)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil python3-numpy
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
