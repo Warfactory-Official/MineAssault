@@ -544,6 +544,7 @@ publishing {
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    maxHeapSize = '2g' // default 512m: executor OOM over the full suite
     systemProperty 'mineassault.testPacks', file('src/test/packs').absolutePath
     systemProperty 'mineassault.architectureDoc', file('docs/internal/ARCHITECTURE.md').absolutePath
     systemProperty 'mineassault.contentPacks', file('content/packs').absolutePath
