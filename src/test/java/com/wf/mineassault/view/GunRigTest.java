@@ -44,7 +44,7 @@ class GunRigTest {
     /** Gate turns while the held round lies over the port near the tube axis; drops once its rim passes the mouth. */
     @Test
     void gatePushFollowsTheRoundThroughThePort() {
-        var held = new com.wf.mineassault.pack.SemanticRig.HeldRound(new Vector3f(0, 0, 0.02F), new Vector3f(0, 0, -0.05F));
+        var held = new com.wf.mineassault.pack.SemanticRig.HeldRound(new Vector3f(0, 0, 0.02F), new Vector3f(0, 0, -0.05F), null);
         Vector3f mouth = new Vector3f(0, 0, 0.05F), socket = new Vector3f(), back = new Vector3f(0, 0, 1);
         java.util.function.Function<Vector3f, Float> push = at -> GunRig.gatePush(new Matrix4f().translation(at), held,
                 mouth, socket, back, 1, new Vector3f(), new Vector3f());

@@ -1351,9 +1351,91 @@ def op_gate(gun: Gun, nodes, tube, latch: float = 8.0, clear: float = 1.0):
             f'(round r {r - clear:.1f} mm); socket -> {np.round(seat, 1).tolist()}')
 
 
+def op_pump_stop(gun: Gun, nodes, margin: float = 1.0):
+    """Pump end stop: forend shell `nodes` (action bars inside the receiver left out) slid rearward (+Z) onto the first
+    fixed surface behind it, per 1 mm (x, y) cell; cell with fixed surface inside the shell's z span = tube / barrel
+    through the shell, skipped. `mineassaultStop` = distance - `margin` mm, metres, on `pump` + `bolt` (one stroke)."""
+    from malib import magwell, stroke
+    body = gun.body
+    s = body.scene
+    shell = {n for top in body.find(nodes) for n in s.subtree(top)}
+    if not shell:
+        raise ValueError(f'{gun.id}: {nodes} matched nothing')
+    moving = set()
+    for i, n in enumerate(body.doc['nodes']):
+        if body.role(n) in (*stroke.MOVING, 'pump', 'load_gate', 'held_round'):
+            moving |= set(s.subtree(i))
+
+    def points(slots):
+        return magwell.surface(np.concatenate([s.positions(n, prim)[s.triangles(prim).reshape(-1, 3)]
+                                               for n in slots if 'mesh' in s.nodes[n]
+                                               for prim in s.doc['meshes'][s.nodes[n]['mesh']]['primitives']])
+                               * gun.mm, 0.5)
+
+    def cells(p):
+        return np.floor(p[:, 0]).astype(np.int64) * 1_000_000 + np.floor(p[:, 1]).astype(np.int64)
+
+    w = points(shell)
+    fixed = points(set(s.subtree(body.root)) - moving - shell)
+    wk, fk = cells(w), cells(fixed)
+    keys, inverse = np.unique(wk, return_inverse=True)
+    lo = np.full(len(keys), np.inf)
+    hi = np.full(len(keys), -np.inf)
+    np.minimum.at(lo, inverse, w[:, 2])
+    np.maximum.at(hi, inverse, w[:, 2])
+    at = np.searchsorted(keys, fk)
+    hit = (at < len(keys)) & (keys[np.minimum(at, len(keys) - 1)] == fk)
+    at, z = at[hit], fixed[hit, 2]
+    through = np.zeros(len(keys), bool)
+    through[at[(z > lo[at] + 0.5) & (z < hi[at] - 0.5)]] = True
+    gap = z - hi[at]
+    keep = ~through[at] & (gap >= -0.5)
+    if not keep.any():
+        raise ValueError(f'{gun.id}: nothing fixed behind {nodes}')
+    clear = float(gap[keep].min())
+    mm = clear - margin
+    if mm <= 0:
+        raise ValueError(f'{gun.id}: {nodes} {clear:.1f} mm off the body (modelled back?)')
+    for role in ('pump', 'bolt'):
+        try:
+            slot = gun.slot(role)
+        except ValueError:
+            continue
+        body.doc['nodes'][slot].setdefault('extras', {})['mineassaultStop'] = round(mm / 1000, 5)
+    return f'pump stop {mm:.1f} mm (forend {clear:.1f} mm off the body - {margin} mm)'
+
+
+def op_chamber(gun: Gun, radius: float = 15.0):
+    """`held_round` `mineassaultChamberRim` (its local units): chambered round's rim centre = closed bolt face on the bore
+    (muzzle -> breech line): first `bolt` surface along it from the muzzle; ray missing the bolt (face beside the axis)
+    => bolt's frontmost point within `radius` mm of the axis, on the axis. `breech` = bore line end, not the chamber."""
+    from malib.stroke import first_hit
+    body = gun.body
+    s = body.scene
+    muzzle, breech = (gun.to_root(gun.slot(r))[:3, 3] * gun.mm for r in ('muzzle', 'breech'))
+    axis = (breech - muzzle) / np.linalg.norm(breech - muzzle)
+    bolt = gun.slot('bolt')
+    tris = np.concatenate([s.positions(n, prim)[s.triangles(prim).reshape(-1, 3)] for n in s.subtree(bolt)
+                           if 'mesh' in s.nodes[n] for prim in s.doc['meshes'][s.nodes[n]['mesh']]['primitives']]) * gun.mm
+    t = float(first_hit(tris, muzzle[None], axis)[0])
+    how = 'bolt face on the bore'
+    if not np.isfinite(t):
+        pts = tris.reshape(-1, 3) - muzzle
+        along = pts @ axis
+        off = np.linalg.norm(pts - along[:, None] * axis, axis=1)
+        if not (off <= radius).any():
+            raise ValueError(f'{gun.id}: no bolt surface within {radius} mm of the bore')
+        t, how = float(along[off <= radius].min()), f'bolt front within {radius} mm'
+    rim = muzzle + t * axis
+    held = gun.slot('held_round')
+    local = np.linalg.inv(gun.to_root(held)) @ np.r_[rim / gun.mm, 1]
+    body.doc['nodes'][held].setdefault('extras', {})['mineassaultChamberRim'] = [round(float(v), 6) for v in local[:3]]
+    return f'chamber rim {np.round(rim, 1).tolist()} mm ({how}, {t:.1f} mm from the muzzle)'
+
+
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
        'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
-       'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate}
+       'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate, 'pump-stop': op_pump_stop, 'chamber': op_chamber}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

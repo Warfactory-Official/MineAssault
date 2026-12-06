@@ -2,27 +2,28 @@
  "actions": {
   "draw": [{"clip": "draw", "start": 0.0, "end": 0.25}],
   "cycle": [
-   {"clip": "bolt", "start": 0.0, "end": 0.0667},
-   {"clip": "bolt", "start": 0.0667, "end": 0.3},
-   {"clip": "bolt", "start": 0.3, "end": 0.5}
+   {"clip": "bolt", "start": 0.0, "end": 0.0667, "speed": 0.85},
+   {"clip": "bolt", "start": 0.0667, "end": 0.3, "speed": 0.85},
+   {"clip": "bolt", "start": 0.3, "end": 0.5, "speed": 0.85}
   ],
   "loadStart": [
-   {"clip": "reload_intro", "start": 0.0, "end": 0.0333},
-   {"clip": "reload_intro", "start": 0.0333, "end": 0.6}
+   {"clip": "reload_intro", "start": 0.0, "end": 0.0333, "speed": 0.75},
+   {"clip": "reload_intro", "start": 0.0333, "end": 0.6, "speed": 0.75}
   ],
   "loadStartEmpty": [
-   {"clip": "bolt", "start": 0.0, "end": 0.1},
-   {"clip": "reload_intro", "start": 0.0333, "end": 0.6, "blend": 0.15},
-   {"clip": "reload_loop", "start": 0.0, "end": 0.65, "blend": 0.1}
+   {"clip": "bolt", "start": 0.0, "end": 0.1, "speed": 0.75},
+   {"clip": "reload_intro", "start": 0.0333, "end": 0.6, "blend": 0.15, "speed": 0.75},
+   {"clip": "reload_loop", "start": 0.0, "end": 0.65, "blend": 0.2, "speed": 0.75}
   ],
   "loadLoop": [
-   {"clip": "reload_loop", "start": 0.0, "end": 0.0167},
-   {"clip": "reload_loop", "start": 0.0167, "end": 0.2167},
-   {"clip": "reload_loop", "start": 0.2167, "end": 0.65}
+   {"clip": "reload_loop", "start": 0.6333, "end": 0.65, "reverse": true, "speed": 0.75},
+   {"clip": "reload_loop", "start": 0.0, "end": 0.0167, "speed": 0.75, "blend": 0.2},
+   {"clip": "reload_loop", "start": 0.0167, "end": 0.2167, "speed": 0.75},
+   {"clip": "reload_loop", "start": 0.2167, "end": 0.65, "speed": 0.75}
   ],
   "loadEnd": [
-   {"clip": "reload_end", "start": 0.0, "end": 0.0667},
-   {"clip": "reload_end", "start": 0.0667, "end": 0.599}
+   {"clip": "reload_end", "start": 0.0, "end": 0.0667, "speed": 0.75},
+   {"clip": "reload_end", "start": 0.0667, "end": 0.599, "speed": 0.75}
   ],
   "inspect": [
    {"clip": "inspect", "start": 0.0, "end": 0.0333},

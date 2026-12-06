@@ -15,6 +15,7 @@ public final class SemanticRig {
     private final Map<RigRole, RigNode> roles;
     private final Map<String, SemanticInterface> interfaces;
     private final Map<RigRole, Float> travel;
+    private final Map<RigRole, Float> stop;
     @Nullable private final Float wellDepth;
     @Nullable private final Vector3fc magBase, wellHinge;
     @Nullable private final Selector selector;
@@ -46,11 +47,14 @@ public final class SemanticRig {
      */
     public record Gate(float lift, Vector3fc mouth) { }
 
-    /** {@code held_round} node extras {@code mineassaultRoundBase} / {@code mineassaultRoundNose}: rim / tip centres, local units. */
-    public record HeldRound(Vector3fc base, Vector3fc nose) { }
+    /**
+     * {@code held_round} node extras {@code mineassaultRoundBase} / {@code mineassaultRoundNose}: rim / tip centres;
+     * {@code mineassaultChamberRim}: chambered round's rim centre (closed bolt face on the bore); local units.
+     */
+    public record HeldRound(Vector3fc base, Vector3fc nose, @Nullable Vector3fc chamber) { }
 
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
-                        Map<RigRole, Float> travel, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
+                        Map<RigRole, Float> travel, Map<RigRole, Float> stop, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
                         @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press,
                         boolean triggerPull, boolean supportPull, float index, float unloadTurn, float insertDepth, float magTurnRate,
                         @Nullable Gate gate, @Nullable HeldRound heldRound) {
@@ -61,6 +65,9 @@ public final class SemanticRig {
         EnumMap<RigRole, Float> travelCopy = new EnumMap<>(RigRole.class);
         travelCopy.putAll(travel);
         this.travel = Collections.unmodifiableMap(travelCopy);
+        EnumMap<RigRole, Float> stopCopy = new EnumMap<>(RigRole.class);
+        stopCopy.putAll(stop);
+        this.stop = Collections.unmodifiableMap(stopCopy);
         this.magBase = magBase;
         this.wellDepth = wellDepth;
         this.wellHinge = wellHinge;
@@ -90,7 +97,7 @@ public final class SemanticRig {
 
     /**
      * {@code charging_handle} / {@code bolt} node {@code extras.mineassaultTriggerPull: true}: charge pulled by the trigger hand
-     * whatever the handle's side (SCAR forward left handle, user 2026-12-03).
+     * whatever the handle's side (SCAR right knob ahead of the trigger; left knob => support hand, user 2026-12-06).
      */
     public boolean triggerPull() {
         return triggerPull;
@@ -144,6 +151,11 @@ public final class SemanticRig {
     /** Role node {@code extras.mineassaultTravel}: factor on family motion part translation; absent => 1. */
     public float travel(RigRole role) {
         return travel.getOrDefault(role, 1F);
+    }
+
+    /** Role node {@code extras.mineassaultStop}: m, largest part displacement from rest (end stop); absent => none. */
+    public float stop(RigRole role) {
+        return stop.getOrDefault(role, Float.POSITIVE_INFINITY);
     }
 
     /**
@@ -237,6 +249,7 @@ public final class SemanticRig {
         Map<RigRole, RigNode> roles = new EnumMap<>(RigRole.class);
         Map<String, Map<RigRole, RigNode>> grouped = new LinkedHashMap<>();
         Map<RigRole, Float> travel = new EnumMap<>(RigRole.class);
+        Map<RigRole, Float> stop = new EnumMap<>(RigRole.class);
         Float wellDepth = null;
         Vector3fc magBase = null, wellHinge = null;
         Selector selector = null;
@@ -294,6 +307,14 @@ public final class SemanticRig {
                     throw new IllegalArgumentException("mineassaultTravel must be a positive number on " + name);
                 }
                 travel.put(role, t.getAsFloat());
+            }
+            if (extras.has("mineassaultStop")) {
+                JsonElement t = extras.get("mineassaultStop");
+                if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isNumber() || !(t.getAsFloat() > 0)
+                        || !Float.isFinite(t.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultStop must be a positive number on " + name);
+                }
+                stop.put(role, t.getAsFloat());
             }
             if (extras.has("mineassaultMagBase")) {
                 if (role != RigRole.MAG_SOCKET) {
@@ -390,13 +411,14 @@ public final class SemanticRig {
                 }
                 gate = new Gate(l.getAsFloat(), vector(extras.getAsJsonArray("mineassaultMouth"), name));
             }
-            if (extras.has("mineassaultRoundBase") || extras.has("mineassaultRoundNose")) {
+            if (extras.has("mineassaultRoundBase") || extras.has("mineassaultRoundNose") || extras.has("mineassaultChamberRim")) {
                 if (role != RigRole.HELD_ROUND || !extras.has("mineassaultRoundBase") || !extras.has("mineassaultRoundNose")) {
-                    throw new IllegalArgumentException("mineassaultRoundBase + mineassaultRoundNose only on held_round, not "
-                            + name);
+                    throw new IllegalArgumentException("mineassaultRoundBase + mineassaultRoundNose (+ mineassaultChamberRim) "
+                            + "only on held_round, not " + name);
                 }
                 heldRound = new HeldRound(vector(extras.getAsJsonArray("mineassaultRoundBase"), name),
-                        vector(extras.getAsJsonArray("mineassaultRoundNose"), name));
+                        vector(extras.getAsJsonArray("mineassaultRoundNose"), name),
+                        extras.has("mineassaultChamberRim") ? vector(extras.getAsJsonArray("mineassaultChamberRim"), name) : null);
             }
             if (extras.has("mineassaultDetents")) {
                 if (role != RigRole.SELECTOR) {
@@ -448,7 +470,7 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate,
+        return new SemanticRig(roles, interfaces, travel, stop, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate,
                 gate, heldRound);
     }
 

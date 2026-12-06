@@ -43,12 +43,13 @@ class SemanticRigTest {
                 {"nodes":[{"name":"r","children":[1,2],"extras":{"mineassaultRole":"root"}},
                   {"name":"g","extras":{"mineassaultRole":"load_gate","mineassaultLift":0.26,"mineassaultMouth":[0,-0.2,-1.2]}},
                   {"name":"h","extras":{"mineassaultRole":"held_round","mineassaultRoundBase":[0,0,0.3],
-                   "mineassaultRoundNose":[0,0,-0.2]}}]}
+                   "mineassaultRoundNose":[0,0,-0.2],"mineassaultChamberRim":[0,0.1,0.4]}}]}
                 """);
         assertEquals(0.26F, rig.gate().lift(), 1e-6F);
         assertEquals(-1.2F, rig.gate().mouth().z(), 1e-6F);
         assertEquals(0.3F, rig.heldRound().base().z(), 1e-6F);
         assertEquals(-0.2F, rig.heldRound().nose().z(), 1e-6F);
+        assertEquals(0.4F, rig.heldRound().chamber().z(), 1e-6F);
         assertThrows(IllegalArgumentException.class, () -> read("""
                 {"nodes":[{"name":"r","extras":{"mineassaultRole":"root","mineassaultLift":0.2,"mineassaultMouth":[0,0,0]}}]}
                 """), "lift off the gate");
@@ -58,6 +59,19 @@ class SemanticRigTest {
         assertThrows(IllegalArgumentException.class, () -> read("""
                 {"nodes":[{"name":"h","extras":{"mineassaultRole":"held_round","mineassaultRoundBase":[0,0,1]}}]}
                 """), "rim without its tip");
+    }
+
+    @Test
+    void stopIsAPositiveMetreCapAbsentMeansNone() {
+        SemanticRig rig = read("""
+                {"nodes":[{"name":"r","children":[1],"extras":{"mineassaultRole":"root"}},
+                  {"name":"p","extras":{"mineassaultRole":"pump","mineassaultStop":0.0408}}]}
+                """);
+        assertEquals(0.0408F, rig.stop(RigRole.PUMP), 1e-6F);
+        assertEquals(Float.POSITIVE_INFINITY, rig.stop(RigRole.BOLT));
+        assertThrows(IllegalArgumentException.class, () -> read("""
+                {"nodes":[{"name":"p","extras":{"mineassaultRole":"pump","mineassaultStop":0}}]}
+                """));
     }
 
     @Test

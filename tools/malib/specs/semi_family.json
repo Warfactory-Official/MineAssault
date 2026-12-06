@@ -2,16 +2,18 @@
  "actions": {
   "draw": [{"clip": "draw", "start": 0.0, "end": 0.4}],
   "loadStart": [
-   {"clip": "reload_intro", "start": 0.0, "end": 0.0333},
-   {"clip": "reload_intro", "start": 0.0333, "end": 0.5}
+   {"clip": "reload_intro", "start": 0.0, "end": 0.0333, "speed": 0.75},
+   {"clip": "reload_intro", "start": 0.0333, "end": 0.5, "speed": 0.75},
+   {"clip": "reload_loop", "start": 0.0, "end": 0.0333, "blend": 0.25, "speed": 0.75}
   ],
   "loadLoop": [
-   {"clip": "reload_loop", "start": 0.0, "end": 0.3333},
-   {"clip": "reload_loop", "start": 0.3333, "end": 0.6667}
+   {"clip": "reload_loop", "start": 0.0, "end": 0.3333, "speed": 0.75},
+   {"clip": "reload_loop", "start": 0.3333, "end": 0.6667, "speed": 0.75},
+   {"clip": "reload_loop", "start": 0.0, "end": 0.0333, "reverse": true, "blend": 0.2, "speed": 0.75}
   ],
   "loadEnd": [
-   {"clip": "reload_end", "start": 0.0, "end": 0.1333},
-   {"clip": "reload_end", "start": 0.1333, "end": 0.3583}
+   {"clip": "reload_end", "start": 0.0, "end": 0.1333, "speed": 0.75},
+   {"clip": "reload_end", "start": 0.1333, "end": 0.3583, "speed": 0.75}
   ],
   "inspect": [
    {"clip": "inspect", "start": 0.0, "end": 0.0667},
@@ -62,7 +64,14 @@
     "node": "bullet3",
     "origin": "load_socket",
     "reference": {"clip": "reload_loop", "time": 0.2823},
-    "actions": ["loadLoop"]
+    "actions": ["loadLoop", "loadStart"],
+    "byAction": {
+     "loadStart": {
+      "hide": {
+       "reload_intro": [[0.0, 0.6]]
+      }
+     }
+    }
    },
    "trigger": {
     "pull": [0.0, 0.0, 0.004],

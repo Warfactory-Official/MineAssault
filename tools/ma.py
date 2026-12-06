@@ -177,6 +177,11 @@ def main():
     attach.add_argument('spec', help='spec name under malib/specs or a JSON path')
     attach.add_argument('--add', nargs='+', metavar='KEY', help='only these, merged into content/packs/<pack>')
 
+    centre = commands.add_parser('attachment-centre', help='shipped rail attachments: mount + mount_end onto the clamp '
+                                 'channel centre (rays to both jaws at mid depth); dry run without --write')
+    centre.add_argument('ids', nargs='*', help='attachment ids (default: every pack attachment)')
+    centre.add_argument('--write', action='store_true')
+
     bipods = commands.add_parser('bipod-attachments', help='default-pack guns with an integrated bipod -> dedicated '
                                  '`bipod` attachment in ma_attachments, in place (gun loses legs + clip, gains a '
                                  'mount_socket)')
@@ -353,6 +358,11 @@ def main():
         from malib import specgen
         path = Path(args.spec)
         print(json.dumps(specgen.add_command(path if path.suffix else SPECS / f'{args.spec}.json', args.facts), indent=1))
+    elif args.command == 'attachment-centre':
+        from malib import clamp
+        for d in sorted(ROOT.glob('content/packs/*/mineassault/*/attachments/*.json')):
+            if not args.ids or d.stem in args.ids:
+                print(clamp.shipped(d, args.write))
     elif args.command == 'sketchfab-attachments':
         from malib import sketchfab_attachments
         path = Path(args.spec)

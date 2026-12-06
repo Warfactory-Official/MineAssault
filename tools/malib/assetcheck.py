@@ -505,6 +505,7 @@ def shipped(pack):
 
 # gun_rig, mm / mrad: fist end (grip_right) to the trigger (mesh bounds, else node); iron line yaw vs the bore
 TRIGGER_WARN, TRIGGER_ERROR = 50.0, 100.0
+PULL_SIDE = 10.0  # mm: grab beyond this off the bore plane = that side (MotionBinding WORK_SIDE)
 YAW_ERROR = 3.0
 OFFSET_SIGHTS = 5.0  # mm eye beside the bore
 MOVING_PARTS = ('bolt', 'charging_handle', 'selector', 'mag_release', 'slide', 'hammer')
@@ -512,7 +513,7 @@ MOVING_PARTS = ('bolt', 'charging_handle', 'selector', 'mag_release', 'slide', '
 
 def gun_rig(path, data):
     """(errors, warnings): right fist off the trigger; fire modes > 1 without selector data (role + op + detents);
-    moving part role without mesh; iron line yawed off the bore (frame on a hood ear: picture centred, line not)."""
+    moving part role without mesh; pull-hand override on the far side's grab; iron line yawed off the bore (frame on a hood ear: picture centred, line not)."""
     import numpy as np
     errors, warnings = [], []
     if 'animationFamily' not in data:
@@ -551,6 +552,16 @@ def gun_rig(path, data):
                         f'gun-edit selector / selector-data)')
     elif 'mineassaultDetents' in lever and not lever.get('mineassaultPaddles'):
         warnings.append('selector: no paddle (fused or atypical lever): lever turns, no hand on it')
+    for role, grab in (('charging_handle', 'charging_grab'), ('bolt', 'bolt_grab')):
+        if role not in roles or grab not in roles:
+            continue
+        x = float((to_root @ world[roles[grab]])[0, 3] * mm)
+        extras = gltf.extras(roles[role]) or {}
+        if extras.get('mineassaultTriggerPull') and x < -PULL_SIDE:
+            warnings.append(f'{role} mineassaultTriggerPull, {grab} {x:+.0f} mm left: trigger hand reaches across '
+                            f'(drop it: support hand pulls)')
+        if extras.get('mineassaultSupportPull') and x > PULL_SIDE:
+            warnings.append(f'{role} mineassaultSupportPull, {grab} {x:+.0f} mm right: support hand reaches across')
     for role in MOVING_PARTS:
         if role in roles and not len(gltf.subtree_points(roles[role], world, used=True)):
             warnings.append(f'{role}: no mesh under the role node (moves nothing visible)')

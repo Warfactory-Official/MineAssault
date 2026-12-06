@@ -10,6 +10,7 @@ import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.audio.api.Acoustics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Muzzle presets, pass acoustics (closed forms vs brute force), pass sound choice, surfaces, mark inset. */
+/** Muzzle presets, pass acoustics (closed forms vs brute force), pass sound choice, surfaces, mark inset, case handover. */
 class FxTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
 
@@ -108,5 +109,18 @@ class FxTest {
         assertEquals(10.95, ImpactFx.clampIn(10.999, 10), 1e-12);
         assertEquals(10.5, ImpactFx.clampIn(10.5, 10), 1e-12);
         assertEquals(-4.95, ImpactFx.clampIn(-5.0, -5), 1e-12);
+    }
+
+    /** Bore (0, 0, 1): heading 45 deg off it => BODY spawn +Y can lie on the bore; square to it => ~40 deg off at best. */
+    @Test
+    void handoverPhaseMatchesBore() {
+        Vector3f bore = new Vector3f(0, 0, 1), y = new Vector3f();
+        float d = (float) Math.sqrt(0.5);
+        for (float[] h : new float[][]{{-d, d}, {-d, -d}, {d, d}, {d, -d}}) {
+            assertTrue(CaseFlight.bodyY(h[0], h[1], CaseFlight.phase(h[0], h[1], bore), y).dot(bore) > 0.999F,
+                    "heading " + h[0] + "," + h[1]);
+        }
+        float square = CaseFlight.bodyY(-1, 0, CaseFlight.phase(-1, 0, bore), y).dot(bore);
+        assertTrue(square < 0.8F && square > 0.7F, "square " + square);
     }
 }

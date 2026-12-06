@@ -111,14 +111,6 @@
       "event": "ma_stalker:sd_3p/shotgun",
       "range": 16.0
     },
-    "loadLoop.1": {
-      "event": "ma_motions_pump:spas_12/cloth_move_3",
-      "range": 16
-    },
-    "loadLoop.2": {
-      "event": "ma_motions_pump:spas_12/spas12_bulletin",
-      "range": 16
-    },
     "takedown": {
       "event": "ma_motions_pump:m870/m870_put_away",
       "range": 16
@@ -224,7 +216,7 @@
     "cycle.2.0": {
       "event": "ma_motions_pump:spas_12/spas12_bolt.a1",
       "range": 16,
-      "delay": 1.2
+      "delay": 0.0
     },
     "loadStartEmpty.0": {
       "event": "ma_motions_pump:spas_12/spas12_bolt.a0",
@@ -237,13 +229,21 @@
     "loadStartEmpty.2.0": {
       "event": "ma_motions_pump:spas_12/spas12_bulletin",
       "range": 16,
-      "delay": 0.25
+      "delay": 0.3333
     },
     "loadStartEmpty.2.1": {
       "event": "ma_motions_pump:spas_12/spas12_bolt.a1",
       "range": 16,
-      "delay": 0.38
+      "delay": 0.6133
+    },
+    "loadLoop.2": {
+      "event": "ma_motions_pump:spas_12/cloth_move_3",
+      "range": 16
+    },
+    "loadLoop.3": {
+      "event": "ma_motions_pump:spas_12/spas12_bulletin",
+      "range": 16
     }
   },
-  "ejectDelay": 0.15
+  "ejectDelay": 0.09
 }

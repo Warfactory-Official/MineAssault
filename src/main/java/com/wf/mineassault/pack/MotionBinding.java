@@ -125,13 +125,28 @@ public final class MotionBinding {
     static final Vector3fc HOLD_EYE = new Vector3f(-0.36F, 0.18F, 0.91F).normalize();
     /** m: source hand mean distance to the shown round under this => carries it. */
     static final float HOLD_REACH = 0.15F;
-    /** s: carrying fist ease onto / off the round at a shown run's ends. */
+    /** s: carrying fist ease onto the round (ending as it appears) / off it (from its last key), at least; longer past
+     * {@link #HOLD_SPEED}. */
     static final float HOLD_EASE = 0.1F;
+    /** m/s clip time: mean fist speed of that ease cap (870 chamber release: 0.17 m in 0.1 s read as a snap). */
+    static final float HOLD_SPEED = 0.6F;
     /** loadStartEmpty round: m off the ejection port (eject +X) it is brought to, then pushed home over the run's last
      * CHAMBER_PUSH s; fist stopped CHAMBER_WALL out of the chamber (receiver side wall). */
     static final float CHAMBER_OFF = 0.05F;
     static final float CHAMBER_PUSH = 0.15F;
     static final float CHAMBER_WALL = 0.015F;
+    /** m: chamber carrying fist out of the port / sideways off the eye (beside the receiver; tube values put the
+     * forearm under it, 55 mm through the 870), back-off along the port normal peaking mid release. */
+    static final float CHAMBER_HOLD_OUT = 0.045F;
+    static final float CHAMBER_HOLD_SIDE = 0.01F;
+    static final float CHAMBER_BACK_OFF = 0.08F;
+    /** s: chamber release ease, at least (source path back crosses the receiver). */
+    static final float CHAMBER_RELEASE = 0.25F;
+    /** rad: chamber carrying forearm out of the port (60: forearm ran under the flipped receiver, 870 / SPAS 22-32 of 34
+     * frames up to 60 mm). */
+    static final float CHAMBER_LEAVE = (float) Math.toRadians(80);
+    /** m: bolt travel under which a ridden round counts as chambered (hidden). */
+    static final float CHAMBER_SHUT = 0.002F;
     /** Contacts whose frames are hand frames (+Y forearm -> fist, vanilla arm cube axes). */
     public static final Set<RigRole> HAND_ORIENTED = EnumSet.of(RigRole.GRIP_RIGHT,
             RigRole.GRIP_LEFT);
@@ -186,7 +201,7 @@ public final class MotionBinding {
      * model space; {@code travel} = {@link SemanticRig#travel} of the target role.
      */
     private record Part(MotionChannel channel, boolean under, int source, int slot, Matrix4f rest, @Nullable Vector3f origin,
-                        float travel) {
+                        float travel, float stop) {
     }
 
     /**
@@ -284,7 +299,7 @@ public final class MotionBinding {
                 parts.add(new Part(channel, onUnder, sourceTable.slotOfName(channels.get(channel).gltfNodeName()), slot,
                         onUnder ? under.node(channel.origin()) : new Matrix4f(base[rest]),
                         (onUnder ? motionRig.underOrigins() : motionRig.origins()).get(channel),
-                        rig.travel(channel.part())));
+                        rig.travel(channel.part()), rig.stop(channel.part())));
             }
         }
         Matrix4f weaponBaseInverse = base[weaponSlot].invertAffine(new Matrix4f());
@@ -362,10 +377,15 @@ public final class MotionBinding {
             if (hides) for (Vector3f v : scales) if (v.x > WEIGHT_EPSILON) v.set(full);
         }
 
-        // target part translation: source x travel; source side (hold detection, pins) keeps the source's
+        // target part translation: source x travel, length <= stop; source side (hold detection, pins) keeps the source's
         Vector3f[][] targetT = new Vector3f[parts.size()][samples];
         for (int c = 0; c < parts.size(); c++) {
-            for (int i = 0; i < samples; i++) targetT[c][i] = new Vector3f(partT[c][i]).mul(parts.get(c).travel);
+            Part part = parts.get(c);
+            for (int i = 0; i < samples; i++) {
+                targetT[c][i] = new Vector3f(partT[c][i]).mul(part.travel);
+                float length = targetT[c][i].length();
+                if (length > part.stop) targetT[c][i].mul(part.stop / length);
+            }
         }
         // target part rotation: source's; magazine in a well: hinge travel along the socket axis + (hinged well) the
         // source's turn about the socket X axis through the hinge, until that travel clears the well
@@ -623,12 +643,15 @@ public final class MotionBinding {
                         worker = support;
                     }
                 }
-                works.add(new Work(hands.get(worker) == MotionChannel.HAND_LEFT ? 1 : 0, left, false, times[w[1]],
+                works.add(new Work(hands.get(worker) == MotionChannel.HAND_LEFT ? 1 : 0, left, false, false, times[w[1]],
                         times[w[2]]));
             }
         }
         if (semantic.has(RigRole.BELT_FEED) && beltWork(definition.action())) {
-            works.add(new Work(1, true, true, times[0], times[samples - 1]));
+            works.add(new Work(1, true, true, false, times[0], times[samples - 1]));
+        }
+        if (semantic.gate() != null && tubeLoad(definition.action())) {
+            works.add(new Work(-1, false, false, false, times[0], times[samples - 1]));
         }
         for (int c = 0; c < hands.size(); c++) easeFree(times, held[c], handShift[c], handOffset[c]);
         // TODO: base from the loaded magazine def; another magazine in the same gun keeps the seated one's
@@ -698,8 +721,10 @@ public final class MotionBinding {
                     definition.start(), definition.clipEnd());
             boolean chamber = definition.action() == GunAction.LOAD_START_EMPTY;
             if (chamber) {
-                chamberRound(semantic, targetTable, base, weaponBaseInverse, times, parts, partS, partOrigins, targetT,
-                        targetR, targetMetresPerUnit);
+                for (float[] push : chamberRound(semantic, targetTable, base, weaponBaseInverse, times, parts, partS,
+                        partOrigins, targetT, targetR, targetMetresPerUnit)) {
+                    works.add(new Work(-1, false, false, true, push[0], push[1]));
+                }
             } else {
                 seatRound(semantic, targetTable, base, weaponBaseInverse, parts, partS, partOrigins, targetT, targetR,
                         targetMetresPerUnit);
@@ -707,6 +732,10 @@ public final class MotionBinding {
             holdRound(semantic, targetTable, base, weaponSlot, weaponBaseInverse, times, parts, partS, partT, partOrigins,
                     targetT, targetR, sourceWeapons, sourceHandFrames, handPositions, handShift, handOffset,
                     targetMetresPerUnit, pivotPosition, chamber);
+            if (chamber) {
+                chamberRide(semantic, targetTable, base, weaponBaseInverse, parts, partS, partOrigins, targetT, targetR,
+                        targetMetresPerUnit);
+            }
         }
         if (semantic.insertDepth() > 0 && semantic.has(RigRole.BREECH)) {
             insert(semantic, targetTable, base, weaponSlot, weaponBaseInverse, parts, parentPart, partS, partOrigins,
@@ -835,10 +864,22 @@ public final class MotionBinding {
     public record Bound(GltfAnimation animation, @Nullable PoleTrack rightPole, @Nullable PoleTrack leftPole,
                         @Nullable GltfAnimation underParts, List<Work> works) { }
 
-    /** {@code hand} (0 right, 1 left) working a bolt / charging handle ({@link #works}), clip s; {@code left}: grab x
-     * < -{@link #WORK_SIDE}; {@code body}: weapon motion + held parts unmirrored too (left shoulder belt reload, user
-     * 2026-12-06: mirrored roll shows the side away from the feed, support hand never reaches the tray). */
-    public record Work(int hand, boolean left, boolean body, float start, float end) { }
+    /** {@code hand} (0 right, 1 left, -1 none) working a bolt / charging handle ({@link #works}), clip s; {@code left}:
+     * grab x < -{@link #WORK_SIDE}; {@code body}: weapon motion + held parts unmirrored too (left shoulder belt reload,
+     * user 2026-12-06: mirrored roll shows the side away from the feed, support hand never reaches the tray);
+     * {@code hide}: held round hidden ({@link #chamberRound} push: mirrored port = solid side). */
+    public record Work(int hand, boolean left, boolean body, boolean hide, float start, float end) { }
+
+    /**
+     * Gated tube load: plain mirror on the left shoulder (hand -1, {@code GunPoser#tubeWork}). Body unmirrored REJECTED:
+     * eye right of the gun => source -153 deg roll turns port + gate away, tuck pushes the gun off screen left.
+     */
+    public static boolean tubeLoad(@Nullable GunAction a) {
+        return a != null && switch (a) {
+            case LOAD_START, LOAD_START_EMPTY, LOAD_LOOP, LOAD_END -> true;
+            default -> false;
+        };
+    }
 
     /** Belt-fed gun's clip worked by the left hand unmirrored on the left shoulder (charge: bolt / handle works). */
     static boolean beltWork(@Nullable GunAction a) {
@@ -1190,14 +1231,20 @@ public final class MotionBinding {
      * {@code weight} to leave the plane normal to unit {@code out} at >= {@link #CRADLE_LEAVE}.
      */
     static Quaternionf tipOut(Quaternionf turn, Quaternionf source, Quaternionf offset, Vector3fc out, float weight) {
-        float leave = (float) Math.sin(CRADLE_LEAVE);
+        return tipOut(turn, source, offset, out, weight, CRADLE_LEAVE);
+    }
+
+    /** {@link #tipOut} leaving at >= {@code angle} rad. */
+    static Quaternionf tipOut(Quaternionf turn, Quaternionf source, Quaternionf offset, Vector3fc out, float weight,
+                              float angle) {
+        float leave = (float) Math.sin(angle);
         Vector3f elbow = new Quaternionf(turn).mul(source).mul(offset).transform(new Vector3f(0, -1, 0));
         float lean = elbow.dot(out);
         Quaternionf total = new Quaternionf(turn);
         if (lean < leave && weight > 0) {
             Vector3f flat = new Vector3f(elbow).fma(-lean, out);
             Vector3f goal = flat.lengthSquared() > 1e-8F
-                    ? flat.normalize().mul((float) Math.cos(CRADLE_LEAVE)).fma(leave, out) : new Vector3f(out);
+                    ? flat.normalize().mul((float) Math.cos(angle)).fma(leave, out) : new Vector3f(out);
             total.premul(new Quaternionf().slerp(new Quaternionf().rotationTo(elbow, goal), weight));
         }
         return new Quaternionf(source).conjugate().mul(total).mul(source).mul(offset);
@@ -1271,6 +1318,7 @@ public final class MotionBinding {
             int samples = targetT[c].length;
             targetT[c] = targetT[c].clone();
             float[] along = new float[samples];
+            float first = 0;  // slide of the run shown at key 0
             for (int i = 0; i < samples; ) {
                 if (partS[c][i].x <= WEIGHT_EPSILON) {
                     i++;
@@ -1282,9 +1330,13 @@ public final class MotionBinding {
                             + targetT[c][i].dot(back);
                     if (along[i] < along[deepest]) deepest = i;
                 }
-                float slide = seat - along[deepest];
+                // shown through the last key (loop tail: next round on its way, wraps onto key 0) => not inserted
+                // here: key 0 run's slide, continuous across the wrap
+                boolean wraps = i == samples && from > 0;
+                float slide = wraps ? first : seat - along[deepest];
+                if (from == 0) first = slide;
                 for (int k = from; k < i; k++) {
-                    float hold = k > deepest ? Math.min(0, along[deepest] - along[k]) : 0;
+                    float hold = !wraps && k > deepest ? Math.min(0, along[deepest] - along[k]) : 0;
                     targetT[c][k] = new Vector3f(back).mul(slide + hold).add(targetT[c][k]);
                 }
             }
@@ -1297,33 +1349,61 @@ public final class MotionBinding {
                 .transformDirection(new Vector3f(1, 0, 0))).normalize();
     }
 
-    /** Held round origin (weapon-local units) with its rim (origin offset {@code rim}) on the breech, aligned as seated. */
-    private static Vector3f chamberOrigin(SemanticRig semantic, NodeTable table, Matrix4f[] base,
-                                          Matrix4f weaponBaseInverse, Vector3fc rim) {
+    /** Chambered rim (held_round {@code mineassaultChamberRim}), weapon-local units. */
+    private static Vector3f chamberRim(SemanticRig semantic, NodeTable table, Matrix4f[] base, Matrix4f weaponBaseInverse) {
+        Vector3fc rim = semantic.heldRound().chamber();
+        if (rim == null) {
+            throw new IllegalArgumentException("loadStartEmpty needs held_round mineassaultChamberRim (gun-edit chamber)");
+        }
+        return weaponBaseInverse.transformPosition(base[contactSlot(semantic, table, RigRole.HELD_ROUND)]
+                .transformPosition(new Vector3f(rim)));
+    }
+
+    /** Per key: bolt displacement back along {@code back}, m (>= 0; no bolt part => 0). */
+    private static float[] boltOpen(List<Part> parts, Vector3f[][] targetT, Vector3f back, int samples) {
+        float[] open = new float[samples];
+        for (int c = 0; c < parts.size(); c++) {
+            if (parts.get(c).under || parts.get(c).channel != MotionChannel.BOLT) continue;
+            for (int k = 0; k < samples; k++) open[k] = Math.max(0, targetT[c][k].dot(back));
+        }
+        return open;
+    }
+
+    /** Bore direction muzzle -> breech, weapon-local unit. */
+    private static Vector3f back(SemanticRig semantic, NodeTable table, Matrix4f[] base, Matrix4f weaponBaseInverse) {
         return weaponBaseInverse.transformPosition(base[contactSlot(semantic, table, RigRole.BREECH)]
-                .getTranslation(new Vector3f())).sub(rim);
+                .getTranslation(new Vector3f())).sub(weaponBaseInverse.transformPosition(
+                base[contactSlot(semantic, table, RigRole.MUZZLE)].getTranslation(new Vector3f()))).normalize();
+    }
+
+    /** Held round {@code targetT} (m) with its rim (origin offset {@code rim}, units) on the open bolt face, seated axes. */
+    private static Vector3f onBolt(Vector3f chamberRim, Vector3f back, float open, Vector3f rim, Vector3f partOrigin,
+                                   float metresPerUnit) {
+        return new Vector3f(chamberRim).fma(open / metresPerUnit, back).sub(rim).sub(partOrigin).mul(metresPerUnit);
     }
 
     /**
      * loadStartEmpty: each shown held round run eased onto {@link #CHAMBER_OFF} outside the ejection port (seated
-     * alignment) by its last {@link #CHAMBER_PUSH} s, then pushed straight in to the chamber (rim on the breech).
+     * alignment) by its last {@link #CHAMBER_PUSH} s, then pushed in through the port onto the open bolt's face (rim
+     * = chambered rim + bolt travel); the bolt carries it home ({@link #chamberRide}). Returns push windows, clip s.
      */
-    private static void chamberRound(SemanticRig semantic, NodeTable targetTable, Matrix4f[] base,
+    private static List<float[]> chamberRound(SemanticRig semantic, NodeTable targetTable, Matrix4f[] base,
                                      Matrix4f weaponBaseInverse, float[] times, List<Part> parts, Vector3f[][] partS,
                                      Vector3f[] partOrigins, Vector3f[][] targetT, Quaternionf[][] targetR,
                                      float targetMetresPerUnit) {
         SemanticRig.HeldRound held = semantic.heldRound();
-        if (held == null) return;
+        List<float[]> pushes = new ArrayList<>(1);
+        if (held == null) return pushes;
         Vector3f eject = ejectOut(semantic, targetTable, base, weaponBaseInverse);
+        Vector3f back = back(semantic, targetTable, base, weaponBaseInverse);
+        Vector3f chamber = chamberRim(semantic, targetTable, base, weaponBaseInverse);
         for (int c = 0; c < parts.size(); c++) {
             Part part = parts.get(c);
             if (part.under || part.channel != MotionChannel.ROUND) continue;
             Vector3f rim = weaponBaseInverse.transformPosition(base[part.slot].transformPosition(new Vector3f(held.base())))
                     .sub(partOrigins[c]);
-            Vector3f home = chamberOrigin(semantic, targetTable, base, weaponBaseInverse, rim).sub(partOrigins[c])
-                    .mul(targetMetresPerUnit);
-            Vector3f outside = new Vector3f(home).fma(CHAMBER_OFF, eject);
             int samples = targetT[c].length;
+            float[] open = boltOpen(parts, targetT, back, samples);
             targetT[c] = targetT[c].clone();
             targetR[c] = targetR[c].clone();
             for (int i = 0; i < samples; ) {
@@ -1336,16 +1416,57 @@ public final class MotionBinding {
                 float end = times[i - 1], push = Math.max(times[from], end - CHAMBER_PUSH);
                 int at = from;
                 while (at < i - 1 && times[at] < push) at++;
+                Vector3f outside = onBolt(chamber, back, open[at], rim, partOrigins[c], targetMetresPerUnit)
+                        .fma(CHAMBER_OFF, eject);
                 Vector3f reach = new Vector3f(outside).sub(targetT[c][at]);
+                pushes.add(new float[]{push, end});
                 for (int k = from; k < i; k++) {
                     if (times[k] < push) {
                         float w = smoothstep(times[from], push, times[k]);
                         targetT[c][k] = new Vector3f(targetT[c][k]).fma(w, reach);
                         targetR[c][k] = new Quaternionf(targetR[c][k]).slerp(new Quaternionf(), w);
                     } else {
-                        targetT[c][k] = new Vector3f(outside).lerp(home, smoothstep(push, end, times[k]));
+                        Vector3f face = onBolt(chamber, back, open[k], rim, partOrigins[c], targetMetresPerUnit);
+                        targetT[c][k] = new Vector3f(outside).lerp(face, smoothstep(push, end, times[k]));
                         targetR[c][k] = new Quaternionf();
                     }
+                }
+            }
+        }
+        return pushes;
+    }
+
+    /**
+     * loadStartEmpty, after {@link #holdRound} (hand let go): a placed round stays shown on the bolt face while the
+     * bolt closes, hidden once it is home ({@link #CHAMBER_SHUT}).
+     */
+    private static void chamberRide(SemanticRig semantic, NodeTable targetTable, Matrix4f[] base,
+                                    Matrix4f weaponBaseInverse, List<Part> parts, Vector3f[][] partS,
+                                    Vector3f[] partOrigins, Vector3f[][] targetT, Quaternionf[][] targetR,
+                                    float targetMetresPerUnit) {
+        SemanticRig.HeldRound held = semantic.heldRound();
+        if (held == null) return;
+        Vector3f back = back(semantic, targetTable, base, weaponBaseInverse);
+        Vector3f chamber = chamberRim(semantic, targetTable, base, weaponBaseInverse);
+        for (int c = 0; c < parts.size(); c++) {
+            Part part = parts.get(c);
+            if (part.under || part.channel != MotionChannel.ROUND) continue;
+            Vector3f rim = weaponBaseInverse.transformPosition(base[part.slot].transformPosition(new Vector3f(held.base())))
+                    .sub(partOrigins[c]);
+            int samples = targetT[c].length;
+            float[] open = boltOpen(parts, targetT, back, samples);
+            partS[c] = partS[c].clone();
+            for (int i = 1; i < samples; i++) {
+                if (partS[c][i].x > WEIGHT_EPSILON || partS[c][i - 1].x <= WEIGHT_EPSILON) continue;
+                Vector3f shown = new Vector3f(partS[c][i - 1]);
+                for (; i < samples && open[i] > CHAMBER_SHUT; i++) {
+                    partS[c][i] = new Vector3f(shown);
+                    targetT[c][i] = onBolt(chamber, back, open[i], rim, partOrigins[c], targetMetresPerUnit);
+                    targetR[c][i] = new Quaternionf();
+                }
+                if (i < samples) {  // first hidden key chambered too: no slide toward the source pose between keys
+                    targetT[c][i] = onBolt(chamber, back, open[i], rim, partOrigins[c], targetMetresPerUnit);
+                    targetR[c][i] = new Quaternionf();
                 }
             }
         }
@@ -1395,8 +1516,13 @@ public final class MotionBinding {
             Vector3f tip = weaponBaseInverse.transformPosition(base[part.slot].transformPosition(new Vector3f(held.nose())))
                     .sub(partOrigins[c]);
             Vector3f at = part.origin == null ? new Vector3f() : part.origin;  // source round = origin + offset
-            if (chamber) stop = chamberOrigin(semantic, targetTable, base, weaponBaseInverse, rim).add(rim)
-                    .fma(CHAMBER_WALL / targetMetresPerUnit, stopDir);
+            if (chamber) {  // port wall off the round on the open bolt face
+                float[] open = boltOpen(parts, targetT, back, targetT[c].length);
+                float wide = 0;
+                for (float o : open) wide = Math.max(wide, o);
+                stop = chamberRim(semantic, targetTable, base, weaponBaseInverse).fma(wide / targetMetresPerUnit, back)
+                        .fma(CHAMBER_WALL / targetMetresPerUnit, stopDir);
+            }
             Vector3f[][] shift = new Vector3f[handPositions.length][samples];
             float[][] weight = new float[handPositions.length][samples];
             for (int i = 0; i < samples; ) {
@@ -1417,6 +1543,7 @@ public final class MotionBinding {
                     }
                 }
                 if (side < 0) continue;
+                Vector3f[] full = new Vector3f[i - from];
                 for (int k = from; k < i; k++) {
                     Vector3f origin = new Vector3f(targetT[c][k]).mul(unitsPerMetre).add(partOrigins[c]);
                     Vector3f r = targetR[c][k].transform(new Vector3f(rim)).add(origin);
@@ -1427,17 +1554,31 @@ public final class MotionBinding {
                             .normalize().conjugate().transform(new Vector3f(HOLD_EYE)));
                     Vector3f fist = new Vector3f(r).fma(Math.max(0, -out) * unitsPerMetre, stopDir)
                             .fma(HOLD_INSET * smoothstep(0, HOLD_PUSH, out) * unitsPerMetre, n)
-                            .fma(HOLD_DROP * unitsPerMetre, port)
-                            .fma((lateral.dot(eye) > 0 ? -HOLD_SIDE : HOLD_SIDE) * unitsPerMetre, lateral);
+                            .fma((chamber ? CHAMBER_HOLD_OUT : HOLD_DROP) * unitsPerMetre, port)
+                            .fma((lateral.dot(eye) > 0 ? -1 : 1) * (chamber ? CHAMBER_HOLD_SIDE : HOLD_SIDE) * unitsPerMetre,
+                                    lateral);
                     Vector3f goal = base[weaponSlot].transformPosition(fist).sub(pivotPosition).mul(targetMetresPerUnit);
-                    shift[side][k] = goal.sub(handPositions[side][k]).sub(handShift[side][k]);
-                    weight[side][k] = smoothstep(times[from], times[from] + HOLD_EASE, times[k]);
-                    shift[side][k].mul(weight[side][k]);
+                    full[k - from] = goal.sub(handPositions[side][k]).sub(handShift[side][k]);
                 }
-                Vector3f last = new Vector3f(shift[side][i - 1]).div(Math.max(weight[side][i - 1], 1e-6F));
-                for (int k = i; k < samples && times[k] < times[i - 1] + HOLD_EASE; k++) {
-                    weight[side][k] = 1 - smoothstep(times[i - 1], times[i - 1] + HOLD_EASE, times[k]);
-                    shift[side][k] = new Vector3f(last).mul(weight[side][k]);
+                // fist on the round's spot as it appears (loop wraps onto its own end: shown at key 0 = held)
+                float in = holdEase(full[0].length());
+                for (int k = from - 1; k >= 0 && times[k] > times[from] - in && shift[side][k] == null; k--) {
+                    weight[side][k] = smoothstep(times[from] - in, times[from], times[k]);
+                    shift[side][k] = new Vector3f(full[0]).mul(weight[side][k]);
+                }
+                for (int k = from; k < i; k++) {
+                    weight[side][k] = 1;
+                    shift[side][k] = new Vector3f(full[k - from]);
+                }
+                Vector3f last = full[full.length - 1];
+                float outEase = Math.max(holdEase(last.length()), chamber ? CHAMBER_RELEASE : 0);
+                // chamber: fist backs out of the port before rejoining the source path (straight blend crossed the receiver)
+                Vector3f clear = base[weaponSlot].transformDirection(new Vector3f(stopDir)).normalize()
+                        .mul(chamber ? CHAMBER_BACK_OFF : 0);
+                for (int k = i; k < samples && times[k] < times[i - 1] + outEase; k++) {
+                    weight[side][k] = 1 - smoothstep(times[i - 1], times[i - 1] + outEase, times[k]);
+                    float w = weight[side][k];
+                    shift[side][k] = new Vector3f(last).mul(w).fma(4 * w * (1 - w), clear);
                 }
             }
             for (int h = 0; h < handPositions.length; h++) {
@@ -1448,10 +1589,16 @@ public final class MotionBinding {
                     Vector3f out = new Vector3f(handPositions[h][k]).add(handShift[h][k]).sub(line);
                     out.fma(-out.dot(bore), bore).normalize();
                     Quaternionf source = sourceHandFrames[h][k].getUnnormalizedRotation(new Quaternionf()).normalize();
-                    handOffset[h][k] = tipOut(new Quaternionf(), source, handOffset[h][k], out, weight[h][k]);
+                    handOffset[h][k] = tipOut(new Quaternionf(), source, handOffset[h][k], out, weight[h][k],
+                            chamber ? CHAMBER_LEAVE : CRADLE_LEAVE);
                 }
             }
         }
+    }
+
+    /** Carrying fist ease, s, for a {@code metres} offset. */
+    static float holdEase(float metres) {
+        return Math.max(HOLD_EASE, metres / HOLD_SPEED);
     }
 
     /** 0 at {@code a}, 1 at {@code b} (either order), smoothstep between. */

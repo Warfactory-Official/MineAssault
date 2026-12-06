@@ -26,6 +26,7 @@ public final class FxClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, FxWorld::onTick);
         NeoForge.EVENT_BUS.addListener(MuzzleFx::onFrame);
         NeoForge.EVENT_BUS.addListener(LaserRender::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(CaseFlight::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(FlashlightFlare::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, WeaponLights::onFrame);
         WeaponLights.register();

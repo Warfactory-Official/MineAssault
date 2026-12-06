@@ -12,6 +12,7 @@ import numpy as np
 
 from grenades import third_person, MW_UNIT
 from malib import policy
+from malib.clamp import centre as clamp_centre
 from malib.gltf import Writer, quaternion_from_rotation, quaternion_matrix
 from malib.rig import ROOT
 from malib.sketchfab import DOVETAIL, SKETCH, flat_materials
@@ -343,6 +344,9 @@ class Model:
             channel = float(np.median(roofs)) - face if roofs else DOVETAIL
             self.channel = channel if channel <= 0.02 else DOVETAIL
             y = face + self.channel / 2
+            jaws = clamp_centre(tris, y, front, rear, cx, mm=1000)
+            if jaws is not None:
+                cx = jaws
         clamp = self.entry.get('clampMm')
         if clamp:  # grabber shorter than the flat base: centred on it, body overhangs the rail
             mid = (front + rear) / 2

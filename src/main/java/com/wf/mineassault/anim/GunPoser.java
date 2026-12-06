@@ -190,9 +190,10 @@ public class GunPoser {
             playerArmOriented[side] = grip != null || explicitOverride;
         }
         reachSelector(sample);
-        bodyWork = 0;
+        bodyWork = tubeWork = 0;
         for (int i = 0; i < sample.baseCount(); i++) {
-            bodyWork += sample.baseWeight(i) * bodyWork(sample.baseClip(i), sample.baseTime(i));
+            bodyWork += sample.baseWeight(i) * bodyWork(sample.baseClip(i), sample.baseTime(i), true);
+            tubeWork += sample.baseWeight(i) * bodyWork(sample.baseClip(i), sample.baseTime(i), false);
         }
         leftWork = leftHold = 0;
         if (grip[1] < 0 || !playerArmOriented[1]) return;
@@ -476,7 +477,7 @@ public class GunPoser {
             float dPart = handPalette[slot].getTranslation(workPart).distance(h) * mpu;
             near = Math.max(near, smooth((0.25F - dPart) / 0.08F));
         }
-        return Math.max(near * smooth(trigger ? (dGrip - 0.001F) / 0.015F : (dGrip - 0.01F) / 0.04F),
+        return Math.max(near * smooth(trigger ? (dGrip - 0.001F) / 0.015F : (dGrip - 0.01F) / 0.04F) * (1 - tubeWork),
                 selectorReach[0]);
     }
 
@@ -522,18 +523,44 @@ public class GunPoser {
         return bodyWork;
     }
 
-    private float bodyWork(@Nullable String clipKey, float t) {
+    /**
+     * Left shoulder: share of a handless {@link MotionBinding.Work} (gated tube load) => no {@link #rightWork}. Loading
+     * hand passes < 0.25 m of the bolt => right arm loaded unmirrored onto the mirrored body (user 2026-12-06 "borked").
+     */
+    private float tubeWork;
+
+    private float bodyWork(@Nullable String clipKey, float t, boolean body) {
         if (clipKey == null) return 0;
         clip(clipKey);
         List<MotionBinding.Work> list = works.get(clipKey);
         if (list == null) return 0;
         float w = 0;
         for (MotionBinding.Work k : list) {
-            if (!k.body()) continue;
+            if (body ? !k.body() : k.hand() >= 0 || k.hide()) continue;
             w = Math.max(w, Math.min(smooth((t - k.start() + WORK_EASE) / WORK_EASE),
                     smooth((k.end() + WORK_EASE - t) / WORK_EASE)));
         }
         return w;
+    }
+
+    /** Left shoulder: dominant base clip inside a {@link MotionBinding.Work#hide} window. */
+    private boolean roundHidden(GunAnimator.Sample s) {
+        float hidden = 0;
+        for (int i = 0; i < s.baseCount(); i++) {
+            String key = s.baseClip(i);
+            if (key == null) continue;
+            clip(key);
+            List<MotionBinding.Work> list = works.get(key);
+            if (list == null) continue;
+            float t = s.baseTime(i);
+            for (MotionBinding.Work k : list) {
+                if (k.hide() && t >= k.start() && t <= k.end()) {
+                    hidden += s.baseWeight(i);
+                    break;
+                }
+            }
+        }
+        return hidden > 0.5F;
     }
 
     /** grip_left position this pose, model units; false => none. */
@@ -568,6 +595,9 @@ public class GunPoser {
     private Matrix4f[] restInverse;
     @Nullable
     private boolean[] free;
+    /** Held round subtree; null => not built. */
+    @Nullable
+    private boolean[] round;
     private final Matrix4f bodyMove = new Matrix4f(), bodyFix = new Matrix4f();
     private final Vector3f gripRest = new Vector3f(), pinScratch = new Vector3f();
     private static final Matrix4fc IDENTITY = new Matrix4f();
@@ -608,10 +638,14 @@ public class GunPoser {
             restInverse = restInverses(rest, table.parentSlots());
             free = free(table.parentSlots(), roleSlot(MotionChannel.MAGAZINE.part()),
                     roleSlot(MotionChannel.MAGAZINE_DROP.part()), roleSlot(MotionChannel.ROUND.part()));
+            round = free(table.parentSlots(), roleSlot(MotionChannel.ROUND.part()));
         }
         resolveHands(IDENTITY, sample);
         mirrorBody(palette, weaponSlot, restInverse, free, grip[0], gripRest, rightWork(true), bodyMove, bodyFix,
                 pinScratch, rightWork(false), bore().x(), bodyWork);
+        if (roundHidden(sample)) {
+            for (int i = 0; i < round.length; i++) if (round[i]) palette[i].scale(0);
+        }
         for (GltfPaletteLayout.SkinBlock block : skeleton.layout().skins()) {
             int[] joints = block.jointSlots();
             for (int j = 0; j < joints.length; j++) {

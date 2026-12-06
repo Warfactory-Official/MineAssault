@@ -25,6 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.io.File;
@@ -33,11 +34,11 @@ import java.util.HashMap;
 import java.util.Locale;
 
 /**
- * Muzzle flash, smoke, sparks and spent cases on GemRender particles, spawned where the gun is drawn: first person
- * from the hand pass ({@code ViewmodelRenderer}), others from the item render ({@code PackItemAppearance}). Shots
- * queue in {@link #PENDING} per shooter: one flash per draw, every due case at a draw. Each flash / case undrawn for
- * {@link #PENDING_TICKS} after its own shot => dropped, case sound from the shooter's feet (pack {@code casing.delay}).
- * Client thread.
+ * Muzzle flash, smoke, sparks and spent cases ({@link CaseFlight}, then GemRender particles), spawned where the gun
+ * is drawn: first person from the hand pass ({@code ViewmodelRenderer}), others from the item render
+ * ({@code PackItemAppearance}). Shots queue in {@link #PENDING} per shooter: one flash per draw, every due case at a
+ * draw. Each flash / case undrawn for {@link #PENDING_TICKS} after its own shot => dropped, case sound from the
+ * shooter's feet (pack {@code casing.delay}). Client thread.
  */
 public final class MuzzleFx {
     /** Flash size (blocks) and life (s); billboards past the core; smoke puffs; sparks. */
@@ -64,9 +65,15 @@ public final class MuzzleFx {
     static final float EJECT_OUT = 2.2F;
     static final float EJECT_UP = 1.8F;
     static final float EJECT_BACK = 0.4F;
+    /** Launch speed factor of a {@link #kept} case: flicked by a hand-worked action, not the gas / recoil cycle. */
+    static final float EJECT_HAND = 0.6F;
     /** Cylinder dump: s between cases, spawn scatter (blocks, sigma) about EJECT, launch speed sigma (blocks/s). */
     static final float DUMP_STAGGER = 0.03F;
     static final double DUMP_SPREAD = 0.008, DUMP_DRIFT = 0.25;
+    /** Case start behind `eject` along -X (m): bore side of the port, hidden by the receiver. */
+    static final double CHAMBER_INSET = 0.02;
+    /** Case spin (rad/s): mouth-out about bore x out; tumble about out (uniform +-); dumped, per axis sigma. */
+    static final float SPIN_YAW = 30, SPIN_TUMBLE = 10, SPIN_DUMP = 3;
 
     /**
      * {@code at}: client seconds, not before (manual cycle cue); {@code tick}: fallback clock start. {@code dump}:
@@ -156,13 +163,18 @@ public final class MuzzleFx {
         p.flashes = p.flash == null ? 0 : Math.min(p.flashes + 1, MAX_FLASHES);
         p.flashTick = ticks;
         FxKind k = FxKind.of(casing);
-        if (def.action() == GunDef.Action.MANUAL
-                || def.action() == GunDef.Action.OPEN && GunLogic.internalFeed(def)) {
+        if (kept(def)) {
             CHAMBERED.put(new Breech(shooter.getId(), def.id()), k);
         } else if (k != null) {
             float delay = def.effects().ejectDelay();
             queue(shooter, p, new Case(k, GunFx.latest() + delay, ticks + Math.round(delay * 20), false));
         }
+    }
+
+    /** Case kept in the breech until a hand opens it ({@link #release}). */
+    static boolean kept(GunDef def) {
+        return def.action() == GunDef.Action.MANUAL
+                || def.action() == GunDef.Action.OPEN && GunLogic.internalFeed(def);
     }
 
     private static void queue(Entity shooter, Pending p, Case c) {
@@ -232,7 +244,7 @@ public final class MuzzleFx {
             float now = GunFx.now(pt);
             while (!p.cases.isEmpty() && now >= p.cases.peek().at) {
                 Case c = p.cases.poll();
-                eject(level, p.def, c.kind, c.dump, eject, dir, out, u, pt);
+                eject(level, p.def, c.kind, c.dump, eject, muzzle, dir, out, u, pt);
             }
         }
         if (p.flashes == 0 && p.cases.isEmpty()) {
@@ -294,11 +306,23 @@ public final class MuzzleFx {
         }
     }
 
-    static void eject(ClientLevel level, GunDef def, FxKind kind, boolean dump, Vec3 at, Vec3 d, Vec3 out, Vec3 u,
-                      float pt) {
+    /**
+     * Case from the chamber ({@code at} less {@link #CHAMBER_INSET} along {@code out}), mouth to the muzzle, spun
+     * mouth-out about {@code bore x out} ({@link #SPIN_YAW}) + tumble about {@code out}; {@link CaseFlight} until its
+     * first contact.
+     */
+    static void eject(ClientLevel level, GunDef def, FxKind kind, boolean dump, Vec3 at, @Nullable Vec3 muzzle, Vec3 d,
+                      Vec3 out, Vec3 u, float pt) {
+        Vector3f o = new Vector3f((float) out.x, (float) out.y, (float) out.z);
+        Vector3f b = muzzle == null ? new Vector3f((float) d.x, (float) d.y, (float) d.z)
+                : new Vector3f((float) (muzzle.x - at.x), (float) (muzzle.y - at.y), (float) (muzzle.z - at.z));
+        b.fma(-b.dot(o), o).normalize();
+        Vec3 port = at;
         if (dump) {
             at = at.add(RANDOM.nextGaussian() * DUMP_SPREAD, RANDOM.nextGaussian() * DUMP_SPREAD,
                     RANDOM.nextGaussian() * DUMP_SPREAD);
+        } else {
+            at = at.subtract(out.scale(CHAMBER_INSET));
         }
         ParticleEmitter em = FxWorld.emitter(kind, at.x, at.y, at.z);
         if (em == null) {
@@ -307,34 +331,46 @@ public final class MuzzleFx {
         FxProbe.PROBE.casings++;
         lastEject = at;
         double vx, vy, vz;
+        Vector3f w;
         if (dump) {
             vx = u.x + RANDOM.nextGaussian() * DUMP_DRIFT;
             vy = u.y + RANDOM.nextGaussian() * DUMP_DRIFT;
             vz = u.z + RANDOM.nextGaussian() * DUMP_DRIFT;
+            w = new Vector3f((float) RANDOM.nextGaussian(), (float) RANDOM.nextGaussian(),
+                    (float) RANDOM.nextGaussian()).mul(SPIN_DUMP);
         } else {
-            float r = EJECT_OUT * (0.8F + 0.4F * RANDOM.nextFloat());
-            float up = EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat()) * (1 + (float) Math.min(0, out.y));
-            float back = EJECT_BACK * RANDOM.nextFloat();
-            vx = u.x + out.x * r - d.x * back;
-            vy = u.y + out.y * r - d.y * back + up;
-            vz = u.z + out.z * r - d.z * back;
+            float k = kept(def) ? EJECT_HAND : 1;
+            float r = k * EJECT_OUT * (0.8F + 0.4F * RANDOM.nextFloat());
+            float up = k * EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat()) * (1 + (float) Math.min(0, out.y));
+            float back = k * EJECT_BACK * RANDOM.nextFloat();
+            vx = u.x + out.x * r - b.x * back;
+            vy = u.y + out.y * r - b.y * back + up;
+            vz = u.z + out.z * r - b.z * back;
+            w = new Vector3f(b).cross(o).normalize(SPIN_YAW * (0.8F + 0.4F * RANDOM.nextFloat()))
+                    .fma(SPIN_TUMBLE * (RANDOM.nextFloat() * 2 - 1), o);
         }
         lastEjectV = new Vec3(vx - u.x, vy - u.y, vz - u.z);
+        Vector3f v = new Vector3f((float) vx, (float) vy, (float) vz);
+        ParticleStyle style = ParticleBuffer.getInstance().style(kind.style());
+        float radius = kind.radius * FxKind.CASING_SCALE;
+        ParticleCollision.Contact c = ParticleCollision.predict(LevelContactProbe.of(level), style, at.x, at.y, at.z,
+                v.x, v.y, v.z, FxKind.CASING_LIFE, radius);
         int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
-        ParticleCollision.Contact c = em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz,
-                FxKind.CASING_LIFE, FxKind.CASING_SCALE, (RANDOM.nextFloat() - 0.5F) * 0.8F, 1,
-                kind.radius * FxKind.CASING_SCALE, look);
+        if (!CaseFlight.launch(kind, style, at.x, at.y, at.z, v, new Quaternionf().rotationTo(0, 1, 0, b.x, b.y, b.z),
+                w, c)) {
+            em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz, FxKind.CASING_LIFE,
+                    FxKind.CASING_SCALE, CaseFlight.phase(v.x, v.z, b), 1, radius, look);
+        }
         if (def.effects().ejectSmoke()) {
             ejectSmokes++;
-            FxWorld.emitter(FxKind.SMOKE, at.x, at.y, at.z).spawn(at.x, at.y, at.z,
+            FxWorld.emitter(FxKind.SMOKE, port.x, port.y, port.z).spawn(port.x, port.y, port.z,
                     u.x + out.x * 0.4, u.y + out.y * 0.4 + 0.2, u.z + out.z * 0.4, 0.6F + 0.3F * RANDOM.nextFloat(),
                     0.25F, RANDOM.nextFloat() * 6.2832F, 1, look);
         }
         if (!c.hits()) {
             return;
         }
-        ParticleCollision.positionAt(ParticleBuffer.getInstance().style(kind.style()), V.zero(),
-                new Vector3f((float) vx, (float) vy, (float) vz), c, c.contactAge(), V);
+        ParticleCollision.positionAt(style, V.zero(), v, c, c.contactAge(), V);
         SoundSpec s = casingSound(level, def, at.x + V.x, at.y + V.y, at.z + V.z);
         if (s == null) {
             return;
@@ -411,6 +447,7 @@ public final class MuzzleFx {
     static void reset() {
         PENDING.clear();
         CHAMBERED.clear();
+        CaseFlight.reset();
         BarrelHeatFx.reset();
     }
 }

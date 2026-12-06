@@ -125,3 +125,11 @@
 {"gun": "scar_h_tt", "op": "piece", "name": "trigger blade", "box": [[3.69, -54.57, 112.05], [12.34, -23.45, 132.09]], "under": "trigger", "nodes": "raw:^Object_28\\.body_00$", "islands": true, "time": "2026-12-06T02:49:54+00:00"}
 {"gun": "scar_l_gb", "op": "piece", "name": "trigger blade", "box": [[0.16, -40.76, 61.99], [12.47, 3.58, 89.03]], "under": "trigger", "nodes": "raw:^Object_7$", "islands": true, "time": "2026-12-06T02:49:57+00:00"}
 {"gun": "scar_l_tt", "op": "piece", "name": "trigger blade", "box": [[3.47, -51.39, 80.59], [11.62, -22.08, 99.46]], "under": "trigger", "nodes": "raw:^Object_30\\.body_00$", "islands": true, "time": "2026-12-06T02:50:08+00:00"}
+{"gun": "scar16s", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:02+00:00"}
+{"gun": "mk20_gb", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:09+00:00"}
+{"gun": "scar_h_gb", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:12+00:00"}
+{"gun": "scar_l_gb", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:15+00:00"}
+{"gun": "scar_h_tt", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:25+00:00"}
+{"gun": "scar_l_tt", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:34+00:00"}
+{"gun": "scar_h_sf", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:40+00:00"}
+{"gun": "scar_l_nk", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:44+00:00"}
