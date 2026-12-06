@@ -2,7 +2,7 @@
   "feed": {
     "magazine": {
       "accepts": [
-        "ma_9x39:mag/9x39_30_sr2"
+        "ma_9x39:mag/9x21_30_sr2"
       ]
     }
   },
@@ -18,7 +18,7 @@
   ],
   "rpm": 900,
   "ballistics": {
-    "barrelLength": 169
+    "barrelLength": 174
   },
   "spread": {
     "stand": 4.441784,
@@ -292,7 +292,7 @@
     }
   },
   "barrel": {
-    "perShot": 1.59,
+    "perShot": 0.68,
     "tau": 98
   },
   "animations": {

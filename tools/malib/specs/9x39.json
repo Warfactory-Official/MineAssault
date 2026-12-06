@@ -17,10 +17,10 @@
    "slots": {"barrel": "*"}
   }
  },
- "calibres": {"9x39": {"round": null}},
+ "calibres": {"9x39": {"round": null}, "9x21_gyurza": {"round": null}},
  "magazines": {
   "9x39_20_9a91": {"model": "9a91", "capacity": 20, "name": "9x39 9A-91 magazine (20)", "massKg": 0.2},
-  "9x39_30_sr2": {"model": "sr2m", "capacity": 30, "name": "9x39 SR-2 magazine (30)", "massKg": 0.25}
+  "9x21_30_sr2": {"model": "sr2m", "capacity": 30, "name": "9x21 SR-2 magazine (30)", "massKg": 0.25}
  },
  "guns": {
   "9a91": {
@@ -63,12 +63,12 @@
    "model": "low-poly-sr-2-veresk-0d534510",
    "name": "SR-2 Veresk",
    "lengthM": 0.603,
-   "barrelMm": 169,
+   "barrelMm": 174,
    "massKg": 1.65,
-   "calibre": "9x39",
+   "calibre": "9x21_gyurza",
    "rpm": 900,
    "feed": {
-    "magazine": {"accepts": ["ma_9x39:mag/9x39_30_sr2"]}
+    "magazine": {"accepts": ["ma_9x39:mag/9x21_30_sr2"]}
    },
    "creator": "tastytony",
    "parts": {"charging_handle": "\\.charginghandle$|\\.bolt$", "trigger": "^trigger$"},
@@ -83,12 +83,12 @@
    "model": "low-poly-sr-2m-c2baeaee",
    "name": "SR-2M Veresk",
    "lengthM": 0.603,
-   "barrelMm": 169,
+   "barrelMm": 174,
    "massKg": 1.7,
-   "calibre": "9x39",
+   "calibre": "9x21_gyurza",
    "rpm": 900,
    "feed": {
-    "magazine": {"accepts": ["ma_9x39:mag/9x39_30_sr2"]}
+    "magazine": {"accepts": ["ma_9x39:mag/9x21_30_sr2"]}
    },
    "parts": {"charging_handle": "sr2 bolt carrier$|sr2 bolt handle$", "trigger": "\\btrigga$"},
    "handguard": null,

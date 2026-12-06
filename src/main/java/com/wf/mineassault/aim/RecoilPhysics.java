@@ -173,7 +173,7 @@ public final class RecoilPhysics {
 
     public static Shot shot(GunDef def, Round rd, KineticPreset preset, float velocityFactor) {
         float m = rd.variant().projectileMassKg() * Math.max(1, rd.pellets()) + (rd.pellets() > 1 ? WAD_KG : 0);
-        float v = preset.muzzleSpeed() * 20 * velocityFactor * BarrelVelocity.factor(rd.calibre(), def.barrelMm());
+        float v = preset.muzzleSpeed() * 20 * velocityFactor * BarrelVelocity.factor(rd, def);
         return new Shot(m, v, charge(rd.calibre()), rd.calibre().kind());
     }
 

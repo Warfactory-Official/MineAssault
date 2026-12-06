@@ -14,6 +14,7 @@ import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import org.joml.*;
 
 import java.lang.Math;
@@ -63,6 +64,18 @@ public final class NodePoints implements ViewObserver {
         pocketLine = pivotLine = "";
         totalNodes = 0;
         visibleNodes = 0;
+    }
+
+    /** Attach screen frame: the GUI-placed gun reports through {@link #nodes}, {@link #drawScreen} draws it. */
+    public void screenBegin() {
+        frameBegin();
+        pose = "attach screen";
+    }
+
+    public void drawScreen(GuiGraphics g) {
+        Canvas c = Canvas.shared().begin(g);
+        render(c);
+        c.end();
     }
 
     @Override

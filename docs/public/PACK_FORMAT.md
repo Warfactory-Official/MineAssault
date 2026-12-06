@@ -204,7 +204,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `burst` | int >= 2 | rounds per burst | 3 | n |
 | `rpm` | float > 0 | rounds/min | | y |
 | `cycle` | [cycle](#cycle) | cyclic-rate shaping around `rpm` | none | n |
-| `ballistics` | `{velocityFactor: float > 0 = 1, damageFactor: float >= 0 = 1, barrelLength: float > 0}` | barrelLength mm, breech face -> muzzle; absent => calibre reference barrel | 1 / 1 / absent | n |
+| `ballistics` | `{velocityFactor: float > 0 = 1, damageFactor: float >= 0 = 1, barrelLength: float > 0}` | barrelLength mm as quoted (chamber not separated; revolver: barrel only); absent => load's reference barrel | 1 / 1 / absent | n |
 | `spread` | `{stand, kneel, prone, move, ads}` float >= 0 each | deg, cone half-angle | | y |
 | `recoil` | recoil | | | y |
 | `ads` | `{time: float > 0 s, zoom: float >= 1 = 1, zeros: zeros, ladder: RL round?, drum: float deg []?}` | iron sight (`sight_rear` -> `sight_front`); zoom = FOV divisor; `ladder`: see zeros | | y |

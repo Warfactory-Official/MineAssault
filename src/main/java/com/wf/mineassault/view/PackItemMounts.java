@@ -2,6 +2,7 @@ package com.wf.mineassault.view;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.MineAssault;
@@ -18,6 +19,8 @@ import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import com.wf.mineassault.view.debug.ViewObserver;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /** Fitted attachments, seated magazine model, lasers and weapon lights of a pack gun at a placed pose. Render thread. */
@@ -50,6 +53,28 @@ final class PackItemMounts {
         if (ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
             lasers(stack, idlePalette, placed);
         }
+        MagRig r = seatMag(stack, placed);
+        if (r != null) {
+            DirectRenderer.submit(r.model, r.palette, r.morphs, magPose, light, overlay, 0xFFFFFFFF, pass,
+                    VariantUv.NONE, Paint.NONE, 0, null);
+        }
+    }
+
+    /** Debug node overlay: gun ({@code table}), fitted attachments and seated magazine at {@code placed}. */
+    void nodes(ItemStack stack, NodeTable table, Matrix4f placed, ViewObserver view) {
+        view.nodes("gun", table, semanticGun, idlePalette, placed);
+        MountRender.visit(gun, Guns.state(stack), idlePalette, (a, path, model, rest, frame) ->
+                view.nodes(a.id().toString(), model.layout().nodeTable(), a.semanticRig(), rest,
+                        new Matrix4f(placed).mul(frame)));
+        MagRig r = seatMag(stack, placed);
+        if (r != null) {
+            view.nodes("mag", r.model.layout().nodeTable(), r.semantic, r.palette, magPose);
+        }
+    }
+
+    /** Seated modelled magazine posed, {@link #magPose} set; null => none. */
+    @Nullable
+    private MagRig seatMag(ItemStack stack, Matrix4f placed) {
         MagRef m = Guns.state(stack).mag().orElse(null);
         MagRig r = m != null && modelled(m) ? GunModels.magRig(m.def()) : null;
         if (r != null) {
@@ -57,9 +82,8 @@ final class PackItemMounts {
             SemanticMount.seat(idlePalette[magSlot], r.mountFrame(), gun.metresPerUnit(),
                     m.def().metresPerUnit(), scratch, magMountInverse);
             magPose.set(placed).mul(scratch);
-            DirectRenderer.submit(r.model, r.palette, r.morphs, magPose, light, overlay, 0xFFFFFFFF, pass,
-                    VariantUv.NONE, Paint.NONE, 0, null);
         }
+        return r;
     }
 
     /** Gun + fitted lasers and weapon lights from {@code palette} at {@code placed}, owner = the entity being drawn. */

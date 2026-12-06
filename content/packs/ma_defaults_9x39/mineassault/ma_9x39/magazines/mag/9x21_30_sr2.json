@@ -1,8 +1,8 @@
 {
-  "calibre": "wflib:9x39",
+  "calibre": "wflib:9x21_gyurza",
   "capacity": 30,
   "massKg": 0.25,
-  "model": "ma_9x39:models/mag_9x39_30_sr2.glb",
+  "model": "ma_9x39:models/mag_9x21_30_sr2.glb",
   "display": {
     "thirdPerson": {
       "translate": [

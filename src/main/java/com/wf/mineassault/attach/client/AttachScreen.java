@@ -22,6 +22,7 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.view.ItemExtensions;
+import com.wf.mineassault.view.NodePoints;
 import com.wf.mineassault.view.PackItemAppearance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -418,6 +419,12 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             Guns.set(gun, shown.withTree(Tree.with(shown.attachments(), dragging, m.withNotch(dragNotch))));
         }
         drawGun(g, gun);
+        PackItemAppearance app = ItemExtensions.appearance(gun.getItem());
+        if (app != null && NodePoints.enabled()) {
+            NodePoints.INSTANCE.screenBegin();
+            app.nodes(gun, NodePoints.INSTANCE);
+            NodePoints.INSTANCE.drawScreen(g);
+        }
         drawMarkers(g, gun, mx, my);
         drawTabs(g, mx, my);
         drawGrid(g, mx, my);

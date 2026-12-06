@@ -6,6 +6,7 @@ import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.NodeTable;
+import com.wf.mineassault.view.debug.ViewObserver;
 import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.attach.Tree;
@@ -179,6 +180,13 @@ public final class PackItemAppearance implements ItemAppearance {
     public void mounts(ItemStack stack, ItemDisplayContext ctx, int light, int overlay) {
         if (mounts != null) {
             mounts.draw(stack, ctx, light, overlay, placed);
+        }
+    }
+
+    /** Debug node overlay of the idle gun at the last {@link #transform}; nothing until a gun model is loaded. */
+    public void nodes(ItemStack stack, ViewObserver view) {
+        if (mounts != null) {
+            mounts.nodes(stack, cached.layout().nodeTable(), placed, view);
         }
     }
 

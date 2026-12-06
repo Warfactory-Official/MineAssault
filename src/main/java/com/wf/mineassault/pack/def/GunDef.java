@@ -28,7 +28,7 @@ import java.util.Set;
  * {@code guided}: lock-on launcher, null = none. {@code disposable}: spent after its last round, null = reloadable.
  * {@code sprint}: {@code animations.sprint} mask + clock.
  * {@code pose}: first-person corrections ({@code WeaponPose}).
- * {@code barrelMm}: breech face -> muzzle; 0 = the calibre's reference barrel ({@code BarrelVelocity}).
+ * {@code barrelMm}: as quoted (chamber not separated; revolver: barrel only); 0 = the load's reference barrel ({@code BarrelVelocity}).
  * {@code barrel}: heat / jam / wear model; {@code barrel.type} = quick-change family.
  * {@code cycle}: cyclic rate shaping around {@code rpm} ({@link Cycle}).
  * {@code maintenance}: part wear; resolved at load ({@link Maintenance#resolve}).

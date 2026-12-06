@@ -85,7 +85,7 @@ public final class Zeroing {
     public static Flight ladderFlight(ResourceLocation id, GunDef weapon) {
         KineticPreset p = Objects.requireNonNull(KineticPresets.get(id), () -> "ladder round " + id);
         return Flight.of(p, p.muzzleSpeed() * weapon.velocityFactor()
-                * BarrelVelocity.factor(Round.of(id).calibre(), weapon.barrelMm()));
+                * BarrelVelocity.factor(Round.of(id), weapon));
     }
 
     /** Full angular correction includes both the chosen zero and current sight flex. */
