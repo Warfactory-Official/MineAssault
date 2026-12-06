@@ -27,8 +27,8 @@
    "grips": {"trigger": "trigger", "muzzle": "socket_muzzle", "offset": true},
    "eyeBehind": 0.07,
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "rail": "\\bupper( rail| receiver)?$",
@@ -47,7 +47,7 @@
    "eyeBehind": 0.07,
    "rail": "^p90$",
    "optic_hides": "mbus3",
-   "slots": {"sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "elcan_specterdr", "xm157"], "barrel": "*"},
+   "slots": {"sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "elcan_specterdr", "xm157"], "barrel": "*"},
    "railSlots": ["sight"]
   }
  },

@@ -322,8 +322,10 @@
         "ma_attachments:elcan_specterdr",
         "ma_attachments:eotech_xps2",
         "ma_attachments:pso1",
+        "ma_attachments:reflex_rds",
         "ma_attachments:romeo_8t",
         "ma_attachments:ta11_acog",
+        "ma_attachments:ta31_acog",
         "ma_attachments:ta33_acog",
         "ma_attachments:vudu",
         "ma_attachments:xm157",
@@ -388,7 +390,25 @@
             "Barrett XM109 AMPR 1 Carry Handle Base 1"
           ]
         },
+        "ma_attachments:reflex_rds": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "Barrett XM109 AMPR 1 Carry Handle Base 1"
+          ]
+        },
         "ma_attachments:ta11_acog": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "Barrett XM109 AMPR 1 Carry Handle Base 1"
+          ]
+        },
+        "ma_attachments:ta31_acog": {
           "hide": [
             "mbus3 rear sight 0",
             "mbus3 front sight 0",
@@ -560,8 +580,11 @@
         "ma_attachments:klesch_2d",
         "ma_attachments:peq15",
         "ma_attachments:pso1",
+        "ma_attachments:rail_laser",
+        "ma_attachments:reflex_rds",
         "ma_attachments:romeo_8t",
         "ma_attachments:ta11_acog",
+        "ma_attachments:ta31_acog",
         "ma_attachments:ta33_acog",
         "ma_attachments:vudu",
         "ma_attachments:weapon_light",

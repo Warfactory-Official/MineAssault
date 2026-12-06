@@ -244,10 +244,12 @@ sourceSets.main.resources.srcDir(builtinDir)
 // compress_glb: built-in pack glb -> gltfpack meshopt (tools/glbpack); GemRender expands at load.
 def glbpackDir = file('tools/glbpack')
 def builtinGlbDir = layout.buildDirectory.dir('generated/builtinGlbs')
+// Windows: npm is a .cmd shim, which Exec cannot start by its bare name.
+def npm = System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'
 def installGlbpack = tasks.register('installGlbpack', Exec) {
     group = 'mineassault'
     workingDir glbpackDir
-    commandLine 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'
+    commandLine npm, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'
     inputs.files(new File(glbpackDir, 'package.json'), new File(glbpackDir, 'package-lock.json'))
     outputs.dir(new File(glbpackDir, 'node_modules'))
 }

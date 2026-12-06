@@ -1,0 +1,66 @@
+{
+  "slot": "sight",
+  "model": "ma_attachments:models/reflex_rds.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 0.26,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 0.95
+    }
+  },
+  "sight": {
+    "zoom": [
+      1.0
+    ],
+    "reticle": "mineassault:textures/reticle/red_dot.png",
+    "reticleSize": 8,
+    "channels": [
+      {
+        "id": "main",
+        "zoom": [
+          1.0
+        ]
+      }
+    ]
+  },
+  "rear": 19.0
+}

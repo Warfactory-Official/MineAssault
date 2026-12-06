@@ -4,19 +4,21 @@
   {"id": "ma_sniper_optics", "pack": "content/packs/ma_sniper_optics"}
  ],
  "classes": {
-  "optics": ["atacr", "elcan_specterdr", "eotech_xps2", "romeo_8t", "ta11_acog", "ta33_acog", "vudu", "xm157"],
-  "compact_optics": ["eotech_xps2", "romeo_8t", "ta11_acog", "ta33_acog"],
+  "optics": ["atacr", "elcan_specterdr", "eotech_xps2", "romeo_8t", "reflex_rds", "ta11_acog", "ta31_acog", "ta33_acog", "vudu", "xm157"],
+  "compact_optics": ["eotech_xps2", "romeo_8t", "reflex_rds", "ta11_acog", "ta31_acog", "ta33_acog"],
   "dovetail_optics": ["pso1", "1p63", "pk_as", "okp7"],
-  "laser": ["peq15"],
+  "laser": ["peq15", "rail_laser"],
   "lights": ["klesch_2d", "weapon_light"],
-  "accessories": ["peq15", "klesch_2d", "weapon_light"],
+  "accessories": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
   "grips": ["magpul_afg", "magpul_rvg", "mgl_vfg"],
   "optics_dmr": [
    "atacr",
    "elcan_specterdr",
    "eotech_xps2",
    "romeo_8t",
+   "reflex_rds",
    "ta11_acog",
+   "ta31_acog",
    "ta33_acog",
    "vudu",
    "xm157",
@@ -28,7 +30,9 @@
    "elcan_specterdr",
    "eotech_xps2",
    "romeo_8t",
+   "reflex_rds",
    "ta11_acog",
+   "ta31_acog",
    "ta33_acog",
    "vudu",
    "xm157",
@@ -44,7 +48,9 @@
    "elcan_specterdr",
    "eotech_xps2",
    "romeo_8t",
+   "reflex_rds",
    "ta11_acog",
+   "ta31_acog",
    "ta33_acog",
    "vudu",
    "xm157",
@@ -84,7 +90,7 @@
      "rail_top_front": {"accepts": ["accessories"], "rail": "top_front"},
      "rail_left": {"accepts": "accessories", "rail": "left"},
      "rail_right": {"accepts": "accessories", "rail": "right"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"}
     },
     "railNodes": {"top": "rail top", "top_front": "rail top front"}
    },
@@ -107,9 +113,9 @@
      "sight": {"accepts": "optics", "rail": "top"},
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "laser": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "aek_971": {
@@ -146,7 +152,7 @@
      "sight": {"accepts": "dovetail_optics"},
      "sight_rail": {"accepts": "optics_ru", "rail": "top", "excludes": ["sight"]},
      "grip": null,
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"},
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"},
      "barrel": null
     }
    },
@@ -160,7 +166,7 @@
      "sight": {"accepts": "dovetail_optics"},
      "sight_rail": {"accepts": "optics_ru", "rail": "top", "excludes": ["sight"]},
      "grip": null,
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"},
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"},
      "barrel": null
     }
    },
@@ -191,12 +197,12 @@
      "grip": {"accepts": "gp25"},
      "laser": null,
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"},
      "barrel": null
     }
    },
@@ -240,8 +246,11 @@
        "eotech_xps2",
        "klesch_2d",
        "peq15",
+       "rail_laser",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "vudu",
        "weapon_light"
@@ -249,12 +258,12 @@
       "rail": "top_front"
      },
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"},
      "barrel": null
     }
    },
@@ -289,8 +298,11 @@
        "eotech_xps2",
        "klesch_2d",
        "peq15",
+       "rail_laser",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "vudu",
        "weapon_light"
@@ -298,12 +310,12 @@
       "rail": "top_front"
      },
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"},
      "barrel": null
     }
    },
@@ -338,8 +350,11 @@
        "eotech_xps2",
        "klesch_2d",
        "peq15",
+       "rail_laser",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "vudu",
        "weapon_light"
@@ -347,12 +362,12 @@
       "rail": "top_front"
      },
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"},
      "barrel": null
     }
    },
@@ -387,8 +402,11 @@
        "eotech_xps2",
        "klesch_2d",
        "peq15",
+       "rail_laser",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "vudu",
        "weapon_light"
@@ -396,12 +414,12 @@
       "rail": "top_front"
      },
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"},
      "barrel": null
     }
    },
@@ -436,8 +454,11 @@
        "eotech_xps2",
        "klesch_2d",
        "peq15",
+       "rail_laser",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "vudu",
        "weapon_light"
@@ -445,12 +466,12 @@
       "rail": "top_front"
      },
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"},
      "barrel": null
     }
    },
@@ -471,8 +492,8 @@
      "sight": {"accepts": "optics", "rail": "top"},
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "laser": null,
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "bren_2": {
@@ -504,9 +525,9 @@
      "sight": {"accepts": "optics", "rail": "top"},
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "laser": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "galil": {
@@ -558,7 +579,7 @@
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "grip": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"}
     }
    },
    "hk416": {
@@ -576,9 +597,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "mcx_spear": {
@@ -609,7 +630,7 @@
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "grip": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
      "barrel": null,
      "sight": {"accepts": "optics_ru", "rail": "top"}
     }
@@ -638,12 +659,12 @@
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "grip": {"accepts": ["m203", "m203_classic", "m320", "masterkey"]},
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "m16a4": {
@@ -668,16 +689,16 @@
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "grip": {"accepts": ["m203", "m203_classic", "m320", "masterkey"]},
      "rail_top_front": {
-      "accepts": ["elcan_specterdr", "klesch_2d", "peq15", "romeo_8t", "ta33_acog", "weapon_light"],
+      "accepts": ["elcan_specterdr", "klesch_2d", "peq15", "rail_laser", "romeo_8t", "reflex_rds", "ta33_acog", "weapon_light"],
       "rail": "top_front"
      },
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "m4a1": {
@@ -697,7 +718,7 @@
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "grip": {"accepts": ["m203", "m203_classic", "m320", "masterkey"]},
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      }
@@ -720,12 +741,12 @@
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "grip": {"accepts": ["m203", "m203_classic", "m320", "masterkey"]},
      "rail_bottom": {
-      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"],
+      "accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"],
       "rail": "bottom",
       "excludes": ["grip"]
      },
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "akm": {
@@ -789,8 +810,8 @@
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "barrel": {"accepts": "can_pistol"},
      "laser": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "vector": {
@@ -827,7 +848,7 @@
    "deagle": {
     "frames": {"rail_start:top": [0.9, 63.57, -11.75], "rail_end:top": [0.9, 63.57, -115.25]},
     "slots": {
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"}
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"}
     }
    }
   },
@@ -854,9 +875,9 @@
      "sight": {"accepts": "optics", "rail": "top"},
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "laser": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "m14": {
@@ -891,9 +912,9 @@
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "grip": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "mk14": {
@@ -910,9 +931,9 @@
     },
     "slots": {
      "grip": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar_h_pr": {
@@ -933,9 +954,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "sr25": {
@@ -956,9 +977,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    }
   },
@@ -980,14 +1001,14 @@
     },
     "slots": {
      "sight": {"accepts": "optics", "rail": "top"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "mg3": {
     "frames": {"rail_start:top": [8.94, 90.66, 291.76], "rail_end:top": [8.94, 90.66, 174.26]},
     "slots": {
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"}
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"}
     }
    }
   },
@@ -1038,18 +1059,21 @@
        "eotech_xps2",
        "klesch_2d",
        "peq15",
+       "rail_laser",
        "pso1",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "vudu",
        "weapon_light"
       ],
       "rail": "top_front"
      },
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "dtsrs": {
@@ -1062,9 +1086,9 @@
      "rail_end:right": {"at": [7.14, 8.41, -333.23], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]}
     },
     "slots": {
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "gm6_lynx": {
@@ -1077,9 +1101,9 @@
      "rail_end:right": {"at": [35.34, 66.16, 11.73], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]}
     },
     "slots": {
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "hecate2": {
@@ -1090,8 +1114,8 @@
      "rail_end:right": {"at": [14.32, 63.35, -105.75], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]}
     },
     "slots": {
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "m24a2": {
@@ -1107,9 +1131,12 @@
        "hecate_scope",
        "klesch_2d",
        "peq15",
+       "rail_laser",
        "pso1",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "vudu",
        "weapon_light"
@@ -1136,10 +1163,13 @@
        "m82_scope",
        "ntw20_scope",
        "peq15",
+       "rail_laser",
        "pso1",
        "r700_scope",
        "romeo_8t",
+       "reflex_rds",
        "ta11_acog",
+       "ta31_acog",
        "ta33_acog",
        "trex_scope",
        "vudu",
@@ -1177,9 +1207,9 @@
      "sight": {"accepts": "optics_dmr", "rail": "top"},
      "rail_top": {"accepts": "accessories", "rail": "top"},
      "laser": null,
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar_l_nk": {
@@ -1205,9 +1235,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "mk17": {
@@ -1222,9 +1252,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar16s": {
@@ -1248,9 +1278,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar_h_sf": {
@@ -1263,9 +1293,9 @@
      "rail_end:right": {"at": [9.79, 39.77, -65.25], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]}
     },
     "slots": {
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar_h_tt": {
@@ -1286,9 +1316,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar_l_gb": {
@@ -1309,9 +1339,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar_l_tt": {
@@ -1332,9 +1362,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "scar_sc": {
@@ -1355,9 +1385,9 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    }
   },
@@ -1386,10 +1416,10 @@
     },
     "slots": {
      "sight": {"accepts": "optics", "rail": "top"},
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"},
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "kochevnik": {
@@ -1408,8 +1438,8 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"},
      "barrel": null,
      "sight": {"accepts": "optics_ru", "rail": "top"}
     }
@@ -1434,10 +1464,10 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_top_front": {"accepts": ["elcan_specterdr", "klesch_2d", "peq15", "weapon_light"], "rail": "top_front"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"},
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_top_front": {"accepts": ["elcan_specterdr", "klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top_front"},
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"},
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "l85a3": {
@@ -1448,7 +1478,7 @@
     "slots": {
      "laser": null,
      "rail_top": {"accepts": "accessories", "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"}
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_afg", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"}
     }
    },
    "malyuk": {
@@ -1471,8 +1501,8 @@
      "rail_end:right": {"at": [19.51, 65.21, -154.15], "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]}
     },
     "slots": {
-     "rail_left": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "left"},
-     "rail_right": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "right"}
+     "rail_left": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "left"},
+     "rail_right": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "right"}
     }
    },
    "pdr_c": {
@@ -1519,7 +1549,7 @@
    "rhino": {
     "frames": {"rail_start:top": [0.11, 64.56, -28.25], "rail_end:top": [0.11, 64.56, -98.75]},
     "slots": {
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"}
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"}
     }
    }
   },
@@ -1527,7 +1557,7 @@
    "m4super90": {
     "frames": {"rail_start:top": [-8.07, 83.84, 73.25], "rail_end:top": [-8.07, 83.84, -40.75]},
     "slots": {
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"}
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"}
     }
    },
    "vepr12": {
@@ -1538,8 +1568,8 @@
      "rail_end:bottom": {"at": [-8.23, 11.99, -169.25], "rotation": [0.0, 0.0, 1.0, 0.0]}
     },
     "slots": {
-     "rail_top": {"accepts": ["klesch_2d", "peq15", "weapon_light"], "rail": "top"},
-     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "weapon_light"], "rail": "bottom"}
+     "rail_top": {"accepts": ["klesch_2d", "peq15", "rail_laser", "weapon_light"], "rail": "top"},
+     "rail_bottom": {"accepts": ["klesch_2d", "magpul_rvg", "peq15", "rail_laser", "weapon_light"], "rail": "bottom"}
     }
    }
   },

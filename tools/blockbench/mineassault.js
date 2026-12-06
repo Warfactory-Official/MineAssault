@@ -8,14 +8,14 @@ const ROLE = 'mineassaultRole';
 const INTERFACE = 'mineassaultInterface';
 // RigRole order.
 const ROLE_KEYS = ['root', 'muzzle', 'breech', 'eject', 'butt', 'cheek', 'grip_right', 'grip_left', 'sight_rear',
-	'sight_front', 'sight_leaf', 'mag_socket', 'mag_drop', 'load_socket', 'held_round', 'pump', 'chamber', 'cylinder',
-	'hammer', 'pump_grab', 'charging_handle', 'charging_grab', 'bolt', 'slide', 'trigger', 'selector', 'mount',
+	'sight_front', 'sight_leaf', 'mag_socket', 'mag_drop', 'mag_release', 'mag_release_grab', 'load_socket', 'held_round',
+	'pump', 'chamber', 'cylinder', 'hammer', 'pump_grab', 'charging_handle', 'charging_grab', 'bolt', 'slide', 'trigger', 'selector', 'mount',
 	'mount_socket', 'grab', 'sight_eye', 'sight_lens', 'belt_feed', 'belt_box_socket', 'belt_spawn', 'belt_guide',
 	'feed_cover', 'rail_start', 'rail_end', 'mount_end', 'bolt_grab', 'stock', 'bipod', 'bipod_left_contact',
 	'bipod_right_contact', 'bipod_leg_left', 'bipod_leg_right', 'laser', 'flashlight', 'magnifier', 'magnifier_up',
 	'sight_fold', 'sight_stowed', 'pin', 'spoon', 'spoon_released', 'cheek_end', 'elbow_right', 'elbow_left'];
 // verify_baked_assets.py: meshless frames; one per interface id.
-const MESH_ROLES = ['root', 'held_round', 'pump', 'chamber', 'cylinder', 'hammer', 'charging_handle', 'bolt', 'slide',
+const MESH_ROLES = ['root', 'mag_release', 'held_round', 'pump', 'chamber', 'cylinder', 'hammer', 'charging_handle', 'bolt', 'slide',
 	'trigger', 'selector', 'sight_lens', 'stock', 'bipod', 'bipod_leg_left', 'bipod_leg_right', 'pin', 'spoon'];
 const REPEATABLE = ['mount_socket', 'sight_eye', 'sight_lens', 'belt_guide', 'rail_start', 'rail_end', 'laser',
 	'flashlight'];
@@ -33,6 +33,8 @@ const ROLE_HINTS = {
 	sight_leaf: 'tangent leaf moving node; origin = hinge, X = hinge axis; sight_rear (notch) its child; needs ads.ladder',
 	mag_socket: 'where the magazine mount seats',
 	mag_drop: 'outgoing magazine of a magazine_drop motion; rest = mag_socket frame',
+	mag_release: 'mag release button / paddle moving node; driven by motion channel mag_release',
+	mag_release_grab: 'pressed face of the mag release',
 	load_socket: 'single-round load point (feed.internal perRound)',
 	held_round: 'round carried by the loading hand of a round motion; rest = load_socket frame; hidden unless a playing clip keys round',
 	pump: 'moving pump part (operation pump)',

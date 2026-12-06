@@ -47,10 +47,10 @@ MOTION_CHANNELS = frozenset(('weapon', 'hand_left', 'hand_right'))
 # Motion-asset only; elbow bend direction, bound to no node (Java MotionChannel.requiresTarget).
 POLE_CHANNELS = frozenset(('pole_left', 'pole_right'))
 # Motion-asset only; target = node with the same semantic role.
-PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'cover', 'slide', 'sight'))
+PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'mag_release', 'cover', 'slide', 'sight'))
 # Motion contact / part channel on the armed underbarrel's model (Java MotionRig.UNDER).
 UNDER = 'under:'
-POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'load_gate', 'mag_socket', 'mag_drop', 'feed_cover', 'slide', 'sight_fold', 'stock'))
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'load_gate', 'mag_socket', 'mag_drop', 'mag_release', 'feed_cover', 'slide', 'sight_fold', 'stock'))
 
 
 def frames(nodes):

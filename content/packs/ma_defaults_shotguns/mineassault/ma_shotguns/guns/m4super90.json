@@ -216,6 +216,7 @@
       "accepts": [
         "ma_attachments:klesch_2d",
         "ma_attachments:peq15",
+        "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"
       ],
       "rail": "top"
