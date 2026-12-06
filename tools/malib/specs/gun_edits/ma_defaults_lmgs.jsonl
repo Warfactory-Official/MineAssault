@@ -103,3 +103,5 @@
 {"gun": "mg42", "op": "frame", "role": "belt_guide:belt_guide_1", "by": [0, 22.24, -43.4], "time": "2026-12-06T02:17:43+00:00"}
 {"gun": "mg42", "op": "frame", "role": "belt_guide:belt_guide_2", "by": [0, 22.24, -43.4], "time": "2026-12-06T02:17:43+00:00"}
 {"gun": "mg42", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.92x57_50_belt", "at": [-65.9, 58.5, 132.2], "into": [-1, 0, 0], "time": "2026-12-06T02:17:43+00:00"}
+{"gun": "m249", "op": "piece", "name": "trigger blade", "box": [[-12.72, -60.83, 111.35], [0.01, -26.81, 141.87]], "under": "trigger", "nodes": "raw:^Object_17\\.body_00$", "islands": true, "time": "2026-12-06T02:49:14+00:00"}
+{"gun": "ultimax", "op": "piece", "name": "trigger blade", "box": [[-2.6, -43.05, 121.84], [6.99, -10.87, 142.77]], "under": "trigger", "nodes": "raw:^Object_29\\.body_00$", "islands": true, "time": "2026-12-06T02:49:17+00:00"}

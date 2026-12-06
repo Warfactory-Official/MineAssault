@@ -43,3 +43,12 @@
 {"gun": "m93", "op": "frame", "role": "bolt_grab", "at": [58, 89, 272], "time": "2026-12-04T14:04:46+00:00"}
 {"gun": "hecate2", "op": "frame", "role": "butt", "by": [0, 21, 0], "time": "2026-12-05T12:19:47+00:00"}
 {"gun": "osv96", "op": "frame", "role": "butt", "by": [0, -27, 0], "time": "2026-12-05T12:20:00+00:00"}
+{"gun": "alligator", "op": "piece", "name": "trigger blade", "box": [[-30.75, -14.12, 625.74], [-21.64, 15.65, 643.13]], "under": "trigger", "nodes": "raw:^Object_14\\.body_00$", "islands": true, "time": "2026-12-06T02:50:13+00:00"}
+{"gun": "as50", "op": "piece", "name": "trigger blade", "box": [[-14.12, -51.24, 292.21], [3.14, -21.38, 305.33]], "under": "trigger", "nodes": "raw:^Object_28\\.body_00$", "islands": true, "time": "2026-12-06T02:50:21+00:00"}
+{"gun": "ba50", "op": "piece", "name": "trigger blade", "box": [[19.47, -36.64, 292.84], [29.36, -6.39, 310.76]], "under": "trigger", "nodes": "raw:^Object_23\\.body_00$", "islands": true, "time": "2026-12-06T02:50:30+00:00"}
+{"gun": "osv96", "op": "piece", "name": "trigger blade", "box": [[-24.13, -64.52, 460.6], [-14.98, -33.52, 471.96]], "under": "trigger", "nodes": "raw:^Object_23\\.body_00$", "islands": true, "time": "2026-12-06T02:50:36+00:00"}
+{"gun": "vks", "op": "piece", "name": "trigger blade", "box": [[-11.33, -38.54, 98.6], [-4.5, -6.48, 108.78]], "under": "trigger", "nodes": "raw:^Object_26\\.body_00$", "islands": true, "time": "2026-12-06T02:50:39+00:00"}
+{"gun": "m93", "op": "piece", "name": "magazine floorplate", "box": [[-30, -40, 260], [30, 10, 440]], "nodes": "raw:^m93 trigger$", "time": "2026-12-06T02:59:32+00:00"}
+{"gun": "m93", "op": "piece", "name": "trigger blade", "box": [[-3.65, 13.85, 472.05], [3.45, 43.35, 483.75]], "under": "trigger", "nodes": "raw:^Object_4$", "islands": true, "time": "2026-12-06T02:59:32+00:00"}
+{"gun": "dtsrs", "op": "piece", "name": "trigger guard", "box": [[-25, -35, 30], [0, 15, 125]], "nodes": "raw:^dtsrs trigger$", "time": "2026-12-06T02:59:36+00:00"}
+{"gun": "dtsrs", "op": "piece", "name": "trigger blade", "box": [[-16.35, -17.65, 74.85], [-11.75, 13.45, 89.45]], "under": "trigger", "nodes": "raw:^Cube\\.004_0$", "islands": true, "time": "2026-12-06T02:59:36+00:00"}

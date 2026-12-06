@@ -53,3 +53,15 @@
 {"gun": "rpg7", "op": "extras", "role": "load_socket", "key": "mineassaultInsertDepth", "value": 0.4726, "time": "2026-12-04T18:59:47+00:00"}
 {"gun": "smaw", "op": "extras", "role": "load_socket", "key": "mineassaultInsertDepth", "value": 0.54, "time": "2026-12-04T18:59:48+00:00"}
 {"gun": "strela2m", "op": "extras", "role": "load_socket", "key": "mineassaultInsertDepth", "value": 0.1489, "time": "2026-12-04T18:59:49+00:00"}
+{"gun": "m79", "op": "frame", "role": "trigger", "at": [3.74, -75.37, 25.14], "time": "2026-12-06T02:55:51+00:00"}
+{"gun": "m79", "op": "piece", "name": "trigger blade", "box": [[0.49, -114.33, 14.17], [7.0, -75.32, 36.11]], "under": "trigger", "nodes": "raw:^Object_21$", "islands": true, "time": "2026-12-06T02:55:51+00:00"}
+{"gun": "m79", "op": "def", "path": "operations", "value": ["single_round_load", "trigger"], "time": "2026-12-06T02:55:51+00:00"}
+{"gun": "mgl", "op": "frame", "role": "trigger", "at": [0.02, 9.84, 87.89], "time": "2026-12-06T02:55:51+00:00"}
+{"gun": "mgl", "op": "piece", "name": "trigger blade", "box": [[-3.16, -26.78, 77.18], [3.21, 9.89, 98.6]], "under": "trigger", "nodes": "raw:^Object_13$", "islands": true, "time": "2026-12-06T02:55:51+00:00"}
+{"gun": "mgl", "op": "def", "path": "operations", "value": ["single_round_load", "trigger"], "time": "2026-12-06T02:55:51+00:00"}
+{"gun": "rpg7", "op": "frame", "role": "trigger", "at": [0.04, -3.23, -306.02], "time": "2026-12-06T02:55:54+00:00"}
+{"gun": "rpg7", "op": "piece", "name": "trigger blade", "box": [[-3.63, -37.5, -314.26], [3.72, -3.18, -297.77]], "under": "trigger", "nodes": "raw:^Object_7$", "islands": true, "time": "2026-12-06T02:55:54+00:00"}
+{"gun": "rpg7", "op": "def", "path": "operations", "value": ["single_round_load", "trigger"], "time": "2026-12-06T02:55:54+00:00"}
+{"gun": "smaw", "op": "frame", "role": "trigger", "at": [-36.07, -42.17, -282.11], "time": "2026-12-06T02:55:54+00:00"}
+{"gun": "smaw", "op": "piece", "name": "trigger blade", "box": [[-40.59, -75.39, -300.56], [-31.55, -42.12, -263.66]], "under": "trigger", "nodes": "raw:^Object_10$", "islands": true, "time": "2026-12-06T02:55:54+00:00"}
+{"gun": "smaw", "op": "def", "path": "operations", "value": ["single_round_load", "trigger"], "time": "2026-12-06T02:55:54+00:00"}

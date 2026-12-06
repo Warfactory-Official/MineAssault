@@ -47,3 +47,7 @@
 {"gun": "vss", "op": "selector", "axis": "x", "degs": [0, -10], "time": "2026-12-03T21:15:04+00:00"}
 {"gun": "sks", "op": "stroke", "mm": 72, "why": "user: carrier penetrates the stock; 73 mm free to the receiver end cap", "floor": false, "time": "2026-12-03T21:17:45+00:00"}
 {"gun": "svdk", "op": "frame", "role": "butt", "by": [0, 40, 0], "time": "2026-12-05T12:19:42+00:00"}
+{"gun": "hk417", "op": "piece", "name": "trigger blade", "box": [[-8.87, -36.78, 170.11], [0.73, -5.49, 181.52]], "under": "trigger", "nodes": "raw:^Object_34\\.body_00$", "islands": true, "time": "2026-12-06T02:49:19+00:00"}
+{"gun": "sr25", "op": "piece", "name": "trigger blade", "box": [[-2.51, -38.41, 121.55], [2.51, -7.91, 134.97]], "under": "trigger", "nodes": "raw:^Object_20$", "islands": true, "time": "2026-12-06T02:49:28+00:00"}
+{"gun": "svdk", "op": "piece", "name": "trigger blade", "box": [[-20.89, -29.11, 274.09], [-11.07, 7.28, 299.61]], "under": "trigger", "nodes": "raw:^Object_19\\.body_00$", "islands": true, "time": "2026-12-06T02:49:33+00:00"}
+{"gun": "svds", "op": "piece", "name": "trigger blade", "box": [[-12.55, -22.61, 204.91], [-3.99, 2.05, 220.36]], "under": "trigger", "nodes": "raw:^Object_10$", "islands": true, "time": "2026-12-06T02:49:36+00:00"}

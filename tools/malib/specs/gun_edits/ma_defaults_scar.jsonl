@@ -120,3 +120,8 @@
 {"gun": "mk20_gb", "op": "piece", "name": "mk20 bolt head", "box": [[-8, 29, 28], [19, 55, 48]], "nodes": "raw:^Object_8$", "islands": true, "under": "bolt", "time": "2026-12-05T23:57:55+00:00"}
 {"gun": "scar_h_gb", "op": "piece", "name": "gb carrier", "box": [[17, 30, -26], [21, 51, 91]], "nodes": "raw:^Object_7$", "islands": true, "under": "bolt", "time": "2026-12-05T23:58:14+00:00"}
 {"gun": "scar_l_gb", "op": "piece", "name": "gb carrier", "box": [[16, 40, -42], [21, 61, 57]], "nodes": "raw:^Object_8$", "islands": true, "under": "bolt", "time": "2026-12-05T23:58:17+00:00"}
+{"gun": "mk20_gb", "op": "piece", "name": "trigger blade", "box": [[-0.44, -46.88, 168.9], [11.88, -2.54, 195.94]], "under": "trigger", "nodes": "raw:^Object_7$", "islands": true, "time": "2026-12-06T02:49:43+00:00"}
+{"gun": "scar_h_gb", "op": "piece", "name": "trigger blade", "box": [[0.28, -50.65, 95.9], [12.61, -6.27, 122.96]], "under": "trigger", "nodes": "raw:^Object_6$", "islands": true, "time": "2026-12-06T02:49:46+00:00"}
+{"gun": "scar_h_tt", "op": "piece", "name": "trigger blade", "box": [[3.69, -54.57, 112.05], [12.34, -23.45, 132.09]], "under": "trigger", "nodes": "raw:^Object_28\\.body_00$", "islands": true, "time": "2026-12-06T02:49:54+00:00"}
+{"gun": "scar_l_gb", "op": "piece", "name": "trigger blade", "box": [[0.16, -40.76, 61.99], [12.47, 3.58, 89.03]], "under": "trigger", "nodes": "raw:^Object_7$", "islands": true, "time": "2026-12-06T02:49:57+00:00"}
+{"gun": "scar_l_tt", "op": "piece", "name": "trigger blade", "box": [[3.47, -51.39, 80.59], [11.62, -22.08, 99.46]], "under": "trigger", "nodes": "raw:^Object_30\\.body_00$", "islands": true, "time": "2026-12-06T02:50:08+00:00"}

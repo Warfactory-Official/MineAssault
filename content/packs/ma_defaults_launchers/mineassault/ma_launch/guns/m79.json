@@ -14,7 +14,8 @@
     "semi"
   ],
   "operations": [
-    "single_round_load"
+    "single_round_load",
+    "trigger"
   ],
   "rpm": 60,
   "ballistics": {

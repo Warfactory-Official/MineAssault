@@ -174,3 +174,15 @@
 {"gun": "g36c", "op": "frame", "role": "butt", "by": [0, -25, 0], "time": "2026-12-05T12:19:54+00:00"}
 {"gun": "type_81", "op": "cut", "box": [[-1000, -1000, -1000], [1000, 1000, 1000]], "nodes": "raw:^Cube\\.001_Material\\.001_0$", "time": "2026-12-05T23:56:03+00:00"}
 {"gun": "type_81", "op": "irons", "front": [-19.5, 75.5, -322.0], "time": "2026-12-05T23:56:03+00:00"}
+{"gun": "acr", "op": "piece", "name": "trigger blade", "box": [[-4.54, -44.76, 128.05], [4.54, -9.98, 142.69]], "under": "trigger", "nodes": "raw:^Object_35\\.body_00$", "islands": true, "time": "2026-12-06T02:47:55+00:00"}
+{"gun": "aek_972", "op": "piece", "name": "trigger blade", "box": [[-13.59, -23.91, 133.8], [-6.47, 1.52, 153.34]], "under": "trigger", "nodes": "raw:^Object_19\\.body_00$", "islands": true, "time": "2026-12-06T02:47:57+00:00"}
+{"gun": "ak_12_2012", "op": "piece", "name": "trigger blade", "box": [[-10.76, -24.56, 144.83], [-4.64, 8.06, 159.06]], "under": "trigger", "nodes": "raw:^Object_12$", "islands": true, "time": "2026-12-06T02:48:01+00:00"}
+{"gun": "beryl", "op": "piece", "name": "trigger blade", "box": [[-8.74, -18.62, 137.95], [-3.71, 11.1, 162.48]], "under": "trigger", "nodes": "raw:^Object_9$", "islands": true, "time": "2026-12-06T02:48:04+00:00"}
+{"gun": "g36c", "op": "piece", "name": "trigger blade", "box": [[-4.58, -29.02, 11.91], [4.56, 6.96, 31.21]], "under": "trigger", "nodes": "raw:^Object_24\\.body_00$", "islands": true, "time": "2026-12-06T02:48:06+00:00"}
+{"gun": "galil", "op": "piece", "name": "trigger blade", "box": [[-8.55, -18.31, 127.2], [-0.57, 9.51, 146.82]], "under": "trigger", "nodes": "raw:^Object_26\\.body_00$", "islands": true, "time": "2026-12-06T02:48:07+00:00"}
+{"gun": "hk33", "op": "piece", "name": "trigger blade", "box": [[-4.36, -41.88, 106.19], [4.96, -11.98, 116.91]], "under": "trigger", "nodes": "raw:^Object_27\\.body_00$", "islands": true, "time": "2026-12-06T02:48:09+00:00"}
+{"gun": "hk416", "op": "piece", "name": "trigger blade", "box": [[-10.61, -35.04, 94.08], [-1.26, -7.1, 105.97]], "under": "trigger", "nodes": "raw:^Object_8\\.body_00$", "islands": true, "time": "2026-12-06T02:48:15+00:00"}
+{"gun": "type_81", "op": "piece", "name": "trigger blade", "box": [[-23.36, -23.97, 133.89], [-15.72, 4.38, 155.48]], "under": "trigger", "nodes": "raw:^Object_27\\.body_00$", "islands": true, "time": "2026-12-06T02:48:19+00:00"}
+{"gun": "type_89", "op": "piece", "name": "trigger blade", "box": [[0, -36, 118], [1.2, -8, 142]], "under": "trigger", "nodes": "raw:^Object_8$", "time": "2026-12-06T02:48:21+00:00"}
+{"gun": "vz_58", "op": "piece", "name": "trigger blade", "box": [[-13.14, -13.11, 83.47], [-6.32, 11.93, 102.88]], "under": "trigger", "nodes": "raw:^Object_13\\.body_00$", "islands": true, "time": "2026-12-06T02:48:24+00:00"}
+{"gun": "xm8", "op": "piece", "name": "trigger blade", "box": [[-5.31, -59.6, 77.99], [1.27, -25.42, 100.5]], "under": "trigger", "nodes": "raw:^Object_31\\.body_00$", "islands": true, "time": "2026-12-06T02:48:26+00:00"}

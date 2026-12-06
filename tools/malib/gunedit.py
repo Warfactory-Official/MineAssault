@@ -668,6 +668,12 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
             continue
         mesh = body.doc['meshes'][node['mesh']]
         split = []
+        target = sc.parents[slot] if under is None else gun.slot(under)
+        local = np.linalg.inv(sc.world[target]) @ sc.world[slot]
+        _, rot, scale = decompose(local)
+        # skinned, or local not positive-scale TRS (mirror, shear): vertices baked into `target` frame
+        bake = 'skin' in node or (under is not None and not np.allclose(
+            quaternion_matrix(rot) * scale, local[:3, :3], atol=1e-6 * np.abs(local[:3, :3]).max()))
         for prim in mesh['primitives']:
             tri = sc.triangles(prim).reshape(-1, 3)
             p = sc.positions(slot, prim) * gun.mm
@@ -684,7 +690,21 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
                 continue
             if sum(1 for n in body.doc['nodes'] if n.get('mesh') == node['mesh']) > 1:
                 raise ValueError(f'{gun.id}: mesh {node["mesh"]} shared; split would hit its other users')
-            split.append({**prim, 'indices': body.indices(tri[inside])})
+            piece_prim, faces = {**prim}, tri[inside]
+            if bake:
+                frame = np.linalg.inv(sc.world[target]) @ sc.vertex_matrices(slot, prim)
+                if np.linalg.det(frame[0, :3, :3]) < 0:  # mirror baked => winding flips
+                    faces = faces[:, ::-1]
+                attrs = {k: v for k, v in prim['attributes'].items() if not k.startswith(('JOINTS_', 'WEIGHTS_', 'TANGENT'))}
+                baked = np.einsum('vij,vj->vi', frame[:, :3, :3], sc.floats(prim['attributes']['POSITION'])) + frame[:, :3, 3]
+                attrs['POSITION'] = body.floats(baked, 'VEC3')
+                body.doc['accessors'][-1].update(min=baked.min(0).tolist(), max=baked.max(0).tolist())
+                if 'NORMAL' in attrs:
+                    n = np.einsum('vji,vj->vi', np.linalg.inv(frame[:, :3, :3]), sc.floats(prim['attributes']['NORMAL']))
+                    attrs['NORMAL'] = body.floats(n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12), 'VEC3')
+                piece_prim['attributes'] = attrs
+            piece_prim['indices'] = body.indices(faces)
+            split.append(piece_prim)
             prim['indices'] = body.indices(tri[~inside]) if (~inside).any() else None
             found += int(inside.sum())
         if split:
@@ -695,11 +715,11 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
             taken = sum(1 for n in body.doc['nodes'] if re.fullmatch(re.escape(label_of) + r'( \d+)?', n.get('name') or ''))
             label = label_of if not taken else f'{label_of} {taken + 1}'
             body.doc['meshes'].append({'name': label, 'primitives': split})
-            body.doc['nodes'].append({'name': label, 'mesh': len(body.doc['meshes']) - 1,
-                                      **{k: node[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in node}})
+            body.doc['nodes'].append({'name': label, 'mesh': len(body.doc['meshes']) - 1, **({} if bake else
+                                      {k: node[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in node})})
             new = len(body.doc['nodes']) - 1
-            parent = sc.parents[slot] if under is None else gun.slot(under)
-            if under is not None:
+            parent = target
+            if under is not None and not bake:
                 t, rot, scale = decompose(np.linalg.inv(sc.world[parent]) @ sc.world[slot])
                 node_new = body.doc['nodes'][new]
                 for k in ('matrix', 'translation', 'rotation', 'scale'):

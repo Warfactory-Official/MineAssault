@@ -53,3 +53,107 @@
 {"gun": "svt_40", "op": "stroke", "mm": 76.4, "why": "round floor pass", "time": "2026-12-03T20:06:13+00:00"}
 {"gun": "t_gewehr", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:03:37+00:00"}
 {"gun": "t_gewehr", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:03:37+00:00"}
+{"gun": "bar", "op": "piece", "name": "trigger blade", "box": [[4.41, -28.25, 250.72], [10.28, -3.46, 277.56]], "under": "trigger", "nodes": "raw:^Object_4$", "islands": true, "time": "2026-12-06T02:50:42+00:00"}
+{"gun": "bren", "op": "piece", "name": "trigger blade", "box": [[-10.7, -67.67, 190.11], [-2.63, -36.71, 201.13]], "under": "trigger", "nodes": "raw:^Cube\\.010_0$", "islands": true, "time": "2026-12-06T02:50:46+00:00"}
+{"gun": "dp27", "op": "piece", "name": "trigger blade", "box": [[-15.25, -28.1, 276.64], [-9.44, 1.42, 286.94]], "under": "trigger", "nodes": "raw:^Object_4$", "islands": true, "time": "2026-12-06T02:50:50+00:00"}
+{"gun": "fg42", "op": "piece", "name": "trigger blade", "box": [[39.52, -47.91, 73.65], [48.95, -22.23, 94.16]], "under": "trigger", "nodes": "raw:^Object_8$", "islands": true, "time": "2026-12-06T02:50:54+00:00"}
+{"gun": "lahti_l39", "op": "piece", "name": "trigger blade", "box": [[-25.26, -75.7, 691.89], [-15.37, -48.94, 702.37]], "under": "trigger", "nodes": "raw:^Object_31\\.body_00$", "islands": true, "time": "2026-12-06T02:51:00+00:00"}
+{"gun": "lewis", "op": "piece", "name": "trigger blade", "box": [[-5.78, -65.86, 256.4], [0.39, -38.61, 264.71]], "under": "trigger", "nodes": "raw:^Cylinder\\.002_2$", "islands": true, "time": "2026-12-06T02:51:04+00:00"}
+{"gun": "m1_carbine", "op": "piece", "name": "trigger blade", "box": [[-10.02, -6.77, 107.53], [-5.11, 15.5, 121.5]], "under": "trigger", "nodes": "raw:^Object_22\\.body_00$", "islands": true, "time": "2026-12-06T02:51:07+00:00"}
+{"gun": "mp40", "op": "piece", "name": "trigger blade", "box": [[9.2, -33.87, 258.9], [15.88, 8.19, 277.84]], "under": "trigger", "nodes": "raw:^Object_12$", "islands": true, "time": "2026-12-06T02:51:15+00:00"}
+{"gun": "owen", "op": "piece", "name": "trigger blade", "box": [[-10.23, -16.66, -24.13], [-0.82, 15.03, 6.03]], "under": "trigger", "nodes": "raw:^Cube\\.004_0$", "islands": true, "time": "2026-12-06T02:51:19+00:00"}
+{"gun": "ppsh41", "op": "piece", "name": "trigger blade", "box": [[-8.99, -19.31, 79.33], [-5.19, 16.0, 96.41]], "under": "trigger", "nodes": "raw:^Object_5$", "islands": true, "time": "2026-12-06T02:51:27+00:00"}
+{"gun": "stg44", "op": "piece", "name": "trigger blade", "box": [[3.14, -49.21, 96.28], [8.84, -15.96, 107.49]], "under": "trigger", "nodes": "raw:^Object_6$", "islands": true, "time": "2026-12-06T02:51:31+00:00"}
+{"gun": "t_gewehr", "op": "piece", "name": "trigger blade", "box": [[-28.09, -25.45, 461.57], [-18.96, 6.84, 474.83]], "under": "trigger", "nodes": "raw:^Object_19\\.body_00$", "islands": true, "time": "2026-12-06T02:51:35+00:00"}
+{"gun": "thompson", "op": "piece", "name": "trigger blade", "box": [[-2.98, 8.88, -19.27], [4.97, 42.09, 12.26]], "under": "trigger", "nodes": "raw:^Object_16\\.body_00$", "islands": true, "time": "2026-12-06T02:51:39+00:00"}
+{"gun": "type100", "op": "piece", "name": "trigger blade", "box": [[16.59, -18.26, 109.71], [20.75, 15.59, 116.75]], "under": "trigger", "nodes": "raw:^Object_5$", "islands": true, "time": "2026-12-06T02:51:44+00:00"}
+{"gun": "mas38", "op": "piece", "name": "trigger blade", "box": [[-13.05, -12.05, -22.45], [-7.35, 11.65, -9.55]], "under": "trigger", "nodes": "raw:^Object_21$", "islands": true, "time": "2026-12-06T02:54:31+00:00"}
+{"gun": "mas38", "op": "grip-trigger", "time": "2026-12-06T02:54:49+00:00"}
+{"gun": "bren", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:04:15+00:00"}
+{"gun": "bren", "op": "frame", "role": "sight_rear", "at": [-30.6, 78.2, 275.3], "time": "2026-12-06T03:04:15+00:00"}
+{"gun": "bren", "op": "frame", "role": "sight_front", "at": [-33.9, 65.9, -504.0], "time": "2026-12-06T03:04:15+00:00"}
+{"gun": "bren", "op": "irons", "centre": false, "time": "2026-12-06T03:04:15+00:00"}
+{"gun": "dp27", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:04:20+00:00"}
+{"gun": "dp27", "op": "frame", "role": "sight_rear", "at": [-12.3, 95.3, 253.0], "time": "2026-12-06T03:04:20+00:00"}
+{"gun": "dp27", "op": "frame", "role": "sight_front", "at": [-12.3, 99.8, -361.0], "time": "2026-12-06T03:04:20+00:00"}
+{"gun": "dp27", "op": "irons", "centre": false, "time": "2026-12-06T03:04:20+00:00"}
+{"gun": "g43", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:04:33+00:00"}
+{"gun": "g43", "op": "frame", "role": "sight_rear", "at": [-11.7, 93.4, 99.0], "time": "2026-12-06T03:04:33+00:00"}
+{"gun": "g43", "op": "frame", "role": "sight_front", "at": [4.0, 98.9, -555.0], "time": "2026-12-06T03:04:33+00:00"}
+{"gun": "g43", "op": "irons", "centre": false, "time": "2026-12-06T03:04:33+00:00"}
+{"gun": "lewis", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:04:38+00:00"}
+{"gun": "lewis", "op": "frame", "role": "sight_rear", "at": [-2.7, 70.0, 388.4], "time": "2026-12-06T03:04:38+00:00"}
+{"gun": "lewis", "op": "frame", "role": "sight_front", "at": [-2.7, 67.7, -435.0], "time": "2026-12-06T03:04:38+00:00"}
+{"gun": "lewis", "op": "irons", "centre": false, "time": "2026-12-06T03:04:38+00:00"}
+{"gun": "mp38", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:05:01+00:00"}
+{"gun": "mp38", "op": "def", "path": "hide", "value": null, "time": "2026-12-06T03:05:01+00:00"}
+{"gun": "mp38", "op": "frame", "role": "sight_rear", "at": [9.6, 116.3, 141.5], "time": "2026-12-06T03:05:01+00:00"}
+{"gun": "mp38", "op": "frame", "role": "sight_front", "at": [9.6, 130.1, -390.5], "time": "2026-12-06T03:05:01+00:00"}
+{"gun": "mp38", "op": "irons", "centre": false, "time": "2026-12-06T03:05:01+00:00"}
+{"gun": "mp40", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:05:10+00:00"}
+{"gun": "mp40", "op": "frame", "role": "sight_rear", "at": [12.5, 122.6, 133.5], "time": "2026-12-06T03:05:10+00:00"}
+{"gun": "mp40", "op": "frame", "role": "sight_front", "at": [12.5, 133.8, -388.5], "time": "2026-12-06T03:05:10+00:00"}
+{"gun": "mp40", "op": "irons", "centre": false, "time": "2026-12-06T03:05:10+00:00"}
+{"gun": "ppsh41", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:05:23+00:00"}
+{"gun": "ppsh41", "op": "frame", "role": "sight_rear", "at": [-7.1, 93.6, 22.5], "time": "2026-12-06T03:05:23+00:00"}
+{"gun": "ppsh41", "op": "frame", "role": "sight_front", "at": [-7.1, 99.7, -357.5], "time": "2026-12-06T03:05:23+00:00"}
+{"gun": "ppsh41", "op": "irons", "centre": false, "time": "2026-12-06T03:05:23+00:00"}
+{"gun": "stg44", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:05:41+00:00"}
+{"gun": "stg44", "op": "def", "path": "hide", "value": null, "time": "2026-12-06T03:05:41+00:00"}
+{"gun": "stg44", "op": "frame", "role": "sight_rear", "at": [6.0, 106.0, -10.0], "time": "2026-12-06T03:05:41+00:00"}
+{"gun": "stg44", "op": "frame", "role": "sight_front", "at": [6.0, 111.0, -454.0], "time": "2026-12-06T03:05:41+00:00"}
+{"gun": "stg44", "op": "irons", "centre": false, "time": "2026-12-06T03:05:41+00:00"}
+{"gun": "thompson", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:06:00+00:00"}
+{"gun": "thompson", "op": "frame", "role": "sight_rear", "at": [1.0, 111.6, 179.5], "time": "2026-12-06T03:06:00+00:00"}
+{"gun": "thompson", "op": "frame", "role": "sight_front", "at": [1.0, 105.7, -370.5], "time": "2026-12-06T03:06:00+00:00"}
+{"gun": "thompson", "op": "irons", "centre": false, "time": "2026-12-06T03:06:00+00:00"}
+{"gun": "fg42", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:06:41+00:00"}
+{"gun": "fg42", "op": "frame", "role": "sight_rear", "at": [44.2, 89.6, 144.0], "time": "2026-12-06T03:06:41+00:00"}
+{"gun": "fg42", "op": "frame", "role": "sight_front", "at": [44.2, 85.7, -394.0], "time": "2026-12-06T03:06:41+00:00"}
+{"gun": "fg42", "op": "irons", "centre": false, "time": "2026-12-06T03:06:41+00:00"}
+{"gun": "m1_carbine", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:06:50+00:00"}
+{"gun": "m1_carbine", "op": "frame", "role": "sight_rear", "at": [-7.6, 87.1, 110.0], "time": "2026-12-06T03:06:50+00:00"}
+{"gun": "m1_carbine", "op": "frame", "role": "sight_front", "at": [-7.6, 79.6, -442.0], "time": "2026-12-06T03:06:50+00:00"}
+{"gun": "m1_carbine", "op": "irons", "centre": false, "time": "2026-12-06T03:06:50+00:00"}
+{"gun": "owen", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:06:59+00:00"}
+{"gun": "owen", "op": "frame", "role": "sight_rear", "at": [11.2, 84.0, 193.1], "time": "2026-12-06T03:06:59+00:00"}
+{"gun": "owen", "op": "frame", "role": "sight_front", "at": [14.2, 84.1, -351.0], "time": "2026-12-06T03:06:59+00:00"}
+{"gun": "owen", "op": "irons", "centre": false, "time": "2026-12-06T03:06:59+00:00"}
+{"gun": "type100", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:07:17+00:00"}
+{"gun": "type100", "op": "frame", "role": "sight_rear", "at": [18.7, 93.7, 150.0], "time": "2026-12-06T03:07:17+00:00"}
+{"gun": "type100", "op": "frame", "role": "sight_front", "at": [18.7, 93.8, -380.0], "time": "2026-12-06T03:07:17+00:00"}
+{"gun": "type100", "op": "irons", "centre": false, "time": "2026-12-06T03:07:17+00:00"}
+{"gun": "bar", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:10:51+00:00"}
+{"gun": "bar", "op": "frame", "role": "sight_rear", "at": [7.3, 92.9, 299.0], "time": "2026-12-06T03:10:51+00:00"}
+{"gun": "bar", "op": "frame", "role": "sight_front", "at": [7.3, 88.1, -503.0], "time": "2026-12-06T03:10:51+00:00"}
+{"gun": "bar", "op": "irons", "centre": false, "time": "2026-12-06T03:10:51+00:00"}
+{"gun": "pps43", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:11:06+00:00"}
+{"gun": "pps43", "op": "frame", "role": "sight_rear", "at": [-6.6, 80.4, -18.0], "time": "2026-12-06T03:11:06+00:00"}
+{"gun": "pps43", "op": "frame", "role": "sight_front", "at": [-6.6, 80.9, -370.0], "time": "2026-12-06T03:11:06+00:00"}
+{"gun": "pps43", "op": "irons", "centre": false, "time": "2026-12-06T03:11:06+00:00"}
+{"gun": "svt_40", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:11:12+00:00"}
+{"gun": "svt_40", "op": "frame", "role": "sight_rear", "at": [-13.3, 88.0, 33.0], "time": "2026-12-06T03:11:12+00:00"}
+{"gun": "svt_40", "op": "frame", "role": "sight_front", "at": [-13.3, 91.0, -547.0], "time": "2026-12-06T03:11:12+00:00"}
+{"gun": "svt_40", "op": "irons", "centre": false, "time": "2026-12-06T03:11:12+00:00"}
+{"gun": "t_gewehr", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:11:18+00:00"}
+{"gun": "t_gewehr", "op": "frame", "role": "sight_rear", "at": [-23.5, 123.1, 36.5], "time": "2026-12-06T03:11:18+00:00"}
+{"gun": "t_gewehr", "op": "frame", "role": "sight_front", "at": [-23.5, 121.8, -811.5], "time": "2026-12-06T03:11:18+00:00"}
+{"gun": "t_gewehr", "op": "irons", "centre": false, "time": "2026-12-06T03:11:18+00:00"}
+{"gun": "g43", "op": "frame", "role": "sight_rear", "at": [4.1, 89.8, 12], "time": "2026-12-06T03:14:27+00:00"}
+{"gun": "g43", "op": "frame", "role": "sight_front", "at": [4.0, 94, -555.0], "time": "2026-12-06T03:14:27+00:00"}
+{"gun": "g43", "op": "irons", "centre": false, "time": "2026-12-06T03:14:27+00:00"}
+{"gun": "boys", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:24:22+00:00"}
+{"gun": "boys", "op": "frame", "role": "sight_rear", "at": [-40.3, 122.0, 148.8], "time": "2026-12-06T03:24:22+00:00"}
+{"gun": "boys", "op": "frame", "role": "sight_front", "at": [-40.4, 134.2, -676.8], "time": "2026-12-06T03:24:22+00:00"}
+{"gun": "boys", "op": "irons", "centre": false, "time": "2026-12-06T03:24:22+00:00"}
+{"gun": "sten", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:46:12+00:00"}
+{"gun": "sten", "op": "frame", "role": "sight_rear", "at": [11.6, 100.3, 95.0], "time": "2026-12-06T03:46:12+00:00"}
+{"gun": "sten", "op": "frame", "role": "sight_front", "at": [11.6, 94.2, -217.0], "time": "2026-12-06T03:46:12+00:00"}
+{"gun": "sten", "op": "irons", "centre": false, "time": "2026-12-06T03:46:12+00:00"}
+{"gun": "mas38", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:47:41+00:00"}
+{"gun": "mas38", "op": "irons", "rear": [-15.68, 74.37, 32.93], "front": [-15.7, 72.0, -302.5], "time": "2026-12-06T03:47:41+00:00"}
+{"gun": "m3", "op": "cut", "box": [[-10000.0, -10000.0, -10000.0], [10000.0, 10000.0, 10000.0]], "nodes": "raw:^mbus3 (rear|front) sight 0$", "time": "2026-12-06T03:50:13+00:00"}
+{"gun": "m3", "op": "frame", "role": "cheek", "at": [0.7, 88.6, 330.0], "time": "2026-12-06T03:50:13+00:00"}
+{"gun": "m3", "op": "irons", "rear": [0.63, 117.04, 261.39], "front": [0.65, 115.0, -103.2], "time": "2026-12-06T03:50:13+00:00"}
+{"gun": "m3", "op": "frame", "role": "cheek", "at": [0.7, 88.6, 295.0], "time": "2026-12-06T04:00:19+00:00"}
+{"gun": "m3", "op": "frame", "role": "cheek", "at": [0.7, 88.6, 330.0], "time": "2026-12-06T04:01:10+00:00"}

@@ -53,3 +53,13 @@
 {"gun": "tkb0146", "op": "scale", "factor": 0.75, "axis": "x", "time": "2026-12-03T21:45:28+00:00"}
 {"gun": "tkb0146", "op": "frame", "role": "butt", "by": [0, 32, 0], "time": "2026-12-05T12:19:50+00:00"}
 {"gun": "tkb0146", "op": "frame", "role": "butt", "by": [0, -16, 0], "time": "2026-12-05T12:21:29+00:00"}
+{"gun": "aug", "op": "piece", "name": "trigger blade", "box": [[3.77, -5.27, -8.08], [11.99, 19.69, 17.24]], "under": "trigger", "nodes": "raw:^Cube\\.022_2$", "islands": true, "time": "2026-12-06T02:48:28+00:00"}
+{"gun": "em2", "op": "piece", "name": "trigger blade", "box": [[-14.85, -43.0, 37.17], [-8.59, -8.74, 69.94]], "under": "trigger", "nodes": "raw:^Object_29\\.body_00$", "islands": true, "time": "2026-12-06T02:48:30+00:00"}
+{"gun": "f2000", "op": "piece", "name": "trigger blade", "box": [[-0.11, -34.87, -74.34], [8.58, -0.79, -37.5]], "under": "trigger", "nodes": "raw:^Object_18\\.body_00$", "islands": true, "time": "2026-12-06T02:48:32+00:00"}
+{"gun": "l86a2", "op": "piece", "name": "trigger blade", "box": [[-1.88, -33.63, 29.1], [9.5, 1.6, 52.78]], "under": "trigger", "nodes": "raw:^Object_5$", "islands": true, "time": "2026-12-06T02:48:39+00:00"}
+{"gun": "mkr", "op": "piece", "name": "trigger blade", "box": [[-3.31, -18.95, 30.28], [3.3, 5.87, 41.01]], "under": "trigger", "nodes": "raw:^Object_19\\.body_8$", "islands": true, "time": "2026-12-06T02:48:44+00:00"}
+{"gun": "rm277", "op": "piece", "name": "trigger blade", "box": [[-4.87, -21.55, 34.08], [4.75, 4.71, 42.85]], "under": "trigger", "nodes": "raw:^Object_11\\.body_11$", "islands": true, "time": "2026-12-06T02:48:49+00:00"}
+{"gun": "sks", "op": "piece", "name": "trigger blade", "box": [[-9.31, -17.18, -106.31], [-2.58, 17.62, -88.24]], "under": "trigger", "nodes": "raw:^Object_16\\.body_9$", "islands": true, "time": "2026-12-06T02:48:51+00:00"}
+{"gun": "tavor", "op": "piece", "name": "trigger blade", "box": [[5.32, -29.7, -71.73], [16.83, 0.64, -50.19]], "under": "trigger", "nodes": "raw:^Cube\\.003_3$", "islands": true, "time": "2026-12-06T02:48:55+00:00"}
+{"gun": "tkb0146", "op": "piece", "name": "trigger blade", "box": [[-6.54, -45.68, -3.88], [3.85, -2.84, 12.79]], "under": "trigger", "nodes": "raw:^Object_21\\.body_00$", "islands": true, "time": "2026-12-06T02:48:58+00:00"}
+{"gun": "tkb408", "op": "piece", "name": "trigger blade", "box": [[-5.33, -32.77, -28.87], [5.71, 7.28, 11.63]], "under": "trigger", "nodes": "raw:^Object_16\\.Body_00$", "islands": true, "time": "2026-12-06T02:49:02+00:00"}

@@ -657,7 +657,8 @@ def align(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, move_rear=True
         f, u, r = basis(front - rear, rear_up)
         at = np.asarray(report['eye'])
         if rs['status'] in ('blocked', 'over'):
-            rear = through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r, front_kind)
+            rear = through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r, front_kind,
+                                   rear_kind)
             continue
         if fp is None and move_rear:
             # Rear centred first (front kept); the post may come into view.
@@ -698,7 +699,8 @@ def rear_centred(rear, front, rs, at, f, u, r):
     return along(rear_point(rs, at, f, u, r), front, (rear,), at, f)[0]
 
 
-def through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r, front_kind):
+def through_opening(mesh, rear, rear_up, front, cheek, breech, muzzle, mpu, rs, at, f, u, r, front_kind,
+                    rear_kind=None):
     """Blocked line: sight_rear moved (at its depth, front kept) through the nearest opening that, once centred on,
     shows the front sight (post: plausible width)."""
     for x, z, depth in rs['openings']:
