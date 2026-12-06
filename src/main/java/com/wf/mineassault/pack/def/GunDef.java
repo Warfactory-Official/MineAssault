@@ -328,7 +328,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         record Belt(Accepts accepts) implements Feed {
         }
 
-        record Internal(int capacity, List<ResourceLocation> calibres, boolean perRound) implements Feed {
+        record Internal(int capacity, List<ResourceLocation> calibres, boolean perRound, boolean cylinder) implements Feed {
         }
     }
 

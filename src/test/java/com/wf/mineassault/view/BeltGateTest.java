@@ -29,19 +29,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Every default belt gun x boxed magazine, reference pose, level, settled: belt reaches the mouth, never climbs
- * over the feed, never folds back. {@link #KNOWN} must still fail.
+ * Every default belt gun x boxed magazine, reference pose, level, settled, routed by guides before the mouth plane
+ * ({@link BeltView}): belt reaches the mouth, never climbs over the feed, never folds back. {@link #KNOWN} must still fail.
  */
 class BeltGateTest {
     private static final Path PACKS = Path.of(System.getProperty("mineassault.contentPacks", "content/packs"));
-    /** Pitches. */
-    private static final float GAP = 0.5F, CLIMB = 0.5F;
+    /** Pitches. Climb: rim-level box (M60 box, mouth at its rim) clears its gun-side wall ~0.7 (user 2026-12-05). */
+    private static final float GAP = 0.5F, CLIMB = 1.25F;
     /** Summed |turn| feed -> mouth, deg: tray -> mouth face <= ~180 (S); more => loop / fold. */
     private static final float TURN = 200;
     private static final int FRAMES = 240;
     /** FIXME content: box off the feed's hinge plane / beside the tray; no belt path reaches the mouth. */
     private static final Map<String, String> KNOWN = Map.of(
-            "ma_gpmg:rpd + ma_gpmg:mag/7.62x39_100_drum", "drum 34 mm forward of the feed",
             "ma_crew:m134 + ma_lmgs:mag/7.62x51_100_belt", "box ~145 mm behind the feed: needs a chute",
             "ma_crew:m134 + ma_gpmg:mag/7.62x51_100_belt", "box ~145 mm behind the feed: needs a chute");
 
@@ -84,6 +83,12 @@ class BeltGateTest {
         } else {
             BeltView.mouth(feedAt, out, lo, hi, pitch / gunMetres, end, into);
         }
+        List<Vector3f> guides = new ArrayList<>();
+        for (var node : gunRig.beltGuides()) {
+            Vector3f at = node.referenceTransform().getTranslation(new Vector3f());
+            if (new Vector3f(at).sub(end).dot(into) > -pitch / gunMetres / 2) break;
+            guides.add(at.mul(gunMetres));
+        }
         feedAt.mul(gunMetres);
         end.mul(gunMetres);
         BeltChain chain = new BeltChain(pitch);
@@ -92,7 +97,7 @@ class BeltGateTest {
         Vector3f g = new Vector3f(0, -9.81F, 0);
         Matrix4f frame = new Matrix4f();
         int count = magDef.get("capacity").getAsInt();
-        for (int i = 0; i < FRAMES; i++) chain.update(feedAt, out, axis, List.of(), end, into, count, g, frame, 1 / 60F);
+        for (int i = 0; i < FRAMES; i++) chain.update(feedAt, out, axis, guides, end, into, count, g, frame, 1 / 60F);
         BeltProbe.Frame last = probe.last();
         float climb = 0, turn = 0;
         for (int k = 1; k < chain.links(); k++) climb = Math.max(climb, chain.position(k).y() - feedAt.y);

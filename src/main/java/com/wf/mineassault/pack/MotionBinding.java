@@ -452,7 +452,9 @@ public final class MotionBinding {
                 if (semantic.triggerPull() || triggerPull(grab,
                         weaponBaseInverse.transformPosition(k.target.getTranslation(new Vector3f())), targetMetresPerUnit)) {
                     trigger = hands.indexOf(MotionChannel.HAND_RIGHT);
-                    pull[1] = triggerContact(times, pull[1], pull[2]);
+                    int[] w = triggerWindow(times, pull[1], pull[2]);
+                    pull[1] = w[0];
+                    pull[2] = w[1];
                 }
             }
         }
@@ -462,8 +464,8 @@ public final class MotionBinding {
                 Part part = parts.get(d);
                 if (part.under || part.channel != MotionChannel.CHARGING_HANDLE && part.channel != MotionChannel.BOLT
                         || partT[d][0].length() <= PULL_BACK && trigger < 0) continue;
-                Vector3f top = new Vector3f(targetT[d][peak]);
-                Quaternionf turned = new Quaternionf(partR[d][peak]);
+                Vector3f top = new Vector3f(targetT[d][pull[3]]);
+                Quaternionf turned = new Quaternionf(partR[d][pull[3]]);
                 targetR[d] = targetR[d].clone();
                 for (int i = 0; i <= peak; i++) {
                     float f = smoothstep(times[k0], times[peak], times[i]);
@@ -530,7 +532,9 @@ public final class MotionBinding {
                 for (int i = ks; i <= ke; i++) {
                     float w = i < k0 ? smoothstep(times[ks], times[k0], times[i])
                             : i <= peak ? 1 : 1 - smoothstep(times[peak], times[ke], times[i]);
-                    handShift[trigger][i].lerp(new Vector3f(riderTarget[pullRider][i]).sub(handPositions[trigger][i]), w);
+                    // released at the peak: hand stays where it let go while the handle runs home
+                    handShift[trigger][i].lerp(new Vector3f(riderTarget[pullRider][Math.min(i, peak)])
+                            .sub(handPositions[trigger][i]), w);
                     held[trigger][i] = true;
                 }
             } else {
@@ -585,8 +589,12 @@ public final class MotionBinding {
                         worker = support;
                     }
                 }
-                works.add(new Work(hands.get(worker) == MotionChannel.HAND_LEFT ? 1 : 0, left, times[w[1]], times[w[2]]));
+                works.add(new Work(hands.get(worker) == MotionChannel.HAND_LEFT ? 1 : 0, left, false, times[w[1]],
+                        times[w[2]]));
             }
+        }
+        if (semantic.has(RigRole.BELT_FEED) && beltWork(definition.action())) {
+            works.add(new Work(1, true, true, times[0], times[samples - 1]));
         }
         for (int c = 0; c < hands.size(); c++) easeFree(times, held[c], handShift[c], handOffset[c]);
         // TODO: base from the loaded magazine def; another magazine in the same gun keeps the seated one's
@@ -774,8 +782,18 @@ public final class MotionBinding {
                         @Nullable GltfAnimation underParts, List<Work> works) { }
 
     /** {@code hand} (0 right, 1 left) working a bolt / charging handle ({@link #works}), clip s; {@code left}: grab x
-     * < -{@link #WORK_SIDE}. */
-    public record Work(int hand, boolean left, float start, float end) { }
+     * < -{@link #WORK_SIDE}; {@code body}: weapon motion + held parts unmirrored too (left shoulder belt reload, user
+     * 2026-12-06: mirrored roll shows the side away from the feed, support hand never reaches the tray). */
+    public record Work(int hand, boolean left, boolean body, float start, float end) { }
+
+    /** Belt-fed gun's clip worked by the left hand unmirrored on the left shoulder (charge: bolt / handle works). */
+    static boolean beltWork(@Nullable GunAction a) {
+        return a != null && switch (a) {
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, LOAD_START, LOAD_LOOP,
+                 LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_REMOVE -> true;
+            default -> false;
+        };
+    }
 
     /** Per-frame elbow-pole direction, target weapon base axes; arbitrary magnitude (consumers normalize). */
     public static final class PoleTrack {
@@ -953,10 +971,17 @@ public final class MotionBinding {
         return grab.x() * metresPerUnit > WORK_SIDE && (grab.z() - fist.z()) * metresPerUnit >= -TRIGGER_PULL_AHEAD;
     }
 
-    /** Trigger-hand contact key: {@code k0}, moved to {@link #TRIGGER_PULL_REACH} into the clip, at most {@code peak}. */
-    static int triggerContact(float[] times, int k0, int peak) {
-        while (k0 < peak && times[k0] < times[0] + TRIGGER_PULL_REACH) k0++;
-        return k0;
+    /**
+     * Trigger-hand pull {contact, end} keys: contact {@code k0} moved to {@link #TRIGGER_PULL_REACH} into the clip; end
+     * {@code peak}, or {@link #PULL_MIN} past a later contact (handle held at its peak travel until then, then
+     * released: SCAR source peaks 0.22 s, before the reach lands).
+     */
+    static int[] triggerWindow(float[] times, int k0, int peak) {
+        int last = times.length - 1;
+        while (k0 < last && times[k0] < times[0] + TRIGGER_PULL_REACH) k0++;
+        int end = Math.max(peak, k0);
+        while (end < last && times[end] - times[k0] < PULL_MIN) end++;
+        return new int[]{k0, end};
     }
 
     /** Target rider contact: rest {@code grab} (weapon-local units) turned {@code r} about {@code origin}, moved {@code d} m;
@@ -977,7 +1002,7 @@ public final class MotionBinding {
     }
 
     /**
-     * Charge pull of a handle rider: {hand, contact key, peak key}. Peak = last key of the farthest handle key's run within
+     * Charge pull of a handle rider: {hand, contact key, pull end key, peak travel key}. Peak = last key of the farthest handle key's run within
      * {@link #PULL_HOLD} of it (held back; release-only clip: its back plateau); contact = first key up to
      * it with a source hand within {@link #PULL_CONTACT} of the rider, else its closest within {@link #PIN_REACH}, moved
      * back to {@link #PULL_MIN} before the peak; null => handle never back or no hand reaches it.
@@ -1015,7 +1040,7 @@ public final class MotionBinding {
         }
         if (hand < 0) return null;
         while (contact > 0 && times[peak] - times[contact] < PULL_MIN) contact--;
-        return new int[]{hand, contact, peak};
+        return new int[]{hand, contact, peak, peak};
     }
 
     /** Twist of {@code q} about unit {@code axis} (swing-twist); no turn about it => identity. */

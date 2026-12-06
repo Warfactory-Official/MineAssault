@@ -452,7 +452,8 @@
   "rails": {
     "top": {},
     "left": {},
-    "right": {}
+    "right": {},
+    "bottom": {}
   },
   "slots": {
     "sight": {
@@ -525,6 +526,15 @@
         "ma_attachments:weapon_light"
       ],
       "rail": "right"
+    },
+    "rail_bottom": {
+      "accepts": [
+        "ma_attachments:klesch_2d",
+        "ma_attachments:magpul_rvg",
+        "ma_attachments:peq15",
+        "ma_attachments:weapon_light"
+      ],
+      "rail": "bottom"
     }
   },
   "barrel": {
@@ -536,5 +546,17 @@
       "coop": 2.7
     },
     "spareKg": 3.0
+  },
+  "jiggle": {
+    "carryhandle_5": {
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "hz": 4,
+      "damping": 0.4,
+      "limit": 12
+    }
   }
 }

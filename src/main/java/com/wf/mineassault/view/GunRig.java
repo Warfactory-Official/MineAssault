@@ -422,11 +422,12 @@ public final class GunRig extends GunPoser {
 
     /**
      * Pose -> {@link #palette}. {@code magNodes}: seated magazine's {@code show} beats {@code def.hide}. {@code rounds} /
-     * {@code spent}: feed counts for round / shell nodes. {@code held}: per round node, a held round model drawn there
-     * => its children hidden; null => none.
+     * {@code spent}: feed counts for round / shell nodes. {@code cases}: spent cases on the round nodes past
+     * {@code rounds} (cylinder: the round mesh, only its head shows). {@code held}: per round node, a held round model
+     * drawn there => its children hidden; null => none.
      */
     void pose(GunAnimator.Sample s, PlacementNodes placed, @Nullable MagNodes magNodes, int rounds, int spent,
-              @Nullable boolean[] held) {
+              int cases, @Nullable boolean[] held) {
         blendState(s);
         if (trigger >= 0 && s.triggerPull > 0) {
             int q = trigger * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
@@ -457,7 +458,7 @@ public final class GunRig extends GunPoser {
                 && a[heldRound * NodeTable.TRS_STRIDE + NodeTable.SCALE] > 0);
         int shown = unloadTaken ? rounds - 1 : rounds;
         for (int i = 0; i < roundSlots.length; i++) {
-            if (shown <= roundCounts[i]) {
+            if (shown + cases <= roundCounts[i]) {
                 table.setScale(a, roundSlots[i], 0, 0, 0);
             } else if (held != null && held[i]) {
                 for (int c : roundChildren[i]) {

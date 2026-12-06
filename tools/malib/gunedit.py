@@ -772,36 +772,56 @@ def op_held_round(gun: Gun):
 
 
 def op_round_ring(gun: Gun, n: int, ccw: bool = True):
-    """Indexed drum: first `roundNodes` node (bore chamber) -> under `cylinder` (world kept) + `n - 1` copies; round k
-    at (k + 1) * 360 / n about the cylinder +Z (`ccw`: firing turns it counter-clockwise seen from the rear); cylinder
-    `mineassaultIndex`; `load_socket` turned to the next load chamber (one step). Def `roundNodes` = those, count k."""
+    """Indexed drum: round k at (k + 1) * 360 / n about the cylinder +Z from the bore chamber (`ccw`: firing turns it
+    counter-clockwise seen from the rear); cylinder `mineassaultIndex`; `load_socket` turned to the next load chamber
+    (one step). One `roundNodes` node (bore chamber) => under `cylinder` (world kept) + `n - 1` copies; `n` nodes (each
+    chamber modelled) => counts by angle, bore = nearest the muzzle axis. Def `roundNodes` = those, count k."""
     from malib.gltf import compose
     body = gun.body
-    first = min(gun.definition['roundNodes'].items(), key=lambda kv: kv[1])[0]
-    seat = body.one(f'raw:^{re.escape(first)}$')
     cylinder = gun.slot('cylinder')
-    op_reparent(gun, f'raw:^{re.escape(body.doc["nodes"][cylinder]["name"])}$', node=f'raw:^{re.escape(first)}$')
     step = 360 / n * (1 if ccw else -1)
     turn = lambda deg: compose(np.zeros(3), np.r_[0, 0, np.sin(np.radians(deg) / 2), np.cos(np.radians(deg) / 2)],
                                np.ones(3))
-    node = body.doc['nodes'][seat]
-    local = compose(np.asarray(node['translation']), np.asarray(node['rotation']), np.asarray(node['scale']))
-    names = {first: n - 1}
-    for k in range(n - 1):
-        t, r, sc = decompose(turn((k + 1) * step) @ local)
-        name = f'{first} {k + 1}'
-        body.doc['nodes'].append({'name': name, 'translation': t.tolist(), 'rotation': r.tolist(),
-                                  'scale': sc.tolist(), 'children': []})
-        copy = len(body.doc['nodes']) - 1
-        body.doc['nodes'][cylinder]['children'].append(copy)
-        for c in node.get('children', []):
-            body.doc['nodes'].append({**{key: v for key, v in body.doc['nodes'][c].items() if key != 'children'},
-                                      'name': f'{body.doc["nodes"][c]["name"]} {k + 1}'})
-            body.doc['nodes'][copy]['children'].append(len(body.doc['nodes']) - 1)
-        names[name] = k
+    drum = gun.to_root(cylinder)
+    nodes = gun.definition['roundNodes']
+    if len(nodes) == n:
+        slots = {name: body.one(f'raw:^{re.escape(name)}$') for name in nodes}
+        if any(s not in body.scene.subtree(cylinder) for s in slots.values()):
+            raise ValueError(f'{gun.id}: roundNodes not all under the cylinder')
+        local = {name: (np.linalg.inv(drum) @ np.r_[(lambda q: (q.min(0) + q.max(0)) / 2)(
+            gun.points(list(body.scene.subtree(s)))) / gun.mm, 1])[:2] for name, s in slots.items()}
+        bore = (np.linalg.inv(drum) @ np.r_[gun.at(gun.slot('muzzle')) / gun.mm, 1])[:2]
+        first = min(local, key=lambda k: np.linalg.norm(local[k] - bore))
+        angle = lambda k: np.degrees(np.arctan2(*local[k][::-1]) - np.arctan2(*local[first][::-1]))
+        names = {name: int(round(angle(name) / step - 1)) % n for name in nodes}
+        if sorted(names.values()) != list(range(n)):
+            raise ValueError(f'{gun.id}: chambers not {n} evenly spaced: {names}')
+    elif len(nodes) == 1:
+        first = next(iter(nodes))
+        seat = body.one(f'raw:^{re.escape(first)}$')
+        op_reparent(gun, f'raw:^{re.escape(body.doc["nodes"][cylinder]["name"])}$', node=f'raw:^{re.escape(first)}$')
+        node = body.doc['nodes'][seat]
+        local = compose(np.asarray(node['translation']), np.asarray(node['rotation']), np.asarray(node['scale']))
+        names = {first: n - 1}
+        for k in range(n - 1):
+            t, r, sc = decompose(turn((k + 1) * step) @ local)
+            name = f'{first} {k + 1}'
+            body.doc['nodes'].append({'name': name, 'translation': t.tolist(), 'rotation': r.tolist(),
+                                      'scale': sc.tolist(), 'children': []})
+            copy = len(body.doc['nodes']) - 1
+            body.doc['nodes'][cylinder]['children'].append(copy)
+            for c in node.get('children', []):
+                taken = {m.get('name') for m in body.doc['nodes']}
+                child = next(f'{body.doc["nodes"][c]["name"]} {suffix}' for suffix in (k + 1, f'ring {k + 1}')
+                             if f'{body.doc["nodes"][c]["name"]} {suffix}' not in taken)
+                body.doc['nodes'].append({**{key: v for key, v in body.doc['nodes'][c].items() if key != 'children'},
+                                          'name': child})
+                body.doc['nodes'][copy]['children'].append(len(body.doc['nodes']) - 1)
+            names[name] = k
+    else:
+        raise ValueError(f'{gun.id}: {len(nodes)} roundNodes, need 1 or {n}')
     body.doc['nodes'][cylinder].setdefault('extras', {})['mineassaultIndex'] = -step
     body.rescan()
-    drum = gun.to_root(cylinder)
     socket = gun.slot('load_socket')
     gun.place(socket, (drum @ turn(step) @ np.linalg.inv(drum) @ np.r_[gun.at(socket) / gun.mm, 1])[:3] * gun.mm)
     gun.definition['roundNodes'] = dict(sorted(names.items(), key=lambda kv: kv[1]))

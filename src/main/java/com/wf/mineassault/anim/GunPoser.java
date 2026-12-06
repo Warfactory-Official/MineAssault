@@ -190,6 +190,10 @@ public class GunPoser {
             playerArmOriented[side] = grip != null || explicitOverride;
         }
         reachSelector(sample);
+        bodyWork = 0;
+        for (int i = 0; i < sample.baseCount(); i++) {
+            bodyWork += sample.baseWeight(i) * bodyWork(sample.baseClip(i), sample.baseTime(i));
+        }
         leftWork = leftHold = 0;
         if (grip[1] < 0 || !playerArmOriented[1]) return;
         float dGrip = handPalette[grip[1]].getTranslation(workGrip).distance(playerArmHandModel[1]) * def.metresPerUnit();
@@ -511,6 +515,27 @@ public class GunPoser {
         return w;
     }
 
+    private float bodyWork;
+
+    /** Left shoulder: share of the weapon motion + held parts left unmirrored ({@link MotionBinding.Work#body}). */
+    public float bodyWork() {
+        return bodyWork;
+    }
+
+    private float bodyWork(@Nullable String clipKey, float t) {
+        if (clipKey == null) return 0;
+        clip(clipKey);
+        List<MotionBinding.Work> list = works.get(clipKey);
+        if (list == null) return 0;
+        float w = 0;
+        for (MotionBinding.Work k : list) {
+            if (!k.body()) continue;
+            w = Math.max(w, Math.min(smooth((t - k.start() + WORK_EASE) / WORK_EASE),
+                    smooth((k.end() + WORK_EASE - t) / WORK_EASE)));
+        }
+        return w;
+    }
+
     /** grip_left position this pose, model units; false => none. */
     public boolean leftGrip(Vector3f out) {
         if (grip[1] < 0) return false;
@@ -586,7 +611,7 @@ public class GunPoser {
         }
         resolveHands(IDENTITY, sample);
         mirrorBody(palette, weaponSlot, restInverse, free, grip[0], gripRest, rightWork(true), bodyMove, bodyFix,
-                pinScratch, rightWork(false), bore().x());
+                pinScratch, rightWork(false), bore().x(), bodyWork);
         for (GltfPaletteLayout.SkinBlock block : skeleton.layout().skins()) {
             int[] joints = block.jointSlots();
             for (int j = 0; j < joints.length; j++) {
@@ -617,6 +642,13 @@ public class GunPoser {
     public static void mirrorBody(Matrix4f[] palette, int weapon, Matrix4f[] restInverse, boolean[] free, int pivot,
                                   Vector3fc pivotRest, float pin, Matrix4f move, Matrix4f fix, Vector3f scratch,
                                   float work, float plane) {
+        mirrorBody(palette, weapon, restInverse, free, pivot, pivotRest, pin, move, fix, scratch, work, plane, 0);
+    }
+
+    /** {@code unmirror}: fix eased to identity + free nodes rigid by that share ({@link #bodyWork}). */
+    public static void mirrorBody(Matrix4f[] palette, int weapon, Matrix4f[] restInverse, boolean[] free, int pivot,
+                                  Vector3fc pivotRest, float pin, Matrix4f move, Matrix4f fix, Vector3f scratch,
+                                  float work, float plane, float unmirror) {
         move.set(palette[weapon]).mul(restInverse[weapon]);
         mirrorX(fix.set(move), plane).mul(move.invertAffine());
         scratch.zero();
@@ -624,6 +656,13 @@ public class GunPoser {
             fix.transformPosition(palette[pivot].getTranslation(scratch));
             pivotRest.sub(scratch, scratch).mul(pin);
             fix.translateLocal(scratch);
+        }
+        if (unmirror > 0) {
+            Vector3f t = fix.getTranslation(new Vector3f()).mul(1 - unmirror);
+            Quaternionf r = fix.getNormalizedRotation(new Quaternionf()).slerp(new Quaternionf(), unmirror);
+            fix.translationRotate(t, r);
+            scratch.mul(1 - unmirror);
+            work = Math.max(work, unmirror);
         }
         // node slots only: skin slots (joint x inverse bind) past them
         for (int i = 0; i < free.length; i++) {

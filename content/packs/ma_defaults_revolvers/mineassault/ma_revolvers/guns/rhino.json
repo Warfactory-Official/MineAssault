@@ -5,7 +5,8 @@
       "calibres": [
         "wflib:9x33r"
       ],
-      "perRound": false
+      "perRound": true,
+      "cylinder": true
     }
   },
   "action": "open",
@@ -128,29 +129,34 @@
       "event": "ma_motions_revolver:rhino357/rhino_reload_eject",
       "range": 16
     },
-    "loadStart.4": {
-      "event": "ma_motions_revolver:rhino357/rhino_reload_shell",
+    "loadLoop.0": {
+      "event": "ma_motions_revolver:rhino357/rhino_reload_clothes_light",
       "range": 16
     },
-    "loadStart.5": {
+    "loadLoop.1": {
       "event": "ma_motions_revolver:rhino357/rhino_reload_bulletin",
       "range": 16
     },
-    "loadStart.6": {
+    "loadEnd.0": {
       "event": "ma_motions_revolver:rhino357/rhino_cylinder_spin",
       "range": 16
     },
-    "loadStart.7": {
+    "loadEnd.1": {
       "event": "ma_motions_revolver:rhino357/rhino_reload_cylinder_close",
       "range": 16
     },
-    "loadStart.8": {
+    "loadEnd.2": {
       "event": "ma_motions_revolver:rhino357/rhino_reload_reset",
       "range": 16
     }
   },
   "roundNodes": {
-    "ma_round": 0
+    "ma_round 1": 0,
+    "ma_round 2": 1,
+    "ma_round 3": 2,
+    "ma_round 4": 3,
+    "ma_round 5": 4,
+    "ma_round": 5
   },
   "rails": {
     "top": {}
@@ -167,5 +173,6 @@
   },
   "pose": {
     "hold": "pistol"
-  }
+  },
+  "ejectDelay": 1.0
 }

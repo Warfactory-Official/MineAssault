@@ -1174,7 +1174,7 @@ final class DefParser {
 
     private static GunDef.Feed feed(JsonObjectReader definitionObject) {
         JsonElement e = definitionObject.required("feed");
-        GunDef.Feed fallback = new GunDef.Feed.Internal(1, List.of(), true);
+        GunDef.Feed fallback = new GunDef.Feed.Internal(1, List.of(), true, false);
         if (e == null) {
             return fallback;
         }
@@ -1197,7 +1197,8 @@ final class DefParser {
                 GunDef.Feed.Internal internalFeed = new GunDef.Feed.Internal(
                         internalFeedObject.reqInt("capacity", 1),
                         internalFeedObject.reqList("calibres", JsonIn::rl, true, true),
-                        internalFeedObject.bool("perRound", true));
+                        internalFeedObject.bool("perRound", true),
+                        internalFeedObject.bool("cylinder", false));
                 internalFeedObject.end();
                 return internalFeed;
             }

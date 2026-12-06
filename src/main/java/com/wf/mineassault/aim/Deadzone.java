@@ -1,6 +1,6 @@
 package com.wf.mineassault.aim;
 
-/** Arma aim deadzone: mouse moves the weapon inside a circle of {@code radius} degrees before the camera turns. */
+/** Arma aim deadzone: mouse + recoil move the weapon inside a circle of {@code radius} degrees before the camera turns. */
 public final class Deadzone {
     /** Weapon turn-inertia lag cap, degrees: client draws and shoots with it, the server widens its band by it. */
     public static final float TURN_LAG_DEG = 1.5F;

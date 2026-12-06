@@ -5,10 +5,14 @@
    {"clip": "reload_empty", "start": 0.0, "end": 0.03333333507180214},
    {"clip": "reload_empty", "start": 0.03333333507180214, "end": 0.3666999936103821},
    {"clip": "reload_empty", "start": 0.3666999936103821, "end": 1.0333000421524048},
-   {"clip": "reload_empty", "start": 1.0333000421524048, "end": 1.3667000532150269},
-   {"clip": "reload_empty", "start": 1.3667000532150269, "end": 1.9916666746139526},
-   {"clip": "reload_empty", "start": 1.9916666746139526, "end": 2.8333001136779785},
-   {"clip": "reload_empty", "start": 2.8333001136779785, "end": 3.299999952316284},
+   {"clip": "reload_empty", "start": 1.0333000421524048, "end": 1.3}
+  ],
+  "loadLoop": [
+   {"clip": "reload_empty", "start": 1.3, "end": 1.9916666746139526, "rate": 1.4},
+   {"clip": "reload_empty", "start": 1.9916666746139526, "end": 2.35, "rate": 1.4}
+  ],
+  "loadEnd": [
+   {"clip": "reload_empty", "start": 2.8333001136779785, "end": 3.299999952316284, "blend": 0.2},
    {"clip": "reload_empty", "start": 3.299999952316284, "end": 3.566699981689453},
    {"clip": "reload_empty", "start": 3.566699981689453, "end": 3.700000047683716}
   ],
@@ -27,12 +31,7 @@
   "holster": "holster",
   "loadStart.1": "loadStart.1",
   "loadStart.2": "loadStart.2",
-  "loadStart.3": "loadStart.3",
-  "loadStart.4": "loadStart.4",
-  "loadStart.5": "loadStart.5",
-  "loadStart.6": "loadStart.6",
-  "loadStart.7": "loadStart.7",
-  "loadStart.8": "loadStart.8"
+  "loadStart.3": "loadStart.3"
  },
  "source": {
   "model": "content/T1/tz_tacz.tacz_default_gun/assets/tz_tacz/models/gun/rhino357.glb",
@@ -45,9 +44,18 @@
   "contacts": {"grip_right": {"hand": "hand_right"}, "grip_left": {"hand": "hand_left"}},
   "body": {"meshes": ["gun_body", "grip"]},
   "parts": {
-   "chamber": {"node": "cylinder_crane", "actions": ["loadStart", "inspect", "inspectEmpty"]},
-   "cylinder": {"node": "cy_base", "actions": ["fire", "loadStart", "inspect", "inspectEmpty"], "carrier": "chamber"},
-   "hammer": {"node": "hammer", "actions": ["fire"]}
+   "chamber": {"node": "cylinder_crane", "actions": ["loadStart", "loadLoop", "loadEnd", "inspect", "inspectEmpty"]},
+   "cylinder": {"node": "cy_base", "actions": ["inspect", "inspectEmpty"], "carrier": "chamber"},
+   "hammer": {"node": "hammer", "actions": ["fire"]},
+   "round": {
+    "node": "round1",
+    "seat": "round8",
+    "reference": {"clip": "reload_empty", "time": 2.15},
+    "carrier": "chamber",
+    "actions": ["loadLoop"],
+    "hide": [0.0, 1.79],
+    "restAt": [[2.16, 2.35]]
+   }
   }
  },
  "foley": {
@@ -59,5 +67,5 @@
   "credits": "# Credit required\n\n- `models/motions/revolver/*.glb`, `sounds/rhino357/*.ogg`: TACZ default gun pack `tacz_default_gun` Chiappa Rhino 357 (`gun/rhino357`) clips + foley, extracted by `tools/ma.py motion-extract revolver_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
  },
  "tails": {},
- "partsOnly": {"fire": ["cylinder", "hammer"]}
+ "partsOnly": {"fire": ["hammer"]}
 }

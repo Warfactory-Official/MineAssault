@@ -168,11 +168,11 @@ public final class GunFx {
         float t = now(0) + delay;
         int id = e.getId();
         GunSoundKeys.step(def, a, t, (at, s) -> CUES.add(new Cue(id, at, s)));
-        boolean chamberEmpty = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem
-                && Guns.state(p.getMainHandItem()).chamber().isEmpty();
-        GunSoundEvents.action(def, a, chamberEmpty, t, (at, s) -> CUES.add(new Cue(id, at, s)));
-        if (a == GunAction.CYCLE || a == GunAction.LOAD_START) {
-            MuzzleFx.release(e, def, t);
+        GunState held = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem
+                ? Guns.state(p.getMainHandItem()) : null;
+        GunSoundEvents.action(def, a, held != null && held.chamber().isEmpty(), t, (at, s) -> CUES.add(new Cue(id, at, s)));
+        if (a == GunAction.CYCLE || a == GunAction.LOAD_START || a == GunAction.UNLOAD && GunLogic.cylinder(def)) {
+            MuzzleFx.release(e, def, t, held == null ? 0 : held.spent());
         }
         if (e instanceof Player p && delay == 0) {
             ThirdPersonAnim.once(p, a);

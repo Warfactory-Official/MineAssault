@@ -155,7 +155,7 @@ def defs():
         'slot': 'grip', 'model': f'{NS}:models/m203.glb', 'display': display(), 'massKg': 1.36,
         'modifiers': {'adsTime': {'multiplier': 1.15}},
         'weapon': {
-            'feed': {'internal': {'capacity': 1, 'calibres': ['wflib:40x46'], 'perRound': False}},
+            'feed': {'internal': {'capacity': 1, 'calibres': ['wflib:40x46'], 'perRound': False, 'cylinder': True}},
             'action': 'open', 'rpm': 60, 'ballistics': {'barrelLength': 305},
             'spread': {'stand': 1.5, 'kneel': 1.0, 'prone': 0.5, 'move': 2.5, 'ads': 0.2},
             'recoil': {'mechanism': 'manual'},

@@ -118,7 +118,7 @@ final class PackItemClips {
             variants.clear();
             lastRounds = -1;
         }
-        int rounds = GunLogic.internalFeed(gun) ? s.internal().total() : s.mag().map(MagRef::live).orElse(0);
+        int rounds = GunLogic.internalFeed(gun) ? s.internal().total() + s.spent() : s.mag().map(MagRef::live).orElse(0);
         if (rounds != lastRounds) {
             lastRounds = rounds;
             lastVariant = variants.computeIfAbsent(rounds, r -> variant(lastPlaced, r));

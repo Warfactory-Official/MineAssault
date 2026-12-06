@@ -616,9 +616,9 @@ class MotionBindingTest {
             hands[0][i] = new Vector3f(0, -0.2F, 0);
             hands[1][i] = new Vector3f(rider[i]).add(0, 0, 0.3F - 0.1F * i);  // 0.3 m off -> on the handle at key 3
         }
-        assertArrayEquals(new int[]{1, 3, 4}, MotionBinding.pull(times, back, rider, hands));
+        assertArrayEquals(new int[]{1, 3, 4, 4}, MotionBinding.pull(times, back, rider, hands));
         for (int i = 0; i < 6; i++) hands[1][i] = new Vector3f(rider[i]).add(0, 0, i == 4 ? 0.08F : 0.2F);
-        assertArrayEquals(new int[]{1, 3, 4}, MotionBinding.pull(times, back, rider, hands), "closest, >= 0.1 s pull");
+        assertArrayEquals(new int[]{1, 3, 4, 4}, MotionBinding.pull(times, back, rider, hands), "closest, >= 0.1 s pull");
     }
 
     @Test
@@ -629,9 +629,9 @@ class MotionBindingTest {
         assertFalse(MotionBinding.triggerPull(new Vector3f(0.02F, 0.05F, -0.15F), fist, 1), "AK: well ahead");
         assertFalse(MotionBinding.triggerPull(new Vector3f(-0.03F, 0.05F, 0.1F), fist, 1), "left side");
         float[] times = {0, 0.125F, 0.25F, 0.375F, 0.5F};
-        assertEquals(2, MotionBinding.triggerContact(times, 0, 4));
-        assertEquals(3, MotionBinding.triggerContact(times, 3, 4));
-        assertEquals(1, MotionBinding.triggerContact(times, 0, 1), "never past the peak");
+        assertArrayEquals(new int[]{2, 4}, MotionBinding.triggerWindow(times, 0, 4));
+        assertArrayEquals(new int[]{3, 4}, MotionBinding.triggerWindow(times, 3, 4));
+        assertArrayEquals(new int[]{2, 3}, MotionBinding.triggerWindow(times, 0, 1), "peak before the reach: held");
     }
 
     @Test

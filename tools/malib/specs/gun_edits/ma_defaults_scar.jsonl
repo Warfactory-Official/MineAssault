@@ -116,3 +116,7 @@
 {"gun": "mk16", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-05T19:42:42+00:00"}
 {"gun": "mk17", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-05T19:42:53+00:00"}
 {"gun": "scar_sc", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-05T19:43:20+00:00"}
+{"gun": "mk20_gb", "op": "piece", "name": "mk20 carrier", "box": [[16, 34, 47], [20, 55, 167]], "nodes": "raw:^Object_8$", "islands": true, "under": "bolt", "time": "2026-12-05T23:57:55+00:00"}
+{"gun": "mk20_gb", "op": "piece", "name": "mk20 bolt head", "box": [[-8, 29, 28], [19, 55, 48]], "nodes": "raw:^Object_8$", "islands": true, "under": "bolt", "time": "2026-12-05T23:57:55+00:00"}
+{"gun": "scar_h_gb", "op": "piece", "name": "gb carrier", "box": [[17, 30, -26], [21, 51, 91]], "nodes": "raw:^Object_7$", "islands": true, "under": "bolt", "time": "2026-12-05T23:58:14+00:00"}
+{"gun": "scar_l_gb", "op": "piece", "name": "gb carrier", "box": [[16, 40, -42], [21, 61, 57]], "nodes": "raw:^Object_8$", "islands": true, "under": "bolt", "time": "2026-12-05T23:58:17+00:00"}

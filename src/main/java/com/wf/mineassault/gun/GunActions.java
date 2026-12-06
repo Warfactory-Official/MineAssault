@@ -348,7 +348,7 @@ public final class GunActions {
                 }
                 case UNLOAD -> {
                     if (GunLogic.internalFeed(def)) {
-                        set(gun, armed, s.withInternal(MagContents.EMPTY));
+                        set(gun, armed, s.withInternal(MagContents.EMPTY).withSpent(0));
                         new PlayerRounds(p).give(s.internal().runs());
                     } else {
                         GunLogic.Swapped u = GunLogic.unloadMag(s);
@@ -433,14 +433,15 @@ public final class GunActions {
                 if (r.round != null && GunLogic.internalFree(def, s) > 0) {
                     new PlayerRounds(inv.player).take(r.round, 1);
                     s = GunLogic.loadInternal(def, s, r.round, 1);
-                    set(gun, armed, s);
                 }
+                s = s.withSpent(0);
+                set(gun, armed, s);
                 ServerGunFx.action(p, r.clock.afterLoop(def,
                         GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null));
                 return false;
             }
             case LOAD_END -> {
-                set(gun, armed, GunLogic.chamberIfEmpty(def, s));
+                set(gun, armed, GunLogic.chamberIfEmpty(def, s.withSpent(0)));
                 return true;
             }
             default -> throw new IllegalStateException(r.clock.phase().name());

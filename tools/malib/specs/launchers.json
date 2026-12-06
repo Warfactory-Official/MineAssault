@@ -132,7 +132,7 @@
    "rpm": 60,
    "fireModes": ["semi"],
    "feed": {
-    "internal": {"capacity": 1, "calibres": ["wflib:40x46"], "perRound": false}
+    "internal": {"capacity": 1, "calibres": ["wflib:40x46"], "perRound": false, "cylinder": true}
    },
    "ads": {"zeros": [75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375], "ladder": "wflib:40x46/he"},
    "frames": {"muzzle": [3.74, -38.91, -365.0], "breech": [3.74, -38.91, 172.03], "eject": [13.18, -38.91, 57.09]}
@@ -312,7 +312,7 @@
    "rpm": 18,
    "fireModes": ["semi"],
    "feed": {
-    "internal": {"capacity": 6, "calibres": ["wflib:40x46"], "perRound": true}
+    "internal": {"capacity": 6, "calibres": ["wflib:40x46"], "perRound": true, "cylinder": true}
    },
    "ads": {"zeros": [50, 100, 150, 200, 250, 300, 350, 400], "ladder": "wflib:40x46/he"},
    "frames": {"grip_right": [0, -80, 100], "grip_left": [0, 50, -150], "cheek": [0, 160, 280]}
@@ -329,7 +329,7 @@
    "fireModes": ["semi"],
    "barrelMm": 279,
    "feed": {
-    "internal": {"capacity": 1, "calibres": ["wflib:40x46"], "perRound": false}
+    "internal": {"capacity": 1, "calibres": ["wflib:40x46"], "perRound": false, "cylinder": true}
    },
    "ads": {"zeros": [50, 100, 150, 200, 250, 300], "ladder": "wflib:40x46/he"},
    "frames": {

@@ -190,7 +190,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `coupled` | int 1..8 | magazines taped together, `capacity` each; not with `feed: belt` | 1 | n |
 | `loadSecondsPerRound` | float > 0 | s per round loaded by hand; unloading half | server `magLoadSecondsPerRound` (0.35) | n |
 | `roundNodes` | map node -> int >= 0 | own model; node `n` drawn while its half (`n / capacity`, fed order) holds more than `n % capacity`; uncoupled: while rounds > `n` | {} | n |
-| `belt` | `{link: RL, pitch: m}` | `feed: belt` only; `link` = model of one link + round (origin on the cartridge axis, X along the belt away from the feed, Z = cartridge axis, metres); drawn per loaded round from the gun's `belt_feed` (X = belt leaving, Z = cartridge axis) through its `belt_guide`s (links pinned on the curve; belt has no collision => guides route it clear of the gun; box: guides up to the first past the mouth plane) into the seated box (mouth = box `belt_mouth`, else derived: belt's hang from the tray, first link inside the box bounds, guides unused; `belt_spawn` ignored), no box model => hanging from the last guide, cut at the screen bottom | | n |
+| `belt` | `{link: RL, pitch: m}` | `feed: belt` only; `link` = model of one link + round (origin on the cartridge axis, X along the belt away from the feed, Z = cartridge axis, metres); drawn per loaded round from the gun's `belt_feed` (X = belt leaving, Z = cartridge axis) through its `belt_guide`s (links pinned on the curve; belt has no collision => guides route it clear of the gun; box: guides until the first < half a pitch over the mouth plane) into the seated box (mouth = box `belt_mouth`, else derived: belt's hang from the tray, first link inside the box bounds; `belt_spawn` ignored), no box model => hanging from the last guide, cut at the screen bottom | | n |
 
 - Accepts every variant of `calibre` (WFLib catalogue, packs, other mods); runs of different variants mix.
 - Coupled: half `h` (fed order) = bottom-up positions `(capacity (c-1-h), capacity (c-h)]`; seating feeds the top half holding rounds; the fed half dry, rounds left => `reloadQuick` flips to the next (no swap).
@@ -231,7 +231,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `shellNodes` | map node -> int >= 0 | node drawn while spent (`capacity - rounds`) exceeds its count | {} | n |
 | `magazineRender` | map magazine RL -> `{hide: string[], show: string[]}` | gun nodes while that magazine is shown (`show` beats `hide`) | {} | n |
 | `jiggle` | map node -> `{hz: (0,40] = 6, damping: > 0 = 0.15, limit: deg (0,180) = 10, axis?: [x,y,z], gravity: >= 0 = 0}` | loose part (carry handle, sling swivel) swinging about the node origin, subtree carried; tip = subtree mesh centre, spring toward its animated place (`hz`, `damping` ratio) driven by the drawn gun's world motion (turn, deadzone, recoil, walk, jump, clips), pose input low-passed 40 ms (tick-lerped viewmodel => no chatter); soft constraint from `limit / 2` (progressive spring + outward damping), hard stop at `limit`; `axis` (node-local) => hinge, else cone; `gravity` x g on the tip. Drawn 1P + held 3P only. Mesh centre on the origin / hinge axis => load error at first draw | {} | n |
-| `ejectDelay` | float s >= 0 | case leaves `eject` this long after the shot (`manual`, `open` + internal feed: kept, after the next `cycle` / `loadStart` start) | 0 | n |
+| `ejectDelay` | float s >= 0 | case leaves `eject` this long after the shot (`manual`, `open` + internal feed: kept, after the next `cycle` / `loadStart` start; `cylinder`: every spent case, falling) | 0 | n |
 | `ejectSmoke` | bool | puff at `eject` per case | false | n |
 | `smoke` | float >= 0 | muzzle smoke puffs x | 1 | n |
 | `guided` | [guided](#guided) | lock-on launcher; needs `feed.internal` | none | n |
@@ -300,7 +300,7 @@ Canonical optic frames use the semantic role contract. Put `sight_eye` on a mesh
 |---|---|
 | `magazine` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: box` |
 | `belt` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: belt` |
-| `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true}`; tube / cylinder / launcher (`capacity: 1`) |
+| `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true, cylinder: bool = false}`; tube / cylinder / launcher (`capacity: 1`). `cylinder`: fired cases stay chambered (round nodes past the live count drawn as cases), dumped from `eject` at `loadStart` + `ejectDelay` / `unload` |
 
 - `#<ns>:<tag>` = `mineassault/<ns>/tags/<tag>.json` in some pack, read with the defs (never a vanilla item tag). Missing tag, cycle, or non-magazine member => load error. RL[] entries must name magazine defs.
 - `action: closed` => +1 chamber.

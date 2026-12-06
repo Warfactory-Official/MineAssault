@@ -84,6 +84,11 @@ public final class GunLogic {
         return def.feed() instanceof GunDef.Feed.Internal;
     }
 
+    /** Internal {@code cylinder} feed: fired cases stay chambered ({@link GunState#spent}). */
+    public static boolean cylinder(GunDef def) {
+        return def.feed() instanceof GunDef.Feed.Internal in && in.cylinder();
+    }
+
     public static boolean acceptsMagazine(GunDef gun, MagazineDef mag) {
         return !internalFeed(gun) && gun.magazines().contains(mag.id());
     }
@@ -134,7 +139,8 @@ public final class GunLogic {
         return switch (def.action()) {
             case OPEN -> {
                 MagContents f = feed(def, s);
-                yield feedEmpty(def, s) ? null : new Shot(f.top(), withFeed(def, s, f.pop()));
+                yield feedEmpty(def, s) ? null : new Shot(f.top(), withFeed(def, s, f.pop())
+                        .withSpent(s.spent() + (cylinder(def) ? 1 : 0)));
             }
             case CLOSED -> s.chamber().isEmpty() ? null
                     : new Shot(s.chamber().get(), chamberIfEmpty(def, s.withChamber(Optional.empty(), Bolt.READY)));

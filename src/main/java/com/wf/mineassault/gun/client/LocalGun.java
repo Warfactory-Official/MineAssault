@@ -797,7 +797,10 @@ public final class LocalGun {
         }
     }
 
-    /** Frame start: recoil camera per frame (view rotation is not tick-lerped => a tick step would saw-tooth the sight). */
+    /**
+     * Frame start: recoil per frame, through the deadzone (view rotation is not tick-lerped => a tick step would
+     * saw-tooth the sight).
+     */
     static void onFrame(RenderFrameEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
@@ -807,6 +810,8 @@ public final class LocalGun {
         frameNow = now(e.getPartialTick().getGameTimeDeltaPartialTick(false));
         recoil.step(fireDef.recoil().profile(), frameNow, tmp);
         if (tmp[0] != 0 || tmp[1] != 0) {
+            // Arma: recoil feeds the weapon offset like the mouse => compensation cancels inside the deadzone.
+            Deadzone.move(deadzone, tmp[0], tmp[1], deadzoneRadius(), tmp);
             float x = Mth.clamp(p.getXRot() + tmp[1], -90, 90);
             p.xRotO += x - p.getXRot();
             p.yRotO += tmp[0];
@@ -1124,6 +1129,10 @@ public final class LocalGun {
         aim.exoSway = (float) Exo.swayMul(p);
     }
 
+    private static float deadzoneRadius() {
+        return Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(), ServerConfig.DEADZONE_CAP.get().floatValue());
+    }
+
     /** Mouse turn with a gun: zoom-scaled, through the deadzone; seated bipod => swing about it. */
     public static void turn(LocalPlayer p, double yRot, double xRot, Operation<Void> op) {
         if (held == null) {
@@ -1133,8 +1142,7 @@ public final class LocalGun {
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float z = ScopeMath.turnZoom(zoom(pt), ViewPort.get().scopeMagnification(), Ease.smooth(ads(pt)),
                 ViewPort.get().scopeShown());
-        float r = Deadzone.radius(ClientConfig.DEADZONE.get().floatValue(),
-                ServerConfig.DEADZONE_CAP.get().floatValue());
+        float r = deadzoneRadius();
         float dYaw = (float) yRot * TURN_DEG / z;
         float dPitch = (float) xRot * TURN_DEG / z;
         // The inertial layer samples the full zoom-scaled input independently of Deadzone's camera split.

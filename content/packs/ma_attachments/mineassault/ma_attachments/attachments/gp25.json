@@ -54,7 +54,8 @@
         "calibres": [
           "wflib:vog25"
         ],
-        "perRound": false
+        "perRound": false,
+        "cylinder": true
       }
     },
     "action": "open",

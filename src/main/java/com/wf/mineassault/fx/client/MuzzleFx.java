@@ -64,9 +64,15 @@ public final class MuzzleFx {
     static final float EJECT_OUT = 2.2F;
     static final float EJECT_UP = 1.8F;
     static final float EJECT_BACK = 0.4F;
+    /** Cylinder dump: s between cases, spawn scatter (blocks, sigma) about EJECT, launch speed sigma (blocks/s). */
+    static final float DUMP_STAGGER = 0.03F;
+    static final double DUMP_SPREAD = 0.008, DUMP_DRIFT = 0.25;
 
-    /** {@code at}: client seconds, not before (manual cycle cue); {@code tick}: fallback clock start. */
-    private record Case(FxKind kind, float at, long tick) {
+    /**
+     * {@code at}: client seconds, not before (manual cycle cue); {@code tick}: fallback clock start. {@code dump}:
+     * dropped out of an open cylinder, not flung from a port.
+     */
+    private record Case(FxKind kind, float at, long tick, boolean dump) {
     }
 
     private record Breech(int shooter, ResourceLocation weapon) {
@@ -155,7 +161,7 @@ public final class MuzzleFx {
             CHAMBERED.put(new Breech(shooter.getId(), def.id()), k);
         } else if (k != null) {
             float delay = def.effects().ejectDelay();
-            queue(shooter, p, new Case(k, GunFx.latest() + delay, ticks + Math.round(delay * 20)));
+            queue(shooter, p, new Case(k, GunFx.latest() + delay, ticks + Math.round(delay * 20), false));
         }
     }
 
@@ -166,8 +172,11 @@ public final class MuzzleFx {
         p.cases.add(c);
     }
 
-    /** Breech opened (cycle, load) at client second {@code at}: the last shot's kept case. */
-    public static void release(Entity shooter, GunDef def, float at) {
+    /**
+     * Breech opened (cycle, load) at client second {@code at}: the last shot's kept case; cylinder: {@code cylinder}
+     * cases ({@link GunState#spent}) dumped, staggered {@link #DUMP_STAGGER}.
+     */
+    public static void release(Entity shooter, GunDef def, float at, int cylinder) {
         FxKind k = CHAMBERED.remove(new Breech(shooter.getId(), def.id()));
         if (k == null) {
             return;
@@ -175,7 +184,11 @@ public final class MuzzleFx {
         Pending p = PENDING.computeIfAbsent(shooter.getId(), i -> new Pending());
         p.def = def;
         at += def.effects().ejectDelay();
-        queue(shooter, p, new Case(k, at, ticks + Math.round((at - GunFx.now(0)) * 20)));
+        boolean dump = GunLogic.cylinder(def);
+        for (int i = 0, n = dump ? cylinder : 1; i < n; i++) {
+            float t = at + i * DUMP_STAGGER;
+            queue(shooter, p, new Case(k, t, ticks + Math.round((t - GunFx.now(0)) * 20), dump));
+        }
     }
 
     /**
@@ -218,7 +231,8 @@ public final class MuzzleFx {
         if (eject != null) {
             float now = GunFx.now(pt);
             while (!p.cases.isEmpty() && now >= p.cases.peek().at) {
-                eject(level, p.def, p.cases.poll().kind, eject, dir, out, u, pt);
+                Case c = p.cases.poll();
+                eject(level, p.def, c.kind, c.dump, eject, dir, out, u, pt);
             }
         }
         if (p.flashes == 0 && p.cases.isEmpty()) {
@@ -280,19 +294,31 @@ public final class MuzzleFx {
         }
     }
 
-    static void eject(ClientLevel level, GunDef def, FxKind kind, Vec3 at, Vec3 d, Vec3 out, Vec3 u, float pt) {
+    static void eject(ClientLevel level, GunDef def, FxKind kind, boolean dump, Vec3 at, Vec3 d, Vec3 out, Vec3 u,
+                      float pt) {
+        if (dump) {
+            at = at.add(RANDOM.nextGaussian() * DUMP_SPREAD, RANDOM.nextGaussian() * DUMP_SPREAD,
+                    RANDOM.nextGaussian() * DUMP_SPREAD);
+        }
         ParticleEmitter em = FxWorld.emitter(kind, at.x, at.y, at.z);
         if (em == null) {
             return;
         }
         FxProbe.PROBE.casings++;
         lastEject = at;
-        float r = EJECT_OUT * (0.8F + 0.4F * RANDOM.nextFloat());
-        float up = EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat()) * (1 + (float) Math.min(0, out.y));
-        float back = EJECT_BACK * RANDOM.nextFloat();
-        double vx = u.x + out.x * r - d.x * back;
-        double vy = u.y + out.y * r - d.y * back + up;
-        double vz = u.z + out.z * r - d.z * back;
+        double vx, vy, vz;
+        if (dump) {
+            vx = u.x + RANDOM.nextGaussian() * DUMP_DRIFT;
+            vy = u.y + RANDOM.nextGaussian() * DUMP_DRIFT;
+            vz = u.z + RANDOM.nextGaussian() * DUMP_DRIFT;
+        } else {
+            float r = EJECT_OUT * (0.8F + 0.4F * RANDOM.nextFloat());
+            float up = EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat()) * (1 + (float) Math.min(0, out.y));
+            float back = EJECT_BACK * RANDOM.nextFloat();
+            vx = u.x + out.x * r - d.x * back;
+            vy = u.y + out.y * r - d.y * back + up;
+            vz = u.z + out.z * r - d.z * back;
+        }
         lastEjectV = new Vec3(vx - u.x, vy - u.y, vz - u.z);
         int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
         ParticleCollision.Contact c = em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz,

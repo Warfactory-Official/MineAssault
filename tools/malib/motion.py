@@ -231,7 +231,8 @@ class Source:
 
     def part(self, channel: str) -> dict:
         """Spec part: node name, or {node, origin (contact role, rotation centre; default node origin), reference
-        ({clip, time} coincident with the seated rest; default source reference), negate (canonical axes whose
+        ({clip, time} coincident with the seated rest; default source reference), seat (node whose reference pose is
+        the rest: speedloader round -> its chamber), negate (canonical axes whose
         translation flips: donor clip travels the opposite way), restAt ([[a, b]] source s: held at rest), actions,
         byAction: action -> keys replaced for that action}."""
         part = self.spec['source']['parts'][channel]
@@ -256,13 +257,25 @@ class Source:
                 if self.action in self.part(c).get('actions', [self.action]) and (only is None or c in only)]
 
     def part_rest(self, channel: str) -> np.ndarray:
-        """Part frame at its reference, carried into the source reference weapon frame."""
+        """Part frame (`seat` node's, else its own) at its reference, carried into the source reference weapon frame;
+        `carrier` => carrier at its rest."""
         part = self.part(channel)
+        node = part.get('seat', part['node'])
+        centre = self.mesh_centre(node) if 'seat' in part else np.eye(4)
         if 'reference' not in part:
-            return self.reference.node(part['node'])
+            return self.reference.node(node) @ centre
         pose = Pose(self.gltf, self.canonical, part['reference']['clip'], part['reference']['time'])
-        weapon = self.spec['source']['weapon']
-        return self.reference.node(weapon) @ np.linalg.inv(pose.node(weapon)) @ pose.node(part['node'])
+        rest = self.undriven(pose, {'node': node})
+        if 'carrier' in part:
+            carrier = self.part(part['carrier'])
+            rest = self.part_rest(part['carrier']) @ np.linalg.inv(self.undriven(pose, carrier)) @ rest
+        return rest @ centre
+
+    def mesh_centre(self, node: str) -> np.ndarray:
+        """Translation to the node's mesh bounds centre: `seat` part vs its seat compared centre to centre (TACZ
+        speedloader rounds pivot off their axis)."""
+        lo, hi = np.asarray(self.gltf.mesh_bounds(self.gltf.nodes[self.gltf.slot(node)]['mesh']))
+        return translation(*(lo + hi) / 2)
 
     def part_origin(self, channel: str) -> np.ndarray:
         """Rotation centre of {@link #part_offset}: `origin` contact, else the part's rest origin."""
@@ -285,6 +298,10 @@ class Source:
             offset[:3, 3] = np.interp(pose.time, keys[:, 0], keys[:, 1]) * np.asarray(part['pull']) / self.metres
             return offset, np.ones(3)
         now = np.linalg.inv(delta) @ pose.node(part['node'])
+        if 'seat' in part:  # scale relative to the node's at `reference` (TACZ speedloader rounds: x10)
+            ref = Pose(self.gltf, self.canonical, part['reference']['clip'], part['reference']['time'])
+            now = now @ self.mesh_centre(part['node']) @ np.diag(
+                [*1 / np.linalg.norm(ref.node(part['node'])[:3, :3], axis=0), 1])
         if 'carrier' in part:  # target node nested under that channel's part: its swing not stacked twice
             carrier = np.linalg.inv(delta) @ pose.node(self.part(part['carrier'])['node'])
             now = self.part_rest(part['carrier']) @ np.linalg.inv(carrier) @ now

@@ -25,7 +25,7 @@ public final class ServerConfig {
         HIP_CROSSHAIR = b.comment("Show the spread crosshair while holding a gun at the hip; synced, no client override.")
                 .define("hipCrosshair", true);
         DEADZONE_CAP = b.comment("Largest aim deadzone radius a client may use, degrees; 0 disables deadzones.")
-                .defineInRange("deadzoneCapDeg", 5.0, 20.0, 30.0);
+                .defineInRange("deadzoneCapDeg", 5.0, 0.0, 40.0);
         TURN_INERTIA_MULTIPLIER = b.comment("Global multiplier for assembled first-person weapon inertia; synced to clients. "
                         + "1.0 preserves baseline; 1.2 raises the inertia tensor by 20%.")
                 .defineInRange("turnInertiaMultiplier", DEFAULT_TURN_INERTIA_MULTIPLIER, 0.0, 5.0);

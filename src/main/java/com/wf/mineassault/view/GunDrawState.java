@@ -90,6 +90,13 @@ final class GunDrawState {
         return rounds + (incomingRound && !heldRoundNode ? 1 : 0);
     }
 
+    /** Spent cases drawn chambered behind the live rounds of a cylinder: none from {@code ejectDelay} into a load on. */
+    static int cases(GunDef def, GunState s, @Nullable GunAction a, float elapsed) {
+        boolean dumped = a == GunAction.LOAD_LOOP || a == GunAction.LOAD_END || a == GunAction.UNLOAD
+                || a == GunAction.LOAD_START && elapsed >= def.effects().ejectDelay();
+        return GunLogic.cylinder(def) && !dumped ? s.spent() : 0;
+    }
+
     /** Internal load playing with room left => the incoming round shown. */
     static boolean loading(boolean magSeated, int rounds, int capacity, @Nullable GunAction a) {
         return !magSeated && rounds < capacity && (a == GunAction.LOAD_START || a == GunAction.LOAD_LOOP);
@@ -166,7 +173,7 @@ final class GunDrawState {
         rig.grip(GunPoser.grip(def, s));
         rig.under(GunPoser.armed(def, s, GunModels::skeleton));
         rig.pose(sample, placed, md == null ? null : rig.magNodes.get(md.def().id()), magRig == null ? shown : 0,
-                capacity - rounds, held);
+                capacity - rounds, magRig == null ? cases(def, s, action, sample.actionElapsed) : 0, held);
     }
 
     /** Magazine / dropping mount poses against the posed (and mirrored) {@code rig}. */

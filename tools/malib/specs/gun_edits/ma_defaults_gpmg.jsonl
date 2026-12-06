@@ -16,3 +16,19 @@
 {"gun": "m240b", "op": "reparent", "node": "raw:^ma_rail_top_end$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:51:05+00:00"}
 {"gun": "mg3", "op": "reparent", "node": "raw:^ma_rail_top_start$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:51:14+00:00"}
 {"gun": "mg3", "op": "reparent", "node": "raw:^ma_rail_top_end$", "to": "raw:^ma_feed_cover$", "time": "2026-12-05T21:51:14+00:00"}
+{"gun": "m240b", "op": "def", "path": "jiggle", "value": {"carryhandle_5": {"axis": [0, 0, 1], "hz": 4, "damping": 0.4, "limit": 12}}, "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "m240b", "op": "frame", "role": "grip_left", "at": [-22.4, -23.7, -225], "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "m240b", "op": "frame", "role": "rail_start:bottom", "at": [16, -17, -203.7], "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "m240b", "op": "frame", "role": "rail_start:bottom", "like": "marksman/hk417", "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "m240b", "op": "frame", "role": "rail_end:bottom", "at": [16, -17, -297.2], "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "m240b", "op": "frame", "role": "rail_end:bottom", "like": "marksman/hk417", "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "m240b", "op": "def", "path": "rails.bottom", "value": {}, "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "m240b", "op": "def", "path": "slots.rail_bottom", "value": {"accepts": ["ma_attachments:klesch_2d", "ma_attachments:magpul_afg", "ma_attachments:magpul_rvg", "ma_attachments:peq15", "ma_attachments:weapon_light"], "rail": "bottom"}, "time": "2026-12-05T22:52:41+00:00"}
+{"gun": "rpd", "op": "frame", "role": "belt_feed", "at": [-3.3, 59.8, 74.9], "time": "2026-12-05T22:57:38+00:00"}
+{"gun": "rpd", "op": "frame", "role": "belt_guide:belt_guide_1", "at": [-48, 57, 74.9], "time": "2026-12-05T22:57:38+00:00"}
+{"gun": "rpd", "op": "frame", "role": "belt_guide:belt_guide_2", "at": [-54, 15, 74.9], "time": "2026-12-05T22:57:38+00:00"}
+{"gun": "rpd", "op": "leaf", "window": [0.5535, 0.618], "above": [0.0172, 0.0292], "hinge": [-3.3, 81.85, 63.6], "notch": [-3.3, 87.6, 119.0], "time": "2026-12-05T22:57:38+00:00"}
+{"gun": "rpd", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "time": "2026-12-05T22:57:38+00:00"}
+{"gun": "rpd", "op": "def", "path": "ads.ladder", "value": "wflib:7.62x39/ball", "time": "2026-12-05T22:57:38+00:00"}
+{"gun": "m240b", "op": "def", "path": "slots.rail_bottom", "value": {"accepts": ["ma_attachments:klesch_2d", "ma_attachments:magpul_rvg", "ma_attachments:peq15", "ma_attachments:weapon_light"], "rail": "bottom"}, "time": "2026-12-05T22:59:39+00:00"}
+{"gun": "m240b", "op": "belt-mouth", "mag": "ma_gpmg:mag/7.62x51_100_belt", "at": [-68, 50, 78.1], "time": "2026-12-05T23:18:29+00:00"}

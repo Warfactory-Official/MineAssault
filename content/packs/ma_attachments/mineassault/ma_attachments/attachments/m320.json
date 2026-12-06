@@ -54,7 +54,8 @@
         "calibres": [
           "wflib:40x46"
         ],
-        "perRound": false
+        "perRound": false,
+        "cylinder": true
       }
     },
     "action": "open",

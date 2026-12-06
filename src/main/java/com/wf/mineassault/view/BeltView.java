@@ -182,11 +182,12 @@ final class BeltView {
                 ROOT.set(FEED_AT);
                 ROOT_OUT.set(OUT);
                 ROOT_AXIS.set(AXIS);
-                // box: guides up to the mouth plane; later ones route the box-less hang (M60: 90 mm below the mouth)
+                // box: guides >= half a pitch before the mouth plane; later ones route the box-less hang (M60: 90 mm
+                // below); nearer => end segment < a pitch, belt short of the mouth (M249 guide 3 mm over it)
                 for (int i = 0; i < rig.beltGuides.length; i++) {
                     if (GUIDE_POOL.size() == i) GUIDE_POOL.add(new Vector3f());
                     Vector3f g = FRAME.set(m).mul(rig.palette[rig.beltGuides[i]]).getTranslation(GUIDE_POOL.get(i));
-                    if (boxed && C.set(g).sub(END).dot(INTO) >= 0) break;
+                    if (boxed && C.set(g).sub(END).dot(INTO) > -b.pitch() / 2) break;
                     GUIDES.add(g);
                 }
             }

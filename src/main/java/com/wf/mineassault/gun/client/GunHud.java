@@ -232,15 +232,21 @@ public final class GunHud {
                     GunState s = armed.state();
                     if (armed.def().feed() instanceof GunDef.Feed.Internal in) {
                         int rounds = s.internal().total();
-                        if (in.perRound()) {
-                            tube(c, x, y, rounds, in.capacity(), alpha);
-                        } else if (in.capacity() > 1) {
+                        if (in.cylinder() || !in.perRound() && in.capacity() > 1) {
                             cylinder(c, x + MAG_W * 0.5F, y + MAG_H - MAG_W * 0.5F, rounds, in.capacity(), alpha);
+                        } else if (in.perRound()) {
+                            tube(c, x, y, rounds, in.capacity(), alpha);
                         } else {
                             GunHud.draw(c, MagShape.INTERNAL, x, y, MAG_W, MAG_H, MagShape.quantize(rounds, 1), alpha);
                         }
                     } else if (s.mag().isPresent()) {
                         MagRef m = s.mag().get();
+                        if (m.def().feed() == MagazineDef.Feed.BELT && m.def().hudShape().isEmpty()
+                                && m.def().display().model() == null) {
+                            freeBelt(c, x, y, MagShape.quantize(m.live(), m.contents().capacity(m.def().capacity())),
+                                    alpha);
+                            return;
+                        }
                         GunHud.draw(c, MagShape.of(m.def()), x, y, MAG_W, MAG_H,
                                 MagShape.quantize(m.live(), m.contents().capacity(m.def().capacity())), alpha);
                     } else {
@@ -253,6 +259,16 @@ public final class GunHud {
 
     /** Cylinder: one disc per chamber around a ring, clockwise from the top; loaded = bright, empty = hollow. */
     static void cylinder(Canvas c, float cx, float cy, int rounds, int capacity, float alpha) {
+        if (capacity == 1) {
+            float r = MAG_W * 0.5F - 1.5F;
+            c.disc(cx, cy, r + OUTLINE, argb(alpha * 0.55F, OUTLINE_RGB));
+            if (rounds > 0) {
+                c.disc(cx, cy, r, argb(alpha, FULL_RGB));
+            } else {
+                c.ring(cx, cy, r - 0.2F, 0.8F, argb(alpha * 0.7F, EMPTY_RGB));
+            }
+            return;
+        }
         float ring = MAG_W * 0.5F - 2.1F;
         float r = Math.min(1.9F, ring * (float) Math.sin(Math.PI / capacity) * 0.9F);
         c.disc(cx, cy, MAG_W * 0.5F, argb(alpha * 0.55F, OUTLINE_RGB));
@@ -264,6 +280,27 @@ public final class GunHud {
                 c.disc(px, py, r, argb(alpha, FULL_RGB));
             } else {
                 c.ring(px, py, r - 0.2F, 0.6F, argb(alpha * 0.7F, EMPTY_RGB));
+            }
+        }
+    }
+
+    /** Boxless belt: draped chain of links, bottom -> top by {@code fill}; unfilled links hollow. */
+    static void freeBelt(Canvas c, float x, float y, float fill, float alpha) {
+        int links = 7;
+        float slot = MAG_H / (float) links;
+        float w = 6F;
+        int lit = Math.round(fill * links);
+        for (int i = 0; i < links; i++) {
+            float sway = (i % 2 == 0 ? -1F : 1F) * 1.2F;
+            float x0 = x + (MAG_W - w) * 0.5F + sway;
+            float y1 = y + MAG_H - i * slot;
+            float y0 = y1 - slot + 0.9F;
+            c.roundRect(x0 - OUTLINE, y0 - OUTLINE, x0 + w + OUTLINE, y1 + OUTLINE - 0.9F, 1F,
+                    argb(alpha * 0.55F, OUTLINE_RGB));
+            if (i < lit) {
+                c.fill(x0, y0, x0 + w, y1 - 0.9F, argb(alpha, FULL_RGB));
+            } else {
+                c.fill(x0, y0, x0 + w, y1 - 0.9F, argb(alpha * 0.22F, EMPTY_RGB));
             }
         }
     }
