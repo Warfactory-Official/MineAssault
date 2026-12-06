@@ -90,6 +90,12 @@
    {"clip": "reload_empty", "start": 5.5333, "end": 6.2},
    {"clip": "reload_empty", "start": 6.2, "end": 6.8333},
    {"clip": "reload_empty", "start": 6.8333, "end": 7.5667}
+  ],
+  "charge": [
+   {"clip": "reload_empty", "start": 0.5333, "end": 0.8333},
+   {"clip": "reload_empty", "start": 0.8333, "end": 1.1333},
+   {"clip": "reload_empty", "start": 1.1333, "end": 1.3667},
+   {"clip": "reload_empty", "start": 1.3667, "end": 1.5667}
   ]
  },
  "reversed": {"takedown": "draw", "beltRemove": "beltFeed"},
@@ -224,7 +230,9 @@
   "beltFeed.4": "reloadEmpty.15",
   "beltRemove.1": "reloadEmpty.5",
   "beltRemove.2": "reloadEmpty.13",
-  "beltRemove.4": "reloadEmpty.14"
+  "beltRemove.4": "reloadEmpty.14",
+  "charge.1": "reloadEmpty.2",
+  "charge.2": "reloadEmpty.3"
  },
  "commits": {"reloadTactical": 5.3333, "reloadEmpty": 5.3333},
  "tails": {"draw": 0.3},

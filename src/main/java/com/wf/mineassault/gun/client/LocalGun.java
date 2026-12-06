@@ -899,7 +899,12 @@ public final class LocalGun {
         keyLogic.begin(def, s, anim.action(now), blocked, now, new PlayerFacts(p));
         Underbarrel.Armed armed = keyLogic.armed();
         GunDef w = armed.def();
-        reloadDecision(p, armed, keyLogic.wheelPick(MagSelect.takePick()), now);
+        int wheel = MagSelect.takePick();
+        if (wheel == MagSelect.BARREL) {
+            barrel(p, def, now);
+        } else {
+            reloadDecision(p, armed, keyLogic.wheelPick(wheel), now);
+        }
         while (GunKeys.RELOAD.consumeClick()) {
             reloadDecision(p, armed, keyLogic.reloadClick(blocked), now);
         }
@@ -911,12 +916,7 @@ public final class LocalGun {
             hold(p, def, keyLogic.clean(), now);
         }
         while (GunKeys.BARREL.consumeClick()) {
-            if (keyLogic.barrel()) {
-                anim.play(GunAction.BARREL_CHANGE, now);
-                cues(p, def);
-                send(GunActions.Kind.BARREL);
-                hudUntil = now + HUD_SHOW_S;
-            }
+            barrel(p, def, now);
         }
         while (GunKeys.UNLOAD.consumeClick()) {
             GunAction unloadAction = keyLogic.unload();
@@ -1040,6 +1040,15 @@ public final class LocalGun {
                     keyLogic.spend();
                 }
             }
+        }
+    }
+
+    private static void barrel(LocalPlayer p, GunDef def, float now) {
+        if (keyLogic.barrel()) {
+            anim.play(GunAction.BARREL_CHANGE, now);
+            cues(p, def);
+            send(GunActions.Kind.BARREL);
+            hudUntil = now + HUD_SHOW_S;
         }
     }
 

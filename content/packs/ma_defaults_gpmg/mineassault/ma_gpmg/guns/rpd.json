@@ -459,6 +459,14 @@
       "event": "ma_motions_belt:m249/m249_reload_empty_active.a1",
       "range": 16,
       "delay": 0.64
+    },
+    "charge.1": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_fast_charge_pull",
+      "range": 16
+    },
+    "charge.2": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_fast_charge_push",
+      "range": 16
     }
   },
   "barrel": {

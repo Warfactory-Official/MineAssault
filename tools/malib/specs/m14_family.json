@@ -38,8 +38,11 @@
    {"clip": "inspect_empty", "start": 0.0, "end": 4.8083},
    {"clip": "inspect_empty", "start": 10.9, "end": 11.55, "blend": 0.4}
   ],
-  "fire": [{"clip": "shoot", "start": 0.0, "end": 0.2}],
-  "fireLast": [{"clip": "shoot", "start": 0.0, "end": 0.0167}],
+  "fire": [
+   {"clip": "shoot", "start": 0.0, "end": 0.0333, "rate": 0.5},
+   {"clip": "shoot", "start": 0.0333, "end": 0.2, "blend": 0.0}
+  ],
+  "fireLast": [{"clip": "shoot", "start": 0.0, "end": 0.0167, "rate": 0.5}],
   "drawEmpty": [{"clip": "draw", "start": 0.0, "end": 0.475}]
  },
  "reversed": {"takedown": "draw", "takedownEmpty": "drawEmpty"},

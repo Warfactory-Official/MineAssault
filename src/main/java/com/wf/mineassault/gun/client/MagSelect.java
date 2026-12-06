@@ -26,16 +26,24 @@ import java.util.List;
 
 import static com.wf.wflib.ui.api.Ui.*;
 
-/** Hold reload: wheel of the inventory magazines the held gun accepts, each with its ammo types and fill. */
+/**
+ * Hold reload: wheel of the inventory magazines the held gun accepts, each with its ammo types and fill, + barrel change
+ * when admitted ({@link #BARREL}).
+ */
 public final class MagSelect {
     /** Reload held this long => wheel. */
     public static final float HOLD_S = 0.2F;
     static final int MAX = 10;
+    /** {@link #takePick} of the barrel-change entry. */
+    static final int BARREL = -2;
     static final ResourceLocation LAYOUT = MineAssault.id("mag_select");
 
-    /** One inventory magazine; {@code kinds} next to fire first. */
+    /** One inventory magazine ({@code kinds} next to fire first), or the spare barrel ({@code slot} {@link #BARREL}). */
     public record Choice(int slot, ItemStack stack, int rounds, int capacity, List<AmmoVariant> kinds, String name,
                          String ammo) {
+        boolean barrel() {
+            return slot == BARREL;
+        }
     }
 
     public record Menu(List<Choice> choices) {
@@ -49,15 +57,15 @@ public final class MagSelect {
     private MagSelect() {
     }
 
-    /** Hold reload is offered when at least two magazines compete. */
+    /** Hold reload is offered when at least two entries compete. */
     static boolean choosable(LocalPlayer p, Underbarrel.Armed armed) {
         GunDef def = armed.def();
         return def.disposable() == null && !GunLogic.internalFeed(def) && !GunLogic.quick(def, armed.state())
-                && choices(p.getInventory(), def, armed.state(), 2).size() >= 2;
+                && choices(p, armed, 2).size() >= 2;
     }
 
     static boolean open(LocalPlayer p, Underbarrel.Armed armed) {
-        List<Choice> list = choices(p.getInventory(), armed.def(), armed.state(), MAX);
+        List<Choice> list = choices(p, armed, MAX);
         if (list.size() < 2) {
             return false;
         }
@@ -75,8 +83,17 @@ public final class MagSelect {
         return s;
     }
 
-    private static List<Choice> choices(Inventory inv, GunDef def, com.wf.mineassault.gun.GunState s, int max) {
+    /** Barrel entry first: never pushed off by {@code max}. */
+    private static List<Choice> choices(LocalPlayer p, Underbarrel.Armed armed, int max) {
+        Inventory inv = p.getInventory();
+        GunDef def = armed.def();
+        GunState s = armed.state();
         List<Choice> out = new ArrayList<>();
+        ItemStack spare = armed.under() || !def.maintenance().modularBarrel() ? null : GunActions.spare(p, def);
+        if (spare != null) {
+            out.add(new Choice(BARREL, spare, 0, 0, List.of(), spare.getHoverName().getString(),
+                    Component.translatable("key.mineassault.barrel").getString()));
+        }
         for (int i = 0; i < inv.items.size() && out.size() < max; i++) {
             ItemStack st = inv.items.get(i);
             if (!GunActions.fits(def, s, st) || out.stream().anyMatch(c -> ItemStack.isSameItemSameComponents(c.stack, st))) {
@@ -104,6 +121,7 @@ public final class MagSelect {
         Signals.num(CHOICE, "rounds", Choice::rounds);
         Signals.num(CHOICE, "capacity", Choice::capacity);
         Signals.num(CHOICE, "fill", c -> c.capacity() == 0 ? 0 : (double) c.rounds() / c.capacity());
+        Signals.bool(CHOICE, "barrel", Choice::barrel);
         Signals.text(CHOICE, "name", 48, Choice::name);
         Signals.text(CHOICE, "ammo", 64, Choice::ammo);
         Signals.items(CHOICE, "kinds", Choice::kinds, AmmoGlyph.VARIANT);
@@ -112,13 +130,15 @@ public final class MagSelect {
         var cell = column(1.5F, Align.CENTER,
                 new Item(c -> ((Choice) c).stack(), 20, false),
                 row(1, Align.CENTER, new AmmoGlyph(8, "1")),
-                bar(30, 3, "mag_choice.fill", "mag_choice.fill < 0.25 ? #FFE0A030 : #FFF2F2EA", "#60000000"),
-                text("{mag_choice.rounds}/{mag_choice.capacity}", ink, true, "0.85"));
+                when("mag_choice.barrel", text("{mag_choice.ammo}", ink, true, "0.85"), column(1.5F, Align.CENTER,
+                        bar(30, 3, "mag_choice.fill", "mag_choice.fill < 0.25 ? #FFE0A030 : #FFF2F2EA", "#60000000"),
+                        text("{mag_choice.rounds}/{mag_choice.capacity}", ink, true, "0.85"))));
         var radial = new Radial("mag_menu.choices", 42, 95, 2F, 5.5F, "#98101410", "#E04A5448", PICK, cell,
                 column(3, Align.CENTER,
                         text("{mag_choice.name}", ink, true, "1.1"),
                         text("{mag_choice.ammo}", "#C8C8C0", true, "0.9"),
-                        text("{mag_choice.rounds}/{mag_choice.capacity}", ink, true, "0.9")),
+                        when("mag_choice.capacity > 0", text("{mag_choice.rounds}/{mag_choice.capacity}", ink, true,
+                                "0.9"))),
                 text("{tr:gui.mineassault.mag_select}", "#C8C8C0", true, "1"));
         UiLayouts.register(layout(LAYOUT, place("ui.width / 2", "ui.height / 2", Point.CENTER, radial)));
     }
