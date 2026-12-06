@@ -14,6 +14,10 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue FLASHLIGHT_FLARE;
     public static final ModConfigSpec.DoubleValue FLASHLIGHT_FLARE_STRENGTH;
     public static final ModConfigSpec.DoubleValue FLASHLIGHT_SPILL;
+    public static final ModConfigSpec.DoubleValue SIGHT_FOCUS;
+    public static final ModConfigSpec.DoubleValue ADS_VIGNETTE;
+    public static final ModConfigSpec.IntValue GUN_SUPERSAMPLE;
+    public static final ModConfigSpec.DoubleValue REAR_BLUR;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -32,6 +36,15 @@ public final class ClientConfig {
                 .defineInRange("flashlightFlareStrength", 1.0, 0.0, 2.0);
         FLASHLIGHT_SPILL = b.comment("Weapon light spill: the wide, dim light around the focused beam; 1 = default, 0 = beam only.")
                 .defineInRange("flashlightSpill", 1.0, 0.0, 3.0);
+        SIGHT_FOCUS = b.comment("Iron sights aimed: front post drawn unlit and lifted, rear sight and receiver dimmed so the eye"
+                + " lands on the post; 1 = default, 0 = off.").defineInRange("sightFocus", 1.0, 0.0, 1.0);
+        ADS_VIGNETTE = b.comment("Iron sights aimed: screen-edge darkening that makes the sight picture stand out;"
+                + " peak opacity, 0 = off.").defineInRange("adsVignette", 0.4, 0.0, 0.9);
+        GUN_SUPERSAMPLE = b.comment("First-person gun drawn at this multiple of the screen resolution and averaged down (anti-aliasing"
+                + " for thin sights); 1 = off. Cost grows with the square. Not applied with a shader pack.")
+                .defineInRange("gunSupersample", 2, 1, 4);
+        REAR_BLUR = b.comment("Iron sights aimed: rear sight defocus blur radius, screen px; 0 = off. Needs gunSupersample >= 2.")
+                .defineInRange("rearBlur", 1.5, 0.0, 4.0);
         SPEC = b.build();
     }
 

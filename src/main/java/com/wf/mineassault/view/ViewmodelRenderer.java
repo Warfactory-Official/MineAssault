@@ -188,7 +188,8 @@ public final class ViewmodelRenderer {
     @Nullable
     private static GunDef preparedDef;
     private static long preparedFrame = -1;
-    private static final WeaponPose SHOT_POSE = new WeaponPose();
+    private static final WeaponPose SHOT_POSE = new WeaponPose(), SHOT_REST_POSE = new WeaponPose();
+    private static final Matrix4f SHOT_REST = new Matrix4f(), SHOT_PLANE = new Matrix4f();
     /** This frame's weapon pose, gun model -> view space, metres (unscaled). */
     private static final Matrix4f XS = new Matrix4f();
     private static final Matrix4f INV = new Matrix4f();
@@ -485,6 +486,7 @@ public final class ViewmodelRenderer {
         Jiggle.apply(rig, JIGGLE, m, cam);
         DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY,
                 view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+        SightFocusFx.gun(def, s, rig, m, rig.palette, ads);
         DRAW_STATE.drawHeldRounds(rig, m, light, DirectPass.HAND);
         p0 = System.nanoTime();
         DRAW_STATE.drawDrop(m, light, OverlayTexture.NO_OVERLAY, view.tint(ViewObserver.Part.REST), DirectPass.HAND);
@@ -954,7 +956,8 @@ public final class ViewmodelRenderer {
 
     /**
      * Shot origin: eye -> muzzle, world axes, of the pose at the player's tick rotation + {@code off} (deg), tick ADS /
-     * sprint, this frame's wall pull; muzzle on the reference pose. Null => model not loaded.
+     * sprint, this frame's wall pull, tick shoulder ({@link ShoulderSwap}); muzzle on the reference pose. Null => model
+     * not loaded.
      */
     @Nullable
     public static Vector3f shotOrigin(LocalPlayer p, GunDef def, GunState s, float ads, float sprint, float[] off,
@@ -974,6 +977,13 @@ public final class ViewmodelRenderer {
                 LocalGun.stanceFactor(), TIP);
         SHOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e,
                 es, HAND.pull, HAND.tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
+        float shoulder = AhfStance.shoulder(p, 1);
+        if (shoulder > 0) {
+            SHOT_REST_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e, es,
+                    HAND.pull, HAND.tiltDrawn, HandFrame.NO_SWAY, HandFrame.NO_TURN, HandFrame.NO_TURN,
+                    rig.buttNode >= 0, SHOT_REST).mul(ShoulderSwap.plane(P_ADS, e, rig.bore(), SHOT_PLANE));
+            ShoulderSwap.pose(XS, SHOT_REST, shoulder);
+        }
         XS.mul(MUZZLE_FRAME).getTranslation(out);
         return WeaponPose.camera(yaw, pitch, roll, QS).transform(out);
     }

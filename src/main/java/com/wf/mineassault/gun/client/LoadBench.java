@@ -28,6 +28,7 @@ import com.wf.wflib.ui.api.widget.Align;
 import com.wf.wflib.ui.api.widget.Box;
 import com.wf.wflib.ui.api.widget.Button;
 import com.wf.wflib.ui.api.widget.Point;
+import com.wf.wflib.ui.api.widget.Transform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -281,10 +282,11 @@ public final class LoadBench extends UiScreen {
         Signals.bool(TILE_SUBJECT, "mix", t -> current != null && t.id.equals(current.mix));
         Signals.items(TILE_SUBJECT, "chip", Tile::chip, AmmoGlyph.VARIANT);
         UiLayouts.register(Ui.layout(LAYOUT, place("ui.width / 2", "ui.height / 2", Point.CENTER,
-                new Box(PANEL, EDGE, 0.75F, 0, 0, 0, 256, 0, Point.TOP_LEFT, column(0, Align.START,
-                        titleBar(), new Box("0", "0", 0, 0, 10, 8, 256, 0, Point.TOP_LEFT,
-                                row(10, Align.START, magazine(), controls())),
-                        footer())))));
+                new Transform("0", "0", "0", "1.3", Point.CENTER,
+                        new Box(PANEL, EDGE, 0.75F, 0, 0, 0, 256, 0, Point.TOP_LEFT, column(0, Align.START,
+                                titleBar(), new Box("0", "0", 0, 0, 10, 8, 256, 0, Point.TOP_LEFT,
+                                        row(10, Align.START, magazine(), controls())),
+                                footer()))))));
     }
 
     private static float partial() {
