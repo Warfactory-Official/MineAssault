@@ -78,6 +78,7 @@ class Pose:
 
     def __init__(self, gltf: Gltf, canonical: np.ndarray, animation, time):
         self.gltf = gltf
+        self.clip = animation
         self.time = time
         self.world = [canonical @ m for m in gltf.world(animation, time)]
 

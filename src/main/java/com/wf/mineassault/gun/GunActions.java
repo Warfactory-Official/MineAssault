@@ -123,7 +123,7 @@ public final class GunActions {
                 yield run;
             }
             case ActionAdmission.Load l -> {
-                Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.load(def));
+                Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.load(def, l.chamber()));
                 run.round = nextRound(inv, def, null);
                 yield run;
             }
@@ -424,8 +424,13 @@ public final class GunActions {
                         s = GunLogic.loadInternal(def, s, r.round, n);
                     }
                     set(gun, armed, s);
+                } else if (r.clock.chamber() && (r.round = nextRound(inv, def, r.round)) != null) {
+                    new PlayerRounds(inv.player).take(r.round, 1);
+                    s = s.withSpent(0).withChamber(Optional.of(r.round), Bolt.READY);
+                    set(gun, armed, s);
                 }
-                ServerGunFx.action(p, r.clock.afterStart(def));
+                ServerGunFx.action(p, r.clock.afterStart(def, !r.clock.chamber()
+                        || GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null));
                 return false;
             }
             case LOAD_LOOP -> {

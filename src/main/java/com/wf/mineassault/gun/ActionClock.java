@@ -17,6 +17,8 @@ final class ActionClock {
     private int left;
     private final boolean quick;
     private final boolean perRound;
+    /** {@link GunAction#LOAD_START_EMPTY} start: its round goes to the chamber. */
+    private boolean chamber;
     private boolean stop;
     private List<GunAction> steps = List.of();
     private int[] stepLeft = {};
@@ -78,10 +80,17 @@ final class ActionClock {
         return c;
     }
 
-    /** Internal-feed load, starting in {@link Phase#LOAD_START}. */
-    static ActionClock load(GunDef def) {
-        return new ActionClock(Phase.LOAD_START, loadTicks(def, GunAction.LOAD_START), false,
+    /** Internal-feed load, starting in {@link Phase#LOAD_START}; {@code chamber} => {@link GunAction#LOAD_START_EMPTY}. */
+    static ActionClock load(GunDef def, boolean chamber) {
+        ActionClock c = new ActionClock(Phase.LOAD_START,
+                loadTicks(def, chamber ? GunAction.LOAD_START_EMPTY : GunAction.LOAD_START), false,
                 ActionAdmission.perRound(def));
+        c.chamber = chamber;
+        return c;
+    }
+
+    boolean chamber() {
+        return chamber;
     }
 
     /** Ticks left at the commit of the first animated of {@code chain}; none authored => -1. */
@@ -109,7 +118,7 @@ final class ActionClock {
     GunAction loadPhase() {
         return switch (phase) {
             case MAIN -> null;
-            case LOAD_START -> GunAction.LOAD_START;
+            case LOAD_START -> chamber ? GunAction.LOAD_START_EMPTY : GunAction.LOAD_START;
             case LOAD_LOOP -> GunAction.LOAD_LOOP;
             case LOAD_END -> GunAction.LOAD_END;
         };
@@ -134,7 +143,7 @@ final class ActionClock {
 
     /** First step the client animates. */
     GunAction headline() {
-        return phase != Phase.MAIN ? GunAction.LOAD_START
+        return phase != Phase.MAIN ? (chamber ? GunAction.LOAD_START_EMPTY : GunAction.LOAD_START)
                 : quick ? GunAction.RELOAD_QUICK
                 : steps.getFirst();
     }
@@ -177,9 +186,12 @@ final class ActionClock {
         return false;
     }
 
-    /** LOAD_START timer out; returns the phase action to broadcast. Bulk load: effects before this. */
-    GunAction afterStart(GunDef def) {
-        if (perRound && !stop) {
+    /**
+     * LOAD_START timer out; returns the phase action to broadcast. Bulk load: effects before this. {@code more}: room and
+     * a round left (always after a plain start: its round loads in the loop).
+     */
+    GunAction afterStart(GunDef def, boolean more) {
+        if (perRound && !stop && more) {
             phase = Phase.LOAD_LOOP;
             left = loadTicks(def, GunAction.LOAD_LOOP);
             return GunAction.LOAD_LOOP;

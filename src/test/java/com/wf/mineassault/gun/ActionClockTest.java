@@ -145,13 +145,13 @@ class ActionClockTest {
     void perRoundLoadLoopsUntilNothingIsLeft() {
         GunDef d = gun("matestg:shotgun").withAnimations(clips(GunAction.LOAD_START, 0.2F, GunAction.LOAD_LOOP, 0.25F),
                 Map.of(), Map.of());
-        ActionClock c = ActionClock.load(d);
+        ActionClock c = ActionClock.load(d, false);
         assertTrue(c.perRound());
         assertFalse(c.main());
         assertEquals(ActionClock.Phase.LOAD_START, c.phase());
         assertEquals(GunAction.LOAD_START, c.headline());
         assertEquals(4, c.left());
-        assertEquals(GunAction.LOAD_LOOP, c.afterStart(d));
+        assertEquals(GunAction.LOAD_LOOP, c.afterStart(d, true));
         assertEquals(ActionClock.Phase.LOAD_LOOP, c.phase());
         assertEquals(5, c.left());
         assertEquals(GunAction.LOAD_LOOP, c.afterLoop(d, true));
@@ -162,17 +162,31 @@ class ActionClockTest {
         assertFalse(c.requestStop(), "too late to stop");
     }
 
+    /** Empty chamber: loadStartEmpty times the start; its round chambered, the loop only while one is left. */
+    @Test
+    void chamberStartLoopsOnlyWithRoundsLeft() {
+        GunDef d = gun("matestg:shotgun").withAnimations(clips(GunAction.LOAD_START, 0.2F, GunAction.LOAD_START_EMPTY,
+                1.5F, GunAction.LOAD_LOOP, 0.25F), Map.of(), Map.of());
+        ActionClock c = ActionClock.load(d, true);
+        assertEquals(GunAction.LOAD_START_EMPTY, c.headline());
+        assertEquals(GunAction.LOAD_START_EMPTY, c.loadPhase());
+        assertEquals(30, c.left());
+        assertEquals(GunAction.LOAD_END, c.afterStart(d, false), "only the chambered round");
+        ActionClock more = ActionClock.load(d, true);
+        assertEquals(GunAction.LOAD_LOOP, more.afterStart(d, true));
+    }
+
     @Test
     void stopRequestEndsAfterTheRoundInHand() {
         GunDef d = gun("matestg:shotgun").withAnimations(clips(GunAction.LOAD_START, 0.2F, GunAction.LOAD_LOOP, 0.25F),
                 Map.of(), Map.of());
-        ActionClock early = ActionClock.load(d);
+        ActionClock early = ActionClock.load(d, false);
         assertTrue(early.requestStop());
-        assertEquals(GunAction.LOAD_END, early.afterStart(d), "stop in loadStart => no round");
+        assertEquals(GunAction.LOAD_END, early.afterStart(d, true), "stop in loadStart => no round");
         assertEquals(ActionClock.Phase.LOAD_END, early.phase());
 
-        ActionClock mid = ActionClock.load(d);
-        mid.afterStart(d);
+        ActionClock mid = ActionClock.load(d, false);
+        mid.afterStart(d, true);
         assertTrue(mid.requestStop());
         assertEquals(GunAction.LOAD_END, mid.afterLoop(d, true), "stopped: more rounds ignored");
     }
@@ -180,20 +194,20 @@ class ActionClockTest {
     @Test
     void bulkLoadGoesStraightToEndAndCannotBeStopped() {
         GunDef d = gun("matestg:shotgun").withAnimations(clips(GunAction.LOAD_START, 0.2F), Map.of(), Map.of());
-        ActionClock c = ActionClock.load(d);
+        ActionClock c = ActionClock.load(d, false);
         assertFalse(c.perRound());
         assertFalse(c.requestStop());
-        assertEquals(GunAction.LOAD_END, c.afterStart(d));
+        assertEquals(GunAction.LOAD_END, c.afterStart(d, true));
         assertEquals(ActionClock.Phase.LOAD_END, c.phase());
     }
 
     @Test
     void unauthoredLoadFallsBackToPerRoundWithFallbackTimes() {
         GunDef d = gun("matestg:shotgun").withAnimations(clips(), Map.of(), Map.of());
-        ActionClock c = ActionClock.load(d);
+        ActionClock c = ActionClock.load(d, false);
         assertTrue(c.perRound());
         assertEquals(ActionTimes.ticks(d, GunAction.LOAD_START), c.left());
-        c.afterStart(d);
+        c.afterStart(d, true);
         assertEquals(ActionTimes.ticks(d, GunAction.LOAD_LOOP), c.left());
     }
 }

@@ -55,7 +55,9 @@ def ease_splices(times, series, splices):
             out_times.insert(index, a + (b - a) * k / (count + 1))
             for samples, out in zip(series, out_series):
                 (ta, ra, sa), (tb, rb, sb) = samples[index - 1], samples[index]
-                out.insert(index, (ta + (tb - ta) * f, slerp(ra, rb, f), sa + (sb - sa) * f))
+                # part hidden on either side => hidden across (lerped scale = a ghost the binding shows at full)
+                scale = sa + (sb - sa) * f if np.any(sa) and np.any(sb) else np.zeros(3)
+                out.insert(index, (ta + (tb - ta) * f, slerp(ra, rb, f), scale))
     return np.array(out_times), out_series
 
 
@@ -88,18 +90,19 @@ def resolved(spec: dict, action: str) -> dict:
     t = lambda ref: segment_time(spec, action, ref)
 
     def part(p: dict):
-        if 'keys' in p:
+        if isinstance(p.get('keys'), list):
             p['keys'] = [[t(a), *rest] for a, *rest in p['keys']]
         if 'restAt' in p:
             p['restAt'] = [[t(a), t(b)] for a, b in p['restAt']]
-        if 'hide' in p:
+        if isinstance(p.get('hide'), list):
             p['hide'] = [[t(a), t(b)] for a, b in p['hide']] if isinstance(p['hide'][0], list) else [t(v) for v in p['hide']]
     for p in spec['source'].get('parts', {}).values():
         if isinstance(p, dict) and action in p.get('actions', [action]):
             part(p)
             part(p.get('byAction', {}).get(action, {}))
     for r in spec.get('reaches', {}).get(action, ()):
-        r['keys'] = [[t(a), w] for a, w in r['keys']]
+        if isinstance(r['keys'], list):
+            r['keys'] = [[t(a), w] for a, w in r['keys']]
     if action in spec.get('commits', {}):
         spec['commits'][action] = t(spec['commits'][action])
     for channel, span in spec.get('bridges', {}).get(action, {}).items():
@@ -293,7 +296,7 @@ class Source:
         if any(a <= pose.time <= b for a, b in part.get('restAt', ())):  # [[a, b]] source s: seated (donor carries it)
             return np.eye(4), np.ones(3)
         if 'pull' in part:  # synthesized: translation keys `[[t, f]]` (source s) x `pull` (m, weapon axes)
-            keys = np.asarray(part['keys'], float)
+            keys = np.asarray(by_clip(part['keys'], pose), float)
             offset = np.eye(4)
             offset[:3, 3] = np.interp(pose.time, keys[:, 0], keys[:, 1]) * np.asarray(part['pull']) / self.metres
             return offset, np.ones(3)
@@ -406,13 +409,19 @@ def belt_held(source: Source) -> list[float] | None:
     return [round(float(source.out_times[grab] - base), 6), round(float(source.out_times[lay] - base), 6)]
 
 
-def reach(hand, spec: dict, contact, time: float):
+def by_clip(value, pose):
+    """Spec keys / hide: list, or {clip: list} (composed action: source times repeat across clips) => `pose`'s clip's;
+    clip absent => []."""
+    return value.get(pose.clip, []) if isinstance(value, dict) else value
+
+
+def reach(hand, spec: dict, contact, pose):
     """Spec `reaches.<action>[]` {hand, contact, at (m, weapon axes, from contact), point (hand +Y onto this weapon
-    axis), keys [[t, w]] (source s), carry [part channels], ride (part channel | [inner .. outer])}: hand (pivot frame, m) moved w of the
+    axis), keys [[t, w]] (source s; {clip: ..} => per clip), carry [part channels], ride (part channel | [inner .. outer])}: hand (pivot frame, m) moved w of the
     way to `contact + at`, +Y turned w toward `point` -> (hand, shift m). `ride`: `contact` = the posed one (rides that
     part like the binding's grab rider); hand contact (`oriented`) => hand turned w onto its frame."""
-    keys = np.asarray(spec['keys'], float)
-    w = float(np.interp(time, keys[:, 0], keys[:, 1], left=0.0, right=0.0))
+    keys = np.asarray(by_clip(spec['keys'], pose), float)
+    w = float(np.interp(pose.time, keys[:, 0], keys[:, 1], left=0.0, right=0.0)) if len(keys) else 0.0
     out = hand.copy()
     shift = w * (contact[:3, 3] + np.asarray(spec['at'], float) - hand[:3, 3])
     out[:3, 3] += shift
@@ -485,7 +494,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
                     for ride in ([r['ride']] if isinstance(r.get('ride'), str) else r.get('ride', ())):
                         contact = ridden(source, contact, ride, offsets[ride])
                     h, shift = reach(h, {**r, 'oriented': 'hand' in spec['source']['contacts'][r['contact']]}, contact,
-                                     pose.time)
+                                     pose)
                     for part in r.get('carry', ()):
                         carried[part] = carried.get(part, 0) + shift
             hands[channel].append(decompose(h))
@@ -496,7 +505,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             hands[channel].append((d * metres, np.array([0.0, 0.0, 0.0, 1.0]), np.ones(3)))
         for channel in parts:
             scale = posed[channel]
-            hide = source.part(channel).get('hide')  # [a, b] | [[a, b], ..] source s: scale 0 (part stowed, single-mesh source)
+            hide = by_clip(source.part(channel).get('hide'), pose)  # [a, b] | [[a, b], ..] source s: scale 0 (part stowed)
             if hide and any(a <= pose.time <= b for a, b in (hide if isinstance(hide[0], list) else [hide])):
                 scale = np.zeros(3)
             t, r, _ = decompose(offsets[channel])

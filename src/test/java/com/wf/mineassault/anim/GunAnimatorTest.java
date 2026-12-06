@@ -223,7 +223,7 @@ class GunAnimatorTest {
         m.put(GunAction.LOAD_LOOP, List.of(seg(42, 42.5F)));
         GunAnimator a = new GunAnimator(with(m));
         a.equip(false, 0);
-        a.load(3, 5);
+        a.load(3, false, 5);
         assertEquals(GunAction.LOAD_START, at(a, 5.5F).action);
         assertEquals(GunAction.LOAD_LOOP, at(a, 6.1F).action);
         assertEquals(42.1F, at(a, 6.6F).time, E, "second loop restarts the clip");

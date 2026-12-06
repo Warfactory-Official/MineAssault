@@ -99,7 +99,8 @@ final class GunDrawState {
 
     /** Internal load playing with room left => the incoming round shown. */
     static boolean loading(boolean magSeated, int rounds, int capacity, @Nullable GunAction a) {
-        return !magSeated && rounds < capacity && (a == GunAction.LOAD_START || a == GunAction.LOAD_LOOP);
+        return !magSeated && rounds < capacity && (a == GunAction.LOAD_START || a == GunAction.LOAD_START_EMPTY
+                || a == GunAction.LOAD_LOOP);
     }
 
     /** Seated magazine leaves while the incoming one shows. */

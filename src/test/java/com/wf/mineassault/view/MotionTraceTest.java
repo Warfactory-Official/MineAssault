@@ -149,7 +149,7 @@ class MotionTraceTest {
             bound = binding.animation();
             JsonObject viewJson = request.getAsJsonObject("view");
             view = viewJson == null ? null : new View(viewJson, semantic, table, base, metres, binding,
-                    definition.speed());
+                    definition.speed(), semantic.gate() == null ? null : definition.action(), definition.start());
             handTarget = new int[]{table.slotOfName(targetRig.get(MotionChannel.HAND_RIGHT).gltfNodeName()),
                     table.slotOfName(targetRig.get(MotionChannel.HAND_LEFT).gltfNodeName())};
             armHand = handTarget.clone();
@@ -244,10 +244,16 @@ class MotionTraceTest {
         /** ELBOW_RIGHT / ELBOW_LEFT at the idle pose, model units; null none. */
         private final Vector3f[] hint = new Vector3f[2];
         private float last = Float.NaN;
+        /** Gated tube load action ({@link GunRig#freeRoll}); null none. */
+        @Nullable
+        private final GunAction gatedLoad;
+        private final float start;
 
         View(JsonObject json, SemanticRig semantic, NodeTable table, Matrix4f[] base, float metres,
-             MotionBinding.Bound binding, float speed) throws IOException {
+             MotionBinding.Bound binding, float speed, @Nullable GunAction gatedLoad, float start) throws IOException {
             this.binding = binding;
+            this.gatedLoad = gatedLoad;
+            this.start = start;
             this.speed = speed;
             Vector3f cheek = point(semantic, table, base, RigRole.CHEEK);
             plane.translation(point(semantic, table, base, RigRole.BREECH));
@@ -371,7 +377,8 @@ class MotionTraceTest {
                 float dt = frameStep(time);
                 float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, hinted, lengths, minReach,
                         ArmViewPose.MAX_REACH, bend[arm], dt, upper, lower, elbowOut);
-                twistState[arm].update(raw, ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
+                twistState[arm].update(raw * (1 - GunRig.freeRoll(gatedLoad, (time - start) / speed)),
+                        ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
                 Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
                 Vector3f forearmAxis = lower.transformDirection(new Vector3f(0, 1, 0)).normalize();
                 JsonObject diag = new JsonObject();

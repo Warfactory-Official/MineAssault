@@ -25,6 +25,8 @@ public final class SemanticRig {
     private final float unloadTurn;
     private final float insertDepth;
     private final float magTurnRate;
+    @Nullable private final Gate gate;
+    @Nullable private final HeldRound heldRound;
 
     /**
      * {@code selector} node extras: lever turned {@code detents[mode]} deg about local {@code axis} (rest = mode 0's),
@@ -38,10 +40,20 @@ public final class SemanticRig {
      */
     public record Press(Vector3fc move, float turn, Vector3fc axis) { }
 
+    /**
+     * {@code load_gate} node extras: lifted = rest {@code * R(X, mineassaultLift)} rad; {@code mineassaultMouth} = its
+     * front edge (tube mouth), local units.
+     */
+    public record Gate(float lift, Vector3fc mouth) { }
+
+    /** {@code held_round} node extras {@code mineassaultRoundBase} / {@code mineassaultRoundNose}: rim / tip centres, local units. */
+    public record HeldRound(Vector3fc base, Vector3fc nose) { }
+
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
                         Map<RigRole, Float> travel, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
                         @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press,
-                        boolean triggerPull, boolean supportPull, float index, float unloadTurn, float insertDepth, float magTurnRate) {
+                        boolean triggerPull, boolean supportPull, float index, float unloadTurn, float insertDepth, float magTurnRate,
+                        @Nullable Gate gate, @Nullable HeldRound heldRound) {
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
         this.roles = Collections.unmodifiableMap(roleCopy);
@@ -60,6 +72,20 @@ public final class SemanticRig {
         this.unloadTurn = unloadTurn;
         this.insertDepth = insertDepth;
         this.magTurnRate = magTurnRate;
+        this.gate = gate;
+        this.heldRound = heldRound;
+    }
+
+    /** {@link Gate} of the {@code load_gate}; null => none. */
+    @Nullable
+    public Gate gate() {
+        return gate;
+    }
+
+    /** {@link HeldRound} of the {@code held_round}; null => none. */
+    @Nullable
+    public HeldRound heldRound() {
+        return heldRound;
     }
 
     /**
@@ -221,6 +247,8 @@ public final class SemanticRig {
         float unloadTurn = -1;
         float insertDepth = 0;
         float magTurnRate = 0;
+        Gate gate = null;
+        HeldRound heldRound = null;
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonElement e = nodes.get(slot);
             JsonObject node = e.getAsJsonObject();
@@ -353,6 +381,23 @@ public final class SemanticRig {
                 }
                 insertDepth = d.getAsFloat();
             }
+            if (extras.has("mineassaultLift") || extras.has("mineassaultMouth")) {
+                JsonElement l = extras.get("mineassaultLift");
+                if (role != RigRole.LOAD_GATE || l == null || !extras.has("mineassaultMouth") || !l.isJsonPrimitive()
+                        || !l.getAsJsonPrimitive().isNumber() || l.getAsFloat() == 0 || !Float.isFinite(l.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultLift (non-zero rad) + mineassaultMouth only on load_gate, not "
+                            + name);
+                }
+                gate = new Gate(l.getAsFloat(), vector(extras.getAsJsonArray("mineassaultMouth"), name));
+            }
+            if (extras.has("mineassaultRoundBase") || extras.has("mineassaultRoundNose")) {
+                if (role != RigRole.HELD_ROUND || !extras.has("mineassaultRoundBase") || !extras.has("mineassaultRoundNose")) {
+                    throw new IllegalArgumentException("mineassaultRoundBase + mineassaultRoundNose only on held_round, not "
+                            + name);
+                }
+                heldRound = new HeldRound(vector(extras.getAsJsonArray("mineassaultRoundBase"), name),
+                        vector(extras.getAsJsonArray("mineassaultRoundNose"), name));
+            }
             if (extras.has("mineassaultDetents")) {
                 if (role != RigRole.SELECTOR) {
                     throw new IllegalArgumentException("mineassaultDetents only on the selector, not " + name);
@@ -403,7 +448,8 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate);
+        return new SemanticRig(roles, interfaces, travel, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate,
+                gate, heldRound);
     }
 
     private static Selector selector(JsonObject extras, String name) {

@@ -171,7 +171,8 @@ public final class GunFx {
         GunState held = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem
                 ? Guns.state(p.getMainHandItem()) : null;
         GunSoundEvents.action(def, a, held != null && held.chamber().isEmpty(), t, (at, s) -> CUES.add(new Cue(id, at, s)));
-        if (a == GunAction.CYCLE || a == GunAction.LOAD_START || a == GunAction.UNLOAD && GunLogic.cylinder(def)) {
+        if (a == GunAction.CYCLE || a == GunAction.LOAD_START || a == GunAction.LOAD_START_EMPTY
+                || a == GunAction.UNLOAD && GunLogic.cylinder(def)) {
             MuzzleFx.release(e, def, t, held == null ? 0 : held.spent());
         }
         if (e instanceof Player p && delay == 0) {

@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 import java.util.*;
 
@@ -24,7 +25,7 @@ public final class CompatibilityTooltip {
 
     public static void magazine(MagazineDef def, List<Component> lines, TooltipFlag flag) {
         pack(def.id(), lines);
-        if (!expanded(lines, flag)) {
+        if (!expanded(lines, flag) || !names()) {
             return;
         }
         ammo(List.of(def.calibre()), lines);
@@ -32,18 +33,10 @@ public final class CompatibilityTooltip {
 
     public static void gun(GunDef def, List<Component> lines, TooltipFlag flag) {
         pack(def.id(), lines);
-        if (!expanded(lines, flag)) {
+        if (!expanded(lines, flag) || !names()) {
             return;
         }
-        Set<ResourceLocation> calibres = new LinkedHashSet<>();
-        if (def.feed() instanceof GunDef.Feed.Internal in) {
-            calibres.addAll(in.calibres());
-        } else {
-            for (ResourceLocation id : def.magazines()) {
-                calibres.add(MineAssault.content().magazines().get(id).calibre());
-            }
-        }
-        ammo(List.copyOf(calibres), lines);
+        ammo(calibres(def), lines);
 
         heading(lines, "magazines");
         if (def.magazines().isEmpty()) {
@@ -66,6 +59,64 @@ public final class CompatibilityTooltip {
                 entry(lines, Component.translatable("mineassault.tooltip.slot." + option.slot().key(), name));
             });
         }
+    }
+
+    /** Icon rows; the client component draws them only while Shift held and Ctrl not. */
+    public static Optional<CompatibilityRows> rows(GunDef def) {
+        List<CompatibilityRows.Row> rows = new ArrayList<>();
+        rows.add(new CompatibilityRows.Row(Component.translatable("mineassault.tooltip.row.ammo"),
+                ammoIcons(calibres(def)), Component.translatable("mineassault.tooltip.none")));
+        rows.add(new CompatibilityRows.Row(Component.translatable("mineassault.tooltip.row.magazines"),
+                def.magazines().stream().map(CompatibilityTooltip::icon).filter(Objects::nonNull).toList(),
+                Component.translatable("mineassault.tooltip.internal_feed")));
+        Map<Slot, List<ItemStack>> bySlot = new TreeMap<>();
+        attachments(def).forEach((id, option) -> {
+            ItemStack icon = icon(id);
+            if (icon != null) {
+                bySlot.computeIfAbsent(option.slot(), k -> new ArrayList<>()).add(icon);
+            }
+        });
+        bySlot.forEach((slot, icons) -> rows.add(new CompatibilityRows.Row(
+                Component.translatableWithFallback("mineassault.tooltip.row." + slot.key(), slot.key()), icons,
+                Component.translatable("mineassault.tooltip.none"))));
+        return Optional.of(new CompatibilityRows(rows));
+    }
+
+    public static Optional<CompatibilityRows> rows(MagazineDef def) {
+        return Optional.of(new CompatibilityRows(List.of(new CompatibilityRows.Row(
+                Component.translatable("mineassault.tooltip.row.ammo"), ammoIcons(List.of(def.calibre())),
+                Component.translatable("mineassault.tooltip.none")))));
+    }
+
+    private static boolean names() {
+        return FMLEnvironment.dist.isClient() && CompatibilityRows.ctrlDown();
+    }
+
+    private static List<ResourceLocation> calibres(GunDef def) {
+        Set<ResourceLocation> calibres = new LinkedHashSet<>();
+        if (def.feed() instanceof GunDef.Feed.Internal in) {
+            calibres.addAll(in.calibres());
+        } else {
+            for (ResourceLocation id : def.magazines()) {
+                calibres.add(MineAssault.content().magazines().get(id).calibre());
+            }
+        }
+        return List.copyOf(calibres);
+    }
+
+    private static List<ItemStack> ammoIcons(List<ResourceLocation> calibres) {
+        List<ItemStack> icons = new ArrayList<>();
+        for (ResourceLocation calibre : calibres) {
+            for (AmmoVariant variant : Ammo.variantsOf(calibre)) {
+                icons.add(AmmoItems.stack(variant, 1));
+            }
+        }
+        return icons;
+    }
+
+    private static ItemStack icon(ResourceLocation id) {
+        Item item = PackItems.items().get(id);
+        return item == null ? null : new ItemStack(item);
     }
 
     public static void pack(ResourceLocation id, List<Component> lines) {

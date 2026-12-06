@@ -113,6 +113,29 @@ public final class GunRig extends GunPoser {
     final int[] shellSlots;
     final int[] shellCounts;
     final int[] hidden;
+    /** LOAD_GATE slot ({@link SemanticRig#gate}); -1 none. */
+    private final int gate;
+    private final float gateLift;
+    private final Vector3f gateMouth = new Vector3f();
+    /** LOAD_SOCKET, BREECH slots of a gated gun (tube axis). */
+    private final int gateSocket, gateBreech;
+    @Nullable
+    private final SemanticRig.HeldRound gateRound;
+    /** m: held round axis midpoint off the tube axis past this => outside the port; none moved at twice. */
+    static final float GATE_PORT = 0.02F;
+    /** m: round / port overlap along the tube over which the gate turns fully. */
+    static final float GATE_ENGAGE = 0.004F;
+    /** s: gate spring-back from full lift once the round leaves it (a quick pass still shows). */
+    static final float GATE_RETURN = 0.08F;
+    /** s: {@link #freeRoll} in from a gated load's start / out from loadEnd's start (hand back to the grip). */
+    static final float FREE_ROLL_IN = 0.3F, FREE_ROLL_OUT = 0.35F;
+    /** Last {@link #pose}'s {@link #freeRoll(GunAction, float)}; 0 ungated. */
+    private float freeRoll;
+    /** Drawn {@link #gatePush} share: rises with it, falls at most 1 / {@link #GATE_RETURN} per s. */
+    private float gateShown;
+    private long gateNanos;
+    private final Vector3f gp = new Vector3f(), gq = new Vector3f(), gr = new Vector3f(), gs = new Vector3f(),
+            gt = new Vector3f();
     /** TRIGGER slot; -1 none. */
     private final int trigger;
     /** TRIGGER local translation of a full {@link #TRIGGER_TRAVEL} pull (rearward). */
@@ -174,6 +197,13 @@ public final class GunRig extends GunPoser {
         heldSeat = seat;
         heldSeatRest = seat < 0 ? null : new Matrix4f(reference[heldRound]).invertAffine().mul(reference[seat]);
         jiggle = Jiggle.of(def, model.bounds(), parents, reference, this::require);
+        SemanticRig.Gate g = semantic.gate();
+        gate = g == null ? -1 : roleSlot(RigRole.LOAD_GATE);
+        gateLift = g == null ? 0 : g.lift();
+        if (g != null) gateMouth.set(g.mouth());
+        gateSocket = gate < 0 ? -1 : roleSlot(RigRole.LOAD_SOCKET);
+        gateBreech = gate < 0 ? -1 : roleSlot(RigRole.BREECH);
+        gateRound = gate < 0 || heldRound < 0 ? null : semantic.heldRound();
         trigger = roleSlot(RigRole.TRIGGER);
         if (trigger >= 0) {
             int parent = parents[trigger];
@@ -515,7 +545,67 @@ public final class GunRig extends GunPoser {
             a[aim * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION + 1] += aperture;
         }
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
+        freeRoll = gate < 0 ? 0 : freeRoll(s.action, s.actionElapsed);
+        long now = System.nanoTime();
+        float push = s.action == GunAction.LOAD_START_EMPTY ? 0 : gatePush(), dt = Math.min(0.1F, (now - gateNanos) * 1e-9F);
+        gateNanos = now;
+        push = gateShown = Math.max(push, gateShown - dt / GATE_RETURN);
+        if (push > 0) {
+            int q = gate * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
+            leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateX(push * gateLift);
+            a[q] = leafTurn.x;
+            a[q + 1] = leafTurn.y;
+            a[q + 2] = leafTurn.z;
+            a[q + 3] = leafTurn.w;
+            GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
+        }
         jiggled = false;
+    }
+
+    /** Arm twist scale {@code 1 - this}: fists rolled free of the source wrist (no wrist: forearm corkscrew). */
+    public float freeRoll() {
+        return freeRoll;
+    }
+
+    /**
+     * Gated tube load's fist roll release: {@code action} {@code elapsed} s in. Fingerless fist roll does not move the
+     * elbow; source wrist rolls (~100 deg loading hand) crossed the half turn => ForearmTwist wound a whole arm turn.
+     */
+    public static float freeRoll(@Nullable GunAction action, float elapsed) {
+        return action == null ? 0 : switch (action) {
+            case LOAD_START, LOAD_START_EMPTY -> MotionBinding.smoothstep(0, FREE_ROLL_IN, elapsed);
+            case LOAD_LOOP -> 1;
+            case LOAD_END -> 1 - MotionBinding.smoothstep(0, FREE_ROLL_OUT, elapsed);
+            default -> 0;
+        };
+    }
+
+    /** {@link #gatePush} of {@link #palette}. */
+    private float gatePush() {
+        if (gateRound == null || gateSocket < 0 || gateBreech < 0 || palette[heldRound].getScale(gp).x <= 0) return 0;
+        Vector3f back = palette[gateBreech].getTranslation(gq).sub(palette[muzzle].getTranslation(gr)).normalize();
+        return gatePush(palette[heldRound], gateRound, palette[gate].transformPosition(gs.set(gateMouth)),
+                palette[gateSocket].getTranslation(gp), back, metres, gr, gt);
+    }
+
+    /**
+     * LOAD_GATE turn share: held round ({@code round} frame) overlapping the port (one round length behind {@code mouth}
+     * along the tube: {@code socket} line, unit {@code back} toward the breech) near the tube axis ({@link #GATE_PORT});
+     * 0 once the rim passes the mouth. Model units, {@code metres} per unit; {@code base}, {@code nose} scratch.
+     */
+    static float gatePush(Matrix4fc round, SemanticRig.HeldRound held, Vector3fc mouth, Vector3fc socket, Vector3fc back,
+                          float metres, Vector3f base, Vector3f nose) {
+        round.transformPosition(base.set(held.base())).sub(socket);
+        round.transformPosition(nose.set(held.nose())).sub(socket);
+        float length = base.distance(nose);
+        float ub = base.dot(back), un = nose.dot(back);
+        float um = mouth.dot(back) - socket.dot(back);
+        float overlap = (Math.min(Math.max(ub, un), um + length) - Math.max(Math.min(ub, un), um)) * metres;
+        if (overlap <= 0) return 0;
+        Vector3f mid = base.add(nose).mul(0.5F);
+        float lateral = mid.fma(-mid.dot(back), back).length() * metres;
+        return MotionBinding.smoothstep(0, GATE_ENGAGE, overlap)
+                * (1 - MotionBinding.smoothstep(GATE_PORT, 2 * GATE_PORT, lateral));
     }
 
 

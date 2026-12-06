@@ -20,6 +20,44 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MotionBindingTest {
+    /** Gated tube load: tuck in over loadStart, held through loadLoop, out over loadEnd; none elsewhere. */
+    @Test
+    void tuckSpansTheLoadCycle() {
+        assertEquals(0, MotionBinding.tuck(GunAction.LOAD_START, 0, 0, 0.6F), 1e-6F);
+        assertEquals(1, MotionBinding.tuck(GunAction.LOAD_START, 0.6F, 0, 0.6F), 1e-6F);
+        assertEquals(1, MotionBinding.tuck(GunAction.LOAD_LOOP, 0.2F, 0, 0.65F), 1e-6F);
+        assertEquals(1, MotionBinding.tuck(GunAction.LOAD_END, 0, 0, 0.6F), 1e-6F);
+        assertEquals(0, MotionBinding.tuck(GunAction.LOAD_END, 0.6F, 0, 0.6F), 1e-6F);
+        assertEquals(0, MotionBinding.tuck(GunAction.CYCLE, 0.2F, 0, 0.5F), 1e-6F);
+        assertEquals(0, MotionBinding.tuck(null, 0.2F, 0, 0.5F), 1e-6F);
+    }
+
+    /** Twist about the axis only: a swing off it adds none; the sign follows the axis. */
+    @Test
+    void rollIsTheTwistAboutTheAxis() {
+        Vector3f bore = new Vector3f(0, 0, -1);
+        Quaternionf q = new Quaternionf().rotateX(0.4F).rotateAxis(-2.67F, bore);
+        assertEquals(-2.67F, MotionBinding.roll(q, bore), 1e-5F);
+        assertEquals(0, MotionBinding.roll(new Quaternionf().rotateX(0.4F), bore), 1e-6F);
+        assertEquals(2.67F, MotionBinding.roll(new Quaternionf().rotateAxis(-2.67F, bore), new Vector3f(0, 0, 1)), 1e-5F);
+    }
+
+    /** Forearm along the gun (elbow in the radial plane) tipped to leave it at CRADLE_LEAVE; one already out kept. */
+    @Test
+    void tipOutTakesTheForearmOutOfTheGun() {
+        Vector3f out = new Vector3f(0, -1, 0);
+        Quaternionf along = new Quaternionf().rotationTo(new Vector3f(0, -1, 0), new Vector3f(0, 0, 1));
+        Quaternionf offset = MotionBinding.tipOut(new Quaternionf(), along, new Quaternionf(), out, 1);
+        Vector3f elbow = new Quaternionf(along).mul(offset).transform(new Vector3f(0, -1, 0));
+        assertEquals(Math.sin(MotionBinding.CRADLE_LEAVE), elbow.dot(out), 1e-5F);
+        assertTrue(elbow.z > 0, "still behind the fist");
+        Quaternionf half = MotionBinding.tipOut(new Quaternionf(), along, new Quaternionf(), out, 0.5F);
+        float lean = new Quaternionf(along).mul(half).transform(new Vector3f(0, -1, 0)).dot(out);
+        assertTrue(lean > 0 && lean < Math.sin(MotionBinding.CRADLE_LEAVE));
+        Quaternionf down = new Quaternionf();
+        assertTrue(MotionBinding.tipOut(new Quaternionf(), down, new Quaternionf(), out, 1).equals(new Quaternionf(), 1e-6F));
+    }
+
     /** Right-fed belt: support hand mirrored across the bore plane, over the top mid-crossing, rotation proper. */
     @Test
     void crossMirrorsTheSupportHandOverTheReceiver() {

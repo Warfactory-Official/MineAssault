@@ -9,6 +9,7 @@ import com.wf.wflib.magazine.api.MagContents;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.Optional;
 
 import static com.wf.mineassault.gun.Feeds.BALL;
@@ -88,6 +89,23 @@ class ActionAdmissionTest {
         assertEquals(2, assertInstanceOf(Load.class, plan(Kind.RELOAD, d, empty(d), null, f, -1)).loops());
         f.accepted = 0;
         assertNull(plan(Kind.RELOAD, d, empty(d), null, f, -1));
+    }
+
+    /** Authored loadStartEmpty + empty chamber: first round chambered by hand, the rest loop into the tube. */
+    @Test
+    void emptyChamberLoadsTheChamberFirst() {
+        GunDef d = gun("matestg:shotgun").withAnimations(ActionClockTest.clips(GunAction.LOAD_START, 0.2F,
+                GunAction.LOAD_START_EMPTY, 1.5F, GunAction.LOAD_LOOP, 0.25F), Map.of(), Map.of());
+        Fake f = new Fake();
+        f.accepted = 3;
+        Load empty = assertInstanceOf(Load.class, plan(Kind.RELOAD, d, empty(d), null, f, -1));
+        assertTrue(empty.chamber());
+        assertEquals(2, empty.loops());
+        Load chambered = assertInstanceOf(Load.class, plan(Kind.RELOAD, d,
+                empty(d).withChamber(Optional.of(BALL), Bolt.READY), null, f, -1));
+        assertFalse(chambered.chamber());
+        assertEquals(3, chambered.loops());
+        assertInstanceOf(StopLoad.class, plan(Kind.RELOAD, d, empty(d), GunAction.LOAD_START_EMPTY, f, -1));
     }
 
     @Test

@@ -50,8 +50,11 @@ public final class ActionAdmission {
     public record Job(GunActions.Kind kind, int slot, @Nullable PartRole role, int ticks) implements Plan {
     }
 
-    /** Internal feed. {@code loops}: per-round load loops the stock allows; 0 => bulk. */
-    public record Load(int loops) implements Plan {
+    /**
+     * Internal feed. {@code loops}: per-round load loops the stock allows; 0 => bulk. {@code chamber}: first round goes
+     * to the empty chamber ({@code loadStartEmpty}).
+     */
+    public record Load(int loops, boolean chamber) implements Plan {
     }
 
     /** Coupled-magazine flip. */
@@ -74,7 +77,8 @@ public final class ActionAdmission {
                             int magSlot) {
         GunDef d = armed.def();
         GunState s = armed.state();
-        if (kind == GunActions.Kind.RELOAD && (running == GunAction.LOAD_START || running == GunAction.LOAD_LOOP)) {
+        if (kind == GunActions.Kind.RELOAD && (running == GunAction.LOAD_START || running == GunAction.LOAD_START_EMPTY
+                || running == GunAction.LOAD_LOOP)) {
             return perRound(d) ? new StopLoad() : null;
         }
         if (kind == GunActions.Kind.RELOAD && s.bolt() == Bolt.JAMMED) {
@@ -114,8 +118,9 @@ public final class ActionAdmission {
     private static Plan reload(GunDef d, GunState s, Facts f, int magSlot) {
         if (GunLogic.internalFeed(d)) {
             int room = GunLogic.internalFree(d, s);
-            int have = room == 0 ? 0 : f.acceptedRounds(d);
-            return have == 0 ? null : new Load(perRound(d) ? Math.min(room, have) : 0);
+            boolean chamber = s.chamber().isEmpty() && perRound(d) && ActionTimes.has(d, GunAction.LOAD_START_EMPTY);
+            int have = room == 0 && !chamber ? 0 : f.acceptedRounds(d);
+            return have == 0 ? null : new Load(perRound(d) ? Math.min(room, have - (chamber ? 1 : 0)) : 0, chamber);
         }
         if (GunLogic.quick(d, s)) {
             return new Quick();

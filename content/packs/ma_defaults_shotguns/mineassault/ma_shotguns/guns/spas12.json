@@ -225,6 +225,24 @@
       "event": "ma_motions_pump:spas_12/spas12_bolt.a1",
       "range": 16,
       "delay": 1.2
+    },
+    "loadStartEmpty.0": {
+      "event": "ma_motions_pump:spas_12/spas12_bolt.a0",
+      "range": 16
+    },
+    "loadStartEmpty.1": {
+      "event": "ma_motions_pump:spas_12/spas12_move_1",
+      "range": 16
+    },
+    "loadStartEmpty.2.0": {
+      "event": "ma_motions_pump:spas_12/spas12_bulletin",
+      "range": 16,
+      "delay": 0.25
+    },
+    "loadStartEmpty.2.1": {
+      "event": "ma_motions_pump:spas_12/spas12_bolt.a1",
+      "range": 16,
+      "delay": 0.38
     }
   },
   "ejectDelay": 0.15

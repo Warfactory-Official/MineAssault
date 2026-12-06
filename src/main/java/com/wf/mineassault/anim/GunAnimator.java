@@ -357,8 +357,8 @@ public final class GunAnimator {
 
     public static boolean reloading(GunAction a) {
         return switch (a) {
-            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, LOAD_START, LOAD_LOOP,
-                 LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_REMOVE, CHARGE ->
+            case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, LOAD_START, LOAD_START_EMPTY,
+                 LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_REMOVE, CHARGE ->
                     true;
             default -> false;
         };
@@ -513,13 +513,13 @@ public final class GunAnimator {
     }
 
     /**
-     * Internal feed: loadStart, loadLoop x {@code loops}, loadEnd. Timing = server
+     * Internal feed: loadStart ({@code chamber}: loadStartEmpty), loadLoop x {@code loops}, loadEnd. Timing = server
      * {@code GunActions}: authored loadStart => absent phases take 0 s; nothing authored => fallbacks.
      */
-    public void load(int loops, float now) {
+    public void load(int loops, boolean chamber, float now) {
         start(now, FADE_S);
         boolean authored = set().containsKey(GunAction.LOAD_START);
-        addLoad(GunAction.LOAD_START, authored);
+        addLoad(chamber ? GunAction.LOAD_START_EMPTY : GunAction.LOAD_START, authored);
         for (int i = 0; i < loops; i++) {
             addLoad(GunAction.LOAD_LOOP, authored);
         }
@@ -541,7 +541,8 @@ public final class GunAnimator {
         while (k < steps.size() && t + steps.get(k).duration <= now) {
             t += steps.get(k++).duration;
         }
-        if (k >= steps.size() || steps.get(k).action != GunAction.LOAD_START && steps.get(k).action != GunAction.LOAD_LOOP) {
+        if (k >= steps.size() || steps.get(k).action != GunAction.LOAD_START
+                && steps.get(k).action != GunAction.LOAD_START_EMPTY && steps.get(k).action != GunAction.LOAD_LOOP) {
             return -1;
         }
         t += steps.get(k).duration;

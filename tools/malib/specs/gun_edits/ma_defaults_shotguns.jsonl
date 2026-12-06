@@ -12,3 +12,7 @@
 {"gun": "spas12", "op": "def", "path": "ejectDelay", "value": 0.15, "time": "2026-12-04T14:02:23+00:00"}
 {"gun": "rem870", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:23+00:00"}
 {"gun": "rem870", "op": "def", "path": "ejectDelay", "value": 0.15, "time": "2026-12-04T14:02:23+00:00"}
+{"gun": "rem870", "op": "gate", "nodes": "rem870 carrier", "tube": [0, 37], "time": "2026-12-06T12:43:44+00:00"}
+{"gun": "spas12", "op": "gate", "nodes": "shutter", "tube": [-4.6, 30.3], "time": "2026-12-06T12:43:46+00:00"}
+{"gun": "ks23", "op": "gate", "nodes": "raw:^lifter_03$", "tube": [0, 33.1], "time": "2026-12-06T12:43:48+00:00"}
+{"gun": "m4super90", "op": "gate", "nodes": "raw:^Object_19$", "tube": [-6, 31], "time": "2026-12-06T12:43:59+00:00"}

@@ -36,17 +36,18 @@ public final class WeaponPose {
     /**
      * Sprint carry: gun turned about the hip right elbow ({@code Ry Rx Rz}, deg; user: lowered from the elbow, upper
      * arms stay), then shifted (view m). Turn about the hand FORBIDDEN: arms stretch straight forward from the
-     * shoulders, gun shown side-on (pistol reads canted).
+     * shoulders, gun shown side-on (pistol reads canted). Shift +Z = toward the chest (user 2026-12-06: closer to the
+     * body).
      */
     record Carry(float pitchDeg, float yawDeg, float rollDeg, Vector3fc shift) { }
 
-    static final Carry RIFLE_RUN = new Carry(-16, 24, 10, new Vector3f(-0.02F, 0, 0.04F));
+    static final Carry RIFLE_RUN = new Carry(-16, 24, 10, new Vector3f(-0.02F, -0.02F, 0.12F));
     /**
      * Pistol low ready: straight arms + gun swung down about the right shoulder ({@link #RUN_PIVOT}), pushed out
      * (hip grip already at the screen's lower edge). Elbow pivot (-45, + 0.3 m up) FORBIDDEN: gun tipped, arms level
      * (user 2026-10-06).
      */
-    static final Carry PISTOL_RUN = new Carry(-20, 0, 0, new Vector3f(-0.03F, 0, -0.1F));
+    static final Carry PISTOL_RUN = new Carry(-20, 0, 0, new Vector3f(-0.03F, 0, -0.04F));
     /** Carry pivot without a right grip: vanilla right arm pivot from the eye ({@link #PISTOL_RUN} tuned about it). */
     static final Vector3fc RUN_PIVOT = new Vector3f(0.29296875F, -0.33F, 0);
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */

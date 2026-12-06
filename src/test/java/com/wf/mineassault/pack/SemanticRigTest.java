@@ -38,6 +38,29 @@ class SemanticRigTest {
     }
 
     @Test
+    void gateAndHeldRoundExtrasParseOnTheirRolesOnly() {
+        SemanticRig rig = read("""
+                {"nodes":[{"name":"r","children":[1,2],"extras":{"mineassaultRole":"root"}},
+                  {"name":"g","extras":{"mineassaultRole":"load_gate","mineassaultLift":0.26,"mineassaultMouth":[0,-0.2,-1.2]}},
+                  {"name":"h","extras":{"mineassaultRole":"held_round","mineassaultRoundBase":[0,0,0.3],
+                   "mineassaultRoundNose":[0,0,-0.2]}}]}
+                """);
+        assertEquals(0.26F, rig.gate().lift(), 1e-6F);
+        assertEquals(-1.2F, rig.gate().mouth().z(), 1e-6F);
+        assertEquals(0.3F, rig.heldRound().base().z(), 1e-6F);
+        assertEquals(-0.2F, rig.heldRound().nose().z(), 1e-6F);
+        assertThrows(IllegalArgumentException.class, () -> read("""
+                {"nodes":[{"name":"r","extras":{"mineassaultRole":"root","mineassaultLift":0.2,"mineassaultMouth":[0,0,0]}}]}
+                """), "lift off the gate");
+        assertThrows(IllegalArgumentException.class, () -> read("""
+                {"nodes":[{"name":"g","extras":{"mineassaultRole":"load_gate","mineassaultLift":0.2}}]}
+                """), "lift without its mouth");
+        assertThrows(IllegalArgumentException.class, () -> read("""
+                {"nodes":[{"name":"h","extras":{"mineassaultRole":"held_round","mineassaultRoundBase":[0,0,1]}}]}
+                """), "rim without its tip");
+    }
+
+    @Test
     void metadataBindsRolesToWorldFramesWithoutUsingNamesAsRoles() {
         JsonObject gltf = JsonParser.parseString(MODEL).getAsJsonObject();
         assertTrue(SemanticRig.hasMetadata(gltf));

@@ -29,6 +29,11 @@ public enum RigRole {
     LOAD_SOCKET,
     /** Round in hand of a {@code round} motion (hidden unless a playing clip keys it); rest = LOAD_SOCKET (same parent). */
     HELD_ROUND,
+    /**
+     * Tube loading port's shell carrier / lifter moving node: origin on its hinge, rest = down. Turned about local X by
+     * {@code extras.mineassaultLift} rad while the held round passes under it ({@link SemanticRig#gate}).
+     */
+    LOAD_GATE,
 
     PUMP,
     /** Break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed. */

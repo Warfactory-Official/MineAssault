@@ -1068,10 +1068,10 @@ public final class LocalGun {
             case ActionAdmission.Quick q -> anim.play(GunAction.RELOAD_QUICK, now);
             case ActionAdmission.Load l -> {
                 if (armed.under()) {
-                    underAnim.load(l.loops(), now);
+                    underAnim.load(l.loops(), l.chamber(), now);
                     anim.mirror(underAnim, now);
                 } else {
-                    anim.load(l.loops(), now);
+                    anim.load(l.loops(), l.chamber(), now);
                 }
             }
             case ActionAdmission.Swap sw -> {

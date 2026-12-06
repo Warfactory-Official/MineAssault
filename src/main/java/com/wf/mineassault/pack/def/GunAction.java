@@ -13,6 +13,9 @@ public enum GunAction implements Named {
     RELOAD_TACTICAL("reloadTactical"),
     RELOAD_EMPTY("reloadEmpty"),
     LOAD_START("loadStart"),
+    /** {@link #LOAD_START} of a per-round load, chamber empty: first round chambered by hand (action open, round in,
+     * action closed), then {@link #LOAD_LOOP} for the rest. */
+    LOAD_START_EMPTY("loadStartEmpty"),
     LOAD_LOOP("loadLoop"),
     LOAD_END("loadEnd"),
     UNLOAD("unload"),

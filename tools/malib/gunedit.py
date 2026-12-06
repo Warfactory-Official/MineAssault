@@ -1284,9 +1284,76 @@ def op_stroke(gun: Gun, mm: float, why: str, floor: bool = True):
     return f'stroke {mm} mm = source {source:.1f} x {factor} ({why})'
 
 
+def op_gate(gun: Gun, nodes, tube, latch: float = 8.0, clear: float = 1.0):
+    """Tube port carrier / lifter `nodes` -> `ma_load_gate` (role load_gate) hinged on its rear top edge; `tube` = tube
+    axis [x, y] mm (bore along z). `mineassaultLift` = least front-up turn (round enters from below), else front-down,
+    0.25 deg steps <= 30, clearing the held round + `clear` mm over one round length behind the mouth (the rear never
+    meets a round); `mineassaultMouth` = front edge centre. load_socket + held_round onto the axis, rim `latch` mm past
+    the mouth; held_round `mineassaultRoundBase` / `Nose` = rim (wider end) / tip centres."""
+    from malib import magwell
+    body = gun.body
+    s = body.scene
+    slots = body.find(nodes)
+    if not slots:
+        raise ValueError(f'{gun.id}: {nodes} matched nothing')
+    tris = np.concatenate([s.positions(n, prim)[s.triangles(prim).reshape(-1, 3)] for top in slots
+                           for n in s.subtree(top) if 'mesh' in s.nodes[n]
+                           for prim in s.doc['meshes'][s.nodes[n]['mesh']]['primitives']]) * gun.mm
+    pts = magwell.surface(tris, 1.0)
+    rear = pts[pts[:, 2] >= pts[:, 2].max() - 10]
+    hinge = np.array([(pts[:, 0].min() + pts[:, 0].max()) / 2, rear[:, 1].max(), pts[:, 2].max()])
+    front = pts[pts[:, 2] <= pts[:, 2].min() + 3]
+    mouth = np.array([hinge[0], (front[:, 1].min() + front[:, 1].max()) / 2, pts[:, 2].min()])
+    held = gun.slot('held_round')
+    meshes = [n for n in s.subtree(held) if 'mesh' in s.nodes[n]]
+    local = np.linalg.inv(gun.to_root(held))
+    rp = np.concatenate([(local @ np.c_[s.positions(n, prim), np.ones(len(s.positions(n, prim)))].T).T[:, :3]
+                         for n in meshes for prim in s.doc['meshes'][s.nodes[n]['mesh']]['primitives']])
+    radius = np.hypot(rp[:, 0], rp[:, 1])
+    lo, hi = rp[:, 2].min(), rp[:, 2].max()
+    ends = {z: radius[np.abs(rp[:, 2] - z) < 0.02 * (hi - lo)].max() for z in (lo, hi)}
+    rim = hi if ends[hi] >= ends[lo] else lo
+    tip = lo if rim == hi else hi
+    scale = np.linalg.norm(gun.to_root(held)[:3, :3], axis=0)[0] * gun.mm
+    r = radius.max() * scale + clear
+    length = (hi - lo) * scale
+    axis = np.array([tube[0], tube[1]], float)
+    lift = None  # signed, +: front up (about root +X)
+    for a in (np.radians(0.25 * k) * sign for sign in (1, -1) for k in range(1, 121)):
+        rel = pts - hinge
+        y = rel[:, 1] * np.cos(a) - rel[:, 2] * np.sin(a)
+        z = rel[:, 1] * np.sin(a) + rel[:, 2] * np.cos(a)
+        moved = np.c_[pts[:, 0], y + hinge[1], z + hinge[2]]
+        span = (moved[:, 2] >= mouth[2]) & (moved[:, 2] <= mouth[2] + length)
+        if not (np.hypot(moved[span, 0] - axis[0], moved[span, 1] - axis[1]) < r).any():
+            lift = a
+            break
+    if lift is None:
+        raise ValueError(f'{gun.id}: gate never clears a {r:.1f} mm round within 30 deg either way')
+    if any(body.role(n) == 'load_gate' for n in body.doc['nodes']):
+        raise ValueError(f'{gun.id}: role load_gate exists')
+    frame = gun.to_root(held)[:3, :3]
+    if not np.allclose(frame / np.linalg.norm(frame, axis=0), np.eye(3), atol=1e-4):
+        raise ValueError(f'{gun.id}: held_round not root-aligned (rim along its +-Z assumed)')
+    slot = gun.wrap(slots, 'ma_load_gate', 'load_gate', hinge)
+    x = gun.to_root(slot)[:3, 0]
+    extras = body.doc['nodes'][slot]['extras']
+    extras['mineassaultLift'] = round(float(np.sign(x[0]) * lift), 5)  # wrap frame: root axes
+    extras['mineassaultMouth'] = [round(float(v), 6) for v in
+                                  (np.linalg.inv(gun.to_root(slot)) @ np.r_[mouth / gun.mm, 1])[:3]]
+    seat = np.array([axis[0], axis[1], mouth[2] - latch - rim * scale])
+    for role in ('load_socket', 'held_round'):
+        gun.place(gun.slot(role), seat)
+    held_extras = body.doc['nodes'][held].setdefault('extras', {})
+    held_extras['mineassaultRoundBase'] = [0.0, 0.0, round(float(rim), 6)]
+    held_extras['mineassaultRoundNose'] = [0.0, 0.0, round(float(tip), 6)]
+    return (f'gate hinge {np.round(hinge, 1).tolist()}, mouth z {mouth[2]:.1f}, lift {np.degrees(lift):+.2f} deg '
+            f'(round r {r - clear:.1f} mm); socket -> {np.round(seat, 1).tolist()}')
+
+
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
        'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
-       'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy}
+       'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

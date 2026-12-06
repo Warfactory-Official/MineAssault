@@ -18,7 +18,7 @@ from malib.axes import AXIS_VECTORS, source_to_canonical_basis
 
 
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
-                      'mag_socket mag_drop load_socket held_round pump chamber cylinder hammer pump_grab charging_handle charging_grab '
+                      'mag_socket mag_drop load_socket held_round load_gate pump chamber cylinder hammer pump_grab charging_handle charging_grab '
                       'bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn belt_mouth rail_start rail_end '
                       'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
@@ -50,7 +50,7 @@ POLE_CHANNELS = frozenset(('pole_left', 'pole_right'))
 PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'cover', 'slide', 'sight'))
 # Motion contact / part channel on the armed underbarrel's model (Java MotionRig.UNDER).
 UNDER = 'under:'
-POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'mag_socket', 'mag_drop', 'feed_cover', 'slide', 'sight_fold', 'stock'))
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'load_gate', 'mag_socket', 'mag_drop', 'feed_cover', 'slide', 'sight_fold', 'stock'))
 
 
 def frames(nodes):

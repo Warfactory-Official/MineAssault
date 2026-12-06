@@ -41,6 +41,20 @@ class GunRigTest {
                 new LinearInterpolatedChannel(new float[]{0, 1}, new float[][]{t, t}), 0, 3)), 1);
     }
 
+    /** Gate turns while the held round lies over the port near the tube axis; drops once its rim passes the mouth. */
+    @Test
+    void gatePushFollowsTheRoundThroughThePort() {
+        var held = new com.wf.mineassault.pack.SemanticRig.HeldRound(new Vector3f(0, 0, 0.02F), new Vector3f(0, 0, -0.05F));
+        Vector3f mouth = new Vector3f(0, 0, 0.05F), socket = new Vector3f(), back = new Vector3f(0, 0, 1);
+        java.util.function.Function<Vector3f, Float> push = at -> GunRig.gatePush(new Matrix4f().translation(at), held,
+                mouth, socket, back, 1, new Vector3f(), new Vector3f());
+        assertEquals(1, push.apply(new Vector3f(0, 0, 0.1F)), 1e-6F, "whole round over the port");
+        assertEquals(0.5F, push.apply(new Vector3f(0, 0, 0.032F)), 1e-3F, "rim 2 mm behind the mouth");
+        assertEquals(0, push.apply(new Vector3f(0, 0, 0.0F)), 1e-6F, "rim past the mouth: latched");
+        assertEquals(0, push.apply(new Vector3f(0.05F, 0, 0.1F)), 1e-6F, "beside the port");
+        assertEquals(0, push.apply(new Vector3f(0, 0, 0.3F)), 1e-6F, "behind the port");
+    }
+
     @Test
     void outgoingLayersReachTheNodeState() {
         NodeTable table = NodeTable.ofNodes(new String[]{"n0", "n1"}, new int[]{-1, 0}, new float[]{

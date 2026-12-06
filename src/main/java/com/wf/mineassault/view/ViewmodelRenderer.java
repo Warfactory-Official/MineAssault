@@ -1310,7 +1310,8 @@ public final class ViewmodelRenderer {
             float twist = ArmViewPose.solve(ARM_WRIST[arm], hand, ARM_SHOULDER[arm], GOALS.pole[arm], GOALS.hinted[arm],
                     arms.lengths, minReach, ArmViewPose.MAX_REACH, ARM_BEND[arm], dt, ARM_UPPER,
                     ARM_LOWER, ARM_ELBOW[arm]);
-            arms.pose(arm, ARM_UPPER, ARM_LOWER, twist, ArmViewPose.swing(hand, ARM_LOWER), rig.def.pose().arms().twist());
+            arms.pose(arm, ARM_UPPER, ARM_LOWER, twist * (1 - rig.freeRoll()), ArmViewPose.swing(hand, ARM_LOWER),
+                    rig.def.pose().arms().twist());
         }
         ViewObservers.get().armBones(BASE, ARM_SHOULDER[0], ARM_ELBOW[0], ARM_WRIST[0], ARM_SHOULDER[1], ARM_ELBOW[1],
                 ARM_WRIST[1]);
