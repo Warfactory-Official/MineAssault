@@ -449,7 +449,15 @@
     "jitter": 0.02
   },
   "barrel": {
-    "perShot": 6.86,
-    "tau": 245
+    "perShot": 2.04,
+    "tau": 215,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.539
+    },
+    "wear": {
+      "spread": 0.462
+    }
   }
 }

@@ -359,13 +359,21 @@
     }
   },
   "barrel": {
-    "perShot": 1.83,
-    "tau": 128,
+    "perShot": 1.45,
+    "tau": 120,
     "type": "ma_bullpups:aug",
     "swap": {
       "self": 4.1,
       "coop": 1.6
     },
-    "spareKg": 1.1
+    "spareKg": 1.1,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.483
+    },
+    "wear": {
+      "spread": 0.414
+    }
   }
 }

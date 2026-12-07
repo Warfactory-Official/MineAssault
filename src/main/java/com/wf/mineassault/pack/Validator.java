@@ -726,6 +726,12 @@ final class Validator {
     static final List<String> ARMOR_BONES = List.of("head", "body", "left_arm", "right_arm", "left_leg", "right_leg");
 
     private void armor(RawDef d, ArmorDef a, @Nullable Model info) {
+        if (a.slot() == ArmorDef.ArmorSlot.INSERT) {
+            if (a.display().model() != null || !a.display().skins().isEmpty()) {
+                err(d, "insert: flat icon only (no model, no skins)");
+            }
+            return;
+        }
         if (a.display().model() == null) {
             err(d, "model: required");
             return;

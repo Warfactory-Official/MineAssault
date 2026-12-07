@@ -479,14 +479,22 @@
     "jitter": 0.02
   },
   "barrel": {
-    "perShot": 1.39,
-    "tau": 213,
+    "perShot": 1.5,
+    "tau": 148,
     "type": "ma_lmgs:m60",
     "swap": {
       "self": 6.0,
       "coop": 2.4
     },
-    "spareKg": 3.7
+    "spareKg": 3.7,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.424
+    },
+    "wear": {
+      "spread": 0.363
+    }
   },
   "slots": {
     "bipod": {

@@ -245,5 +245,17 @@
       "range": 16
     }
   },
-  "ejectDelay": 0.09
+  "ejectDelay": 0.09,
+  "barrel": {
+    "perShot": 0.23,
+    "tau": 389,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.142
+    },
+    "wear": {
+      "spread": 0.122
+    }
+  }
 }

@@ -1,0 +1,17 @@
+{
+  "item.ma_plates.hg1_aramid": "HG1 Aramid Panel",
+  "item.ma_plates.hg1_pe": "HG1 UHMWPE Panel",
+  "item.ma_plates.hg1_hybrid": "HG1 Hybrid Panel",
+  "item.ma_plates.hg2_aramid": "HG2 Aramid Panel",
+  "item.ma_plates.hg2_pe": "HG2 UHMWPE Panel",
+  "item.ma_plates.hg2_steel": "HG2 Thin Steel Plate",
+  "item.ma_plates.rf1_steel": "RF1 Steel Plate",
+  "item.ma_plates.rf1_pe": "RF1 UHMWPE Plate",
+  "item.ma_plates.rf1_steel_heavy": "RF1 Heavy Steel Plate",
+  "item.ma_plates.rf2_pe": "RF2 UHMWPE Plate",
+  "item.ma_plates.rf2_hybrid": "RF2 Ceramic-PE Plate",
+  "item.ma_plates.rf2_steel_heavy": "RF2 Heavy Steel Plate",
+  "item.ma_plates.rf3_alumina": "RF3 Alumina Ceramic Plate",
+  "item.ma_plates.rf3_sic": "RF3 Silicon Carbide Plate",
+  "item.ma_plates.rf3_b4c": "RF3 Boron Carbide Plate"
+}

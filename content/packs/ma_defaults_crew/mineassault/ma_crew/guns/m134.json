@@ -451,8 +451,16 @@
     "jitter": 0.02
   },
   "barrel": {
-    "perShot": 1.34,
-    "tau": 218
+    "perShot": 0.25,
+    "tau": 148,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.423
+    },
+    "wear": {
+      "spread": 0.362
+    }
   },
   "pose": {
     "hold": "pistol",

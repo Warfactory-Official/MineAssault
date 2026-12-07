@@ -17,10 +17,13 @@ import com.wf.mineassault.wear.PartRole;
 import com.wf.wflib.ammo.api.*;
 import com.wf.wflib.armor.api.ArmorSounds;
 import com.wf.wflib.armor.api.ArmorUnits;
+import com.wf.wflib.armor.api.CoreFactors;
 import com.wf.wflib.armor.api.ProtectionRow;
 import com.wf.wflib.armor.api.ProtectionType;
 import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.wflib.damage.api.Core;
+import com.wf.wflib.damage.api.Penetrator;
 import com.wf.wflib.backpack.api.Backpacks;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.wflib.recoil.api.RecoilProfile;
@@ -45,6 +48,8 @@ import java.util.stream.Collectors;
 final class DefParser {
     /** WFLib caps summed DR at {@link ArmorUnits#MAX_RESISTANCE}. */
     static final Range DR = new Range(0, false, ArmorUnits.MAX_RESISTANCE, false);
+    static final Range CORE = new Range(0, true, CoreFactors.MAX, false);
+    static final Range BLUNT = new Range(0, false, ProtectionRow.MAX_BLUNT, false);
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire", "jam",
             "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill", "lockSeeking",
             "lockLocked", "sprintLoop", "aimIn", "aimOut", "magSeated", "magSeatedEmpty",
@@ -166,6 +171,7 @@ final class DefParser {
         }
         float blockPen = definitionObject.num("blockPen", 0, Range.NONNEG);
         float armorPen = definitionObject.num("armorPenMm", 0, Range.NONNEG);
+        Core core = core(definitionObject.str("core"), s);
         List<AmmoVariant.Effect> effects = definitionObject.list("effects", DefParser::effect, false, false);
         ProjectileLook.Override look = look(definitionObject.obj("look"), s);
         ResourceLocation heldModel = definitionObject.rl("heldModel");
@@ -186,7 +192,7 @@ final class DefParser {
         try {
             return new RoundDef(id, id, new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity,
                     damagePerKJ, pellets, pattern, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPen,
-                    effects, look, null),
+                    effects, look, null, Penetrator.SMALL_ARMS.penExponent, Float.NaN, Float.NaN, Float.NaN, 0.0f, core),
                     Map.copyOf(sounds), heldModel);
         } catch (IllegalArgumentException x) {
             s.add("", x.getMessage());
@@ -432,12 +438,24 @@ final class DefParser {
         }
         ExoSpec exo = ExoParser.parse(definitionObject, s);
         boolean selfDress = definitionObject.bool("selfDress", true);
+        double massKg = definitionObject.num("weight", 0, Range.NONNEG);
+        if (slot == ArmorDef.ArmorSlot.INSERT) {
+            if (nvgMount || !occupies.isEmpty() || exo != null) {
+                s.add("slot", "insert takes no nvgMount, occupies or exo");
+            }
+            if (insertSlots > 0) {
+                s.add("inserts", "insert cannot take inserts");
+            }
+        }
+        if (occupies.contains(ArmorDef.ArmorSlot.INSERT)) {
+            s.add("occupies", "insert is not a worn slot");
+        }
         ArmorSounds.Builder sounds = ArmorSounds.builder();
         definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
-                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build());
+                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg);
     }
 
     private static JsonIn.Item<ArmorSounds.Cue> armorCue() {
@@ -483,10 +501,33 @@ final class DefParser {
         return null;
     }
 
+    private static Core core(@Nullable String key, Sink s) {
+        if (key == null) {
+            return Core.SOFT;
+        }
+        try {
+            return Core.parse(key);
+        } catch (IllegalArgumentException x) {
+            s.add("core", x.getMessage());
+            return Core.SOFT;
+        }
+    }
+
+    private static CoreFactors coreFactors(JsonObjectReader o) {
+        JsonObjectReader c = o.obj("cores");
+        if (c == null) {
+            return CoreFactors.NONE;
+        }
+        CoreFactors f = new CoreFactors(c.num("tip", 1, CORE), c.num("hard", 1, CORE), c.num("tungsten", 1, CORE));
+        c.end();
+        return f;
+    }
+
     private static ProtectionRow protectionRow(JsonElement e, String path, Sink s) {
         JsonObjectReader o = JsonObjectReader.of(e, path, s);
         ProtectionRow row = new ProtectionRow(o.num("dt", 0, Range.NONNEG), o.num("dr", 0, DR),
-                o.num("hardness", 0, Range.NONNEG), o.num("tier", 0, Range.NONNEG));
+                o.num("hardness", 0, Range.NONNEG), o.num("tier", 0, Range.NONNEG), o.num("blunt", 0, BLUNT),
+                o.num("rating", 0, Range.NONNEG), coreFactors(o));
         o.end();
         return row;
     }

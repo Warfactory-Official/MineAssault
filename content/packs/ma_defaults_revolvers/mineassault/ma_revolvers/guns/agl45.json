@@ -149,5 +149,17 @@
   "pose": {
     "hold": "pistol"
   },
-  "ejectDelay": 1.0
+  "ejectDelay": 1.0,
+  "barrel": {
+    "perShot": 8.93,
+    "tau": 77,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.181
+    },
+    "wear": {
+      "spread": 0.155
+    }
+  }
 }

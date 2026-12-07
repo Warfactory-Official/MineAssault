@@ -1,0 +1,30 @@
+{
+ "slot": "insert",
+ "durability": 24,
+ "weight": 0.4,
+ "wornFloor": 0.3,
+ "protection": {
+  "kinetic": {
+   "dt": 15.0,
+   "dr": 0.15,
+   "hardness": 3,
+   "blunt": 0.25,
+   "rating": 2.8,
+   "cores": {
+    "tip": 1.0,
+    "hard": 0.6,
+    "tungsten": 0.5
+   }
+  },
+  "blast": {
+   "dt": 3.8,
+   "dr": 0.15,
+   "hardness": 3
+  },
+  "sharp": {
+   "dt": 5.0,
+   "dr": 0.5,
+   "hardness": 2
+  }
+ }
+}

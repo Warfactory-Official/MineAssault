@@ -285,5 +285,17 @@
       "rail": "bottom",
       "default": "ma_attachments:mgl_vfg"
     }
+  },
+  "barrel": {
+    "perShot": 0.1,
+    "tau": 676,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.048
+    },
+    "wear": {
+      "spread": 0.041
+    }
   }
 }

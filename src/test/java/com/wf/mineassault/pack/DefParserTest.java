@@ -301,6 +301,44 @@ class DefParserTest {
     }
 
     @Test
+    void insertParsesWithRatingAndCappedBlunt() {
+        var errors = new ArrayList<String>();
+        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:plate"), JsonParser.parseString("""
+                {"slot":"insert","durability":40,"weight":3.9,
+                 "protection":{"kinetic":{"dt":25,"dr":0.2,"blunt":0.1,"rating":8.2}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(ArmorDef.ArmorSlot.INSERT, a.slot());
+        assertEquals(3.9, a.massKg(), 1e-6);
+        assertEquals(8.2, a.spec().row(ProtectionType.KINETIC).rating(), 1e-6);
+
+        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+                {"slot":"insert","durability":40,"nvgMount":true,"protection":{"kinetic":{"blunt":0.5}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("blunt")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("insert takes no")), errors.toString());
+    }
+
+    @Test
+    void coreFactorsParseAndRangeChecked() {
+        var errors = new ArrayList<String>();
+        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:plate"), JsonParser.parseString("""
+                {"slot":"insert","durability":40,
+                 "protection":{"kinetic":{"dt":25,"rating":8,"cores":{"hard":0.75,"tungsten":0.6}}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.isEmpty(), errors.toString());
+        var cores = a.spec().row(ProtectionType.KINETIC).cores();
+        assertEquals(1.0, cores.tip(), 1e-6);
+        assertEquals(0.75, cores.hard(), 1e-6);
+        assertEquals(0.6, cores.tungsten(), 1e-6);
+
+        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+                {"slot":"insert","durability":40,"protection":{"kinetic":{"cores":{"hard":2.5}}}}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("hard")), errors.toString());
+    }
+
+    @Test
     void selfDressOptsOut() {
         var errors = new ArrayList<String>();
         ArmorDef a = DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""

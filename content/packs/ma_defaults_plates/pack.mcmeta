@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Plates"
+  },
+  "mineassault": {
+    "id": "ma_defaults_plates",
+    "tab": "[MA] Plates"
+  }
+}

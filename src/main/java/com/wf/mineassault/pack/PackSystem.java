@@ -74,6 +74,8 @@ public final class PackSystem implements MineAssaultSystem {
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> PackItems.items().values().forEach(i -> {
             if (i instanceof PackArmorItem a) {
                 a.registerProfile();
+            } else if (i instanceof PackInsertItem a) {
+                a.registerProfile();
             }
         })));
         modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(() -> {

@@ -1737,7 +1737,7 @@ def build(spec: dict, out_root: Path) -> Path:
             gun_slots[slot]['default'] = rl
         if gun_slots:
             gun['slots'] = gun_slots
-        heat = barrelheat.spec(gun_id, g['calibre'], g['massKg'])
+        heat = barrelheat.spec(ns, gun_id, g['calibre'], g['barrelMm'])
         if heat:
             gun['barrel'] = heat
         gun = mounts.merged(gun, mount_spec, mount, fitted)

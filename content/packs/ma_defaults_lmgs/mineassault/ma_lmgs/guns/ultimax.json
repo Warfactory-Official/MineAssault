@@ -210,13 +210,21 @@
     }
   },
   "barrel": {
-    "perShot": 1.56,
+    "perShot": 1.08,
     "tau": 141,
     "type": "ma_lmgs:ultimax",
     "swap": {
       "self": 4.5,
       "coop": 1.8
     },
-    "spareKg": 1.0
+    "spareKg": 1.0,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.423
+    },
+    "wear": {
+      "spread": 0.362
+    }
   }
 }

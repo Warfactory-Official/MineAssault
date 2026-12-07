@@ -209,13 +209,21 @@
     }
   },
   "barrel": {
-    "perShot": 1.62,
-    "tau": 202,
+    "perShot": 1.33,
+    "tau": 147,
     "type": "ma_ww2:bren",
     "swap": {
       "self": 6.0,
       "coop": 2.4
     },
-    "spareKg": 2.7
+    "spareKg": 2.7,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.48
+    },
+    "wear": {
+      "spread": 0.412
+    }
   }
 }

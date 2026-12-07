@@ -147,7 +147,8 @@
       "ma_defaults_assault",
       "ma_defaults_9x39",
       "ma_launcher_optics",
-      "ma_defaults_crew"
+      "ma_defaults_crew",
+      "ma_defaults_plates"
     ]
   },
   "packs": {
@@ -1056,6 +1057,12 @@
       "tier": "T1",
       "source": "packs/ma_motions_rpg7",
       "seededFrom": "tools/ma.py motion-extract rpg7_family (T1 tz_tacz gun/rpg7)",
+      "protected": false
+    },
+    "ma_defaults_plates": {
+      "tier": "T2",
+      "source": "packs/ma_defaults_plates",
+      "seededFrom": "scratch: NIJ 0123.00 tiers",
       "protected": false
     }
   },

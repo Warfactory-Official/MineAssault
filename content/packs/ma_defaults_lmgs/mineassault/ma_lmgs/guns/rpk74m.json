@@ -226,8 +226,16 @@
     }
   },
   "barrel": {
-    "perShot": 1.31,
-    "tau": 147
+    "perShot": 0.82,
+    "tau": 141,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.491
+    },
+    "wear": {
+      "spread": 0.421
+    }
   },
   "slots": {
     "bipod": {

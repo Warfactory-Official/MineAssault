@@ -426,8 +426,8 @@
     }
   },
   "barrel": {
-    "perShot": 1.83,
-    "tau": 128,
+    "perShot": 2.0,
+    "tau": 120,
     "type": "ma_assault:hk433",
     "swap": {
       "self": 4.1,

@@ -322,7 +322,15 @@
     }
   },
   "barrel": {
-    "perShot": 1.91,
-    "tau": 119
+    "perShot": 2.68,
+    "tau": 90,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.419
+    },
+    "wear": {
+      "spread": 0.359
+    }
   }
 }

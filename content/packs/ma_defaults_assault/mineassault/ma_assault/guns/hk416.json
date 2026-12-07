@@ -456,7 +456,7 @@
     }
   },
   "barrel": {
-    "perShot": 1.85,
-    "tau": 126
+    "perShot": 2.0,
+    "tau": 120
   }
 }

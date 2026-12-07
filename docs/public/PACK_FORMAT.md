@@ -124,6 +124,7 @@ Exactly one form:
 | `motor` | `{accel: float m/s^2, burn: float s}` | rocket => `RocketEntity` | none | n |
 | `blockPen` | float >= 0 | mm steel-equivalent defeated at muzzle speed (WFLib `KineticPreset.blockPen`, guide §29b); not with `motor` | 0 | n |
 | `armorPenMm` | float >= 0 | vehicle armour (WFLib `armorPenetration`) | 0 | n |
+| `core` | `soft` `tip` `hard` `tungsten` | penetrating core class; scales armour `rating` through the row's `cores` | `soft` | n |
 | `effects` | `effect[]` | WFLib impact effects (guide §29c), in order | none | n |
 | `look` | look | projectile in flight (WFLib guide §31b) | calibre defaults | n |
 | `heldModel` | RL .gltf/.glb | drawn at a gun `roundNodes` node in place of its children while this round fills it (internal feed, incoming round during a load); node-local frame, gun model units; pack variant only (`variant` reference => unknown key) | none | n |
@@ -238,7 +239,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `disposable` | bool | spent after its last round: reload, unload, co-op refused; item default = `feed.internal.capacity` x default variant of `calibres[0]`; needs `feed.internal`; `coopReload: true` => load error | false | n |
 | `spent` | RL item | replaces the gun in the hand when spent; unknown after common setup => load error; needs `disposable` | none: consumed | n |
 | `pose` | [pose](#pose) | first-person corrections | none | n |
-| `barrel` | WFLib `BarrelSpec` ([barrels](../../../WF-Ballistics/docs/barrels.md)) | heat -> spread / jams / cook-off (`closed` / `manual` only) / wear; `perShot` degC per round + `tau` s cooling = the per-gun heating modifier (shipped guns: `tools/malib/barrelheat.py`, charge / mass law); `type` = quick-change family (spare barrel item, self + co-op change); `spareKg` = spare item mass (`tools/malib/barrelheat.py`) | WFLib defaults, fixed barrel | n |
+| `barrel` | WFLib `BarrelSpec` ([barrels](../../../WF-Ballistics/docs/barrels.md)) | heat -> spread / jams / cook-off (`closed` / `manual` only) / wear; `perShot` degC per round + `tau` s cooling = the per-gun heating modifier (shipped guns: `tools/malib/barrelheat.py`, steel-tube barrel from calibre + profile class + `barrelLength`; also per-gun `spread` / `wear.spread`); `type` = quick-change family (spare barrel item, self + co-op change); `spareKg` = spare item mass (`tools/malib/barrelheat.py`) | WFLib defaults, fixed barrel | n |
 | `maintenance` | [maintenance](#maintenance) | part wear | class defaults | n |
 
 - First-person arms = WFLib's `wflib:models/arms/player_arms.glb` (generated here) ([internal/RIG_ROADMAP](../internal/RIG_ROADMAP.md) 'Animation authority and player arms'), never the gun's; material `extras.textureSlot` in a weapon model => load error.
@@ -720,11 +721,12 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 ## Armor
 | field | type | unit | default | req |
 |---|---|---|---|---|
-| `slot` | `head` \| `chest` \| `legs` \| `feet` | equipment slot | | y |
+| `slot` | `head` \| `chest` \| `legs` \| `feet` \| `insert` | equipment slot; `insert` = plate / liner fitted into a garment's `inserts` pockets: flat icon, no `model` / `skins` / `nvgMount` / `occupies` / `exo` / `inserts` | | y |
 | `model` | modelRef | worn model, [armour frame](#armour-frame); also the GUI / ground / frame icon (`display` applies) | | y |
 | `durability` | int >= 1 | WFLib durability; condition = x100 | | y |
-| `protection` | map type -> `{dt: >= 0 = 0, dr: [0, 0.95] = 0, hardness: >= 0 = 0, tier: >= 0 = 0}` | WFLib DT/DR row per type: `kinetic` `sharp` `impact` `blast` `electric` `thermal` `chemical` `radiation` (WFLib `WF-ARMOR-DESIGN.md`) | {} | n |
+| `protection` | map type -> `{dt: >= 0 = 0, dr: [0, 0.95] = 0, hardness: >= 0 = 0, tier: >= 0 = 0, blunt: [0, 0.35] = 0, rating: >= 0 = 0, cores: {tip, hard, tungsten: (0, 2] = 1}}` | WFLib DT/DR row per type: `kinetic` `sharp` `impact` `blast` `electric` `thermal` `chemical` `radiation` (WFLib `WF-ARMOR-DESIGN.md`) | {} | n |
 | `wornFloor` | float [0, 1] | rating share left at condition 0 | 0 | n |
+| `weight` | float >= 0 | kg, unit mass; 0 = unweighed | 0 | n |
 | `inserts` | `{slots: int >= 1, accepts: type[] = any}` | plate pockets; insert = WFLib insert item defending one of `accepts` | none | n |
 | `nvgMount` | bool | takes a WFLib goggle, drawn at `socket_nvg`; `head` only | false | n |
 | `occupies` | slot[] != `slot`, unique | suit: listed slots kept empty while worn (equip refused / ejected), hits there resolve against this piece; not with `nvgMount` | [] | n |
@@ -733,6 +735,10 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `selfDress` | bool | wearer may equip / remove unaided; false => only another player or an armour stand, via the probe (WFLib `wflib/armor.toml`: `assistTicks`, `standTicks`; its `selfDress = false` covers every piece) | true | n |
 | `sounds` | map cue -> sound | cues `walk` `jump` `land` `hitAbsorbed` `hitPenetrated`; sound = `{event, volume = 1, pitch = 1, pitchRandom = 0, range = 16, delay = 0}`, `event` = any id in a loaded `sounds.json`. Server-side, layered over vanilla step / jump / fall. Movement cues: outermost of feet, legs, chest, head defining it. Hit cues: `hitAbsorbed` = stopped, `hitPenetrated` = reduced or through; silent when nothing absorbed. Landing needs fall > 1 block. Slider: Options > Music & Sounds > Armour | {} | n |
 
+- `blunt`: share of absorbed non-impact damage reaching the wearer as `impact`, then reduced by the worn set's `impact` rows; cap 0.35.
+- `cores`: `rating` multiplier per round `core`; `soft` always 1; effective rating = `rating x cores[core] x condition`.
+- `rating`: kinetic only; mm RHA the layer fully resists (x condition); round `Threat.penetrationMm` above it fades DT/DR to 0 at 1.15x. 0 = ungated.
+- Default plates: pack `ma_defaults_plates`, tiers `hg1` `hg2` `rf1` `rf2` `rf3` (NIJ 0101.07 / 0123.00 reference rounds); rating = game mm RHA of the tier's hardest round at test velocity.
 - `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.
 - `/reload`: protection rows, `wornFloor`, `inserts`, `exo` stats / parts live; `slot` / `durability` / `model` / `nvgMount` / `occupies` / `selfDress` / `sounds` / `exo.battery` / `exo.belt` => restart.
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).

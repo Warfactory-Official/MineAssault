@@ -284,8 +284,16 @@
     }
   },
   "barrel": {
-    "perShot": 0.67,
-    "tau": 99
+    "perShot": 1.68,
+    "tau": 83,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.181
+    },
+    "wear": {
+      "spread": 0.155
+    }
   },
   "animations": {
     "reloadTactical": [

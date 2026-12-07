@@ -546,14 +546,22 @@
     }
   },
   "barrel": {
-    "perShot": 1.28,
-    "tau": 226,
+    "perShot": 1.33,
+    "tau": 148,
     "type": "ma_gpmg:m240b",
     "swap": {
       "self": 6.8,
       "coop": 2.7
     },
-    "spareKg": 3.0
+    "spareKg": 3.0,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.477
+    },
+    "wear": {
+      "spread": 0.409
+    }
   },
   "jiggle": {
     "carryhandle_5": {

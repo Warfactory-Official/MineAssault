@@ -457,13 +457,21 @@
     "jitter": 0.02
   },
   "barrel": {
-    "perShot": 1.42,
-    "tau": 220,
+    "perShot": 1.59,
+    "tau": 146,
     "type": "ma_lmgs:mg42",
     "swap": {
       "self": 6.5,
       "coop": 2.6
     },
-    "spareKg": 1.8
+    "spareKg": 1.8,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.403
+    },
+    "wear": {
+      "spread": 0.346
+    }
   }
 }

@@ -476,13 +476,21 @@
     }
   },
   "barrel": {
-    "perShot": 1.33,
-    "tau": 220,
+    "perShot": 1.49,
+    "tau": 148,
     "type": "ma_gpmg:mg3",
     "swap": {
-      "self": 6.4,
-      "coop": 2.6
+      "self": 6.3,
+      "coop": 2.5
     },
-    "spareKg": 1.8
+    "spareKg": 1.8,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.427
+    },
+    "wear": {
+      "spread": 0.366
+    }
   }
 }

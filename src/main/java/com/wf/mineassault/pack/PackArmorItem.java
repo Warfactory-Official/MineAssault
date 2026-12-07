@@ -13,6 +13,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.stream.Collectors;
 
 /**
@@ -45,6 +46,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
             case CHEST -> ArmorItem.Type.CHESTPLATE;
             case LEGS -> ArmorItem.Type.LEGGINGS;
             case FEET -> ArmorItem.Type.BOOTS;
+            case INSERT -> null;
         }, def.durability(), def.spec(), def.display().model(), def.nvgMount(),
                 def.occupies().stream().map(o -> o.equipment).collect(Collectors.toSet()), def.exo(), def.selfDress(), def.sounds());
     }
@@ -56,6 +58,11 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
     @Override
     public Display display() {
         return def().display();
+    }
+
+    @Override
+    public OptionalDouble weightKg() {
+        return def.massKg() > 0 ? OptionalDouble.of(def.massKg()) : OptionalDouble.empty();
     }
 
     /** Common setup + content reload: protection from the current def. */

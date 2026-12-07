@@ -459,14 +459,22 @@
     }
   },
   "barrel": {
-    "perShot": 1.48,
-    "tau": 205,
+    "perShot": 1.5,
+    "tau": 148,
     "type": "ma_gpmg:hk21e",
     "swap": {
       "self": 5.7,
       "coop": 2.3
     },
-    "spareKg": 1.7
+    "spareKg": 1.7,
+    "spread": {
+      "from": 150,
+      "to": 600,
+      "value": 0.424
+    },
+    "wear": {
+      "spread": 0.363
+    }
   },
   "slots": {
     "bipod": {
