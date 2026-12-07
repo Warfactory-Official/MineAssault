@@ -52,3 +52,60 @@
 {"gun": "m93", "op": "piece", "name": "trigger blade", "box": [[-3.65, 13.85, 472.05], [3.45, 43.35, 483.75]], "under": "trigger", "nodes": "raw:^Object_4$", "islands": true, "time": "2026-12-06T02:59:32+00:00"}
 {"gun": "dtsrs", "op": "piece", "name": "trigger guard", "box": [[-25, -35, 30], [0, 15, 125]], "nodes": "raw:^dtsrs trigger$", "time": "2026-12-06T02:59:36+00:00"}
 {"gun": "dtsrs", "op": "piece", "name": "trigger blade", "box": [[-16.35, -17.65, 74.85], [-11.75, 13.45, 89.45]], "under": "trigger", "nodes": "raw:^Cube\\.004_0$", "islands": true, "time": "2026-12-06T02:59:36+00:00"}
+{"gun": "alligator", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.77, "time": "2026-12-07T06:13:50+00:00"}
+{"gun": "alligator", "op": "frame", "role": "eject", "at": [0.0, 67.1, 540.0], "time": "2026-12-07T06:13:50+00:00"}
+{"gun": "alligator", "op": "chamber-seat", "time": "2026-12-07T06:13:50+00:00"}
+{"gun": "as50", "op": "stroke", "mm": 198, "why": "carrier short of the stock window; round floor", "time": "2026-12-07T06:14:02+00:00"}
+{"gun": "as50", "op": "frame", "role": "eject", "at": [19.0, 55.1, 193.0], "time": "2026-12-07T06:14:02+00:00"}
+{"gun": "as50", "op": "chamber-seat", "at": 67.0, "time": "2026-12-07T06:14:02+00:00"}
+{"gun": "as50", "op": "port", "box": [[-18, 43, 60], [100, 68, 196]], "time": "2026-12-07T06:14:02+00:00"}
+{"gun": "awm", "op": "piece", "name": "ma bolt shroud", "nodes": "raw:^awm receiver$", "islands": true, "box": [[-24, 50, 260], [3, 75, 272]], "under": "bolt", "time": "2026-12-07T06:14:09+00:00"}
+{"gun": "awm", "op": "piece", "name": "ma bolt safety", "nodes": "raw:^Object_9$", "islands": true, "box": [[-20, 55, 250], [11, 74, 272]], "under": "bolt", "time": "2026-12-07T06:14:09+00:00"}
+{"gun": "awm", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.1, "time": "2026-12-07T06:14:09+00:00"}
+{"gun": "awm", "op": "chamber-seat", "time": "2026-12-07T06:14:09+00:00"}
+{"gun": "ba50", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.575, "time": "2026-12-07T06:14:20+00:00"}
+{"gun": "ba50", "op": "frame", "role": "eject", "at": [49.0, 58.1, 256.0], "time": "2026-12-07T06:14:20+00:00"}
+{"gun": "ba50", "op": "chamber-seat", "time": "2026-12-07T06:14:20+00:00"}
+{"gun": "c14", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.1, "time": "2026-12-07T06:14:32+00:00"}
+{"gun": "c14", "op": "chamber-seat", "time": "2026-12-07T06:14:32+00:00"}
+{"gun": "cs5", "op": "chamber-seat", "time": "2026-12-07T06:14:39+00:00"}
+{"gun": "dtsrs", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.72, "time": "2026-12-07T06:14:49+00:00"}
+{"gun": "dtsrs", "op": "chamber-seat", "time": "2026-12-07T06:14:49+00:00"}
+{"gun": "gm6_lynx", "op": "chamber-seat", "time": "2026-12-07T06:15:06+00:00"}
+{"gun": "hecate2", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.575, "time": "2026-12-07T06:15:16+00:00"}
+{"gun": "hecate2", "op": "chamber-seat", "time": "2026-12-07T06:15:16+00:00"}
+{"gun": "l96a1", "op": "chamber-seat", "time": "2026-12-07T06:15:22+00:00"}
+{"gun": "m1903a1", "op": "round-frames", "time": "2026-12-07T06:15:26+00:00"}
+{"gun": "m1903a1", "op": "chamber-seat", "time": "2026-12-07T06:15:26+00:00"}
+{"gun": "m24a2", "op": "piece", "name": "ma bolt shank", "nodes": "raw:^Object_11$", "islands": true, "box": [[-13, 43, 60], [6, 62, 150]], "under": "bolt", "time": "2026-12-07T06:15:32+00:00"}
+{"gun": "m24a2", "op": "chamber-seat", "time": "2026-12-07T06:15:32+00:00"}
+{"gun": "m82a1", "op": "chamber-seat", "time": "2026-12-07T06:15:35+00:00"}
+{"gun": "m93", "op": "reparent", "node": "raw:^m93 bolt knob$", "to": "raw:^cc-by_GoldbergR_db71fe6525fd4ac895040edac98a65e7$", "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "reparent", "node": "raw:^m93 bolt stem$", "to": "raw:^cc-by_GoldbergR_db71fe6525fd4ac895040edac98a65e7$", "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "piece", "name": "ma bolt handle", "nodes": "raw:^m93 body$", "islands": true, "box": [[-1, 10, 475], [72, 123, 498]], "under": "bolt", "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "frame", "role": "bolt_grab", "at": [60, 22, 487], "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.49, "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "round-frames", "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "chamber-seat", "at": 280.0, "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "frame", "role": "eject", "at": [21.0, 101.3, 408.0], "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "port", "box": [[-12, 89, 245], [30, 117, 414]], "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "m93", "op": "bolt-body", "length": 212, "time": "2026-12-07T06:15:42+00:00"}
+{"gun": "ntw20", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.74, "time": "2026-12-07T06:15:50+00:00"}
+{"gun": "ntw20", "op": "frame", "role": "eject", "at": [21.3, -0.7, 432.0], "time": "2026-12-07T06:15:50+00:00"}
+{"gun": "ntw20", "op": "chamber-seat", "time": "2026-12-07T06:15:50+00:00"}
+{"gun": "osv96", "op": "frame", "role": "eject", "at": [6.0, 9.9, 380.0], "time": "2026-12-07T06:15:57+00:00"}
+{"gun": "osv96", "op": "chamber-seat", "at": 255.0, "time": "2026-12-07T06:15:57+00:00"}
+{"gun": "osv96", "op": "port", "box": [[-31, -2, 252], [60, 22, 384]], "time": "2026-12-07T06:15:57+00:00"}
+{"gun": "r700", "op": "round-frames", "time": "2026-12-07T06:16:03+00:00"}
+{"gun": "r700", "op": "chamber-seat", "time": "2026-12-07T06:16:03+00:00"}
+{"gun": "trex", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.57, "time": "2026-12-07T06:16:08+00:00"}
+{"gun": "trex", "op": "round-frames", "time": "2026-12-07T06:16:08+00:00"}
+{"gun": "trex", "op": "chamber-seat", "time": "2026-12-07T06:16:08+00:00"}
+{"gun": "vks", "op": "chamber-seat", "time": "2026-12-07T06:16:13+00:00"}
+{"gun": "wa2000", "op": "chamber-seat", "time": "2026-12-07T06:16:18+00:00"}
+{"gun": "xm109", "op": "chamber-seat", "at": -26.0, "time": "2026-12-07T06:16:28+00:00"}
+{"gun": "snipers/m1903a1", "op": "frame", "role": "muzzle", "by": [0, -8.07, 0], "time": "2026-12-07T10:36:55+00:00"}
+{"gun": "snipers/m1903a1", "op": "frame", "role": "breech", "by": [0, -8.07, 0], "time": "2026-12-07T10:36:55+00:00"}
+{"gun": "snipers/m1903a1", "op": "frame", "role": "eject", "by": [0, -8.07, 0], "time": "2026-12-07T10:36:55+00:00"}
+{"gun": "snipers/m1903a1", "op": "frame", "role": "chamber_seat", "by": [0, -8.07, 0], "time": "2026-12-07T10:36:55+00:00"}
+{"gun": "snipers/m1903a1", "op": "frame", "role": "mount_socket:barrel", "by": [0, -8.07, 0], "time": "2026-12-07T10:36:55+00:00"}

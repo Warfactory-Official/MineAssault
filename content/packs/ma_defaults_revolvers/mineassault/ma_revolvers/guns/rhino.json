@@ -149,6 +149,30 @@
     "loadEnd.2": {
       "event": "ma_motions_revolver:rhino357/rhino_reload_reset",
       "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_revolver:rhino357/rhino_reload_raise",
+      "range": 16
+    },
+    "unload.2": {
+      "event": "ma_motions_revolver:rhino357/rhino_reload_cylinder_turn",
+      "range": 16
+    },
+    "unload.3": {
+      "event": "ma_motions_revolver:rhino357/rhino_reload_eject",
+      "range": 16
+    },
+    "unload.4": {
+      "event": "ma_motions_revolver:rhino357/rhino_cylinder_spin",
+      "range": 16
+    },
+    "unload.5": {
+      "event": "ma_motions_revolver:rhino357/rhino_reload_cylinder_close",
+      "range": 16
+    },
+    "unload.6": {
+      "event": "ma_motions_revolver:rhino357/rhino_reload_reset",
+      "range": 16
     }
   },
   "roundNodes": {
@@ -176,5 +200,5 @@
   "pose": {
     "hold": "pistol"
   },
-  "ejectDelay": 1.0
+  "ejectDelay": 1.033
 }

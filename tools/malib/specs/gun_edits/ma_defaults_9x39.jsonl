@@ -16,3 +16,14 @@
 {"gun": "sr2", "op": "well", "rock": false, "time": "2026-12-03T15:02:29+00:00"}
 {"gun": "sr2m", "op": "well", "rock": false, "time": "2026-12-03T15:02:35+00:00"}
 {"gun": "9a91", "op": "stroke", "mm": 76.7, "why": "round floor pass", "time": "2026-12-03T20:03:06+00:00"}
+{"gun": "9a91", "op": "chamber-seat", "at": -110.0, "time": "2026-12-07T05:49:15+00:00"}
+{"gun": "sr2", "op": "frame", "role": "breech", "at": [-0.9, 47.0, 142.0], "time": "2026-12-07T05:49:20+00:00"}
+{"gun": "sr2", "op": "frame", "role": "eject", "at": [6.7, 47.0, -69.3], "time": "2026-12-07T05:49:20+00:00"}
+{"gun": "sr2", "op": "extras", "role": "charging_handle", "key": "mineassaultTravel", "value": 0.48, "time": "2026-12-07T05:49:20+00:00"}
+{"gun": "sr2", "op": "chamber-seat", "at": -102.0, "time": "2026-12-07T05:49:20+00:00"}
+{"gun": "sr2m", "op": "frame", "role": "breech", "at": [-1.6, 46.9, 142.1], "time": "2026-12-07T05:49:31+00:00"}
+{"gun": "sr2m", "op": "frame", "role": "eject", "at": [6.0, 46.9, -57.1], "time": "2026-12-07T05:49:31+00:00"}
+{"gun": "sr2m", "op": "extras", "role": "charging_handle", "key": "mineassaultTravel", "value": 0.48, "time": "2026-12-07T05:49:31+00:00"}
+{"gun": "sr2m", "op": "chamber-seat", "at": -106.0, "time": "2026-12-07T05:49:31+00:00"}
+{"gun": "vsk_94", "op": "extras", "role": "charging_handle", "key": "mineassaultTravel", "value": 0.8, "time": "2026-12-07T05:49:34+00:00"}
+{"gun": "vsk_94", "op": "chamber-seat", "at": 18.0, "time": "2026-12-07T05:49:34+00:00"}

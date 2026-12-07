@@ -18,4 +18,19 @@ class GunSoundCodecTest {
         assertEquals(in, GunSound.CODEC.decode(b));
         assertEquals(0, b.readableBytes());
     }
+
+    /** The fired variant rides the event: trackers eject its case. */
+    @Test
+    void firedRoundSurvivesTheWire() {
+        com.wf.mineassault.pack.PackTestHost.load(java.util.List.of(),
+                java.nio.file.Path.of(System.getProperty("mineassault.testPacks")), ns -> false);
+        for (java.util.Optional<ResourceLocation> round : java.util.List.of(java.util.Optional.<ResourceLocation>empty(),
+                java.util.Optional.of(ResourceLocation.parse("wflib:5.56x45/tracer")))) {
+            GunEvent in = new GunEvent(7, com.wf.mineassault.pack.def.GunAction.FIRE, 12L, round);
+            ByteBuf b = Unpooled.buffer();
+            GunEvent.CODEC.encode(b, in);
+            assertEquals(in, GunEvent.CODEC.decode(b));
+            assertEquals(0, b.readableBytes());
+        }
+    }
 }

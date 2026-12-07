@@ -23,7 +23,8 @@
       "ma_sounds_stalker",
       "ma_attachments",
       "ma_motions_bolt",
-      "ma_recoil"
+      "ma_recoil",
+      "ma_motions_ar"
     ]
   }
 }

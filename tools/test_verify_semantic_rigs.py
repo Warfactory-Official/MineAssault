@@ -213,6 +213,30 @@ class SemanticAuditTest(unittest.TestCase):
                             for e in self.inspect('guns', common, per_round)))
         self.assertEqual([], self.inspect('guns', common + ['load_socket'], per_round))
 
+    def test_chamber_seat_and_extractor_follow_the_java_validator(self):
+        def errors(seat=None, under=None, extra=()):
+            nodes = [self.role('root', 'root'), self.role('breech', 'breech'),
+                     self.role('muzzle', 'muzzle', translation=[0, 0, -1]), self.role('grip', 'grip_right'),
+                     self.role('rear', 'sight_rear'), self.role('front', 'sight_front', translation=[0, 0, -1]),
+                     self.role('seat', 'chamber_seat', **(seat or {})),
+                     self.role('moving', under or 'bolt'), *extra]
+            if under:
+                nodes[-1 - len(extra)]['children'] = [6]
+            self.write(nodes)
+            data = {'operations': ['slide' if under == 'slide' else 'bolt']}
+            return [e for e in self.gun(data) if 'chamber' in e or 'extractor' in e or 'cylinder' in e]
+
+        self.assertEqual([], errors())
+        for moving in ('bolt', 'slide'):
+            self.assertEqual([f'chamber_seat must not ride {moving} (static: the bolt travel is added)'],
+                             errors(under=moving))
+        self.assertEqual(['chamber_seat: frame carries a mesh'], errors({'mesh': 0}))
+        self.assertEqual(['chambered round: chamber_seat -Z disagrees with muzzle'], errors({'rotation': [0, 1, 0, 0]}))
+        extractor = self.role('ejector', 'extractor')
+        self.assertEqual(['cylinder: required because extractor travels along the cylinder axis'],
+                         errors(extra=[extractor]))
+        self.assertEqual([], errors(extra=[extractor, self.role('drum', 'cylinder')]))
+
     def test_motion_source_and_target_channels_are_unique_and_complete(self):
         nodes = [{'name': 'motion_weapon', 'children': [1, 2, 3],
                   'extras': {'mineassaultMotionChannel': 'weapon'}}]

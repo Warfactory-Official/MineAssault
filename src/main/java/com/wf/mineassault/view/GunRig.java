@@ -6,6 +6,7 @@ import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.anim.GunPoser;
+import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
@@ -15,9 +16,13 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.*;
 
 import java.lang.Math;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 /** {@link GunPoser} + draw state of one gun def's model: hidden parts, sights, morphs, view-space arm goals. */
@@ -51,14 +56,59 @@ public final class GunRig extends GunPoser {
     private final float drumStep;
     /** {@link SemanticRig#unloadTurn}; -1 none. */
     private final float unloadTurn;
-    /** UNLOAD: held round shown this action => its drum node (last fed) hidden until the count commits. */
-    private boolean unloadTaken;
-    /** Drawn drum angle (rad) + rate: critically damped follower ({@link #DRUM_OMEGA}) of {@code drumStep * rounds};
+    /**
+     * One drawn holder's followers and frame flags: the rig is shared by every holder of its def.
+     * Drum angle (rad) + rate: critically damped follower ({@link #DRUM_OMEGA}) of {@code drumStep * rounds};
      * > 2 steps off => snap. LOAD_LOOP, rounds > 0: target = last fed round turned off the gate over the first
      * {@link #DRUM_TURN} s (minimum jerk), then the next fed; never backward (count syncs ~60 ms into the next loop).
-     * UNLOAD: one step back over {@link #DRUM_TURN} s from {@link #unloadTurn}. */
-    private float drumShown = Float.NaN, drumRate;
-    private long drumNanos;
+     * UNLOAD: one step back over {@link #DRUM_TURN} s from {@link #unloadTurn}.
+     */
+    static final class Drawn {
+        float drumShown = Float.NaN, drumRate;
+        long drumNanos;
+        /** UNLOAD: held round shown this action => its drum node (last fed) hidden until the count commits. */
+        boolean unloadTaken;
+        /** Drawn {@link #gatePush} share: rises with it, falls at most 1 / {@link #GATE_RETURN} per s. */
+        float gateShown;
+        long gateNanos;
+        /** Cylinder unloaded: nothing left on the round nodes. */
+        boolean emptied;
+        /** A round model is drawn at the held seat => the held node's own meshes hidden. */
+        boolean carries;
+        /** The extractor has something to push out this action ({@link #extract}). */
+        boolean extracts;
+        @Nullable
+        private GunAction extractAction;
+        @Nullable
+        private Object gun;
+        private int holder;
+        private boolean drawing;
+
+        /**
+         * Followers belong to one gun in one pair of hands: another {@code gun} or {@code holder}, or a draw starting
+         * (an identical gun shares the rig) => dropped, returns true.
+         */
+        boolean follow(Object gun, int holder, @Nullable GunAction a) {
+            boolean draw = a == GunAction.DRAW || a == GunAction.DRAW_EMPTY;
+            boolean changed = gun != this.gun || holder != this.holder || draw && !drawing;
+            this.gun = gun;
+            this.holder = holder;
+            drawing = draw;
+            if (changed) {
+                drumShown = Float.NaN;
+                drumRate = gateShown = 0;
+                unloadTaken = extracts = false;
+            }
+            return changed;
+        }
+
+        /** {@code ejecting} latched for the rest of {@code a}: the server clears what leaves mid action. */
+        void extract(@Nullable GunAction a, boolean ejecting) {
+            extracts = ejecting || extracts && a == extractAction;
+            extractAction = a;
+        }
+    }
+
     /** rad/s: loaded drum's follow stiffness; settles ~6/omega s, no overshoot. */
     private static final float DRUM_OMEGA = 24F;
     private static final float DRUM_TURN = 0.3F;
@@ -71,10 +121,28 @@ public final class GunRig extends GunPoser {
     private final int heldRound;
     /** ELBOW_RIGHT, ELBOW_LEFT slots; -1 none. */
     private final int[] elbowHint;
-    /** {@link #heldSeat} round node slot; -1 none. */
-    private final int heldSeat;
+    /**
+     * Where {@link #heldSeat} draws: ALIGNED => held_round rim -> tip extras; SEAT => empty round node's pose carried by
+     * HELD_ROUND's offset from rest (rockets); RIM => empty HELD_ROUND, rim on it, nose -Z; NONE => its own meshes.
+     */
+    private enum Carry {NONE, ALIGNED, SEAT, RIM}
+
+    private final Carry carried;
+    /** {@link Carry#SEAT}: HELD_ROUND rest -> round node rest; else held node local -> round model. */
+    private final Matrix4f heldLocal = new Matrix4f();
+    private final int[] heldChildren;
+    /** CHAMBER_SEAT geometry; null none. */
     @Nullable
-    private final Matrix4f heldSeatRest;
+    final ChamberRig chamber;
+    /** {@link #presentation} by action. */
+    private final Map<GunAction, Optional<PortPresentation.Plan>> presentations = new EnumMap<>(GunAction.class);
+    /** EXTRACTOR slot; -1 none. */
+    private final int extractor;
+    /** Parent-local travel per m of the extractor stroke: extractor, then each round node. */
+    private final Vector3f extractorStep = new Vector3f();
+    private final Vector3f[] roundStep;
+    /** m out of the cylinder; s of the push (ending at {@code ejectDelay}), the hold, the return. */
+    static final float EXTRACT = 0.023F, EXTRACT_PUSH = 0.066F, EXTRACT_HOLD = 0.067F, EXTRACT_BACK = 0.067F;
     public final int muzzle;
     final int eject;
     /** BUTT; -1 => {@link #butt} derived. */
@@ -131,9 +199,6 @@ public final class GunRig extends GunPoser {
     static final float FREE_ROLL_IN = 0.3F, FREE_ROLL_OUT = 0.35F;
     /** Last {@link #pose}'s {@link #freeRoll(GunAction, float)}; 0 ungated. */
     private float freeRoll;
-    /** Drawn {@link #gatePush} share: rises with it, falls at most 1 / {@link #GATE_RETURN} per s. */
-    private float gateShown;
-    private long gateNanos;
     private final Vector3f gp = new Vector3f(), gq = new Vector3f(), gr = new Vector3f(), gs = new Vector3f(),
             gt = new Vector3f();
     /** TRIGGER slot; -1 none. */
@@ -188,14 +253,22 @@ public final class GunRig extends GunPoser {
         shellCounts = def.parts().shellNodes().values().stream().mapToInt(Integer::intValue).toArray();
         reference = reference(false);
         referenceEmpty = reference(true);
-        int seat = -1, held = heldRound;
-        if (held >= 0 && Arrays.stream(parents).noneMatch(c -> c == held)) {
-            for (int i = 0; i < roundSlots.length && seat < 0; i++) {
-                if (roundChildren[i].length == 0) seat = roundSlots[i];
+        int held = heldRound;
+        heldChildren = held < 0 ? NONE : IntStream.range(0, parents.length).filter(c -> parents[c] == held).toArray();
+        carried = carry(semantic);
+        int seat = roleSlot(RigRole.CHAMBER_SEAT);
+        chamber = seat < 0 ? null : new ChamberRig(reference, seat, roleSlot(RigRole.ROOT), muzzle,
+                roleSlot(RigRole.BREECH), eject, roleSlot(RigRole.MAG_SOCKET), metres, roleSlot(RigRole.BOLT),
+                roleSlot(RigRole.SLIDE), roleSlot(RigRole.CHARGING_HANDLE));
+        extractor = roleSlot(RigRole.CYLINDER) < 0 ? -1 : roleSlot(RigRole.EXTRACTOR);
+        roundStep = new Vector3f[roundSlots.length];
+        if (extractor >= 0) {
+            Vector3f axis = reference[roleSlot(RigRole.CYLINDER)].transformDirection(new Vector3f(0, 0, 1)).normalize();
+            step(parents[extractor], axis, extractorStep);
+            for (int i = 0; i < roundSlots.length; i++) {
+                roundStep[i] = step(parents[roundSlots[i]], axis, new Vector3f());
             }
         }
-        heldSeat = seat;
-        heldSeatRest = seat < 0 ? null : new Matrix4f(reference[heldRound]).invertAffine().mul(reference[seat]);
         jiggle = Jiggle.of(def, model.bounds(), parents, reference, this::require);
         SemanticRig.Gate g = semantic.gate();
         gate = g == null ? -1 : roleSlot(RigRole.LOAD_GATE);
@@ -214,14 +287,148 @@ public final class GunRig extends GunPoser {
         }
     }
 
-    /**
-     * Empty HELD_ROUND + an empty round node: the incoming round's model drawn there, carried by HELD_ROUND's offset
-     * from its rest -> {@code out} (model space); false => none.
-     */
+    private Carry carry(SemanticRig semantic) {
+        if (heldRound < 0 || semantic.require(RigRole.HELD_ROUND).mesh()) return Carry.NONE;
+        SemanticRig.HeldRound h = semantic.heldRound();
+        if (h != null) {
+            alignRound(h.base(), h.nose(), metres * reference[heldRound].getScale(new Vector3f()).x, heldLocal);
+            return Carry.ALIGNED;
+        }
+        if (heldChildren.length > 0) return Carry.NONE;
+        if (!GunLogic.cylinder(def)) {
+            for (int i = 0; i < roundSlots.length; i++) {
+                if (roundChildren[i].length == 0) {
+                    heldLocal.set(reference[heldRound]).invertAffine().mul(reference[roundSlots[i]]);
+                    return Carry.SEAT;
+                }
+            }
+        }
+        heldLocal.rotationY((float) Math.PI).scale(1 / metres);
+        return Carry.RIM;
+    }
+
+    /** Node-local frame drawing a round model (base at origin, nose +Z, m) from {@code base} toward {@code nose}. */
+    static Matrix4f alignRound(Vector3fc base, Vector3fc nose, float metresPerUnit, Matrix4f out) {
+        Vector3f along = new Vector3f(nose).sub(base).normalize();
+        return out.translation(base).rotate(new Quaternionf().rotationTo(0, 0, 1, along.x, along.y, along.z))
+                .scale(1 / metresPerUnit);
+    }
+
+    /** Where a round model goes in the hand -> {@code out} (model space); false => the held node's own meshes. */
     boolean heldSeat(Matrix4f out) {
-        if (heldSeat < 0) return false;
-        out.set(palette[heldRound]).mul(heldSeatRest);
+        if (carried == Carry.NONE) return false;
+        out.set(palette[heldRound]).mul(heldLocal);
         return true;
+    }
+
+    /** {@link #heldSeat} takes a WFLib cartridge (metres) rather than a round node's model. */
+    boolean heldInMetres() {
+        return carried == Carry.ALIGNED || carried == Carry.RIM;
+    }
+
+    /** {@link #heldSeat} wanted: the sample moves a round this rig draws itself. */
+    boolean carrying(GunAnimator.Sample s) {
+        return carried != Carry.NONE && keys(s, MotionChannel.ROUND);
+    }
+
+    /** The held round shows in the last pose. */
+    boolean heldShown() {
+        return heldRound >= 0 && palette[heldRound].getScale(gp).x > 1e-6F;
+    }
+
+    /**
+     * {@link PortPresentation.Plan} of {@code a} off its clips, built once; null: no round shown at a chamber seat, the
+     * action does not work the breech, or its motions are not loaded yet.
+     */
+    @Nullable
+    PortPresentation.Plan presentation(GunAction a) {
+        Optional<PortPresentation.Plan> cached = presentations.get(a);
+        if (cached != null) return cached.orElse(null);
+        List<GunDef.Segment> segs = def.animations().get(a);
+        PortPresentation.Plan plan = null;
+        if (chamber != null && ChamberView.eligible(def) && PortPresentation.presents(a) && segs != null) {
+            for (GunDef.Segment segment : segs) {
+                if (clip(segment.clip()) == null) return null;
+            }
+            GunAnimator.Sample sample = new GunAnimator.Sample();
+            List<GunDef.Segment> empty = def.animations().get(GunAction.IDLE_EMPTY);
+            if (empty != null && a.key().endsWith("Empty") && clip(empty.getFirst().clip()) != null) {
+                sample.underClip = empty.getFirst().clip();
+                sample.underTime = empty.getFirst().start();
+            }
+            plan = PortPresentation.Plan.of(chamber, reference, muzzle, roleSlot(RigRole.BREECH), eject, metres,
+                    roleSlot(RigRole.SLIDE) >= 0, boxes(),
+                    Math.round(GunDef.Segment.seconds(segs) / PortPresentation.STEP) + 1,
+                    PortPresentation.whileOpen(a, GunLogic.internalFeed(def)),
+                    i -> {
+                        GunAnimator.at(segs, i * PortPresentation.STEP, false, sample);
+                        Matrix4f[] posed = pose(sample);
+                        return new PortPresentation.Posed(posed, hands(posed, sample));
+                    });
+        }
+        presentations.put(a, Optional.ofNullable(plan));
+        return plan;
+    }
+
+    /** Mesh boxes at the reference pose, hidden nodes out. */
+    private List<PortPresentation.Box> boxes() {
+        SkinnedBounds bounds = model.bounds();
+        List<PortPresentation.Box> out = new ArrayList<>(bounds.size());
+        float[] box = new float[6];
+        boxes:
+        for (int i = 0; i < bounds.size(); i++) {
+            int slot = bounds.slot(i);
+            for (int h : hidden) {
+                if (h == slot) continue boxes;
+            }
+            bounds.box(i, box);
+            out.add(new PortPresentation.Box(reference[slot], new Vector3f(box[0], box[1], box[2]),
+                    new Vector3f(box[3], box[4], box[5])));
+        }
+        return out;
+    }
+
+    /**
+     * Arm goals of {@code posed}, gun model space, as the arms are drawn ({@link #resolveArmTargets}); null: a hand not
+     * on the gun. Leaves the hand state to the frame's own resolve.
+     */
+    private PortPresentation.Hand[] hands(Matrix4f[] posed, GunAnimator.Sample sample) {
+        Matrix4f[] frame = handPalette;
+        handPalette = posed;
+        touch(0, new Vector3f(), 0);
+        touch(1, new Vector3f(), 0);
+        resolveArmTargets(new Matrix4f(), sample);
+        PortPresentation.Hand[] out = new PortPresentation.Hand[2];
+        for (int side = 0; side < 2; side++) {
+            if (!playerArmOriented[side]) continue;
+            boolean hinted = !playerArmPoleSet[side] && elbowHint[side] >= 0;
+            out[side] = new PortPresentation.Hand(new Vector3f(playerArmHandModel[side]),
+                    new Quaternionf(playerArmRotationView[side]), playerArmPoleSet[side]
+                    ? new Vector3f(playerArmPole[side])
+                    : hinted ? reference[elbowHint[side]].getTranslation(new Vector3f()) : null, hinted);
+        }
+        handPalette = frame;
+        return out;
+    }
+
+    /** {@code parent}-local move of 1 m along model-space unit {@code axis}. */
+    private Vector3f step(int parent, Vector3f axis, Vector3f out) {
+        out.set(axis).div(metres);
+        return parent < 0 ? out : new Matrix4f(reference[parent]).invertAffine().transformDirection(out);
+    }
+
+    /** Extractor travel, m, {@code elapsed} s into a load / unload: full as the cases leave at {@code ejectDelay}. */
+    static float extraction(float elapsed, float ejectDelay) {
+        float back = ejectDelay + EXTRACT_HOLD;
+        return EXTRACT * (MotionBinding.smoothstep(ejectDelay - EXTRACT_PUSH, ejectDelay, elapsed)
+                - MotionBinding.smoothstep(back, back + EXTRACT_BACK, elapsed));
+    }
+
+    private void shift(int slot, Vector3f step, float m) {
+        int q = slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+        a[q] += step.x * m;
+        a[q + 1] += step.y * m;
+        a[q + 2] += step.z * m;
     }
 
     /** {@link #resolveHands} in the space {@code x} (model -> view) + view-space hand frames and poles. */
@@ -453,11 +660,11 @@ public final class GunRig extends GunPoser {
     /**
      * Pose -> {@link #palette}. {@code magNodes}: seated magazine's {@code show} beats {@code def.hide}. {@code rounds} /
      * {@code spent}: feed counts for round / shell nodes. {@code cases}: spent cases on the round nodes past
-     * {@code rounds} (cylinder: the round mesh, only its head shows). {@code held}: per round node, a held round model
-     * drawn there => its children hidden; null => none.
+     * {@code rounds} (baked round mesh: only its head shows; empty node: WFLib's case). {@code held}: per round node, a
+     * round model drawn there => its children hidden; null => none. {@code d}: this holder's followers.
      */
     void pose(GunAnimator.Sample s, PlacementNodes placed, @Nullable MagNodes magNodes, int rounds, int spent,
-              int cases, @Nullable boolean[] held) {
+              int cases, @Nullable boolean[] held, Drawn d) {
         blendState(s);
         if (trigger >= 0 && s.triggerPull > 0) {
             int q = trigger * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
@@ -484,11 +691,11 @@ public final class GunRig extends GunPoser {
             }
         }
         boolean unload = s.action == GunAction.UNLOAD;
-        unloadTaken = unload && (unloadTaken || heldRound >= 0 && keys(s, MotionChannel.ROUND)
+        d.unloadTaken = unload && (d.unloadTaken || heldRound >= 0 && keys(s, MotionChannel.ROUND)
                 && a[heldRound * NodeTable.TRS_STRIDE + NodeTable.SCALE] > 0);
-        int shown = unloadTaken ? rounds - 1 : rounds;
+        int shown = d.unloadTaken ? rounds - 1 : rounds;
         for (int i = 0; i < roundSlots.length; i++) {
-            if (shown + cases <= roundCounts[i]) {
+            if (d.emptied || shown + cases <= roundCounts[i]) {
                 table.setScale(a, roundSlots[i], 0, 0, 0);
             } else if (held != null && held[i]) {
                 for (int c : roundChildren[i]) {
@@ -507,6 +714,19 @@ public final class GunRig extends GunPoser {
         if (heldRound >= 0 && !keys(s, MotionChannel.ROUND)) {
             table.setScale(a, heldRound, 0, 0, 0);
         }
+        if (d.carries) {
+            for (int c : heldChildren) {
+                table.setScale(a, c, 0, 0, 0);
+            }
+        }
+        if (extractor >= 0 && d.extracts) {
+            float out = extraction(s.actionElapsed, def.effects().ejectDelay());
+            shift(extractor, extractorStep, out);
+            // the star lifts every rim: cases leave, live cartridges drop back with it
+            for (int i = 0; i < roundSlots.length; i++) {
+                shift(roundSlots[i], roundStep[i], out);
+            }
+        }
         if (drum >= 0) {
             int q = drum * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
             long t = System.nanoTime();
@@ -515,19 +735,19 @@ public final class GunRig extends GunPoser {
                     : unload && unloadTurn >= 0 ? Math.clamp((s.actionElapsed - unloadTurn) / DRUM_TURN, 0F, 1F) : 0;
             float eased = u * u * u * (10 - 15 * u + 6 * u * u);
             float turns = rounds > 0 && loop ? rounds - 1 + eased : rounds > 0 && unload ? rounds - eased : rounds;
-            if (loop && Float.isFinite(drumShown)) turns = Math.max(turns, drumShown / drumStep);
-            float target = drumStep * turns, gap = drumShown - target;
+            if (loop && Float.isFinite(d.drumShown)) turns = Math.max(turns, d.drumShown / drumStep);
+            float target = drumStep * turns, gap = d.drumShown - target;
             if (!(Math.abs(gap) <= 2 * Math.abs(drumStep))) {
-                drumShown = target;
-                drumRate = 0;
+                d.drumShown = target;
+                d.drumRate = 0;
             } else {
-                float dt = Math.min(0.1F, (t - drumNanos) * 1e-9F), c = drumRate + DRUM_OMEGA * gap;
+                float dt = Math.min(0.1F, (t - d.drumNanos) * 1e-9F), c = d.drumRate + DRUM_OMEGA * gap;
                 float decay = (float) Math.exp(-DRUM_OMEGA * dt);
-                drumShown = target + (gap + c * dt) * decay;
-                drumRate = (drumRate - DRUM_OMEGA * c * dt) * decay;
+                d.drumShown = target + (gap + c * dt) * decay;
+                d.drumRate = (d.drumRate - DRUM_OMEGA * c * dt) * decay;
             }
-            drumNanos = t;
-            leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateZ(drumShown);
+            d.drumNanos = t;
+            leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateZ(d.drumShown);
             a[q] = leafTurn.x;
             a[q + 1] = leafTurn.y;
             a[q + 2] = leafTurn.z;
@@ -547,9 +767,9 @@ public final class GunRig extends GunPoser {
         GltfPose.evaluate(model.layout(), a, palette, model.morphs(), morphs, scratch);
         freeRoll = gate < 0 ? 0 : freeRoll(s.action, s.actionElapsed);
         long now = System.nanoTime();
-        float push = s.action == GunAction.LOAD_START_EMPTY ? 0 : gatePush(), dt = Math.min(0.1F, (now - gateNanos) * 1e-9F);
-        gateNanos = now;
-        push = gateShown = Math.max(push, gateShown - dt / GATE_RETURN);
+        float push = s.action == GunAction.LOAD_START_EMPTY ? 0 : gatePush(), dt = Math.min(0.1F, (now - d.gateNanos) * 1e-9F);
+        d.gateNanos = now;
+        push = d.gateShown = Math.max(push, d.gateShown - dt / GATE_RETURN);
         if (push > 0) {
             int q = gate * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
             leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateX(push * gateLift);

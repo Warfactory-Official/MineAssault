@@ -15,7 +15,8 @@
   "operations": [
     "charging_handle",
     "trigger",
-    "selector"
+    "selector",
+    "bolt"
   ],
   "rpm": 800,
   "cycle": {

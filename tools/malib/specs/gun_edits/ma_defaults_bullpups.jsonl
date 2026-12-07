@@ -63,3 +63,56 @@
 {"gun": "tavor", "op": "piece", "name": "trigger blade", "box": [[5.32, -29.7, -71.73], [16.83, 0.64, -50.19]], "under": "trigger", "nodes": "raw:^Cube\\.003_3$", "islands": true, "time": "2026-12-06T02:48:55+00:00"}
 {"gun": "tkb0146", "op": "piece", "name": "trigger blade", "box": [[-6.54, -45.68, -3.88], [3.85, -2.84, 12.79]], "under": "trigger", "nodes": "raw:^Object_21\\.body_00$", "islands": true, "time": "2026-12-06T02:48:58+00:00"}
 {"gun": "tkb408", "op": "piece", "name": "trigger blade", "box": [[-5.33, -32.77, -28.87], [5.71, 7.28, 11.63]], "under": "trigger", "nodes": "raw:^Object_16\\.Body_00$", "islands": true, "time": "2026-12-06T02:49:02+00:00"}
+{"gun": "aug", "op": "chamber-seat", "at": 150, "time": "2026-12-07T05:45:59+00:00"}
+{"gun": "aug", "op": "port", "box": [[1.4, 47, 146], [150, 63.5, 232]], "time": "2026-12-07T05:45:59+00:00"}
+{"gun": "aug", "op": "bolt-body", "under": "bolt", "shape": "carrier", "length": 85, "width": 14, "height": 15, "lift": 2, "time": "2026-12-07T05:45:59+00:00"}
+{"gun": "em2", "op": "reparent", "node": "raw:^Object_24[.]charginghandle_01$", "to": "raw:^em2 bolt$", "time": "2026-12-07T05:46:03+00:00"}
+{"gun": "em2", "op": "reparent", "node": "raw:^Object_21[.]charginghandle_01$", "to": "raw:^em2 bolt$", "time": "2026-12-07T05:46:03+00:00"}
+{"gun": "em2", "op": "chamber-seat", "time": "2026-12-07T05:46:03+00:00"}
+{"gun": "f2000", "op": "chamber-seat", "time": "2026-12-07T05:46:09+00:00"}
+{"gun": "groza", "op": "chamber-seat", "at": -24, "time": "2026-12-07T05:46:59+00:00"}
+{"gun": "groza", "op": "port", "box": [[-20.3, 24.5, -23], [150, 40, 72]], "time": "2026-12-07T05:46:59+00:00"}
+{"gun": "kochevnik", "op": "chamber-seat", "time": "2026-12-07T05:47:14+00:00"}
+{"gun": "kochevnik", "op": "port", "box": [[-17, 33, 66], [150, 52, 128]], "time": "2026-12-07T05:47:14+00:00"}
+{"gun": "mdr", "op": "chamber-seat", "time": "2026-12-07T05:49:02+00:00"}
+{"gun": "mkr", "op": "chamber-seat", "time": "2026-12-07T05:49:13+00:00"}
+{"gun": "p90", "op": "part", "role": "bolt", "nodes": ["raw:^p90 bolt_7$"], "time": "2026-12-07T05:49:16+00:00"}
+{"gun": "p90", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.65, "time": "2026-12-07T05:49:16+00:00"}
+{"gun": "p90", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "selector", "bolt"], "time": "2026-12-07T05:49:16+00:00"}
+{"gun": "p90", "op": "frame", "role": "eject", "at": [0.2, -6.0, 90.0], "rotation": [0, 0, -0.7071068, 0.7071068], "time": "2026-12-07T05:49:16+00:00"}
+{"gun": "p90", "op": "chamber-seat", "at": 54, "time": "2026-12-07T05:49:16+00:00"}
+{"gun": "pdr_c", "op": "chamber-seat", "time": "2026-12-07T05:49:19+00:00"}
+{"gun": "rfb", "op": "chamber-seat", "time": "2026-12-07T05:50:08+00:00"}
+{"gun": "sar21", "op": "chamber-seat", "at": 154, "time": "2026-12-07T05:50:18+00:00"}
+{"gun": "sar21", "op": "port", "box": [[-5.8, 8.5, 153], [150, 25.5, 222]], "keep": "raw:^Cylinder_0$", "time": "2026-12-07T05:50:18+00:00"}
+{"gun": "sar21", "op": "bolt-body", "under": "bolt", "shape": "carrier", "length": 70, "width": 13, "height": 15, "lift": 3, "time": "2026-12-07T05:50:18+00:00"}
+{"gun": "tavor", "op": "chamber-seat", "at": 113, "time": "2026-12-07T05:50:26+00:00"}
+{"gun": "tavor", "op": "port", "box": [[5.3, 26, 121], [150, 50, 208]], "time": "2026-12-07T05:50:26+00:00"}
+{"gun": "tavor", "op": "bolt-body", "under": "bolt", "shape": "carrier", "length": 90, "width": 14, "height": 19, "lift": 7, "time": "2026-12-07T05:50:26+00:00"}
+{"gun": "tkb0146", "op": "chamber-seat", "time": "2026-12-07T05:50:32+00:00"}
+{"gun": "vhs2", "op": "chamber-seat", "time": "2026-12-07T05:51:25+00:00"}
+{"gun": "sks", "op": "chamber-seat", "at": 90, "time": "2026-12-07T05:55:06+00:00"}
+{"gun": "sks", "op": "port", "box": [[-12, 52, 83], [150, 64, 130]], "time": "2026-12-07T05:55:06+00:00"}
+{"gun": "l85a2", "op": "chamber-seat", "time": "2026-12-07T05:56:32+00:00"}
+{"gun": "l85a2", "op": "port", "box": [[-10.2, 49, 140], [150, 61, 196]], "time": "2026-12-07T05:56:32+00:00"}
+{"gun": "l85a3", "op": "chamber-seat", "time": "2026-12-07T05:57:02+00:00"}
+{"gun": "l85a3", "op": "port", "box": [[-9.6, 49.3, 140], [150, 61.4, 196]], "time": "2026-12-07T05:57:02+00:00"}
+{"gun": "l86a2", "op": "piece", "name": "l86 carrier", "box": [[-12, 20, 175], [20, 56, 260]], "nodes": "raw:^Object_11$", "islands": true, "under": "bolt", "time": "2026-12-07T05:57:49+00:00"}
+{"gun": "l86a2", "op": "piece", "name": "l86 handle knob", "box": [[17, 30, 195], [37, 72, 216]], "nodes": "raw:^Object_10$", "islands": true, "under": "bolt", "time": "2026-12-07T05:57:49+00:00"}
+{"gun": "l86a2", "op": "chamber-seat", "time": "2026-12-07T05:57:49+00:00"}
+{"gun": "l86a2", "op": "port", "box": [[-1.5, 28.5, 181], [150, 37, 236]], "time": "2026-12-07T05:57:49+00:00"}
+{"gun": "malyuk", "op": "chamber-seat", "time": "2026-12-07T05:59:04+00:00"}
+{"gun": "malyuk", "op": "port", "box": [[4.0, 19.5, 117], [150, 32, 163]], "time": "2026-12-07T05:59:04+00:00"}
+{"gun": "qbz95", "op": "chamber-seat", "time": "2026-12-07T05:59:28+00:00"}
+{"gun": "qbz95", "op": "port", "box": [[-5.6, 14, 126], [150, 28, 192]], "time": "2026-12-07T05:59:28+00:00"}
+{"gun": "tkb408", "op": "chamber-seat", "time": "2026-12-07T05:59:35+00:00"}
+{"gun": "tkb408", "op": "port", "box": [[-6.5, 20, 119], [150, 31, 162]], "time": "2026-12-07T05:59:35+00:00"}
+{"gun": "rm277", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.75, "time": "2026-12-07T05:59:42+00:00"}
+{"gun": "rm277", "op": "squeeze", "nodes": "raw:^Object_13[.]bolt_4$", "short": 25, "time": "2026-12-07T05:59:42+00:00"}
+{"gun": "rm277", "op": "chamber-seat", "time": "2026-12-07T05:59:42+00:00"}
+{"gun": "famas", "op": "piece", "name": "famas handle slide", "box": [[-8, 40, -110], [8, 62, -65]], "nodes": "raw:^Object_19$", "islands": true, "under": "charging_handle", "time": "2026-12-07T06:03:18+00:00"}
+{"gun": "famas", "op": "reparent", "node": "raw:^Object_20$", "to": "raw:^famas charging handle$", "time": "2026-12-07T06:03:18+00:00"}
+{"gun": "famas", "op": "chamber-seat", "time": "2026-12-07T06:03:18+00:00"}
+{"gun": "famas", "op": "port", "box": [[-5.9, 14, 137], [150, 22.5, 192]], "time": "2026-12-07T06:03:18+00:00"}
+{"gun": "bullpups/pdr_c", "op": "port", "box": [[-6, 20.5, 44], [150, 38.5, 122]], "time": "2026-12-07T10:45:41+00:00"}
+{"gun": "bullpups/pdr_c", "op": "bolt-body", "under": "bolt", "length": 70, "radius": 8, "time": "2026-12-07T10:45:41+00:00"}

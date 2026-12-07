@@ -49,7 +49,14 @@
      "drawEmpty"
     ],
     "byAction": {
-     "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0}}
+     "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0}},
+     "reloadEmpty": {
+      "pull": [0.0, 0.0, 0.14525],
+      "keys": {
+       "reload_tactical": [[0.0, 0.7797]],
+       "reload_empty": [[1.65, 0.7797], [1.9, 0.7797], [1.9667, 1.0], [2.0333, 1.0], [2.0667, 0.0]]
+      }
+     }
     }
    },
    "magazine": {
@@ -79,7 +86,7 @@
   "prefix": ["scar_h/", "scar_l/"],
   "events": ["dry_fire", "fire_select", "mag_drop_sound/iw8_phys_mag_drop_ar_metal_dirt_04"],
   "description": "[MA] SCAR family motions (TACZ scar_h)",
-  "credits": "# Credit required\n\n- `models/motions/scar/*.glb`, `sounds/scar_h/*.ogg`: TACZ default gun pack `tacz_default_gun` scar_h (`gun/scar_h`) clips + foley, extracted by `tools/ma.py motion-extract scar_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0."
+  "credits": "# Credit required\n\n- `models/motions/scar/*.glb`, `sounds/scar_h/*.ogg`: TACZ default gun pack `tacz_default_gun` scar_h (`gun/scar_h`) clips + foley, extracted by `tools/ma.py motion-extract scar_family`. Authors: TACZ Dev Team. License: CC BY-NC-ND 4.0.\n- `models/motions/scar_nrch/*.glb` (non-reciprocating handle family `scar_nrch`): the `scar` clips above with a `charging_handle` channel added and the left hand following it; not rewritten by motion-extract."
  },
  "actions": {
   "draw": [{"clip": "draw", "start": 0, "end": 0.0667}, {"clip": "draw", "start": 0.0667, "end": 0.4323}],

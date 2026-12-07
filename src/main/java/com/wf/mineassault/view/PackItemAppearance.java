@@ -10,6 +10,8 @@ import com.wf.mineassault.view.debug.ViewObserver;
 import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.fx.client.MuzzleFx;
+import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.gun.Underbarrel;
@@ -28,6 +30,8 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -65,6 +69,8 @@ public final class PackItemAppearance implements ItemAppearance {
     private PackItemFx fx;
     @Nullable
     private PackItemMounts mounts;
+    /** {@link #emptyRoundNodes}: slots + counts. */
+    private int[] roundSlots = {}, roundCounts = {};
     /** Pose of the last {@link #transform}: gun model space for {@link #mounts}. */
     private final Matrix4f placed = new Matrix4f();
 
@@ -114,7 +120,22 @@ public final class PackItemAppearance implements ItemAppearance {
             int port = role(t, RigRole.EJECT);
             fx = new PackItemFx(gun, idlePalette, muzzle, port >= 0 ? new Matrix4f(idlePalette[port]) : null, magSlot);
             mounts = new PackItemMounts(gun, semanticGun, idlePalette, magSlot);
+            emptyRoundNodes(t);
         }
+    }
+
+    /** Round nodes without meshes of their own (children), as {@link GunRig} tells them. */
+    private void emptyRoundNodes(NodeTable t) {
+        int[] parents = t.parentSlots();
+        List<int[]> empty = new ArrayList<>();
+        gun.parts().roundNodes().forEach((name, count) -> {
+            int slot = t.slotOfName(name);
+            if (slot >= 0 && Arrays.stream(parents).noneMatch(p -> p == slot)) {
+                empty.add(new int[]{slot, count});
+            }
+        });
+        roundSlots = empty.stream().mapToInt(e -> e[0]).toArray();
+        roundCounts = empty.stream().mapToInt(e -> e[1]).toArray();
     }
 
     /** Last {@link #transform} pose: gun model -> pose space. */
@@ -176,11 +197,26 @@ public final class PackItemAppearance implements ItemAppearance {
         return clips.idleTime();
     }
 
-    /** Fitted attachments on the idle gun, at the pose {@link #transform} just placed it. */
+    /** Fitted attachments and loaded chambers of the idle gun, at the pose {@link #transform} just placed it. */
     public void mounts(ItemStack stack, ItemDisplayContext ctx, int light, int overlay) {
         if (mounts != null) {
             mounts.draw(stack, ctx, light, overlay, placed);
+            chambers(stack, ctx, light);
         }
+    }
+
+    /** Rounds and cases on the empty round nodes (cylinders, launcher tubes); the held round stays hidden. */
+    private void chambers(ItemStack stack, ItemDisplayContext ctx, int light) {
+        if (roundSlots.length == 0 || !GunLogic.internalFeed(gun)) {
+            return;
+        }
+        GunState s = Guns.state(stack);
+        if (s.mag().isPresent()) {
+            return;
+        }
+        int cases = GunLogic.cylinder(gun) ? s.spent() : 0;
+        HeldRounds.idle(roundSlots, roundCounts, idlePalette, s.internal(), cases,
+                cases == 0 ? null : MuzzleFx.defaultRound(gun, s), placed, light, PackItemMounts.pass(ctx));
     }
 
     /** Debug node overlay of the idle gun at the last {@link #transform}; nothing until a gun model is loaded. */

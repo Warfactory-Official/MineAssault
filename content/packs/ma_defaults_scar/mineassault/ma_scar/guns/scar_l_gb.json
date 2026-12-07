@@ -466,5 +466,8 @@
   "barrel": {
     "perShot": 1.91,
     "tau": 124
-  }
+  },
+  "hide": [
+    "Object_4"
+  ]
 }

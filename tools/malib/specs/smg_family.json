@@ -99,6 +99,13 @@
   },
   "parts": {
    "charging_handle": "charge_handle",
+   "bolt": {
+    "node": "charge_handle",
+    "actions": ["fire", "charge", "reloadEmpty", "loadStart", "inspect", "inspectEmpty", "inspectUnloaded"],
+    "byAction": {
+     "fire": {"pull": [0.0, 0.0, 0.0754], "keys": [[0.0, 0.0], [0.017, 1.0], [0.033, 1.0], [0.066, 0.0]]}
+    }
+   },
    "magazine": {"node": "mag_and_bullet", "origin": "mag_socket"},
    "trigger": {
     "pull": [0.0, 0.0, 0.004],
@@ -172,5 +179,5 @@
  },
  "commits": {"reloadTactical": 1.6667, "reloadEmpty": 2.4},
  "tails": {},
- "partsOnly": {"fire": ["charging_handle", "trigger"]}
+ "partsOnly": {"fire": ["charging_handle", "bolt", "trigger"]}
 }

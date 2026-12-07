@@ -92,7 +92,7 @@ public final class ActionAdmission {
             case CYCLE -> d.action() != GunDef.Action.MANUAL ? null : clip(kind, d, GunAction.CYCLE);
             case UNLOAD -> {
                 boolean internal = GunLogic.internalFeed(d);
-                if (internal ? s.internal().isEmpty() : s.mag().isEmpty()) {
+                if (internal ? s.internal().isEmpty() && !(GunLogic.cylinder(d) && s.spent() > 0) : s.mag().isEmpty()) {
                     yield null;
                 }
                 yield clip(kind, d, !internal && !GunActions.seatedBoxed(s) && ActionTimes.has(d, GunAction.BELT_REMOVE)

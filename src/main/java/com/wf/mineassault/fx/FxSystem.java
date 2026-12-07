@@ -40,7 +40,7 @@ public final class FxSystem implements MineAssaultSystem {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("fx-15");
+        PayloadRegistrar r = event.registrar("fx-16");
         r.playToClient(GunEvent.TYPE, GunEvent.CODEC, (a, ctx) -> GunFx.onEvent(a));
         r.playToClient(GunSound.TYPE, GunSound.CODEC, (a, ctx) -> GunFx.onSound(a));
         r.playToClient(HitConfirm.TYPE, HitConfirm.CODEC, (a, ctx) -> GunFx.onHit(a));

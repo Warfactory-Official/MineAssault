@@ -188,6 +188,9 @@ class GunDrawStateTest {
         assertNull(plan(SHOTGUN, internal(SHOTGUN, cap), GunAction.LOAD_LOOP, feed(false, false, false, null, r)).incomingRound());
                 assertEquals(1, GunDrawState.plan(SHOTGUN, s, GunAction.LOAD_LOOP, feed(false, false, false, null, r), true, true,
                 true).shown(), "held-round node carries the incoming round");
+        GunDrawState.Plan stale = plan(SHOTGUN, s, GunAction.LOAD_START_EMPTY, feed(false, false, false, DRUM_IN, r));
+        assertNull(stale.md(), "magazine left over from another gun's swap");
+        assertSame(SHELL, stale.incomingRound());
     }
 
     @Test
@@ -271,5 +274,127 @@ class GunDrawStateTest {
         assertFalse(GunDrawState.dropping(true, false, false, true, false, true, true));
         assertFalse(GunDrawState.dropping(true, false, false, true, true, false, true));
         assertFalse(GunDrawState.dropping(true, false, false, true, true, true, false));
+    }
+
+    @Test
+    void stillGunSeatsItsRoundsThenItsCases() {
+        MagContents two = rounds(2);
+        assertEquals(new HeldRounds.Seated(BALL, false), HeldRounds.seated(1, two, 3, SHELL));
+        assertEquals(new HeldRounds.Seated(SHELL, true), HeldRounds.seated(2, two, 3, SHELL));
+        assertEquals(new HeldRounds.Seated(SHELL, true), HeldRounds.seated(4, two, 3, SHELL));
+        assertNull(HeldRounds.seated(5, two, 3, SHELL), "empty chamber");
+        assertNull(HeldRounds.seated(0, MagContents.EMPTY, 0, null));
+    }
+
+    @Test
+    void inspectTakesTheChamberedShellOut() {
+        ResourceLocation slug = ResourceLocation.parse("wflib:12ga/slug"), buck = ResourceLocation.parse("wflib:12ga/buck");
+        GunState s = new GunState(Optional.empty(), MagContents.of(List.of(new Run(buck, 3)), 1), Optional.of(slug),
+                Bolt.READY, SHOTGUN.fireModes().getFirst(), Map.of());
+        assertEquals(slug, GunDrawState.carried(s, GunAction.INSPECT, null, true, () -> SHELL), "mixed load");
+        assertEquals(buck, GunDrawState.carried(s, GunAction.UNLOAD, null, true, () -> SHELL), "unload: the tube");
+        assertEquals(SHELL, GunDrawState.carried(s, GunAction.LOAD_LOOP, SHELL, true, () -> null));
+        assertNull(GunDrawState.carried(s, GunAction.INSPECT, null, false, () -> SHELL));
+        GunState open = s.withChamber(Optional.empty(), Bolt.READY);
+        assertEquals(buck, GunDrawState.carried(open, GunAction.INSPECT, null, true, () -> SHELL));
+        assertEquals(SHELL, GunDrawState.carried(open.withInternal(MagContents.EMPTY), GunAction.INSPECT, null, true,
+                () -> SHELL));
+    }
+
+    @org.junit.jupiter.api.io.TempDir
+    Path dir;
+
+    @Test
+    void extractorOnlyStrokesWithSomethingToPushOut() throws java.io.IOException {
+        GunDef d = CylinderTest.revolver(dir);
+        GunState topUp = internal(d, 2), fired = topUp.withSpent(2);
+        assertFalse(GunDrawState.ejects(d, topUp, GunAction.LOAD_START, false), "live cartridges only");
+        assertTrue(GunDrawState.ejects(d, fired, GunAction.LOAD_START, false));
+        assertTrue(GunDrawState.ejects(d, topUp, GunAction.UNLOAD, false), "unload throws the live ones");
+        assertFalse(GunDrawState.ejects(d, topUp, GunAction.UNLOAD, true), "taken out by hand");
+        assertFalse(GunDrawState.ejects(d, internal(d, 0), GunAction.UNLOAD, false));
+        assertFalse(GunDrawState.ejects(d, fired, GunAction.INSPECT, false));
+        assertFalse(GunDrawState.ejects(RIFLE, internal(RIFLE, 1), GunAction.UNLOAD, false));
+        GunRig.Drawn drawn = new GunRig.Drawn();
+        drawn.extract(GunAction.LOAD_START, true);
+        drawn.extract(GunAction.LOAD_START, false);
+        assertTrue(drawn.extracts, "cases committed server-side mid stroke: stroke finishes");
+        drawn.extract(GunAction.LOAD_LOOP, false);
+        assertFalse(drawn.extracts);
+    }
+
+    @Test
+    void followersDroppedForAnotherGunOrHolder() {
+        GunRig.Drawn d = new GunRig.Drawn();
+        Object a = new Object(), b = new Object();
+        assertTrue(d.follow(a, 1, GunAction.IDLE));
+        d.drumShown = 2;
+        d.drumRate = 1;
+        d.gateShown = 1;
+        d.extracts = true;
+        assertFalse(d.follow(a, 1, GunAction.IDLE));
+        assertEquals(2, d.drumShown);
+        assertTrue(d.follow(b, 1, GunAction.IDLE), "another gun");
+        assertTrue(Float.isNaN(d.drumShown) && d.drumRate == 0 && d.gateShown == 0 && !d.extracts);
+        assertTrue(d.follow(b, 2, GunAction.IDLE), "another holder (spectating)");
+        assertTrue(d.follow(b, 2, GunAction.DRAW), "an identical gun drawn");
+        assertFalse(d.follow(b, 2, GunAction.DRAW), "same draw");
+    }
+
+    @Test
+    void cylinderCasesAndRoundsLeaveAtTheEjectStroke() throws java.io.IOException {
+        GunDef d = CylinderTest.revolver(dir);
+        float eject = d.effects().ejectDelay();
+        GunState s = internal(d, 1).withSpent(3);
+        assertEquals(3, GunDrawState.cases(d, s, null, 0));
+        for (GunAction a : new GunAction[]{GunAction.LOAD_START, GunAction.UNLOAD}) {
+            assertEquals(3, GunDrawState.cases(d, s, a, eject - 0.05F), a + " before the stroke");
+            assertEquals(0, GunDrawState.cases(d, s, a, eject), a + " past it");
+        }
+        assertEquals(0, GunDrawState.cases(d, s, GunAction.LOAD_LOOP, 0));
+        assertFalse(GunDrawState.unloaded(d, GunAction.UNLOAD, eject - 0.05F, false));
+        assertTrue(GunDrawState.unloaded(d, GunAction.UNLOAD, eject, false), "live rounds leave too");
+        assertFalse(GunDrawState.unloaded(d, GunAction.UNLOAD, eject, true), "taken out by hand");
+        assertFalse(GunDrawState.unloaded(d, GunAction.LOAD_START, eject, false));
+        assertFalse(GunDrawState.unloaded(RIFLE, GunAction.UNLOAD, 9, false));
+        assertFalse(ChamberView.eligible(d), "a cylinder shows its own chambers");
+        assertTrue(ChamberView.eligible(RIFLE));
+    }
+
+    /** loadStart + charge on an empty magwell: the server seats the magazine after the stroke. */
+    @Test
+    void chargeChambersTheIncomingMagazinesTopRound() {
+        MagIncoming in = new MagIncoming(DRUM, 100, BALL);
+        GunState bare = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
+                MAGGUN.fireModes().getFirst(), Map.of());
+        GunDrawState.Plan p = plan(MAGGUN, bare, GunAction.CHARGE, feed(false, true, false, in, NONE));
+        assertTrue(p.md().incoming());
+        assertEquals(BALL, p.next());
+        // an empty magazine still seated until the commit
+        assertEquals(BALL, plan(MAGGUN, seated(MAGGUN, box(0)), GunAction.CHARGE, feed(false, true, false, in, NONE))
+                .next());
+        // committed: the seated one feeds, whatever is left of the prediction
+        assertEquals(BALL, plan(MAGGUN, seated(MAGGUN, box(7)), GunAction.CHARGE, feed(false, true, false, null, NONE))
+                .next());
+        ResourceLocation other = ResourceLocation.parse("matest:other");
+        // a charge clip drops no magazine
+        assertEquals(BALL, GunDrawState.plan(MAGGUN, seated(MAGGUN, box(7)), GunAction.CHARGE,
+                feed(false, true, false, new MagIncoming(DRUM, 5, other), NONE), true, false, false).next());
+        // no reload running: nothing to chamber
+        assertNull(plan(MAGGUN, bare, GunAction.IDLE, feed(false, false, false, in, NONE)).next());
+    }
+
+    /** The whole path: that round is what {@link ChamberView} pushes home on the forward stroke. */
+    @Test
+    void theIncomingRoundIsDrawnOnTheForwardStroke() {
+        ChamberView view = new ChamberView();
+        ChamberView.Shown shown = null;
+        for (float[] frame : new float[][]{{0, 0}, {0.1F, 0.05F}, {0.2F, 0.09F}, {0.3F, 0.05F}}) {
+            shown = view.step(new ChamberView.In(GunAction.CHARGE, frame[0], ChamberView.Content.NONE, null,
+                    GunDrawState.next(null, true, new MagIncoming(DRUM, 30, BALL)), BALL, null, frame[1], false,
+                    0.057F, 0.07F));
+        }
+        assertEquals(ChamberView.Content.LIVE, shown.content());
+        assertEquals(BALL, shown.round());
     }
 }

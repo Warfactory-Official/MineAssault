@@ -121,6 +121,8 @@
    "bolt": {
     "node": "pull_handle",
     "byAction": {
+     "fire": {"node": "rotate"},
+     "fireLast": {"node": "rotate"},
      "drawEmpty": {"hold": {"clip": "static_bolt_caught", "time": 0.0}}
     }
    },
@@ -230,5 +232,5 @@
   "unload": 0.3,
   "drawEmpty": 0.1667
  },
- "partsOnly": {"fire": ["charging_handle", "trigger"], "fireLast": ["charging_handle", "trigger"]}
+ "partsOnly": {"fire": ["charging_handle", "bolt", "trigger"], "fireLast": ["charging_handle", "bolt", "trigger"]}
 }

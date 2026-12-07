@@ -39,6 +39,10 @@ final class HandFrame {
         Vector3fc turnPivot;
         Vector2fc turnLag;
         LeadDrop leadDrop;
+        /** {@link PortPresentation} offset, already faded for ADS / sprint, and the posed port (model space); null none. */
+        @Nullable
+        PortPresentation.Offset present;
+        Vector3fc port;
     }
 
     static final Vector3fc NO_SWAY = new Vector3f();
@@ -49,6 +53,15 @@ final class HandFrame {
     final WeaponPose pose = new WeaponPose();
     final Matrix4f x = new Matrix4f();
     final Matrix4f baseInverse = new Matrix4f();
+    /**
+     * Turn the port presentation gave the drawn gun / {@link #armGun}, view space. Arm orientations and poles are taken
+     * with it undone: hands go with the gun, wrists and forearms do not wind with it.
+     */
+    final Quaternionf presented = new Quaternionf(), armTurn = new Quaternionf();
+    /** {@link PortPresentation.Offset#freeTwist} of this frame. */
+    float freeTwist;
+    /** The drawn gun without the port presentation, model -> view: lasers and weapon lights. */
+    final Matrix4f aimed = new Matrix4f();
     /** Gun the arms are solved against: {@code view}, or its mirror for left arms. */
     Matrix4f armGun;
     /** Wall: pull m, drawn tilt deg; written by {@link Wall}, kept across frames (eased there). */
@@ -127,9 +140,26 @@ final class HandFrame {
         }
         base.invertAffine(baseInverse);
         armGun = view;
-        if (shoulder > 0) {
-            ShoulderSwap.pose(swap.set(baseInverse).mul(view), restX, shoulder);
+        presented.identity();
+        armTurn.identity();
+        freeTwist = in.present == null ? 0 : in.present.freeTwist();
+        PortPresentation.Offset present = in.present;
+        if (shoulder > 0 || present != null && !present.none()) {
+            swap.set(baseInverse).mul(view);
+            if (shoulder > 0) ShoulderSwap.pose(swap, restX, shoulder);
+            aimed.set(swap);
+            // on the drawn gun the arms hold: never the shot pose x
+            if (present != null && !present.none()) {
+                present.apply(swap, in.port, 1 - 2 * shoulder);
+                present.rotation(1 - 2 * shoulder, presented);
+                // a mirrored arm gun carries the turn mirrored back
+                present.rotation(in.leftArms() ? 2 * shoulder - 1 : 1 - 2 * shoulder, armTurn);
+            }
             view.set(base).mul(swap);
+        } else {
+            aimed.set(baseInverse).mul(view);
+        }
+        if (shoulder > 0) {
             ShoulderSwap.pose(x, restX, shoulder);
             if (in.leftArms()) {
                 armGun = armGunMirror.set(base).mul(ShoulderSwap.mirror(swapArms.set(swap), mirrorPlane));

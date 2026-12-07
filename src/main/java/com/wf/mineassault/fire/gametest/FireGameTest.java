@@ -608,7 +608,7 @@ public final class FireGameTest {
     /**
      * Fire sound by range, split at {@code fire.range} 64: {@code fire3p} (own range 48) to players 10 and 55 away,
      * {@code fireDistant} (256, volume 0.8, reach kept) 100 away, nothing 300 away; {@link GunEvent} (with the
-     * round's case) to a tracker. Shooter: {@code fire3p} + its {@link GunEvent} (Flashback recording).
+     * fired round) to a tracker. Shooter: {@code fire3p} + its {@link GunEvent} (Flashback recording).
      */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 40)
     public static void soundsAndEventsReachByRange(GameTestHelper h) {
@@ -640,8 +640,8 @@ public final class FireGameTest {
                         h.assertTrue(own.size() == 1 && own.getFirst().event().equals(fire3p), "shooter: fire3p " + own);
                         h.assertTrue(events(near, s.p).equals(List.of(GunAction.FIRE)), "tracker " + events(near, s.p));
                         h.assertTrue(near.sent.stream().filter(GunEvent.class::isInstance).map(GunEvent.class::cast)
-                                .filter(g -> g.entity() == s.p.getId()).map(GunEvent::casing).toList()
-                                .equals(List.of(Casing.RIFLE)), "fired round's case on the event");
+                                .filter(g -> g.entity() == s.p.getId()).map(g -> g.round().map(r -> Round.of(r).casing())).toList()
+                                .equals(List.of(Optional.of(Casing.RIFLE))), "fired round on the event");
                         h.assertTrue(events(s, s.p).equals(List.of(GunAction.FIRE)), "shooter " + events(s, s.p));
                     } finally {
                         cleanUp(h, near);

@@ -127,6 +127,13 @@
   "parts": {
    "cover": {"node": "cap", "actions": ["beltFeed", "unload", "inspect", "inspectEmpty", "inspectUnloaded", "draw"]},
    "charging_handle": "pull_handle",
+   "bolt": {
+    "node": "pull_handle",
+    "actions": ["fire", "charge", "reloadEmpty"],
+    "byAction": {
+     "fire": {"pull": [0.0, 0.0, 0.131], "keys": [[0.0, 0.0], [0.017, 1.0], [0.033, 1.0], [0.066, 0.0]]}
+    }
+   },
    "magazine": {
     "node": "ammoModel",
     "origin": "mag_socket",
@@ -236,5 +243,5 @@
  },
  "commits": {"reloadTactical": 5.3333, "reloadEmpty": 5.3333},
  "tails": {"draw": 0.3},
- "partsOnly": {"fire": ["trigger"]}
+ "partsOnly": {"fire": ["bolt", "trigger"]}
 }

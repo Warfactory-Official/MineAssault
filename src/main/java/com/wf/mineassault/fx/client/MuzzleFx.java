@@ -1,16 +1,23 @@
 package com.wf.mineassault.fx.client;
 
 import com.wf.gemrender.particle.*;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.AttachmentItem;
 import com.wf.mineassault.fx.CasingSound;
 import com.wf.mineassault.fx.debug.FxProbe;
+import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.Durability;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.ammo.api.Casing;
+import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.fx.api.WFLights;
+import com.wf.wflib.magazine.api.MagContents;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -21,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -30,7 +38,7 @@ import org.joml.Vector3f;
 
 import java.io.File;
 import java.util.ArrayDeque;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -67,6 +75,8 @@ public final class MuzzleFx {
     static final float EJECT_BACK = 0.4F;
     /** Launch speed factor of a {@link #kept} case: flicked by a hand-worked action, not the gas / recoil cycle. */
     static final float EJECT_HAND = 0.6F;
+    /** s past {@code ejectDelay} a ride case waits for the bolt to carry it out ({@link #rode}). */
+    static final float RIDE_GRACE = 0.35F;
     /** Cylinder dump: s between cases, spawn scatter (blocks, sigma) about EJECT, launch speed sigma (blocks/s). */
     static final float DUMP_STAGGER = 0.03F;
     static final double DUMP_SPREAD = 0.008, DUMP_DRIFT = 0.25;
@@ -77,12 +87,11 @@ public final class MuzzleFx {
 
     /**
      * {@code at}: client seconds, not before (manual cycle cue); {@code tick}: fallback clock start. {@code dump}:
-     * dropped out of an open cylinder, not flung from a port.
+     * dropped out of an open cylinder, not flung from a port. {@code breech}: released from it (undone by
+     * {@link #cancel}); {@code ride}: waiting for the bolt; {@code from}: where the bolt let go, null => the port.
      */
-    private record Case(FxKind kind, float at, long tick, boolean dump) {
-    }
-
-    private record Breech(int shooter, ResourceLocation weapon) {
+    private record Case(CaseKind kind, float at, long tick, boolean dump, @Nullable Breeches.Key breech,
+                        boolean ride, @Nullable Vec3 from) {
     }
 
     private static final class Pending {
@@ -95,8 +104,8 @@ public final class MuzzleFx {
     }
 
     private static final Int2ObjectOpenHashMap<Pending> PENDING = new Int2ObjectOpenHashMap<>();
-    /** Kept case of the last shot per shooter + weapon (host vs underbarrel), ejected at {@link #release}. */
-    private static final HashMap<Breech, FxKind> CHAMBERED = new HashMap<>();
+    /** Kept cases per shooter + weapon + gun, ejected at {@link #release}. */
+    static final Breeches BREECHES = new Breeches();
     private record Fouling(float level, long tick) {
     }
 
@@ -154,20 +163,29 @@ public final class MuzzleFx {
         return p == null || !hider ? p : new Preset(0, 0, 0, p.smoke, p.sparks, 0);
     }
 
-    /** A shot: flash + its case, kept in the breech for manual or open + internal feed (launchers), else ejected. */
-    public static void shot(Entity shooter, GunDef def, GunState s, Casing casing) {
+    /**
+     * A shot of variant {@code fired} (null unknown): flash + its case, kept in the breech for manual or open + internal
+     * feed (launchers), else ejected.
+     */
+    public static void shot(Entity shooter, GunDef def, GunState s, @Nullable ResourceLocation fired) {
         FxProbe.PROBE.shotCalls++;
         Pending p = PENDING.computeIfAbsent(shooter.getId(), k -> new Pending());
         p.def = def;
         p.flash = preset(def, s);
         p.flashes = p.flash == null ? 0 : Math.min(p.flashes + 1, MAX_FLASHES);
         p.flashTick = ticks;
-        FxKind k = FxKind.of(casing);
+        if (fired == null) {
+            return;
+        }
         if (kept(def)) {
-            CHAMBERED.put(new Breech(shooter.getId(), def.id()), k);
-        } else if (k != null) {
+            BREECHES.shot(key(shooter, def.id()), fired, GunLogic.cylinder(def));
+            return;
+        }
+        CaseKind k = CaseKind.of(fired, false);
+        if (k != null) {
             float delay = def.effects().ejectDelay();
-            queue(shooter, p, new Case(k, GunFx.latest() + delay, ticks + Math.round(delay * 20), false));
+            queue(shooter, p, new Case(k, GunFx.latest() + delay, ticks + Math.round(delay * 20), false, null, false,
+                    null));
         }
     }
 
@@ -185,22 +203,130 @@ public final class MuzzleFx {
     }
 
     /**
-     * Breech opened (cycle, load) at client second {@code at}: the last shot's kept case; cylinder: {@code cylinder}
-     * cases ({@link GunState#spent}) dumped, staggered {@link #DUMP_STAGGER}.
+     * Breech opened (cycle, load, unload) in state {@code s} (null unknown) at client second {@code at}: its kept case
+     * after {@code ejectDelay}; cylinder: {@link GunState#spent} cases dumped, staggered {@link #DUMP_STAGGER}.
+     * {@code ride}: the bolt carries it out ({@link #rode}), else {@link #RIDE_GRACE} later from the port.
      */
-    public static void release(Entity shooter, GunDef def, float at, int cylinder) {
-        FxKind k = CHAMBERED.remove(new Breech(shooter.getId(), def.id()));
-        if (k == null) {
+    public static void release(Entity shooter, GunDef def, @Nullable GunState s, float at, boolean ride) {
+        boolean dump = GunLogic.cylinder(def);
+        int spent = s == null ? 0 : dump ? s.spent() : s.bolt() == Bolt.SPENT ? 1 : 0;
+        List<ResourceLocation> out = BREECHES.release(key(shooter, def.id()), dump, spent,
+                () -> defaultRound(def, s));
+        queue(shooter, def, out, false, at, dump, ride);
+    }
+
+    /** Live {@code rounds} thrown out unfired (cycle / unjam of a chambered round, revolver unload), as {@link #release}. */
+    public static void live(Entity shooter, GunDef def, List<ResourceLocation> rounds, float at, boolean ride) {
+        queue(shooter, def, rounds, true, at, GunLogic.cylinder(def), ride);
+    }
+
+    private static void queue(Entity shooter, GunDef def, List<ResourceLocation> rounds, boolean live, float at,
+                              boolean dump, boolean ride) {
+        at += def.effects().ejectDelay() + (ride ? RIDE_GRACE : 0);
+        for (int i = 0; i < rounds.size(); i++) {
+            CaseKind k = CaseKind.of(rounds.get(i), live);
+            if (k == null) {
+                continue;
+            }
+            Pending p = PENDING.computeIfAbsent(shooter.getId(), id -> new Pending());
+            p.def = def;
+            float t = at + i * DUMP_STAGGER;
+            queue(shooter, p, new Case(k, t, ticks + Math.round((t - GunFx.now(0)) * 20), dump, key(shooter, def.id()),
+                    ride, null));
+        }
+    }
+
+    /** {@code shooter}'s action dropped: released cases not yet out stay in the gun. */
+    static void cancel(Entity shooter) {
+        Pending p = PENDING.get(shooter.getId());
+        if (p == null) {
             return;
         }
-        Pending p = PENDING.computeIfAbsent(shooter.getId(), i -> new Pending());
-        p.def = def;
-        at += def.effects().ejectDelay();
-        boolean dump = GunLogic.cylinder(def);
-        for (int i = 0, n = dump ? cylinder : 1; i < n; i++) {
-            float t = at + i * DUMP_STAGGER;
-            queue(shooter, p, new Case(k, t, ticks + Math.round((t - GunFx.now(0)) * 20), dump));
+        float now = GunFx.now(0);
+        p.cases.removeIf(c -> {
+            if (c.breech == null || c.at <= now) {
+                return false;
+            }
+            if (!c.kind.live()) {
+                // its own breech: after a slot change the hand already holds the next gun
+                BREECHES.cancel(c.breech);
+            }
+            return true;
+        });
+    }
+
+    /** The chambered case / round let go by the bolt at world {@code from} (its centre): the waiting ride case now. */
+    public static void rode(int shooter, ResourceLocation weapon, Vec3 from) {
+        Pending p = PENDING.get(shooter);
+        if (p == null) {
+            return;
         }
+        for (var it = p.cases.iterator(); it.hasNext(); ) {
+            Case c = it.next();
+            if (c.ride && weapon.equals(c.breech.weapon())) {
+                it.remove();
+                p.cases.addFirst(new Case(c.kind, 0, ticks, false, c.breech, false, from));
+                return;
+            }
+        }
+    }
+
+    /** {@code shooter}'s spent case has left the breech of its {@code weapon} with serial {@code gun}. */
+    public static boolean gone(int shooter, ResourceLocation weapon, long gun) {
+        Pending p = PENDING.get(shooter);
+        Breeches.Key k = new Breeches.Key(shooter, weapon, gun);
+        return BREECHES.released(k)
+                && (p == null || p.cases.stream().noneMatch(c -> k.equals(c.breech) && !c.kind.live()));
+    }
+
+    /** A spent case of a seen shot is still in {@code weapon}'s breech. */
+    static boolean holding(int shooter, ResourceLocation weapon) {
+        return BREECHES.holding(key(shooter, weapon));
+    }
+
+    /**
+     * Variant of the {@code newest}-th latest kept shot of {@code shooter}'s {@code weapon} with serial {@code gun}; null
+     * none seen. The drawn gun's serial, not the held one's: a gun being put away keeps its cases.
+     */
+    @Nullable
+    public static ResourceLocation fired(int shooter, ResourceLocation weapon, long gun, int newest) {
+        return BREECHES.fired(new Breeches.Key(shooter, weapon, gun), newest);
+    }
+
+    /** {@code weapon}'s breech in the gun {@code shooter} holds now. */
+    private static Breeches.Key key(Entity shooter, ResourceLocation weapon) {
+        long gun = shooter instanceof LivingEntity l && l.getMainHandItem().getItem() instanceof GunItem
+                ? Guns.state(l.getMainHandItem()).wear().serial() : 0;
+        return new Breeches.Key(shooter.getId(), weapon, gun);
+    }
+
+    private static Breeches.Key key(int shooter, ResourceLocation weapon) {
+        ClientLevel level = Minecraft.getInstance().level;
+        Entity e = level == null ? null : level.getEntity(shooter);
+        return e == null ? new Breeches.Key(shooter, weapon, 0) : key(e, weapon);
+    }
+
+    /** Variant assumed where none was seen: chambered, next fed, else the first of the feed's calibre; null none. */
+    @Nullable
+    public static ResourceLocation defaultRound(GunDef def, @Nullable GunState s) {
+        if (s != null) {
+            if (s.chamber().isPresent()) {
+                return s.chamber().get();
+            }
+            MagContents f = GunLogic.feed(def, s);
+            if (f != null && !f.isEmpty()) {
+                return f.top();
+            }
+        }
+        ResourceLocation calibre = null;
+        if (def.feed() instanceof GunDef.Feed.Internal in) {
+            calibre = in.calibres().isEmpty() ? null : in.calibres().getFirst();
+        } else if (!def.magazines().isEmpty()) {
+            MagazineDef m = MineAssault.content().magazines().get(def.magazines().getFirst());
+            calibre = m == null ? null : m.calibre();
+        }
+        List<AmmoVariant> of = calibre == null ? List.of() : Ammo.variantsOf(calibre);
+        return of.isEmpty() ? null : of.getFirst().id();
     }
 
     /**
@@ -244,7 +370,7 @@ public final class MuzzleFx {
             float now = GunFx.now(pt);
             while (!p.cases.isEmpty() && now >= p.cases.peek().at) {
                 Case c = p.cases.poll();
-                eject(level, p.def, c.kind, c.dump, eject, muzzle, dir, out, u, pt);
+                eject(level, p.def, c, eject, muzzle, dir, out, u, pt);
             }
         }
         if (p.flashes == 0 && p.cases.isEmpty()) {
@@ -307,12 +433,14 @@ public final class MuzzleFx {
     }
 
     /**
-     * Case from the chamber ({@code at} less {@link #CHAMBER_INSET} along {@code out}), mouth to the muzzle, spun
-     * mouth-out about {@code bore x out} ({@link #SPIN_YAW}) + tumble about {@code out}; {@link CaseFlight} until its
-     * first contact.
+     * Case from the chamber ({@code at} less {@link #CHAMBER_INSET} along {@code out}) or where the bolt let go of it,
+     * mouth to the muzzle, spun mouth-out about {@code bore x out} ({@link #SPIN_YAW}) + tumble about {@code out};
+     * {@link CaseFlight} until its first contact.
      */
-    static void eject(ClientLevel level, GunDef def, FxKind kind, boolean dump, Vec3 at, @Nullable Vec3 muzzle, Vec3 d,
-                      Vec3 out, Vec3 u, float pt) {
+    private static void eject(ClientLevel level, GunDef def, Case q, Vec3 at, @Nullable Vec3 muzzle, Vec3 d, Vec3 out,
+                              Vec3 u, float pt) {
+        CaseKind kind = q.kind;
+        boolean dump = q.dump;
         Vector3f o = new Vector3f((float) out.x, (float) out.y, (float) out.z);
         Vector3f b = muzzle == null ? new Vector3f((float) d.x, (float) d.y, (float) d.z)
                 : new Vector3f((float) (muzzle.x - at.x), (float) (muzzle.y - at.y), (float) (muzzle.z - at.z));
@@ -322,7 +450,7 @@ public final class MuzzleFx {
             at = at.add(RANDOM.nextGaussian() * DUMP_SPREAD, RANDOM.nextGaussian() * DUMP_SPREAD,
                     RANDOM.nextGaussian() * DUMP_SPREAD);
         } else {
-            at = at.subtract(out.scale(CHAMBER_INSET));
+            at = q.from != null ? q.from : at.subtract(out.scale(CHAMBER_INSET));
         }
         ParticleEmitter em = FxWorld.emitter(kind, at.x, at.y, at.z);
         if (em == null) {
@@ -339,7 +467,7 @@ public final class MuzzleFx {
             w = new Vector3f((float) RANDOM.nextGaussian(), (float) RANDOM.nextGaussian(),
                     (float) RANDOM.nextGaussian()).mul(SPIN_DUMP);
         } else {
-            float k = kept(def) ? EJECT_HAND : 1;
+            float k = kept(def) || kind.live() ? EJECT_HAND : 1;
             float r = k * EJECT_OUT * (0.8F + 0.4F * RANDOM.nextFloat());
             float up = k * EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat()) * (1 + (float) Math.min(0, out.y));
             float back = k * EJECT_BACK * RANDOM.nextFloat();
@@ -351,15 +479,15 @@ public final class MuzzleFx {
         }
         lastEjectV = new Vec3(vx - u.x, vy - u.y, vz - u.z);
         Vector3f v = new Vector3f((float) vx, (float) vy, (float) vz);
-        ParticleStyle style = ParticleBuffer.getInstance().style(kind.style());
-        float radius = kind.radius * FxKind.CASING_SCALE;
+        ParticleStyle style = ParticleBuffer.getInstance().style(CaseKind.style());
+        float radius = kind.radius() * CaseKind.SCALE;
         ParticleCollision.Contact c = ParticleCollision.predict(LevelContactProbe.of(level), style, at.x, at.y, at.z,
-                v.x, v.y, v.z, FxKind.CASING_LIFE, radius);
+                v.x, v.y, v.z, CaseKind.LIFE, radius);
         int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
         if (!CaseFlight.launch(kind, style, at.x, at.y, at.z, v, new Quaternionf().rotationTo(0, 1, 0, b.x, b.y, b.z),
                 w, c)) {
-            em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz, FxKind.CASING_LIFE,
-                    FxKind.CASING_SCALE, CaseFlight.phase(v.x, v.z, b), 1, radius, look);
+            em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz, CaseKind.LIFE, CaseKind.SCALE,
+                    CaseFlight.phase(v.x, v.z, b), 1, radius, look);
         }
         if (def.effects().ejectSmoke()) {
             ejectSmokes++;
@@ -446,7 +574,7 @@ public final class MuzzleFx {
 
     static void reset() {
         PENDING.clear();
-        CHAMBERED.clear();
+        BREECHES.clear();
         CaseFlight.reset();
         BarrelHeatFx.reset();
     }

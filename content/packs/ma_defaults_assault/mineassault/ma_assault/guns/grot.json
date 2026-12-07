@@ -13,6 +13,7 @@
     "semi"
   ],
   "operations": [
+    "charging_handle",
     "bolt",
     "trigger"
   ],
@@ -83,7 +84,7 @@
     }
   },
   "flash": "rifle",
-  "animationFamily": "ma_motions_scar:scar",
+  "animationFamily": "ma_motions_scar:scar_nrch",
   "sounds": {
     "dryFire": {
       "event": "ma_stalker:h/grot/dry",

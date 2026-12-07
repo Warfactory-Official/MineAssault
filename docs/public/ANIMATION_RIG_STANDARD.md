@@ -547,6 +547,25 @@ orientation = initial casing orientation
 Weapons without casing ejection do not provide it.
 MineAssault's existing ammunition model already associates casing behavior with `socket_eject`.
 
+## CHAMBER_SEAT
+
+Optional, `closed` and `manual` actions:
+
+```text
+CHAMBER_SEAT
+position = rim centre of the chambered round, on the bore
+axes     = weapon root (-Z toward the muzzle)
+```
+
+A static, meshless frame. It must not ride the bolt, slide or charging handle: the runtime reads how far those are open
+and adds the travel itself. With it, the chambered round or fired case is shown whenever the action is open, in any
+animation, with no per-clip authoring. Exact behaviour: PACK_FORMAT.md.
+
+With `EJECT` beside it, first person may also turn the gun so the player can see in (port presentation; skipped where
+the clip's arms would then cover more of the view). Place `EJECT` on
+the side of the bore the port is on: its offset from `CHAMBER_SEAT` is read as the port's facing (a `slide` gun's port
+counts as open upward).
+
 ---
 
 # 14. Magazine rig
@@ -744,6 +763,19 @@ but no:
 ```text
 MAG_SOCKET
 ```
+
+---
+
+## Revolvers
+
+```text
+CYLINDER
+└── EXTRACTOR      rod + star, rest = home
+```
+
+`EXTRACTOR` is pushed along the cylinder's +Z by the runtime during a `loadStart` / `unload` that has something to
+eject, timed from the gun's `ejectDelay`, and the chambered cases and cartridges ride it. Chamber nodes left empty show the actual loaded cartridges and fired cases
+(PACK_FORMAT.md, "Round and case models").
 
 ---
 

@@ -13,7 +13,8 @@
     "semi"
   ],
   "operations": [
-    "bolt_manipulation",
+    "charging_handle",
+    "bolt",
     "trigger",
     "selector"
   ],
@@ -84,7 +85,7 @@
     }
   },
   "flash": "rifle",
-  "animationFamily": "ma_motions_scar:scar",
+  "animationFamily": "ma_motions_scar:scar_nrch",
   "sounds": {
     "draw.1": {
       "event": "ma_motions_scar:scar_h/p05_ar_schotel_reload_raise",

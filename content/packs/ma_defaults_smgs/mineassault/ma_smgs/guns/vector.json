@@ -15,7 +15,8 @@
   ],
   "operations": [
     "charging_handle",
-    "trigger"
+    "trigger",
+    "bolt"
   ],
   "rpm": 1200,
   "ballistics": {

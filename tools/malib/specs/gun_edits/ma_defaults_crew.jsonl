@@ -2,3 +2,20 @@
 {"gun": "spg9", "op": "irons", "rear": [0.0, 169.0, -300.0], "front": [0.0, 169.0, -1172.0], "time": "2026-12-03T10:38:20+00:00"}
 {"gun": "m134", "op": "def", "path": "feed.belt.accepts", "value": ["ma_lmgs:mag/7.62x51_100_belt", "ma_gpmg:mag/7.62x51_100_belt", "ma_lmgs:mag/7.62x51_50_loose"], "time": "2026-12-03T23:20:04+00:00"}
 {"gun": "spg9", "op": "extras", "role": "load_socket", "key": "mineassaultInsertDepth", "value": 0.9, "time": "2026-12-04T18:59:44+00:00"}
+{"gun": "kord", "op": "frame", "role": "bolt", "at": [0.0, 39.0, -300.0], "time": "2026-12-07T05:19:13+00:00"}
+{"gun": "kord", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.18, "time": "2026-12-07T05:19:13+00:00"}
+{"gun": "kord", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:19:13+00:00"}
+{"gun": "m134", "op": "frame", "role": "bolt", "at": [0.0, 0.0, 50.0], "time": "2026-12-07T05:19:13+00:00"}
+{"gun": "m134", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.69, "time": "2026-12-07T05:19:13+00:00"}
+{"gun": "m134", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:19:13+00:00"}
+{"gun": "m2", "op": "piece", "name": "ma_m2_bolt_body", "box": [[-34, 40, 60], [34, 72, 265]], "nodes": ["raw:^bolt$"], "islands": true, "time": "2026-12-07T05:19:20+00:00"}
+{"gun": "m2", "op": "part", "role": "bolt", "nodes": ["raw:^ma_m2_bolt_body$"], "time": "2026-12-07T05:19:20+00:00"}
+{"gun": "m2", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.11, "time": "2026-12-07T05:19:20+00:00"}
+{"gun": "m2", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:19:20+00:00"}
+{"gun": "mk19", "op": "frame", "role": "bolt", "at": [0.0, 80.0, -34.0], "time": "2026-12-07T05:19:21+00:00"}
+{"gun": "mk19", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.95, "time": "2026-12-07T05:19:21+00:00"}
+{"gun": "mk19", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:19:21+00:00"}
+{"gun": "mk19", "op": "bolt-body", "under": "bolt", "at": [0.0, 80.0, -63.0], "length": 130, "radius": 23.4, "time": "2026-12-07T05:43:13+00:00"}
+{"gun": "mk19", "op": "port", "side": "bottom", "box": [[-24.0, -200.0, -55.0], [24.0, 105.0, 10.0]], "time": "2026-12-07T05:43:13+00:00"}
+{"gun": "kord", "op": "bolt-body", "under": "bolt", "at": [0.0, 39.0, -380.0], "length": 150, "radius": 12.5, "time": "2026-12-07T05:43:19+00:00"}
+{"gun": "m134", "op": "bolt-body", "under": "bolt", "at": [0.0, 0.0, -60.0], "length": 110, "radius": 8.0, "time": "2026-12-07T05:43:19+00:00"}

@@ -685,6 +685,24 @@ class MotionBindingTest {
                 targetTable, rest(targetTable), MPU));
     }
 
+    /** The chambered rim has one source of truth: {@code chamber_seat}, else the held round's extras. */
+    @Test
+    void chamberRimPrefersTheSeat() {
+        String nodes = """
+                {"nodes":[{"name":"r","children":[1,2],"extras":{"mineassaultRole":"root"}},
+                  {"name":"h","translation":[0,1,0],"extras":{"mineassaultRole":"held_round",
+                   "mineassaultRoundBase":[0,0,0],"mineassaultRoundNose":[0,0,-1],"mineassaultChamberRim":[0,0,2]}},
+                  {"name":"s","translation":[0,3,4]%s}]}
+                """;
+        for (boolean seat : new boolean[]{false, true}) {
+            JsonObject json = JsonParser.parseString(nodes.formatted(
+                    seat ? ",\"extras\":{\"mineassaultRole\":\"chamber_seat\"}" : "")).getAsJsonObject();
+            NodeTable table = table(json);
+            assertNear(seat ? new Vector3f(0, 3, 4) : new Vector3f(0, 1, 2), MotionBinding.chamberRim(
+                    SemanticRig.read(json, ModelFrames.read(json)), table, rest(table), new Matrix4f()));
+        }
+    }
+
     @Test
     void retargetTrackInterpolatesAndClampsToItsWindow() {
         float[][] keys = {{1, 2, 3, 0, 0, 0, 1, 1, 1, 1}, {3, 4, 5, 0, 0, 1, 0, 1, 1, 1}};

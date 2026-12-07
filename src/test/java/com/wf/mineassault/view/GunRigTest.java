@@ -320,4 +320,23 @@ class GunRigTest {
         assertThrows(IllegalStateException.class,
                 () -> GunRig.deriveButt(hiddenOnly, ref, new int[]{1}, 2, aligned, 0.04F, new Vector3f(), "t"));
     }
+
+    @Test
+    void extractorIsFullyOutAsTheCasesLeave() {
+        float d = 1.033F;
+        assertEquals(0, GunRig.extraction(0.9F, d), 1e-6F);
+        assertEquals(0, GunRig.extraction(d - GunRig.EXTRACT_PUSH, d), 1e-6F, "stroke starts at 0.967");
+        assertEquals(GunRig.EXTRACT, GunRig.extraction(d, d), 1e-6F);
+        assertEquals(GunRig.EXTRACT, GunRig.extraction(1.1F, d), 1e-6F, "held");
+        assertEquals(0, GunRig.extraction(1.17F, d), 1e-6F, "home by 1.167");
+    }
+
+    @Test
+    void heldRoundModelRunsFromItsRimToItsTip() {
+        org.joml.Vector3f base = new org.joml.Vector3f(0.1F, 0, 0.3F), nose = new org.joml.Vector3f(0.1F, 0, -0.4F);
+        org.joml.Matrix4f m = GunRig.alignRound(base, nose, 0.1F, new org.joml.Matrix4f());
+        assertTrue(m.transformPosition(new org.joml.Vector3f()).distance(base) < 1e-5F, "rim");
+        assertTrue(m.transformPosition(new org.joml.Vector3f(0, 0, 0.07F)).distance(nose) < 1e-5F,
+                "70 mm = 0.7 units at 0.1 m per unit");
+    }
 }

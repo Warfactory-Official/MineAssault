@@ -21,14 +21,14 @@ ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left 
                       'mag_socket mag_drop load_socket held_round load_gate pump chamber cylinder hammer pump_grab charging_handle charging_grab '
                       'bolt slide trigger '
                       'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn belt_mouth rail_start rail_end '
-                      'mount_socket mount_end bolt_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
+                      'mount_socket mount_end bolt_grab chamber_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
                       'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide sight_fold '
-                      'sight_stowed elbow_right elbow_left mag_release mag_release_grab'.split())
+                      'sight_stowed elbow_right elbow_left mag_release mag_release_grab chamber_seat extractor'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn belt_mouth '
-                        'rail_start rail_end mount_socket mount_end bolt_grab bipod_left_contact '
+                        'rail_start rail_end mount_socket mount_end bolt_grab chamber_grab bipod_left_contact '
                         'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide '
-                        'sight_fold sight_stowed elbow_right elbow_left mag_release_grab'.split())
+                        'sight_fold sight_stowed elbow_right elbow_left mag_release_grab chamber_seat'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
                               'flashlight', 'belt_guide'))
 GUN_OPERATIONS = {
@@ -50,7 +50,7 @@ POLE_CHANNELS = frozenset(('pole_left', 'pole_right'))
 PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'mag_release', 'cover', 'slide', 'sight'))
 # Motion contact / part channel on the armed underbarrel's model (Java MotionRig.UNDER).
 UNDER = 'under:'
-POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'load_gate', 'mag_socket', 'mag_drop', 'mag_release', 'feed_cover', 'slide', 'sight_fold', 'stock'))
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'load_gate', 'mag_socket', 'mag_drop', 'mag_release', 'feed_cover', 'slide', 'sight_fold', 'stock', 'extractor'))
 
 
 def frames(nodes):
@@ -296,6 +296,12 @@ def inspect(kind, ident, pack, data):
                 errors.append('sight_leaf requires ads.ladder (leaf angle per zero step)')
             if 'sight_rear' in roles and roles['sight_rear'] not in nodes[roles['sight_leaf']].get('children', []):
                 errors.append('sight_rear must be a child of sight_leaf (notch rides the leaf)')
+        if 'chamber_seat' in roles:  # Java RigValidator: meshless (FRAME_ROLES), -Z at the muzzle (axis pairs below)
+            for moving in ('bolt', 'slide', 'charging_handle'):
+                if moving in roles and roles['chamber_seat'] in nodes[roles[moving]].get('children', []):
+                    errors.append(f'chamber_seat must not ride {moving} (static: the bolt travel is added)')
+        if 'extractor' in roles:
+            require('cylinder', 'extractor travels along the cylinder axis')
         for role, why in (('muzzle', 'projectile origin'), ('breech', 'physical bore'),
                           ('grip_right', 'primary hand contact'), ('sight_rear', 'the iron line of sight'),
                           ('sight_front', 'the iron line of sight')):
@@ -408,6 +414,7 @@ def inspect(kind, ident, pack, data):
                 if not axis(world, members, 'rail_start', 'rail_start', 'rail_end'):
                     errors.append(f'{ident}: rail_start -Z disagrees with rail_end')
         for rear, front, label in (('breech', 'muzzle', 'bore'),
+                                   *((('chamber_seat', 'muzzle', 'chambered round'),) if kind == 'guns' else ()),
                                    ('sight_rear', 'sight_front', 'iron sight'),
                                    ('mount', 'mount_end', 'attachment footprint'),
                                    ('mount', 'muzzle', 'muzzle exit')):

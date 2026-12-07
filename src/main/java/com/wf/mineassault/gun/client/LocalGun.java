@@ -21,7 +21,7 @@ import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.ammo.api.Casing;
+import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.core.api.Seeded;
@@ -37,6 +37,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
@@ -130,9 +131,6 @@ public final class LocalGun {
     private static float frameNow;
     private static int ticksTotal;
     private static float hudUntil = -1;
-    /** Magazine the last predicted swap seats; read while a reload clip plays. */
-    @Nullable
-    private static MagIncoming incoming;
     private static final MagSwapPrediction magSwap = new MagSwapPrediction();
     /** Takedown clip of the gun being put away (hotbar changed): its snapshot is drawn until the clip ends, then equip. */
     private static final Holster<ItemStack> holster = new Holster<>();
@@ -186,7 +184,7 @@ public final class LocalGun {
 
     @Nullable
     public static MagIncoming incoming() {
-        return incoming;
+        return magSwap.incoming();
     }
 
     public static boolean unloadPending() {
@@ -232,7 +230,7 @@ public final class LocalGun {
         offset(Minecraft.getInstance(), pt, FRAME_OFFSET);
         lead(FRAME_LEAD);
         return GunFrame.assemble(pt, held, holster.stack(), equipped(p), LocalGun::state, anim, underAnim,
-                underHold(now), now, ads, sprint, stride, bipod.lerp(pt), selector, triggerHeld, incoming,
+                underHold(now), now, ads, sprint, stride, bipod.lerp(pt), selector, triggerHeld, magSwap.incoming(),
                 magSwap.unloadPending(), magSwap.swapPending(), stanceFactor(), kick(pt, FRAME_KICK), kickRoll(pt),
                 kickTilt(pt), walkShift(pt, FRAME_WALK), FRAME_OFFSET, FRAME_LEAD);
     }
@@ -475,7 +473,7 @@ public final class LocalGun {
         if (under && anim.underMotions()) {
             anim.play(shot, now, cycleS);
         }
-        GunFx.shotAt(Minecraft.getInstance().player, def, s, round.casing(), last, now, round);
+        GunFx.shotAt(Minecraft.getInstance().player, def, s, round.id(), last, now, round);
     }
 
     /** Sounds ({@code def}'s) + third-person clip of the action {@link #anim} just queued. */
@@ -579,13 +577,14 @@ public final class LocalGun {
     public static void ownAction(GunAction a) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (held != null && anim != null && p != null) {
+            magSwap.seatsNone();
             anim.play(a, now(0));
             cues(p, held.def());
         }
     }
 
     /** Server cook-off of the held gun: nothing predicted => recoil + shot clip + local FX now. */
-    public static void cookOff(Casing casing) {
+    public static void cookOff(@Nullable ResourceLocation fired) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (held == null || anim == null || p == null) {
             return;
@@ -596,7 +595,7 @@ public final class LocalGun {
         Posture posture = AhfStance.posture(p);
         recoilShot(held.def(), s, null, (float) Weights.gun(held.def(), s), now, posture);
         anim.play(GunAnimator.shotAction(last, ads.v() > 0.5F), now);
-        GunFx.shot(p, held.def(), s, casing, last, true, null);
+        GunFx.shot(p, held.def(), s, fired, last, true, null);
     }
 
     /** Server refused a timed action the client already animates. */
@@ -1025,6 +1024,7 @@ public final class LocalGun {
                 }
             }
             case KeyLogic.Start(ActionAdmission.Clip c) -> {
+                magSwap.seatsNone();
                 if (armed.under()) {
                     underPlay(c.clip(), now);
                 } else {
@@ -1064,6 +1064,7 @@ public final class LocalGun {
         GunDef def = armed.def();
         GunState s = armed.state();
         int slot = -1;
+        magSwap.seatsNone();
         switch (plan) {
             case ActionAdmission.Quick q -> anim.play(GunAction.RELOAD_QUICK, now);
             case ActionAdmission.Load l -> {
@@ -1076,8 +1077,9 @@ public final class LocalGun {
             }
             case ActionAdmission.Swap sw -> {
                 slot = sw.slot();
-                incoming = new MagIncoming(sw.incoming().def(), sw.incoming().contents().total());
-                magSwap.swap(s.mag().orElse(null), armed.under(), now);
+                MagContents in = sw.incoming().contents();
+                MagIncoming incoming = new MagIncoming(sw.incoming().def(), in.total(), in.isEmpty() ? null : in.top());
+                magSwap.swap(s.mag().orElse(null), armed.under(), now, incoming);
                 anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds(), GunActions.seatedBoxed(s),
                         incoming.def().display().model() != null), now);
             }

@@ -449,5 +449,23 @@
       "coop": 1.6
     },
     "spareKg": 1.0
+  },
+  "animations": {
+    "fire": [
+      {
+        "clip": "@motion/ma_motions_ar:ar/fire",
+        "start": 0.0,
+        "end": 0.2,
+        "speed": 1.0
+      }
+    ],
+    "fireLast": [
+      {
+        "clip": "@motion/ma_motions_ar:ar/fire_last",
+        "start": 0.0,
+        "end": 0.0333,
+        "speed": 1.0
+      }
+    ]
   }
 }

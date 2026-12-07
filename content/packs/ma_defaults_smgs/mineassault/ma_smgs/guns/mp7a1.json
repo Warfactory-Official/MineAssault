@@ -14,7 +14,8 @@
   "operations": [
     "charging_handle",
     "trigger",
-    "selector"
+    "selector",
+    "bolt"
   ],
   "rpm": 950,
   "ballistics": {
@@ -358,49 +359,49 @@
     ],
     "reloadEmpty": [
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 0.0,
         "end": 0.1333,
         "speed": 1.0
       },
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 0.1333,
         "end": 0.6333,
         "speed": 1.0
       },
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 0.6333,
         "end": 1.3333,
         "speed": 1.0
       },
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 1.3333,
         "end": 1.4667,
         "speed": 1.0
       },
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 1.4667,
         "end": 1.8333,
         "speed": 1.0
       },
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 1.8333,
         "end": 2.0,
         "speed": 1.0
       },
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 2.0,
         "end": 2.3,
         "speed": 1.0
       },
       {
-        "clip": "@motion/ma_motions_smg:smg/reload_empty",
+        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
         "start": 2.3,
         "end": 2.4,
         "speed": 1.0
@@ -421,6 +422,38 @@
         "clip": "@motion/ma_motions_ar:ar/charge",
         "start": 1.2333,
         "end": 1.4,
+        "speed": 1.0
+      }
+    ],
+    "loadStart": [
+      {
+        "clip": "@motion/ma_smgs:smg_straight/load_start",
+        "start": 0.0,
+        "end": 0.1334,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_smgs:smg_straight/load_start",
+        "start": 0.1334,
+        "end": 0.5,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_smgs:smg_straight/load_start",
+        "start": 0.5,
+        "end": 0.6667,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_smgs:smg_straight/load_start",
+        "start": 0.6667,
+        "end": 0.9667,
+        "speed": 1.0
+      },
+      {
+        "clip": "@motion/ma_smgs:smg_straight/load_start",
+        "start": 0.9667,
+        "end": 1.0667,
         "speed": 1.0
       }
     ]

@@ -8,6 +8,7 @@ import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.attach.Tree;
+import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.MotionChannel;
 import com.wf.mineassault.pack.RigRole;
@@ -16,6 +17,10 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
+import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.client.Camera;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -42,10 +47,14 @@ final class GunDrawState {
     /**
      * {@code incoming}: queried only while a reload runs or {@code swapPending}. {@code unloadPending}: seated mag
      * predicted gone (first person). {@code dropAtSwap}: dropping mag also shown while {@code swapPending} (third
-     * person).
+     * person). {@code shooter}: entity id of the holder (its fired cases); -1 none.
      */
     record Feed(Supplier<MagIncoming> incoming, boolean unloadPending, boolean swapPending, boolean dropAtSwap,
-                Rounds rounds) {
+                Rounds rounds, int shooter) {
+        Feed(Supplier<MagIncoming> incoming, boolean unloadPending, boolean swapPending, boolean dropAtSwap,
+             Rounds rounds) {
+            this(incoming, unloadPending, swapPending, dropAtSwap, rounds, -1);
+        }
     }
 
     private static final Vector3f SCALE = new Vector3f();
@@ -64,8 +73,15 @@ final class GunDrawState {
     private int dropSlot;
     @Nullable
     private boolean[] held;
+    /** Round drawn at the held seat. */
     @Nullable
-    private ResourceLocation incomingRound;
+    private ResourceLocation carried;
+    private final GunRig.Drawn drawn = new GunRig.Drawn();
+    private final ChamberView chamber = new ChamberView();
+    @Nullable
+    private ChamberView.Shown chambered;
+    /** {@link #chambered}'s case length, ride to the ejection point and action opening (unmirrored pose), m. */
+    private float caseLength, ejectAt, opening;
     private int rounds;
     @Nullable
     private GunAction action;
@@ -84,17 +100,48 @@ final class GunDrawState {
     private ResourceLocation underRound;
     private final Matrix4f underHeld = new Matrix4f();
     private float underUnit;
+    private static final Matrix4f CHAMBER = new Matrix4f();
 
     /** HELD_ROUND carries the incoming round itself => only fed ones counted, else +1. */
     static int shownRounds(int rounds, boolean incomingRound, boolean heldRoundNode) {
         return rounds + (incomingRound && !heldRoundNode ? 1 : 0);
     }
 
-    /** Spent cases drawn chambered behind the live rounds of a cylinder: none from {@code ejectDelay} into a load on. */
+    /** Spent cases drawn behind the live rounds of a cylinder: none from {@code ejectDelay} into a load / unload on. */
     static int cases(GunDef def, GunState s, @Nullable GunAction a, float elapsed) {
-        boolean dumped = a == GunAction.LOAD_LOOP || a == GunAction.LOAD_END || a == GunAction.UNLOAD
-                || a == GunAction.LOAD_START && elapsed >= def.effects().ejectDelay();
+        boolean dumped = a == GunAction.LOAD_LOOP || a == GunAction.LOAD_END
+                || (a == GunAction.LOAD_START || a == GunAction.UNLOAD) && elapsed >= def.effects().ejectDelay();
         return GunLogic.cylinder(def) && !dumped ? s.spent() : 0;
+    }
+
+    /** Cylinder unload past the eject stroke: the live rounds left too ({@code byHand}: the clip takes them out). */
+    static boolean unloaded(GunDef def, @Nullable GunAction a, float elapsed, boolean byHand) {
+        return GunLogic.cylinder(def) && a == GunAction.UNLOAD && !byHand && elapsed >= def.effects().ejectDelay();
+    }
+
+    /**
+     * A cylinder load / unload has something for the extractor to push out: spent cases; unloading, the live rounds too
+     * unless {@code byHand} (the clip takes them out). A top-up has nothing.
+     */
+    static boolean ejects(GunDef def, GunState s, @Nullable GunAction a, boolean byHand) {
+        return GunLogic.cylinder(def) && (a == GunAction.LOAD_START || a == GunAction.UNLOAD)
+                && (s.spent() > 0 || a == GunAction.UNLOAD && !byHand && !s.internal().isEmpty());
+    }
+
+    /**
+     * Round the hand shows while {@code a} moves one. Loading: {@code incoming}. Else, unloading or {@code inMetres} (a
+     * WFLib cartridge): an inspect takes the chambered one out; unloading / none chambered => the feed's top, else
+     * {@code next}.
+     */
+    @Nullable
+    static ResourceLocation carried(GunState s, @Nullable GunAction a, @Nullable ResourceLocation incoming,
+                                    boolean inMetres, Supplier<ResourceLocation> next) {
+        if (incoming != null) return incoming;
+        boolean unload = a == GunAction.UNLOAD;
+        if (!inMetres && !unload) return null;
+        if (!unload && s.chamber().isPresent()) return s.chamber().get();
+        MagContents in = s.internal();
+        return !in.isEmpty() ? in.at(in.total() - 1) : next.get();
     }
 
     /** Internal load playing with room left => the incoming round shown. */
@@ -112,10 +159,20 @@ final class GunDrawState {
     /**
      * Pure magazine / round decisions. {@code mag}: seated after unload prediction. {@code drop}: seated mag drawn
      * leaving. {@code shownMag}: {@code md} drawn as own model at MAG_SOCKET. {@code shown}: rounds on the gun's own
-     * round nodes.
+     * round nodes. {@code next}: round a breech stroke chambers ({@link #next}).
      */
     record Plan(@Nullable MagRef mag, boolean drop, @Nullable MagDraw md, boolean shownMag, int rounds, int capacity,
-                @Nullable ResourceLocation incomingRound, int shown) {
+                @Nullable ResourceLocation incomingRound, int shown, @Nullable ResourceLocation next) {
+    }
+
+    /**
+     * Top of the feed a breech stroke chambers from. A swap's magazine shows ({@code shownIncoming}), or nothing is fed
+     * and one is coming ({@code incoming}): its top; the server seats it only after the stroke.
+     */
+    @Nullable
+    static ResourceLocation next(@Nullable MagContents feed, boolean shownIncoming, @Nullable MagIncoming incoming) {
+        boolean fed = feed != null && !feed.isEmpty();
+        return incoming != null && (shownIncoming || !fed) ? incoming.top() : fed ? feed.top() : null;
     }
 
     static Plan plan(GunDef def, GunState s, @Nullable GunAction action, Feed feed, boolean dropSlot,
@@ -126,7 +183,8 @@ final class GunDrawState {
             mag = null;
         }
         boolean swapping = !reloading && feed.swapPending();
-        MagIncoming incoming = reloading || swapping ? feed.incoming().get() : null;
+        // an internal feed seats none: the source still holds the last swap's magazine
+        MagIncoming incoming = (reloading || swapping) && !GunLogic.internalFeed(def) ? feed.incoming().get() : null;
         boolean drop = dropping(reloading, swapping, feed.dropAtSwap(), mag != null, incoming != null, dropSlot,
                 dropChannel);
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
@@ -140,7 +198,7 @@ final class GunDrawState {
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
         ResourceLocation round = loading(mag != null, rounds, capacity, action) ? feed.rounds().next(def, s) : null;
         return new Plan(mag, drop, md, shownMag, rounds, capacity, round, shownRounds(rounds, round != null,
-                heldRoundNode));
+                heldRoundNode), next(GunLogic.feed(def, s), shownIncoming, incoming));
     }
 
     /** Round the underbarrel's held-round node shows; LOAD_* => next from {@code feed}, else top internal, then chamber if {@code chamberFallback}. */
@@ -166,15 +224,79 @@ final class GunDrawState {
         rounds = plan.rounds();
         int capacity = plan.capacity();
         int shown = plan.shown();
-        incomingRound = plan.incomingRound();
-        held = mag == null ? HeldRounds.of(rig, s.internal(), shown, incomingRound) : null;
+        ResourceLocation incoming = plan.incomingRound();
         action = sample.action;
         clip = sample.clip;
         clipTime = sample.time;
+        int cases = magRig == null ? cases(def, s, action, sample.actionElapsed) : 0;
+        held = mag == null ? HeldRounds.of(rig, s.internal(), shown, cases, incoming, i -> {
+            ResourceLocation fired = MuzzleFx.fired(feed.shooter(), def.id(), s.wear().serial(), i);
+            return fired != null ? fired : MuzzleFx.defaultRound(def, null);
+        }) : null;
+        carried = !rig.carrying(sample) ? null
+                : carried(s, action, incoming, rig.heldInMetres(), () -> feed.rounds().next(def, s));
+        if (drawn.follow(rig, feed.shooter(), action)) {
+            chamber.reset();
+        }
+        drawn.carries = carried != null && rig.heldInMetres() && HeldRounds.built(carried);
+        boolean byHand = rig.hasMotionChannel(sample.clip, MotionChannel.ROUND);
+        drawn.emptied = unloaded(def, action, sample.actionElapsed, byHand);
+        drawn.extract(action, ejects(def, s, action, byHand));
         rig.grip(GunPoser.grip(def, s));
         rig.under(GunPoser.armed(def, s, GunModels::skeleton));
         rig.pose(sample, placed, md == null ? null : rig.magNodes.get(md.def().id()), magRig == null ? shown : 0,
-                capacity - rounds, magRig == null ? cases(def, s, action, sample.actionElapsed) : 0, held);
+                capacity - rounds, cases, held, drawn);
+        chamber(def, s, rig, sample, feed.shooter(), incoming, plan.next());
+    }
+
+    /**
+     * {@link ChamberView} frame off the posed (unmirrored) {@code rig}. {@code s}: the drawn gun's, so its serial keys
+     * the fired case (a gun being put away is no longer in the main hand).
+     */
+    private void chamber(GunDef def, GunState s, GunRig rig, GunAnimator.Sample sample, int shooter,
+                         @Nullable ResourceLocation incoming, @Nullable ResourceLocation next) {
+        chambered = null;
+        ChamberRig seat = rig.chamber;
+        if (seat == null || !ChamberView.eligible(def)) {
+            return;
+        }
+        ResourceLocation round = s.chamber().orElse(null);
+        long gun = s.wear().serial();
+        ResourceLocation fired = MuzzleFx.fired(shooter, def.id(), gun, 0);
+        if (fired == null) {
+            fired = MuzzleFx.defaultRound(def, s);
+        }
+        ResourceLocation sized = round != null ? round : fired;
+        AmmoVariant v = sized == null ? null : Ammo.variant(sized);
+        if (v == null) {
+            return;
+        }
+        Calibre c = Ammo.calibre(v.calibre());
+        caseLength = c.caseLengthMm() / 1000;
+        ejectAt = Math.max(seat.ejectBehind, caseLength);
+        opening = seat.open(rig.palette);
+        chambered = chamber.step(new ChamberView.In(sample.action,
+                !GunAnimator.firing(sample.action) ? sample.actionElapsed : sample.fireClip == null ? 0 : sample.fireTime,
+                ChamberView.content(s, MuzzleFx.gone(shooter, def.id(), gun)), round, next, fired, incoming, opening,
+                rig.heldShown(), c.overallMm() / 1000, ejectAt));
+    }
+
+    void drawChamber(GunRig rig, Matrix4fc m, int light, DirectPass pass) {
+        if (chambered != null && chambered.content() != ChamberView.Content.NONE && chambered.round() != null) {
+            HeldRounds.chamber(chambered.round(), chambered.content() == ChamberView.Content.SPENT,
+                    DRAW.set(m).mul(rig.chamber.frame(rig.palette, chambered.back(), chambered.lift(), CHAMBER)), light,
+                    pass);
+        }
+    }
+
+    /** The bolt let go of the chambered case / round this frame: its centre, model space -> {@code out}. */
+    boolean letGo(GunRig rig, Vector3f out) {
+        if (chambered == null || !chambered.eject()) {
+            return false;
+        }
+        rig.chamber.frame(rig.palette, Math.min(opening, ejectAt), 0, CHAMBER)
+                .transformPosition(out.set(0, 0, caseLength / 2));
+        return true;
     }
 
     /** Magazine / dropping mount poses against the posed (and mirrored) {@code rig}. */
@@ -244,7 +366,7 @@ final class GunDrawState {
     }
 
     void drawHeldRounds(GunRig rig, Matrix4fc m, int light, DirectPass pass) {
-        HeldRounds.draw(rig, held, incomingRound, m, light, pass);
+        HeldRounds.draw(rig, held, carried, m, light, pass);
     }
 
     void drawDrop(Matrix4fc m, int light, int overlay, int tint, DirectPass pass) {

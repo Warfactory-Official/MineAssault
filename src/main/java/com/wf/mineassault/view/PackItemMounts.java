@@ -41,13 +41,17 @@ final class PackItemMounts {
         this.magSlot = magSlot;
     }
 
-    /** Idle gun's attachments + magazine at {@code placed}. */
-    void draw(ItemStack stack, ItemDisplayContext ctx, int light, int overlay, Matrix4f placed) {
-        DirectPass pass = switch (ctx) {
+    static DirectPass pass(ItemDisplayContext ctx) {
+        return switch (ctx) {
             case GUI -> DirectPass.GUI;
             case FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND -> DirectPass.HAND;
             default -> DirectPass.LEVEL;
         };
+    }
+
+    /** Idle gun's attachments + magazine at {@code placed}. */
+    void draw(ItemStack stack, ItemDisplayContext ctx, int light, int overlay, Matrix4f placed) {
+        DirectPass pass = pass(ctx);
         MountRender.draw(gun, Guns.state(stack), idlePalette, placed, light, overlay,
                 pass, null);
         if (ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
