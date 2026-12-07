@@ -111,6 +111,13 @@
   },
   "parts": {
    "charging_handle": {"node": "pull", "actions": ["reloadEmpty", "charge"]},
+   "bolt": {
+    "node": "pull",
+    "actions": ["fire", "charge", "reloadEmpty"],
+    "byAction": {
+     "fire": {"pull": [0.0, 0.0, 0.0817], "keys": [[0.0, 0.0], [0.017, 1.0], [0.033, 1.0], [0.066, 0.0]]}
+    }
+   },
    "magazine": {
     "node": "p90_mag_standard",
     "origin": "mag_socket",
@@ -205,5 +212,5 @@
  },
  "commits": {"reloadTactical": 1.75, "reloadEmpty": 1.6667},
  "tails": {"reloadTactical": 0.375, "charge": 0.375},
- "partsOnly": {"fire": ["trigger"]}
+ "partsOnly": {"fire": ["bolt", "trigger"]}
 }

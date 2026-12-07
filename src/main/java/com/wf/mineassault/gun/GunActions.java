@@ -110,7 +110,8 @@ public final class GunActions {
             case null -> null;
             case ActionAdmission.StopLoad x -> null;
             case ActionAdmission.Clip c -> {
-                Running run = new Running(c.kind(), inv.selected, g, ActionClock.main(c.ticks()));
+                Running run = new Running(c.kind(), inv.selected, g, c.kind() == Kind.UNLOAD
+                        ? ActionClock.unload(def, c.ticks()) : ActionClock.main(c.ticks()));
                 run.clip = c.clip();
                 yield run;
             }
@@ -378,11 +379,13 @@ public final class GunActions {
         Guns.set(gun, armed.put(Guns.state(gun), after));
     }
 
-    /** RELOAD MAIN: the flip / swap, once. */
+    /** RELOAD MAIN: the flip / swap, once. Cylinder load / unload: its spent cases left at the eject stroke. */
     private static void commit(ServerPlayer p, Running r) {
         ItemStack gun = p.getMainHandItem();
         Underbarrel.Armed armed = Underbarrel.armed(((GunItem) gun.getItem()).def(), Guns.state(gun));
-        if (!r.clock.quickFlip()) {
+        if (r.kind == Kind.UNLOAD || !r.clock.main()) {
+            set(gun, armed, armed.state().withSpent(0));
+        } else if (!r.clock.quickFlip()) {
             finishSwap(p, r, gun, armed);
         } else if (GunLogic.quick(armed.def(), armed.state())) {
             set(gun, armed, GunLogic.flip(armed.def(), armed.state()));

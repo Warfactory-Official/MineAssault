@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * Headless runtime trace of a family motion bound onto a real target: {@code -PmotionTrace=<request.json>} from
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
  * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint, shoulder ({@link ShoulderSwap}; same; absent 0), dt (same, s per frame; absent => clip time
- * step / speed), pistol, hipOffset, armsGlb}: per frame
+ * step / speed), pistol, hipOffset, armsGlb, present ({@link PortPresentation} strength; absent 1, 0 off)}: per frame
  * model -> view matrix ({@link WeaponPose}, eye = {@code cheek}) and player arm joint globals ({@link ArmViewPose},
  * {@link PlayerArms} twist), view space, m. Hand the motion rig does not key => its grip (game: hand override weight 0).
  * Gap: sight alignment tilt, sway, recoil, wall pull, inertia, sprint clip / rifle elbow pivot not replayed. {@code batch: [request...]}:
@@ -76,6 +76,29 @@ class MotionTraceTest {
         ByteBuffer bytes = ByteBuffer.wrap(Files.readAllBytes(glb)).order(ByteOrder.LITTLE_ENDIAN);
         int length = bytes.getInt(12);
         return JsonParser.parseString(new String(bytes.array(), 20, length, StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    /** Mesh boxes at {@code base} off the position accessors' bounds; held round out. */
+    static List<PortPresentation.Box> boxes(JsonObject model, NodeTable table, Matrix4f[] base) {
+        JsonArray meshes = model.getAsJsonArray("meshes"), accessors = model.getAsJsonArray("accessors");
+        List<PortPresentation.Box> out = new ArrayList<>();
+        for (var entry : model.getAsJsonArray("nodes")) {
+            JsonObject node = entry.getAsJsonObject();
+            if (!node.has("mesh") || node.has("extras") && node.getAsJsonObject("extras").has("mineassaultRole")
+                    && node.getAsJsonObject("extras").get("mineassaultRole").getAsString().equals("held_round")) {
+                continue;
+            }
+            Vector3f min = new Vector3f(Float.MAX_VALUE), max = new Vector3f(-Float.MAX_VALUE);
+            for (var primitive : meshes.get(node.get("mesh").getAsInt()).getAsJsonObject().getAsJsonArray("primitives")) {
+                JsonObject accessor = accessors.get(primitive.getAsJsonObject().getAsJsonObject("attributes")
+                        .get("POSITION").getAsInt()).getAsJsonObject();
+                JsonArray lo = accessor.getAsJsonArray("min"), hi = accessor.getAsJsonArray("max");
+                min.min(new Vector3f(lo.get(0).getAsFloat(), lo.get(1).getAsFloat(), lo.get(2).getAsFloat()));
+                max.max(new Vector3f(hi.get(0).getAsFloat(), hi.get(1).getAsFloat(), hi.get(2).getAsFloat()));
+            }
+            out.add(new PortPresentation.Box(base[table.slotOfName(node.get("name").getAsString())], min, max));
+        }
+        return out;
     }
 
     static Matrix4f[] palette(int size) {
@@ -161,6 +184,12 @@ class MotionTraceTest {
                 }
                 if (view != null) view.keyed[side] = motionRig.channels().containsKey(handChannels[side]);
             }
+            if (view != null && view.strength > 0) {
+                JsonArray times = request.getAsJsonArray("clipTimes");
+                boolean reversed = times.size() > 1 && times.get(0).getAsFloat() > times.get(times.size() - 1).getAsFloat();
+                view.present(layout, bound, semantic, table, base, metres, definition, armHand,
+                        boxes(targetModel.json(), table, base), reversed);
+            }
             posed = palette(layout.size());
             clipTimes = request.getAsJsonArray("clipTimes");
         }
@@ -244,6 +273,18 @@ class MotionTraceTest {
         /** ELBOW_RIGHT / ELBOW_LEFT at the idle pose, model units; null none. */
         private final Vector3f[] hint = new Vector3f[2];
         private float last = Float.NaN;
+        /** {@link PortPresentation} as {@link ViewmodelRenderer} drives it; plan null => none. */
+        final float strength;
+        @Nullable
+        private PortPresentation.Plan plan;
+        private final PortPresentation.Follow follow = new PortPresentation.Follow();
+        /** {@link HandFrame#armTurn}. */
+        private final Quaternionf armTurn = new Quaternionf();
+        private final PortPresentation.Offset target = new PortPresentation.Offset(),
+                drawnOffset = new PortPresentation.Offset();
+        private float clock, end;
+        private boolean reversed;
+        private int seat = -1;
         /** Gated tube load action ({@link GunRig#freeRoll}); null none. */
         @Nullable
         private final GunAction gatedLoad;
@@ -252,6 +293,7 @@ class MotionTraceTest {
         View(JsonObject json, SemanticRig semantic, NodeTable table, Matrix4f[] base, float metres,
              MotionBinding.Bound binding, float speed, @Nullable GunAction gatedLoad, float start) throws IOException {
             this.binding = binding;
+            strength = json.has("present") ? json.get("present").getAsFloat() : 1;
             this.gatedLoad = gatedLoad;
             this.start = start;
             this.speed = speed;
@@ -287,6 +329,77 @@ class MotionTraceTest {
             NodeTable armTable = arms.table();
             lengths = new PlayerArms.Lengths(armTable.restTranslation(armTable.slotOfName("arm_right_lower"), 1),
                     armTable.restTranslation(armTable.slotOfName("arm_right_fist"), 1));
+        }
+
+        void present(GltfPaletteLayout layout, GltfAnimation bound, SemanticRig semantic, NodeTable table, Matrix4f[] base,
+                     float metres, MotionDef definition, int[] wrists, List<PortPresentation.Box> body,
+                     boolean reversed) {
+            java.util.function.ToIntFunction<RigRole> slot = role -> semantic.get(role) == null ? -1
+                    : table.slotOfName(semantic.get(role).gltfNodeName());
+            seat = slot.applyAsInt(RigRole.CHAMBER_SEAT);
+            if (seat < 0 || !PortPresentation.presents(definition.action())) return;
+            ChamberRig chamber = new ChamberRig(base, seat, weapon, slot.applyAsInt(RigRole.MUZZLE),
+                    slot.applyAsInt(RigRole.BREECH), slot.applyAsInt(RigRole.EJECT), slot.applyAsInt(RigRole.MAG_SOCKET),
+                    metres, slot.applyAsInt(RigRole.BOLT), slot.applyAsInt(RigRole.SLIDE),
+                    slot.applyAsInt(RigRole.CHARGING_HANDLE));
+            this.reversed = reversed;
+            end = definition.end();
+            Matrix4f[] sampled = palette(base.length);
+            plan = PortPresentation.Plan.of(chamber, base, slot.applyAsInt(RigRole.MUZZLE),
+                    slot.applyAsInt(RigRole.BREECH), slot.applyAsInt(RigRole.EJECT), metres,
+                    slot.applyAsInt(RigRole.SLIDE) >= 0, body,
+                    Math.round((definition.end() - definition.start()) / definition.speed() / PortPresentation.STEP) + 1,
+                    PortPresentation.whileOpen(definition.action(), semantic.get(RigRole.MAG_SOCKET) == null), i -> {
+                        float e = i * PortPresentation.STEP * definition.speed();
+                        float t = reversed ? Math.max(definition.end() - e, definition.start())
+                                : Math.min(definition.start() + e, definition.end());
+                        GltfPose.evaluate(layout, bound, t, sampled);
+                        return new PortPresentation.Posed(sampled, hands(sampled, wrists, t));
+                    });
+        }
+
+        private PortPresentation.Hand[] hands(Matrix4f[] posed, int[] wrists, float time) {
+            PortPresentation.Hand[] out = new PortPresentation.Hand[2];
+            for (int side = 0; side < 2; side++) {
+                MotionBinding.PoleTrack track = side == 0 ? binding.rightPole() : binding.leftPole();
+                out[side] = new PortPresentation.Hand(posed[wrists[side]].getTranslation(new Vector3f()),
+                        posed[wrists[side]].getUnnormalizedRotation(new Quaternionf()).normalize(),
+                        track != null ? track.sample(time, new Vector3f()) : hint[side],
+                        track == null && hint[side] != null);
+            }
+            return out;
+        }
+
+        /**
+         * This frame's offset on the drawn gun {@code x} ({@code side}: {@link PortPresentation.Offset#rotation});
+         * {@code hold} the ADS / sprint fade.
+         */
+        private void presented(float time, float dt, Matrix4f[] posed, float hold, float shoulderSide, boolean mirror) {
+            armTurn.identity();
+            drawnOffset.zero();
+            if (plan == null) return;
+            float elapsed = (reversed ? end - time : time - start) / speed;
+            float w = plan.timeline().weight(elapsed + PortPresentation.Follow.TRAIL);
+            target.zero();
+            if (w > 0) {
+                Matrix4f hip = new Matrix4f();
+                new WeaponPose().pose(pAds, buttAds, gripAds, WeaponPose.RUN_PIVOT, pocket, 0, 0, 0, 0, new Vector3f(),
+                        new Quaternionf(), new Quaternionf(), anchoredButt, hip);
+                Vector3f[] shoulders = new Vector3f[2];
+                for (int side = 0; side < 2; side++) {
+                    shoulders[side] = pistol ? ArmViewPose.shoulder(side == 1, new Vector3f())
+                            : ArmViewPose.stance(side == 1, 0, new Vector3f());
+                }
+                float tanY = (float) Math.tan(Math.toRadians(35));
+                plan.solve(hip, new PortPresentation.Stance(shoulders, minReach, null, tanY * 16 / 9, tanY), target)
+                        .mul(w * strength);
+            }
+            clock += dt;
+            drawnOffset.set(follow.step(plan, 0, clock, target, false)).mul(hold);
+            if (!drawnOffset.none()) {
+                drawnOffset.apply(x, posed[seat].getTranslation(new Vector3f()), shoulderSide);
+                drawnOffset.rotation(mirror ? -shoulderSide : shoulderSide, armTurn);
+            }
         }
 
         /**
@@ -337,12 +450,14 @@ class MotionTraceTest {
             index++;
             boolean mirror = w > ShoulderSwap.ARMS;
             if (w > 0) ShoulderSwap.pose(x, new Matrix4f(x).mul(plane), w);
-            Matrix4f armGun = mirror ? ShoulderSwap.mirror(new Matrix4f(x), plane) : x;
             if (mirror) {
                 for (int i = 0; i < posed.length; i++) mirrored[i].set(posed[i]);
                 GunPoser.mirrorBody(mirrored, weapon, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(),
                         new Matrix4f(), new Vector3f(), 0, plane.m30());
             }
+            presented(time, frameStep(time), mirror ? mirrored : posed,
+                    (1 - adsNow) * (1 - sprint[Math.min(index - 1, sprint.length - 1)]), 1 - 2 * w, mirror);
+            Matrix4f armGun = mirror ? ShoulderSwap.mirror(new Matrix4f(x), plane) : x;
             out.add("view", matrix(x));
             out.addProperty("shoulder", w);
             if (mirror != swapped) {
@@ -352,7 +467,8 @@ class MotionTraceTest {
                 ForearmTwist.swapMirrored(twistState[0], twistState[1]);
                 ArmViewPose.Bend.swapMirrored(bend[0], bend[1]);
             }
-            Quaternionf drawn = armGun.getUnnormalizedRotation(new Quaternionf()).normalize();
+            Quaternionf unturn = armTurn.conjugate(new Quaternionf());
+            Quaternionf drawn = armGun.getUnnormalizedRotation(new Quaternionf()).normalize().premul(unturn);
             JsonObject arms = new JsonObject();
             for (int side = 0; side < 2; side++) {
                 int arm = mirror ? 1 - side : side;
@@ -363,7 +479,8 @@ class MotionTraceTest {
                 Vector3f shoulder = pistol ? ArmViewPose.shoulder(side == 1, new Vector3f())
                         : ArmViewPose.stance(side == 1, adsNow, new Vector3f());
                 boolean hinted = track == null && hint[side] != null;
-                Vector3f pole = track != null ? armGun.transformDirection(track.sample(time, new Vector3f()))
+                Vector3f pole = track != null
+                        ? unturn.transform(armGun.transformDirection(track.sample(time, new Vector3f())))
                         : hinted ? armGun.transformPosition(hint[side], new Vector3f()).sub(shoulder)
                         : new Vector3f(side == 0 ? ArmViewPose.RIGHT_POLE : ArmViewPose.LEFT_POLE);
                 if (mirror) {
@@ -377,7 +494,8 @@ class MotionTraceTest {
                 float dt = frameStep(time);
                 float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, hinted, lengths, minReach,
                         ArmViewPose.MAX_REACH, bend[arm], dt, upper, lower, elbowOut);
-                twistState[arm].update(raw * (1 - GunRig.freeRoll(gatedLoad, (time - start) / speed)),
+                twistState[arm].update(raw * (1 - GunRig.freeRoll(gatedLoad, (time - start) / speed))
+                                * (1 - drawnOffset.freeTwist()),
                         ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
                 Vector3f handAxis = hand.transform(new Vector3f(0, 1, 0));
                 Vector3f forearmAxis = lower.transformDirection(new Vector3f(0, 1, 0)).normalize();

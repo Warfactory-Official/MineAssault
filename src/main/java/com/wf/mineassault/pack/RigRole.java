@@ -109,7 +109,14 @@ public enum RigRole {
     CHEEK_END,
     /** Elbow hint at the reference pose ({@link com.wf.wflib.view.api.ArmViewPose} hinted solve); clips do not move it. */
     ELBOW_RIGHT,
-    ELBOW_LEFT;
+    ELBOW_LEFT,
+    /**
+     * Static empty: chambered round's rim centre on the bore, axes = root (-Z to the muzzle); never under {@code bolt} /
+     * {@code slide} / {@code charging_handle}. Round / case drawn there while the action is open.
+     */
+    CHAMBER_SEAT,
+    /** Revolver ejector (rod + star) moving node, child of {@code cylinder}: pushed along its +Z by the eject stroke. */
+    EXTRACTOR;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {

@@ -33,9 +33,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -75,9 +77,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -114,9 +118,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -156,9 +162,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -194,9 +202,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -233,9 +243,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -706,9 +718,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -759,9 +773,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -812,9 +828,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -864,9 +882,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",
@@ -915,9 +935,11 @@
    "slots": {
     "sight": [
      "romeo_8t",
+     "reflex_rds",
      "eotech_xps2",
      "ta33_acog",
      "ta11_acog",
+     "ta31_acog",
      "elcan_specterdr",
      "vudu",
      "atacr",

@@ -13,6 +13,9 @@ from malib.gltf import Gltf, Writer, decompose, quaternion_from_rotation, quater
 from malib.rig import ROOT, Pose, load_def, mag_base, metres_per_unit
 
 CANONICAL_FRAME = 'mineassault-v2'
+# part channel -> the contact a hand rides it by (Java MotionChannel.grab): with it, the loader needs the part's origin
+GRABS = {'charging_handle': 'charging_grab', 'bolt': 'bolt_grab', 'pump': 'pump_grab', 'round': 'load_socket',
+         'mag_release': 'mag_release_grab'}
 PIVOT = 'grip_right'
 KEY_STEP = 1 / 30  # s
 EASE_STEP = 1 / 60  # s
@@ -523,7 +526,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         doc['nodes'][0]['children'].append(len(doc['nodes']))
         extras = {'mineassaultMotionChannel': channel}
         if channel in parts and ('pull' not in source.part(channel)
-                                 or f'{channel}_grab' in spec['source']['contacts']):  # grab contact => origin
+                                 or GRABS.get(channel, f'{channel}_grab') in contacts):  # grab contact => origin
             origin = (pivot_inverse @ np.r_[source.part_origin(channel), 1])[:3] * metres
             extras['mineassaultMotionOrigin'] = [float(v) for v in origin]
         mag = spec['source']['contacts'].get('mag_socket', {})

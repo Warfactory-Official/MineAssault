@@ -38,6 +38,25 @@ final class ActionClock {
         return new ActionClock(Phase.MAIN, ticks, false, false);
     }
 
+    /** UNLOAD; cylinder: commit (spent cases gone) at the eject stroke. */
+    static ActionClock unload(GunDef def, int ticks) {
+        ActionClock c = main(ticks);
+        c.commitLeft = ejectLeft(def, ticks);
+        return c;
+    }
+
+    /**
+     * Soonest eject commit, ticks: others play the action {@code lagCompInterpTicks} late and throw the cases the
+     * synced stack still holds then.
+     */
+    static final int MIN_EJECT_TICKS = 8;
+
+    /** Ticks left of {@code ticks} at a cylinder's {@code ejectDelay}; no cylinder => -1. */
+    private static int ejectLeft(GunDef def, int ticks) {
+        return GunLogic.cylinder(def)
+                ? Math.max(0, ticks - Math.max(MIN_EJECT_TICKS, Math.round(def.effects().ejectDelay() * 20))) : -1;
+    }
+
     /** Coupled-magazine flip. */
     static ActionClock quick(GunDef def) {
         ActionClock c = new ActionClock(Phase.MAIN, ActionTimes.ticks(def, GunActions.QUICK), true, false);
@@ -86,6 +105,7 @@ final class ActionClock {
                 loadTicks(def, chamber ? GunAction.LOAD_START_EMPTY : GunAction.LOAD_START), false,
                 ActionAdmission.perRound(def));
         c.chamber = chamber;
+        c.commitLeft = ejectLeft(def, c.left);
         return c;
     }
 

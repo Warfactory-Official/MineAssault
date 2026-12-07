@@ -84,6 +84,22 @@ class PackLoaderTest {
         return ResourceLocation.parse(s);
     }
 
+    /** The game tests' mod-jar pack: a stale format there stops every game test at mod load. */
+    @Test
+    void gameTestBuiltinPackLoads() throws IOException {
+        for (Path pack : List.of(PACKS.resolve("matest_base"),
+                PACKS.resolve("../../gametest/builtin/mineassault_packs/matest_builtin").normalize())) {
+            try (var files = Files.walk(pack)) {
+                for (Path from : files.toList()) {
+                    Path to = tmp.resolve(pack.getFileName().toString()).resolve(pack.relativize(from).toString());
+                    if (Files.isDirectory(from)) Files.createDirectories(to);
+                    else Files.copy(from, to);
+                }
+            }
+        }
+        assertTrue(load(tmp).guns().containsKey(rl("matestb:pistol9")));
+    }
+
     @Test
     void loadsTestPacks() {
         Content c = load(PACKS);

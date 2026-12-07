@@ -76,6 +76,13 @@
   },
   "parts": {
    "charging_handle": "charge_handle",
+   "bolt": {
+    "node": "charge_handle",
+    "actions": ["fire", "reloadEmpty", "inspectEmpty", "inspectUnloaded"],
+    "byAction": {
+     "fire": {"pull": [0.0, 0.0, 0.1623], "keys": [[0.0, 0.0], [0.017, 1.0], [0.033, 1.0], [0.066, 0.0]]}
+    }
+   },
    "magazine": {"node": "magazine_and_bullet", "origin": "mag_socket"},
    "trigger": {
     "pull": [0.0, 0.0, 0.004],
@@ -111,5 +118,19 @@
  },
  "commits": {"reloadTactical": 2.35, "reloadEmpty": 2.15},
  "tails": {},
- "partsOnly": {"fire": ["charging_handle", "trigger"]}
+ "partsOnly": {"fire": ["bolt", "trigger"]},
+ "reaches": {
+  "reloadEmpty": [
+   {"hand": "hand_left", "contact": "charging_grab", "at": [-0.028, 0.01, -0.016], "ride": "charging_handle",
+    "keys": [[2.35, 0.0], [2.65, 1.0], [3.05, 1.0], [3.25, 0.0]]}
+  ],
+  "inspectEmpty": [
+   {"hand": "hand_left", "contact": "charging_grab", "at": [-0.028, 0.01, -0.016], "ride": "charging_handle",
+    "keys": [[3.1, 0.0], [3.4, 1.0], [3.9, 1.0], [4.15, 0.0]]}
+  ],
+  "inspectUnloaded": [
+   {"hand": "hand_left", "contact": "charging_grab", "at": [-0.028, 0.01, -0.016], "ride": "charging_handle",
+    "keys": [[3.1, 0.0], [3.4, 1.0], [3.9, 1.0], [4.15, 0.0]]}
+  ]
+ }
 }

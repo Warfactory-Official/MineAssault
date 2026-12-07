@@ -18,6 +18,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue ADS_VIGNETTE;
     public static final ModConfigSpec.IntValue GUN_SUPERSAMPLE;
     public static final ModConfigSpec.DoubleValue REAR_BLUR;
+    public static final ModConfigSpec.DoubleValue PORT_PRESENTATION;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -45,6 +46,9 @@ public final class ClientConfig {
                 .defineInRange("gunSupersample", 2, 1, 4);
         REAR_BLUR = b.comment("Iron sights aimed: rear sight defocus blur radius, screen px; 0 = off. Needs gunSupersample >= 2.")
                 .defineInRange("rearBlur", 1.5, 0.0, 4.0);
+        PORT_PRESENTATION = b.comment("First person: while the action is worked by hand, the gun is brought up and canted so"
+                + " its ejection port faces you; 0 = off (default), 1 = full. Not while aiming or firing.")
+                .defineInRange("portPresentation", 0.0, 0.0, 1.0);
         SPEC = b.build();
     }
 

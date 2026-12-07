@@ -13,6 +13,7 @@ import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.anim.GunSeat;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.fx.client.GunFx;
+import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.client.BipodSurface;
 import com.wf.mineassault.gun.client.LocalGun;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -53,7 +55,7 @@ public final class ThirdPersonGuns {
     private static final Matrix4f IDENTITY = new Matrix4f();
     private static final Vector4f GROUND = new Vector4f();
     private static final GunAnimator.Sample UNDER_SAMPLE = new GunAnimator.Sample();
-    private static final Vector3f ZERO = new Vector3f();
+    private static final Vector3f ZERO = new Vector3f(), LET_GO = new Vector3f();
     private static int ticks;
 
     /** This draw's posed gun; null => idle appearance. */
@@ -142,7 +144,7 @@ public final class ThirdPersonGuns {
         GunDrawState.Rounds rounds = (weapon, state) -> incomingRound(p, weapon, state);
         GunDrawState ds = en.state;
         ds.assemble(def, s, rig, SAMPLE, en.placed,
-                new GunDrawState.Feed(() -> incoming(p, mag), false, swapPending, true, rounds));
+                new GunDrawState.Feed(() -> incoming(p, mag), false, swapPending, true, rounds, p.getId()));
         rig.mirrorMotion(ThirdPersonAnim.leftShoulder(), true, SAMPLE);
         ds.seat(def, rig);
         rig.touch(0, ZERO, 0);
@@ -162,7 +164,8 @@ public final class ThirdPersonGuns {
         if (p == Minecraft.getInstance().player) {
             return LocalGun.incoming();
         }
-        return mag == null ? null : new MagIncoming(mag.def(), mag.def().capacity());
+        return mag == null ? null : new MagIncoming(mag.def(), mag.def().capacity(),
+                mag.contents().isEmpty() ? null : mag.contents().top());
     }
 
     /**
@@ -223,6 +226,12 @@ public final class ThirdPersonGuns {
         ds.drawDrop(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
         ds.drawMag(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
         ds.drawHeldRounds(rig, m, light, DirectPass.LEVEL);
+        ds.drawChamber(rig, m, light, DirectPass.LEVEL);
+        if (ds.letGo(rig, LET_GO)) {
+            m.transformPosition(LET_GO);
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            MuzzleFx.rode(ps.player().getId(), rig.def.id(), eye.add(LET_GO.x, LET_GO.y, LET_GO.z));
+        }
         GunState s = Guns.state(stack);
         ds.drawBelt(ps.belt(), rig.def, s, rig, m, Minecraft.getInstance().gameRenderer.getMainCamera(), ps.now(), light,
                 null, ps.feet(), DirectPass.LEVEL, false);

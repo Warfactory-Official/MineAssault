@@ -62,6 +62,7 @@ ROLE_HINTS = {
     'charging_grab': 'hand on the charging handle',
     'bolt': 'moving bolt (operation bolt)',
     'bolt_grab': 'hand on the bolt (operation bolt_manipulation)',
+    'chamber_grab': 'hand hold on the chamber part (MGL front frame): rides its swing',
     'slide': 'moving slide (operation slide)',
     'trigger': 'trigger (operation trigger)',
     'selector': 'fire selector (operation selector)',
@@ -95,6 +96,8 @@ ROLE_HINTS = {
     'belt_guide': 'drawn belt path point after belt_feed; interface belt_guide_<n> = path order',
     'cylinder': 'revolver cylinder; origin = axis; driven by motion channel cylinder',
     'hammer': 'hammer; origin = pin; driven by motion channel hammer',
+    'chamber_seat': 'chambered cartridge: origin = rim centre on the bore (muzzle -> breech) line, axes = root (-Z toward the muzzle); static, never under bolt / slide',
+    'extractor': 'revolver ejector rod + star moving node, child of cylinder (slides rearward, +Z)',
     'sight_fold': 'underbarrel folding sight; origin = hinge, rest = raised; driven by motion channel sight',
     'sight_stowed': 'folded pose of sight_fold, same parent (underbarrel unarmed, unkeyed)',
     'elbow_right': 'right elbow points here (hold pose, not clip-animated); hand axis may lean ~30 deg off it',
@@ -508,12 +511,23 @@ TRIGGER_WARN, TRIGGER_ERROR = 50.0, 100.0
 PULL_SIDE = 10.0  # mm: grab beyond this off the bore plane = that side (MotionBinding WORK_SIDE)
 YAW_ERROR = 3.0
 OFFSET_SIGHTS = 5.0  # mm eye beside the bore
-MOVING_PARTS = ('bolt', 'charging_handle', 'selector', 'mag_release', 'slide', 'hammer')
+MOVING_PARTS = ('bolt', 'charging_handle', 'selector', 'mag_release', 'slide', 'hammer', 'extractor')
+# chamber_seat, mm: off the bore line; (muzzle -> seat) - def barrelLength; eject behind the seat; share of the case ever
+# seen (`case_view`) below which nothing shows
+SEAT_OFF = 1.5
+SEAT_BARREL = (-40.0, 100.0)
+SEAT_EJECT = (-15.0, 150.0)
+SEAT_HIDDEN, SEAT_PARTIAL = 0.12, 0.35
+# parents a static seat never rides
+SEAT_NEVER_UNDER = ('bolt', 'slide', 'charging_handle', 'pump', 'chamber', 'cylinder', 'hammer', 'trigger', 'selector',
+                    'mag_release', 'mag_drop', 'held_round', 'extractor', 'feed_cover')
+# carried back with the extracting case
+CASE_CARRIERS = ('bolt', 'slide', 'charging_handle')
 
 
 def gun_rig(path, data):
     """(errors, warnings): right fist off the trigger; fire modes > 1 without selector data (role + op + detents);
-    moving part role without mesh; pull-hand override on the far side's grab; iron line yawed off the bore (frame on a hood ear: picture centred, line not)."""
+    moving part role without mesh; `extractor` off the cylinder; `chamber_seat` placement; pull-hand override on the far side's grab; iron line yawed off the bore (frame on a hood ear: picture centred, line not)."""
     import numpy as np
     errors, warnings = [], []
     if 'animationFamily' not in data:
@@ -565,6 +579,12 @@ def gun_rig(path, data):
     for role in MOVING_PARTS:
         if role in roles and not len(gltf.subtree_points(roles[role], world, used=True)):
             warnings.append(f'{role}: no mesh under the role node (moves nothing visible)')
+    if 'extractor' in roles and ('cylinder' not in roles or roles['cylinder'] not in gltf.ancestors(roles['extractor'])):
+        errors.append('extractor: not under the cylinder (gun-edit reparent)')
+    if 'chamber_seat' in roles:
+        seat_errors, seat_warnings = chamber_seat(gltf, data, roles, world, mm, pack_of(path)[0])
+        errors += seat_errors
+        warnings += seat_warnings
     found = irons.check_model(gltf, data, mm / 1000)
     if found and abs(found[0].get('yaw_mrad') or 0.0) > YAW_ERROR:
         report = found[0]
@@ -574,6 +594,115 @@ def gun_rig(path, data):
         else:
             errors.append(message + ' (frame on a hood ear? gun-edit irons)')
     return errors, warnings
+
+
+def chamber_seat(gltf, data, roles, world, mm, pack):
+    """(errors, warnings) of a gun's `chamber_seat`. Errors: off the bore line, axes not root's, under a moving part or
+    a hidden node. Warnings (placement heuristics, review): vs barrelLength, vs `eject`, chambered case never seen."""
+    import numpy as np
+    errors, warnings = [], []
+    if any(r not in roles for r in ('root', 'muzzle', 'breech')):
+        return ['chamber_seat: needs root, muzzle and breech'], warnings
+    to_root = np.linalg.inv(world[roles['root']])
+    at = lambda r: (to_root @ world[roles[r]])[:3, 3] * mm
+    seat, muzzle, breech = at('chamber_seat'), at('muzzle'), at('breech')
+    back = (breech - muzzle) / np.linalg.norm(breech - muzzle)
+    along = float((seat - muzzle) @ back)
+    off = float(np.linalg.norm(seat - muzzle - along * back))
+    if 'mesh' in gltf.nodes[roles['chamber_seat']]:
+        errors.append('chamber_seat: frame carries a mesh (use an empty)')
+    if along <= 0:
+        errors.append('chamber_seat ahead of the muzzle (-Z must point at it)')
+    if off > SEAT_OFF:
+        errors.append(f'chamber_seat {off:.1f} mm off the bore line (gun-edit chamber-seat)')
+    axes = (to_root @ world[roles['chamber_seat']])[:3, :3]
+    if not np.allclose(axes / np.linalg.norm(axes, axis=0), np.eye(3), atol=0.02):
+        errors.append('chamber_seat: axes are not the root axes')
+    ancestors = list(gltf.ancestors(roles['chamber_seat']))[1:]
+    under = [r for r in SEAT_NEVER_UNDER if roles.get(r) in ancestors]
+    if under:
+        errors.append(f'chamber_seat under moving part {under} (static frame under the root)')
+    hidden = set(data.get('hide', [])) | set(data.get('roundNodes', {})) | set(data.get('shellNodes', {}))
+    if any(gltf.nodes[a].get('name') in hidden for a in ancestors):
+        errors.append('chamber_seat under a hideable node')
+    barrel = (data.get('ballistics') or {}).get('barrelLength')
+    if barrel and not SEAT_BARREL[0] <= along - barrel <= SEAT_BARREL[1]:
+        warnings.append(f'chamber_seat {along:.0f} mm from the muzzle, barrelLength {barrel} mm ({along - barrel:+.0f}, '
+                        f'expected {SEAT_BARREL[0]:+.0f} .. {SEAT_BARREL[1]:+.0f})')
+    if 'eject' in roles:
+        behind = float((at('eject') - seat) @ back)
+        if not SEAT_EJECT[0] <= behind <= SEAT_EJECT[1]:
+            warnings.append(f'eject {behind:+.0f} mm behind chamber_seat (expected {SEAT_EJECT[0]:+.0f} .. '
+                            f'{SEAT_EJECT[1]:+.0f})')
+    if data.get('roundNodes') and 'cylinder' in roles:
+        warnings.append('chamber_seat on a cylinder gun: roundNodes own its rounds')
+    # open bolt: nothing chambered at rest => not judged
+    if data.get('action') != 'open' and pack is not None and not errors:
+        from malib import stroke
+        dims = stroke.cartridge(pack.parent, data) if stroke.CATALOGUE.is_file() else None  # no WFLib checkout
+        if dims is not None:
+            seen = case_view(gltf, data, roles, world, mm, seat, dims, enough=SEAT_HIDDEN)['best']
+            if seen < SEAT_HIDDEN:
+                warnings.append(f'chambered case never seen ({seen:.0%} at best): cut a port / bolt (gun-edit port, '
+                                'bolt-body)')
+    return errors, warnings
+
+
+def case_view(gltf, data, roles, world, mm, rim, dims, steps=6, enough=None):
+    """Share of the case surface facing the viewer with a clear line of sight while it rides rearward from `rim` (root
+    mm), `bolt` / `slide` / `charging_handle` carried with it: best over views from the ejection side, side + up + back
+    and above -> {best, at (ride mm), side (best straight from the side)}. `enough`: stop once `best` reaches it."""
+    import numpy as np
+    from malib import magwell, stroke
+    to_root = np.linalg.inv(world[roles['root']])
+    point = lambda r: (to_root @ world[roles[r]])[:3, 3] * mm
+    back = point('breech') - point('muzzle')
+    back /= np.linalg.norm(back)
+    drawn = set(data.get('hide', [])) | set(data.get('roundNodes', {})) | set(data.get('shellNodes', {}))
+    gone = {i for i, n in enumerate(gltf.nodes) if n.get('name') in drawn}
+    gone |= {roles[r] for r in ('held_round', 'mag_drop') if r in roles}
+    gone = {d for s in gone for d in gltf.descendants(s)}
+    carried = {d for r in CASE_CARRIERS if r in roles for d in gltf.descendants(roles[r])} - gone
+    mesh = set(gltf.descendants(roles['root']))
+    every = set(range(len(gltf.nodes)))
+    static = magwell.triangles(gltf, world[roles['root']], mm, skip=every - mesh | gone | carried)
+    moving = magwell.triangles(gltf, world[roles['root']], mm, skip=every - carried)
+    out = np.array([1.0, 0, 0])
+    if 'eject' in roles:
+        out = (to_root @ world[roles['eject']])[:3, 0]
+    out = out - (out @ back) * back
+    out /= np.linalg.norm(out)
+    up = np.array([0.0, 1, 0])
+    views = [out, out + 0.55 * up + 0.55 * back, out + 0.8 * up] + ([up + 0.3 * out] if out[1] > -0.5 else [])
+    case, radius = dims['case'], dims['case_d'] / 2 + 0.2
+    behind = float((point('eject') - rim) @ back) if 'eject' in roles else case
+    best, where, side = 0.0, 0.0, 0.0
+    for ride in np.linspace(0, np.clip(behind, case, 1.6 * case), steps):
+        tris = np.concatenate([static, moving + back * ride])
+        for k, view in enumerate(views):
+            view = view / np.linalg.norm(view)
+            face = view - (view @ back) * back
+            face /= np.linalg.norm(face)
+            tangent = np.cross(back, face)
+            points = np.array([rim + back * ride - back * s + radius * (np.cos(a) * face + np.sin(a) * tangent)
+                               for s in np.linspace(0.05, 0.95, 10) * case for a in np.radians((-60, -30, 0, 30, 60))])
+            u = np.cross(view, back)
+            u /= np.linalg.norm(u)
+            v = np.cross(view, u)
+            near = np.ones(len(tris), bool)
+            for axis in (u, v):
+                a, p = tris @ axis, points @ axis
+                near &= (a.max(1) >= p.min()) & (a.min(1) <= p.max())
+            near &= (tris @ view).max(1) >= (points @ view).min()
+            seen = float((~np.isfinite(stroke.first_hit(tris[near], points + 0.05 * view, view))).mean()) \
+                if near.any() else 1.0
+            if seen > best:
+                best, where = seen, float(ride)
+            if k == 0:
+                side = max(side, seen)
+        if enough is not None and best >= enough:
+            break
+    return {'best': best, 'at': where, 'side': side}
 
 
 def iron_sight(path, data):

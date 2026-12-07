@@ -933,7 +933,7 @@ public final class GunAnimator {
     }
 
     /** Clip + clip time {@code e} s into {@code segs}; past the end holds the last segment's end. */
-    static void at(List<GunDef.Segment> segs, float e, boolean loop, Sample out) {
+    public static void at(List<GunDef.Segment> segs, float e, boolean loop, Sample out) {
         if (loop) {
             float total = GunDef.Segment.seconds(segs);
             e = total > 0 ? e % total : 0;

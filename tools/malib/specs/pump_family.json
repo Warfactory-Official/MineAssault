@@ -64,6 +64,7 @@
   "contacts": {
    "grip_right": {"hand": "hand_right"},
    "grip_left": {"hand": "hand_left"},
+   "pump_grab": {"hand": "hand_left"},
    "load_socket": {"node": "bullet_in_mag"}
   },
   "body": {
@@ -87,8 +88,11 @@
    "bolt": {
     "node": "bolt2",
     "byAction": {
+     "cycle": {"node": "pump"},
+     "inspect": {"node": "pump"},
+     "inspectEmpty": {"node": "pump"},
      "loadStartEmpty": {
-      "pull": [0.0, 0.0, 0.112],
+      "pull": [0.0, 0.0, 0.0774],
       "keys": {
        "bolt": [[0.0, 0.0], [0.05, 1.0], [0.1, 1.0]],
        "reload_intro": [[0.0, 1.0], [0.6, 1.0]],
@@ -160,6 +164,13 @@
  },
  "tails": {},
  "partsOnly": {"fire": ["trigger"]},
+ "patched": [
+  "in place, motion-extract cannot reproduce: re-apply after re-extraction",
+  "cycle, inspect, inspectEmpty, loadStartEmpty: contact_pump_grab (these four only) 4 mm below contact_grip_left (coincident => neither held)",
+  "cycle, inspect: pump / bolt forward travel past closed removed, same offset taken out of hand_left",
+  "inspect: round channel = shell at hand_right * (0.08, 0, -0.015), onto load_socket 8.0..8.35, shown 5.2..8.4",
+  "inspect: hand_left 5 mm toward load_socket 7.9..8.68"
+ ],
  "reaches": {
   "loadStartEmpty": [
    {

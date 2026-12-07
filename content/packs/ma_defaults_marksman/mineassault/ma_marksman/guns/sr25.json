@@ -334,8 +334,10 @@
         "ma_attachments:atacr",
         "ma_attachments:elcan_specterdr",
         "ma_attachments:eotech_xps2",
+        "ma_attachments:reflex_rds",
         "ma_attachments:romeo_8t",
         "ma_attachments:ta11_acog",
+        "ma_attachments:ta31_acog",
         "ma_attachments:ta33_acog",
         "ma_attachments:vudu",
         "ma_attachments:xm157"
@@ -370,7 +372,21 @@
             "rear_sight_base_9"
           ]
         },
+        "ma_attachments:reflex_rds": {
+          "hide": [
+            "front_sight_7",
+            "rear_sight_8",
+            "rear_sight_base_9"
+          ]
+        },
         "ma_attachments:ta11_acog": {
+          "hide": [
+            "front_sight_7",
+            "rear_sight_8",
+            "rear_sight_base_9"
+          ]
+        },
+        "ma_attachments:ta31_acog": {
           "hide": [
             "front_sight_7",
             "rear_sight_8",
@@ -412,6 +428,7 @@
       "accepts": [
         "ma_attachments:klesch_2d",
         "ma_attachments:peq15",
+        "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"
       ],
       "rail": "top"
@@ -422,6 +439,7 @@
         "ma_attachments:magpul_afg",
         "ma_attachments:magpul_rvg",
         "ma_attachments:peq15",
+        "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"
       ],
       "rail": "bottom"
@@ -430,6 +448,7 @@
       "accepts": [
         "ma_attachments:klesch_2d",
         "ma_attachments:peq15",
+        "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"
       ],
       "rail": "left"
@@ -438,6 +457,7 @@
       "accepts": [
         "ma_attachments:klesch_2d",
         "ma_attachments:peq15",
+        "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"
       ],
       "rail": "right"

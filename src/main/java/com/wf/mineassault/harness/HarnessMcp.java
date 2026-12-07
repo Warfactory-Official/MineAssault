@@ -11,6 +11,7 @@ import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.mineassault.view.SpectateView;
 import com.wf.wflib.audio.api.client.SoundScheduler;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -150,6 +151,9 @@ public final class HarnessMcp {
               {"name": "send_command",
                "description": "Runs a slash command as the local player (no leading slash), e.g. 'wfcore_thirdperson on'.",
                "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}},
+              {"name": "key",
+               "description": "Presses a key mapping by its name (e.g. key.mineassault.reload, key.mineassault.inspect, key.attack) without the keyboard: action click (default, one press), down (press and keep held) or up (release). In game only (no screen open).",
+               "inputSchema": {"type":"object","properties":{"name":{"type":"string"},"action":{"type":"string","enum":["click","down","up"]}},"required":["name"]}},
               {"name": "pose_trace",
                "description": "MineAssault's pose trace: action start | mark (label) | status | stop. Stop analyses the sampled legs/torso (splay, twist, snaps; live vs replay) and returns the summary.",
                "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["start", "mark", "status", "stop"]}, "label": {"type": "string"}}, "required": ["action"]}},
@@ -554,6 +558,8 @@ public final class HarnessMcp {
                 }
                 mc.player.connection.sendCommand(a.get("command").getAsString());
                 return text("sent");
+            case "key":
+                return text(key(mc, a));
             case "pose_trace":
                 return text(switch (a.get("action").getAsString()) {
                     case "start" -> PoseTrace.start();
@@ -623,6 +629,23 @@ public final class HarnessMcp {
             default:
                 throw new IllegalArgumentException("Unknown tool: " + name);
         }
+    }
+
+    private static String key(Minecraft mc, JsonObject a) {
+        String name = a.get("name").getAsString();
+        KeyMapping key = Arrays.stream(mc.options.keyMappings).filter(k -> k.getName().equals(name)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No such key mapping: " + name));
+        String action = a.has("action") ? a.get("action").getAsString() : "click";
+        switch (action) {
+            case "click" -> KeyMapping.click(key.getKey());
+            case "down" -> {
+                key.setDown(true);
+                KeyMapping.click(key.getKey());
+            }
+            case "up" -> key.setDown(false);
+            default -> throw new IllegalArgumentException("action: click | down | up");
+        }
+        return action + " " + name;
     }
 
     /** Past start-up: no loading overlay, and the title screen or a world. Opening a replay before this breaks mods that

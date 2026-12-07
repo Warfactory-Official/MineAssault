@@ -91,8 +91,8 @@ WFLib catalogue (`wflib:<id>`, WFLib guide §31a) or another mod's calibre needs
 | `neckMm`, `rimMm` | float > 0 | mm; `neckMm <= caseMm` | `caseMm` | n |
 | `overallMm` | float >= `caseLengthMm` | mm | | y |
 | `projectileLengthMm` | float > 0 | mm, whole projectile | | y |
-| `caseMaterial` | `brass` / `steel` / `aluminium` / `polymer` / `combustible` / `none` | cartridge model | `brass` | n |
-| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` / `cannon` | spent case at gun `eject`; `cannon` not drawn (CombinedAssault only) | kind + `bulletMm` (`>= 12` large; grenade with `caseMaterial` large; autocannon, tank cased => cannon; caseless / combustible, rocket none) | n |
+| `caseMaterial` | `brass` / `steel` / `lacquered_steel` / `copper_washed_steel` / `aluminium` / `polymer` / `combustible` / `none` | cartridge + case model colour | `brass` | n |
+| `casing` | `none` / `pistol` / `rifle` / `large` / `shotshell` / `cannon` | not `none` => the fired variant's WFLib case leaves the gun at `eject` | kind + `bulletMm` (`>= 12` large; grenade with `caseMaterial` large; autocannon, tank cased => cannon; caseless / combustible, rocket none) | n |
 | `casing.<surface>` | case landing on `concrete` / `dirt` / `grass` / `metal` / `mud` / `water` (sank) / `wood`; wins over the built-in |
 | `massKg` | float >= 0 | carried per cartridge | 0 | n |
 | `stackSize` | int 1..99 | | pistol/rifle 64, shotshell 32, grenade/autocannon 16, tank/rocket 4 | n |
@@ -273,6 +273,8 @@ Per variant: every round def naming it (the variant def + references), load orde
   | magazine, attachment | `root`, `mount` |
   | optic channel | `sight_eye` (meshless) + `sight_lens` (lens mesh) interface |
   | `magnifier.channel` | `magnifier` + `magnifier_up` |
+  | `chamber_seat` (optional) | `muzzle` ahead along its `-Z`; not a child of `bolt` / `slide` / `charging_handle` |
+  | `extractor` (optional) | `cylinder` |
 - `operations` (capability only, no timing): `pump` -> `pump`, `pump_grab`; `charging_handle` -> `charging_handle`, `charging_grab`; `bolt` -> `bolt`; `bolt_manipulation` -> `bolt`, `bolt_grab`; `single_round_load` -> `load_socket`; `slide` -> `slide`; `trigger` -> `trigger`; `selector` -> `selector`. Authored role => operation must be declared.
 - Frames: every role finite, invertible, uniform scale, orthogonal, non-mirrored (`sight_lens` exempt from uniform / orthogonal). `-Z` follows: `breech -> muzzle`, `sight_rear -> sight_front`, `sight_eye -> sight_lens`, `rail_start -> rail_end`, `mount -> mount_end`, `mount -> muzzle`.
 - Posed roles (`grip_right`, `grip_left`, `mag_socket`, `muzzle`, `eject`, `mount_socket`, `rail_start`, `rail_end`) under a hideable node (`hide`, round / shell nodes, `magazineRender` / placement `hide`) => error: scale 0 collapses them onto that node.
@@ -285,6 +287,9 @@ Per variant: every round def naming it (the variant def + references), load orde
 - Retired fields are unknown fields (load error): `viewmodel`, `ads.aimNode` / `heightOverBore`, `pose.ads`, `pose.hip.gripNode`, slot `node` / `transform` / `height` / `cant`, placement `node` / `transform` / `aimNode` / `aimOffset` / `aimRotate`, rail `start` / `end` / `length` / `height`, `magazineRender.transforms`, sight `aimNode` / `lensNode` / `height`, attachment `mount`; pack `mineassault.anchors`.
 - Magazine: gun `mag_socket` + modelled magazine without `mount` => link error. Seated magazine drawn until the server swaps it.
 - Hands: `grip_right` / `grip_left` = hand frames (reusable motion assets), first + third person; absent `grip_left` => viewmodel rest (first person), authored body pose (third person).
+- `chamber_seat`: meshless frame at the chambered round's rim centre on the bore, axes = `root` (`-Z` to the muzzle). `closed` / `manual` gun without `roundNodes`: WFLib cartridge, or the fired case, drawn there while `bolt` / `slide` / `charging_handle` sits > 3 mm back of its reference pose (the furthest of them, along the bore); rides back to the `eject` frame's depth (at least a case length), leaves there on `cycle` / `unjam`, and the next round comes up from `mag_socket` on the forward stroke. Not while `held_round` shows. `loadStartEmpty` places its round on this frame (over `held_round` `mineassaultChamberRim`).
+- Port presentation (first person; gun with `chamber_seat` and `eject`; no pack fields): around the strokes of a hand-worked action (`charge`, `cycle`, `unjam`, reloads, `unload`, inspects; internal loads: while open) the drawn gun and arms move up to 20 cm and turn up to 50 deg so the port faces the eye, eased in before the stroke and out after it, per the action's own clips. Port side = `eject` off the bore (`slide` gun: upward). A move (or a smaller one) is drawn only where, judged on the clip's own arms over the whole action, it puts no more arm, receiver cover or screen cover in the view than no move and shows the round better; else none (many guns). None while it already faces the eye, while firing, aiming, sprinting or rested on a deployed bipod; never nearer the eye than 8 cm. View only: shots, crosshair, timing, lasers and weapon lights unchanged. Client `portPresentation` (0..1, default 0 = off, `config/mineassault/client.toml`).
+- `extractor`: revolver ejector (rod + star) moving node, child of `cylinder`; `loadStart` / `unload` with something to eject (fired cases; `unload` with no `round` channel: live rounds too): out 23 mm along `cylinder` +Z over the 0.066 s before `ejectDelay`, held 0.067 s, home 0.067 s later; every chamber rides the star (live cartridges drop back with it).
 - Elbows (first person, optional): `elbow_right` / `elbow_left` = points, reference pose, clips never move them. Present => elbow toward it, hand axis may lean it <= 30 deg (`ArmViewPose.HINT_CONE`), inconclusive hand axis => onto it; `pose.arms` elbow range unused. Absent => hand axis leads within `pose.arms`. Motion `pole_*` channel wins over both.
 - Audit: `python3 tools/verify_baked_assets.py content/client --out build/semantic-rigs.json --gate`; same rules as the Java loader except link-time `eject`.
 - Legacy MW / TACZ packs: `tools/ma.py canonicalize` bakes these frames ([internal/CONTENT](../internal/CONTENT.md)).
@@ -296,12 +301,16 @@ Canonical optic frames use the semantic role contract. Put `sight_eye` on a mesh
 - `display` transforms (MW order): hand/ground/frame `T(translate) S(0.1 scale) Ry(-y) Rx(-x) Rz(-z)` in the arm / cell frame; gui = posed bounding sphere fitted to the cell, then `gui`. Frame unit, blocks: arm 0.9375 (player model scale), ground 1, item frame 0.5 => real-size gun: scale = `real / (length * 0.1 * unit)`. First person uses the `thirdPerson` scale (1 = 0.09375 m per model unit).
 - Body box (gui fit, dropped gear, parked-part hiding): boxes connected to the largest.
 
+### Round and case models
+- Round node (`roundNodes`) without children: WFLib cartridge of the round filling it, fired chamber: its case. WFLib models are metres, base at the origin, nose +Z => the node carries rotation 180 deg about Y and scale `1 / metresPerUnit`. Node with children: its own meshes, live and fired alike. Internal feed: GUI, ground, frame and other idle item renders draw the childless nodes' rounds and cases too.
+- `held_round` draws a variant when it can place one (loading: the incoming; inspect: the chambered, else the top fed; `unload`: the top fed): with `mineassaultRoundBase` / `Nose` (rim -> tip; children hidden), or without children (origin = rim, nose `-Z`, model units; the node's own rotation / scale unused, motions overwrite them). Exception: non-cylinder gun with a childless round node => that node's pose carried by `held_round`'s motion.
+
 ### feed (exactly one key)
 | key | value |
 |---|---|
 | `magazine` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: box` |
 | `belt` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: belt` |
-| `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true, cylinder: bool = false}`; tube / cylinder / launcher (`capacity: 1`). `cylinder`: fired cases stay chambered (round nodes past the live count drawn as cases), dumped from `eject` at `loadStart` + `ejectDelay` / `unload` |
+| `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true, cylinder: bool = false}`; tube / cylinder / launcher (`capacity: 1`). `cylinder`: fired cases stay chambered (round nodes past the live count drawn as cases), dumped from `eject` at `loadStart` + `ejectDelay` / `unload` + `ejectDelay` (state cleared then, not before 8 ticks; `unload` allowed with only cases left) |
 
 - `#<ns>:<tag>` = `mineassault/<ns>/tags/<tag>.json` in some pack, read with the defs (never a vanilla item tag). Missing tag, cycle, or non-magazine member => load error. RL[] entries must name magazine defs.
 - `action: closed` => +1 chamber.
@@ -696,6 +705,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - `animationFamily`: family motions fill actions it has no clip for (server timing too). Armed => host base = its `idle` / `aim` (ADS end = host reference pose: sight alignment), its actions play gun + hands on the host and `under:` parts on its model, `switchIn` / `switchOut` on (dis)arming, `draw` / `takedown` while armed; its own model's clips => host base held as long (`grab` touch as without); grip holds / launcher path off. Every gun accepting it needs the motions' host contacts + motion targets.
 - `sight_fold` + `sight_stowed` (same parent; `sight_rear` / `sight_front` below `sight_fold`): unarmed and unkeyed by motion channel `sight` => `sight_stowed`.
 - `held_round` (with `load_socket`, same parent): hidden unless a sampled motion keys `round`; drawn = round being loaded (`loadStart`), else its top round; WFLib cartridge base on the node, nose along its -Z.
+- Underbarrel rounds: live cartridge only (no case model, no `chamber_seat`).
 - Removing it returns its rounds; nothing armed then => the gun.
 
 ## Grenade

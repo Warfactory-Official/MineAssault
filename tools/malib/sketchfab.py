@@ -294,6 +294,13 @@ class Body:
         return (node.get('extras') or {}).get('mineassaultRole')
 
     def frame(self, name, role, at, interface=None, **extras):
+        """New root child; `name` taken (`ma_<role>` left behind by a removed role) => `<name>_2`..: the game loader
+        rejects duplicate node names."""
+        taken = {n.get('name') for n in self.doc['nodes']}
+        base, k = name, 1
+        while name in taken:
+            k += 1
+            name = f'{base}_{k}'
         node = {'name': name, 'translation': [float(v) for v in at],
                 'extras': {'mineassaultRole': role, **extras}}
         if interface:

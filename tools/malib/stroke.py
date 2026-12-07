@@ -20,7 +20,10 @@ OPEN = 3.0  # mm: ray reaching this much past the wall => opening
 MIN_AREA = 150.0  # mm^2: smaller deep regions = seams, screw holes
 MIN_LENGTH = 25.0  # mm along z
 FLOOR = 82.0 / 57.4  # stroke / cartridge OAL: M4 port stroke over 5.56x45 (user 2026-12-03: HK417 96 mm pulls short)
-CATALOGUE = Path(__file__).resolve().parents[3] / 'WF-Ballistics/src/main/java/com/wf/wflib/ammo/AmmoCatalogue.java'
+# sibling WFLib checkout: `WfLib`, older clones `WF-Ballistics`
+CATALOGUES = [Path(__file__).resolve().parents[3] / name / 'src/main/java/com/wf/wflib/ammo/AmmoCatalogue.java'
+              for name in ('WfLib', 'WF-Ballistics')]
+CATALOGUE = next((p for p in CATALOGUES if p.is_file()), CATALOGUES[0])
 
 
 def subtree(model: Gltf, slot: int) -> set:
@@ -96,11 +99,18 @@ def openings(tri: np.ndarray, centre: np.ndarray, z_range, y_range, side: float,
 
 
 @cache
-def oals() -> dict[str, float]:
-    """WFLib calibre path -> cartridge overall length mm (`cal(key, name, kind, bullet, case, caseD, neck, rim, oal`)."""
+def dims() -> dict[str, dict]:
+    """WFLib calibre path -> mm {bullet, case, case_d, neck, rim, oal} (`cal(key, name, kind, bullet, caseLen, caseD,
+    neck, rim, oal`)."""
     num = r'\s*([\d.]+)f\s*,'
-    return {m.group(1): float(m.group(7)) for m in
-            re.finditer(r'cal\("([^"]+)",\s*"[^"]*",\s*[^,]+,' + num * 6, CATALOGUE.read_text())}
+    names = ('bullet', 'case', 'case_d', 'neck', 'rim', 'oal')
+    return {m.group(1): {n: float(m.group(k + 2)) for k, n in enumerate(names)} for m in
+            re.finditer(r'cal\("([^"]+)",\s*"[^"]*",\s*[^,]+,' + num * 6, CATALOGUE.read_text(encoding='utf-8'))}
+
+
+def oals() -> dict[str, float]:
+    """WFLib calibre path -> cartridge overall length mm."""
+    return {k: v['oal'] for k, v in dims().items()}
 
 
 def calibre(def_path: Path, definition: dict) -> str | None:
@@ -113,6 +123,21 @@ def calibre(def_path: Path, definition: dict) -> str | None:
     ns, path = feed['magazine']['accepts'][0].split(':', 1)
     packs = next(p for p in def_path.parents if p.name == 'packs')
     return json.loads(next(packs.glob(f'*/mineassault/{ns}/magazines/{path}.json')).read_text())['calibre']
+
+
+def cartridge(packs: Path, definition: dict) -> dict | None:
+    """{calibre, **dims} of the first fed calibre (internal, magazine or belt box), magazine defs looked up under the
+    pack folder `packs`; None: no WFLib calibre."""
+    feed = definition.get('feed', {})
+    found = (feed.get('internal') or {}).get('calibres')
+    c = found[0] if found else None
+    box = feed.get('magazine') or feed.get('belt')
+    if c is None and box and box.get('accepts'):
+        ns, path = box['accepts'][0].split(':', 1)
+        file = next(packs.glob(f'*/mineassault/{ns}/magazines/{path}.json'), None)
+        c = None if file is None else json.loads(file.read_text()).get('calibre')
+    d = dims().get(c.split(':', 1)[1]) if c and c.startswith('wflib:') else None
+    return None if d is None else {'calibre': c, **d}
 
 
 def floor(def_path: Path, definition: dict) -> float | None:

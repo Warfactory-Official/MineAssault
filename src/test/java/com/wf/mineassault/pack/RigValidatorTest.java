@@ -178,6 +178,22 @@ class RigValidatorTest {
     }
 
     @Test
+    void chamberSeatStaysOffMovingPartsAndExtractorNeedsACylinder() {
+        var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
+        assertFalse(mentions(RigValidator.gun(rifle, gunRig(rifle, RigRole.ROOT, RigRole.MUZZLE,
+                RigRole.CHAMBER_SEAT, RigRole.BOLT), false), "chamber_seat"));
+        JsonObject gltf = com.google.gson.JsonParser.parseString("""
+                {"nodes":[{"name":"b","children":[1],"extras":{"mineassaultRole":"bolt"}},
+                  {"name":"s","extras":{"mineassaultRole":"chamber_seat"}},
+                  {"name":"m","translation":[0,0,-1],"extras":{"mineassaultRole":"muzzle"}}]}
+                """).getAsJsonObject();
+        assertTrue(mentions(RigValidator.gun(rifle, SemanticRig.read(gltf, ModelFrames.read(gltf)), false),
+                "chamber_seat must not ride bolt"));
+        assertTrue(mentions(RigValidator.gun(rifle, gunRig(rifle, RigRole.ROOT, RigRole.EXTRACTOR), false),
+                "cylinder required because extractor"));
+    }
+
+    @Test
     void gunRequirementsFollowFeedAndAuthoredIronSights() {
         var rifle = CONTENT.guns().get(PackLoaderTest.rl("matestg:rifle"));
         List<String> errors = RigValidator.gun(rifle, gunRig(rifle, RigRole.ROOT, RigRole.BREECH, RigRole.MUZZLE,

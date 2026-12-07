@@ -14,7 +14,8 @@ public final class RigValidator {
             RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.BELT_MOUTH, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
             RigRole.BOLT_GRAB, RigRole.CHAMBER_GRAB, RigRole.MAG_RELEASE_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
-            RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE, RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT);
+            RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE, RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT,
+            RigRole.CHAMBER_SEAT);
 
     private RigValidator() {
     }
@@ -85,6 +86,17 @@ public final class RigValidator {
                     errors.add("cheek_end under " + GunDef.Rail.PITCH_MM + " mm from cheek (one ADS eye notch)");
                 }
             }
+        }
+        if (rig.has(RigRole.CHAMBER_SEAT)) {
+            for (RigRole moving : new RigRole[]{RigRole.BOLT, RigRole.SLIDE, RigRole.CHARGING_HANDLE}) {
+                if (rig.has(moving) && rig.require(RigRole.CHAMBER_SEAT).parentSlot() == rig.require(moving).nodeSlot()) {
+                    errors.add("chamber_seat must not ride " + moving.key() + " (static: the bolt travel is added)");
+                }
+            }
+            axis(rig, errors, RigRole.CHAMBER_SEAT, RigRole.MUZZLE, "chambered round");
+        }
+        if (rig.has(RigRole.EXTRACTOR)) {
+            require(rig, errors, RigRole.CYLINDER, "extractor travels along the cylinder axis");
         }
         if (gun.pose().hold() == GunDef.Hold.SHOULDER) {
             require(rig, errors, RigRole.BUTT, "pose.hold = shoulder");

@@ -10,12 +10,13 @@ import com.wf.mineassault.fx.HitConfirm;
 import com.wf.mineassault.fx.debug.FxProbe;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.Round;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.SpectateView;
 import com.wf.mineassault.view.ThirdPersonGuns;
-import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.client.Emitter;
 import com.wf.wflib.audio.api.client.Voices;
@@ -26,6 +27,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -34,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Client gun FX per shooter entity: action sounds on their cue times, third-person body clips, muzzle FX
@@ -46,8 +49,8 @@ public final class GunFx {
 
     private static final List<Cue> CUES = new ArrayList<>();
 
-    private record Due(Player shooter, float at, GunDef def, GunState state, Casing casing, boolean last,
-                       @Nullable Round round) {
+    private record Due(Player shooter, float at, GunDef def, GunState state, @Nullable ResourceLocation fired,
+                       boolean last, @Nullable Round round) {
     }
 
     /** Local predicted shots inside the current tick, by {@link LocalGun#now} second. */
@@ -82,10 +85,10 @@ public final class GunFx {
     public static final long[] SHOT_NANOS = new long[64];
 
     /**
-     * A shot from {@code shooter} (predicted local or a tracker's {@link GunEvent}): muzzle FX, fire sound when
-     * local (others' travel as {@link GunSound}), tail.
+     * A shot from {@code shooter} (predicted local or a tracker's {@link GunEvent}) of variant {@code fired}: muzzle
+     * FX, fire sound when local (others' travel as {@link GunSound}), tail.
      */
-    public static void shot(Player shooter, GunDef def, GunState state, Casing casing, boolean last,
+    public static void shot(Player shooter, GunDef def, GunState state, @Nullable ResourceLocation fired, boolean last,
                             boolean local, @Nullable Round round) {
         if (local) {
             SHOT_NANOS[FxProbe.PROBE.shotsLocal & (SHOT_NANOS.length - 1)] = System.nanoTime();
@@ -113,18 +116,18 @@ public final class GunFx {
             int id = shooter.getId();
             GunSoundKeys.segments(def, GunAction.FIRE_LAST, now(0), (at, s) -> CUES.add(new Cue(id, at, s)));
         }
-        MuzzleFx.shot(shooter, def, state, casing);
+        MuzzleFx.shot(shooter, def, state, fired);
         ThirdPersonAnim.once(shooter, GunAction.FIRE);
         ThirdPersonGuns.shot(shooter, last);
     }
 
     /** Local predicted shot at {@link LocalGun#now} second {@code at}: its {@link #shot} once a frame's clock reaches it. */
-    public static void shotAt(Player shooter, GunDef def, GunState state, Casing casing, boolean last, float at,
-                              Round round) {
+    public static void shotAt(Player shooter, GunDef def, GunState state, ResourceLocation fired, boolean last,
+                              float at, Round round) {
         if (at <= LocalGun.now(0)) {
-            shot(shooter, def, state, casing, last, true, round);
+            shot(shooter, def, state, fired, last, true, round);
         } else {
-            DUE.add(new Due(shooter, at, def, state, casing, last, round));
+            DUE.add(new Due(shooter, at, def, state, fired, last, round));
         }
     }
 
@@ -146,7 +149,7 @@ public final class GunFx {
             Due d = DUE.get(i);
             if (d.at <= now) {
                 DUE.remove(i);
-                shot(d.shooter, d.def, d.state, d.casing, d.last, true, d.round);
+                shot(d.shooter, d.def, d.state, d.fired, d.last, true, d.round);
             } else {
                 i++;
             }
@@ -163,7 +166,7 @@ public final class GunFx {
         return i;
     }
 
-    /** Action step started {@code delay} s from now: its sounds, a kept case (cycle, loadStart), the third-person body clip. */
+    /** Action step started {@code delay} s from now: its sounds, what it throws out of the gun, the third-person body clip. */
     public static void action(Entity e, GunDef def, GunAction a, float delay) {
         float t = now(0) + delay;
         int id = e.getId();
@@ -171,18 +174,52 @@ public final class GunFx {
         GunState held = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem g
                 ? Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem())).state() : null;
         GunSoundEvents.action(def, a, held != null && held.chamber().isEmpty(), t, (at, s) -> CUES.add(new Cue(id, at, s)));
-        if (a == GunAction.CYCLE || a == GunAction.LOAD_START || a == GunAction.LOAD_START_EMPTY
-                || a == GunAction.UNLOAD && GunLogic.cylinder(def)) {
-            MuzzleFx.release(e, def, t, held == null ? 0 : held.spent());
-        }
-        Round live = a == GunAction.CYCLE && held != null ? held.chamber().map(Round::orNull).orElse(null) : null;
-        if (live != null) {
-            MuzzleFx.ejectLive(e, def, t, live.casing());
-        }
+        eject(e, def, a, t);
         if (e instanceof Player p && delay == 0) {
             ThirdPersonAnim.once(p, a);
         }
         ThirdPersonGuns.play(e, a, t);
+    }
+
+    /**
+     * Cases / rounds step {@code a} throws out: a manual cycle or an unjam of a chambered round => that live cartridge;
+     * else the kept spent cases (cycle, load, cylinder unload); an extractor's unload => the live ones too.
+     */
+    private static void eject(Entity e, GunDef def, GunAction a, float t) {
+        boolean cycle = a == GunAction.CYCLE, unload = a == GunAction.UNLOAD && GunLogic.cylinder(def);
+        boolean unjam = a == GunAction.UNJAM && def.action() != GunDef.Action.OPEN;
+        if (!cycle && !unload && !unjam && a != GunAction.LOAD_START && a != GunAction.LOAD_START_EMPTY) {
+            return;
+        }
+        GunState s = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem g
+                ? weapon(g.def(), Guns.state(p.getMainHandItem()), def) : null;
+        SemanticRig rig = def.semanticRig();
+        boolean ride = (cycle || unjam) && seated(def);
+        boolean chambered = s != null && s.chamber().isPresent() && (unjam || cycle
+                && def.action() == GunDef.Action.MANUAL && s.bolt() == Bolt.READY
+                && !MuzzleFx.holding(e.getId(), def.id()));
+        if (chambered) {
+            MuzzleFx.live(e, def, List.of(s.chamber().get()), t, ride);
+        } else if (!unjam) {
+            MuzzleFx.release(e, def, s, t, ride);
+        }
+        if (unload && s != null && rig != null && rig.has(RigRole.EXTRACTOR)) {
+            MuzzleFx.live(e, def, IntStream.range(0, s.internal().total()).mapToObj(s.internal()::at).toList(), t, false);
+        }
+    }
+
+    /** Armed state when {@code def} is the fitted underbarrel, else the host's. */
+    private static GunState weapon(GunDef host, GunState s, GunDef def) {
+        Underbarrel.Armed armed = Underbarrel.armed(host, s);
+        return armed.def() == def ? armed.state() : s;
+    }
+
+    /** The view draws {@code def}'s chambered round on its bolt and hands it over ({@link MuzzleFx#rode}). */
+    private static boolean seated(GunDef def) {
+        SemanticRig rig = def.semanticRig();
+        return rig != null && rig.has(RigRole.CHAMBER_SEAT) && def.action() != GunDef.Action.OPEN
+                && !GunLogic.cylinder(def) && def.parts().roundNodes().isEmpty()
+                && (rig.has(RigRole.BOLT) || rig.has(RigRole.SLIDE) || rig.has(RigRole.CHARGING_HANDLE));
     }
 
     /** Local load stopped: its cues from {@code delay} s on dropped. */
@@ -192,17 +229,18 @@ public final class GunFx {
         CUES.removeIf(c -> c.entity == id && c.at >= t);
     }
 
-    /** Local action cancelled (server refusal / slot change): its pending sounds dropped. */
+    /** Local action cancelled (server refusal / slot change): its pending sounds and cases dropped. */
     public static void cancel(Entity e) {
         int id = e.getId();
         CUES.removeIf(c -> c.entity == id);
+        MuzzleFx.cancel(e);
     }
 
 
     public static void onEvent(GunEvent ev) {
         if (FxProbe.PROBE.log) {
-            LogUtils.getLogger().info("MA_EVENT stamp={} entity={} action={} casing={} gameTime={}",
-                    ev.stamp(), ev.entity(), ev.action(), ev.casing(),
+            LogUtils.getLogger().info("MA_EVENT stamp={} entity={} action={} round={} gameTime={}",
+                    ev.stamp(), ev.entity(), ev.action(), ev.round().orElse(null),
                     Minecraft.getInstance().level == null ? -1 : Minecraft.getInstance().level.getGameTime());
         }
         if (Replay.skipping()) {
@@ -214,7 +252,7 @@ public final class GunFx {
             if (ev.action() == GunAction.BELT_LINK || ev.action() == GunAction.BARREL_ASSIST) {
                 LocalGun.ownAction(ev.action());
             } else if (ev.action() == GunAction.COOK_OFF) {
-                LocalGun.cookOff(ev.casing());
+                LocalGun.cookOff(ev.round().orElse(null));
             }
             FxProbe.PROBE.eventsDroppedSelf++;
             return;
@@ -249,7 +287,7 @@ public final class GunFx {
         Underbarrel.Armed a = Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem()));
         SpectateView.onAction(p, ev.action());
         switch (ev.action()) {
-            case FIRE, FIRE_LAST, COOK_OFF -> shot(p, a.def(), a.state(), ev.casing(),
+            case FIRE, FIRE_LAST, COOK_OFF -> shot(p, a.def(), a.state(), ev.round().orElse(null),
                     ev.action() == GunAction.FIRE_LAST, false, null);
             case SWITCH_IN, SWITCH_OUT -> {
                 GunDef w = Underbarrel.weapon(Guns.state(p.getMainHandItem()));

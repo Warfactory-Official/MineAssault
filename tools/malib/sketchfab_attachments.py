@@ -136,7 +136,8 @@ class Model:
 
     def __init__(self, key: str, entry: dict):
         self.key, self.entry = key, entry
-        source = SKETCH / entry['source']
+        # `local`: repo folder holding <name>.glb (own models, tools/blender_attachments.py) instead of a `source`
+        source = ROOT / entry['local'] if 'local' in entry else SKETCH / entry['source']
         self.source = source
         # `part`: prepared part file of that gun (optic split off its scene); `gun`: shipped default gun model (skinned
         # source rebaked + edited in place => prepared frames differ), scale default = its metres per unit
@@ -269,7 +270,7 @@ class Model:
         `lens` piece = that interface's channel lens; `drop` pieces left out (modelled dot: the reticle draws it).
         -> {interface: lens}."""
         from malib.sketchfab import report_row
-        row = report_row(self.source)
+        row = report_row(self.source) if specs else None
         lenses = {}
         for spec in specs:
             scene, parts = gather(self.source / 'parts' / f'{spec["part"]}.glb')

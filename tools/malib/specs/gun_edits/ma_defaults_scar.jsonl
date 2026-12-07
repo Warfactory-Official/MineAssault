@@ -133,3 +133,40 @@
 {"gun": "scar_l_tt", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:34+00:00"}
 {"gun": "scar_h_sf", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:40+00:00"}
 {"gun": "scar_l_nk", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": null, "time": "2026-12-06T14:49:44+00:00"}
+{"gun": "scar16s", "op": "reparent", "node": "raw:^scar16s reload handle_18$", "to": "raw:^scar16s bolt carrier_1$", "time": "2026-12-07T07:11:36+00:00"}
+{"gun": "scar16s", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-07T07:11:36+00:00"}
+{"gun": "scar16s", "op": "extras", "role": "bolt", "key": "mineassaultTriggerPull", "value": true, "time": "2026-12-07T07:11:36+00:00"}
+{"gun": "scar16s", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:11:36+00:00"}
+{"gun": "scar16s", "op": "chamber-seat", "time": "2026-12-07T07:11:36+00:00"}
+{"gun": "scar_l_nk", "op": "reparent", "node": "raw:^charging_handle_11$", "to": "raw:^bolt_carrier_group_12$", "time": "2026-12-07T07:11:45+00:00"}
+{"gun": "scar_l_nk", "op": "frame", "role": "bolt_grab", "on": "bolt", "feature": "knob_end", "time": "2026-12-07T07:11:45+00:00"}
+{"gun": "scar_l_nk", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:11:45+00:00"}
+{"gun": "scar_l_nk", "op": "chamber-seat", "time": "2026-12-07T07:11:45+00:00"}
+{"gun": "mk20_gb", "op": "piece", "name": "gb_deflector", "nodes": "raw:^gb_bolt$", "box": [[15, 30, 150], [45, 60, 190]], "time": "2026-12-07T07:11:56+00:00"}
+{"gun": "mk20_gb", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:11:56+00:00"}
+{"gun": "mk20_gb", "op": "def", "path": "hide", "value": ["Object_4", "Object_5"], "time": "2026-12-07T07:11:56+00:00"}
+{"gun": "mk20_gb", "op": "chamber-seat", "time": "2026-12-07T07:11:56+00:00"}
+{"gun": "mk20_gb", "op": "port", "box": [[-1.7, 35, 31.2], [155.2, 54, 165]], "side": "right", "keep": "raw:^gb_deflector$", "time": "2026-12-07T07:11:56+00:00"}
+{"gun": "scar_h_gb", "op": "piece", "name": "gb_deflector", "nodes": "raw:^gb_bolt$", "box": [[15, 26, 80], [45, 55, 106]], "time": "2026-12-07T07:12:03+00:00"}
+{"gun": "scar_h_gb", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:12:03+00:00"}
+{"gun": "scar_h_gb", "op": "chamber-seat", "time": "2026-12-07T07:12:03+00:00"}
+{"gun": "scar_h_gb", "op": "port", "box": [[-0.2, 31.5, -28.1], [156.7, 50, 89]], "side": "right", "keep": "raw:^gb_deflector$", "time": "2026-12-07T07:12:03+00:00"}
+{"gun": "scar_h_gb", "op": "bolt-body", "length": 75, "time": "2026-12-07T07:12:03+00:00"}
+{"gun": "scar_l_gb", "op": "piece", "name": "gb_deflector", "nodes": "raw:^gb_bolt$", "box": [[15, 36, 46], [45, 65, 72]], "time": "2026-12-07T07:12:12+00:00"}
+{"gun": "scar_l_gb", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:12:12+00:00"}
+{"gun": "scar_l_gb", "op": "def", "path": "hide", "value": ["Object_4"], "time": "2026-12-07T07:12:12+00:00"}
+{"gun": "scar_l_gb", "op": "chamber-seat", "time": "2026-12-07T07:12:12+00:00"}
+{"gun": "scar_l_gb", "op": "port", "box": [[0.2, 41.5, -44.2], [156.0, 60, 55]], "side": "right", "keep": "raw:^gb_deflector$", "time": "2026-12-07T07:12:12+00:00"}
+{"gun": "scar_l_gb", "op": "bolt-body", "length": 75, "time": "2026-12-07T07:12:12+00:00"}
+{"gun": "mk16", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:12:33+00:00"}
+{"gun": "mk16", "op": "chamber-seat", "time": "2026-12-07T07:12:33+00:00"}
+{"gun": "mk17", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:12:49+00:00"}
+{"gun": "mk17", "op": "chamber-seat", "time": "2026-12-07T07:12:49+00:00"}
+{"gun": "scar_h_sf", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:12:57+00:00"}
+{"gun": "scar_h_sf", "op": "chamber-seat", "time": "2026-12-07T07:12:57+00:00"}
+{"gun": "scar_h_tt", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:13:07+00:00"}
+{"gun": "scar_h_tt", "op": "chamber-seat", "time": "2026-12-07T07:13:07+00:00"}
+{"gun": "scar_l_tt", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:13:17+00:00"}
+{"gun": "scar_l_tt", "op": "chamber-seat", "time": "2026-12-07T07:13:17+00:00"}
+{"gun": "scar_sc", "op": "extras", "role": "bolt", "key": "mineassaultStop", "value": 0.12, "time": "2026-12-07T07:13:48+00:00"}
+{"gun": "scar_sc", "op": "chamber-seat", "time": "2026-12-07T07:13:48+00:00"}

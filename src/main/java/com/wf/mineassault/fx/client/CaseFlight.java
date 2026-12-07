@@ -4,7 +4,8 @@ import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.particle.*;
-import com.wf.mineassault.view.GunModels;
+import com.wf.gemrender.texture.Paint;
+import com.wf.gemrender.texture.VariantUv;
 import com.wf.wflib.cam.api.client.FeedPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,9 +20,11 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
- * Spent cases in free flight, drawn rigid until their first contact (any spin axis; the {@link FxKind} body tumbles
+ * Spent cases in free flight, drawn rigid until their first contact (any spin axis; the {@link CaseKind} body tumbles
  * about a horizontal axis only and spawns upright), then handed to that particle for bounce, rest and fade.
  * Client thread; clock = {@link ParticleClock}.
  */
@@ -33,12 +36,14 @@ final class CaseFlight {
     static final int PHASE_STEPS = 48;
 
     /** {@code w}: world angular velocity (rad/s); {@code q0}: case +Y = mouth. */
-    private record Flight(FxKind kind, float t0, double x, double y, double z, Vector3f v, Quaternionf q0, Vector3f w,
+    private record Flight(CaseKind kind, float t0, double x, double y, double z, Vector3f v, Quaternionf q0, Vector3f w,
                           ParticleCollision.Contact c, ParticleStyle style) {
     }
 
     private static final List<Flight> FLIGHTS = new ArrayList<>();
-    private static final Matrix4f M = new Matrix4f();
+    /** {@code restPalette} allocates per call; keys freed with the model (reload). */
+    private static final Map<GemRenderGltfModel, Matrix4f[]> PALETTES = new WeakHashMap<>();
+    private static final Matrix4f M = new Matrix4f(), CENTRE = new Matrix4f();
     private static final Quaternionf Q = new Quaternionf();
     private static final Vector3f P = new Vector3f(), Y = new Vector3f(), V = new Vector3f();
     /** Harness: cases handed over, last handover attitude error (rad). */
@@ -49,7 +54,7 @@ final class CaseFlight {
     }
 
     /** False => full: caller spawns the particle at once. */
-    static boolean launch(FxKind kind, ParticleStyle style, double x, double y, double z, Vector3f v, Quaternionf q0,
+    static boolean launch(CaseKind kind, ParticleStyle style, double x, double y, double z, Vector3f v, Quaternionf q0,
                           Vector3f w, ParticleCollision.Contact c) {
         if (FLIGHTS.size() >= MAX) {
             return false;
@@ -94,15 +99,16 @@ final class CaseFlight {
             if (cam.distanceToSqr(px, py, pz) > DRAW_REACH * DRAW_REACH) {
                 continue;
             }
-            GemRenderGltfModel model = GunModels.model(f.kind.texture);
+            GemRenderGltfModel model = f.kind.model();
             if (model == null) {
                 continue;
             }
             attitude(f, Math.max(0, age), Q);
             M.translation((float) (px - cam.x), (float) (py - cam.y), (float) (pz - cam.z)).rotate(Q)
-                    .scale(FxKind.CASING_SCALE);
+                    .scale(CaseKind.SCALE).mul(f.kind.centred(CENTRE));
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(px, py, pz));
-            DirectRenderer.submit(model, null, 0, M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL);
+            DirectRenderer.submit(model, PALETTES.computeIfAbsent(model, GemRenderGltfModel::restPalette), null, M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
+                    DirectPass.LEVEL, VariantUv.NONE, Paint.NONE, 0, null);
         }
     }
 
@@ -127,8 +133,8 @@ final class CaseFlight {
         float phase = phase(V.x, V.z, Y);
         lastHandoverError = (float) Math.acos(Math.min(1, bodyY(V.x, V.z, phase, P).dot(Y)));
         landed++;
-        em.spawn(LevelContactProbe.of(level), x, y, z, V.x, V.y, V.z, FxKind.CASING_LIFE - t, FxKind.CASING_SCALE,
-                phase, 1, f.kind.radius * FxKind.CASING_SCALE,
+        em.spawn(LevelContactProbe.of(level), x, y, z, V.x, V.y, V.z, CaseKind.LIFE - t, CaseKind.SCALE,
+                phase, 1, f.kind.radius() * CaseKind.SCALE,
                 ParticleLook.lit(level, x, y, z, ParticleLook.WHITE));
     }
 

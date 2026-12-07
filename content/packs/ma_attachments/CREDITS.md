@@ -49,3 +49,6 @@
 - `models/scar_h_sf_can.glb`: This work is based on "Low-Poly FN SCAR-H, SF inspired attachments" (https://sketchfab.com/3d-models/low-poly-fn-scar-h-sf-inspired-attachments-6687ac94f30d4d8abd0fb3df6924c650) by notcplkerry (https://sketchfab.com/notcplkerry) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - `models/scar_h_sf_peq.glb`: This work is based on "Low-Poly FN SCAR-H, SF inspired attachments" (https://sketchfab.com/3d-models/low-poly-fn-scar-h-sf-inspired-attachments-6687ac94f30d4d8abd0fb3df6924c650) by notcplkerry (https://sketchfab.com/notcplkerry) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - `models/mgl_vfg.glb`: This work is based on "low-poly Milkor MGL" (https://sketchfab.com/3d-models/low-poly-milkor-mgl-0e35ba04be5443eea3386e10b643ec77) by D.U. (https://sketchfab.com/D.U.) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- `models/ta31_acog.glb`: Original MineAssault model (tools/blender_attachments.py)
+- `models/reflex_rds.glb`: Original MineAssault model (tools/blender_attachments.py)
+- `models/rail_laser.glb`: Original MineAssault model (tools/blender_attachments.py)

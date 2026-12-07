@@ -105,3 +105,19 @@
 {"gun": "mg42", "op": "belt-mouth", "mag": "ma_lmgs:mag/7.92x57_50_belt", "at": [-65.9, 58.5, 132.2], "into": [-1, 0, 0], "time": "2026-12-06T02:17:43+00:00"}
 {"gun": "m249", "op": "piece", "name": "trigger blade", "box": [[-12.72, -60.83, 111.35], [0.01, -26.81, 141.87]], "under": "trigger", "nodes": "raw:^Object_17\\.body_00$", "islands": true, "time": "2026-12-06T02:49:14+00:00"}
 {"gun": "ultimax", "op": "piece", "name": "trigger blade", "box": [[-2.6, -43.05, 121.84], [6.99, -10.87, 142.77]], "under": "trigger", "nodes": "raw:^Object_29\\.body_00$", "islands": true, "time": "2026-12-06T02:49:17+00:00"}
+{"gun": "m249", "op": "frame", "role": "bolt", "at": [-6.4, 36.0, 64.7], "time": "2026-12-07T05:17:37+00:00"}
+{"gun": "m249", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.61, "time": "2026-12-07T05:17:37+00:00"}
+{"gun": "m249", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:17:37+00:00"}
+{"gun": "m60", "op": "part", "role": "bolt", "nodes": ["raw:^m60 bolt carrier_6$"], "time": "2026-12-07T05:17:51+00:00"}
+{"gun": "m60", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.763, "time": "2026-12-07T05:17:51+00:00"}
+{"gun": "m60", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:17:51+00:00"}
+{"gun": "mg42", "op": "part", "role": "bolt", "nodes": ["raw:^mg42 bolt carrier_5$"], "time": "2026-12-07T05:18:13+00:00"}
+{"gun": "mg42", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.7, "time": "2026-12-07T05:18:13+00:00"}
+{"gun": "mg42", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:18:13+00:00"}
+{"gun": "pkm", "op": "part", "role": "bolt", "nodes": ["raw:^bolt_5$"], "time": "2026-12-07T05:18:24+00:00"}
+{"gun": "pkm", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.7, "time": "2026-12-07T05:18:24+00:00"}
+{"gun": "pkm", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "bolt"], "time": "2026-12-07T05:18:24+00:00"}
+{"gun": "rpk74m", "op": "reparent", "node": "raw:^bolt_13$", "to": "raw:^bolt_carrier_12$", "time": "2026-12-07T05:42:46+00:00"}
+{"gun": "rpk74m", "op": "chamber-seat", "at": 86.0, "time": "2026-12-07T05:42:46+00:00"}
+{"gun": "m249", "op": "bolt-body", "under": "bolt", "at": [-6.4, 36.0, 0.0], "length": 120, "radius": 7.0, "shape": "carrier", "head": 18, "width": 14, "height": 22, "lift": -6, "time": "2026-12-07T05:42:54+00:00"}
+{"gun": "m249", "op": "port", "side": "right", "box": [[-13.4, 22.0, 22.0], [140.0, 38.0, 78.0]], "time": "2026-12-07T05:42:54+00:00"}

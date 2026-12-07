@@ -2,3 +2,7 @@
 {"gun": "mosin", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:02:28+00:00"}
 {"gun": "kar98k", "op": "def", "path": "effects", "value": null, "time": "2026-12-04T14:02:32+00:00"}
 {"gun": "kar98k", "op": "def", "path": "ejectDelay", "value": 0.35, "time": "2026-12-04T14:02:32+00:00"}
+{"gun": "kar98k", "op": "round-frames", "time": "2026-12-07T06:21:47+00:00"}
+{"gun": "kar98k", "op": "chamber-seat", "time": "2026-12-07T06:21:47+00:00"}
+{"gun": "mosin", "op": "round-frames", "time": "2026-12-07T06:21:54+00:00"}
+{"gun": "mosin", "op": "chamber-seat", "time": "2026-12-07T06:21:54+00:00"}

@@ -200,6 +200,30 @@ class HandFrameTest {
     }
 
     @Test
+    void portPresentationMovesTheDrawnGunAndItsArmsNeverTheShotPose() {
+        h.decide(in, NO_WALL);
+        Matrix4f shot = new Matrix4f(h.x), still = new Matrix4f(view);
+        Matrix4f aimed = new Matrix4f(h.aimed);
+        assertNear(new Matrix4f(base).mul(aimed), still, 1e-5F);
+        PortPresentation.Offset present = new PortPresentation.Offset();
+        present.turn.set(0, 0, 0.4F);
+        present.shift.set(-0.05F, 0.02F, -0.1F);
+        in.present = present;
+        in.port = new Vector3f(0.02F, 0.01F, -0.1F);
+        h.decide(in, NO_WALL);
+        assertNear(h.x, shot, 1e-6F);
+        assertSame(view, h.armGun);
+        assertEquals(0, at(view, new Vector3f(in.port)).sub(at(still, new Vector3f(in.port)))
+                .distance(base.transformDirection(new Vector3f(present.shift))), 1e-5F);
+        assertEquals(0.4F, h.presented.angle(), 1e-4F);
+        // lasers and weapon lights stay on the aimed gun
+        assertNear(h.aimed, aimed, 1e-5F);
+        present.zero();
+        h.decide(in, NO_WALL);
+        assertNear(view, still, 1e-6F);
+    }
+
+    @Test
     void turnLagRotatesAboutThePivotOnly() {
         Vector3f pivot = new Vector3f(0.05F, -0.1F, -0.2F);
         in.ads = 0;

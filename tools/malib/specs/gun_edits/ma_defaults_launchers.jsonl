@@ -65,3 +65,7 @@
 {"gun": "smaw", "op": "frame", "role": "trigger", "at": [-36.07, -42.17, -282.11], "time": "2026-12-06T02:55:54+00:00"}
 {"gun": "smaw", "op": "piece", "name": "trigger blade", "box": [[-40.59, -75.39, -300.56], [-31.55, -42.12, -263.66]], "under": "trigger", "nodes": "raw:^Object_10$", "islands": true, "time": "2026-12-06T02:55:54+00:00"}
 {"gun": "smaw", "op": "def", "path": "operations", "value": ["single_round_load", "trigger"], "time": "2026-12-06T02:55:54+00:00"}
+{"gun": "launchers/m79", "op": "round-frames", "fit": 0.9, "time": "2026-12-07T08:05:49+00:00"}
+{"gun": "launchers/mgl", "op": "round-frames", "fit": 0.86, "time": "2026-12-07T08:05:49+00:00"}
+{"gun": "launchers/m320_standalone", "op": "unlink", "node": "raw:^barrel$", "time": "2026-12-07T08:05:55+00:00"}
+{"gun": "launchers/m320_standalone", "op": "round-frames", "fit": 2.07, "time": "2026-12-07T08:05:55+00:00"}

@@ -31,3 +31,52 @@
 {"gun": "spas12", "op": "chamber", "time": "2026-12-06T16:48:21+00:00"}
 {"gun": "ks23", "op": "chamber", "time": "2026-12-06T16:48:24+00:00"}
 {"gun": "ks23", "op": "extras", "role": "load_gate", "key": "mineassaultLift", "value": 0.2618, "time": "2026-12-06T18:03:36+00:00"}
+{"gun": "aa12", "op": "part", "role": "bolt", "nodes": ["raw:^aa12 bolt carrier_6$"], "time": "2026-12-07T05:23:05+00:00"}
+{"gun": "aa12", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 0.62, "time": "2026-12-07T05:23:05+00:00"}
+{"gun": "aa12", "op": "def", "path": "operations", "value": ["charging_handle", "trigger", "selector", "bolt"], "time": "2026-12-07T05:23:05+00:00"}
+{"gun": "rem870", "op": "frame", "role": "pump_grab", "at": [16.6, 17.5, -117.6], "time": "2026-12-07T05:24:55+00:00"}
+{"gun": "rem870", "op": "squeeze", "nodes": "raw:^Object_23$", "short": 40, "time": "2026-12-07T05:24:55+00:00"}
+{"gun": "rem870", "op": "pump-stop", "nodes": "raw:^Object_23$", "time": "2026-12-07T05:24:55+00:00"}
+{"gun": "rem870", "op": "round-frames", "time": "2026-12-07T05:24:55+00:00"}
+{"gun": "rem870", "op": "chamber-seat", "time": "2026-12-07T05:24:55+00:00"}
+{"gun": "spas12", "op": "round-frames", "time": "2026-12-07T05:25:10+00:00"}
+{"gun": "spas12", "op": "chamber-seat", "time": "2026-12-07T05:25:10+00:00"}
+{"gun": "ks23", "op": "squeeze", "nodes": "raw:^Object_22[.]pump_02$", "short": 100, "time": "2026-12-07T05:25:58+00:00"}
+{"gun": "ks23", "op": "pump-stop", "nodes": "raw:^Object_22[.]pump_02$", "time": "2026-12-07T05:25:58+00:00"}
+{"gun": "ks23", "op": "round-frames", "time": "2026-12-07T05:25:58+00:00"}
+{"gun": "ks23", "op": "chamber-seat", "time": "2026-12-07T05:25:58+00:00"}
+{"gun": "m4super90", "op": "def", "path": "operations", "value": ["bolt", "bolt_manipulation", "single_round_load", "trigger"], "time": "2026-12-07T05:27:04+00:00"}
+{"gun": "m4super90", "op": "frame", "role": "bolt_grab", "at": [27, 56, -10], "time": "2026-12-07T05:27:04+00:00"}
+{"gun": "m4super90", "op": "def", "path": "sounds", "value": {"draw": {"event": "ma_motions_semi:m1014/m1014_draw", "range": 16}, "dryFire": {"event": "ma_stalker:h/benelli_m4/dry", "range": 16}, "fire": {"event": "ma_stalker:fire/_shotgun", "range": 64.0}, "fire3p": {"event": "ma_stalker:fire_3p/_shotgun", "range": 64.0}, "fireDistant": {"event": "ma_stalker:fire_distant/_shotgun", "range": 96.0}, "fireSuppressed": {"event": "ma_stalker:sd/shotgun", "range": 16.0}, "fireSuppressed3p": {"event": "ma_stalker:sd_3p/shotgun", "range": 16.0}, "loadLoop.1": {"event": "ma_motions_semi:m1014/m1014_reload_once", "range": 16}, "modeSwitch": {"event": "ma_motions_semi:fire_select", "range": 16}, "takedown": {"event": "ma_motions_semi:m1014/m1014_put_away", "range": 16}, "casing": {"event": "ma_synth:casing_shotgun", "range": 8.0, "delay": 0.5}, "inspect.1": {"event": "ma_motions_semi:m1014/m1014_move2", "range": 16}, "inspect.2": {"event": "ma_motions_semi:m1014/m1014_move3", "range": 16}, "inspect.3": {"event": "ma_motions_semi:m1014/cloth_move_4", "range": 16}, "inspect.4": {"event": "ma_motions_semi:m1014/m1014_rackon", "range": 16}, "inspect.5": {"event": "ma_motions_semi:m1014/m1014_rackin", "range": 16}, "inspect.6": {"event": "ma_motions_semi:m1014/m1014_move4", "range": 16}, "inspect.7": {"event": "ma_motions_semi:m1014/m1014_reset", "range": 16}, "inspect.8": {"event": "ma_motions_semi:m1014/m1014_inspect_end", "range": 16}, "inspectEmpty.1": {"event": "ma_motions_semi:m1014/m1014_move2", "range": 16}, "inspectEmpty.2": {"event": "ma_motions_semi:m1014/m1014_move3", "range": 16}, "inspectEmpty.3": {"event": "ma_motions_semi:m1014/cloth_move_4", "range": 16}, "inspectEmpty.5": {"event": "ma_motions_semi:m1014/m1014_rackon", "range": 16}, "inspectEmpty.6": {"event": "ma_motions_semi:m1014/m1014_rackin", "range": 16}, "inspectEmpty.7": {"event": "ma_motions_semi:m1014/m1014_move4", "range": 16}, "inspectEmpty.8": {"event": "ma_motions_semi:m1014/m1014_reset", "range": 16}, "inspectEmpty.9": {"event": "ma_motions_semi:m1014/m1014_inspect_end", "range": 16}, "loadEnd.1": {"event": "ma_motions_semi:m1014/m1014_reset", "range": 16}, "loadStart.1": {"event": "ma_motions_semi:m1014/m1014_move1", "range": 16}}, "time": "2026-12-07T05:27:04+00:00"}
+{"gun": "m4super90", "op": "round-frames", "time": "2026-12-07T05:27:04+00:00"}
+{"gun": "m4super90", "op": "chamber-seat", "time": "2026-12-07T05:27:04+00:00"}
+{"gun": "saiga12", "op": "chamber-seat", "time": "2026-12-07T05:29:21+00:00"}
+{"gun": "vepr12", "op": "chamber-seat", "time": "2026-12-07T05:29:48+00:00"}
+{"gun": "saiga12", "op": "port", "box": [[-21.5, 38, -30], [40, 54, 31]], "time": "2026-12-07T05:31:18+00:00"}
+{"gun": "vepr12", "op": "port", "box": [[-19, 37, -22], [40, 54, 45]], "time": "2026-12-07T05:31:34+00:00"}
+{"gun": "rem870", "op": "frame", "role": "grip_left", "at": [16.6, 17.5, -117.6], "time": "2026-12-07T05:43:23+00:00"}
+{"gun": "rem870", "op": "frame", "role": "pump_grab", "at": [16.6, 17.5, -117.6], "time": "2026-12-07T05:43:23+00:00"}
+{"gun": "ks23", "op": "frame", "role": "grip_left", "at": [-37.3, 24.9, -165], "time": "2026-12-07T05:43:30+00:00"}
+{"gun": "ks23", "op": "frame", "role": "pump_grab", "at": [-37.3, 24.9, -165], "time": "2026-12-07T05:43:30+00:00"}
+{"gun": "shotguns/spas12", "op": "frame", "role": "muzzle", "by": [0.38, 16.07, 0], "time": "2026-12-07T10:36:32+00:00"}
+{"gun": "shotguns/spas12", "op": "frame", "role": "breech", "by": [0.38, 16.07, 0], "time": "2026-12-07T10:36:32+00:00"}
+{"gun": "shotguns/spas12", "op": "frame", "role": "eject", "by": [0.38, 16.07, 0], "time": "2026-12-07T10:36:32+00:00"}
+{"gun": "shotguns/spas12", "op": "frame", "role": "chamber_seat", "by": [0.38, 16.07, 0], "time": "2026-12-07T10:36:32+00:00"}
+{"gun": "shotguns/spas12", "op": "frame", "role": "mount_socket:barrel", "by": [0.38, 16.07, 0], "time": "2026-12-07T10:36:32+00:00"}
+{"gun": "shotguns/spas12", "op": "swell", "nodes": "raw:^Object_12$", "by": 1.55, "radius": [9.7, 10.0], "z": [-502, 5], "time": "2026-12-07T10:36:32+00:00"}
+{"gun": "shotguns/spas12", "op": "chamber", "time": "2026-12-07T10:36:32+00:00"}
+{"gun": "shotguns/m4super90", "op": "frame", "role": "muzzle", "by": [0.2, 18.0, 0], "time": "2026-12-07T10:36:42+00:00"}
+{"gun": "shotguns/m4super90", "op": "frame", "role": "breech", "by": [0.2, 18.0, 0], "time": "2026-12-07T10:36:42+00:00"}
+{"gun": "shotguns/m4super90", "op": "frame", "role": "eject", "by": [0.2, 18.0, 0], "time": "2026-12-07T10:36:42+00:00"}
+{"gun": "shotguns/m4super90", "op": "frame", "role": "chamber_seat", "by": [0.2, 18.0, 0], "time": "2026-12-07T10:36:42+00:00"}
+{"gun": "shotguns/m4super90", "op": "frame", "role": "mount_socket:barrel", "by": [0.2, 18.0, 0], "time": "2026-12-07T10:36:42+00:00"}
+{"gun": "shotguns/ks23", "op": "frame", "role": "breech", "by": [0, -4.9, 0], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/ks23", "op": "frame", "role": "eject", "by": [0, -4.9, 0], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/ks23", "op": "frame", "role": "chamber_seat", "by": [0, -3.17, 0], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/ks23", "op": "chamber", "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/rem870", "op": "frame", "role": "breech", "by": [-0.04, -1.23, 0], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/rem870", "op": "frame", "role": "eject", "by": [-0.04, -1.23, 0], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/rem870", "op": "frame", "role": "chamber_seat", "by": [-0.04, -0.98, 0], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/rem870", "op": "swell", "nodes": "raw:^Object_4$", "by": 2.0, "radius": [8.0, 9.2], "z": [-13, 71], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/rem870", "op": "swell", "nodes": "raw:^Object_4$", "by": 1.5, "radius": [9.65, 9.9], "z": [48, 50], "time": "2026-12-07T10:37:07+00:00"}
+{"gun": "shotguns/rem870", "op": "chamber", "time": "2026-12-07T10:37:07+00:00"}

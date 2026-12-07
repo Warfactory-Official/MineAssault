@@ -9,10 +9,11 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.Optional;
 
 /**
  * Shooter-side events: fire sound by range for everyone else (the shooter predicts its own), {@link GunEvent} to
@@ -53,7 +54,7 @@ public final class ServerGunFx {
         }
         GunPoses.playOnce(p, GunPoses.Once.FIRE);
         ServerGunMotion.event(p, event, stamp);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), event, stamp, round.casing()));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), event, stamp, Optional.of(round.id())));
     }
 
     /** Co-op belt link started on {@code gunner}: its own client plays {@code beltLink} too (it never sent a command). */
@@ -79,6 +80,6 @@ public final class ServerGunFx {
     private static void send(ServerPlayer p, GunAction action) {
         long stamp = EntityHistory.broadcastTick(p.serverLevel());
         ServerGunMotion.event(p, action, stamp);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), action, stamp, Casing.NONE));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), action, stamp, Optional.empty()));
     }
 }

@@ -526,10 +526,15 @@ public final class MotionBinding {
         }
         if (pull != null) {
             int k0 = pull[1], peak = pull[2];
+            // forward handle on a caught bolt (non-reciprocating, SCAR NRCH): bolt stays caught until the handle meets it
+            int handle = parts.get(riders.get(pullRider)[1]).channel == MotionChannel.CHARGING_HANDLE
+                    ? riders.get(pullRider)[1] : -1;
+            boolean caught = handle >= 0 && partT[handle][0].length() <= PULL_BACK;
             for (int d = 0; d < parts.size(); d++) {
                 Part part = parts.get(d);
                 if (part.under || part.channel != MotionChannel.CHARGING_HANDLE && part.channel != MotionChannel.BOLT
-                        || partT[d][0].length() <= PULL_BACK && trigger < 0) continue;
+                        || partT[d][0].length() <= PULL_BACK && trigger < 0
+                        || caught && part.channel == MotionChannel.BOLT && partT[d][0].length() > PULL_BACK) continue;
                 Vector3f top = new Vector3f(targetT[d][pull[3]]);
                 Quaternionf peakTurn = new Quaternionf(turned[d][pull[3]]);
                 targetR[d] = targetR[d].clone();
@@ -1361,11 +1366,15 @@ public final class MotionBinding {
                 .transformDirection(new Vector3f(1, 0, 0))).normalize();
     }
 
-    /** Chambered rim (held_round {@code mineassaultChamberRim}), weapon-local units. */
-    private static Vector3f chamberRim(SemanticRig semantic, NodeTable table, Matrix4f[] base, Matrix4f weaponBaseInverse) {
+    /** Chambered rim ({@code chamber_seat}, else held_round {@code mineassaultChamberRim}), weapon-local units. */
+    static Vector3f chamberRim(SemanticRig semantic, NodeTable table, Matrix4f[] base, Matrix4f weaponBaseInverse) {
+        if (semantic.has(RigRole.CHAMBER_SEAT)) {
+            return weaponBaseInverse.transformPosition(base[contactSlot(semantic, table, RigRole.CHAMBER_SEAT)]
+                    .getTranslation(new Vector3f()));
+        }
         Vector3fc rim = semantic.heldRound().chamber();
         if (rim == null) {
-            throw new IllegalArgumentException("loadStartEmpty needs held_round mineassaultChamberRim (gun-edit chamber)");
+            throw new IllegalArgumentException("loadStartEmpty needs chamber_seat or held_round mineassaultChamberRim");
         }
         return weaponBaseInverse.transformPosition(base[contactSlot(semantic, table, RigRole.HELD_ROUND)]
                 .transformPosition(new Vector3f(rim)));

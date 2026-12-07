@@ -62,6 +62,17 @@ class SemanticRigTest {
     }
 
     @Test
+    void chamberSeatAndExtractorAreRoles() {
+        SemanticRig rig = read("""
+                {"nodes":[{"name":"r","children":[1,2],"extras":{"mineassaultRole":"root"}},
+                  {"name":"s","translation":[0,0.1,0.2],"extras":{"mineassaultRole":"chamber_seat"}},
+                  {"name":"e","extras":{"mineassaultRole":"extractor"}}]}
+                """);
+        assertEquals("s", rig.require(RigRole.CHAMBER_SEAT).gltfNodeName());
+        assertEquals("e", rig.require(RigRole.EXTRACTOR).gltfNodeName());
+    }
+
+    @Test
     void stopIsAPositiveMetreCapAbsentMeansNone() {
         SemanticRig rig = read("""
                 {"nodes":[{"name":"r","children":[1],"extras":{"mineassaultRole":"root"}},

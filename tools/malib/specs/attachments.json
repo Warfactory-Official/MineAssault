@@ -883,6 +883,136 @@
     "at": [9.2, -45.5, -115.4],
     "rotation": [-0.07159785317055854, 0.7449776621796944, -0.6604801957982391, -0.06039818898745442]
    }
+  },
+  "ta31_acog": {
+   "local": "tools/models/attachments/ta31_acog",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "Trijicon ACOG TA31 4x32",
+   "lens": {
+    "material": "ocular glass",
+    "pick": "rear",
+    "dropOthers": true
+   },
+   "frames": {
+    "mount": [
+     0,
+     0,
+     0
+    ],
+    "mount_end": [
+     0,
+     0,
+     -60
+    ]
+   },
+   "eyeMm": 50,
+   "def": {
+    "massKg": 0.43,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 1.1
+     }
+    },
+    "sight": {
+     "zoom": [
+      4.0
+     ],
+     "pip": true,
+     "reticle": "mineassault:textures/reticle/acog.png",
+     "reticleSize": 400,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        4.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "reflex_rds": {
+   "local": "tools/models/attachments/reflex_rds",
+   "kind": "sight",
+   "slot": "sight",
+   "name": "MA Reflex Red Dot Sight",
+   "lens": {
+    "material": "window glass",
+    "pick": "rear",
+    "dropOthers": true
+   },
+   "frames": {
+    "mount": [
+     0,
+     0,
+     0
+    ],
+    "mount_end": [
+     0,
+     0,
+     -46
+    ]
+   },
+   "eyeMm": 60,
+   "def": {
+    "massKg": 0.26,
+    "modifiers": {
+     "adsTime": {
+      "multiplier": 0.95
+     }
+    },
+    "sight": {
+     "zoom": [
+      1.0
+     ],
+     "reticle": "mineassault:textures/reticle/red_dot.png",
+     "reticleSize": 8,
+     "channels": [
+      {
+       "id": "main",
+       "zoom": [
+        1.0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "rail_laser": {
+   "local": "tools/models/attachments/rail_laser",
+   "kind": "laser",
+   "slot": "laser",
+   "name": "Compact Rail Laser (Green)",
+   "frames": {
+    "mount": [
+     0,
+     0,
+     0
+    ],
+    "mount_end": [
+     0,
+     0,
+     -30
+    ],
+    "laser": [
+     8.2,
+     19.6,
+     -55.8
+    ]
+   },
+   "def": {
+    "massKg": 0.13,
+    "laser": {
+     "color": "#35ff4d",
+     "range": 128
+    },
+    "modifiers": {
+     "spread": {
+      "multiplier": 0.9
+     }
+    }
+   }
   }
  }
 }

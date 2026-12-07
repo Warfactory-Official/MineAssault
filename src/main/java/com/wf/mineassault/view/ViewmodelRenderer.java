@@ -23,6 +23,7 @@ import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.client.GunFrame;
 import com.wf.mineassault.gun.client.BipodSurface;
 import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.RigNode;
 import com.wf.mineassault.pack.RigRole;
@@ -121,6 +122,15 @@ public final class ViewmodelRenderer {
     private static final Matrix4f HANDLING_IDENTITY = new Matrix4f();
     private static final Matrix4f DRAW = new Matrix4f();
     private static final HandlingInertia HANDLING = new HandlingInertia();
+    private static final PortPresentation.Follow PRESENT = new PortPresentation.Follow();
+    private static final PortPresentation.Offset PRESENT_TARGET = new PortPresentation.Offset(),
+            PRESENT_DRAWN = new PortPresentation.Offset();
+    private static final WeaponPose PRESENT_POSE = new WeaponPose();
+    private static final Matrix4f PRESENT_HIP = new Matrix4f();
+    private static final Vector3f[] PRESENT_SHOULDERS = {new Vector3f(), new Vector3f()};
+    private static final PortPresentation.Offset PRESENT_SOLVED = new PortPresentation.Offset();
+    private static final Vector3f PORT = new Vector3f();
+    private static final Quaternionf PRESENTED = new Quaternionf();
     private static final TurnInertia TURN_INERTIA = new TurnInertia();
     private static volatile float serverTurnInertiaMultiplier = 1.0F;
     private static final Vector2f TURN_LAG = new Vector2f();
@@ -286,6 +296,43 @@ public final class ViewmodelRenderer {
     }
 
     /**
+     * Port presentation of this frame -> {@code in}: the running action's {@link PortPresentation.Plan} on the plain hip
+     * pose at the configured FOV, eased, then faded by {@code hold} ({@link PortPresentation#hold}; immediate, so the
+     * sight picture is never off).
+     */
+    private static void present(GunRig rig, GunAnimator anim, GunAnimator.Sample sample, int holder, float now,
+                                float hold, HandFrame.In in) {
+        float strength = (float) (double) ClientConfig.PORT_PRESENTATION.get();
+        boolean firing = GunAnimator.firing(sample.action) || sample.fireClip != null;
+        PRESENT_TARGET.zero();
+        PortPresentation.Plan plan = strength <= 0 || firing || sample.action == null || anim.underMotions() ? null
+                : rig.presentation(sample.action);
+        if (plan != null) {
+            float w = plan.timeline().weight(sample.actionElapsed + PortPresentation.Follow.TRAIL);
+            if (w > 0) {
+                PRESENT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, 0, 0, 0, 0,
+                        HandFrame.NO_SWAY, HandFrame.NO_TURN, HandFrame.NO_TURN, rig.buttNode >= 0, PRESENT_HIP);
+                for (int side = 0; side < 2; side++) {
+                    if (pistolHold) ArmViewPose.shoulder(side == 1, PRESENT_SHOULDERS[side]);
+                    else ArmViewPose.stance(side == 1, 0, PRESENT_SHOULDERS[side]);
+                }
+                Minecraft mc = Minecraft.getInstance();
+                float tanY = (float) Math.tan(ViewmodelMath.rad(mc.options.fov().get()) / 2);
+                plan.solve(PRESENT_HIP, new PortPresentation.Stance(PRESENT_SHOULDERS, pistolHold ? PISTOL_REACH : 0,
+                        rig.def.pose().arms(), tanY * mc.getWindow().getWidth() / mc.getWindow().getHeight(), tanY),
+                        PRESENT_SOLVED);
+                PRESENT_TARGET.set(PRESENT_SOLVED).mul(w * strength);
+            }
+        }
+        PortPresentation.Offset shown = PRESENT.step(rig, holder, now, PRESENT_TARGET, firing);
+        in.present = null;
+        if (rig.chamber != null && hold > 0 && !shown.none()) {
+            in.present = PRESENT_DRAWN.set(shown).mul(hold);
+            in.port = rig.palette[rig.chamber.seat].getTranslation(PORT);
+        }
+    }
+
+    /**
      * {@code parts.camera}: node rotation (model space, MW global) relative to its rest, slerped by {@code scale} from
      * identity, into view space through the drawn gun's rotation; applied to the next camera (MW: absolute rotation,
      * turns the view by it and counter-rotates the gun; its translation = MW ADS framing, dropped).
@@ -297,6 +344,8 @@ public final class ViewmodelRenderer {
         rig.palette[rig.camera].getNormalizedRotation(Q).mul(rig.cameraRestInv);
         IDENTITY.identity().slerp(Q, rig.def.parts().camera().scale(), Q);
         m.getUnnormalizedRotation(R).normalize();
+        // the clip's camera follows the gun as animated, not as presented
+        R.premul(HAND.presented.conjugate(PRESENTED));
         SHAKE.set(R).mul(Q).mul(R.conjugate());
         shakeFrame = frame;
     }
@@ -395,7 +444,7 @@ public final class ViewmodelRenderer {
         }
         long p0 = System.nanoTime();
         GunDrawState.Feed feed = new GunDrawState.Feed(f::incoming, f.unloadPending(), f.swapPending(), false,
-                (weapon, state) -> new PlayerRounds(p).first(d -> GunLogic.acceptsRound(weapon, d)));
+                (weapon, state) -> new PlayerRounds(p).first(d -> GunLogic.acceptsRound(weapon, d)), p.getId());
         DRAW_STATE.assemble(def, s, rig, SAMPLE, placed, feed);
         long parts = System.nanoTime() - p0;
         MagDraw md = DRAW_STATE.magDraw();
@@ -458,6 +507,8 @@ public final class ViewmodelRenderer {
         in.turnLag = TURN_LAG;
         LEAD_DROP.set(def, s, rig, magRig, hinge);
         in.leadDrop = LEAD_DROP;
+        present(rig, anim, SAMPLE, p.getId(), now,
+                PortPresentation.hold(ads, sprint, bipodLayer ? Ease.smooth(f.bipod()) : 0), in);
         long w0 = System.nanoTime();
         WALL.set(p, cam, def, s, sprint, w0);
         HAND.decide(in, WALL);
@@ -488,6 +539,10 @@ public final class ViewmodelRenderer {
                 view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
         SightFocusFx.gun(def, s, rig, m, rig.palette, ads);
         DRAW_STATE.drawHeldRounds(rig, m, light, DirectPass.HAND);
+        DRAW_STATE.drawChamber(rig, m, light, DirectPass.HAND);
+        if (DRAW_STATE.letGo(rig, TIP)) {
+            MuzzleFx.rode(p.getId(), def.id(), toWorld(cam, DRAWN_X.transformPosition(TIP)));
+        }
         p0 = System.nanoTime();
         DRAW_STATE.drawDrop(m, light, OverlayTexture.NO_OVERLAY, view.tint(ViewObserver.Part.REST), DirectPass.HAND);
         Matrix4f magDrawn = DRAW_STATE.drawMag(m, light, OverlayTexture.NO_OVERLAY, view.tint(ViewObserver.Part.REST),
@@ -505,14 +560,15 @@ public final class ViewmodelRenderer {
         MountRender.deploy(0);
         DRAW_STATE.drawUnderRound(def, s, rig, m, light, DirectPass.HAND);
         if (WeaponLight.laserShows(def.parts().laser() != null, def.parts().flashlight() != null, s)) {
-            LaserRender.emit(rig.semantic, rig.palette, DRAWN_X, def.parts().laser(), true, p);
+            LaserRender.emit(rig.semantic, rig.palette, HAND.aimed, def.parts().laser(), true, p);
         }
         laserState = s;
-        LASER_BASE.set(DRAWN_X);
+        // beams from the aimed gun: a presentation must not swing them off the crosshair
+        LASER_BASE.set(HAND.aimed);
         MountRender.visit(def, s, hinge, rig.palette, LASERS);
         if (WeaponLight.shining(def, s)) {
             if (def.parts().flashlight() != null) {
-                WeaponLights.view(rig.semantic, rig.palette, DRAWN_X, def.parts().flashlight());
+                WeaponLights.view(rig.semantic, rig.palette, HAND.aimed, def.parts().flashlight());
             }
             MountRender.visit(def, s, hinge, rig.palette, FLASHLIGHTS);
         }
@@ -1265,6 +1321,7 @@ public final class ViewmodelRenderer {
         PlayerArms arms = PlayerArms.get();
         if (arms == null) return;
         ARM_VIEW.set(BASE_INVERSE).mul(renderMatrix).getUnnormalizedRotation(ARM_DRAWN_ROTATION).normalize();
+        ARM_DRAWN_ROTATION.premul(HAND.armTurn.conjugate(PRESENTED));
         long now = System.nanoTime();
         float dt = armSolvedAt == 0 ? 0 : Math.min((now - armSolvedAt) * 1e-9F, 0.1F);
         armSolvedAt = now;
@@ -1283,7 +1340,9 @@ public final class ViewmodelRenderer {
             GOALS.oriented[arm] = rig.playerArmOriented(side);
             if (GOALS.oriented[arm]) rig.playerArmRotation(side, ARM_DRAWN_ROTATION, GOALS.hand[arm]);
             GOALS.hinted[arm] = false;
-            if (rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, poleOut) == null) {
+            if (rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, poleOut) != null) {
+                HAND.armTurn.conjugate(PRESENTED).transform(poleOut);
+            } else {
                 if (rig.playerArmHintView(side, BASE_INVERSE, renderMatrix, poleOut)) {
                     poleOut.sub(shoulder);
                     GOALS.hinted[arm] = true;
@@ -1310,7 +1369,8 @@ public final class ViewmodelRenderer {
             float twist = ArmViewPose.solve(ARM_WRIST[arm], hand, ARM_SHOULDER[arm], GOALS.pole[arm], GOALS.hinted[arm],
                     arms.lengths, minReach, ArmViewPose.MAX_REACH, ARM_BEND[arm], dt, ARM_UPPER,
                     ARM_LOWER, ARM_ELBOW[arm]);
-            arms.pose(arm, ARM_UPPER, ARM_LOWER, twist * (1 - rig.freeRoll()), ArmViewPose.swing(hand, ARM_LOWER),
+            arms.pose(arm, ARM_UPPER, ARM_LOWER, twist * (1 - rig.freeRoll()) * (1 - HAND.freeTwist),
+                    ArmViewPose.swing(hand, ARM_LOWER),
                     rig.def.pose().arms().twist());
         }
         ViewObservers.get().armBones(BASE, ARM_SHOULDER[0], ARM_ELBOW[0], ARM_WRIST[0], ARM_SHOULDER[1], ARM_ELBOW[1],
@@ -1334,12 +1394,15 @@ public final class ViewmodelRenderer {
         DRAWN_FIX.set(drawn).mul(rig.bodyFix());
         rig.playerArmWristView(side, BASE_INVERSE, DRAWN_FIX, WORK_WRIST);
         ARM_VIEW.set(BASE_INVERSE).mul(DRAWN_FIX).getUnnormalizedRotation(WORK_ROT).normalize();
+        WORK_ROT.premul(HAND.presented.conjugate(PRESENTED));
         boolean oriented = rig.playerArmOriented(side);
         if (oriented) rig.playerArmRotation(side, WORK_ROT, WORK_HAND);
         if (pistolHold) ArmViewPose.shoulder(side == 1, WORK_SHOULDER);
         else ArmViewPose.stance(side == 1, ads, WORK_SHOULDER);
         boolean hinted = false;
-        if (rig.playerArmPoleView(side, BASE_INVERSE, DRAWN_FIX, WORK_POLE) == null) {
+        if (rig.playerArmPoleView(side, BASE_INVERSE, DRAWN_FIX, WORK_POLE) != null) {
+            HAND.presented.conjugate(PRESENTED).transform(WORK_POLE);
+        } else {
             if (rig.playerArmHintView(side, BASE_INVERSE, DRAWN_FIX, WORK_POLE)) {
                 WORK_POLE.sub(WORK_SHOULDER);
                 hinted = true;

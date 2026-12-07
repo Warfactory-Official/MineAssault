@@ -20,8 +20,8 @@
    "rail": "upper receiver$|\\bupper$",
    "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "railSlots": ["sight", "rail_top"]
@@ -40,8 +40,8 @@
    "rail": "upper receiver$|\\bupper$",
    "optic_hides": "rear iron sight$|front iron sight$|rearsight$|frontsight$|rear sight$|front sight$|mbus3 (rear|front) sight",
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "railSlots": ["sight", "rail_top"]
@@ -62,8 +62,8 @@
    "handguard": "handguard",
    "gripAt": 0.4,
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "railSlots": ["sight", "rail_top"]
@@ -82,8 +82,8 @@
    "rail": "object 29\\.body$",
    "optic_hides": "frontsight$|rear sight$",
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "railSlots": ["sight", "rail_top"]
@@ -102,8 +102,8 @@
    "rail": "object 31\\.body$",
    "optic_hides": "frontsight$|rear sight$",
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "railSlots": ["sight", "rail_top"]
@@ -122,7 +122,7 @@
    "rail": "\\bmain$",
    "optic_hides": "mbus3 (rear|front) sight",
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
     "barrel": "*"
    },
    "railSlots": ["sight"],
@@ -139,8 +139,8 @@
    "rail": "^object$",
    "optic_hides": "gb (r|f)sight$",
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "railSlots": ["sight", "rail_top"]
@@ -156,8 +156,8 @@
    "rail": "^object$",
    "optic_hides": "gb (r|f)sight$",
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*"
    },
    "railSlots": ["sight", "rail_top"]

@@ -12,7 +12,8 @@
   ],
   "operations": [
     "charging_handle",
-    "trigger"
+    "trigger",
+    "bolt"
   ],
   "rpm": 500,
   "ballistics": {
@@ -218,5 +219,15 @@
     "wear": {
       "spread": 0.435
     }
+  },
+  "animations": {
+    "fire": [
+      {
+        "clip": "@motion/ma_motions_ar:ar/fire",
+        "start": 0.0,
+        "end": 0.2,
+        "speed": 1.0
+      }
+    ]
   }
 }

@@ -48,3 +48,18 @@
 {"gun": "c8_iur", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:41:17+00:00"}
 {"gun": "ar10a4", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:41:32+00:00"}
 {"gun": "m16a4", "op": "release", "move": [-3, 0, 0], "time": "2026-12-03T20:41:42+00:00"}
+{"gun": "ak_19", "op": "chamber-seat", "time": "2026-12-07T06:16:51+00:00"}
+{"gun": "ak_74m", "op": "chamber-seat", "time": "2026-12-07T06:17:16+00:00"}
+{"gun": "akm", "op": "chamber-seat", "time": "2026-12-07T06:17:38+00:00"}
+{"gun": "aks_74", "op": "chamber-seat", "time": "2026-12-07T06:18:05+00:00"}
+{"gun": "aks_74u", "op": "chamber-seat", "time": "2026-12-07T06:18:35+00:00"}
+{"gun": "ar10a4", "op": "chamber-seat", "time": "2026-12-07T06:19:03+00:00"}
+{"gun": "c8_iur", "op": "chamber-seat", "time": "2026-12-07T06:19:35+00:00"}
+{"gun": "m16a4", "op": "chamber-seat", "time": "2026-12-07T06:20:00+00:00"}
+{"gun": "m4a1", "op": "chamber-seat", "time": "2026-12-07T06:20:25+00:00"}
+{"gun": "mk12", "op": "chamber-seat", "time": "2026-12-07T06:20:57+00:00"}
+{"gun": "mk18", "op": "chamber-seat", "time": "2026-12-07T06:21:28+00:00"}
+{"gun": "rpk", "op": "frame", "role": "muzzle", "at": [-9.7, 44.5, -520.0], "time": "2026-12-07T06:21:40+00:00"}
+{"gun": "rpk", "op": "frame", "role": "breech", "at": [-9.7, 44.5, 245.1], "time": "2026-12-07T06:21:40+00:00"}
+{"gun": "rpk", "op": "frame", "role": "eject", "at": [3.4, 44.5, 94.0], "time": "2026-12-07T06:21:40+00:00"}
+{"gun": "rpk", "op": "chamber-seat", "time": "2026-12-07T06:21:40+00:00"}

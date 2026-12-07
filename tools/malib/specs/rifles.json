@@ -33,8 +33,8 @@
    "handguard": "handguard",
    "gripAt": 0.3,
    "slots": {
-    "sight": ["romeo_8t", "eotech_xps2", "ta33_acog", "ta11_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
-    "rail_top": ["peq15", "klesch_2d", "weapon_light"],
+    "sight": ["romeo_8t", "reflex_rds", "eotech_xps2", "ta33_acog", "ta11_acog", "ta31_acog", "elcan_specterdr", "vudu", "atacr", "xm157"],
+    "rail_top": ["peq15", "rail_laser", "klesch_2d", "weapon_light"],
     "barrel": "*",
     "grip": ["m203", "m203_classic", "m320", "masterkey"]
    },

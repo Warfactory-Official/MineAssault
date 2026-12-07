@@ -5,7 +5,7 @@
   "reloadEmpty": [{"clip": "reload_empty", "start": 0.0, "end": 2.56}],
   "unload": [{"clip": "reload_tactical", "start": 0.0, "end": 1.0}],
   "loadStart": [{"clip": "reload_tactical", "start": 1.0, "end": 2.16}],
-  "fire": [{"clip": "shoot", "start": 0.0, "end": 0.0}],
+  "fire": [{"clip": "shoot", "start": 0.0, "end": 0.066667}],
   "idleEmpty": [{"clip": "static_bolt_caught", "start": 0.0, "end": 0.0}],
   "inspect": [{"clip": "inspect", "start": 0.0, "end": 8.0}],
   "inspectEmpty": [{"clip": "inspect_empty", "start": 0.0, "end": 8.0}],
@@ -33,7 +33,10 @@
   },
   "body": {"meshes": ["upper", "lower"], "exclude": ["constraint"]},
   "parts": {
-   "charging_handle": "mainbolt_thingy",
+   "charging_handle": {
+    "node": "mainbolt_thingy",
+    "byAction": {"fire": {"pull": [0.0, 0.0, -0.0401], "keys": [[0.0, 0.0], [0.033333, 1.0], [0.066667, 0.0]]}}
+   },
    "magazine": {"node": "mag_standard", "origin": "mag_socket"},
    "trigger": {
     "pull": [0.0, 0.0, 0.004],
