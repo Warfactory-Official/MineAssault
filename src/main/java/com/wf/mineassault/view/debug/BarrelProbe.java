@@ -114,7 +114,7 @@ public final class BarrelProbe implements RoundObserver {
         EXPECT[1] = hit == null ? 1e6F : (float) Math.toDegrees(Math.atan2(hit.dot(up), ViewProbe.PROBE.expectRange)) * 60;
         double deg = Math.toDegrees(Math.atan2(dir.cross(drawnDir).length(), dir.dot(drawnDir)));
         String view = String.format(Locale.ROOT, "fov=%.1f ads=%.2f", ViewmodelRenderer.worldFovNow(),
-                LocalGun.ads(1));
+                LocalGun.shouldered(1));
         Track t = new Track(seq, drawnMuzzle, drawnDir, origin, dir, speed, preset, deg,
                 (float) origin.distanceTo(drawnMuzzle), view);
         var win = Minecraft.getInstance().getWindow();

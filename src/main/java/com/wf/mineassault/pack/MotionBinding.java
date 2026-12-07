@@ -201,7 +201,7 @@ public final class MotionBinding {
      * model space; {@code travel} = {@link SemanticRig#travel} of the target role.
      */
     private record Part(MotionChannel channel, boolean under, int source, int slot, Matrix4f rest, @Nullable Vector3f origin,
-                        float travel, float stop) {
+                        float travel, float stop, float turn) {
     }
 
     /**
@@ -299,7 +299,7 @@ public final class MotionBinding {
                 parts.add(new Part(channel, onUnder, sourceTable.slotOfName(channels.get(channel).gltfNodeName()), slot,
                         onUnder ? under.node(channel.origin()) : new Matrix4f(base[rest]),
                         (onUnder ? motionRig.underOrigins() : motionRig.origins()).get(channel),
-                        rig.travel(channel.part()), rig.stop(channel.part())));
+                        rig.travel(channel.part()), rig.stop(channel.part()), rig.turn(channel.part())));
             }
         }
         Matrix4f weaponBaseInverse = base[weaponSlot].invertAffine(new Matrix4f());
@@ -387,9 +387,21 @@ public final class MotionBinding {
                 if (length > part.stop) targetT[c][i].mul(part.stop / length);
             }
         }
+        // target turn: source's angle x part.turn, same axis; source side (hold detection, pins) keeps the source's
+        Quaternionf[][] turned = partR.clone();
+        for (int c = 0; c < parts.size(); c++) {
+            float k = parts.get(c).turn;
+            if (k == 1) continue;
+            turned[c] = new Quaternionf[samples];
+            AxisAngle4f a = new AxisAngle4f();
+            for (int i = 0; i < samples; i++) {
+                a.set(partR[c][i]).angle *= k;
+                turned[c][i] = new Quaternionf(a);
+            }
+        }
         // target part rotation: source's; magazine in a well: hinge travel along the socket axis + (hinged well) the
         // source's turn about the socket X axis through the hinge, until that travel clears the well
-        Quaternionf[][] targetR = partR.clone();
+        Quaternionf[][] targetR = turned.clone();
         Float well = semantic.wellDepth();
         Vector3fc wellHinge = semantic.wellHinge();
         for (int c = 0; c < parts.size(); c++) {
@@ -476,7 +488,7 @@ public final class MotionBinding {
                 }
                 riderSource[r][i] = moved(sourceK[contact], origin, partR[c][i], partT[c][i], 1);
                 if (q >= 0) riderSource[r][i] = moved(riderSource[r][i], parts.get(q).origin, partR[q][i], partT[q][i], 1);
-                riderTarget[r][i] = riderAt(riderGrabs.get(r), partOrigins[c], partR[c][i], targetT[c][i],
+                riderTarget[r][i] = riderAt(riderGrabs.get(r), partOrigins[c], turned[c][i], targetT[c][i],
                         q < 0 ? null : partOrigins[q], q < 0 ? null : targetR[q][i], q < 0 ? null : targetT[q][i],
                         base[weaponSlot], pivotPosition, targetMetresPerUnit);
             }
@@ -519,12 +531,12 @@ public final class MotionBinding {
                 if (part.under || part.channel != MotionChannel.CHARGING_HANDLE && part.channel != MotionChannel.BOLT
                         || partT[d][0].length() <= PULL_BACK && trigger < 0) continue;
                 Vector3f top = new Vector3f(targetT[d][pull[3]]);
-                Quaternionf turned = new Quaternionf(partR[d][pull[3]]);
+                Quaternionf peakTurn = new Quaternionf(turned[d][pull[3]]);
                 targetR[d] = targetR[d].clone();
                 for (int i = 0; i <= peak; i++) {
                     float f = smoothstep(times[k0], times[peak], times[i]);
                     targetT[d][i] = new Vector3f(top).mul(f);
-                    targetR[d][i] = new Quaternionf().slerp(turned, f);
+                    targetR[d][i] = new Quaternionf().slerp(peakTurn, f);
                 }
             }
             for (int r = 0; r < riders.size(); r++) {

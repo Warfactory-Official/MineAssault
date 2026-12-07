@@ -50,7 +50,7 @@ class GunFrameTest {
 
     static GunFrame build(ItemStack holstered, ItemStack equipped, Function<ItemStack, GunState> stateOf, float pt,
                           Smoothed ads, Vector3f kick, float[] offset) {
-        return GunFrame.assemble(pt, HELD, holstered, equipped, stateOf, null, null, 0, 1, ads, new Smoothed(),
+        return GunFrame.assemble(pt, HELD, holstered, equipped, stateOf, null, null, 0, 1, ads.lerp(pt), new Smoothed(),
                 new Smoothed(), 0.25F, new Smoothed(), true, null, true, false, 0.5F, kick, 0, 0, new Vector3f(), offset,
                 new float[2]);
     }

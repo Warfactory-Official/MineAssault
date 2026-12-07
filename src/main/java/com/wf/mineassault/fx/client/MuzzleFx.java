@@ -203,6 +203,18 @@ public final class MuzzleFx {
         }
     }
 
+    /** Live round thrown by a cycle at client second {@code at}. TODO: live-round model; drawn as its spent case. */
+    public static void ejectLive(Entity shooter, GunDef def, float at, Casing casing) {
+        FxKind k = FxKind.of(casing);
+        if (k == null) {
+            return;
+        }
+        Pending p = PENDING.computeIfAbsent(shooter.getId(), i -> new Pending());
+        p.def = def;
+        at += def.effects().ejectDelay();
+        queue(shooter, p, new Case(k, at, ticks + Math.round((at - GunFx.now(0)) * 20), false));
+    }
+
     /**
      * Shooter drawn this frame holding {@code def} in state {@code s}: sockets world-space ({@code muzzle}/{@code eject}
      * null => none), shot axis, `eject` +X world unit.

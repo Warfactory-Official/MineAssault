@@ -52,3 +52,6 @@
 {"gun": "m93", "op": "piece", "name": "trigger blade", "box": [[-3.65, 13.85, 472.05], [3.45, 43.35, 483.75]], "under": "trigger", "nodes": "raw:^Object_4$", "islands": true, "time": "2026-12-06T02:59:32+00:00"}
 {"gun": "dtsrs", "op": "piece", "name": "trigger guard", "box": [[-25, -35, 30], [0, 15, 125]], "nodes": "raw:^dtsrs trigger$", "time": "2026-12-06T02:59:36+00:00"}
 {"gun": "dtsrs", "op": "piece", "name": "trigger blade", "box": [[-16.35, -17.65, 74.85], [-11.75, 13.45, 89.45]], "under": "trigger", "nodes": "raw:^Cube\\.004_0$", "islands": true, "time": "2026-12-06T02:59:36+00:00"}
+{"gun": "as50", "op": "scale", "factor": 0.4425, "axis": "x", "time": "2026-12-07T12:38:05+00:00"}
+{"gun": "as50", "op": "mag-scale", "factor": 0.4425, "mag": "ma_snipers:mag/12.7x99_5_as50", "axis": "x", "time": "2026-12-07T12:38:40+00:00"}
+{"gun": "ba50", "op": "extras", "role": "bolt", "key": "mineassaultTurn", "value": -1.42, "time": "2026-12-07T12:50:17+00:00"}

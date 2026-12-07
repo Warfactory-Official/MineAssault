@@ -5,6 +5,7 @@ import com.wf.ahf.client.StanceClient;
 import com.wf.ahf.config.AhfConfig;
 import com.wf.ahf.stance.*;
 import com.wf.mineassault.aim.*;
+import com.wf.mineassault.aim.client.FreeLook;
 import com.wf.mineassault.aim.client.RangeReadout;
 import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.aim.client.WeightClient;
@@ -57,10 +58,12 @@ import java.util.List;
  */
 public final class LocalGun {
     static final float SPRINT_RATE = 0.15F;
+    /** Scroll zoom share closed per tick: ~0.15 s. */
+    static final float SCROLL_EASE = 0.5F;
     static final float HUD_SHOW_S = 3.0F;
     static final float HUD_FADE_S = 0.6F;
     /** Degrees per {@code Entity.turn} unit. */
-    private static final float TURN_DEG = 0.15F;
+    public static final float TURN_DEG = 0.15F;
     private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
 
     /** Rebased to 0 on equip: float {@link #now} keeps sub-tick precision. */
@@ -86,6 +89,9 @@ public final class LocalGun {
     private static boolean adsTarget;
     private static final Smoothed ads = new Smoothed();
     private static final Smoothed hold = new Smoothed();
+    /** Free-look key + scroll in ADS: held extra zoom ({@link AimInput#scroll}); dropped by a free look or leaving ADS. */
+    private static final Smoothed scrollZoom = new Smoothed().set(1);
+    private static float scrollWanted = 1;
     /** {@code oo}: the frame before a shot's tick lerps it (barrel off the aim there too). */
     private static final Smoothed sprint = new Smoothed();
     /** Horizontal blocks moved sprinting on ground ({@link GunDef.Sprint#move} clock). */
@@ -201,8 +207,13 @@ public final class LocalGun {
         return (ticks + partialTick) / 20F;
     }
 
-    /** Linear ADS progress at {@code pt}; sway + recoil take this, viewmodel + zoom ease it. */
+    /** Shown linear ADS progress at {@code pt} (x free look {@link FreeLook#away}); viewmodel + zoom ease it. */
     public static float ads(float pt) {
+        return ads.lerp(pt) * (1 - FreeLook.away());
+    }
+
+    /** Linear ADS progress at {@code pt}, free look ignored: body pose, shots. */
+    public static float shouldered(float pt) {
         return ads.lerp(pt);
     }
 
@@ -232,7 +243,7 @@ public final class LocalGun {
         offset(Minecraft.getInstance(), pt, FRAME_OFFSET);
         lead(FRAME_LEAD);
         return GunFrame.assemble(pt, held, holster.stack(), equipped(p), LocalGun::state, anim, underAnim,
-                underHold(now), now, ads, sprint, stride, bipod.lerp(pt), selector, triggerHeld, incoming,
+                underHold(now), now, ads(pt), sprint, stride, bipod.lerp(pt), selector, triggerHeld, incoming,
                 magSwap.unloadPending(), magSwap.swapPending(), stanceFactor(), kick(pt, FRAME_KICK), kickRoll(pt),
                 kickTilt(pt), walkShift(pt, FRAME_WALK), FRAME_OFFSET, FRAME_LEAD);
     }
@@ -250,11 +261,38 @@ public final class LocalGun {
 
     /**
      * Current world zoom (FOV divisor): active sight's (blended while switching) x {@link #refZoom} eased by ADS; x RMB
-     * hold zoom.
+     * hold / scroll zoom.
      */
     public static float zoom(float pt) {
-        return ScopeMath.worldDivisor(SightControl.zoom(now(pt)), refZoom(), Ease.smooth(ads(pt)),
-                AimInput.zoom(Ease.smooth(hold.lerp(pt))));
+        float sight = SightControl.zoom(now(pt));
+        float a = Ease.smooth(ads(pt));
+        return ScopeMath.worldDivisor(sight, refZoom(), a, AimInput.zoom(scrollZoom.lerp(pt), holdMax(sight, a),
+                Ease.smooth(hold.lerp(pt))));
+    }
+
+    /** {@link AimInput#holdMax} through the shown PiP scope's magnification. */
+    private static float holdMax(float sight, float adsEased) {
+        ViewPort v = ViewPort.get();
+        return AimInput.holdMax(sight * (v.scopeShown() ? v.scopeMagnification() : 1), adsEased);
+    }
+
+    /** Free-look key + wheel while aimed: held extra zoom; true => consumed. */
+    public static boolean scroll(double notches) {
+        if (held == null || !rmb.ads || ads.v() < 0.5F || notches == 0) {
+            return false;
+        }
+        scrollWanted = AimInput.scroll(scrollWanted, notches, holdMax(SightControl.zoom(now(0)), 1));
+        return true;
+    }
+
+    /** Free-look turn divisor: world zoom (camera, not the scope picture); 1 without a gun. */
+    public static float lookZoom() {
+        return held == null ? 1 : zoom(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+    }
+
+    /** Free look turned the head: scroll zoom off. */
+    public static void freeLooked() {
+        scrollWanted = 1;
     }
 
     /** {@link ScopeMath#refZoom} of the configured FOV. */
@@ -629,14 +667,19 @@ public final class LocalGun {
         breath.onState(state, clock);
     }
 
+    /** Arma: RMB hold in ADS = breath hold. */
+    private static boolean breathKey() {
+        return rmb.hold && rmb.ads;
+    }
+
     private static void updateBreathHold(boolean eligible) {
-        if (breath.update(GunKeys.BREATH_HOLD.isDown(), eligible, clock, aim.staminaFraction)) {
+        if (breath.update(breathKey(), eligible, clock, aim.staminaFraction)) {
             aim.breathSwayScale = breath.scale(clock);
         }
     }
 
     private static void releaseBreathHold() {
-        breath.release(GunKeys.BREATH_HOLD.isDown(), clock);
+        breath.release(breathKey(), clock);
     }
 
     static void reset() {
@@ -649,6 +692,8 @@ public final class LocalGun {
         holster.clear();
         ads.set(0);
         hold.set(0);
+        scrollZoom.set(1);
+        scrollWanted = 1;
         sprint.set(0);
         bipod.set(0);
         keyLogic.clear();
@@ -698,6 +743,8 @@ public final class LocalGun {
             case HOLDING -> {
                 releaseBreathHold();
                 GunKeys.drain();
+                scrollWanted = 1;
+                scrollZoom.put(1);
                 ads.step(0, AdsRamp.step(held.def(), state(holster.stack()), aim.load, aim.fatigue));
                 hold.step(0, AimInput.HOLD_STEP);
                 return;
@@ -760,6 +807,10 @@ public final class LocalGun {
         requestAds(p, target);
         GunSoundEvents.localAds(p, def, target);
         hold.step(rmb.hold ? 1 : 0, AimInput.HOLD_STEP);
+        if (!target) {
+            scrollWanted = 1;
+        }
+        scrollZoom.put(scrollZoom.v() + (scrollWanted - scrollZoom.v()) * SCROLL_EASE);
 
         readAim(p);
         updateBreathHold(g != null && g == held && sel == slot && !blocked && mc.screen == null);
@@ -864,6 +915,8 @@ public final class LocalGun {
         magSwap.cancelSwap();
         ads.set(0);
         hold.set(0);
+        scrollZoom.set(1);
+        scrollWanted = 1;
         bipod.set(0);
         keyLogic.clear();
         rmb.off();

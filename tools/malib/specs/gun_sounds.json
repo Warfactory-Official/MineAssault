@@ -100,7 +100,7 @@
  "bren_2": {"fire": "m16", "handling": null, "sd": "556"},
  "c14": {"fire": "_sniper", "handling": null, "sd": "r700"},
  "c8_iur": {"fire": "m4", "handling": "m4a1", "sd": "556"},
- "colt9mm": {"fire": "mp5", "handling": "mp5", "sd": "smg9"},
+ "colt9mm": {"fire": "mp5", "handling": "m4a1", "sd": "smg9"},
  "colt_python": {"fire": "_pistol", "handling": "gp100", "sd": "9mm"},
  "colt_python_2020": {"fire": "_pistol", "handling": "gp100", "sd": "9mm"},
  "cs5": {"fire": "_sniper", "handling": null, "sd": "r700"},

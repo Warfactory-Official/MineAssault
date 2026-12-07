@@ -16,6 +16,7 @@ public final class SemanticRig {
     private final Map<String, SemanticInterface> interfaces;
     private final Map<RigRole, Float> travel;
     private final Map<RigRole, Float> stop;
+    private final Map<RigRole, Float> turn;
     @Nullable private final Float wellDepth;
     @Nullable private final Vector3fc magBase, wellHinge;
     @Nullable private final Selector selector;
@@ -54,7 +55,8 @@ public final class SemanticRig {
     public record HeldRound(Vector3fc base, Vector3fc nose, @Nullable Vector3fc chamber) { }
 
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
-                        Map<RigRole, Float> travel, Map<RigRole, Float> stop, @Nullable Vector3fc magBase, @Nullable Float wellDepth,
+                        Map<RigRole, Float> travel, Map<RigRole, Float> stop, Map<RigRole, Float> turn,
+                        @Nullable Vector3fc magBase, @Nullable Float wellDepth,
                         @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press,
                         boolean triggerPull, boolean supportPull, float index, float unloadTurn, float insertDepth, float magTurnRate,
                         @Nullable Gate gate, @Nullable HeldRound heldRound) {
@@ -68,6 +70,9 @@ public final class SemanticRig {
         EnumMap<RigRole, Float> stopCopy = new EnumMap<>(RigRole.class);
         stopCopy.putAll(stop);
         this.stop = Collections.unmodifiableMap(stopCopy);
+        EnumMap<RigRole, Float> turnCopy = new EnumMap<>(RigRole.class);
+        turnCopy.putAll(turn);
+        this.turn = Collections.unmodifiableMap(turnCopy);
         this.magBase = magBase;
         this.wellDepth = wellDepth;
         this.wellHinge = wellHinge;
@@ -151,6 +156,14 @@ public final class SemanticRig {
     /** Role node {@code extras.mineassaultTravel}: factor on family motion part translation; absent => 1. */
     public float travel(RigRole role) {
         return travel.getOrDefault(role, 1F);
+    }
+
+    /**
+     * Role node {@code extras.mineassaultTurn}: factor on family motion part rotation angle, same axis; absent => 1.
+     * Negative: handle on the family's far side (BA50 left bolt lifts where the AWP's right one would drop).
+     */
+    public float turn(RigRole role) {
+        return turn.getOrDefault(role, 1F);
     }
 
     /** Role node {@code extras.mineassaultStop}: m, largest part displacement from rest (end stop); absent => none. */
@@ -250,6 +263,7 @@ public final class SemanticRig {
         Map<String, Map<RigRole, RigNode>> grouped = new LinkedHashMap<>();
         Map<RigRole, Float> travel = new EnumMap<>(RigRole.class);
         Map<RigRole, Float> stop = new EnumMap<>(RigRole.class);
+        Map<RigRole, Float> turns = new EnumMap<>(RigRole.class);
         Float wellDepth = null;
         Vector3fc magBase = null, wellHinge = null;
         Selector selector = null;
@@ -315,6 +329,14 @@ public final class SemanticRig {
                     throw new IllegalArgumentException("mineassaultStop must be a positive number on " + name);
                 }
                 stop.put(role, t.getAsFloat());
+            }
+            if (extras.has("mineassaultTurn")) {
+                JsonElement t = extras.get("mineassaultTurn");
+                if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isNumber() || t.getAsFloat() == 0
+                        || !Float.isFinite(t.getAsFloat())) {
+                    throw new IllegalArgumentException("mineassaultTurn must be a non-zero number on " + name);
+                }
+                turns.put(role, t.getAsFloat());
             }
             if (extras.has("mineassaultMagBase")) {
                 if (role != RigRole.MAG_SOCKET) {
@@ -470,7 +492,7 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, stop, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate,
+        return new SemanticRig(roles, interfaces, travel, stop, turns, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate,
                 gate, heldRound);
     }
 

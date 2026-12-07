@@ -2,6 +2,7 @@ package com.wf.mineassault.gun.client;
 
 import com.wf.ahf.stance.AhfStance;
 import com.wf.gemrender.ui.Canvas;
+import com.wf.mineassault.aim.client.FreeLook;
 import com.wf.mineassault.fire.ShotRules;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Round;
@@ -69,7 +70,7 @@ public final class Crosshair {
 
     /**
      * At hip in first person when the server allows it, at the barrel ray's vanishing point
-     * ({@link ViewPort#vanish}; none this frame => centre; shots blocked => none).
+     * ({@link ViewPort#vanish}; none this frame => centre, none under free look; shots blocked => none).
      */
     public record Hip() implements WidgetDef {
         @Override
@@ -85,7 +86,8 @@ public final class Crosshair {
                     GunItem held = LocalGun.held();
                     LocalPlayer p = mc.player;
                     float[] c = ViewPort.get().vanish();
-                    if (held == null || p == null || !hipAllowed || LocalGun.ads(ev.partialTick) > 0 || c[2] < 0
+                    if (held == null || p == null || !hipAllowed || LocalGun.shouldered(ev.partialTick) > 0 || c[2] < 0
+                            || c[2] == 0 && FreeLook.away() > 0
                             || !mc.options.getCameraType().isFirstPerson() || p.getMainHandItem().getItem() != held) {
                         return;
                     }

@@ -190,7 +190,7 @@ public final class MaHud {
                         keyHint("gun.rest_unbrace", hintLabel("rest_unbrace"), true, key("bipod")),
                         keyHint("gun.zeros > 1", hintLabel("zero"), true, key("zero_up"), key("zero_down")),
                         keyHint("gun.ads >= 0.5 && gun.sights > 1", hintLabel("sight"), true, key("sight")),
-                        keyHint("gun.ads >= 0.5", hintLabel("breath"), true, key("breath_hold")),
+                        keyHint("gun.ads >= 0.5", hintLabel("breath"), true, "key.use"),
                         keyHint("gun.magnifiable", hintLabel("magnifier"), true, key("magnifier")),
                         keyHint("gun.sensors", hintLabel("sensor"), true, key("sight_sensor")),
                         keyHint("gun.rangefinder", hintLabel("rangefind"), true, key("rangefind")),

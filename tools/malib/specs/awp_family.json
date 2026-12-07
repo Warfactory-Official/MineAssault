@@ -36,8 +36,8 @@
    {"clip": "reload_empty", "start": 3.05, "end": 3.25}
   ],
   "loadStart": [
-   {"clip": "reload_tactical", "start": 0.0, "end": 0.5833},
-   {"clip": "reload_tactical", "start": 1.2, "end": 1.3167, "blend": 0.15},
+   {"clip": "reload_tactical", "start": 0.0, "end": 0.15},
+   {"clip": "reload_tactical", "start": 1.15, "end": 1.3167, "blend": 0.3},
    {"clip": "reload_tactical", "start": 1.3167, "end": 1.55},
    {"clip": "reload_tactical", "start": 1.55, "end": 1.6667},
    {"clip": "reload_tactical", "start": 1.6667, "end": 2.0},
@@ -124,7 +124,7 @@
     "origin": "mag_socket",
     "byAction": {
      "unload": {"hide": [0.95, 99.0]},
-     "loadStart": {"hide": [0.0, 0.6]}
+     "loadStart": {"hide": [0.0, 1.15]}
     }
    },
    "trigger": {

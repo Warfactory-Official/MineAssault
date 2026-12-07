@@ -32,14 +32,14 @@ public record GunFrame(GunItem held, ItemStack stack, @Nullable GunState state, 
      */
     public static GunFrame assemble(float pt, GunItem held, @Nullable ItemStack holstered, ItemStack equipped,
                                     Function<ItemStack, GunState> stateOf, @Nullable GunAnimator animator,
-                                    @Nullable GunAnimator underAnimator, float underHold, float now, Smoothed ads,
+                                    @Nullable GunAnimator underAnimator, float underHold, float now, float ads,
                                     Smoothed sprint, Smoothed stride, float bipod, Smoothed selector,
                                     boolean triggerHeld, @Nullable MagIncoming incoming, boolean unloadPending,
                                     boolean swapPending, float stanceFactor, Vector3f kick, float kickRoll,
                                     float kickTilt, Vector3f walkShift, float[] offset, float[] lead) {
         ItemStack stack = holstered != null ? holstered : equipped;
         return new GunFrame(held, stack, stack.getItem() == held ? stateOf.apply(stack) : null, animator,
-                underAnimator, underHold, now, ads.lerp(pt), sprint.lerp(pt), stride.lerp(pt), bipod,
+                underAnimator, underHold, now, ads, sprint.lerp(pt), stride.lerp(pt), bipod,
                 selector.lerp(pt), triggerHeld, incoming, unloadPending, swapPending, stanceFactor,
                 new Vector3f(kick), kickRoll, kickTilt, new Vector3f(walkShift), offset.clone(), lead.clone());
     }

@@ -108,7 +108,7 @@ public final class SpectateView {
         if (held == null) {
             return null;
         }
-        return GunFrame.assemble(pt, held, null, p.getMainHandItem(), Guns::state, anim, null, 0, clock(pt), ads,
+        return GunFrame.assemble(pt, held, null, p.getMainHandItem(), Guns::state, anim, null, 0, clock(pt), ads.lerp(pt),
                 sprint, stride, 0, selector, false, null, false, false, 1, NO_KICK, 0, 0, NO_KICK, NO_AIM, NO_AIM);
     }
 }

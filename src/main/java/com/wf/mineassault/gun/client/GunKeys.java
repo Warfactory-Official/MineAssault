@@ -23,14 +23,13 @@ public final class GunKeys {
     public static final KeyMapping RANGEFIND = key("rangefind", GLFW.GLFW_KEY_N);
     public static final KeyMapping ATTACHMENTS = key("attachments", GLFW.GLFW_KEY_U);
     public static final KeyMapping ZOOM = key("zoom", GLFW.GLFW_KEY_O);
-    public static final KeyMapping BREATH_HOLD = key("breath_hold", GLFW.GLFW_KEY_LEFT_ALT);
     public static final KeyMapping LIGHT = key("light", GLFW.GLFW_KEY_BACKSLASH);
     public static final KeyMapping UNDERBARREL = key("underbarrel", GLFW.GLFW_KEY_COMMA);
     public static final KeyMapping BARREL = key("barrel", GLFW.GLFW_KEY_Y);
     public static final KeyMapping SERVICE = key("service", GLFW.GLFW_KEY_SEMICOLON);
     public static final KeyMapping CLEAN = key("clean", GLFW.GLFW_KEY_APOSTROPHE);
     private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
-            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, ZOOM, BREATH_HOLD, LIGHT, UNDERBARREL, BARREL,
+            ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, ZOOM, LIGHT, UNDERBARREL, BARREL,
             SERVICE, CLEAN};
 
     private GunKeys() {

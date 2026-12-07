@@ -167,7 +167,7 @@ public final class ItemExtensions {
             }
             boolean ads;
             if (p == Minecraft.getInstance().player) {
-                ads = LocalGun.ads(0) > 0.5F;
+                ads = LocalGun.shouldered(0) > 0.5F;
             } else {
                 StanceState s = AhfStance.get(p);
                 ads = s != null && s.ads();
