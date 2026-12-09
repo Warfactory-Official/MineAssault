@@ -755,7 +755,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
 
 ### Carrier
-`slot: carrier`: chest rig / plate carrier worn over the `chest` garment (WFLib attachment, not an equipment slot); key `key.wflib.backpack` (B) tap wears the held rig / backpack, hold = wheel to take either off; panel right of the survival inventory, probe-open + lock as [Backpack](#backpack). Armour stand: right-click with it, empty hand takes it back (before vanilla's slots).
+`slot: carrier`: chest rig / plate carrier worn over the `chest` garment (WFLib attachment, not an equipment slot); key `key.wflib.backpack` (B) tap wears the held rig / backpack, hold = wheel to take either off; panel left of the survival inventory above the backpack's, probe-open + lock as [Backpack](#backpack). Armour stand: right-click with it, empty hand takes it back (before vanilla's slots).
 
 | field | type | unit | default | req |
 |---|---|---|---|---|
