@@ -359,6 +359,13 @@ def linkContentViews = tasks.register('linkContentViews') {
         Map views = (policy.views ?: [:]) as Map
         Map overrides = (policy.viewOverrides ?: [:]) as Map
         java.nio.file.Path contentPath = content.toPath().toAbsolutePath().normalize()
+        // Unlisted id => newest incoming candidate holding it (candidate dirs are timestamp-prefixed).
+        def newestCandidate = { String id ->
+            File hit = new File(content, 'incoming').listFiles()?.findAll { it.isDirectory() }?.sort { it.name }
+                    ?.reverse()?.findResult { c -> new File(c, 'MAPack').listFiles()?.findResult { g ->
+                        File d = new File(g, id); d.isDirectory() ? d : null } }
+            hit == null ? null : contentPath.relativize(hit.toPath().toAbsolutePath().normalize()).toString()
+        }
         def link = { File view, String name, File source ->
             view.mkdirs()
             File dest = new File(view, name)
@@ -396,6 +403,7 @@ def linkContentViews = tasks.register('linkContentViews') {
                 Map pack = (packs[id] ?: [:]) as Map
                 String relative = ((overrides[viewName] ?: [:]) as Map)[id]?.toString()
                         ?: pack.source?.toString()
+                        ?: newestCandidate(id)
                 if (relative == null) throw new GradleException("content/pack-policy.json: ${viewName} includes unknown pack ${id}")
                 java.nio.file.Path sourcePath = contentPath.resolve(relative).normalize()
                 if (!sourcePath.startsWith(contentPath)) throw new GradleException("content view path escapes content/: ${relative}")

@@ -130,7 +130,7 @@ Exactly one form:
 | `heldModel` | RL .gltf/.glb | drawn at a gun `roundNodes` node in place of its children while this round fills it (internal feed, incoming round during a load); node-local frame, gun model units; pack variant only (`variant` reference => unknown key) | none | n |
 | `sounds` | map key -> sound (Gun `sounds` form) | [round sounds](#round-sounds); not with `explosive` | {} | n |
 
-look = `{visible: bool, shape: bullet|shell|grenade|dart|finned|rocket, model: RL .gltf|.glb (nose +Z, 1 unit = 1 block), length: mm, diameter: mm, body: #rrggbb, band: #rrggbb, spin: rev/s >= 0, trail: bool, flame: bool}`, each optional; default visible: calibre kind grenade/autocannon/tank/rocket, `bulletMm >= 20`, or `motor`.
+look = `{visible: bool, shape: bullet|shell|grenade|dart|finned|rocket, model: RL .gltf|.glb (nose +Z, 1 unit = 1 block), length: mm, diameter: mm, body: #rrggbb, band: #rrggbb, spin: rev/s >= 0, trail: bool, flame: bool, sparks: bool (dense glowing magnesium sparks along the flight + burst at the end)}`, each optional; default visible: calibre kind grenade/autocannon/tank/rocket, `bulletMm >= 20`, or `motor`.
 
 `effect` = `{id: RL, on: hit|block|pierceIn|pierceOut|ricochet|end, chance: float (0,1] = 1, ...params}`; params = the effect's own keys, every one read by it or load error. WFLib built-ins:
 
@@ -341,7 +341,7 @@ Physics, built at link (`aim.RecoilPhysics`; calibration + sources: memory `ma-r
 | `shape` | `[[s, gain], ..]`, s strictly ascending | weapon transient over time, normalized to peak 1 (magnitude stays physics) | simulated |
 | `drift` | `[[shot, x], ..]`, shot strictly ascending | settled yaw per shot index since the ring reset, x residual climb (+ = right); camera eases in, weapon leads | none |
 
-- Shipped: pack `ma_recoil`: `ak ak_slant ak_balanced ar battle smg belt` (drift), `bolt pistol revolver shotgun amr launcher` (physics only). Converted packs: own `recoils/<gun>` = source pitch curve as `shape` (`tools/malib/recoilfacts.py`).
+- Shipped: pack `ma_recoil`: `ak ak_slant ak_balanced ar battle smg belt` (drift), `shotgun` (shape), `bolt pistol revolver amr launcher` (physics only). Converted packs: own `recoils/<gun>` = source pitch curve as `shape` (`tools/malib/recoilfacts.py`).
 
 ### recoil.visual
 | field | type | unit | default |

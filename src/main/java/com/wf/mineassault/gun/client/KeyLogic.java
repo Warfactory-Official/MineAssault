@@ -107,6 +107,12 @@ final class KeyLogic {
         return wheel >= 0 && armed.state().bolt() != Bolt.JAMMED ? reload(wheel) : null;
     }
 
+    /** Shell wheel pick: a normal reload, the pick rides the command. */
+    @Nullable
+    Start roundPick() {
+        return armed.state().bolt() != Bolt.JAMMED ? reload(-1) : null;
+    }
+
     /** One RELOAD press; {@code blocked} => cannot end a running load. */
     @Nullable
     ReloadDecision reloadClick(boolean blocked) {

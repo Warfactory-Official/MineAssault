@@ -87,7 +87,8 @@ public final class GunSystem implements MineAssaultSystem {
         PayloadRegistrar r = event.registrar("gun-18");
         r.playToServer(GunCommand.TYPE, GunCommand.CODEC, (c, ctx) -> {
             ServerPlayer p = (ServerPlayer) ctx.player();
-            PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot())));
+            PacketDistributor.sendToPlayer(p, new GunActionResult(c.kind(), GunActions.start(p, c.kind(), c.magSlot(),
+                    c.round().orElse(null))));
         });
         r.playToServer(LoadMag.TYPE, LoadMag.CODEC, (l, ctx) -> {
             LoadPreset preset = l.preset();

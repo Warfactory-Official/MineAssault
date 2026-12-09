@@ -50,6 +50,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The local player's held gun: equip, keys, ADS, predicted timed actions and shots, aim offsets, recoil camera.
@@ -952,7 +953,9 @@ public final class LocalGun {
         Underbarrel.Armed armed = keyLogic.armed();
         GunDef w = armed.def();
         int wheel = MagSelect.takePick();
-        if (wheel == MagSelect.BARREL) {
+        if (MagSelect.takeRound() != null) {
+            reloadDecision(p, armed, keyLogic.roundPick(), now);
+        } else if (wheel == MagSelect.BARREL) {
             barrel(p, def, now);
         } else {
             reloadDecision(p, armed, keyLogic.wheelPick(wheel), now);
@@ -1140,7 +1143,7 @@ public final class LocalGun {
         }
         hudUntil = now + HUD_SHOW_S;
         cues(p, def);
-        send(GunActions.Kind.RELOAD, slot);
+        send(GunActions.Kind.RELOAD, slot, MagSelect.preferred(def));
     }
 
     private static final class PlayerFacts extends ActionAdmission.PlayerFacts implements KeyLogic.Facts {
@@ -1167,7 +1170,11 @@ public final class LocalGun {
     }
 
     private static void send(GunActions.Kind k, int magSlot) {
-        PacketDistributor.sendToServer(new GunCommand(k, magSlot));
+        send(k, magSlot, null);
+    }
+
+    private static void send(GunActions.Kind k, int magSlot, @Nullable ResourceLocation round) {
+        PacketDistributor.sendToServer(new GunCommand(k, magSlot, Optional.ofNullable(round)));
     }
 
     private static void requestAds(LocalPlayer p, boolean target) {

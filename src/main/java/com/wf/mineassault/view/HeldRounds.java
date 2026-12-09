@@ -2,6 +2,8 @@ package com.wf.mineassault.view;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
@@ -167,8 +169,8 @@ final class HeldRounds {
     private static void submit(Round h, Matrix4f at, int light, DirectPass pass) {
         GemRenderGltfModel model = h.model.get();
         if (model == null) return;
-        DirectRenderer.submit(model, h.palette, h.morphs, at, light, OverlayTexture.NO_OVERLAY,
-                ViewObservers.get().tint(ViewObserver.Part.REST), pass, VariantUv.NONE, Paint.NONE, 0, null);
+        DirectRenderer.submitPalette(model, h.palette, h.morphs, at, light, OverlayTexture.NO_OVERLAY,
+                ViewObservers.get().tint(ViewObserver.Part.REST), pass, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
     }
 
     /** Round's {@code heldModel}; none and {@code own} => WFLib's model of its variant (cartridge / rocket). */

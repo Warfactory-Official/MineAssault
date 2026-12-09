@@ -2,6 +2,8 @@ package com.wf.mineassault.view;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
@@ -373,8 +375,8 @@ final class GunDrawState {
         if (dropRig != null) {
             dropRig.pose(mag.contents().total());
             DRAW.set(m).mul(dropPose);
-            DirectRenderer.submit(dropRig.model, dropRig.palette, dropRig.morphs, DRAW, light, overlay, tint, pass,
-                    VariantUv.NONE, Paint.NONE, 0, null);
+            DirectRenderer.submitPalette(dropRig.model, dropRig.palette, dropRig.morphs, DRAW, light, overlay, tint, pass,
+                    VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         }
     }
 
@@ -386,8 +388,8 @@ final class GunDrawState {
         }
         magRig.pose(md.rounds());
         DRAW.set(m).mul(magPose);
-        DirectRenderer.submit(magRig.model, magRig.palette, magRig.morphs, DRAW, light, overlay, tint, pass,
-                VariantUv.NONE, Paint.NONE, 0, null);
+        DirectRenderer.submitPalette(magRig.model, magRig.palette, magRig.morphs, DRAW, light, overlay, tint, pass,
+                VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         return DRAW;
     }
 

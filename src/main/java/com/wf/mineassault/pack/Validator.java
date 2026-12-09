@@ -722,7 +722,7 @@ final class Validator {
         }
     }
 
-    /** WFLib / GemRender armour frame: {@code GemRenderArmorModel.DEFAULT_BONES} as scene roots (AHF bends them). */
+    /** WFLib / GemRender armour frame: {@code ArmorRig.DEFAULT_BONES} as scene roots (AHF bends them). */
     static final List<String> ARMOR_BONES = List.of("head", "body", "left_arm", "right_arm", "left_leg", "right_leg");
 
     private void armor(RawDef d, ArmorDef a, @Nullable Model info) {

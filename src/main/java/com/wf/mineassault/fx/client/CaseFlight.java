@@ -2,6 +2,8 @@ package com.wf.mineassault.fx.client;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.particle.*;
 import com.wf.gemrender.texture.Paint;
@@ -107,8 +109,8 @@ final class CaseFlight {
             M.translation((float) (px - cam.x), (float) (py - cam.y), (float) (pz - cam.z)).rotate(Q)
                     .scale(CaseKind.SCALE).mul(f.kind.centred(CENTRE));
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(px, py, pz));
-            DirectRenderer.submit(model, PALETTES.computeIfAbsent(model, GemRenderGltfModel::restPalette), null, M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
-                    DirectPass.LEVEL, VariantUv.NONE, Paint.NONE, 0, null);
+            DirectRenderer.submitPalette(model, PALETTES.computeIfAbsent(model, GemRenderGltfModel::restPalette), null, M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
+                    DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         }
     }
 

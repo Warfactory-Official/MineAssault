@@ -11,3 +11,5 @@
 The two conversion entry points are `tools/mw_to_mapack.py` and `tools/tacz_to_mapack.py`. They write a new, uniquely named candidate under `incoming/`, convert models to GLB, and validate it. They never write to T1/T2, replace a candidate, or update client/testing links. Review a candidate before manually promoting any files. Existing T1/T2 content is treated as protected regardless of whether an approval marker exists.
 
 To test a candidate without replacing its tier source, explicitly point an entry in `pack-policy.json` at that candidate and run `gradlew linkContentViews`. This changes only a symlink view; it leaves the T1/T2 pack untouched.
+
+View id with no override / tier `source` => newest `incoming/*/MAPack/*/<id>`.

@@ -2,6 +2,8 @@ package com.wf.mineassault.view;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
@@ -288,9 +290,9 @@ public final class MountRender {
                 visit.mount(a, path, model, drawn, f);
             }
             if (model != null && pose != null) {
-                DirectRenderer.submit(model, drawn, null,
+                DirectRenderer.submitPalette(model, drawn, null,
                         DRAW.set(pose).mul(f), light,
-                        overlay, ViewObservers.get().tint(ViewObserver.Part.GUN), pass, VariantUv.NONE, Paint.NONE, 0, rest);
+                        overlay, ViewObservers.get().tint(ViewObserver.Part.GUN), pass, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, rest);
                 if (pass == DirectPass.HAND) {
                     Matrix4f[] at = drawn == posed.drawn ? posed.posed : drawn;
                     ViewObservers.get().nodes(a.id().toString(), model.layout().nodeTable(), a.semanticRig(), at, DRAW);

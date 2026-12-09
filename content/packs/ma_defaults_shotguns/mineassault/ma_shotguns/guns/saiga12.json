@@ -31,9 +31,16 @@
     "mechanism": "long_stroke",
     "device": "bare",
     "character": "ma_recoil:shotgun",
+    "feel": 2.0,
     "prone": {
       "pitch": 0.5,
       "yaw": 0.5
+    },
+    "visual": {
+      "kick": {
+        "gain": 0.033,
+        "max": 0.1
+      }
     }
   },
   "ads": {

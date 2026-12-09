@@ -18,6 +18,8 @@ import com.wf.wflib.belt.api.BeltChain;
 import com.wf.wflib.belt.api.client.BeltRenderer;
 import net.minecraft.client.Camera;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.texture.VariantUv;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
@@ -237,7 +239,7 @@ final class BeltView {
                 TAIL_POSE.setTranslation(TAIL_AT.set(INTO).mul(b.pitch() * (k + (fed ? shift : 0)))
                         .add(chain.position(last)));
                 DirectRenderer.submit(link, null, 0, TAIL_POSE, light, OverlayTexture.NO_OVERLAY,
-                        ViewObservers.get().tint(ViewObserver.Part.BELT), pass, VariantUv.NONE);
+                        ViewObservers.get().tint(ViewObserver.Part.BELT), pass, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY);
             }
         }
         if (debug) {

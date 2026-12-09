@@ -3,6 +3,8 @@ package com.wf.mineassault.view;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.wf.ahf.stance.AhfStance;
 import com.wf.ahf.stance.StanceState;
+import com.wf.gemrender.direct.ArmorAppearance;
+import com.wf.gemrender.direct.ArmorAppearances;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.client.LocalGun;
@@ -19,7 +21,6 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -33,7 +34,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Pack item client extensions: GemRender renderer, GUI icons, worn armour, rifle arm poses. */
+/** Pack item client extensions: GemRender renderer, GUI icons, rifle arm poses; worn armour appearances. */
 public final class ItemExtensions {
     private ItemExtensions() {
     }
@@ -49,10 +50,13 @@ public final class ItemExtensions {
                 PackItemAppearance a = new PackItemAppearance(d, item instanceof GunItem g ? g.def() : null,
                         liveNodes(item), skins(item));
                 APPEARANCES.put(item, a);
-                Extensions extension = new Extensions(a, item instanceof GunItem g ? g.def() : null,
-                        item instanceof PackArmorItem armor ? ArmorPieceClient.of(armor) : null);
+                Extensions extension = new Extensions(a, item instanceof GunItem g ? g.def() : null);
                 EXTENSIONS.put(item, extension);
                 e.registerItem(extension, item);
+                ArmorAppearance worn = item instanceof PackArmorItem armor ? ArmorPieceClient.of(armor) : null;
+                if (worn != null) {
+                    ArmorAppearances.register(item, worn);
+                }
             }
         });
     }
@@ -100,14 +104,9 @@ public final class ItemExtensions {
         @Nullable
         private GemRenderItemRenderer renderer;
 
-        /** Pack armour: WFLib's worn model. */
-        @Nullable
-        private final IClientItemExtensions worn;
-
-        Extensions(PackItemAppearance appearance, @Nullable GunDef gun, @Nullable IClientItemExtensions worn) {
+        Extensions(PackItemAppearance appearance, @Nullable GunDef gun) {
             this.appearance = appearance;
             this.gun = gun;
-            this.worn = worn;
             this.icon = gun == null ? null : gun.id().withPath(p -> "textures/gun_icons/" + p + ".png");
         }
 
@@ -151,12 +150,6 @@ public final class ItemExtensions {
                 };
             }
             return renderer;
-        }
-
-        @Override
-        public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
-                                                      HumanoidModel<?> original) {
-            return worn == null ? original : worn.getHumanoidArmorModel(entity, stack, slot, original);
         }
 
         @Nullable

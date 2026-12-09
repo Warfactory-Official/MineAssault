@@ -58,7 +58,7 @@
  "calibres": {"12ga": {"round": "12g", "variant": "wflib:12ga/buck"}, "23x75r": {"round": null}},
  "guns": {
   "spas12": {
-   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:shotgun", "feel": 2.0, "visual": {"kick": {"gain": 0.033, "max": 0.1}}},
    "family": "pump",
    "model": "low-poly-franchi-spas-12-1c413824",
    "name": "Franchi SPAS-12",
@@ -73,7 +73,7 @@
    }
   },
   "ks23": {
-   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:shotgun"},
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:shotgun", "feel": 2.0, "visual": {"kick": {"gain": 0.033, "max": 0.1}}},
    "family": "pump",
    "creator": "tastytony",
    "model": "low-poly-ks-23-fa68ee59",
@@ -106,7 +106,7 @@
    }
   },
   "rem870": {
-   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:shotgun"},
+   "recoil": {"mechanism": "manual", "device": "bare", "character": "ma_recoil:shotgun", "feel": 2.0, "visual": {"kick": {"gain": 0.033, "max": 0.1}}},
    "family": "pump",
    "model": "low-poly-remington-870-2c3a0738",
    "name": "Remington 870",
@@ -134,7 +134,7 @@
    }
   },
   "m4super90": {
-   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "character": "ma_recoil:shotgun", "feel": 2.0, "visual": {"kick": {"gain": 0.033, "max": 0.1}}},
    "family": "semi",
    "model": "low-poly-benelli-m4-f266fb7a",
    "name": "Benelli M4 Super 90",
@@ -149,7 +149,7 @@
    }
   },
   "saiga12": {
-   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:shotgun", "feel": 2.0, "visual": {"kick": {"gain": 0.033, "max": 0.1}}},
    "family": "ak",
    "model": "low-poly-saiga-12k-ex-10-566ab8f1",
    "name": "Saiga-12K",
@@ -162,7 +162,7 @@
    "handguard": null
   },
   "vepr12": {
-   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:shotgun"},
+   "recoil": {"mechanism": "long_stroke", "device": "bare", "character": "ma_recoil:shotgun", "feel": 2.0, "visual": {"kick": {"gain": 0.033, "max": 0.1}}},
    "family": "ak",
    "model": "low-poly-vepr-12-molot-dce9a9e5",
    "name": "Vepr-12 Molot",
@@ -175,7 +175,7 @@
    "frames": {"sight_front": [-8.03, 93.59, -249.72]}
   },
   "aa12": {
-   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:shotgun"},
+   "recoil": {"mechanism": "blowback", "device": "bare", "character": "ma_recoil:shotgun", "feel": 2.0, "visual": {"kick": {"gain": 0.033, "max": 0.1}}},
    "family": "auto",
    "model": "low-poly-aa-12-6b26f9d6",
    "name": "AA-12",

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
@@ -450,7 +449,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
                 OverlayTexture.NO_OVERLAY);
         app.mounts(gun, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         g.flush();
-        DirectRenderer.flush(DirectPass.GUI);
+        DirectRenderer.flushGui();
         // Gun depth spans z 400 +- size/2: overlays drawn later would fail the depth test.
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         ps.popPose();

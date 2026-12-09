@@ -2,6 +2,8 @@ package com.wf.mineassault.grenade.client;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
@@ -173,8 +175,8 @@ public final class GrenadeViewmodel {
             TURN.rotationTo(gripRot.transform(new Vector3f(0, 1, 0)), along).premul(
                     new Quaternionf().rotationX(FRAME.pitch));
             M.set(VIEW).translate(FRAME.hand).rotate(TURN).scale(mpu).translate(-grip.x, -grip.y, -grip.z);
-            DirectRenderer.submit(rig.model, rig.palette, rig.morphs, M, light, OverlayTexture.NO_OVERLAY,
-                    0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+            DirectRenderer.submitPalette(rig.model, rig.palette, rig.morphs, M, light, OverlayTexture.NO_OVERLAY,
+                    0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
             hand = HAND.set(TURN).mul(gripRot);
             if (FRAME.onPin > 0) {
                 Vector3f pin = rig.palette[rig.pin].getTranslation(new Vector3f()).sub(grip).mul(mpu);

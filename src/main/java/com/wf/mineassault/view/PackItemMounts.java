@@ -2,6 +2,8 @@ package com.wf.mineassault.view;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
@@ -59,8 +61,8 @@ final class PackItemMounts {
         }
         MagRig r = seatMag(stack, placed);
         if (r != null) {
-            DirectRenderer.submit(r.model, r.palette, r.morphs, magPose, light, overlay, 0xFFFFFFFF, pass,
-                    VariantUv.NONE, Paint.NONE, 0, null);
+            DirectRenderer.submitPalette(r.model, r.palette, r.morphs, magPose, light, overlay, 0xFFFFFFFF, pass,
+                    VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         }
     }
 

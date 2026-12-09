@@ -5,6 +5,8 @@ import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.mineassault.wear.PartRole;
+import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.barrel.api.Barrels;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagFill;
@@ -85,6 +87,11 @@ public final class GunActions {
 
     /** {@code magSlot}: RELOAD candidate inventory slot; {@code < 0} => fullest differing accepted magazine. */
     public static Result start(ServerPlayer p, Kind kind, int magSlot) {
+        return start(p, kind, magSlot, null);
+    }
+
+    /** {@code round}: internal-feed load takes this kind first while carried. */
+    public static Result start(ServerPlayer p, Kind kind, int magSlot, @Nullable ResourceLocation round) {
         ItemStack held = p.getMainHandItem();
         if (!(held.getItem() instanceof GunItem g)) {
             return Result.NO_GUN;
@@ -125,7 +132,7 @@ public final class GunActions {
             }
             case ActionAdmission.Load l -> {
                 Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.load(def, l.chamber()));
-                run.round = nextRound(inv, def, null);
+                run.round = nextRound(p, def, round);
                 yield run;
             }
             case ActionAdmission.Quick q -> new Running(Kind.RELOAD, inv.selected, g, ActionClock.quick(def));
@@ -246,13 +253,14 @@ public final class GunActions {
         return best;
     }
 
-    /** Keeps {@code prefer} while the inventory has it. */
+    /** Round an internal-feed load takes: {@code prefer} while carried, else the first accepted. */
     @Nullable
-    private static ResourceLocation nextRound(Inventory inv, GunDef def, @Nullable ResourceLocation prefer) {
-        if (prefer != null && new PlayerRounds(inv.player).count(prefer) > 0) {
+    public static ResourceLocation nextRound(Player p, GunDef def, @Nullable ResourceLocation prefer) {
+        AmmoVariant wanted = prefer == null ? null : Ammo.variant(prefer);
+        if (wanted != null && GunLogic.acceptsRound(def, wanted) && new PlayerRounds(p).count(prefer) > 0) {
             return prefer;
         }
-        return new PlayerRounds(inv.player).first(d -> GunLogic.acceptsRound(def, d));
+        return new PlayerRounds(p).first(d -> GunLogic.acceptsRound(def, d));
     }
 
     public static void onServerTick(ServerTickEvent.Post e) {
@@ -422,22 +430,22 @@ public final class GunActions {
         switch (r.clock.phase()) {
             case LOAD_START -> {
                 if (!r.clock.perRound()) {
-                    while (GunLogic.internalFree(def, s) > 0 && (r.round = nextRound(inv, def, r.round)) != null) {
+                    while (GunLogic.internalFree(def, s) > 0 && (r.round = nextRound(p, def, r.round)) != null) {
                         int n = new PlayerRounds(inv.player).take(r.round, GunLogic.internalFree(def, s));
                         s = GunLogic.loadInternal(def, s, r.round, n);
                     }
                     set(gun, armed, s);
-                } else if (r.clock.chamber() && (r.round = nextRound(inv, def, r.round)) != null) {
+                } else if (r.clock.chamber() && (r.round = nextRound(p, def, r.round)) != null) {
                     new PlayerRounds(inv.player).take(r.round, 1);
                     s = s.withSpent(0).withChamber(Optional.of(r.round), Bolt.READY);
                     set(gun, armed, s);
                 }
                 ServerGunFx.action(p, r.clock.afterStart(def, !r.clock.chamber()
-                        || GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null));
+                        || GunLogic.internalFree(def, s) > 0 && nextRound(p, def, r.round) != null));
                 return false;
             }
             case LOAD_LOOP -> {
-                r.round = nextRound(inv, def, r.round);
+                r.round = nextRound(p, def, r.round);
                 if (r.round != null && GunLogic.internalFree(def, s) > 0) {
                     new PlayerRounds(inv.player).take(r.round, 1);
                     s = GunLogic.loadInternal(def, s, r.round, 1);
@@ -445,7 +453,7 @@ public final class GunActions {
                 s = s.withSpent(0);
                 set(gun, armed, s);
                 ServerGunFx.action(p, r.clock.afterLoop(def,
-                        GunLogic.internalFree(def, s) > 0 && nextRound(inv, def, r.round) != null));
+                        GunLogic.internalFree(def, s) > 0 && nextRound(p, def, r.round) != null));
                 return false;
             }
             case LOAD_END -> {

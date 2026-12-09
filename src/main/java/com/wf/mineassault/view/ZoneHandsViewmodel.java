@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.direct.TextureSlots;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.VariantUv;
@@ -166,7 +167,7 @@ public final class ZoneHandsViewmodel {
         DetectorAnim.device(VIEW, M);
         boolean lit = DetectorClient.flash() > 0.3F;
         DirectRenderer.submit(model, DetectorAnim.blend(), M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
-                DirectPass.HAND, VariantUv.NONE, DetectorClient.slots(tier, lit));
+                DirectPass.HAND, VariantUv.NONE, DetectorClient.slots(tier, lit), DrawLook.BODY);
         if (DetectorAnim.state() == DetectorAnim.State.HIDE) {
             return;
         }
@@ -233,7 +234,7 @@ public final class ZoneHandsViewmodel {
                     public boolean emissive(String slot) {
                         return true;
                     }
-                });
+                }, DrawLook.BODY);
     }
 
     /** The held bolt's own sprite (a GregTech bolt as GregTech's), across the fingers; spun forward as it leaves. */

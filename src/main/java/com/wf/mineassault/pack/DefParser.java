@@ -239,8 +239,10 @@ final class DefParser {
         Float spin = lookObject.has("spin") ? lookObject.reqNum("spin", Range.NONNEG) : null;
         Boolean trail = lookObject.optBool("trail");
         Boolean flame = lookObject.optBool("flame");
+        Boolean sparks = lookObject.optBool("sparks");
         lookObject.end();
-        return new ProjectileLook.Override(visible, shape, model, length, diameter, body, band, spin, trail, flame);
+        return new ProjectileLook.Override(visible, shape, model, length, diameter, body, band, spin, trail, flame,
+                sparks);
     }
 
     // ------------------------------------------------------------------ calibre

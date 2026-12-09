@@ -50,6 +50,7 @@ public final class GunVerify {
 
     static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("verify")
+                .then(ArmorVerify.node())
                 .then(Commands.literal("next").executes(c -> step(c.getSource().getPlayerOrException(), 1)))
                 .then(Commands.literal("prev").executes(c -> step(c.getSource().getPlayerOrException(), -1)))
                 .then(Commands.literal("reset").executes(c -> {

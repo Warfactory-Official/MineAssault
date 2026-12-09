@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.wf.ahf.stance.AhfStance;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
@@ -20,6 +22,7 @@ import com.wf.mineassault.fx.client.LaserRender;
 import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.fx.client.WeaponLights;
 import com.wf.mineassault.gun.*;
+import com.wf.mineassault.gun.client.MagSelect;
 import com.wf.mineassault.gun.client.GunFrame;
 import com.wf.mineassault.gun.client.BipodSurface;
 import com.wf.mineassault.gun.client.LocalGun;
@@ -34,7 +37,6 @@ import com.wf.mineassault.view.debug.ViewObserver;
 import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.belt.api.BeltChain;
 import com.wf.wflib.cam.api.client.FeedPass;
-import com.wf.wflib.magazine.api.PlayerRounds;
 import com.wf.wflib.nvg.api.client.NvgClient;
 import com.wf.wflib.nvg.api.client.NvgHand;
 import com.wf.wflib.sight.api.client.SightAlign;
@@ -397,7 +399,7 @@ public final class ViewmodelRenderer {
             draw(InteractionHand.MAIN_HAND, poseStack, pt,
                     Minecraft.getInstance().getEntityRenderDispatcher().getPackedLightCoords(target, pt));
             // GemRender flushes its HAND pass at the tail of renderHandsWithItems, which Flashback cancels.
-            DirectRenderer.flush(DirectPass.HAND);
+            DirectRenderer.flushHand();
         }
     }
 
@@ -444,7 +446,7 @@ public final class ViewmodelRenderer {
         }
         long p0 = System.nanoTime();
         GunDrawState.Feed feed = new GunDrawState.Feed(f::incoming, f.unloadPending(), f.swapPending(), false,
-                (weapon, state) -> new PlayerRounds(p).first(d -> GunLogic.acceptsRound(weapon, d)), p.getId());
+                (weapon, state) -> GunActions.nextRound(p, weapon, MagSelect.preferred(weapon)), p.getId());
         DRAW_STATE.assemble(def, s, rig, SAMPLE, placed, feed);
         long parts = System.nanoTime() - p0;
         MagDraw md = DRAW_STATE.magDraw();
@@ -535,8 +537,8 @@ public final class ViewmodelRenderer {
         long pose = System.nanoTime() - w0;
 
         Jiggle.apply(rig, JIGGLE, m, cam);
-        DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY,
-                view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, Paint.NONE, 0, null);
+        DirectRenderer.submitPalette(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY,
+                view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         SightFocusFx.gun(def, s, rig, m, rig.palette, ads);
         DRAW_STATE.drawHeldRounds(rig, m, light, DirectPass.HAND);
         DRAW_STATE.drawChamber(rig, m, light, DirectPass.HAND);

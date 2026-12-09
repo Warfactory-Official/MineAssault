@@ -1,0 +1,45 @@
+{
+  "variant": "wflib:12ga/birdshot_large",
+  "sounds": {
+    "crack": {
+      "event": "ma_synth:crack.medium",
+      "range": 24.0
+    },
+    "flyby": {
+      "event": "ma_synth:flyby",
+      "range": 6.0
+    },
+    "impact": {
+      "event": "ma_synth:impact.dirt",
+      "range": 16.0
+    },
+    "impact.dirt": {
+      "event": "ma_synth:impact.dirt",
+      "range": 16.0
+    },
+    "impact.flesh": {
+      "event": "ma_synth:impact.flesh",
+      "range": 16.0
+    },
+    "impact.glass": {
+      "event": "ma_synth:impact.glass",
+      "range": 16.0
+    },
+    "impact.metal": {
+      "event": "ma_synth:impact.metal",
+      "range": 16.0
+    },
+    "impact.stone": {
+      "event": "ma_synth:impact.stone",
+      "range": 16.0
+    },
+    "impact.water": {
+      "event": "ma_synth:impact.water",
+      "range": 16.0
+    },
+    "impact.wood": {
+      "event": "ma_synth:impact.wood",
+      "range": 16.0
+    }
+  }
+}

@@ -5,6 +5,8 @@ import com.wf.ahf.stance.AhfStance;
 import com.wf.ahf.stance.Rest;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.texture.Paint;
 import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.anim.GunAnimator;
@@ -15,13 +17,13 @@ import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.gun.*;
+import com.wf.mineassault.gun.client.MagSelect;
 import com.wf.mineassault.gun.client.BipodSurface;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
-import com.wf.wflib.magazine.api.PlayerRounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -175,7 +177,7 @@ public final class ThirdPersonGuns {
     @Nullable
     private static ResourceLocation incomingRound(Player p, GunDef def, GunState s) {
         if (p == Minecraft.getInstance().player) {
-            return new PlayerRounds(p).first(d -> GunLogic.acceptsRound(def, d));
+            return GunActions.nextRound(p, def, MagSelect.preferred(def));
         }
         int n = s.internal().total();
         if (n > 0) {
@@ -221,8 +223,8 @@ public final class ThirdPersonGuns {
         appearance.transform(stack, ctx, pose);
         Matrix4f m = pose.last().pose();
         Jiggle.apply(rig, ps.jiggle(), m, Minecraft.getInstance().gameRenderer.getMainCamera());
-        DirectRenderer.submit(rig.model, rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
-                DirectPass.LEVEL, appearance.variant(stack, ctx), Paint.NONE, 0, null);
+        DirectRenderer.submitPalette(rig.model, rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
+                DirectPass.LEVEL, appearance.variant(stack, ctx), TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         ds.drawDrop(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
         ds.drawMag(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
         ds.drawHeldRounds(rig, m, light, DirectPass.LEVEL);

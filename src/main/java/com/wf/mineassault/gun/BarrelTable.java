@@ -108,6 +108,7 @@ public final class BarrelTable {
         // Shotshell.
         cal("12ga", 762, 18.3F);
         load("12ga/slug", 762, 153.5F);
+        load("12ga/sabot", 762, 153.5F);
         cal("23x75r", 510, 0);
     }
 
