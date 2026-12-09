@@ -448,6 +448,35 @@ class DefParserTest {
     }
 
     @Test
+    void gearRulesBuiltInOrBlockedPerPieceKind() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var a = DefParser.armor(ResourceLocation.parse("test:jacket"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/j.gltf","durability":50,
+                 "gear":{"carrier":{"pouches":[{"count":2,"accepts":["#test:plates"],"armor":true}],"slots":3},
+                         "backpack":"blocked"}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(3, a.carrierGear().slots());
+        assertTrue(a.backpackGear().blocked());
+        DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""
+                {"slot":"carrier","model":"test:models/j.gltf","durability":50,"gear":{"carrier":"blocked"}}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'carrier'")), errors.toString());
+        errors.clear();
+        var b = DefParser.backpack(ResourceLocation.parse("test:pack"), JsonParser.parseString("""
+                {"model":"test:models/p.gltf","slots":8,"gear":{"carrier":{"slots":2}}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(2, b.carrierGear().slots());
+        DefParser.backpack(ResourceLocation.parse("test:p2"), JsonParser.parseString("""
+                {"model":"test:models/p.gltf","slots":8,"gear":{"backpack":"blocked","carrier":"maybe"}}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'backpack'")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("\"blocked\" or a built-in object")), errors.toString());
+    }
+
+    @Test
     void weaponRefusesMagazineFeed() {
         var errors = new ArrayList<String>();
         DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""

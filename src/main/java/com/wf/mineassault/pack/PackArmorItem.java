@@ -5,6 +5,9 @@ import com.wf.mineassault.pack.def.Display;
 import com.wf.wflib.armor.api.ArmorPieceItem;
 import com.wf.wflib.armor.api.ArmorPreset;
 import com.wf.wflib.armor.api.ArmorProfiles;
+import com.wf.wflib.backpack.api.BackpackSpec;
+import com.wf.wflib.backpack.api.GearHost;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.armor.api.exo.ExoProfiles;
 import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.core.Holder;
@@ -20,16 +23,29 @@ import java.util.stream.Collectors;
  * WFLib armour piece from a pack def; client extension registered by {@code ItemExtensions}. Def {@code skins} =>
  * choosable looks ({@link Skinnable}); none => not skinnable.
  */
-public final class PackArmorItem extends ArmorPieceItem implements PackItem, Skinnable {
+public final class PackArmorItem extends ArmorPieceItem implements PackItem, Skinnable, GearHost {
     private volatile ArmorDef def;
+    private volatile PackGear gear;
     /** Frozen with the registration (ContentReload). */
     private final List<Skin> skins;
 
     public PackArmorItem(ArmorDef def, Holder<ArmorMaterial> material) {
         super(preset(def), material, new Properties().durability(def.durability()));
         this.def = def;
+        this.gear = new PackGear(def.carrierGear(), def.backpackGear());
         this.skins = skins(def);
     }
+
+    @Override
+    public BackpackSpec builtIn(WornGear gear) {
+        return this.gear.builtIn(gear);
+    }
+
+    @Override
+    public boolean blocks(WornGear gear) {
+        return this.gear.blocks(gear);
+    }
+
 
     private static List<Skin> skins(ArmorDef def) {
         return def.display().skins().stream().map(s -> new Skin(s.name(), s.texture(), s.glow())).toList();
@@ -80,6 +96,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
     @Override
     public void rebind(Content content) {
         def = content.armor().get(def.id());
+        gear = new PackGear(def.carrierGear(), def.backpackGear());
         registerProfile();
     }
 }

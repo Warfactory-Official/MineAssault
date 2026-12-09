@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Worn armour piece => WFLib {@code ArmorPieceItem}, {@code display.model} = armour-frame glTF; slot {@code insert} =>
@@ -19,7 +20,8 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
                        Map<ProtectionType, ProtectionRow> protection, double wornFloor, int insertSlots,
                        Set<ProtectionType> accepts, boolean nvgMount, Set<ArmorSlot> occupies,
                        @Nullable ExoSpec exo, boolean selfDress,
-                       ArmorSounds sounds, double massKg, int slots, List<PouchDef> pouches) {
+                       ArmorSounds sounds, double massKg, int slots, List<PouchDef> pouches,
+                       @Nullable GearDef carrierGear, @Nullable GearDef backpackGear) {
 
     public enum ArmorSlot implements Named {
         HEAD("head", EquipmentSlot.HEAD), CHEST("chest", EquipmentSlot.CHEST), LEGS("legs", EquipmentSlot.LEGS),
@@ -44,9 +46,12 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
         }
     }
 
-    public ArmorDef withPouches(List<PouchDef> pouches) {
+    /** Pouch {@code accepts} resolved (own + built-in gear). */
+    public ArmorDef resolved(UnaryOperator<List<PouchDef>> resolve) {
         return new ArmorDef(id, display, slot, durability, protection, wornFloor, insertSlots, accepts, nvgMount,
-                occupies, exo, selfDress, sounds, massKg, slots, pouches);
+                occupies, exo, selfDress, sounds, massKg, slots, resolve.apply(pouches),
+                carrierGear == null ? null : carrierGear.resolved(resolve),
+                backpackGear == null ? null : backpackGear.resolved(resolve));
     }
 
     public ArmorSpec spec() {

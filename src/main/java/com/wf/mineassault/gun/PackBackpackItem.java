@@ -6,6 +6,9 @@ import com.wf.mineassault.pack.Pouches;
 import com.wf.mineassault.pack.def.BackpackDef;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.wflib.backpack.api.BackpackItem;
+import com.wf.wflib.backpack.api.GearHost;
+import com.wf.wflib.backpack.api.WornGear;
+import com.wf.mineassault.pack.PackGear;
 import com.wf.wflib.backpack.api.BackpackSpec;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -13,14 +16,27 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /** WFLib backpack from a pack def; spec follows {@code /reload}, built on first use ({@link PackCarrierItem}). */
-public final class PackBackpackItem extends BackpackItem implements PackItem {
+public final class PackBackpackItem extends BackpackItem implements PackItem, GearHost {
     private volatile BackpackDef def;
+    private volatile PackGear gear;
     private volatile BackpackSpec spec;
 
     public PackBackpackItem(BackpackDef def) {
         super(new Properties());
         this.def = def;
+        this.gear = new PackGear(def.carrierGear(), null);
     }
+
+    @Override
+    public BackpackSpec builtIn(WornGear gear) {
+        return this.gear.builtIn(gear);
+    }
+
+    @Override
+    public boolean blocks(WornGear gear) {
+        return this.gear.blocks(gear);
+    }
+
 
     public BackpackDef def() {
         return def;
@@ -58,6 +74,7 @@ public final class PackBackpackItem extends BackpackItem implements PackItem {
     @Override
     public void rebind(Content content) {
         def = content.backpacks().get(def.id());
+        gear = new PackGear(def.carrierGear(), null);
         spec = null;
     }
 }

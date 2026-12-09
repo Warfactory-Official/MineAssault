@@ -15,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import com.wf.wflib.backpack.api.WornGear;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -62,7 +63,11 @@ final class ArmorVerify {
                 stand.setCustomNameVisible(true);
                 ItemStack stack = new ItemStack(PackItems.items().get(d.id()));
                 EquipmentSlot slot = d.slot().equipment;
-                stand.setItemSlot(slot == null ? EquipmentSlot.MAINHAND : slot, stack);
+                if (d.slot() == ArmorDef.ArmorSlot.CARRIER) {
+                    stand.setData(WornGear.CARRIER.worn, stack);
+                } else {
+                    stand.setItemSlot(slot == null ? EquipmentSlot.MAINHAND : slot, stack);
+                }
                 level.addFreshEntity(stand);
                 n++;
             }

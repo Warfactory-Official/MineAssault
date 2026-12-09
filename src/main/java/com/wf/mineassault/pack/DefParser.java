@@ -464,12 +464,15 @@ final class DefParser {
             pouches = definitionObject.list("pouches", DefParser::pouch, false, false);
             slots = slots(definitionObject, pouches, null, s);
         }
+        Map<String, GearDef> gear = slot == ArmorDef.ArmorSlot.INSERT ? Map.of() : gear(definitionObject,
+                slot == ArmorDef.ArmorSlot.CARRIER ? List.of("backpack") : List.of("carrier", "backpack"), s);
         ArmorSounds.Builder sounds = ArmorSounds.builder();
         definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
-                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg, slots, pouches);
+                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg, slots, pouches,
+                gear.get("carrier"), gear.get("backpack"));
     }
 
     private static JsonIn.Item<ArmorSounds.Cue> armorCue() {
@@ -497,8 +500,9 @@ final class DefParser {
         float maxLoad = definitionObject.num("maxLoadKg", 0, Range.NONNEG);
         float contentWeight = definitionObject.num("contentWeight", 1, Range.UNIT);
         int maxWeapons = definitionObject.integer("maxWeapons", -1, 0);
+        GearDef carrier = gear(definitionObject, List.of("carrier"), s).get("carrier");
         definitionObject.end();
-        return new BackpackDef(id, display, slots, mass, maxLoad, contentWeight, maxWeapons, pouches);
+        return new BackpackDef(id, display, slots, mass, maxLoad, contentWeight, maxWeapons, pouches, carrier);
     }
 
     @Nullable
@@ -1654,6 +1658,47 @@ final class DefParser {
         String name = o.str("name");
         o.end();
         return new PouchDef(count, List.copyOf(accepts), armor, name, Set.of(), Set.of());
+    }
+
+    /**
+     * {@code gear: {<key>: "blocked" | {slots, pouches, maxLoadKg, contentWeight}}} for {@code keys} ({@code carrier},
+     * {@code backpack}); other keys => unknown field. {@code armor} pouches: carrier only.
+     */
+    private static Map<String, GearDef> gear(JsonObjectReader o, List<String> keys, Sink s) {
+        JsonObjectReader g = o.obj("gear");
+        if (g == null) {
+            return Map.of();
+        }
+        Map<String, GearDef> out = new HashMap<>();
+        for (String k : keys) {
+            JsonElement e = g.get(k);
+            if (e == null) {
+                continue;
+            }
+            if (e instanceof JsonPrimitive p && p.isString()) {
+                if (p.getAsString().equals("blocked")) {
+                    out.put(k, GearDef.BLOCKED);
+                } else {
+                    s.add(g.at(k), "\"blocked\" or a built-in object");
+                }
+                continue;
+            }
+            JsonObjectReader b = JsonObjectReader.of(e, g.at(k), s);
+            List<PouchDef> pouches = b.list("pouches", DefParser::pouch, false, false);
+            if (k.equals("backpack") && pouches.stream().anyMatch(PouchDef::armor)) {
+                s.add(g.at(k), "armor pouches: carrier only");
+            }
+            int slots = slots(b, pouches, null, s);
+            if (slots < 1) {
+                s.add(g.at(k), "built-in gear needs slots >= 1");
+            }
+            float maxLoad = b.num("maxLoadKg", 0, Range.NONNEG);
+            float contentWeight = b.num("contentWeight", 1, Range.UNIT);
+            b.end();
+            out.put(k, new GearDef(false, slots, pouches, maxLoad, contentWeight));
+        }
+        g.end();
+        return out;
     }
 
     /** {@code slots} (default + min = pouch total, max {@link Backpacks#MAX_SLOTS}) with {@code pouches} leading. */

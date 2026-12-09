@@ -21,5 +21,6 @@
  "item.matest.grenade_smoke": "Test Smoke Grenade",
  "item.matest.grenade_frag": "Test Frag Grenade",
  "item.matest.plate": "Test plate",
- "item.matest.vest": "Test carrier"
+ "item.matest.vest": "Test carrier",
+ "item.matest.rig_jacket": "Test jacket with built-in rig"
 }

@@ -727,6 +727,8 @@ final class Validator {
 
     private void armor(RawDef d, ArmorDef a, @Nullable Model info) {
         pouches(d, a.pouches());
+        gear(d, a.carrierGear());
+        gear(d, a.backpackGear());
         if (a.slot() == ArmorDef.ArmorSlot.CARRIER && !a.display().skins().isEmpty()) {
             err(d, "skins: not supported on carriers");
         }
@@ -759,6 +761,7 @@ final class Validator {
 
     private void backpack(RawDef d, BackpackDef b, @Nullable Model info) {
         pouches(d, b.pouches());
+        gear(d, b.carrierGear());
         if (b.display().model() == null) {
             err(d, "model: required");
             return;
@@ -845,6 +848,12 @@ final class Validator {
                     ref(d, "pouches", m.pack());
                 }
             }
+        }
+    }
+
+    private void gear(RawDef d, @Nullable GearDef g) {
+        if (g != null) {
+            pouches(d, g.pouches());
         }
     }
 

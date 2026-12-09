@@ -742,6 +742,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `occupies` | slot[] != `slot`, unique | suit: listed slots kept empty while worn (equip refused / ejected), hits there resolve against this piece; not with `nvgMount` | [] | n |
 
 | `exo` | object, see [Exoskeleton](#exoskeleton) | powered-armour capabilities | none | n |
+| `gear` | `{carrier, backpack: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
 | `selfDress` | bool | wearer may equip / remove unaided; false => only another player or an armour stand, via the probe (WFLib `wflib/armor.toml`: `assistTicks`, `standTicks`; its `selfDress = false` covers every piece) | true | n |
 | `sounds` | map cue -> sound | cues `walk` `jump` `land` `hitAbsorbed` `hitPenetrated`; sound = `{event, volume = 1, pitch = 1, pitchRandom = 0, range = 16, delay = 0}`, `event` = any id in a loaded `sounds.json`. Server-side, layered over vanilla step / jump / fall. Movement cues: outermost of feet, legs, chest, head defining it. Hit cues: `hitAbsorbed` = stopped, `hitPenetrated` = reduced or through; silent when nothing absorbed. Landing needs fall > 1 block. Slider: Options > Music & Sounds > Armour | {} | n |
 
@@ -754,7 +755,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
 
 ### Carrier
-`slot: carrier`: chest rig / plate carrier worn over the `chest` garment (WFLib attachment, not an equipment slot); key `key.wflib.carrier` (N), panel right of the survival inventory, probe-open + lock as [Backpack](#backpack).
+`slot: carrier`: chest rig / plate carrier worn over the `chest` garment (WFLib attachment, not an equipment slot); key `key.wflib.backpack` (B) tap wears the held rig / backpack, hold = wheel to take either off; panel right of the survival inventory, probe-open + lock as [Backpack](#backpack). Armour stand: right-click with it, empty hand takes it back (before vanilla's slots).
 
 | field | type | unit | default | req |
 |---|---|---|---|---|
@@ -764,7 +765,14 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - Torso hits only (arms, head, legs not behind it): carrier layer, then each `armor` pouch item with armour protection, then the `chest` garment. Whole-body hits: carrier = 0.25 of the body.
 - No `inserts` (use `armor` pouches), `nvgMount`, `occupies`, `exo`, `skins`; `selfDress` true. `weight` = empty mass.
 - No pouches => no panel, no probe open.
+- `gear.backpack` allowed, `gear.carrier` not ([Gear rules](#gear-rules)).
 - `/reload`: protection, `pouches`, `slots` live.
+
+### Gear rules
+`gear: {carrier?, backpack?}` on armour (not inserts; carriers: `backpack` only) and backpacks (`carrier` only).
+- `"blocked"`: that gear cannot be worn with this piece (either order refused; armour equipped over it ejected).
+- `{slots, pouches, maxLoadKg = 0, contentWeight = 1}`: built in. Slots on the piece itself (contents travel with it), panel + probe as the real gear; separate gear of that kind refused. `slots` default + min = pouch total, >= 1; built-in `carrier` may have `armor` pouches (layers behind the piece on torso hits).
+- Two built-ins of one kind => refused like `blocked`.
 
 ### Pouches
 `{count: int >= 1, accepts: (RL | #RL)[] non-empty, armor: bool = false, name: lang key}`; carrier + backpack.
@@ -811,12 +819,13 @@ glTF, units = blocks; `S = diag(-1, -1, 1)` of vanilla model space: +Y up, -Z = 
 | `model` | modelRef | worn model, [armour frame](#armour-frame) bone `body` only; also the icon (`display` applies) | | y |
 | `slots` | int 1..64 | storage slots | | y |
 | `pouches` | [pouch](#pouches)[], total <= `slots`, no `armor` | leading slots | [] | n |
+| `gear` | `{carrier: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
 | `massKg` | float >= 0 | empty mass (wfweight) | 0 | n |
 | `maxLoadKg` | float >= 0 | contents cap, wfweight kg; 0 = none | 0 | n |
 | `contentWeight` | float [0, 1] | share of contents mass the wearer carries | 1 | n |
 | `maxWeapons` | int >= 0 | gun stacks held | no limit | n |
 
-- Worn = WFLib player attachment, not an equipment slot; key `key.wflib.backpack` (B) puts the held backpack on / takes it off. Panel left of the survival inventory, lock button; unlocked => other players open it through the probe. No nested backpacks.
+- Worn = WFLib player attachment, not an equipment slot; key `key.wflib.backpack` (B) puts the held backpack on, hold B = wheel to take it off. `gear.carrier` ([Gear rules](#gear-rules)). Panel left of the survival inventory, lock button; unlocked => other players open it through the probe. No nested backpacks.
 - `/reload`: all fields but `model` presence live.
 
 ## Component mass properties

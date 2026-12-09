@@ -30,6 +30,7 @@ public final class CarrierGameTest {
     private static final ResourceLocation VEST = ResourceLocation.parse("matest:vest");
     private static final ResourceLocation PLATE = ResourceLocation.parse("matest:plate");
     private static final ResourceLocation STANAG = ResourceLocation.parse("matest:stanag");
+    private static final ResourceLocation JACKET = ResourceLocation.parse("matest:rig_jacket");
 
     private CarrierGameTest() {
     }
@@ -78,6 +79,26 @@ public final class CarrierGameTest {
         ItemStack worn = c.getItem(0);
         h.assertTrue(ArmorStacks.condition(worn, ArmorProfiles.specFor(worn)) < before, "plate not worn");
         h.assertTrue(c.getItem(1).is(BuiltInRegistries.ITEM.get(STANAG)), "mag pouch disturbed by write-back");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void builtInRigHoldsPlatesAndRefusesSeparateGear(GameTestHelper h) {
+        PackGameTest.testContent(h);
+        ServerPlayer p = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "jacket"));
+        ItemStack jacket = stack(JACKET);
+        p.setItemSlot(EquipmentSlot.CHEST, jacket);
+        BackpackContainer c = WornGear.CARRIER.container(p);
+        h.assertTrue(c.bound() == p.getItemBySlot(EquipmentSlot.CHEST) && c.slots() == 2, "built-in rig " + c.slots());
+        h.assertTrue(WornGear.BACKPACK.container(p).slots() == 0, "backpack from a blocking jacket");
+        c.setItem(0, stack(PLATE));
+        WornArmor rig = ArmorStacks.carrier(p, 1.0);
+        h.assertTrue(rig != null && rig.layers().size() == 1, "built-in rig layers (plate only) " + rig);
+        h.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).has(WornGear.CARRIER.contents.get()), "contents not on jacket");
+        h.assertFalse(WornGear.CARRIER.clash(p, stack(VEST)).isEmpty(), "separate rig over built-in rig");
+        h.assertFalse(WornGear.BACKPACK.blocker(p).isEmpty(), "backpack allowed with blocking jacket");
+        ServerPlayer q = wearer(h);
+        h.assertTrue(ArmorStacks.blocked(q, EquipmentSlot.CHEST, stack(JACKET)), "jacket equipped over a worn rig");
         h.succeed();
     }
 }

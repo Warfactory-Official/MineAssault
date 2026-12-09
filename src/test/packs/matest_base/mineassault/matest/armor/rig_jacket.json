@@ -1,0 +1,12 @@
+{
+ "slot": "chest",
+ "model": "matest:models/test_vest.gltf",
+ "durability": 100,
+ "gear": {
+  "carrier": {
+   "pouches": [{"count": 1, "accepts": ["#matest:plates"], "armor": true}],
+   "slots": 2
+  },
+  "backpack": "blocked"
+ }
+}
