@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4fc;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -73,6 +74,6 @@ public final class GemRenderParity {
     }
 
     private static Supplier<@Nullable GemRenderGltfModel> piece(ModelLayerLocation layer, String... roots) {
-        return LayerRig.supplier(layer, "armor", Set.of(roots));
+        return LayerRig.supplier(layer, List.of("armor", ArmorAppearance.TRIM_SLOT), Set.of(roots));
     }
 }
