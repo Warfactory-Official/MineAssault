@@ -452,7 +452,7 @@ class PackLoaderTest {
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(Pack.Origin.JAR, Pack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
-            assertEquals(36, c.defCount());
+            assertEquals(38, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
             Content c = PackTestHost.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
@@ -686,9 +686,14 @@ class PackLoaderTest {
                         .andThen(write(BASE + "mineassault/matest/tags/b.json", "{\"values\":[\"#matest:a\"]}")),
                         BASE + "mineassault/matest/tags/a.json", "values: tag cycle matest:a -> matest:b -> matest:a"),
                 new Case("tag member", write(TAG, "{\"values\":[\"matest:r556\"]}"), TAG,
-                        "values: matest:r556: no such magazine"),
+                        "values: matest:r556: no such item def"),
+                new Case("non-magazine feed tag member", write(TAG, "{\"values\":[\"matest:stanag\",\"matest:plate\"]}"),
+                        RIFLE, "feed.magazine.accepts matest:plate: no such magazine"),
+                new Case("pouch item not an item def", edit(BASE + "mineassault/matest/armor/vest.json",
+                        o -> o.getAsJsonArray("pouches").get(1).getAsJsonObject().getAsJsonArray("accepts").add("matest:r556")),
+                        BASE + "mineassault/matest/armor/vest.json", "pouches: matest:r556 is not an item def"),
                 new Case("unreferenced tag member", write(BASE + "mineassault/matest/tags/lonely.json", "{\"values\":[\"matest:nope\"]}"),
-                        BASE + "mineassault/matest/tags/lonely.json", "values: matest:nope: no such magazine"),
+                        BASE + "mineassault/matest/tags/lonely.json", "values: matest:nope: no such item def"),
                 new Case("unreferenced nested tag", write(BASE + "mineassault/matest/tags/lonely.json", "{\"values\":[\"#matest:nope\"]}"),
                         BASE + "mineassault/matest/tags/lonely.json", "values: tag #matest:nope missing"),
                 new Case("upper id", move(R556, BASE + "mineassault/matest/rounds/R556.json"),
@@ -956,7 +961,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(36, load(copy()).defCount());
+        assertEquals(38, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -1082,7 +1087,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(36, load(dir).defCount());
+        assertEquals(38, load(dir).defCount());
     }
 
     @Test

@@ -47,6 +47,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
             case LEGS -> ArmorItem.Type.LEGGINGS;
             case FEET -> ArmorItem.Type.BOOTS;
             case INSERT -> null;
+            case CARRIER -> throw new IllegalArgumentException("carrier is not an ArmorPreset: " + def.id());
         }, def.durability(), def.spec(), def.display().model(), def.nvgMount(),
                 def.occupies().stream().map(o -> o.equipment).collect(Collectors.toSet()), def.exo(), def.selfDress(), def.sounds());
     }

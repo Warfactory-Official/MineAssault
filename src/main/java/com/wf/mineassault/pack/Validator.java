@@ -726,6 +726,10 @@ final class Validator {
     static final List<String> ARMOR_BONES = List.of("head", "body", "left_arm", "right_arm", "left_leg", "right_leg");
 
     private void armor(RawDef d, ArmorDef a, @Nullable Model info) {
+        pouches(d, a.pouches());
+        if (a.slot() == ArmorDef.ArmorSlot.CARRIER && !a.display().skins().isEmpty()) {
+            err(d, "skins: not supported on carriers");
+        }
         if (a.slot() == ArmorDef.ArmorSlot.INSERT) {
             if (a.display().model() != null || !a.display().skins().isEmpty()) {
                 err(d, "insert: flat icon only (no model, no skins)");
@@ -754,6 +758,7 @@ final class Validator {
     static final String NVG_SOCKET = "socket_nvg";
 
     private void backpack(RawDef d, BackpackDef b, @Nullable Model info) {
+        pouches(d, b.pouches());
         if (b.display().model() == null) {
             err(d, "model: required");
             return;
@@ -816,6 +821,51 @@ final class Validator {
         }
     }
 
+    private static boolean itemDef(@Nullable Object d) {
+        return d instanceof MagazineDef || d instanceof GunDef || d instanceof AttachmentDef || d instanceof GrenadeDef
+                || d instanceof ArmorDef || d instanceof BackpackDef;
+    }
+
+    /** {@code accepts}: plain pack ids = item defs; pack tags referenced need {@code requires}; the rest is foreign. */
+    private void pouches(RawDef d, List<PouchDef> pouches) {
+        for (PouchDef p : pouches) {
+            for (String v : p.accepts()) {
+                if (v.startsWith("#")) {
+                    Tag t = tags.get(ResourceLocation.parse(v.substring(1)));
+                    if (t != null) {
+                        ref(d, "pouches tag " + v, t.pack());
+                    }
+                    continue;
+                }
+                RawDef m = raw.get(ResourceLocation.parse(v));
+                if (m != null) {
+                    if (!itemDef(defs.get(m.id()))) {
+                        err(d, "pouches: " + v + " is not an item def");
+                    }
+                    ref(d, "pouches", m.pack());
+                }
+            }
+        }
+    }
+
+    /** {@code accepts} -> item ids (pack tags expanded) + item tags ({@code #} not a pack tag). */
+    List<PouchDef> resolve(List<PouchDef> pouches) {
+        List<PouchDef> out = new ArrayList<>(pouches.size());
+        for (PouchDef p : pouches) {
+            Set<ResourceLocation> items = new LinkedHashSet<>();
+            Set<ResourceLocation> itemTags = new LinkedHashSet<>();
+            for (String v : p.accepts()) {
+                if (v.startsWith("#") && !tags.containsKey(ResourceLocation.parse(v.substring(1)))) {
+                    itemTags.add(ResourceLocation.parse(v.substring(1)));
+                } else {
+                    members(List.of(v), List.of(), items);
+                }
+            }
+            out.add(p.resolved(items, itemTags));
+        }
+        return out;
+    }
+
     /** Every tag once, referenced or not; problems charged to the tag's own pack. {@code stack}: path from it. */
     private void tag(Tag root, List<ResourceLocation> stack, Set<ResourceLocation> seen) {
         Tag t = tags.get(stack.getLast());
@@ -824,8 +874,8 @@ final class Validator {
             if (!v.startsWith("#")) {
                 if (top) {
                     RawDef m = raw.get(ResourceLocation.parse(v));
-                    if (!(m != null && defs.get(m.id()) instanceof MagazineDef)) {
-                        tagErr(root, v + ": no such magazine");
+                    if (m == null || !itemDef(defs.get(m.id()))) {
+                        tagErr(root, v + ": no such item def");
                     } else if (unrequired(root.pack(), m.pack())) {
                         tagErr(root, v + ": references pack " + m.pack().id + " not in mineassault.requires");
                     }
@@ -1215,9 +1265,7 @@ final class Validator {
         members(values(a), List.of(), members);
         for (ResourceLocation m : members) {
             if (!(defs.get(m) instanceof MagazineDef md)) {
-                if (a.tag() == null) {
-                    err(d, "feed." + key + ".accepts " + m + ": no such magazine");
-                }
+                err(d, "feed." + key + ".accepts " + m + ": no such magazine");
                 continue;
             }
             if (md.feed() != feed) {

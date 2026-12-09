@@ -452,12 +452,24 @@ final class DefParser {
         if (occupies.contains(ArmorDef.ArmorSlot.INSERT)) {
             s.add("occupies", "insert is not a worn slot");
         }
+        if (occupies.contains(ArmorDef.ArmorSlot.CARRIER)) {
+            s.add("occupies", "carrier is not an equipment slot");
+        }
+        int slots = 0;
+        List<PouchDef> pouches = List.of();
+        if (slot == ArmorDef.ArmorSlot.CARRIER) {
+            if (insertSlots > 0 || nvgMount || !occupies.isEmpty() || exo != null || !selfDress) {
+                s.add("slot", "carrier takes no inserts (armour pouches instead), nvgMount, occupies, exo or selfDress");
+            }
+            pouches = definitionObject.list("pouches", DefParser::pouch, false, false);
+            slots = slots(definitionObject, pouches, null, s);
+        }
         ArmorSounds.Builder sounds = ArmorSounds.builder();
         definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
-                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg);
+                        .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg, slots, pouches);
     }
 
     private static JsonIn.Item<ArmorSounds.Cue> armorCue() {
@@ -476,17 +488,17 @@ final class DefParser {
     static BackpackDef backpack(ResourceLocation id, JsonElement e, Sink s) {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
         Display display = display(definitionObject);
-        int slots = definitionObject.reqInt("slots", 1);
-        if (slots > Backpacks.MAX_SLOTS) {
-            s.add("slots", "slots " + slots + " > " + Backpacks.MAX_SLOTS);
+        List<PouchDef> pouches = definitionObject.list("pouches", DefParser::pouch, false, false);
+        if (pouches.stream().anyMatch(PouchDef::armor)) {
+            s.add("pouches", "armor: carrier only");
         }
+        int slots = slots(definitionObject, pouches, definitionObject.reqInt("slots", 1), s);
         float mass = definitionObject.num("massKg", 0, Range.NONNEG);
         float maxLoad = definitionObject.num("maxLoadKg", 0, Range.NONNEG);
         float contentWeight = definitionObject.num("contentWeight", 1, Range.UNIT);
         int maxWeapons = definitionObject.integer("maxWeapons", -1, 0);
         definitionObject.end();
-        return new BackpackDef(id, display, Math.min(slots, Backpacks.MAX_SLOTS), mass, maxLoad, contentWeight,
-                maxWeapons);
+        return new BackpackDef(id, display, slots, mass, maxLoad, contentWeight, maxWeapons, pouches);
     }
 
     @Nullable
@@ -1618,15 +1630,42 @@ final class DefParser {
     /** Reads resource-location values; values beginning with {@code #} refer to resource tags. */
     static List<String> tag(JsonElement e, Sink s) {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
-        List<String> values = definitionObject.reqList("values", (ve, vp, vs) -> {
-            if (ve instanceof JsonPrimitive p && p.isString() && p.getAsString().startsWith("#")) {
-                ResourceLocation t = JsonIn.tag(ve, vp, vs);
-                return t == null ? null : "#" + t;
-            }
-            ResourceLocation r = JsonIn.rl(ve, vp, vs);
-            return r == null ? null : r.toString();
-        }, true, true);
+        List<String> values = definitionObject.reqList("values", DefParser::tagValue, true, true);
         definitionObject.end();
         return new ArrayList<>(values);
+    }
+
+    /** {@code ns:path} or {@code #ns:path}. */
+    @Nullable
+    private static String tagValue(JsonElement e, String path, Sink s) {
+        if (e instanceof JsonPrimitive p && p.isString() && p.getAsString().startsWith("#")) {
+            ResourceLocation t = JsonIn.tag(e, path, s);
+            return t == null ? null : "#" + t;
+        }
+        ResourceLocation r = JsonIn.rl(e, path, s);
+        return r == null ? null : r.toString();
+    }
+
+    private static PouchDef pouch(JsonElement e, String path, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, path, s);
+        int count = o.reqInt("count", 1);
+        List<String> accepts = o.reqList("accepts", DefParser::tagValue, true, true);
+        boolean armor = o.bool("armor", false);
+        String name = o.str("name");
+        o.end();
+        return new PouchDef(count, List.copyOf(accepts), armor, name, Set.of(), Set.of());
+    }
+
+    /** {@code slots} (default + min = pouch total, max {@link Backpacks#MAX_SLOTS}) with {@code pouches} leading. */
+    private static int slots(JsonObjectReader o, List<PouchDef> pouches, @Nullable Integer required, Sink s) {
+        int lead = pouches.stream().mapToInt(PouchDef::count).sum();
+        int slots = required != null ? required : o.integer("slots", lead, lead);
+        if (slots < lead) {
+            s.add("pouches", "pouches hold " + lead + " > slots " + slots);
+        }
+        if (slots > Backpacks.MAX_SLOTS) {
+            s.add("slots", "slots " + slots + " > " + Backpacks.MAX_SLOTS);
+        }
+        return Math.min(slots, Backpacks.MAX_SLOTS);
     }
 }

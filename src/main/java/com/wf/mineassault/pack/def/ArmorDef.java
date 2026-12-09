@@ -10,18 +10,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Worn armour piece => WFLib {@code ArmorPieceItem}, {@code display.model} = armour-frame glTF; slot {@code insert} => WFLib {@code ArmorInsertItem}, flat icon. */
+/**
+ * Worn armour piece => WFLib {@code ArmorPieceItem}, {@code display.model} = armour-frame glTF; slot {@code insert} =>
+ * WFLib {@code ArmorInsertItem}, flat icon; slot {@code carrier} => WFLib {@code CarrierItem}, {@code slots} with
+ * {@code pouches} leading (0 elsewhere).
+ */
 public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int durability,
                        Map<ProtectionType, ProtectionRow> protection, double wornFloor, int insertSlots,
                        Set<ProtectionType> accepts, boolean nvgMount, Set<ArmorSlot> occupies,
                        @Nullable ExoSpec exo, boolean selfDress,
-                       ArmorSounds sounds, double massKg) {
+                       ArmorSounds sounds, double massKg, int slots, List<PouchDef> pouches) {
 
     public enum ArmorSlot implements Named {
         HEAD("head", EquipmentSlot.HEAD), CHEST("chest", EquipmentSlot.CHEST), LEGS("legs", EquipmentSlot.LEGS),
         FEET("feet", EquipmentSlot.FEET),
         /** Plate / liner fitted into a garment's pockets: no worn slot, no worn model. */
-        INSERT("insert", null);
+        INSERT("insert", null),
+        /** WFLib worn carrier: over the chest garment, not an equipment slot. */
+        CARRIER("carrier", null);
 
         private final String key;
         @Nullable
@@ -36,6 +42,11 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
         public String key() {
             return key;
         }
+    }
+
+    public ArmorDef withPouches(List<PouchDef> pouches) {
+        return new ArmorDef(id, display, slot, durability, protection, wornFloor, insertSlots, accepts, nvgMount,
+                occupies, exo, selfDress, sounds, massKg, slots, pouches);
     }
 
     public ArmorSpec spec() {

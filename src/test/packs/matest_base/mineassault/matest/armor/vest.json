@@ -1,0 +1,16 @@
+{
+ "slot": "carrier",
+ "model": "matest:models/test_vest.gltf",
+ "durability": 100,
+ "weight": 1.5,
+ "protection": {
+  "kinetic": {
+   "dr": 0.2
+  }
+ },
+ "pouches": [
+  {"count": 1, "accepts": ["#matest:plates"], "armor": true},
+  {"count": 2, "accepts": ["#matest:stanag_like"]}
+ ],
+ "slots": 4
+}

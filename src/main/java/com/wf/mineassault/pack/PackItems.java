@@ -49,8 +49,11 @@ public final class PackItems {
     static void register(RegisterEvent event, Content content) {
         if (event.getRegistryKey().equals(Registries.ITEM)) {
             event.register(Registries.ITEM, helper ->
-                    content.armor().values().forEach(d -> put(helper, d.id(), d.slot() == ArmorDef.ArmorSlot.INSERT
-                            ? new PackInsertItem(d) : new PackArmorItem(d, PACK_ARMOR))));
+                    content.armor().values().forEach(d -> put(helper, d.id(), switch (d.slot()) {
+                        case INSERT -> new PackInsertItem(d);
+                        case CARRIER -> new PackCarrierItem(d);
+                        default -> new PackArmorItem(d, PACK_ARMOR);
+                    })));
         } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
             event.register(Registries.CREATIVE_MODE_TAB, helper -> {
                 tabs(content).forEach((id, tab) -> {

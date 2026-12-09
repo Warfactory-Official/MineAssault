@@ -11,6 +11,9 @@ import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.gametest.GunGameTest;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
+import com.wf.mineassault.pack.PackArmorItem;
+import com.wf.mineassault.pack.PackCarrierItem;
+import com.wf.mineassault.pack.PackInsertItem;
 import com.wf.mineassault.pack.PackItems;
 import com.wf.mineassault.pack.def.*;
 import com.wf.wflib.ammo.api.Ammo;
@@ -76,10 +79,13 @@ public final class PackGameTest {
         c.guns().forEach((id, d) -> check(h, id, i -> i instanceof GunItem g && g.def() == d));
         c.attachments().forEach((id, d) -> check(h, id, i -> i instanceof AttachmentItem a && a.def() == d));
         c.grenades().forEach((id, d) -> check(h, id, i -> i instanceof GrenadeItem g && g.def() == d));
+        c.armor().forEach((id, d) -> check(h, id, i -> i instanceof PackArmorItem a && a.def() == d
+                || i instanceof PackInsertItem n && n.def() == d || i instanceof PackCarrierItem r && r.def() == d));
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
         // defs + part items + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)
-        long want = Stream.of(c.magazines(), c.guns(), c.attachments(), c.grenades(), Parts.catalog(c))
+        long want = Stream.of(c.magazines(), c.guns(), c.attachments(), c.grenades(), c.armor(), c.backpacks(),
+                        Parts.catalog(c))
                 .flatMap(m -> m.keySet().stream())
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count() + 5;
         Parts.catalog(c).keySet().forEach(id -> h.assertTrue(BuiltInRegistries.ITEM.get(id) == Parts.items().get(id),

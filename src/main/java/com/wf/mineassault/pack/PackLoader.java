@@ -325,8 +325,8 @@ public final class PackLoader {
                 case AttachmentDef a -> atts.put(id, a);
                 case MotionDef m -> motions.put(id, m);
                 case GrenadeDef g -> grenades.put(id, g);
-                case ArmorDef a -> armor.put(id, a);
-                case BackpackDef b -> backpacks.put(id, b);
+                case ArmorDef a -> armor.put(id, a.withPouches(v.resolve(a.pouches())));
+                case BackpackDef b -> backpacks.put(id, b.withPouches(v.resolve(b.pouches())));
                 case RecoilDef r -> recoils.put(id, r);
                 case FamilyDef f -> {
                     families.put(id, f);

@@ -24,7 +24,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 <pack>/mineassault/<ns>/backpacks/<path>.json               worn backpack (WFLib)
 <pack>/mineassault/<ns>/families/<path>.json                part-sharing gun family (no item; part items derived)
 <pack>/mineassault/<ns>/recoils/<path>.json                 recoil character (no item): unit shape / drift a gun references
-<pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} magazine ids / nested tags
+<pack>/mineassault/<ns>/tags/<path>.json                 {values: (RL | #RL)[]} item def ids / nested tags
 ```
 - Several namespaces per pack allowed; several packs per namespace allowed (lang, sounds.json merge as resource packs).
 
@@ -312,7 +312,7 @@ Canonical optic frames use the semantic role contract. Put `sight_eye` on a mesh
 | `belt` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: belt` |
 | `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true, cylinder: bool = false}`; tube / cylinder / launcher (`capacity: 1`). `cylinder`: fired cases stay chambered (round nodes past the live count drawn as cases), dumped from `eject` at `loadStart` + `ejectDelay` / `unload` + `ejectDelay` (state cleared then, not before 8 ticks; `unload` allowed with only cases left) |
 
-- `#<ns>:<tag>` = `mineassault/<ns>/tags/<tag>.json` in some pack, read with the defs (never a vanilla item tag). Missing tag, cycle, or non-magazine member => load error. RL[] entries must name magazine defs.
+- `#<ns>:<tag>` = `mineassault/<ns>/tags/<tag>.json` in some pack, read with the defs (never a vanilla item tag). Missing tag, cycle, or member not an item def => load error. Feed: every member (tag or RL[]) a magazine def.
 - `action: closed` => +1 chamber.
 
 ### recoil
@@ -731,7 +731,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 ## Armor
 | field | type | unit | default | req |
 |---|---|---|---|---|
-| `slot` | `head` \| `chest` \| `legs` \| `feet` \| `insert` | equipment slot; `insert` = plate / liner fitted into a garment's `inserts` pockets: flat icon, no `model` / `skins` / `nvgMount` / `occupies` / `exo` / `inserts` | | y |
+| `slot` | `head` \| `chest` \| `legs` \| `feet` \| `insert` \| `carrier` | equipment slot; `insert` = plate / liner fitted into a garment's `inserts` pockets or a carrier's `armor` pouch: flat icon, no `model` / `skins` / `nvgMount` / `occupies` / `exo` / `inserts`; `carrier` = WFLib worn carrier, see [Carrier](#carrier) | | y |
 | `model` | modelRef | worn model, [armour frame](#armour-frame); also the GUI / ground / frame icon (`display` applies) | | y |
 | `durability` | int >= 1 | WFLib durability; condition = x100 | | y |
 | `protection` | map type -> `{dt: >= 0 = 0, dr: [0, 0.95] = 0, hardness: >= 0 = 0, tier: >= 0 = 0, blunt: [0, 0.35] = 0, rating: >= 0 = 0, cores: {tip, hard, tungsten: (0, 2] = 1}}` | WFLib DT/DR row per type: `kinetic` `sharp` `impact` `blast` `electric` `thermal` `chemical` `radiation` (WFLib `WF-ARMOR-DESIGN.md`) | {} | n |
@@ -752,6 +752,26 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.
 - `/reload`: protection rows, `wornFloor`, `inserts`, `exo` stats / parts live; `slot` / `durability` / `model` / `nvgMount` / `occupies` / `selfDress` / `sounds` / `exo.battery` / `exo.belt` => restart.
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
+
+### Carrier
+`slot: carrier`: chest rig / plate carrier worn over the `chest` garment (WFLib attachment, not an equipment slot); key `key.wflib.carrier` (N), panel right of the survival inventory, probe-open + lock as [Backpack](#backpack).
+
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `pouches` | [pouch](#pouches)[] | leading slots | [] | n |
+| `slots` | int, pouch total..64 | storage slots | pouch total | n |
+
+- Torso hits only (arms, head, legs not behind it): carrier layer, then each `armor` pouch item with armour protection, then the `chest` garment. Whole-body hits: carrier = 0.25 of the body.
+- No `inserts` (use `armor` pouches), `nvgMount`, `occupies`, `exo`, `skins`; `selfDress` true. `weight` = empty mass.
+- No pouches => no panel, no probe open.
+- `/reload`: protection, `pouches`, `slots` live.
+
+### Pouches
+`{count: int >= 1, accepts: (RL | #RL)[] non-empty, armor: bool = false, name: lang key}`; carrier + backpack.
+- First pouch = first `count` slots, and so on; later slots take anything.
+- `accepts`: item id, or `#tag` = pack tag (expanded; `requires` applies), else item tag (data-driven, any mod).
+- `armor`: carrier only; contents with armour protection resolve as layers behind the carrier and take its wear.
+- `name` absent => `accepts` listed. Shown on empty pouch slots; wells tinted per pouch.
 
 ### Exoskeleton
 | field | type | unit | default |
@@ -790,6 +810,7 @@ glTF, units = blocks; `S = diag(-1, -1, 1)` of vanilla model space: +Y up, -Z = 
 |---|---|---|---|---|
 | `model` | modelRef | worn model, [armour frame](#armour-frame) bone `body` only; also the icon (`display` applies) | | y |
 | `slots` | int 1..64 | storage slots | | y |
+| `pouches` | [pouch](#pouches)[], total <= `slots`, no `armor` | leading slots | [] | n |
 | `massKg` | float >= 0 | empty mass (wfweight) | 0 | n |
 | `maxLoadKg` | float >= 0 | contents cap, wfweight kg; 0 = none | 0 | n |
 | `contentWeight` | float [0, 1] | share of contents mass the wearer carries | 1 | n |

@@ -1,0 +1,19 @@
+{
+ "values": [
+  "ma_plates:hg1_aramid",
+  "ma_plates:hg1_hybrid",
+  "ma_plates:hg1_pe",
+  "ma_plates:hg2_aramid",
+  "ma_plates:hg2_pe",
+  "ma_plates:hg2_steel",
+  "ma_plates:rf1_pe",
+  "ma_plates:rf1_steel",
+  "ma_plates:rf1_steel_heavy",
+  "ma_plates:rf2_hybrid",
+  "ma_plates:rf2_pe",
+  "ma_plates:rf2_steel_heavy",
+  "ma_plates:rf3_alumina",
+  "ma_plates:rf3_b4c",
+  "ma_plates:rf3_sic"
+ ]
+}

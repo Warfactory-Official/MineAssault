@@ -1,0 +1,10 @@
+{
+ "slot": "insert",
+ "durability": 30,
+ "protection": {
+  "kinetic": {
+   "dt": 10,
+   "dr": 0.5
+  }
+ }
+}

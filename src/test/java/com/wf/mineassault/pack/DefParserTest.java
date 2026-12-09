@@ -414,6 +414,40 @@ class DefParserTest {
     }
 
     @Test
+    void carrierReadsPouchesAndRefusesGarmentOnlyFields() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var c = DefParser.armor(ResourceLocation.parse("test:vest"), JsonParser.parseString("""
+                {"slot":"carrier","model":"test:models/vest.gltf","durability":50,
+                 "pouches":[{"count":2,"accepts":["#test:plates"],"armor":true},
+                            {"count":3,"accepts":["test:mag","#c:foods"],"name":"test.pouch.mags"}]}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(5, c.slots());
+        assertEquals(List.of("#test:plates"), c.pouches().get(0).accepts());
+        assertTrue(c.pouches().get(0).armor());
+        assertEquals("test.pouch.mags", c.pouches().get(1).name());
+        DefParser.armor(ResourceLocation.parse("test:v2"), JsonParser.parseString("""
+                {"slot":"carrier","model":"test:models/vest.gltf","durability":50,"slots":1,
+                 "inserts":{"slots":1},"pouches":[{"count":2,"accepts":["test:mag"]}]}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("carrier takes no inserts")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("slots")), errors.toString());
+        errors.clear();
+        DefParser.armor(ResourceLocation.parse("test:chest"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/vest.gltf","durability":50,
+                 "pouches":[{"count":1,"accepts":["test:mag"]}]}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'pouches'")), errors.toString());
+        errors.clear();
+        var b = DefParser.backpack(ResourceLocation.parse("test:pack"), JsonParser.parseString("""
+                {"model":"test:models/pack.gltf","slots":6,"pouches":[{"count":2,"accepts":["test:mag"],"armor":true}]}
+                """), sink);
+        assertEquals(6, b.slots());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("armor: carrier only")), errors.toString());
+    }
+
+    @Test
     void weaponRefusesMagazineFeed() {
         var errors = new ArrayList<String>();
         DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""

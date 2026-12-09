@@ -1,0 +1,83 @@
+package com.wf.mineassault.pack.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.wf.mineassault.MineAssault;
+import com.wf.wflib.armor.api.ArmorProfiles;
+import com.wf.wflib.armor.api.ArmorResolution;
+import com.wf.wflib.armor.api.ArmorStacks;
+import com.wf.wflib.armor.api.WornArmor;
+import com.wf.wflib.backpack.api.BackpackContainer;
+import com.wf.wflib.backpack.api.WornGear;
+import com.wf.wflib.damage.api.WFDamageTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+
+import java.util.UUID;
+
+/** Test pack carrier {@code matest:vest}: plate pocket (#matest:plates, armour) + 2 mag pouches + 1 general slot. */
+@PrefixGameTestTemplate(false)
+public final class CarrierGameTest {
+    private static final ResourceLocation VEST = ResourceLocation.parse("matest:vest");
+    private static final ResourceLocation PLATE = ResourceLocation.parse("matest:plate");
+    private static final ResourceLocation STANAG = ResourceLocation.parse("matest:stanag");
+
+    private CarrierGameTest() {
+    }
+
+    private static ItemStack stack(ResourceLocation id) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(id));
+    }
+
+    private static ServerPlayer wearer(GameTestHelper h) {
+        ServerPlayer p = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "carrier"));
+        p.setData(WornGear.CARRIER.worn, stack(VEST));
+        return p;
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void pouchesTakeOnlyTheirTags(GameTestHelper h) {
+        PackGameTest.testContent(h);
+        BackpackContainer c = WornGear.CARRIER.container(wearer(h));
+        h.assertTrue(c.slots() == 4, "slots " + c.slots());
+        h.assertTrue(c.canPlace(0, stack(PLATE)), "plate refused by plate pocket");
+        h.assertFalse(c.canPlace(0, stack(STANAG)), "mag in plate pocket");
+        h.assertTrue(c.canPlace(1, stack(STANAG)) && c.canPlace(2, stack(STANAG)), "mag refused by mag pouch");
+        h.assertFalse(c.canPlace(1, stack(PLATE)), "plate in mag pouch");
+        h.assertTrue(c.canPlace(3, new ItemStack(Items.BREAD)), "general slot refused bread");
+        h.assertFalse(c.canPlace(1, new ItemStack(Items.BREAD)), "bread in mag pouch");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void platePocketArmoursTheTorsoOnly(GameTestHelper h) {
+        PackGameTest.testContent(h);
+        ServerPlayer p = wearer(h);
+        BackpackContainer c = WornGear.CARRIER.container(p);
+        c.setItem(0, stack(PLATE));
+        c.setItem(1, stack(STANAG));
+        WornArmor carrier = ArmorStacks.carrier(p, 1.0);
+        h.assertTrue(carrier != null && carrier.layers().size() == 2, "carrier layers " + carrier);
+        DamageSource kinetic = new DamageSource(h.getLevel().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
+                .getOrThrow(WFDamageTypes.PHYSICAL));
+        double arm = ArmorResolution.resolveSlot(p, EquipmentSlot.CHEST, "left_arm", kinetic, 20.0F, false).through();
+        h.assertTrue(arm == 20.0, "arm behind carrier: " + arm);
+        ItemStack plate = c.getItem(0);
+        int before = ArmorStacks.condition(plate, ArmorProfiles.specFor(plate));
+        double torso = ArmorResolution.resolveSlot(p, EquipmentSlot.CHEST, "torso", kinetic, 20.0F, true).through();
+        h.assertTrue(torso < 10.0, "torso through carrier + plate: " + torso);
+        ItemStack worn = c.getItem(0);
+        h.assertTrue(ArmorStacks.condition(worn, ArmorProfiles.specFor(worn)) < before, "plate not worn");
+        h.assertTrue(c.getItem(1).is(BuiltInRegistries.ITEM.get(STANAG)), "mag pouch disturbed by write-back");
+        h.succeed();
+    }
+}
