@@ -20,38 +20,10 @@
    }
   ]
  },
- "mk14/mk14_inspect": {
-  "sounds": [
-   {
-    "name": "ma_motions_m14:mk14/mk14_inspect"
-   }
-  ]
- },
- "mk14/mk14_inspect_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_m14:mk14/mk14_inspect_empty"
-   }
-  ]
- },
  "mk14/mk14_put_away": {
   "sounds": [
    {
     "name": "ma_motions_m14:mk14/mk14_put_away"
-   }
-  ]
- },
- "mk14/mk14_reload_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_m14:mk14/mk14_reload_empty"
-   }
-  ]
- },
- "mk14/mk14_reload_tactical": {
-  "sounds": [
-   {
-    "name": "ma_motions_m14:mk14/mk14_reload_tactical"
    }
   ]
  },
@@ -101,20 +73,6 @@
   "sounds": [
    {
     "name": "ma_motions_m14:mk14/mk14_reload_empty.load_start"
-   }
-  ]
- },
- "mk14/mk14_reload_empty.charge": {
-  "sounds": [
-   {
-    "name": "ma_motions_m14:mk14/mk14_reload_empty.charge"
-   }
-  ]
- },
- "mk14/mk14_inspect_empty.inspect_unloaded_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_m14:mk14/mk14_inspect_empty.inspect_unloaded_empty"
    }
   ]
  },

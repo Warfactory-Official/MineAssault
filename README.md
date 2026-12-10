@@ -6,7 +6,7 @@ weapon comes from a content pack, so servers pick what they run and anyone can a
 ## Features
 
 ### Shooting
-- Real ballistics (WFLib): every round flies with drag and drop, penetrates and ricochets; damage from bullet energy.
+- Real ballistics (WFLib): every round flies with drag and drop, penetrates and ricochets, damage from bullet energy.
   Muzzle velocity follows barrel length.
 - Hit parts: head, torso, limbs from a jointed body; armour resolves per hit location.
 - Server-authoritative netcode with lag compensation: shots are checked against where targets were on the shooter's

@@ -121,7 +121,7 @@ def main():
     a3.add_argument('spec', type=spec_arg)
     a3.add_argument('families', nargs='*', help='spec families (default: all)')
     a3.add_argument('--source-only', action='store_true', help='write the source glTF + def, skip motion extraction')
-    commands.add_parser('sound-atoms', help='motion family monolithic handling sounds -> atoms at dead silence; gun defs '
+    commands.add_parser('sound-atoms', help='motion family + STALKER handling sounds -> atoms at dead silence / hiss floor; gun defs '
                         '-> `<action>.<i>.<k>` keys (in place, idempotent)')
     keyed = commands.add_parser('keyed', help='hand-keyed motion family (spec `keyed`, e.g. lahti_family) -> source glTF '
                                 '+ motion assets')

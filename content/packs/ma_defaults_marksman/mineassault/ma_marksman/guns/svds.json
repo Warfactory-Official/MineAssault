@@ -323,13 +323,19 @@
       "event": "ma_motions_ak:ak47/ak47_reload_mvt2",
       "range": 16
     },
-    "draw": {
-      "event": "ma_stalker:h/svds/draw",
-      "range": 16
-    },
     "drawEmpty": {
       "event": "ma_stalker:h/svds/draw",
       "range": 16
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/svds/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.1": {
+      "event": "ma_stalker:h/svds/draw.a1",
+      "range": 16,
+      "delay": 0.0
     }
   },
   "rails": {

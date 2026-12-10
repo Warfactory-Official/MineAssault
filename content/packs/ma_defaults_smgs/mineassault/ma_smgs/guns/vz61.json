@@ -219,24 +219,12 @@
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_end",
       "range": 16
     },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/vz61/reload/magout",
-      "range": 16
-    },
-    "reloadTactical.2": {
-      "event": "ma_stalker:h/vz61/reload/magin",
-      "range": 16
-    },
     "reloadEmpty.2": {
       "event": "ma_stalker:h/vz61/reload_empty/magout",
       "range": 16
     },
     "reloadEmpty.4": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_mag_drop",
-      "range": 16
-    },
-    "reloadEmpty.5": {
-      "event": "ma_stalker:h/vz61/reload_empty/magin",
       "range": 16
     },
     "reloadEmpty.8": {
@@ -251,17 +239,74 @@
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_mag_drop",
       "range": 16
     },
-    "loadStart.2": {
-      "event": "ma_stalker:h/vz61/reload_empty/magin",
-      "range": 16
-    },
-    "draw": {
-      "event": "ma_stalker:h/vz61/draw",
-      "range": 16
-    },
     "drawEmpty": {
       "event": "ma_stalker:h/vz61/draw",
       "range": 16
+    },
+    "reloadTactical.1.0": {
+      "event": "ma_stalker:h/vz61/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.1.1": {
+      "event": "ma_stalker:h/vz61/reload/magout.a1",
+      "range": 16,
+      "delay": 0.1567
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/vz61/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.2.1": {
+      "event": "ma_stalker:h/vz61/reload/magin.a1",
+      "range": 16,
+      "delay": 0.0523
+    },
+    "reloadTactical.2.2": {
+      "event": "ma_stalker:h/vz61/reload/magin.a2",
+      "range": 16,
+      "delay": 0.147
+    },
+    "reloadTactical.2.3": {
+      "event": "ma_stalker:h/vz61/reload/magin.a3",
+      "range": 16,
+      "delay": 0.3267
+    },
+    "reloadEmpty.5.0": {
+      "event": "ma_stalker:h/vz61/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.5.1": {
+      "event": "ma_stalker:h/vz61/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.0
+    },
+    "loadStart.2.0": {
+      "event": "ma_stalker:h/vz61/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "loadStart.2.1": {
+      "event": "ma_stalker:h/vz61/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/vz61/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.1": {
+      "event": "ma_stalker:h/vz61/draw.a1",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.2": {
+      "event": "ma_stalker:h/vz61/draw.a2",
+      "range": 16,
+      "delay": 0.0
     }
   },
   "barrel": {

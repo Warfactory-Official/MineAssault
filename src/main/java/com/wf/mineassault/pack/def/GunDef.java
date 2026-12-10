@@ -164,6 +164,15 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         return (int) Math.floor(railLengthMm(id) / Rail.PITCH_MM + 1e-4) + 1;
     }
 
+    /** MUZZLE -> BUTT (stockless: GRIP_RIGHT), m; 0 without a rig. */
+    public float swayLeverM() {
+        if (semanticRig == null || !semanticRig.has(RigRole.MUZZLE)) {
+            return 0;
+        }
+        RigRole rear = semanticRig.has(RigRole.BUTT) ? RigRole.BUTT : RigRole.GRIP_RIGHT;
+        return semanticRig.has(rear) ? at(RigRole.MUZZLE).distance(at(rear)) * metresPerUnit() : 0;
+    }
+
     /** CHEEK -> CHEEK_END, mm; 0 without CHEEK_END. */
     public float cheekLengthMm() {
         if (semanticRig == null || !semanticRig.has(RigRole.CHEEK_END)) {

@@ -348,20 +348,8 @@
       "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
       "range": 16
     },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/m24/reload/magout",
-      "range": 16
-    },
     "reloadTactical.2": {
       "event": "ma_motions_awp:ai_awp/awp_reload_empty_mag_drop",
-      "range": 16
-    },
-    "reloadTactical.5": {
-      "event": "ma_stalker:h/m24/reload/magin",
-      "range": 16
-    },
-    "draw": {
-      "event": "ma_stalker:h/m24/draw",
       "range": 16
     },
     "drawEmpty": {
@@ -387,6 +375,56 @@
       "event": "ma_motions_awp:ai_awp/awp_inspect_load_mvmnt.a1",
       "range": 16,
       "delay": 0.3234
+    },
+    "reloadTactical.1.0": {
+      "event": "ma_stalker:h/m24/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.1.1": {
+      "event": "ma_stalker:h/m24/reload/magout.a1",
+      "range": 16,
+      "delay": 0.2098
+    },
+    "reloadTactical.1.2": {
+      "event": "ma_stalker:h/m24/reload/magout.a2",
+      "range": 16,
+      "delay": 0.3634
+    },
+    "reloadTactical.5.0": {
+      "event": "ma_stalker:h/m24/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.5.1": {
+      "event": "ma_stalker:h/m24/reload/magin.a1",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.5.2": {
+      "event": "ma_stalker:h/m24/reload/magin.a2",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/m24/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.1": {
+      "event": "ma_stalker:h/m24/draw.a1",
+      "range": 16,
+      "delay": 0.1981
+    },
+    "draw.0.2": {
+      "event": "ma_stalker:h/m24/draw.a2",
+      "range": 16,
+      "delay": 0.3034
+    },
+    "draw.0.3": {
+      "event": "ma_stalker:h/m24/draw.a3",
+      "range": 16,
+      "delay": 0.452
     }
   },
   "rails": {

@@ -2,6 +2,7 @@ package com.wf.mineassault.aim;
 
 import com.wf.ahf.stance.Posture;
 import com.wf.ahf.stance.Rest;
+import com.wf.wflib.armor.api.exo.ExoStats;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.sway.api.PainSway;
 
@@ -17,10 +18,11 @@ public final class Sway {
     static final float RESTED = 0.35F;
     // TODO: Add bipod anchoring separately; the current Rest.BIPOD behavior only cancels sway.
     static final float BIPOD = 0.0F;
-    /** Amplitude gain per unit load (carried / capacity), load capped at {@link #LOAD_CAP}. */
-    static final float LOAD_GAIN = 0.8F;
+    /** Load = carried / capacity. */
     public static final float LOAD_CAP = 1.5F;
-    static final float FATIGUE_GAIN = 1.5F;
+    /** {@link #gun} reference: below => 1 (pistols, carbines unchanged). Loaded kg; lever m. */
+    static final float GUN_REF_KG = 4F;
+    static final float GUN_REF_LEVER_M = 0.9F;
     /** Fast-breath rate gain; fatigue blends it in. */
     static final float FATIGUE_RATE = 0.8F;
     /** Breathing cycle, Hz, rested stamina. */
@@ -32,7 +34,13 @@ public final class Sway {
 
     public static float amplitude(AimState s) {
         return amplitude(s.ads, postureFactor(s.posture, s.crouching), restFactor(s.rest), s.load,
-                fatigue(s.rest, s.fatigue)) * Math.clamp(s.breathSwayScale, 0, 1) * s.exoSway;
+                fatigue(s.rest, s.fatigue), s.tuning) * Math.clamp(s.breathSwayScale, 0, 1) * s.exoSway * s.gun;
+    }
+
+    /** Held-gun factor >= 1: {@code loadedKg} incl. mag + attachments; {@code leverM}: {@code GunDef#swayLeverM}. */
+    public static float gun(SwayTuning t, float loadedKg, float leverM) {
+        return 1 + t.gunMassGain() * Math.max(loadedKg / GUN_REF_KG - 1, 0)
+                + t.gunLengthGain() * Math.max(leverM / GUN_REF_LEVER_M - 1, 0);
     }
 
     /** Braced (RESTED / BIPOD) => 0: stamina moves an unbraced aim only. */
@@ -59,9 +67,20 @@ public final class Sway {
     }
 
     /** Monotone: falls with {@code ads}, rises with {@code load}, {@code fatigue}, {@code postureFactor}, {@code restFactor}. */
-    public static float amplitude(float ads, float postureFactor, float restFactor, float load, float fatigue) {
+    public static float amplitude(float ads, float postureFactor, float restFactor, float load, float fatigue,
+                                  SwayTuning t) {
         float a = HIP_DEG + (ADS_DEG - HIP_DEG) * ads;
-        return a * postureFactor * restFactor * (1 + LOAD_GAIN * Math.min(Math.max(load, 0), LOAD_CAP)) * (1 + FATIGUE_GAIN * fatigue);
+        return a * postureFactor * restFactor * (1 + t.loadGain() * Math.min(Math.max(load, 0), LOAD_CAP))
+                * (1 + t.fatigueGain() * fatigue) * t.scale();
+    }
+
+    /**
+     * Exo-stabilised {@link #gun}: {@code gun^(1 - k/2)}, {@code k = (1 - exoSway) / MAX_COMP} in [0, 1] => full
+     * compensation -> sqrt; no / damaged exo ({@code exoSway >= 1}) -> unchanged.
+     */
+    public static float gun(float gun, float exoSway) {
+        float k = Math.clamp((1 - exoSway) / (float) ExoStats.MAX_COMP, 0, 1);
+        return (float) Math.pow(gun, 1 - k / 2);
     }
 
     /** {@code time}: client clock ticks (fractional). {@link #pattern} x {@link #amplitude} + {@link PainSway#wobble}. */

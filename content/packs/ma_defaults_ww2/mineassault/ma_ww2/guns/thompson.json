@@ -148,10 +148,6 @@
       "event": "ma_motions_thompson:victor45/victor_inspect_boltpull",
       "range": 16
     },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/thompson/reload/magout",
-      "range": 16
-    },
     "unload.0": {
       "event": "ma_motions_thompson:victor45/victor_inspect_raise",
       "range": 16
@@ -193,10 +189,6 @@
       "event": "ma_stalker:h/thompson/dry",
       "range": 16
     },
-    "draw": {
-      "event": "ma_stalker:h/thompson/draw",
-      "range": 16
-    },
     "drawEmpty": {
       "event": "ma_stalker:h/thompson/draw",
       "range": 16
@@ -220,6 +212,31 @@
       "event": "ma_motions_thompson:victor45/victor_inspect_magout.a1",
       "range": 16,
       "delay": 0.29
+    },
+    "reloadTactical.1.0": {
+      "event": "ma_stalker:h/thompson/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.1.1": {
+      "event": "ma_stalker:h/thompson/reload/magout.a1",
+      "range": 16,
+      "delay": 0.8
+    },
+    "reloadTactical.1.2": {
+      "event": "ma_stalker:h/thompson/reload/magout.a2",
+      "range": 16,
+      "delay": 1.27
+    },
+    "reloadTactical.1.3": {
+      "event": "ma_stalker:h/thompson/reload/magout.a3",
+      "range": 16,
+      "delay": 1.45
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/thompson/draw.a0",
+      "range": 16,
+      "delay": 0.0
     }
   },
   "barrel": {

@@ -243,10 +243,6 @@
       "event": "ma_motions_fal:fn_fal/fal_reset",
       "range": 16
     },
-    "reloadTactical.4": {
-      "event": "ma_stalker:h/fnfal/reload/magin",
-      "range": 16
-    },
     "loadStart.1": {
       "event": "ma_motions_fal:fn_fal/fal_magin_light",
       "range": 16
@@ -278,6 +274,21 @@
     "inspectUnloadedEmpty.3": {
       "event": "ma_motions_fal:fn_fal/fal_reset",
       "range": 16
+    },
+    "reloadTactical.4.0": {
+      "event": "ma_stalker:h/fnfal/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.4.1": {
+      "event": "ma_stalker:h/fnfal/reload/magin.a1",
+      "range": 16,
+      "delay": 0.1942
+    },
+    "reloadTactical.4.2": {
+      "event": "ma_stalker:h/fnfal/reload/magin.a2",
+      "range": 16,
+      "delay": 0.4613
     }
   },
   "slots": {

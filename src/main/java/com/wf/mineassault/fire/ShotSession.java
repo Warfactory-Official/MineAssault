@@ -4,6 +4,7 @@ import com.wf.ahf.stance.Posture;
 import com.wf.ahf.stance.Rest;
 import com.wf.mineassault.aim.AdsRamp;
 import com.wf.mineassault.aim.Sway;
+import com.wf.mineassault.aim.SwayTuning;
 import com.wf.mineassault.aim.WalkSway;
 import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.attach.Sights;
@@ -82,8 +83,9 @@ final class ShotSession {
      * Shooter facts at a shot or cook-off. {@code rest}: stance's; {@code pain}: wobble amplitude deg; {@code loadCap}:
      * {@link Sway#LOAD_CAP} when WFWeight runs, else 0.
      */
+    /** {@code swayExo}: exo x one-hand x exo-stabilised {@link Sway#gun}. */
     record Body(Posture posture, Rest rest, float fatigue, float pain, float swayExo, float recoilExo,
-                boolean breathHeld, boolean offhandBusy, float loadCap) {
+                boolean breathHeld, boolean offhandBusy, float loadCap, SwayTuning sway) {
     }
 
     /**
@@ -392,9 +394,9 @@ final class ShotSession {
         float rMax = Math.max(Sway.restFactor(b.rest()), Sway.restFactor(now));
         boolean recent = crouchAge <= ADS_JITTER_TICKS;
         float aMin = b.breathHeld() ? 0
-                : Sway.amplitude(adsHi, Sway.postureFactor(b.posture(), crouch || recent), rMin, 0, fatigue) * exoLo;
+                : Sway.amplitude(adsHi, Sway.postureFactor(b.posture(), crouch || recent), rMin, 0, fatigue, b.sway()) * exoLo;
         float aMax = Sway.amplitude(adsLo, Sway.postureFactor(b.posture(), crouch && !recent), rMax, b.loadCap(),
-                fatigue) * exoHi;
+                fatigue, b.sway()) * exoHi;
         float[] pattern = new float[2];
         Sway.pattern(fatigue, t, seed, pattern);
         return FireMath.residual(dx, dy, pattern[0], pattern[1], aMin, aMax);

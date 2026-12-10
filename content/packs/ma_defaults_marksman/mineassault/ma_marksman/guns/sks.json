@@ -196,32 +196,12 @@
       "event": "ma_motions_sks:sks/sks_reload_xmag_end",
       "range": 16
     },
-    "reloadEmpty.1": {
-      "event": "ma_stalker:h/sks/reload_empty/magout",
-      "range": 16
-    },
     "reloadEmpty.2": {
       "event": "ma_stalker:h/sks/reload_empty/magin",
       "range": 16
     },
-    "reloadEmpty.3": {
-      "event": "ma_stalker:h/sks/reload_empty/charge",
-      "range": 16
-    },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/sks/reload/magout",
-      "range": 16
-    },
-    "reloadTactical.3": {
-      "event": "ma_stalker:h/sks/reload/magin",
-      "range": 16
-    },
     "loadStart.2": {
       "event": "ma_stalker:h/sks/reload_empty/magin",
-      "range": 16
-    },
-    "charge.0": {
-      "event": "ma_stalker:h/sks/reload_empty/charge",
       "range": 16
     },
     "inspectUnloaded.0": {
@@ -259,6 +239,101 @@
     "drawEmpty": {
       "event": "ma_stalker:h/sks/draw",
       "range": 16
+    },
+    "reloadEmpty.1.0": {
+      "event": "ma_stalker:h/sks/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.1.1": {
+      "event": "ma_stalker:h/sks/reload_empty/magout.a1",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.1.2": {
+      "event": "ma_stalker:h/sks/reload_empty/magout.a2",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.1.3": {
+      "event": "ma_stalker:h/sks/reload_empty/magout.a3",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.3.0": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.3.1": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.1292
+    },
+    "reloadEmpty.3.2": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a2",
+      "range": 16,
+      "delay": 0.3191
+    },
+    "reloadEmpty.3.3": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a3",
+      "range": 16,
+      "delay": 0.5166
+    },
+    "reloadTactical.1.0": {
+      "event": "ma_stalker:h/sks/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.1.1": {
+      "event": "ma_stalker:h/sks/reload/magout.a1",
+      "range": 16,
+      "delay": 0.1333
+    },
+    "reloadTactical.1.2": {
+      "event": "ma_stalker:h/sks/reload/magout.a2",
+      "range": 16,
+      "delay": 0.3189
+    },
+    "reloadTactical.1.3": {
+      "event": "ma_stalker:h/sks/reload/magout.a3",
+      "range": 16,
+      "delay": 0.5284
+    },
+    "reloadTactical.3.0": {
+      "event": "ma_stalker:h/sks/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.3.1": {
+      "event": "ma_stalker:h/sks/reload/magin.a1",
+      "range": 16,
+      "delay": 0.1628
+    },
+    "reloadTactical.3.2": {
+      "event": "ma_stalker:h/sks/reload/magin.a2",
+      "range": 16,
+      "delay": 0.215
+    },
+    "charge.0.0": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "charge.0.1": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.1292
+    },
+    "charge.0.2": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a2",
+      "range": 16,
+      "delay": 0.3191
+    },
+    "charge.0.3": {
+      "event": "ma_stalker:h/sks/reload_empty/charge.a3",
+      "range": 16,
+      "delay": 0.5166
     }
   },
   "barrel": {

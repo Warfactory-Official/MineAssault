@@ -143,14 +143,6 @@
       "event": "ma_stalker:h/g36c/holster",
       "range": 16
     },
-    "reloadTactical.2": {
-      "event": "ma_stalker:h/g36c/reload/magout",
-      "range": 16
-    },
-    "reloadTactical.4": {
-      "event": "ma_stalker:h/g36c/reload/magin",
-      "range": 16
-    },
     "reloadEmpty.0": {
       "event": "ma_motions_g36:g36k/g36k_reload_lift",
       "range": 16
@@ -342,6 +334,46 @@
     "drawEmpty": {
       "event": "ma_stalker:h/g36c/draw",
       "range": 16
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/g36c/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.2.1": {
+      "event": "ma_stalker:h/g36c/reload/magout.a1",
+      "range": 16,
+      "delay": 0.3643
+    },
+    "reloadTactical.4.0": {
+      "event": "ma_stalker:h/g36c/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.4.1": {
+      "event": "ma_stalker:h/g36c/reload/magin.a1",
+      "range": 16,
+      "delay": 0.0397
+    },
+    "reloadTactical.4.2": {
+      "event": "ma_stalker:h/g36c/reload/magin.a2",
+      "range": 16,
+      "delay": 0.1651
+    },
+    "reloadTactical.4.3": {
+      "event": "ma_stalker:h/g36c/reload/magin.a3",
+      "range": 16,
+      "delay": 0.2487
+    },
+    "reloadTactical.4.4": {
+      "event": "ma_stalker:h/g36c/reload/magin.a4",
+      "range": 16,
+      "delay": 0.3511
+    },
+    "reloadTactical.4.5": {
+      "event": "ma_stalker:h/g36c/reload/magin.a5",
+      "range": 16,
+      "delay": 0.4033
     }
   },
   "rails": {

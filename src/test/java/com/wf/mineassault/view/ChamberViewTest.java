@@ -208,4 +208,14 @@ class ChamberViewTest {
         assertEquals(Content.LIVE, s.content());
         assertEquals(B, s.round(), "the incoming round");
     }
+
+    @Test
+    void loadStartEmptyHeldRoundHiddenOpenIsNotChambered() {
+        Gun g = new Gun().rest();
+        g.held = true;
+        g.frame(GunAction.LOAD_START_EMPTY, 0.077F);
+        g.held = false;
+        assertEquals(Content.NONE, g.frame(GunAction.LOAD_START_EMPTY, 0.077F).content(), "clip key 0 flash");
+        assertEquals(Content.NONE, g.frame(GunAction.LOAD_START_EMPTY, 0.01F).content(), "bolt closing empty");
+    }
 }

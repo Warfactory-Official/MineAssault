@@ -261,29 +261,49 @@
       "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin",
-      "range": 16
-    },
     "reloadEmpty.5": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
       "range": 16
     },
-    "reloadEmpty.1": {
-      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magout",
-      "range": 16
+    "loadStart.1.0": {
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "reloadEmpty.3": {
-      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin",
-      "range": 16
+    "loadStart.1.1": {
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.0
     },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/vss_val_iwt/reload/magout",
-      "range": 16
+    "reloadEmpty.1.0": {
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "reloadTactical.3": {
-      "event": "ma_stalker:h/vss_val_iwt/reload/magin",
-      "range": 16
+    "reloadEmpty.3.0": {
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.3.1": {
+      "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.1.0": {
+      "event": "ma_stalker:h/vss_val_iwt/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.3.0": {
+      "event": "ma_stalker:h/vss_val_iwt/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.4.0": {
+      "event": "ma_stalker:h/vss_val_iwt/reload/magin.a1",
+      "range": 16,
+      "delay": 0.339
     }
   },
   "rails": {

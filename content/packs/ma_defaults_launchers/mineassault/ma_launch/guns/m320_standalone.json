@@ -94,10 +94,6 @@
   "flash": "launcher",
   "animationFamily": "ma_motions_m320:m320",
   "sounds": {
-    "draw": {
-      "event": "ma_motions_m320:m320/m320_draw",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_motions_m320:dry_fire",
       "range": 16
@@ -118,17 +114,85 @@
       "event": "ma_motions_m320:m320/m320_put_away",
       "range": 16
     },
-    "inspect": {
-      "event": "ma_motions_m320:m320/m320_inspect",
-      "range": 16
+    "draw.0.0": {
+      "event": "ma_motions_m320:m320/m320_draw.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "inspectEmpty": {
-      "event": "ma_motions_m320:m320/m320_inspect",
-      "range": 16
+    "draw.0.1": {
+      "event": "ma_motions_m320:m320/m320_draw.a1",
+      "range": 16,
+      "delay": 0.84
     },
-    "loadStart": {
-      "event": "ma_motions_m320:m320/m320_reload_empty",
-      "range": 16
+    "inspect.0.0": {
+      "event": "ma_motions_m320:m320/m320_inspect.a0",
+      "range": 16,
+      "delay": 0.11
+    },
+    "inspect.0.1": {
+      "event": "ma_motions_m320:m320/m320_inspect.a1",
+      "range": 16,
+      "delay": 1.12
+    },
+    "inspect.0.2": {
+      "event": "ma_motions_m320:m320/m320_inspect.a2",
+      "range": 16,
+      "delay": 1.83
+    },
+    "inspect.0.3": {
+      "event": "ma_motions_m320:m320/m320_inspect.a3",
+      "range": 16,
+      "delay": 3.37
+    },
+    "inspect.0.4": {
+      "event": "ma_motions_m320:m320/m320_inspect.a4",
+      "range": 16,
+      "delay": 4.78
+    },
+    "inspectEmpty.0.0": {
+      "event": "ma_motions_m320:m320/m320_inspect.a0",
+      "range": 16,
+      "delay": 0.11
+    },
+    "inspectEmpty.0.1": {
+      "event": "ma_motions_m320:m320/m320_inspect.a1",
+      "range": 16,
+      "delay": 1.12
+    },
+    "inspectEmpty.0.2": {
+      "event": "ma_motions_m320:m320/m320_inspect.a2",
+      "range": 16,
+      "delay": 1.83
+    },
+    "inspectEmpty.0.3": {
+      "event": "ma_motions_m320:m320/m320_inspect.a3",
+      "range": 16,
+      "delay": 3.37
+    },
+    "inspectEmpty.0.4": {
+      "event": "ma_motions_m320:m320/m320_inspect.a4",
+      "range": 16,
+      "delay": 4.78
+    },
+    "loadStart.0.0": {
+      "event": "ma_motions_m320:m320/m320_reload_empty.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "loadStart.0.1": {
+      "event": "ma_motions_m320:m320/m320_reload_empty.a1",
+      "range": 16,
+      "delay": 0.62
+    },
+    "loadStart.0.2": {
+      "event": "ma_motions_m320:m320/m320_reload_empty.a2",
+      "range": 16,
+      "delay": 1.18
+    },
+    "loadStart.0.3": {
+      "event": "ma_motions_m320:m320/m320_reload_empty.a3",
+      "range": 16,
+      "delay": 2.17
     }
   },
   "roundNodes": {

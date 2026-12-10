@@ -108,9 +108,20 @@
         "event": "ma_stalker:launcher/m320/loadstart",
         "range": 16
       },
-      "loadEnd": {
-        "event": "ma_stalker:launcher/m320/loadend",
-        "range": 16
+      "loadEnd.0.0": {
+        "event": "ma_stalker:launcher/m320/loadend.a0",
+        "range": 16,
+        "delay": 0.0
+      },
+      "loadEnd.0.1": {
+        "event": "ma_stalker:launcher/m320/loadend.a1",
+        "range": 16,
+        "delay": 0.1252
+      },
+      "loadEnd.0.2": {
+        "event": "ma_stalker:launcher/m320/loadend.a2",
+        "range": 16,
+        "delay": 0.28
       }
     },
     "animations": {

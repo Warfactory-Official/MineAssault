@@ -3,6 +3,7 @@ package com.wf.mineassault.aim;
 import com.wf.ahf.stance.Posture;
 import com.wf.ahf.stance.Rest;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.armor.api.exo.ExoStats;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.sway.api.PainSway;
 import org.junit.jupiter.api.Test;
@@ -135,6 +136,29 @@ class AimTest {
     }
 
     @Test
+    void gunMassAndLengthWiden() {
+        SwayTuning t = SwayTuning.DEFAULT;
+        assertEquals(1, Sway.gun(t, 1, 0.2F), "pistol");
+        assertEquals(1, Sway.gun(t, Sway.GUN_REF_KG, Sway.GUN_REF_LEVER_M), "reference");
+        float heavy = Sway.gun(t, 2 * Sway.GUN_REF_KG, Sway.GUN_REF_LEVER_M);
+        float longer = Sway.gun(t, Sway.GUN_REF_KG, 2 * Sway.GUN_REF_LEVER_M);
+        assertEquals(1 + t.gunMassGain(), heavy, 1e-6);
+        assertEquals(1 + t.gunLengthGain(), longer, 1e-6);
+        assertEquals(heavy + longer - 1, Sway.gun(t, 2 * Sway.GUN_REF_KG, 2 * Sway.GUN_REF_LEVER_M), 1e-6);
+        assertEquals(heavy, Sway.gun(heavy, 1), 1e-6, "no exo");
+        assertEquals(heavy, Sway.gun(heavy, 1.5F), 1e-6, "damaged exo");
+        assertEquals(Math.sqrt(heavy), Sway.gun(heavy, 1 - (float) ExoStats.MAX_COMP), 1e-6, "full comp");
+        float half = Sway.gun(heavy, 1 - (float) ExoStats.MAX_COMP / 2);
+        assertTrue(half < heavy && half > Math.sqrt(heavy), "partial");
+        AimState s = new AimState();
+        float base = Sway.amplitude(s);
+        s.gun = heavy;
+        assertEquals(base * heavy, Sway.amplitude(s), 1e-6);
+        s.tuning = new SwayTuning(2, t.loadGain(), t.fatigueGain(), t.gunMassGain(), t.gunLengthGain());
+        assertEquals(2 * base * heavy, Sway.amplitude(s), 1e-6, "scale");
+    }
+
+    @Test
     void loadFatigueAndPainWiden() {
         AimState s = new AimState();
         float base = maxAbs(s, SEED);
@@ -142,7 +166,7 @@ class AimTest {
         float loaded = maxAbs(s, SEED);
         assertTrue(loaded > base * 1.5F, "load " + loaded + " base " + base);
         s.load = 10;
-        assertEquals(Sway.amplitude(s), Sway.HIP_DEG * (1 + Sway.LOAD_GAIN * Sway.LOAD_CAP), 1e-5, "load capped");
+        assertEquals(Sway.amplitude(s), Sway.HIP_DEG * (1 + SwayTuning.DEFAULT.loadGain() * Sway.LOAD_CAP), 1e-5, "load capped");
         s.load = 0;
         s.fatigue = 1;
         assertTrue(maxAbs(s, SEED) > base * 2);

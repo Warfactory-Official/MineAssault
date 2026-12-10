@@ -412,10 +412,6 @@
       "event": "ma_stalker:h/pkm/holster",
       "range": 16
     },
-    "draw": {
-      "event": "ma_stalker:h/pkm/draw",
-      "range": 16
-    },
     "drawEmpty": {
       "event": "ma_stalker:h/pkm/draw",
       "range": 16
@@ -477,6 +473,16 @@
     "charge.2": {
       "event": "ma_motions_belt:m249/m249_reload_empty_fast_charge_push",
       "range": 16
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/pkm/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.1": {
+      "event": "ma_stalker:h/pkm/draw.a1",
+      "range": 16,
+      "delay": 0.62
     }
   },
   "cycle": {

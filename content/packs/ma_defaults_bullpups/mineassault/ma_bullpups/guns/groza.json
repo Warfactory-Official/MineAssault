@@ -155,10 +155,6 @@
       "event": "ma_stalker:h/groza/reload_empty/magin",
       "range": 16
     },
-    "reloadEmpty.9": {
-      "event": "ma_stalker:h/groza/reload_empty/charge",
-      "range": 16
-    },
     "inspect.1": {
       "event": "ma_motions_bullpup:aug/aug_reload_raise",
       "range": 16
@@ -315,17 +311,35 @@
       "event": "ma_stalker:h/groza/reload_empty/magin",
       "range": 16
     },
-    "charge.2": {
-      "event": "ma_stalker:h/groza/reload_empty/charge",
-      "range": 16
+    "reloadEmpty.9.0": {
+      "event": "ma_stalker:h/groza/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "draw": {
-      "event": "ma_stalker:h/groza/draw",
-      "range": 16
+    "reloadEmpty.10.0": {
+      "event": "ma_stalker:h/groza/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.01
     },
-    "drawEmpty": {
-      "event": "ma_stalker:h/groza/draw",
-      "range": 16
+    "charge.2.0": {
+      "event": "ma_stalker:h/groza/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "charge.3.0": {
+      "event": "ma_stalker:h/groza/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.01
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/groza/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "drawEmpty.0.0": {
+      "event": "ma_stalker:h/groza/draw.a0",
+      "range": 16,
+      "delay": 0.0
     }
   },
   "barrel": {

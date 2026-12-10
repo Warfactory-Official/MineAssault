@@ -138,18 +138,6 @@
       "event": "ma_motions_m14:mk14/mk14_reload_empty.load_start",
       "range": 16
     },
-    "charge": {
-      "event": "ma_stalker:h/m14/reload_empty/charge",
-      "range": 16
-    },
-    "draw": {
-      "event": "ma_stalker:h/m14/draw",
-      "range": 16
-    },
-    "drawEmpty": {
-      "event": "ma_stalker:h/m14/draw",
-      "range": 16
-    },
     "inspect.0.0": {
       "event": "ma_motions_m14:mk14/mk14_inspect.a0",
       "range": 16,
@@ -294,6 +282,41 @@
       "event": "ma_motions_m14:mk14/mk14_reload_tactical.a1",
       "range": 16,
       "delay": 0.0934
+    },
+    "charge.0.0": {
+      "event": "ma_stalker:h/m14/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "charge.0.1": {
+      "event": "ma_stalker:h/m14/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.2458
+    },
+    "charge.2.0": {
+      "event": "ma_stalker:h/m14/reload_empty/charge.a2",
+      "range": 16,
+      "delay": 0.22
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/m14/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.1": {
+      "event": "ma_stalker:h/m14/draw.a1",
+      "range": 16,
+      "delay": 0.025
+    },
+    "drawEmpty.0.0": {
+      "event": "ma_stalker:h/m14/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "drawEmpty.0.1": {
+      "event": "ma_stalker:h/m14/draw.a1",
+      "range": 16,
+      "delay": 0.025
     }
   },
   "barrel": {

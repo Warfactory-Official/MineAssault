@@ -23,6 +23,11 @@ final class ChamberView {
     static final float PRESS_CHECK = 0.9F;
     /** Fed round on the bore line from this share of its length; at the magazine lips from its full length. */
     static final float FEED_BORE = 0.6F;
+    /**
+     * m: loadStartEmpty held round hiding at or under this opening = chambered (binding rides it to 2 mm); wider = not
+     * fetched yet (clip key 0 flash, 870: hidden at 77 mm open => shell on the open bolt before the hand had one).
+     */
+    static final float HIDE_SHUT = 0.015F;
 
     enum Content {NONE, LIVE, SPENT}
 
@@ -47,7 +52,7 @@ final class ChamberView {
     @Nullable
     private GunAction action;
     private float elapsed, peak;
-    private boolean forward, thrown, loaded, started;
+    private boolean forward, thrown, loaded, started, held;
     private Content content = Content.NONE;
     @Nullable
     private ResourceLocation round, next;
@@ -78,11 +83,12 @@ final class ChamberView {
         elapsed = in.elapsed;
         if (fresh) {
             peak = 0;
-            forward = thrown = loaded = false;
+            forward = thrown = loaded = held = false;
         }
         peak = Math.max(peak, in.open);
         forward |= peak > MIN_OPEN && in.open < peak - REVERSE;
         Shown shown = plan(in, fresh);
+        held = in.held;
         return in.held || in.open <= MIN_OPEN || shown.content == Content.NONE
                 ? new Shown(Content.NONE, null, 0, 0, shown.eject) : shown;
     }
@@ -135,8 +141,8 @@ final class ChamberView {
             case INSPECT, INSPECT_UNLOADED -> show(Math.min(in.open, PRESS_CHECK * in.ejectAt));
             case INSPECT_EMPTY, INSPECT_UNLOADED_EMPTY -> NOTHING;
             case LOAD_START_EMPTY -> {
-                // the held round carries it in; the seat takes over once that hides
-                loaded |= in.held;
+                // the held round carries it in; the seat takes over once that hides near shut
+                loaded |= held && !in.held && in.open <= HIDE_SHUT;
                 if (!loaded || in.held) yield NOTHING;
                 content = Content.LIVE;
                 round = in.chambered != null ? in.chambered : in.incoming;

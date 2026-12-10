@@ -6,31 +6,10 @@
    }
   ]
  },
- "m320/m320_draw": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_draw"
-   }
-  ]
- },
- "m320/m320_inspect": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_inspect"
-   }
-  ]
- },
  "m320/m320_put_away": {
   "sounds": [
    {
     "name": "ma_motions_m320:m320/m320_put_away"
-   }
-  ]
- },
- "m320/m320_reload_empty": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_reload_empty"
    }
   ]
  },
@@ -52,6 +31,97 @@
   "sounds": [
    {
     "name": "ma_motions_m320:m320/m320_shoot.gen_distant"
+   }
+  ]
+ },
+ "m320/m320_draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_draw.a0"
+   }
+  ]
+ },
+ "m320/m320_draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_draw.a1"
+   }
+  ]
+ },
+ "m320/m320_inspect.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_inspect.a0"
+   }
+  ]
+ },
+ "m320/m320_inspect.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_inspect.a1"
+   }
+  ]
+ },
+ "m320/m320_inspect.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_inspect.a2"
+   }
+  ]
+ },
+ "m320/m320_inspect.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_inspect.a3"
+   }
+  ]
+ },
+ "m320/m320_inspect.a4": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_inspect.a4"
+   }
+  ]
+ },
+ "m320/m320_put_away.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_put_away.a0"
+   }
+  ]
+ },
+ "m320/m320_put_away.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_put_away.a1"
+   }
+  ]
+ },
+ "m320/m320_reload_empty.a0": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_reload_empty.a0"
+   }
+  ]
+ },
+ "m320/m320_reload_empty.a1": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_reload_empty.a1"
+   }
+  ]
+ },
+ "m320/m320_reload_empty.a2": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_reload_empty.a2"
+   }
+  ]
+ },
+ "m320/m320_reload_empty.a3": {
+  "sounds": [
+   {
+    "name": "ma_motions_m320:m320/m320_reload_empty.a3"
    }
   ]
  }

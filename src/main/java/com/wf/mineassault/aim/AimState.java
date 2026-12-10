@@ -21,6 +21,10 @@ public final class AimState {
     public float fatigue;
     /** Exoskeleton sway multiplier; 1 without one. */
     public float exoSway = 1;
+    /** Exo-stabilised {@link Sway#gun} of the held gun; 1 without one. */
+    public float gun = 1;
+    /** Server's ({@code ServerRules}). */
+    public SwayTuning tuning = SwayTuning.DEFAULT;
     /** WFMedical pain sway intensity [0, 1]; 0 without WFMedical. */
     public float pain;
     /** WFMedical peak pain sway at intensity 1, degrees. */
@@ -38,6 +42,8 @@ public final class AimState {
         pain = o.pain;
         painAmpDeg = o.painAmpDeg;
         exoSway = o.exoSway;
+        gun = o.gun;
+        tuning = o.tuning;
         return this;
     }
 }

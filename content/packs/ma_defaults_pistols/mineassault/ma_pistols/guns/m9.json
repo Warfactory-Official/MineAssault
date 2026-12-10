@@ -216,10 +216,6 @@
       "event": "ma_motions_pistol:glock_17/glock17_inspect_magin",
       "range": 16
     },
-    "reloadEmpty.0": {
-      "event": "ma_stalker:h/beretta/reload_empty/magout",
-      "range": 16
-    },
     "reloadEmpty.1": {
       "event": "ma_stalker:h/beretta/reload_empty/magin",
       "range": 16
@@ -230,10 +226,6 @@
     },
     "reloadTactical.1": {
       "event": "ma_stalker:h/beretta/reload/magout",
-      "range": 16
-    },
-    "reloadTactical.2": {
-      "event": "ma_stalker:h/beretta/reload/magin",
       "range": 16
     },
     "inspectUnloaded.0": {
@@ -295,6 +287,26 @@
     "drawEmpty": {
       "event": "ma_stalker:h/beretta/draw",
       "range": 16
+    },
+    "reloadEmpty.0.0": {
+      "event": "ma_stalker:h/beretta/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.0.1": {
+      "event": "ma_stalker:h/beretta/reload_empty/magout.a1",
+      "range": 16,
+      "delay": 0.31
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/beretta/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.2.1": {
+      "event": "ma_stalker:h/beretta/reload/magin.a1",
+      "range": 16,
+      "delay": 0.3893
     }
   },
   "slots": {

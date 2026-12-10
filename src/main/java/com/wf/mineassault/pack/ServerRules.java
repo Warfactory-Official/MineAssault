@@ -1,6 +1,7 @@
 package com.wf.mineassault.pack;
 
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.aim.SwayTuning;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 /** S2C server config the client obeys: on login and on every server config (re)load. */
 public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
                           long breathHoldOverrunCooldownTicks, float breathHoldMinStamina,
-                          boolean autoCycle, boolean durability, float magLoadSeconds)
+                          boolean autoCycle, boolean durability, float magLoadSeconds, SwayTuning sway)
         implements CustomPacketPayload {
     public static final Type<ServerRules> TYPE = new Type<>(MineAssault.id("server_rules"));
     public static final StreamCodec<ByteBuf, ServerRules> CODEC = NeoForgeStreamCodecs.composite(
@@ -27,14 +28,19 @@ public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, lon
             ByteBufCodecs.VAR_LONG, ServerRules::breathHoldOverrunCooldownTicks,
             ByteBufCodecs.FLOAT, ServerRules::breathHoldMinStamina,
             ByteBufCodecs.VAR_INT, r -> (r.autoCycle ? 1 : 0) | (r.durability ? 2 : 0),
-            ByteBufCodecs.FLOAT, ServerRules::magLoadSeconds,
-            (hip, inertia, limit, cooldown, stamina, flags, load) -> new ServerRules(hip, inertia, limit, cooldown,
-                    stamina, (flags & 1) != 0, (flags & 2) != 0, load));
+            StreamCodec.composite(ByteBufCodecs.FLOAT, Tail::magLoadSeconds, SwayTuning.CODEC, Tail::sway, Tail::new),
+            r -> new Tail(r.magLoadSeconds, r.sway),
+            (hip, inertia, limit, cooldown, stamina, flags, tail) -> new ServerRules(hip, inertia, limit, cooldown,
+                    stamina, (flags & 1) != 0, (flags & 2) != 0, tail.magLoadSeconds, tail.sway));
+
+    /** {@link NeoForgeStreamCodecs#composite} caps at 7 fields. */
+    private record Tail(float magLoadSeconds, SwayTuning sway) {
+    }
 
     public ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
                        long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle) {
         this(hipCrosshair, turnInertiaMultiplier, breathHoldLimitTicks, breathHoldOverrunCooldownTicks,
-                breathHoldMinStamina, autoCycle, true, (float) ServerConfig.DEFAULT_MAG_LOAD_SECONDS);
+                breathHoldMinStamina, autoCycle, true, (float) ServerConfig.DEFAULT_MAG_LOAD_SECONDS, SwayTuning.DEFAULT);
     }
 
     public ServerRules(boolean hipCrosshair, float turnInertiaMultiplier) {
@@ -53,12 +59,12 @@ public record ServerRules(boolean hipCrosshair, float turnInertiaMultiplier, lon
                 BreathHoldTime.parseTicks(ServerConfig.BREATH_HOLD_OVERRUN_COOLDOWN.get(), true),
                 ServerConfig.BREATH_HOLD_MIN_STAMINA.get().floatValue(),
                 ServerConfig.CYCLE_ACTION.get() == ServerConfig.Cycle.AUTOMATIC, ServerConfig.DURABILITY.get(),
-                ServerConfig.MAG_LOAD_SECONDS.get().floatValue());
+                ServerConfig.MAG_LOAD_SECONDS.get().floatValue(), SwayTuning.server());
     }
 
     public ServerRulesEvent event() {
         return new ServerRulesEvent(hipCrosshair, turnInertiaMultiplier, breathHoldLimitTicks,
-                breathHoldOverrunCooldownTicks, breathHoldMinStamina, autoCycle, durability, magLoadSeconds);
+                breathHoldOverrunCooldownTicks, breathHoldMinStamina, autoCycle, durability, magLoadSeconds, sway);
     }
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {

@@ -2,6 +2,7 @@ package com.wf.mineassault.fire;
 
 import com.wf.ahf.stance.Posture;
 import com.wf.ahf.stance.Rest;
+import com.wf.mineassault.aim.SwayTuning;
 import com.wf.mineassault.attach.SightGeometry;
 import com.wf.mineassault.fire.ServerFire.Verdict;
 import com.wf.mineassault.gun.*;
@@ -37,7 +38,7 @@ class ShotSessionTest {
     static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
     static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
     static final Holder<Item> MAG = magItem();
-    static final ShotSession.Body STILL = new ShotSession.Body(Posture.STAND, Rest.NONE, 0, 0, 1, 1, false, false, 0);
+    static final ShotSession.Body STILL = new ShotSession.Body(Posture.STAND, Rest.NONE, 0, 0, 1, 1, false, false, 0, SwayTuning.DEFAULT);
     /** {@code ServerConfig} defaults: deadzone cap 5 + turn lag 1.5. */
     static final float AIM_CAP = 6.5F;
     static final long NOW = 100 * 50_000_000L;

@@ -102,9 +102,30 @@
         "event": "ma_stalker:launcher/dry",
         "range": 16
       },
-      "loadStart": {
-        "event": "ma_stalker:launcher/gp25/loadstart",
-        "range": 16
+      "loadStart.0.0": {
+        "event": "ma_stalker:launcher/gp25/loadstart.a0",
+        "range": 16,
+        "delay": 0.0
+      },
+      "loadStart.0.1": {
+        "event": "ma_stalker:launcher/gp25/loadstart.a1",
+        "range": 16,
+        "delay": 0.3474
+      },
+      "loadStart.0.2": {
+        "event": "ma_stalker:launcher/gp25/loadstart.a2",
+        "range": 16,
+        "delay": 0.5693
+      },
+      "loadStart.0.3": {
+        "event": "ma_stalker:launcher/gp25/loadstart.a3",
+        "range": 16,
+        "delay": 1.264
+      },
+      "loadStart.0.4": {
+        "event": "ma_stalker:launcher/gp25/loadstart.a4",
+        "range": 16,
+        "delay": 1.428
       }
     },
     "animations": {

@@ -293,13 +293,35 @@
       "event": "ma_stalker:h/g36/reload/magin",
       "range": 16
     },
-    "reloadEmpty.5": {
-      "event": "ma_stalker:h/g36/reload_empty/charge",
-      "range": 16
+    "reloadEmpty.5.0": {
+      "event": "ma_stalker:h/g36/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "charge.1": {
-      "event": "ma_stalker:h/g36/reload_empty/charge",
-      "range": 16
+    "reloadEmpty.5.1": {
+      "event": "ma_stalker:h/g36/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.2488
+    },
+    "reloadEmpty.5.2": {
+      "event": "ma_stalker:h/g36/reload_empty/charge.a2",
+      "range": 16,
+      "delay": 0.528
+    },
+    "charge.1.0": {
+      "event": "ma_stalker:h/g36/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "charge.1.1": {
+      "event": "ma_stalker:h/g36/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.2488
+    },
+    "charge.1.2": {
+      "event": "ma_stalker:h/g36/reload_empty/charge.a2",
+      "range": 16,
+      "delay": 0.528
     }
   },
   "rails": {

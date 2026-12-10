@@ -149,10 +149,6 @@
       "event": "ma_stalker:h/aug/reload/magin",
       "range": 16
     },
-    "reloadEmpty.4": {
-      "event": "ma_stalker:h/aug/reload_empty/magout",
-      "range": 16
-    },
     "reloadEmpty.5": {
       "event": "ma_motions_bullpup:mag_drop_sound/mag_drop_ar_poly_dirt",
       "range": 16
@@ -325,13 +321,45 @@
       "event": "ma_stalker:h/aug/reload_empty/charge",
       "range": 16
     },
-    "draw": {
-      "event": "ma_stalker:h/aug/draw",
-      "range": 16
+    "reloadEmpty.4.0": {
+      "event": "ma_stalker:h/aug/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "drawEmpty": {
-      "event": "ma_stalker:h/aug/draw",
-      "range": 16
+    "reloadEmpty.4.1": {
+      "event": "ma_stalker:h/aug/reload_empty/magout.a1",
+      "range": 16,
+      "delay": 0.0461
+    },
+    "reloadEmpty.4.2": {
+      "event": "ma_stalker:h/aug/reload_empty/magout.a2",
+      "range": 16,
+      "delay": 0.1996
+    },
+    "reloadEmpty.4.3": {
+      "event": "ma_stalker:h/aug/reload_empty/magout.a3",
+      "range": 16,
+      "delay": 0.2917
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/aug/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.1": {
+      "event": "ma_stalker:h/aug/draw.a1",
+      "range": 16,
+      "delay": 0.0527
+    },
+    "drawEmpty.0.0": {
+      "event": "ma_stalker:h/aug/draw.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "drawEmpty.0.1": {
+      "event": "ma_stalker:h/aug/draw.a1",
+      "range": 16,
+      "delay": 0.0527
     }
   },
   "slots": {

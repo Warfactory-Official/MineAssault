@@ -137,10 +137,6 @@
       "event": "ma_motions_lmg:rpk/rpk_reload_tactical.unload",
       "range": 16
     },
-    "charge": {
-      "event": "ma_stalker:h/rpk74/reload_empty/charge",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
@@ -223,6 +219,16 @@
       "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
       "range": 16,
       "delay": 0.08
+    },
+    "charge.0.0": {
+      "event": "ma_stalker:h/rpk74/reload_empty/charge.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "charge.1.0": {
+      "event": "ma_stalker:h/rpk74/reload_empty/charge.a1",
+      "range": 16,
+      "delay": 0.0233
     }
   },
   "barrel": {

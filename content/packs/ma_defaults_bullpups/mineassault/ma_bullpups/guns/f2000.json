@@ -146,10 +146,6 @@
       "event": "ma_stalker:h/fn2000/reload/magin",
       "range": 16
     },
-    "reloadEmpty.4": {
-      "event": "ma_stalker:h/fn2000/reload_empty/magout",
-      "range": 16
-    },
     "reloadEmpty.5": {
       "event": "ma_motions_bullpup:mag_drop_sound/mag_drop_ar_poly_dirt",
       "range": 16
@@ -329,6 +325,16 @@
     "drawEmpty": {
       "event": "ma_stalker:h/fn2000/draw",
       "range": 16
+    },
+    "reloadEmpty.4.0": {
+      "event": "ma_stalker:h/fn2000/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.4.1": {
+      "event": "ma_stalker:h/fn2000/reload_empty/magout.a1",
+      "range": 16,
+      "delay": 0.2217
     }
   },
   "rails": {

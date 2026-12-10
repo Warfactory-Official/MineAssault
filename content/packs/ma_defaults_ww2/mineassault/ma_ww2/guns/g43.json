@@ -133,10 +133,6 @@
       "event": "ma_motions_g43:m700/m700_inspect_rotate",
       "range": 16
     },
-    "reloadTactical.2": {
-      "event": "ma_stalker:h/g43/reload/magin",
-      "range": 16
-    },
     "inspectEmpty.2": {
       "event": "ma_motions_g43:m700/m700_reload_empty_rotate",
       "range": 16
@@ -229,6 +225,26 @@
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/g43/reload/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.3.0": {
+      "event": "ma_stalker:h/g43/reload/magin.a1",
+      "range": 16,
+      "delay": 0.0408
+    },
+    "reloadTactical.3.1": {
+      "event": "ma_stalker:h/g43/reload/magin.a2",
+      "range": 16,
+      "delay": 0.3879
+    },
+    "reloadTactical.3.2": {
+      "event": "ma_stalker:h/g43/reload/magin.a3",
+      "range": 16,
+      "delay": 0.6946
     }
   },
   "barrel": {

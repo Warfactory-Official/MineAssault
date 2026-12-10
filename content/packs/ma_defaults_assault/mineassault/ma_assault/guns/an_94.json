@@ -272,24 +272,8 @@
       "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_stalker:h/abakan/reload_empty/magin",
-      "range": 16
-    },
     "reloadEmpty.5": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
-      "range": 16
-    },
-    "reloadEmpty.1": {
-      "event": "ma_stalker:h/abakan/reload_empty/magout",
-      "range": 16
-    },
-    "reloadEmpty.3": {
-      "event": "ma_stalker:h/abakan/reload_empty/magin",
-      "range": 16
-    },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/abakan/reload/magout",
       "range": 16
     },
     "reloadTactical.3": {
@@ -303,6 +287,66 @@
     "drawEmpty": {
       "event": "ma_stalker:h/abakan/draw",
       "range": 16
+    },
+    "loadStart.1.0": {
+      "event": "ma_stalker:h/abakan/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "loadStart.2.0": {
+      "event": "ma_stalker:h/abakan/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.213
+    },
+    "reloadEmpty.1.0": {
+      "event": "ma_stalker:h/abakan/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.1.1": {
+      "event": "ma_stalker:h/abakan/reload_empty/magout.a1",
+      "range": 16,
+      "delay": 0.1144
+    },
+    "reloadEmpty.1.2": {
+      "event": "ma_stalker:h/abakan/reload_empty/magout.a2",
+      "range": 16,
+      "delay": 0.2955
+    },
+    "reloadEmpty.1.3": {
+      "event": "ma_stalker:h/abakan/reload_empty/magout.a3",
+      "range": 16,
+      "delay": 0.366
+    },
+    "reloadEmpty.3.0": {
+      "event": "ma_stalker:h/abakan/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.4.0": {
+      "event": "ma_stalker:h/abakan/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.313
+    },
+    "reloadTactical.1.0": {
+      "event": "ma_stalker:h/abakan/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.1.1": {
+      "event": "ma_stalker:h/abakan/reload/magout.a1",
+      "range": 16,
+      "delay": 0.2506
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/abakan/reload/magout.a2",
+      "range": 16,
+      "delay": 0.0765
+    },
+    "reloadTactical.2.1": {
+      "event": "ma_stalker:h/abakan/reload/magout.a3",
+      "range": 16,
+      "delay": 0.226
     }
   },
   "burst": 2,

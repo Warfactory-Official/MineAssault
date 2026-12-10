@@ -778,6 +778,7 @@ public final class LocalGun {
         breath.rules(rules.breathHoldLimitTicks(), rules.breathHoldOverrunCooldownTicks(), rules.breathHoldMinStamina());
         autoCycle = rules.autoCycle();
         Durability.client(rules.durability());
+        aim.tuning = rules.sway();
     }
 
     public static void onSpreadKey(SpreadKey k) {
@@ -1337,8 +1338,11 @@ public final class LocalGun {
         }
         aim.pain = PainSway.intensity(p, false);
         aim.painAmpDeg = PainSway.amplitudeDeg();
-        aim.exoSway = (float) Exo.swayMul(p) * (held == null ? 1
-                : Recoil.oneHand(held.def(), state(p.getMainHandItem()), !p.getOffhandItem().isEmpty()).sway());
+        GunState s = held == null ? null : state(p.getMainHandItem());
+        float exo = (float) Exo.swayMul(p);
+        aim.exoSway = exo * (s == null ? 1 : Recoil.oneHand(held.def(), s, !p.getOffhandItem().isEmpty()).sway());
+        aim.gun = s == null ? 1 : Sway.gun(Sway.gun(aim.tuning, (float) Weights.gun(held.def(), s),
+                held.def().swayLeverM()), exo);
     }
 
     private static float deadzoneRadius() {

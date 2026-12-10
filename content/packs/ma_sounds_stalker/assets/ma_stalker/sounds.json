@@ -1912,59 +1912,10 @@
    }
   ]
  },
- "h/abakan/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/abakan/reload/magout/0"
-   }
-  ]
- },
- "h/abakan/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/abakan/reload_empty/magin/0"
-   }
-  ]
- },
- "h/abakan/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/abakan/reload_empty/magout/0"
-   }
-  ]
- },
  "h/aek971/dry": {
   "sounds": [
    {
     "name": "ma_stalker:h/aek971/dry/0"
-   }
-  ]
- },
- "h/aek971/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aek971/reload/magin/0"
-   }
-  ]
- },
- "h/aek971/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aek971/reload/magout/0"
-   }
-  ]
- },
- "h/aek971/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aek971/reload_empty/magin/0"
-   }
-  ]
- },
- "h/aek971/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aek971/reload_empty/magout/0"
    }
   ]
  },
@@ -1975,24 +1926,10 @@
    }
   ]
  },
- "h/ak101/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak101/reload/magout/0"
-   }
-  ]
- },
  "h/ak102/reload/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/ak102/reload/magin/0"
-   }
-  ]
- },
- "h/ak102/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak102/reload/magout/0"
    }
   ]
  },
@@ -2003,38 +1940,10 @@
    }
   ]
  },
- "h/ak102/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak102/reload_empty/magout/0"
-   }
-  ]
- },
- "h/ak104/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak104/reload/magin/0"
-   }
-  ]
- },
- "h/ak104/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak104/reload/magout/0"
-   }
-  ]
- },
  "h/ak105/reload/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/ak105/reload/magin/0"
-   }
-  ]
- },
- "h/ak105/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak105/reload/magout/0"
    }
   ]
  },
@@ -2045,24 +1954,10 @@
    }
   ]
  },
- "h/ak12/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak12/reload/magin/0"
-   }
-  ]
- },
  "h/ak12/reload/magout": {
   "sounds": [
    {
     "name": "ma_stalker:h/ak12/reload/magout/0"
-   }
-  ]
- },
- "h/ak12/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak12/reload_empty/magin/0"
    }
   ]
  },
@@ -2087,20 +1982,6 @@
    }
   ]
  },
- "h/ak47m/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak47m/reload/magin/0"
-   }
-  ]
- },
- "h/ak47m/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak47m/reload/magout/0"
-   }
-  ]
- },
  "h/ak74/draw": {
   "sounds": [
    {
@@ -2121,52 +2002,10 @@
    }
   ]
  },
- "h/ak74/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak74/reload/magin/0"
-   }
-  ]
- },
- "h/ak74/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak74/reload/magout/0"
-   }
-  ]
- },
- "h/ak74/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak74/reload_empty/magin/0"
-   }
-  ]
- },
- "h/ak74/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ak74/reload_empty/magout/0"
-   }
-  ]
- },
- "h/aks74/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aks74/reload/magin/0"
-   }
-  ]
- },
  "h/aks74/reload/magout": {
   "sounds": [
    {
     "name": "ma_stalker:h/aks74/reload/magout/0"
-   }
-  ]
- },
- "h/aks74/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aks74/reload_empty/magin/0"
    }
   ]
  },
@@ -2184,38 +2023,10 @@
    }
   ]
  },
- "h/aks74u/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aks74u/reload/magin/0"
-   }
-  ]
- },
- "h/aks74u/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aks74u/reload/magout/0"
-   }
-  ]
- },
  "h/aks74u/reload_empty/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/aks74u/reload_empty/magin/0"
-   }
-  ]
- },
- "h/aks74u/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aks74u/reload_empty/magout/0"
-   }
-  ]
- },
- "h/aug/draw": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aug/draw/0"
    }
   ]
  },
@@ -2261,13 +2072,6 @@
    }
   ]
  },
- "h/aug/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/aug/reload_empty/magout/0"
-   }
-  ]
- },
  "h/benelli_m4/dry": {
   "sounds": [
    {
@@ -2286,13 +2090,6 @@
   "sounds": [
    {
     "name": "ma_stalker:h/beretta/dry/0"
-   }
-  ]
- },
- "h/beretta/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/beretta/reload/magin/0"
    }
   ]
  },
@@ -2317,13 +2114,6 @@
    }
   ]
  },
- "h/beretta/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/beretta/reload_empty/magout/0"
-   }
-  ]
- },
  "h/bizon/draw": {
   "sounds": [
    {
@@ -2345,31 +2135,10 @@
    }
   ]
  },
- "h/bizon/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/bizon/reload/magout/0"
-   }
-  ]
- },
  "h/bizon/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/bizon/reload_empty/charge/0"
-   }
-  ]
- },
- "h/bizon/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/bizon/reload_empty/magin/0"
-   }
-  ]
- },
- "h/bizon/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/bizon/reload_empty/magout/0"
    }
   ]
  },
@@ -2503,20 +2272,6 @@
    }
   ]
  },
- "h/famas/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/famas/reload/magin/0"
-   }
-  ]
- },
- "h/famas/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/famas/reload/magout/0"
-   }
-  ]
- },
  "h/fn2000/draw": {
   "sounds": [
    {
@@ -2559,52 +2314,10 @@
    }
   ]
  },
- "h/fn2000/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/fn2000/reload_empty/magout/0"
-   }
-  ]
- },
- "h/fnfal/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/fnfal/reload/magin/0"
-   }
-  ]
- },
- "h/fnfal/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/fnfal/reload/magout/0"
-   }
-  ]
- },
- "h/g3/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/g3/reload/magin/0"
-   }
-  ]
- },
  "h/g3/reload/magout": {
   "sounds": [
    {
     "name": "ma_stalker:h/g3/reload/magout/0"
-   }
-  ]
- },
- "h/g3/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/g3/reload_empty/magin/0"
-   }
-  ]
- },
- "h/g3/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/g3/reload_empty/magout/0"
    }
   ]
  },
@@ -2649,13 +2362,6 @@
    }
   ]
  },
- "h/g36/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/g36/reload_empty/charge/0"
-   }
-  ]
- },
  "h/g36/reload_empty/magin": {
   "sounds": [
    {
@@ -2691,27 +2397,6 @@
    }
   ]
  },
- "h/g36c/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/g36c/reload/magin/0"
-   }
-  ]
- },
- "h/g36c/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/g36c/reload/magout/0"
-   }
-  ]
- },
- "h/g43/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/g43/reload/magin/0"
-   }
-  ]
- },
  "h/g43/reload/magout": {
   "sounds": [
    {
@@ -2733,24 +2418,10 @@
    }
   ]
  },
- "h/galil/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/galil/reload/magout/0"
-   }
-  ]
- },
  "h/galil/reload_empty/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/galil/reload_empty/magin/0"
-   }
-  ]
- },
- "h/galil/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/galil/reload_empty/magout/0"
    }
   ]
  },
@@ -2768,45 +2439,10 @@
    }
   ]
  },
- "h/glock/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/glock/reload/magin/0"
-   }
-  ]
- },
- "h/glock/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/glock/reload/magout/0"
-   }
-  ]
- },
  "h/glock/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/glock/reload_empty/charge/0"
-   }
-  ]
- },
- "h/glock/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/glock/reload_empty/magin/0"
-   }
-  ]
- },
- "h/glock/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/glock/reload_empty/magout/0"
-   }
-  ]
- },
- "h/grot/draw": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/grot/draw/0"
    }
   ]
  },
@@ -2824,45 +2460,10 @@
    }
   ]
  },
- "h/grot/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/grot/reload/magin/0"
-   }
-  ]
- },
- "h/grot/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/grot/reload/magout/0"
-   }
-  ]
- },
- "h/grot/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/grot/reload_empty/charge/0"
-   }
-  ]
- },
- "h/grot/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/grot/reload_empty/magin/0"
-   }
-  ]
- },
  "h/grot/reload_empty/magout": {
   "sounds": [
    {
     "name": "ma_stalker:h/grot/reload_empty/magout/0"
-   }
-  ]
- },
- "h/groza/draw": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/groza/draw/0"
    }
   ]
  },
@@ -2887,13 +2488,6 @@
    }
   ]
  },
- "h/groza/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/groza/reload_empty/charge/0"
-   }
-  ]
- },
  "h/groza/reload_empty/magin": {
   "sounds": [
    {
@@ -2908,38 +2502,10 @@
    }
   ]
  },
- "h/hk416/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/hk416/reload/magin/0"
-   }
-  ]
- },
- "h/hk416/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/hk416/reload/magout/0"
-   }
-  ]
- },
- "h/hk417/draw": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/hk417/draw/0"
-   }
-  ]
- },
  "h/hk417/reload/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/hk417/reload/magin/0"
-   }
-  ]
- },
- "h/hk417/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/hk417/reload/magout/0"
    }
   ]
  },
@@ -2978,52 +2544,10 @@
    }
   ]
  },
- "h/l85/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l85/reload/magin/0"
-   }
-  ]
- },
- "h/l85/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l85/reload/magout/0"
-   }
-  ]
- },
- "h/l85/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l85/reload_empty/charge/0"
-   }
-  ]
- },
- "h/l85/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l85/reload_empty/magin/0"
-   }
-  ]
- },
- "h/l85/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l85/reload_empty/magout/0"
-   }
-  ]
- },
  "h/l96a1/dry": {
   "sounds": [
    {
     "name": "ma_stalker:h/l96a1/dry/0"
-   }
-  ]
- },
- "h/l96a1/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l96a1/reload/magin/0"
    }
   ]
  },
@@ -3041,27 +2565,6 @@
    }
   ]
  },
- "h/l96a1/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l96a1/reload_empty/magin/0"
-   }
-  ]
- },
- "h/l96a1/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/l96a1/reload_empty/magout/0"
-   }
-  ]
- },
- "h/m14/draw": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m14/draw/0"
-   }
-  ]
- },
  "h/m14/dry": {
   "sounds": [
    {
@@ -3076,38 +2579,10 @@
    }
   ]
  },
- "h/m14/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m14/reload_empty/charge/0"
-   }
-  ]
- },
- "h/m16_series/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m16_series/reload/magin/0"
-   }
-  ]
- },
- "h/m16_series/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m16_series/reload/magout/0"
-   }
-  ]
- },
  "h/m16_series/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/m16_series/reload_empty/charge/0"
-   }
-  ]
- },
- "h/m16_series/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m16_series/reload_empty/magin/0"
    }
   ]
  },
@@ -3125,31 +2600,10 @@
    }
   ]
  },
- "h/m24/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m24/reload/magin/0"
-   }
-  ]
- },
- "h/m24/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m24/reload/magout/0"
-   }
-  ]
- },
  "h/m249/dry": {
   "sounds": [
    {
     "name": "ma_stalker:h/m249/dry/0"
-   }
-  ]
- },
- "h/m4a1/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m4a1/reload/magin/0"
    }
   ]
  },
@@ -3164,13 +2618,6 @@
   "sounds": [
    {
     "name": "ma_stalker:h/m4a1/reload_empty/charge/0"
-   }
-  ]
- },
- "h/m4a1/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m4a1/reload_empty/magin/0"
    }
   ]
  },
@@ -3223,13 +2670,6 @@
    }
   ]
  },
- "h/m82/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m82/reload/magout/0"
-   }
-  ]
- },
  "h/m82/reload_empty/charge": {
   "sounds": [
    {
@@ -3244,13 +2684,6 @@
    }
   ]
  },
- "h/m82/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/m82/reload_empty/magout/0"
-   }
-  ]
- },
  "h/mac10/dry": {
   "sounds": [
    {
@@ -3258,45 +2691,10 @@
    }
   ]
  },
- "h/mac10/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mac10/reload/magin/0"
-   }
-  ]
- },
- "h/mac10/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mac10/reload/magout/0"
-   }
-  ]
- },
  "h/mac10/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/mac10/reload_empty/charge/0"
-   }
-  ]
- },
- "h/mac10/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mac10/reload_empty/magin/0"
-   }
-  ]
- },
- "h/mac10/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mac10/reload_empty/magout/0"
-   }
-  ]
- },
- "h/mdr/draw": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mdr/draw/0"
    }
   ]
  },
@@ -3321,24 +2719,10 @@
    }
   ]
  },
- "h/mdr/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mdr/reload/magout/0"
-   }
-  ]
- },
  "h/mdr/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/mdr/reload_empty/charge/0"
-   }
-  ]
- },
- "h/mdr/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mdr/reload_empty/magin/0"
    }
   ]
  },
@@ -3398,31 +2782,10 @@
    }
   ]
  },
- "h/mp5/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mp5/reload/magin/0"
-   }
-  ]
- },
  "h/mp5/reload/magout": {
   "sounds": [
    {
     "name": "ma_stalker:h/mp5/reload/magout/0"
-   }
-  ]
- },
- "h/mp5/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mp5/reload_empty/charge/0"
-   }
-  ]
- },
- "h/mp5/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mp5/reload_empty/magin/0"
    }
   ]
  },
@@ -3461,24 +2824,10 @@
    }
   ]
  },
- "h/mp7/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mp7/reload/magout/0"
-   }
-  ]
- },
  "h/mp7/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/mp7/reload_empty/charge/0"
-   }
-  ]
- },
- "h/mp7/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/mp7/reload_empty/magin/0"
    }
   ]
  },
@@ -3524,31 +2873,10 @@
    }
   ]
  },
- "h/p90/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/p90/reload/magout/0"
-   }
-  ]
- },
  "h/p90/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/p90/reload_empty/charge/0"
-   }
-  ]
- },
- "h/p90/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/p90/reload_empty/magin/0"
-   }
-  ]
- },
- "h/p90/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/p90/reload_empty/magout/0"
    }
   ]
  },
@@ -3594,38 +2922,10 @@
    }
   ]
  },
- "h/pm/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/pm/reload/magin/0"
-   }
-  ]
- },
- "h/pm/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/pm/reload/magout/0"
-   }
-  ]
- },
  "h/pm/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/pm/reload_empty/charge/0"
-   }
-  ]
- },
- "h/pm/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/pm/reload_empty/magin/0"
-   }
-  ]
- },
- "h/pm/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/pm/reload_empty/magout/0"
    }
   ]
  },
@@ -3640,41 +2940,6 @@
   "sounds": [
    {
     "name": "ma_stalker:h/ppsh41/holster/0"
-   }
-  ]
- },
- "h/ppsh41/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ppsh41/reload/magin/0"
-   }
-  ]
- },
- "h/ppsh41/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ppsh41/reload/magout/0"
-   }
-  ]
- },
- "h/ppsh41/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ppsh41/reload_empty/charge/0"
-   }
-  ]
- },
- "h/ppsh41/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ppsh41/reload_empty/magin/0"
-   }
-  ]
- },
- "h/ppsh41/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ppsh41/reload_empty/magout/0"
    }
   ]
  },
@@ -3706,34 +2971,6 @@
    }
   ]
  },
- "h/rpk/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/rpk/reload/magin/0"
-   }
-  ]
- },
- "h/rpk/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/rpk/reload/magout/0"
-   }
-  ]
- },
- "h/rpk/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/rpk/reload_empty/magin/0"
-   }
-  ]
- },
- "h/rpk/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/rpk/reload_empty/magout/0"
-   }
-  ]
- },
  "h/rpk74/draw": {
   "sounds": [
    {
@@ -3741,45 +2978,10 @@
    }
   ]
  },
- "h/rpk74/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/rpk74/reload_empty/charge/0"
-   }
-  ]
- },
  "h/saiga/reload/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/saiga/reload/magin/0"
-   }
-  ]
- },
- "h/saiga/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/saiga/reload/magout/0"
-   }
-  ]
- },
- "h/saiga/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/saiga/reload_empty/magin/0"
-   }
-  ]
- },
- "h/saiga/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/saiga/reload_empty/magout/0"
-   }
-  ]
- },
- "h/scar/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/scar/reload/magin/0"
    }
   ]
  },
@@ -3794,13 +2996,6 @@
   "sounds": [
    {
     "name": "ma_stalker:h/scar/reload_empty/charge/0"
-   }
-  ]
- },
- "h/scar/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/scar/reload_empty/magin/0"
    }
   ]
  },
@@ -3825,41 +3020,6 @@
    }
   ]
  },
- "h/sig220/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sig220/reload/magin/0"
-   }
-  ]
- },
- "h/sig220/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sig220/reload/magout/0"
-   }
-  ]
- },
- "h/sig220/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sig220/reload_empty/charge/0"
-   }
-  ]
- },
- "h/sig220/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sig220/reload_empty/magin/0"
-   }
-  ]
- },
- "h/sig220/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sig220/reload_empty/magout/0"
-   }
-  ]
- },
  "h/sig550/draw": {
   "sounds": [
    {
@@ -3881,24 +3041,10 @@
    }
   ]
  },
- "h/sig550/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sig550/reload/magout/0"
-   }
-  ]
- },
  "h/sig550/reload_empty/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/sig550/reload_empty/magin/0"
-   }
-  ]
- },
- "h/sig550/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sig550/reload_empty/magout/0"
    }
   ]
  },
@@ -3944,38 +3090,10 @@
    }
   ]
  },
- "h/sks/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sks/reload/magin/0"
-   }
-  ]
- },
- "h/sks/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sks/reload/magout/0"
-   }
-  ]
- },
- "h/sks/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sks/reload_empty/charge/0"
-   }
-  ]
- },
  "h/sks/reload_empty/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/sks/reload_empty/magin/0"
-   }
-  ]
- },
- "h/sks/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sks/reload_empty/magout/0"
    }
   ]
  },
@@ -4021,45 +3139,10 @@
    }
   ]
  },
- "h/sr2m/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sr2m/reload/magin/0"
-   }
-  ]
- },
  "h/sr2m/reload/magout": {
   "sounds": [
    {
     "name": "ma_stalker:h/sr2m/reload/magout/0"
-   }
-  ]
- },
- "h/sr2m/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sr2m/reload_empty/magin/0"
-   }
-  ]
- },
- "h/sr2m/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/sr2m/reload_empty/magout/0"
-   }
-  ]
- },
- "h/stg44/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/stg44/reload/magin/0"
-   }
-  ]
- },
- "h/stg44/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/stg44/reload/magout/0"
    }
   ]
  },
@@ -4093,20 +3176,6 @@
    },
    {
     "name": "ma_stalker:h/svd/holster/2"
-   }
-  ]
- },
- "h/svd/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/svd/reload/magin/0"
-   }
-  ]
- },
- "h/svd/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/svd/reload/magout/0"
    }
   ]
  },
@@ -4156,41 +3225,6 @@
    }
   ]
  },
- "h/svt40/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/svt40/reload/magin/0"
-   }
-  ]
- },
- "h/svt40/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/svt40/reload/magout/0"
-   }
-  ]
- },
- "h/svt40/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/svt40/reload_empty/charge/0"
-   }
-  ]
- },
- "h/svt40/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/svt40/reload_empty/magin/0"
-   }
-  ]
- },
- "h/svt40/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/svt40/reload_empty/magout/0"
-   }
-  ]
- },
  "h/thompson/draw": {
   "sounds": [
    {
@@ -4212,13 +3246,6 @@
    }
   ]
  },
- "h/thompson/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/thompson/reload/magout/0"
-   }
-  ]
- },
  "h/tt33/draw": {
   "sounds": [
    {
@@ -4233,38 +3260,10 @@
    }
   ]
  },
- "h/tt33/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/tt33/reload/magin/0"
-   }
-  ]
- },
- "h/tt33/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/tt33/reload/magout/0"
-   }
-  ]
- },
- "h/tt33/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/tt33/reload_empty/charge/0"
-   }
-  ]
- },
  "h/tt33/reload_empty/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/tt33/reload_empty/magin/0"
-   }
-  ]
- },
- "h/tt33/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/tt33/reload_empty/magout/0"
    }
   ]
  },
@@ -4310,13 +3309,6 @@
    }
   ]
  },
- "h/ump45/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ump45/reload/magout/0"
-   }
-  ]
- },
  "h/ump45/reload_empty/charge": {
   "sounds": [
    {
@@ -4328,13 +3320,6 @@
   "sounds": [
    {
     "name": "ma_stalker:h/ump45/reload_empty/magin/0"
-   }
-  ]
- },
- "h/ump45/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/ump45/reload_empty/magout/0"
    }
   ]
  },
@@ -4359,38 +3344,10 @@
    }
   ]
  },
- "h/vector_new/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vector_new/reload/magin/0"
-   }
-  ]
- },
- "h/vector_new/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vector_new/reload/magout/0"
-   }
-  ]
- },
  "h/vector_new/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/vector_new/reload_empty/charge/0"
-   }
-  ]
- },
- "h/vector_new/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vector_new/reload_empty/magin/0"
-   }
-  ]
- },
- "h/vector_new/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vector_new/reload_empty/magout/0"
    }
   ]
  },
@@ -4401,24 +3358,10 @@
    }
   ]
  },
- "h/vepr/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vepr/reload/magout/0"
-   }
-  ]
- },
  "h/vepr/reload_empty/magin": {
   "sounds": [
    {
     "name": "ma_stalker:h/vepr/reload_empty/magin/0"
-   }
-  ]
- },
- "h/vepr/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vepr/reload_empty/magout/0"
    }
   ]
  },
@@ -4457,34 +3400,6 @@
    }
   ]
  },
- "h/vss_val_iwt/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vss_val_iwt/reload/magin/0"
-   }
-  ]
- },
- "h/vss_val_iwt/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vss_val_iwt/reload/magout/0"
-   }
-  ]
- },
- "h/vss_val_iwt/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vss_val_iwt/reload_empty/magin/0"
-   }
-  ]
- },
- "h/vss_val_iwt/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vss_val_iwt/reload_empty/magout/0"
-   }
-  ]
- },
  "h/vz61/draw": {
   "sounds": [
    {
@@ -4499,31 +3414,10 @@
    }
   ]
  },
- "h/vz61/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vz61/reload/magin/0"
-   }
-  ]
- },
- "h/vz61/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vz61/reload/magout/0"
-   }
-  ]
- },
  "h/vz61/reload_empty/charge": {
   "sounds": [
    {
     "name": "ma_stalker:h/vz61/reload_empty/charge/0"
-   }
-  ]
- },
- "h/vz61/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/vz61/reload_empty/magin/0"
    }
   ]
  },
@@ -4534,52 +3428,10 @@
    }
   ]
  },
- "h/wa2000/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/wa2000/reload/magin/0"
-   }
-  ]
- },
  "h/wa2000/reload/magout": {
   "sounds": [
    {
     "name": "ma_stalker:h/wa2000/reload/magout/0"
-   }
-  ]
- },
- "h/xm8/reload/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/xm8/reload/magin/0"
-   }
-  ]
- },
- "h/xm8/reload/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/xm8/reload/magout/0"
-   }
-  ]
- },
- "h/xm8/reload_empty/charge": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/xm8/reload_empty/charge/0"
-   }
-  ]
- },
- "h/xm8/reload_empty/magin": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/xm8/reload_empty/magin/0"
-   }
-  ]
- },
- "h/xm8/reload_empty/magout": {
-  "sounds": [
-   {
-    "name": "ma_stalker:h/xm8/reload_empty/magout/0"
    }
   ]
  },
@@ -4601,20 +3453,6 @@
   "sounds": [
    {
     "name": "ma_stalker:launcher/fire_distant/0"
-   }
-  ]
- },
- "launcher/gp25/loadstart": {
-  "sounds": [
-   {
-    "name": "ma_stalker:launcher/gp25/loadstart/0"
-   }
-  ]
- },
- "launcher/m320/loadend": {
-  "sounds": [
-   {
-    "name": "ma_stalker:launcher/m320/loadend/0"
    }
   ]
  },
@@ -5092,6 +3930,3940 @@
    },
    {
     "name": "ma_stalker:whine/21"
+   }
+  ]
+ },
+ "h/9a91/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/9a91/holster/0.a0"
+   }
+  ]
+ },
+ "h/abakan/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/abakan/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/abakan/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/abakan/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/abakan/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/abakan/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/abakan/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/abakan/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/abakan/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/abakan/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/abakan/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/aek971/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/aek971/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/aek971/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/aek971/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/aek971/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/aek971/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/aek971/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/aek971/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/aek971/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/aek971/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aek971/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/ak101/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak101/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak101/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak101/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak101/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak101/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/ak102/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak102/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak102/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak102/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak102/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak102/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/ak102/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak102/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak102/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak102/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak104/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak104/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/ak104/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak104/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/ak104/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak104/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak104/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak104/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak104/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak104/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/ak105/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak105/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak105/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak105/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak105/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak105/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/ak105/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak105/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/ak105/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak105/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/ak105/reload/magout.a5": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak105/reload/magout/0.a5"
+   }
+  ]
+ },
+ "h/ak105/reload/magout.a6": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak105/reload/magout/0.a6"
+   }
+  ]
+ },
+ "h/ak12/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak12/holster/0.a0"
+   }
+  ]
+ },
+ "h/ak12/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak12/holster/0.a1"
+   }
+  ]
+ },
+ "h/ak12/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak12/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/ak12/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak12/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/ak12/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak12/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/ak12/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak12/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/ak12/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak12/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/ak47m/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak47m/holster/0.a0"
+   }
+  ]
+ },
+ "h/ak47m/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak47m/holster/0.a1"
+   }
+  ]
+ },
+ "h/ak47m/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak47m/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/ak47m/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak47m/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak47m/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak47m/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak47m/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak47m/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/ak74/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/ak74/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/ak74/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak74/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak74/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/ak74/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/ak74/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/ak74/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/ak74/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/ak74/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/ak74/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/ak74/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/ak74/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/ak74/reload_empty/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ak74/reload_empty/magout/0.a4"
+   }
+  ]
+ },
+ "h/aks74/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/aks74/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/aks74/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/aks74/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/aks74/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/aks74/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/aks74u/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/draw/0.a0"
+   }
+  ]
+ },
+ "h/aks74u/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/draw/0.a1"
+   }
+  ]
+ },
+ "h/aks74u/draw.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/draw/0.a2"
+   }
+  ]
+ },
+ "h/aks74u/draw.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/draw/0.a3"
+   }
+  ]
+ },
+ "h/aks74u/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/aks74u/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/aks74u/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/aks74u/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/aks74u/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/aks74u/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/aks74u/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/aks74u/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/aks74u/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/aks74u/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/aks74u/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/aks74u/reload_empty/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload_empty/magout/0.a4"
+   }
+  ]
+ },
+ "h/aks74u/reload_empty/magout.a5": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aks74u/reload_empty/magout/0.a5"
+   }
+  ]
+ },
+ "h/aug/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/draw/0.a0"
+   }
+  ]
+ },
+ "h/aug/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/draw/0.a1"
+   }
+  ]
+ },
+ "h/aug/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/holster/0.a0"
+   }
+  ]
+ },
+ "h/aug/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/holster/0.a1"
+   }
+  ]
+ },
+ "h/aug/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/aug/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/aug/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/aug/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/aug/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/beretta/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/beretta/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/beretta/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/beretta/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/beretta/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/beretta/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/beretta/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/beretta/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/bizon/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/draw/0.a0"
+   }
+  ]
+ },
+ "h/bizon/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/draw/0.a1"
+   }
+  ]
+ },
+ "h/bizon/draw.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/draw/0.a2"
+   }
+  ]
+ },
+ "h/bizon/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/holster/0.a0"
+   }
+  ]
+ },
+ "h/bizon/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/bizon/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/bizon/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/bizon/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/bizon/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/bizon/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/bizon/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/bizon/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/bizon/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/bizon/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/bizon/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/bizon/reload_empty/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/bizon/reload_empty/magout/0.a4"
+   }
+  ]
+ },
+ "h/deagle/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/deagle/holster/0.a0"
+   }
+  ]
+ },
+ "h/famas/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/famas/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/famas/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/famas/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/famas/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/famas/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/famas/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/famas/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/fn2000/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/fn2000/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/fn2000/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/fn2000/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/fnfal/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/fnfal/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/fnfal/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/fnfal/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/fnfal/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/fnfal/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/fnfal/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/fnfal/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/g3/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/g3/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/g3/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/g3/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/g3/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/g3/reload_empty/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload_empty/magin/0.a3"
+   }
+  ]
+ },
+ "h/g3/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/g3/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g3/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/g36/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36/holster/0.a0"
+   }
+  ]
+ },
+ "h/g36/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36/holster/0.a1"
+   }
+  ]
+ },
+ "h/g36/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/g36/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/g36/reload_empty/charge.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36/reload_empty/charge/0.a2"
+   }
+  ]
+ },
+ "h/g36c/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/holster/0.a0"
+   }
+  ]
+ },
+ "h/g36c/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/g36c/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/g36c/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/g36c/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/g36c/reload/magin.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magin/0.a4"
+   }
+  ]
+ },
+ "h/g36c/reload/magin.a5": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magin/0.a5"
+   }
+  ]
+ },
+ "h/g36c/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/g36c/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g36c/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/g43/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g43/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/g43/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g43/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/g43/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g43/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/g43/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/g43/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/galil/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/galil/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/galil/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/galil/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/galil/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/galil/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/galil/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/galil/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/glock/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/holster/0.a0"
+   }
+  ]
+ },
+ "h/glock/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/glock/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/glock/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/glock/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/glock/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/glock/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/glock/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/glock/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/glock/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/glock/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/glock/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/glock/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/grot/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/draw/0.a0"
+   }
+  ]
+ },
+ "h/grot/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/draw/0.a1"
+   }
+  ]
+ },
+ "h/grot/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/holster/0.a0"
+   }
+  ]
+ },
+ "h/grot/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/holster/0.a1"
+   }
+  ]
+ },
+ "h/grot/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/grot/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/grot/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/grot/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/grot/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/grot/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/grot/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/grot/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/grot/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/grot/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/grot/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/grot/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/grot/reload_empty/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/grot/reload_empty/magin/0.a3"
+   }
+  ]
+ },
+ "h/groza/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/groza/draw/0.a0"
+   }
+  ]
+ },
+ "h/groza/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/groza/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/groza/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/groza/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/hk416/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk416/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/hk416/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk416/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/hk416/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk416/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/hk416/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk416/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/hk416/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk416/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/hk417/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk417/draw/0.a0"
+   }
+  ]
+ },
+ "h/hk417/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk417/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/hk417/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/hk417/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ks23/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ks23/draw/0.a0"
+   }
+  ]
+ },
+ "h/ks23/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ks23/holster/0.a0"
+   }
+  ]
+ },
+ "h/l85/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/l85/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/l85/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/l85/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/l85/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/l85/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/l85/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/l85/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magout/0.a4"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magout.a5": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magout/0.a5"
+   }
+  ]
+ },
+ "h/l85/reload_empty/magout.a6": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l85/reload_empty/magout/0.a6"
+   }
+  ]
+ },
+ "h/l96a1/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/l96a1/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/l96a1/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/l96a1/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/l96a1/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/l96a1/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/l96a1/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/l96a1/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/l96a1/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/l96a1/reload_empty/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/l96a1/reload_empty/magout/0.a4"
+   }
+  ]
+ },
+ "h/m14/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m14/draw/0.a0"
+   }
+  ]
+ },
+ "h/m14/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m14/draw/0.a1"
+   }
+  ]
+ },
+ "h/m14/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m14/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/m14/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m14/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/m14/reload_empty/charge.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m14/reload_empty/charge/0.a2"
+   }
+  ]
+ },
+ "h/m16_series/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/m16_series/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/m16_series/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/m16_series/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/m16_series/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/m16_series/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/m16_series/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/m16_series/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m16_series/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/m24/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/draw/0.a0"
+   }
+  ]
+ },
+ "h/m24/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/draw/0.a1"
+   }
+  ]
+ },
+ "h/m24/draw.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/draw/0.a2"
+   }
+  ]
+ },
+ "h/m24/draw.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/draw/0.a3"
+   }
+  ]
+ },
+ "h/m24/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/m24/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/m24/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/m24/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/m24/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/m24/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m24/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/m4a1/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m4a1/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/m4a1/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m4a1/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/m4a1/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m4a1/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/m4a1/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m4a1/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/m60/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m60/draw/0.a0"
+   }
+  ]
+ },
+ "h/m60/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m60/draw/0.a1"
+   }
+  ]
+ },
+ "h/m60/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m60/holster/0.a0"
+   }
+  ]
+ },
+ "h/m60/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m60/holster/0.a1"
+   }
+  ]
+ },
+ "h/m60/holster.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m60/holster/0.a2"
+   }
+  ]
+ },
+ "h/m82/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/draw/0.a0"
+   }
+  ]
+ },
+ "h/m82/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/draw/0.a1"
+   }
+  ]
+ },
+ "h/m82/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/m82/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/m82/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/m82/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/m82/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/m82/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/m82/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/m82/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/m82/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/mac10/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/mac10/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/mac10/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/mac10/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/mac10/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/mac10/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/mac10/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/mac10/reload_empty/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload_empty/magin/0.a3"
+   }
+  ]
+ },
+ "h/mac10/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/mac10/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mac10/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/mdr/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/draw/0.a0"
+   }
+  ]
+ },
+ "h/mdr/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/mdr/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/mdr/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/mdr/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/mdr/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/mdr/reload/magout.a5": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload/magout/0.a5"
+   }
+  ]
+ },
+ "h/mdr/reload/magout.a6": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload/magout/0.a6"
+   }
+  ]
+ },
+ "h/mdr/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/mdr/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/mdr/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/mdr/reload_empty/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mdr/reload_empty/magin/0.a3"
+   }
+  ]
+ },
+ "h/mosin/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mosin/holster/0.a0"
+   }
+  ]
+ },
+ "h/mossberg590a1/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mossberg590a1/draw/0.a0"
+   }
+  ]
+ },
+ "h/mossberg590a1/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mossberg590a1/holster/0.a0"
+   }
+  ]
+ },
+ "h/mp5/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/draw/0.a0"
+   }
+  ]
+ },
+ "h/mp5/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/draw/0.a1"
+   }
+  ]
+ },
+ "h/mp5/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/mp5/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/mp5/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/mp5/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/mp5/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/mp5/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp5/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/mp7/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/draw/0.a0"
+   }
+  ]
+ },
+ "h/mp7/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/holster/0.a0"
+   }
+  ]
+ },
+ "h/mp7/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/holster/0.a1"
+   }
+  ]
+ },
+ "h/mp7/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/mp7/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/mp7/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/mp7/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/mp7/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/mp7/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/p90/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/p90/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/p90/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/p90/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/p90/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/p90/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/p90/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/p90/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/p90/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/p90/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/p90/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/pkm/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pkm/draw/0.a0"
+   }
+  ]
+ },
+ "h/pkm/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pkm/draw/0.a1"
+   }
+  ]
+ },
+ "h/pkm/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pkm/holster/0.a0"
+   }
+  ]
+ },
+ "h/pkm/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pkm/holster/0.a1"
+   }
+  ]
+ },
+ "h/pkm/holster.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pkm/holster/0.a2"
+   }
+  ]
+ },
+ "h/pm/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/draw/0.a0"
+   }
+  ]
+ },
+ "h/pm/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/holster/0.a0"
+   }
+  ]
+ },
+ "h/pm/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/pm/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/pm/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/pm/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/pm/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/pm/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/pm/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/pm/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/pm/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/ppsh41/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/holster/0.a0"
+   }
+  ]
+ },
+ "h/ppsh41/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/holster/0.a1"
+   }
+  ]
+ },
+ "h/ppsh41/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/ppsh41/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/ppsh41/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/ppsh41/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/ppsh41/reload/magin.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload/magin/0.a4"
+   }
+  ]
+ },
+ "h/ppsh41/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ppsh41/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/charge.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/charge/0.a2"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/charge.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/charge/0.a3"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/charge.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/charge/0.a4"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/ppsh41/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ppsh41/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/rpk/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/draw/0.a0"
+   }
+  ]
+ },
+ "h/rpk/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/draw/0.a1"
+   }
+  ]
+ },
+ "h/rpk/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/holster/0.a0"
+   }
+  ]
+ },
+ "h/rpk/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/rpk/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/rpk/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/rpk/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/rpk/reload/magin.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magin/0.a4"
+   }
+  ]
+ },
+ "h/rpk/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/rpk/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/rpk/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/rpk/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/rpk/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/rpk/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/rpk/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/rpk/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/rpk/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/rpk74/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk74/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/rpk74/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/rpk74/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/saiga/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/saiga/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/saiga/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/saiga/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/saiga/reload/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload/magout/0.a4"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/saiga/reload_empty/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/saiga/reload_empty/magout/0.a4"
+   }
+  ]
+ },
+ "h/scar/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/scar/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/scar/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/scar/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/scar/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/scar/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/scar/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/scar/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/sig220/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/draw/0.a0"
+   }
+  ]
+ },
+ "h/sig220/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/draw/0.a1"
+   }
+  ]
+ },
+ "h/sig220/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/sig220/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/sig220/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/sig220/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/sig220/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/sig220/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/sig220/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/sig220/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/sig220/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/sig220/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig220/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/sig550/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig550/draw/0.a0"
+   }
+  ]
+ },
+ "h/sig550/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig550/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/sig550/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig550/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/sig550/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig550/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/sig550/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sig550/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/sks/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/holster/0.a0"
+   }
+  ]
+ },
+ "h/sks/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/holster/0.a1"
+   }
+  ]
+ },
+ "h/sks/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/sks/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/sks/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/sks/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/sks/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/sks/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/sks/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/sks/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/sks/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/sks/reload_empty/charge.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/charge/0.a2"
+   }
+  ]
+ },
+ "h/sks/reload_empty/charge.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/charge/0.a3"
+   }
+  ]
+ },
+ "h/sks/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/sks/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/sks/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/sks/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sks/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/spas12/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/spas12/draw/0.a0"
+   }
+  ]
+ },
+ "h/spas12/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/spas12/holster/0.a0"
+   }
+  ]
+ },
+ "h/spas12/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/spas12/holster/0.a1"
+   }
+  ]
+ },
+ "h/spas12/holster.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/spas12/holster/0.a2"
+   }
+  ]
+ },
+ "h/sr2m/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/draw/0.a0"
+   }
+  ]
+ },
+ "h/sr2m/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/holster/0.a0"
+   }
+  ]
+ },
+ "h/sr2m/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/sr2m/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/sr2m/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/sr2m/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/sr2m/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/sr2m/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/sr2m/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/stg44/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/stg44/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/stg44/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/stg44/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/stg44/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/stg44/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/stg44/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/stg44/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/svd/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svd/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/svd/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svd/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/svd/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svd/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/svd/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svd/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/svd/reload/magin.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svd/reload/magin/0.a4"
+   }
+  ]
+ },
+ "h/svd/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svd/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/svd/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svd/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/svds/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svds/draw/0.a0"
+   }
+  ]
+ },
+ "h/svds/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svds/draw/0.a1"
+   }
+  ]
+ },
+ "h/svds/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svds/holster/0.a0"
+   }
+  ]
+ },
+ "h/svds/holster.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svds/holster/0.a1"
+   }
+  ]
+ },
+ "h/svt40/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/svt40/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/svt40/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/svt40/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/svt40/reload/magin.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magin/0.a4"
+   }
+  ]
+ },
+ "h/svt40/reload/magin.a5": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magin/0.a5"
+   }
+  ]
+ },
+ "h/svt40/reload/magin.a6": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magin/0.a6"
+   }
+  ]
+ },
+ "h/svt40/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/charge.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/charge/0.a2"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/charge.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/charge/0.a3"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/charge.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/charge/0.a4"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/magin/0.a3"
+   }
+  ]
+ },
+ "h/svt40/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/svt40/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/thompson/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/thompson/draw/0.a0"
+   }
+  ]
+ },
+ "h/thompson/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/thompson/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/thompson/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/thompson/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/thompson/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/thompson/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/thompson/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/thompson/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/tt33/holster.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/holster/0.a0"
+   }
+  ]
+ },
+ "h/tt33/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/tt33/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/tt33/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/tt33/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/tt33/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/tt33/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/tt33/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/tt33/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/tt33/reload_empty/charge.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload_empty/charge/0.a2"
+   }
+  ]
+ },
+ "h/tt33/reload_empty/charge.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload_empty/charge/0.a3"
+   }
+  ]
+ },
+ "h/tt33/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/tt33/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/tt33/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/type63/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/type63/draw/0.a0"
+   }
+  ]
+ },
+ "h/ump45/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/ump45/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/ump45/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/ump45/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/ump45/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/ump45/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/ump45/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/ump45/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/ump45/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/vector_new/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/draw/0.a0"
+   }
+  ]
+ },
+ "h/vector_new/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/draw/0.a1"
+   }
+  ]
+ },
+ "h/vector_new/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/vector_new/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/vector_new/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/vector_new/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/vector_new/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/vector_new/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/vector_new/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/vector_new/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/vector_new/reload_empty/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload_empty/magin/0.a2"
+   }
+  ]
+ },
+ "h/vector_new/reload_empty/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload_empty/magin/0.a3"
+   }
+  ]
+ },
+ "h/vector_new/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/vector_new/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vector_new/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/vepr/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/vepr/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/vepr/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/vepr/reload/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload/magout/0.a3"
+   }
+  ]
+ },
+ "h/vepr/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/vepr/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/vepr/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "h/vepr/reload_empty/magout.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload_empty/magout/0.a3"
+   }
+  ]
+ },
+ "h/vepr/reload_empty/magout.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload_empty/magout/0.a4"
+   }
+  ]
+ },
+ "h/vepr/reload_empty/magout.a5": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vepr/reload_empty/magout/0.a5"
+   }
+  ]
+ },
+ "h/vss_val_iwt/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vss_val_iwt/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/vss_val_iwt/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vss_val_iwt/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/vss_val_iwt/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vss_val_iwt/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/vss_val_iwt/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vss_val_iwt/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/vss_val_iwt/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vss_val_iwt/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/vss_val_iwt/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vss_val_iwt/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/vz61/draw.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/draw/0.a0"
+   }
+  ]
+ },
+ "h/vz61/draw.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/draw/0.a1"
+   }
+  ]
+ },
+ "h/vz61/draw.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/draw/0.a2"
+   }
+  ]
+ },
+ "h/vz61/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/vz61/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/vz61/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/vz61/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/vz61/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/vz61/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/vz61/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/vz61/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/vz61/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/wa2000/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/wa2000/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/wa2000/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/wa2000/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/wa2000/reload/magin.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/wa2000/reload/magin/0.a2"
+   }
+  ]
+ },
+ "h/wa2000/reload/magin.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/wa2000/reload/magin/0.a3"
+   }
+  ]
+ },
+ "h/xm8/reload/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload/magin/0.a0"
+   }
+  ]
+ },
+ "h/xm8/reload/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload/magin/0.a1"
+   }
+  ]
+ },
+ "h/xm8/reload/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload/magout/0.a0"
+   }
+  ]
+ },
+ "h/xm8/reload/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload/magout/0.a1"
+   }
+  ]
+ },
+ "h/xm8/reload/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload/magout/0.a2"
+   }
+  ]
+ },
+ "h/xm8/reload_empty/charge.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload_empty/charge/0.a0"
+   }
+  ]
+ },
+ "h/xm8/reload_empty/charge.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload_empty/charge/0.a1"
+   }
+  ]
+ },
+ "h/xm8/reload_empty/magin.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload_empty/magin/0.a0"
+   }
+  ]
+ },
+ "h/xm8/reload_empty/magin.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload_empty/magin/0.a1"
+   }
+  ]
+ },
+ "h/xm8/reload_empty/magout.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload_empty/magout/0.a0"
+   }
+  ]
+ },
+ "h/xm8/reload_empty/magout.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload_empty/magout/0.a1"
+   }
+  ]
+ },
+ "h/xm8/reload_empty/magout.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:h/xm8/reload_empty/magout/0.a2"
+   }
+  ]
+ },
+ "launcher/gp25/loadstart.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/gp25/loadstart/0.a0"
+   }
+  ]
+ },
+ "launcher/gp25/loadstart.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/gp25/loadstart/0.a1"
+   }
+  ]
+ },
+ "launcher/gp25/loadstart.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/gp25/loadstart/0.a2"
+   }
+  ]
+ },
+ "launcher/gp25/loadstart.a3": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/gp25/loadstart/0.a3"
+   }
+  ]
+ },
+ "launcher/gp25/loadstart.a4": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/gp25/loadstart/0.a4"
+   }
+  ]
+ },
+ "launcher/m320/loadend.a0": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/m320/loadend/0.a0"
+   }
+  ]
+ },
+ "launcher/m320/loadend.a1": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/m320/loadend/0.a1"
+   }
+  ]
+ },
+ "launcher/m320/loadend.a2": {
+  "sounds": [
+   {
+    "name": "ma_stalker:launcher/m320/loadend/0.a2"
    }
   ]
  }

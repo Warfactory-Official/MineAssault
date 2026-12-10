@@ -139,32 +139,16 @@
       "event": "ma_stalker:h/p90/holster",
       "range": 16
     },
-    "reloadEmpty.2": {
-      "event": "ma_stalker:h/p90/reload_empty/magout",
-      "range": 16
-    },
     "reloadEmpty.6": {
       "event": "ma_motions_p90:p90/p90_mag_drop",
-      "range": 16
-    },
-    "reloadEmpty.8": {
-      "event": "ma_stalker:h/p90/reload_empty/magin",
       "range": 16
     },
     "reloadEmpty.11": {
       "event": "ma_stalker:h/p90/reload_empty/charge",
       "range": 16
     },
-    "reloadTactical.2": {
-      "event": "ma_stalker:h/p90/reload/magout",
-      "range": 16
-    },
     "reloadTactical.7": {
       "event": "ma_stalker:h/p90/reload/magin",
-      "range": 16
-    },
-    "loadStart.2": {
-      "event": "ma_stalker:h/p90/reload_empty/magin",
       "range": 16
     },
     "charge.1": {
@@ -286,6 +270,71 @@
     "drawEmpty": {
       "event": "ma_stalker:h/p90/draw",
       "range": 16
+    },
+    "reloadEmpty.2.0": {
+      "event": "ma_stalker:h/p90/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.4.0": {
+      "event": "ma_stalker:h/p90/reload_empty/magout.a1",
+      "range": 16,
+      "delay": 0.0663
+    },
+    "reloadEmpty.8.0": {
+      "event": "ma_stalker:h/p90/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.9.0": {
+      "event": "ma_stalker:h/p90/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.0838
+    },
+    "reloadEmpty.10.0": {
+      "event": "ma_stalker:h/p90/reload_empty/magin.a2",
+      "range": 16,
+      "delay": 0.2083
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/p90/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.3.0": {
+      "event": "ma_stalker:h/p90/reload/magout.a1",
+      "range": 16,
+      "delay": 0.1313
+    },
+    "reloadTactical.4.0": {
+      "event": "ma_stalker:h/p90/reload/magout.a2",
+      "range": 16,
+      "delay": 0.1403
+    },
+    "reloadTactical.5.0": {
+      "event": "ma_stalker:h/p90/reload/magout.a3",
+      "range": 16,
+      "delay": 0.0195
+    },
+    "reloadTactical.5.1": {
+      "event": "ma_stalker:h/p90/reload/magout.a4",
+      "range": 16,
+      "delay": 0.24
+    },
+    "loadStart.2.0": {
+      "event": "ma_stalker:h/p90/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "loadStart.2.1": {
+      "event": "ma_stalker:h/p90/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.2347
+    },
+    "loadStart.3.0": {
+      "event": "ma_stalker:h/p90/reload_empty/magin.a2",
+      "range": 16,
+      "delay": 0.1251
     }
   },
   "rails": {

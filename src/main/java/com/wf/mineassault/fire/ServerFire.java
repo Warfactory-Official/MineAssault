@@ -269,17 +269,24 @@ public final class ServerFire {
 
     private static ShotSession.Body body(ServerPlayer p, Shooter st) {
         StanceState stance = AhfStance.get(p);
+        SwayTuning tuning = SwayTuning.server();
+        float exo = (float) Exo.swayMul(p);
         return new ShotSession.Body(AhfStance.posture(p), stance == null ? Rest.NONE : stance.rest(),
                 WEIGHT ? WeightServer.fatigue(p) : 0, PainSway.intensity(p, false) * PainSway.amplitudeDeg(),
-                (float) Exo.swayMul(p) * oneHandSway(p), (float) Exo.recoilMul(p),
+                exo * gunSway(p, tuning, exo), (float) Exo.recoilMul(p),
                 st.breathHold.active() || p.level().getGameTime() < st.breathSwayGraceUntil,
-                !p.getOffhandItem().isEmpty(), WEIGHT ? Sway.LOAD_CAP : 0);
+                !p.getOffhandItem().isEmpty(), WEIGHT ? Sway.LOAD_CAP : 0, tuning);
     }
 
-    private static float oneHandSway(ServerPlayer p) {
+    /** One-hand x exo-stabilised {@link Sway#gun}. */
+    private static float gunSway(ServerPlayer p, SwayTuning t, float exo) {
         ItemStack held = p.getMainHandItem();
-        return held.getItem() instanceof GunItem g
-                ? Recoil.oneHand(g.def(), Guns.state(held), !p.getOffhandItem().isEmpty()).sway() : 1;
+        if (!(held.getItem() instanceof GunItem g)) {
+            return 1;
+        }
+        GunState s = Guns.state(held);
+        return Recoil.oneHand(g.def(), s, !p.getOffhandItem().isEmpty()).sway()
+                * Sway.gun(Sway.gun(t, (float) Weights.gun(g.def(), s), g.def().swayLeverM()), exo);
     }
 
     private static float aimCap() {

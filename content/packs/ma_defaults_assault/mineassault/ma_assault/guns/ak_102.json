@@ -272,21 +272,38 @@
       "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
       "range": 16
     },
-    "reloadEmpty.1": {
-      "event": "ma_stalker:h/ak102/reload_empty/magout",
-      "range": 16
-    },
     "reloadEmpty.3": {
       "event": "ma_stalker:h/ak102/reload_empty/magin",
-      "range": 16
-    },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/ak102/reload/magout",
       "range": 16
     },
     "reloadTactical.3": {
       "event": "ma_stalker:h/ak102/reload/magin",
       "range": 16
+    },
+    "reloadEmpty.1.0": {
+      "event": "ma_stalker:h/ak102/reload_empty/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.1.1": {
+      "event": "ma_stalker:h/ak102/reload_empty/magout.a1",
+      "range": 16,
+      "delay": 0.32
+    },
+    "reloadTactical.1.0": {
+      "event": "ma_stalker:h/ak102/reload/magout.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/ak102/reload/magout.a1",
+      "range": 16,
+      "delay": 0.0617
+    },
+    "reloadTactical.2.1": {
+      "event": "ma_stalker:h/ak102/reload/magout.a2",
+      "range": 16,
+      "delay": 0.21
     }
   },
   "slots": {

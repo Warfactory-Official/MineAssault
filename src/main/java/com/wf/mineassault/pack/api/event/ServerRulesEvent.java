@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack.api.event;
 
+import com.wf.mineassault.aim.SwayTuning;
 import net.neoforged.bus.api.Event;
 
 /** {@code NeoForge.EVENT_BUS}, client thread: server rules received (login, server config reload). */
@@ -12,10 +13,11 @@ public final class ServerRulesEvent extends Event {
     private final boolean autoCycle;
     private final boolean durability;
     private final float magLoadSeconds;
+    private final SwayTuning sway;
 
     public ServerRulesEvent(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
                             long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle,
-                            boolean durability, float magLoadSeconds) {
+                            boolean durability, float magLoadSeconds, SwayTuning sway) {
         this.hipCrosshair = hipCrosshair;
         this.turnInertiaMultiplier = turnInertiaMultiplier;
         this.breathHoldLimitTicks = breathHoldLimitTicks;
@@ -24,6 +26,7 @@ public final class ServerRulesEvent extends Event {
         this.autoCycle = autoCycle;
         this.durability = durability;
         this.magLoadSeconds = magLoadSeconds;
+        this.sway = sway;
     }
 
     public boolean hipCrosshair() {
@@ -58,5 +61,10 @@ public final class ServerRulesEvent extends Event {
     /** Server {@code magLoadSecondsPerRound}. */
     public float magLoadSeconds() {
         return magLoadSeconds;
+    }
+
+    /** Server sway coefficients. */
+    public SwayTuning sway() {
+        return sway;
     }
 }

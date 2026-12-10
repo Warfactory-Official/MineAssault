@@ -270,13 +270,14 @@
       "event": "ma_stalker:h/type63/reload/magin",
       "range": 16
     },
-    "draw": {
-      "event": "ma_stalker:h/type63/draw",
-      "range": 16
-    },
     "drawEmpty": {
       "event": "ma_stalker:h/type63/draw",
       "range": 16
+    },
+    "draw.0.0": {
+      "event": "ma_stalker:h/type63/draw.a0",
+      "range": 16,
+      "delay": 0.0
     }
   },
   "slots": {
