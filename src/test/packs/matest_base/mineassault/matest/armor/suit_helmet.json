@@ -1,0 +1,10 @@
+{
+ "slot": "head",
+ "model": "matest:models/test_mask.gltf",
+ "durability": 100,
+ "exposureCap": 1.0,
+ "nvg": "wflib:nvg_pvs14",
+ "protection": {"chemical": {"dr": 1.0}},
+ "effects": [{"effect": "minecraft:water_breathing"}],
+ "set": {"id": "matest:suit"}
+}

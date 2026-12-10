@@ -1,0 +1,6 @@
+{
+ "slot": "legs",
+ "model": "matest:models/test_vest.gltf",
+ "durability": 100,
+ "set": {"id": "matest:suit"}
+}

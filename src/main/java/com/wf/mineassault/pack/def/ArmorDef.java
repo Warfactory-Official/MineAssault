@@ -18,6 +18,7 @@ import java.util.function.UnaryOperator;
  * WFLib {@code ArmorInsertItem}, flat icon; slot {@code carrier} / {@code mask} => WFLib {@code CarrierItem} /
  * {@code MaskItem}, {@code slots} with {@code filters} then {@code pouches} leading (0 elsewhere); slot {@code filter} =>
  * WFLib {@code RespiratorFilter}, flat icon, {@code rating} per threat, life = {@code durability} s at full concentration.
+ * {@code nvg} = WFLib built-in goggle optics id (helmet is the goggle).
  */
 public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int durability,
                        Map<ProtectionType, ProtectionRow> protection, double wornFloor, int insertSlots,
@@ -25,7 +26,10 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
                        @Nullable ExoSpec exo, boolean selfDress,
                        ArmorSounds sounds, double massKg, int slots, List<PouchDef> pouches,
                        Map<WornGear, GearDef> gear, @Nullable ViewOverlay overlay, int filters,
-                       Map<ResourceLocation, Double> rating, Map<ResourceLocation, FeatureConfig> features) {
+                       Map<ResourceLocation, Double> rating, Map<ResourceLocation, FeatureConfig> features,
+                       List<ArmorBonus.Attribute> attributes, List<ArmorBonus.Effect> effects,
+                       @Nullable ArmorBonus.Set set, double exposureCap, boolean unbreakable,
+                       @Nullable ResourceLocation nvg) {
 
     public enum ArmorSlot implements Named {
         HEAD("head", EquipmentSlot.HEAD, null), CHEST("chest", EquipmentSlot.CHEST, null),
@@ -61,12 +65,14 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
     public ArmorDef resolved(UnaryOperator<List<PouchDef>> resolve) {
         return new ArmorDef(id, display, slot, durability, protection, wornFloor, insertSlots, accepts, nvgMount,
                 occupies, exo, selfDress, sounds, massKg, slots, resolve.apply(pouches), GearDef.resolved(gear, resolve), overlay, filters,
-                rating, features);
+                rating, features, attributes, effects, set, exposureCap, unbreakable, nvg);
     }
 
     public ArmorSpec spec() {
         ArmorSpec.Builder b = ArmorSpec.builder(id.toString(), durability * ArmorUnits.POINTS_PER_DAMAGE)
                 .wornFloor(wornFloor)
+                .exposureCap(exposureCap)
+                .unbreakable(unbreakable)
                 .inserts(insertSlots, accepts.toArray(ProtectionType[]::new));
         protection.forEach(b::row);
         return b.build();
@@ -75,11 +81,11 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
     /** Fixed at item registration: a change needs a restart. */
     public record Frozen(ArmorSlot slot, int durability, ResourceLocation model, boolean nvgMount,
                          Set<ArmorSlot> occupies, List<Display.Skin> skins, boolean exoBattery,
-                         boolean exoBelt, boolean selfDress, ArmorSounds sounds) {
+                         boolean exoBelt, boolean selfDress, ArmorSounds sounds, boolean unbreakable) {
     }
 
     public Frozen frozen() {
         return new Frozen(slot, durability, display.model(), nvgMount, occupies, display.skins(),
-                exo != null && exo.battery(), exo != null && exo.belt(), selfDress, sounds);
+                exo != null && exo.battery(), exo != null && exo.belt(), selfDress, sounds, unbreakable);
     }
 }

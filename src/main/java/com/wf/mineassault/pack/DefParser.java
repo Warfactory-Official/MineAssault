@@ -13,6 +13,7 @@ import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.api.feature.FeatureConfig;
 import com.wf.mineassault.pack.api.feature.PackFeature;
 import com.wf.mineassault.pack.def.*;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import com.wf.mineassault.wear.Curve;
 import com.wf.mineassault.wear.GunClass;
 import com.wf.mineassault.wear.PartRole;
@@ -49,8 +50,8 @@ import java.util.stream.Collectors;
  * Cross-definition references and pack-wide consistency are checked by {@link Validator}.
  */
 final class DefParser {
-    /** WFLib caps summed DR at {@link ArmorUnits#MAX_RESISTANCE}. */
-    static final Range DR = new Range(0, false, ArmorUnits.MAX_RESISTANCE, false);
+    /** WFLib caps summed DR at {@link ArmorUnits#MAX_RESISTANCE}; exposure types at the piece's {@code exposureCap}. */
+    static final Range EXPOSURE_CAP = new Range(ArmorUnits.MAX_RESISTANCE, false, 1, false);
     static final Range CORE = new Range(0, true, CoreFactors.MAX, false);
     static final Range BLUNT = new Range(0, false, ProtectionRow.MAX_BLUNT, false);
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire", "jam",
@@ -420,6 +421,16 @@ final class DefParser {
         int durability = definitionObject.reqInt("durability", 1);
         Map<ProtectionType, ProtectionRow> protection = new EnumMap<>(ProtectionType.class);
         protection.putAll(definitionObject.map("protection", DefParser::protectionType, DefParser::protectionRow));
+        JsonElement capJson = definitionObject.get("exposureCap");
+        double exposureCap = capJson == null ? ArmorUnits.MAX_RESISTANCE
+                : JsonIn.num(capJson, definitionObject.at("exposureCap"), s, EXPOSURE_CAP, ArmorUnits.MAX_RESISTANCE);
+        protection.forEach((type, row) -> {
+            double cap = type.takesExposure() ? exposureCap : ArmorUnits.MAX_RESISTANCE;
+            if (row.dr() > cap) {
+                s.add("protection." + type.name().toLowerCase(java.util.Locale.ROOT) + ".dr", row.dr() + " above " + cap);
+            }
+        });
+        boolean unbreakable = definitionObject.bool("unbreakable", false);
         float wornFloor = definitionObject.num("wornFloor", 0, Range.UNIT);
         int insertSlots = 0;
         Set<ProtectionType> accepts = EnumSet.noneOf(ProtectionType.class);
@@ -432,6 +443,13 @@ final class DefParser {
         boolean nvgMount = definitionObject.bool("nvgMount", false);
         if (nvgMount && slot != ArmorDef.ArmorSlot.HEAD) {
             s.add("nvgMount", "nvgMount on slot " + slot.key());
+        }
+        ResourceLocation nvg = definitionObject.rl("nvg");
+        if (nvg != null && slot != ArmorDef.ArmorSlot.HEAD) {
+            s.add("nvg", "nvg on slot " + slot.key());
+        }
+        if (nvg != null && nvgMount) {
+            s.add("nvg", "with nvgMount");
         }
         List<ArmorDef.ArmorSlot> occupies = definitionObject.list("occupies",
                 (oe, op, os) -> JsonIn.choice(oe, op, os, ArmorDef.ArmorSlot.class, null), false, true);
@@ -496,14 +514,71 @@ final class DefParser {
         definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
         Map<ResourceLocation, FeatureConfig> features = MechanicsParser.features(definitionObject,
                 PackFeature.Target.ARMOR);
+        List<ArmorBonus.Attribute> attributes = definitionObject.list("attributes", DefParser::attributeBonus, false, false);
+        List<ArmorBonus.Effect> effects = definitionObject.list("effects", DefParser::effectBonus, false, false);
+        ArmorBonus.Set set = armorSet(definitionObject.obj("set"));
         if (!features.isEmpty() && slot == ArmorDef.ArmorSlot.INSERT) {
             s.add("features", "insert: never worn");
+        }
+        if (unworn && (!attributes.isEmpty() || !effects.isEmpty() || set != null || unbreakable && slot == ArmorDef.ArmorSlot.FILTER)) {
+            s.add("slot", slot.key() + " takes no attributes, effects, set" + (slot == ArmorDef.ArmorSlot.FILTER ? " or unbreakable" : ""));
         }
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
                         .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg, slots, pouches,
-                gear, overlay, filters, rating, features);
+                gear, overlay, filters, rating, features, attributes.stream().filter(Objects::nonNull).toList(),
+                effects.stream().filter(Objects::nonNull).toList(), set, exposureCap, unbreakable, nvg);
+    }
+
+    @Nullable
+    private static ArmorBonus.Attribute attributeBonus(JsonElement e, String path, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, path, s);
+        ResourceLocation attribute = o.reqRl("attribute");
+        float amount = o.reqNum("amount", Range.ANY);
+        String op = o.str("operation");
+        AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
+        if (op != null) {
+            operation = java.util.Arrays.stream(AttributeModifier.Operation.values())
+                    .filter(v -> v.getSerializedName().equals(op)).findFirst().orElse(null);
+            if (operation == null) {
+                s.add(o.at("operation"), "operation '" + op + "' invalid, expected add_value, add_multiplied_base or add_multiplied_total");
+            }
+        }
+        o.end();
+        return attribute == null || operation == null ? null : new ArmorBonus.Attribute(attribute, amount, operation);
+    }
+
+    @Nullable
+    private static ArmorBonus.Effect effectBonus(JsonElement e, String path, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, path, s);
+        ResourceLocation effect = o.reqRl("effect");
+        int amplifier = o.integer("amplifier", 0, 0);
+        o.end();
+        return effect == null ? null : new ArmorBonus.Effect(effect, Math.min(amplifier, 255));
+    }
+
+    @Nullable
+    private static ArmorBonus.Set armorSet(@Nullable JsonObjectReader o) {
+        if (o == null) {
+            return null;
+        }
+        ResourceLocation id = o.reqRl("id");
+        int pieces = o.integer("pieces", 0, 0);
+        List<ArmorBonus.Attribute> attributes = o.list("attributes", DefParser::attributeBonus, false, false);
+        List<ArmorBonus.Effect> effects = o.list("effects", DefParser::effectBonus, false, false);
+        Map<ResourceLocation, FeatureConfig> features = MechanicsParser.features(o, PackFeature.Target.ARMOR);
+        boolean bonus = !attributes.isEmpty() || !effects.isEmpty() || !features.isEmpty();
+        if (bonus && pieces < 2) {
+            o.sink.add(o.at("pieces"), "set bonus needs pieces >= 2");
+        }
+        if (!bonus && pieces > 0) {
+            o.sink.add(o.at("pieces"), "pieces without attributes, effects or features");
+        }
+        o.end();
+        return id == null ? null : new ArmorBonus.Set(id, bonus ? Math.max(2, pieces) : 0,
+                attributes.stream().filter(Objects::nonNull).toList(), effects.stream().filter(Objects::nonNull).toList(),
+                features);
     }
 
     /** Threat id: bare name => {@code wflib:} built-in ({@code AirThreats}). */
@@ -589,7 +664,7 @@ final class DefParser {
 
     private static ProtectionRow protectionRow(JsonElement e, String path, Sink s) {
         JsonObjectReader o = JsonObjectReader.of(e, path, s);
-        ProtectionRow row = new ProtectionRow(o.num("dt", 0, Range.NONNEG), o.num("dr", 0, DR),
+        ProtectionRow row = new ProtectionRow(o.num("dt", 0, Range.NONNEG), o.num("dr", 0, Range.UNIT),
                 o.num("hardness", 0, Range.NONNEG), o.num("tier", 0, Range.NONNEG), o.num("blunt", 0, BLUNT),
                 o.num("rating", 0, Range.NONNEG), coreFactors(o));
         o.end();

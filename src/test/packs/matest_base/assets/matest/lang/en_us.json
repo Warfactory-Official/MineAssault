@@ -27,5 +27,8 @@
  "item.matest.mask_helmet": "Test helmet with built-in mask",
  "item.matest.nbc_filter": "Test NBC filter",
  "item.matest.dust_filter": "Test dust filter",
- "item.matest.riser": "Riser"
+ "item.matest.riser": "Riser",
+ "item.matest.suit_helmet": "Test Suit Helmet",
+ "item.matest.suit_chest": "Test Suit Chest",
+ "item.matest.suit_legs": "Test Suit Legs"
 }

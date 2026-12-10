@@ -141,8 +141,12 @@ public final class PackLoader {
             for (ResourceLocation id : p.defs()) {
                 ArmorDef a = c.armor().get(id);
                 if (a != null) {
-                    features(problems, p.id() + ": mineassault/" + id.getNamespace() + "/armor/" + id.getPath()
-                            + ".json: ", a.features());
+                    String file = p.id() + ": mineassault/" + id.getNamespace() + "/armor/" + id.getPath() + ".json: ";
+                    features(problems, file, a.features());
+                    if (a.set() != null) {
+                        features(problems, file + "set.", a.set().features());
+                    }
+                    ArmorFeatures.check(problems, file, a);
                 }
             }
         }
@@ -400,6 +404,7 @@ public final class PackLoader {
                 problems.add(r.problem());
             }
         }
+        ArmorFeatures.checkSets(c.armor(), problems);
         if (!problems.isEmpty()) {
             throw MineAssault.packs().failure(problems);
         }

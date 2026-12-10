@@ -9,7 +9,10 @@ import com.wf.wflib.backpack.api.BackpackSpec;
 import com.wf.wflib.backpack.api.GearHost;
 import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.armor.api.exo.ExoProfiles;
+import com.wf.wflib.nvg.api.NvgBuiltIn;
 import com.wf.wflib.skin.api.Skinnable;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.core.Holder;
 import com.wf.wflib.armor.api.ViewOverlay;
 import net.minecraft.resources.ResourceLocation;
@@ -32,7 +35,7 @@ public final class PackArmorItem extends ArmorPieceItem implements ViewOverlay.S
     private final List<Skin> skins;
 
     public PackArmorItem(ArmorDef def, Holder<ArmorMaterial> material) {
-        super(preset(def), material, new Properties().durability(def.durability()));
+        super(preset(def), material, properties(def));
         this.def = def;
         this.gear = new PackGear(def.gear());
         this.skins = skins(def);
@@ -48,6 +51,12 @@ public final class PackArmorItem extends ArmorPieceItem implements ViewOverlay.S
         return this.gear.blocks(gear);
     }
 
+
+    /** {@code unbreakable}: vanilla component too => no durability bar, no vanilla wear. */
+    private static Properties properties(ArmorDef def) {
+        Properties p = new Properties().durability(def.durability());
+        return def.unbreakable() ? p.component(DataComponents.UNBREAKABLE, new Unbreakable(false)) : p;
+    }
 
     private static List<Skin> skins(ArmorDef def) {
         return def.display().skins().stream().map(s -> new Skin(s.name(), s.texture(), s.glow())).toList();
@@ -93,6 +102,7 @@ public final class PackArmorItem extends ArmorPieceItem implements ViewOverlay.S
     public void registerProfile() {
         ArmorProfiles.author(def.id(), def.spec());
         ExoProfiles.author(def.id(), def.exo());
+        NvgBuiltIn.author(def.id(), def.nvg());
     }
 
     @Override

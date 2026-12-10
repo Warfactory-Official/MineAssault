@@ -772,13 +772,19 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `slot` | `head` \| `chest` \| `legs` \| `feet` \| `insert` \| `carrier` \| `mask` \| `filter` | equipment slot; `insert` = plate / liner fitted into a garment's `inserts` pockets or a carrier's `armor` pouch: flat icon, no `model` / `skins` / `nvgMount` / `occupies` / `exo` / `inserts`; `carrier` / `mask` = WFLib worn gear, see [Carrier](#carrier) / [Mask](#mask); `filter` = see [Filter](#filter) | | y |
 | `model` | modelRef | worn model, [armour frame](#armour-frame); also the GUI / ground / frame icon (`display` applies) | | y |
 | `durability` | int >= 1 | WFLib durability; condition = x100 | | y |
-| `protection` | map type -> `{dt: >= 0 = 0, dr: [0, 0.95] = 0, hardness: >= 0 = 0, tier: >= 0 = 0, blunt: [0, 0.35] = 0, rating: >= 0 = 0, cores: {tip, hard, tungsten: (0, 2] = 1}}` | WFLib DT/DR row per type: `kinetic` `sharp` `impact` `blast` `electric` `thermal` `chemical` `radiation` (WFLib `WF-ARMOR-DESIGN.md`) | {} | n |
+| `protection` | map type -> `{dt: >= 0 = 0, dr: [0, 0.95] (`chemical` / `radiation`: [0, `exposureCap`]) = 0, hardness: >= 0 = 0, tier: >= 0 = 0, blunt: [0, 0.35] = 0, rating: >= 0 = 0, cores: {tip, hard, tungsten: (0, 2] = 1}}` | WFLib DT/DR row per type: `kinetic` `sharp` `impact` `blast` `electric` `thermal` `chemical` `radiation` (WFLib `WF-ARMOR-DESIGN.md`) | {} | n |
 | `wornFloor` | float [0, 1] | rating share left at condition 0 | 0 | n |
 | `weight` | float >= 0 | kg, unit mass; 0 = unweighed | 0 | n |
 | `inserts` | `{slots: int >= 1, accepts: type[] = any}` | plate pockets; insert = WFLib insert item defending one of `accepts` | none | n |
 | `nvgMount` | bool | takes a WFLib goggle, drawn at `socket_nvg`; `head` only | false | n |
 | `occupies` | slot[] != `slot`, unique | suit: listed slots kept empty while worn (equip refused / ejected), hits there resolve against this piece; not with `nvgMount` | [] | n |
-
+| `nvg` | RL | built-in goggle: helmet is the NVG (flip / IR / gain keys), optics of WFLib goggle id (`wflib:nvg_pvs14` ...); `head` only, not with `nvgMount` | none | n |
+| `exposureCap` | float [0.95, 1] | summed-DR cap of the worn set for `chemical` / `radiation`; set max wins | 0.95 | n |
+| `unbreakable` | bool | no condition loss, no durability bar; not `filter` | false | n |
+| `attributes` | `{attribute: RL, amount: float, operation: add_value \| add_multiplied_base \| add_multiplied_total = add_value}[]` | transient modifiers while worn | [] | n |
+| `effects` | `{effect: RL, amplifier: int [0, 255] = 0}[]` | ambient, particle-free effect kept up while worn | [] | n |
+| `set` | `{id: RL, pieces: int >= 2, attributes, effects, features}` | full-set bonus, [Sets](#sets) | none | n |
+| `features` | map feature RL -> config | [features](#features); not `insert` | {} | n |
 | `exo` | object, see [Exoskeleton](#exoskeleton) | powered-armour capabilities | none | n |
 | `gear` | `{carrier, backpack, mask: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
 | `overlay` | texture RL \| `[{texture: RL, minCondition: [0, 1] = 0}]` non-empty, `minCondition` unique | first-person screen texture (stretched, alpha), `head` / `mask` only; stage = highest `minCondition` <= condition (armour condition, else durability left); none matched => nothing | none | n |
@@ -791,7 +797,14 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - Default plates: pack `ma_defaults_plates`, tiers `hg1` `hg2` `rf1` `rf2` `rf3` (NIJ 0101.07 / 0123.00 reference rounds); rating = game mm RHA of the tier's hardest round at test velocity.
 - `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.
 - Overlay shown: mask (worn, or helmet with built-in `gear.mask`) with an `overlay`, else helmet's; one at a time. First person only.
-- `/reload`: protection rows, `wornFloor`, `inserts`, `exo` stats / parts, `overlay` live; `slot` / `durability` / `model` / `nvgMount` / `occupies` / `selfDress` / `sounds` / `exo.battery` / `exo.belt` => restart.
+- `/reload`: protection rows, `wornFloor`, `inserts`, `exo` stats / parts / cell, `overlay`, `nvg`, `exposureCap`, `attributes`, `effects`, `set`, `features` live; `slot` / `durability` / `model` / `nvgMount` / `occupies` / `selfDress` / `sounds` / `exo.battery` / `exo.belt` / `unbreakable` => restart.
+- Exo piece with empty battery / cell: its `attributes`, `effects`, `features`, set membership off.
+- `insert` / `filter`: no `attributes`, `effects`, `set`.
+
+### Sets
+- Pieces naming one `set.id`; exactly one declares `pieces` + bonus, the rest `{id}` only. `pieces` <= members.
+- Bonus on while >= `pieces` live members worn (armour slots + carrier + mask). Set `features` hooks get the declaring piece.
+- Modifier ids `mineassault:armor/<def>/<i>`, `mineassault:set/<set>/<i>`. Effects refreshed every 10 ticks at 300 ticks; removed on loss unless another source raised them.
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
 
 ### Carrier
@@ -851,7 +864,8 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | field | type | unit | default |
 |---|---|---|---|
 | `drawPerSecond` | float >= 0 | energy/s in WFLib `energyUnit` (EU default) while worn | 0 |
-| `battery` / `belt` | bool | popup slot offered (battery tag `wflib:armor_battery`, belt tag `wflib:artifact_belt`); `battery` false => always powered | true / false |
+| `battery` / `belt` | bool | popup slot offered (battery tag `wflib:armor_battery`, belt tag `wflib:artifact_belt`); `battery` false and no `cell` => always powered | true / false |
+| `cell` | `{capacity: FE > 0, chargeRate: FE/t >= 0 = 0, perDamage: FE >= 0 = 0}` | charge stored on the piece (fresh = full) instead of a battery slot; FE item capability, receive only; `perDamage` x damage taken drained per hit; not with `battery: true` | none |
 | `repairTags` | tag id[] | item tags that repair parts | `wflib:exoskeleton`, `wflib:armor/heavy` |
 | `powered` / `unpowered` | stats | stats by power state; `unpowered` ignored with `energyEnabled` off | `{}` / `{canSprint: false}` |
 | `parts` | `{id, hp >= 1, binds[], limbs[]}[]` | damageable parts | [] |

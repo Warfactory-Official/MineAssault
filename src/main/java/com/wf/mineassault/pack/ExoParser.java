@@ -29,7 +29,11 @@ final class ExoParser {
         ExoStats powered = stats(o.obj("powered"), ExoStats.NONE, s);
         ExoStats unpowered = stats(o.obj("unpowered"), new ExoStats(false, 0, Map.of(), 0, 0, false, false), s);
         float draw = o.num("drawPerSecond", 0, Range.NONNEG);
-        boolean battery = o.bool("battery", true);
+        ExoSpec.Cell cell = cell(o.obj("cell"), s);
+        if (cell != null && o.has("battery") && o.bool("battery", false)) {
+            s.add("exo.battery", "with cell");
+        }
+        boolean battery = cell == null && o.bool("battery", true);
         boolean belt = o.bool("belt", false);
         List<ResourceLocation> tags = o.list("repairTags", (e, p, sink) -> {
             String v = JsonIn.string(e, p, sink);
@@ -49,11 +53,31 @@ final class ExoParser {
         }
         try {
             return new ExoSpec(powered, unpowered, draw, parts.stream().filter(Objects::nonNull).toList(),
-                    battery, belt, Set.copyOf(tags.stream().filter(Objects::nonNull).toList()));
+                    battery, belt, Set.copyOf(tags.stream().filter(Objects::nonNull).toList()), cell);
         } catch (IllegalArgumentException ex) {
             s.add("exo", ex.getMessage());
             return null;
         }
+    }
+
+    /** FE units: NTM HE / GTCEu-converted batteries are FE-equivalent. */
+    @Nullable
+    private static ExoSpec.Cell cell(@Nullable JsonObjectReader o, Sink s) {
+        if (o == null) {
+            return null;
+        }
+        JsonElement c = o.required("capacity");
+        long capacity = c == null ? 0 : (long) JsonIn.num(c, o.at("capacity"), s, Range.POS, 0);
+        long rate = fe(o, "chargeRate", s);
+        long perDamage = fe(o, "perDamage", s);
+        o.end();
+        return capacity <= 0 ? null : new ExoSpec.Cell(capacity, rate, perDamage);
+    }
+
+    /** Double read: float {@code num} loses integers above 2^24. */
+    private static long fe(JsonObjectReader o, String key, Sink s) {
+        JsonElement e = o.get(key);
+        return e == null ? 0 : (long) JsonIn.num(e, o.at(key), s, Range.NONNEG, 0);
     }
 
     private static ExoStats stats(@Nullable JsonObjectReader o, ExoStats def, Sink s) {

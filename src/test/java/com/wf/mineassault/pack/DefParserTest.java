@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -392,6 +393,73 @@ class DefParserTest {
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown protection type plasma")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("protection.kinetic.dr")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("nvgMount on slot chest")), errors.toString());
+    }
+
+    @Test
+    void armorFrameworkKeysParse() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:suit_helmet"), JsonParser.parseString("""
+                {"slot":"head","model":"test:models/h.gltf","durability":10,"exposureCap":1.0,"unbreakable":true,
+                 "nvg":"wflib:nvg_pvs14","protection":{"radiation":{"dr":1.0},"kinetic":{"dr":0.5}},
+                 "attributes":[{"attribute":"minecraft:generic.step_height","amount":0.5},
+                               {"attribute":"minecraft:generic.movement_speed","amount":0.1,"operation":"add_multiplied_base"}],
+                 "effects":[{"effect":"minecraft:night_vision"}],
+                 "set":{"id":"test:suit","pieces":4,"effects":[{"effect":"minecraft:resistance","amplifier":1}]},
+                 "exo":{"cell":{"capacity":2500000000,"chargeRate":10000,"perDamage":500}}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(1.0, a.spec().exposureCap(), 1e-9);
+        assertTrue(a.spec().unbreakable());
+        assertEquals(ResourceLocation.parse("wflib:nvg_pvs14"), a.nvg());
+        assertEquals(2, a.attributes().size());
+        assertEquals(net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
+                a.attributes().get(1).operation());
+        assertEquals(4, a.set().pieces());
+        assertEquals(1, a.set().effects().get(0).amplifier());
+        assertEquals(2_500_000_000L, a.exo().cell().capacity());
+        assertFalse(a.exo().battery());
+    }
+
+    @Test
+    void armorFrameworkKeysRejectMisuse() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/v.gltf","durability":10,"nvg":"wflib:nvg_pvs14",
+                 "protection":{"chemical":{"dr":0.99}},
+                 "attributes":[{"attribute":"minecraft:generic.armor","amount":1,"operation":"times"}],
+                 "set":{"id":"test:s","effects":[{"effect":"minecraft:speed"}]},
+                 "exo":{"battery":true,"cell":{"capacity":10}}}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("nvg on slot chest")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("protection.chemical.dr")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("operation 'times' invalid")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("set bonus needs pieces >= 2")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("exo.battery") && e.contains("with cell")), errors.toString());
+    }
+
+    @Test
+    void armorSetNeedsOneDeclaringPiece() {
+        Sink sink = (path, message) -> fail(path + ": " + message);
+        String member = """
+                {"slot":"%s","model":"test:models/p.gltf","durability":10,"set":{"id":"test:suit"%s}}
+                """;
+        Map<ResourceLocation, ArmorDef> armor = new java.util.LinkedHashMap<>();
+        for (String slot : List.of("head", "chest", "legs")) {
+            ResourceLocation id = ResourceLocation.parse("test:" + slot);
+            armor.put(id, DefParser.armor(id, JsonParser.parseString(member.formatted(slot,
+                    slot.equals("chest") ? ",\"pieces\":4,\"effects\":[{\"effect\":\"minecraft:speed\"}]" : "")), sink));
+        }
+        var problems = new ArrayList<String>();
+        ArmorFeatures.checkSets(armor, problems);
+        assertTrue(problems.stream().anyMatch(p -> p.contains("pieces 4 above its 3 members")), problems.toString());
+        ResourceLocation feet = ResourceLocation.parse("test:feet");
+        armor.put(feet, DefParser.armor(feet, JsonParser.parseString(member.formatted("feet",
+                ",\"pieces\":2,\"effects\":[{\"effect\":\"minecraft:speed\"}]")), sink));
+        problems.clear();
+        ArmorFeatures.checkSets(armor, problems);
+        assertTrue(problems.stream().anyMatch(p -> p.contains("2 pieces declare the bonus")), problems.toString());
     }
 
     @Test
