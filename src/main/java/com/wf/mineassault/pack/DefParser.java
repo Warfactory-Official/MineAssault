@@ -14,6 +14,7 @@ import com.wf.mineassault.pack.api.feature.FeatureConfig;
 import com.wf.mineassault.pack.api.feature.PackFeature;
 import com.wf.mineassault.pack.def.*;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import com.wf.wflib.armor.api.module.ModuleSlot;
 import com.wf.mineassault.wear.Curve;
 import com.wf.mineassault.wear.GunClass;
 import com.wf.mineassault.wear.PartRole;
@@ -53,6 +54,8 @@ import java.util.stream.Collectors;
  */
 final class DefParser {
     /** WFLib caps summed DR at {@link ArmorUnits#MAX_RESISTANCE}; exposure types at the piece's {@code exposureCap}. */
+    /** WFLib garment popup grid ({@code ExoPopup.MAX_MODULES}). */
+    static final int MAX_MODULE_SLOTS = com.wf.wflib.armor.api.exo.ExoPopup.MAX_MODULES;
     static final Range EXPOSURE_CAP = new Range(ArmorUnits.MAX_RESISTANCE, false, 1, false);
     static final Range CORE = new Range(0, true, CoreFactors.MAX, false);
     static final Range BLUNT = new Range(0, false, ProtectionRow.MAX_BLUNT, false);
@@ -524,6 +527,20 @@ final class DefParser {
         List<ArmorBonus.Attribute> attributes = definitionObject.list("attributes", DefParser::attributeBonus, false, false);
         List<ArmorBonus.Effect> effects = definitionObject.list("effects", DefParser::effectBonus, false, false);
         ArmorBonus.Set set = armorSet(definitionObject.obj("set"));
+        List<ModuleSlot> modules = List.of();
+        JsonObjectReader modulesObject = definitionObject.obj("modules");
+        if (modulesObject != null) {
+            modules = modulesObject.reqList("slots", DefParser::moduleSlot, true, false).stream()
+                    .filter(Objects::nonNull).toList();
+            modulesObject.end();
+            if (unworn || slot.gear != null) {
+                s.add("modules", slot.key() + " takes no module slots");
+            }
+            int total = modules.stream().mapToInt(ModuleSlot::count).sum();
+            if (total > MAX_MODULE_SLOTS) {
+                s.add("modules", total + " slots above " + MAX_MODULE_SLOTS);
+            }
+        }
         if (!features.isEmpty() && slot == ArmorDef.ArmorSlot.INSERT) {
             s.add("features", "insert: never worn");
         }
@@ -535,7 +552,16 @@ final class DefParser {
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
                         .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg, slots, pouches,
                 gear, overlay, filters, rating, features, attributes.stream().filter(Objects::nonNull).toList(),
-                effects.stream().filter(Objects::nonNull).toList(), set, exposureCap, unbreakable, nvg);
+                effects.stream().filter(Objects::nonNull).toList(), set, exposureCap, unbreakable, nvg, modules);
+    }
+
+    @Nullable
+    private static ModuleSlot moduleSlot(JsonElement e, String path, Sink s) {
+        JsonObjectReader o = JsonObjectReader.of(e, path, s);
+        ResourceLocation kind = o.reqRl("kind");
+        int count = o.integer("count", 1, 1);
+        o.end();
+        return kind == null ? null : new ModuleSlot(kind, count);
     }
 
     @Nullable

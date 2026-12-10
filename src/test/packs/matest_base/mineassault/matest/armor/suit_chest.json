@@ -3,12 +3,45 @@
  "model": "matest:models/test_vest.gltf",
  "durability": 100,
  "unbreakable": true,
- "attributes": [{"attribute": "minecraft:generic.step_height", "amount": 0.5}],
+ "attributes": [
+  {
+   "attribute": "minecraft:generic.step_height",
+   "amount": 0.5
+  }
+ ],
  "set": {
   "id": "matest:suit",
   "pieces": 3,
-  "attributes": [{"attribute": "minecraft:generic.movement_speed", "amount": 0.1, "operation": "add_multiplied_base"}],
-  "effects": [{"effect": "minecraft:resistance", "amplifier": 1}]
+  "attributes": [
+   {
+    "attribute": "minecraft:generic.movement_speed",
+    "amount": 0.1,
+    "operation": "add_multiplied_base"
+   }
+  ],
+  "effects": [
+   {
+    "effect": "minecraft:resistance",
+    "amplifier": 1
+   }
+  ]
  },
- "exo": {"cell": {"capacity": 10000, "chargeRate": 100, "perDamage": 100}}
+ "exo": {
+  "cell": {
+   "capacity": 10000,
+   "chargeRate": 100,
+   "perDamage": 100
+  }
+ },
+ "modules": {
+  "slots": [
+   {
+    "kind": "wflib:artifact",
+    "count": 2
+   },
+   {
+    "kind": "matest:servo"
+   }
+  ]
+ }
 }

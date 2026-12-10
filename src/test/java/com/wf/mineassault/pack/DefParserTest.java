@@ -422,6 +422,24 @@ class DefParserTest {
     }
 
     @Test
+    void moduleSlotsParseOnWornPiecesOnly() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:suit"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/v.gltf","durability":10,
+                 "modules":{"slots":[{"kind":"wflib:artifact","count":3},{"kind":"test:servo"}]}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(2, a.modules().size());
+        assertEquals(3, a.modules().get(0).count());
+        DefParser.armor(ResourceLocation.parse("test:plate"), JsonParser.parseString("""
+                {"slot":"insert","durability":10,"modules":{"slots":[{"kind":"test:servo","count":19}]}}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("insert takes no module slots")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("19 slots above 18")), errors.toString());
+    }
+
+    @Test
     void durabilityOverflowingConditionRejected() {
         var errors = new ArrayList<String>();
         DefParser.armor(ResourceLocation.parse("test:euph"), JsonParser.parseString("""

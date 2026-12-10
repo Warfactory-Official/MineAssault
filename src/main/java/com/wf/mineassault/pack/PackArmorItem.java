@@ -9,6 +9,7 @@ import com.wf.wflib.backpack.api.BackpackSpec;
 import com.wf.wflib.backpack.api.GearHost;
 import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.armor.api.exo.ExoProfiles;
+import com.wf.wflib.armor.api.module.ModuleSlots;
 import com.wf.wflib.nvg.api.NvgBuiltIn;
 import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.core.component.DataComponents;
@@ -103,6 +104,7 @@ public final class PackArmorItem extends ArmorPieceItem implements ViewOverlay.S
         ArmorProfiles.author(def.id(), def.spec());
         ExoProfiles.author(def.id(), def.exo());
         NvgBuiltIn.author(def.id(), def.nvg());
+        ModuleSlots.author(def.id(), def.modules());
     }
 
     @Override

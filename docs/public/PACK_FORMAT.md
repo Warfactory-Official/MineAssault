@@ -785,6 +785,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `effects` | `{effect: RL, amplifier: int [0, 255] = 0}[]` | ambient, particle-free effect kept up while worn | [] | n |
 | `set` | `{id: RL, pieces: int >= 2, attributes, effects, features}` | full-set bonus, [Sets](#sets) | none | n |
 | `features` | map feature RL -> config | [features](#features); not `insert` | {} | n |
+| `modules` | `{slots: {kind: RL, count: int >= 1 = 1}[] non-empty}` | WFLib module slots (garment popup, key X): what fits a kind = WFLib `ModuleSlots.FITS` (`wflib:artifact` = artefacts); worn modules apply (WFLib `Modules`); worn slots only, <= 18 in total | none | n |
 | `exo` | object, see [Exoskeleton](#exoskeleton) | powered-armour capabilities | none | n |
 | `gear` | `{carrier, backpack, mask: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
 | `overlay` | texture RL \| `[{texture: RL, minCondition: [0, 1] = 0}]` non-empty, `minCondition` unique | first-person screen texture (stretched, alpha), `head` / `mask` only; stage = highest `minCondition` <= condition (armour condition, else durability left); none matched => nothing | none | n |

@@ -3,6 +3,7 @@ package com.wf.mineassault.pack.def;
 import com.wf.mineassault.pack.api.feature.FeatureConfig;
 import com.wf.wflib.armor.api.*;
 import com.wf.wflib.armor.api.exo.ExoSpec;
+import com.wf.wflib.armor.api.module.ModuleSlot;
 import com.wf.wflib.backpack.api.WornGear;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -29,7 +30,7 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
                        Map<ResourceLocation, Double> rating, Map<ResourceLocation, FeatureConfig> features,
                        List<ArmorBonus.Attribute> attributes, List<ArmorBonus.Effect> effects,
                        @Nullable ArmorBonus.Set set, double exposureCap, boolean unbreakable,
-                       @Nullable ResourceLocation nvg) {
+                       @Nullable ResourceLocation nvg, List<ModuleSlot> modules) {
 
     public enum ArmorSlot implements Named {
         HEAD("head", EquipmentSlot.HEAD, null), CHEST("chest", EquipmentSlot.CHEST, null),
@@ -65,7 +66,7 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
     public ArmorDef resolved(UnaryOperator<List<PouchDef>> resolve) {
         return new ArmorDef(id, display, slot, durability, protection, wornFloor, insertSlots, accepts, nvgMount,
                 occupies, exo, selfDress, sounds, massKg, slots, resolve.apply(pouches), GearDef.resolved(gear, resolve), overlay, filters,
-                rating, features, attributes, effects, set, exposureCap, unbreakable, nvg);
+                rating, features, attributes, effects, set, exposureCap, unbreakable, nvg, modules);
     }
 
     public ArmorSpec spec() {

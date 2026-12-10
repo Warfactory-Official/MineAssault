@@ -135,6 +135,22 @@ public final class SuitGameTest {
     }
 
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void chestHasItsModuleSlots(GameTestHelper h) {
+        PackGameTest.testContent(h);
+        ItemStack chest = stack(CHEST);
+        h.assertTrue(com.wf.wflib.armor.api.module.ModuleSlots.count(chest) == 3, "module slots "
+                + com.wf.wflib.armor.api.module.ModuleSlots.of(chest));
+        h.assertTrue(ResourceLocation.parse("matest:servo").equals(com.wf.wflib.armor.api.module.ModuleSlots.kind(chest, 2)),
+                "third slot kind");
+        com.wf.wflib.armor.api.module.ModuleSlots.set(chest, 1, new ItemStack(net.minecraft.world.item.Items.STICK));
+        h.assertTrue(com.wf.wflib.armor.api.module.ModuleSlots.get(chest, 1).is(net.minecraft.world.item.Items.STICK)
+                && com.wf.wflib.armor.api.module.ModuleSlots.installed(chest).size() == 1, "stored module");
+        h.assertFalse(com.wf.wflib.armor.api.module.ModuleSlots.fits(chest, 0, new ItemStack(net.minecraft.world.item.Items.STICK)),
+                "stick fits an artifact slot");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
     public static void helmetIsItsOwnGoggle(GameTestHelper h) {
         ServerPlayer p = player(h);
         wear(p, EquipmentSlot.HEAD, stack(HELMET));
