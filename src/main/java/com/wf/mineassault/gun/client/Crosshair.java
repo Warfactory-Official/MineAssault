@@ -13,10 +13,18 @@ import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.mineassault.pack.client.ClientConfig;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -42,6 +50,11 @@ public final class Crosshair {
     @Nullable
     private static Round shapeRound;
     private static float radius = -1;
+    /** Third-person reticle: block / entity reach of the shot ray, blocks; beyond => the ray's far point. */
+    static final double REACH = 512;
+    /** Miss: projected this far along the ray, blocks; camera parallax there under 0.01 deg. */
+    static final double FAR = 8192;
+    private static final float[] AT = new float[2];
     private static long lastNanos;
 
     private Crosshair() {
@@ -70,7 +83,8 @@ public final class Crosshair {
 
     /**
      * At hip in first person when the server allows it, at the barrel ray's vanishing point
-     * ({@link ViewPort#vanish}; none this frame => centre, none under free look; shots blocked => none).
+     * ({@link ViewPort#vanish}; none this frame => centre, none under free look; shots blocked => none). Third person
+     * rear: {@link #thirdPerson} per {@link ClientConfig#THIRD_PERSON_RETICLE}, aimed or not; server hip rule ignored.
      */
     public record Hip() implements WidgetDef {
         @Override
@@ -85,6 +99,14 @@ public final class Crosshair {
                     Minecraft mc = Minecraft.getInstance();
                     GunItem held = LocalGun.held();
                     LocalPlayer p = mc.player;
+                    if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+                        if (held != null && p != null && ClientConfig.THIRD_PERSON_RETICLE.get()
+                                && p.getMainHandItem().getItem() == held
+                                && !ViewPort.get().offAim(LocalGun.sprint(ev.partialTick), LocalGun.shouldered(ev.partialTick))) {
+                            thirdPerson(ev.canvas, p, held.def(), LocalGun.state(p.getMainHandItem()), ev.partialTick);
+                        }
+                        return;
+                    }
                     float[] c = ViewPort.get().vanish();
                     if (held == null || p == null || !hipAllowed || LocalGun.shouldered(ev.partialTick) > 0 || c[2] < 0
                             || c[2] == 0 && FreeLook.away() > 0
@@ -99,6 +121,28 @@ public final class Crosshair {
                 }
             };
         }
+    }
+
+    /**
+     * Third person: the camera is off the shot line (orbit + shoulder shift), so the reticle is where the next shot's
+     * ray ({@link LocalGun#shotRay}, from the clipped muzzle) meets a block or entity, projected; miss => far point.
+     */
+    private static void thirdPerson(Canvas c, LocalPlayer p, GunDef def, GunState s, float pt) {
+        Vec3[] ray = LocalGun.shotRay(p, def, s, pt);
+        Vec3 eye = p.getEyePosition(pt);
+        Vec3 from = ShotRules.clip(p, eye, ray[0]);
+        Vec3 to = from.add(ray[1].scale(REACH));
+        HitResult block = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        Vec3 end = block.getType() == HitResult.Type.MISS ? null : block.getLocation();
+        Vec3 reach = end == null ? to : end;
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, from, reach,
+                new AABB(from, reach).inflate(1), e -> !e.isSpectator() && e.isPickable() && e != p.getVehicle(), 0F);
+        Vec3 point = hit != null ? hit.getLocation() : end != null ? end : from.add(ray[1].scale(FAR));
+        if (!ViewPort.get().project(point, AT)) {
+            return;
+        }
+        double k = Minecraft.getInstance().getWindow().getGuiScale();
+        draw(c, p, def, s, pt, (float) (AT[0] / k), (float) (AT[1] / k));
     }
 
     /** At GUI {@code (x, y)}; {@code def} + {@code s} = host gun, shape + spread of its armed weapon. */

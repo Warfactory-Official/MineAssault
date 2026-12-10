@@ -9,6 +9,7 @@
     "aim.MouseHandlerMixin",
     "fx.GameRendererMixin",
     "pack.ClientPayloadHandlerMixin",
+    "stance.CameraShoulderMixin",
     "view.HumanoidArmorLayerMixin",
     "view.ItemInHandRendererMixin",
     "view.LivingEntityRendererMixin"

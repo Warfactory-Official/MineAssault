@@ -1,6 +1,7 @@
 package com.wf.mineassault.aim.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.wf.ahf.client.StanceClient;
 import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.view.SpectateView;
@@ -16,7 +17,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Arma free look: key held => mouse turns the camera only (player rotation, aim, rounds unchanged); released => eases
- * back. Key + wheel in ADS => {@link LocalGun#scroll}. On foot only: vehicles own their free camera.
+ * back. Head follows ({@link StanceClient#look}: drawn head, synced, camera orbits the neck). Key + wheel in ADS =>
+ * {@link LocalGun#scroll}. On foot only: vehicles own their free camera.
  */
 public final class FreeLook {
     public static final KeyMapping KEY = new KeyMapping("key.mineassault.free_look", KeyConflictContext.IN_GAME,
@@ -87,6 +89,9 @@ public final class FreeLook {
             float k = (float) Math.exp(-dt / RETURN_TAU);
             yaw = Math.abs(yaw * k) < 0.01F ? 0 : yaw * k;
             pitch = Math.abs(pitch * k) < 0.01F ? 0 : pitch * k;
+        }
+        if (p != null) {
+            StanceClient.look(yaw, clampPitch(pitch, p.getXRot()));
         }
     }
 

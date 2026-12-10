@@ -26,6 +26,9 @@ public interface ViewPort {
 
     float worldFov();
 
+    /** World point -> window px {@code out[0..1]} through this frame's level camera; false before its pass or behind. */
+    boolean project(Vec3 world, float[] out);
+
     void debugOverlays(Consumer<WidgetDef> out);
 
     boolean scopeShown();

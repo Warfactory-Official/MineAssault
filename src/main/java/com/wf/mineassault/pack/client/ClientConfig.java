@@ -19,6 +19,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue GUN_SUPERSAMPLE;
     public static final ModConfigSpec.DoubleValue REAR_BLUR;
     public static final ModConfigSpec.DoubleValue PORT_PRESENTATION;
+    public static final ModConfigSpec.BooleanValue THIRD_PERSON_RETICLE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -49,6 +50,8 @@ public final class ClientConfig {
         PORT_PRESENTATION = b.comment("First person: while the action is worked by hand, the gun is brought up and canted so"
                 + " its ejection port faces you; 0 = off (default), 1 = full. Not while aiming or firing.")
                 .defineInRange("portPresentation", 0.0, 0.0, 1.0);
+        THIRD_PERSON_RETICLE = b.comment("Third person (rear view): reticle where the held gun's next shot lands.")
+                .define("thirdPersonReticle", true);
         SPEC = b.build();
     }
 

@@ -25,6 +25,11 @@ final class ViewPortImpl implements ViewPort {
     }
 
     @Override
+    public boolean project(Vec3 world, float[] out) {
+        return ViewmodelRenderer.project(world, out);
+    }
+
+    @Override
     public void debugOverlays(Consumer<WidgetDef> out) {
         ViewObservers.get().overlays(out);
     }

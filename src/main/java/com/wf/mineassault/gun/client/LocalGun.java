@@ -110,6 +110,7 @@ public final class LocalGun {
     private static final AimState aim = new AimState();
     private static final Vector3f ORIGIN = new Vector3f();
     private static final float[] LEAD = new float[2];
+    private static final float[] RAY_OFFSET = new float[2];
     private static final float[] SIGHT_FLEX = new float[2];
     private static final float[] SIGHT_DRIFT = new float[2];
     /** Harness: last shot sent, {@code {dYaw, dPitch}} deg off the player rotation. */
@@ -474,6 +475,23 @@ public final class LocalGun {
         sightFlex(geometry.selection(), now(0), SIGHT_FLEX);
         return (o == null ? Zeroing.sighted(geometry, preset, aim, speed, SIGHT_FLEX[0], SIGHT_FLEX[1])
                 : Zeroing.sighted(geometry, preset, aim, speed, o, SIGHT_FLEX[0], SIGHT_FLEX[1])).dir();
+    }
+
+    /**
+     * Next shot at {@code pt} as {@link #fire} samples it: {@code {eye -> muzzle, launch direction}}; none loaded =>
+     * eye and the sight line.
+     */
+    static Vec3[] shotRay(LocalPlayer p, GunDef def, GunState s, float pt) {
+        offset(Minecraft.getInstance(), pt, RAY_OFFSET);
+        ViewPort.get().turnLag(RAY_OFFSET);
+        Vec3 aim = Vec3.directionFromRotation(p.getViewXRot(pt) + RAY_OFFSET[1], p.getViewYRot(pt) + RAY_OFFSET[0]);
+        Underbarrel.Armed a = Underbarrel.armed(def, s);
+        nextRound(a.def(), a.state());
+        if (zeroRound == null) {
+            return new Vec3[]{Vec3.ZERO, aim};
+        }
+        Vec3 o = origin(p, def, s, zeroRound, RAY_OFFSET);
+        return new Vec3[]{o, zeroed(def, s, aim, o)};
     }
 
     private static void nextRound(GunDef def, GunState s) {

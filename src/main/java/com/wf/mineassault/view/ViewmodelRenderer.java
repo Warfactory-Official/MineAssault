@@ -197,6 +197,7 @@ public final class ViewmodelRenderer {
     /** Level projection of this frame (hurt, bob, nausea, zoom in it); frame it was captured in. */
     private static final Matrix4f WORLD_PROJ = new Matrix4f();
     private static long worldProjFrame = -1;
+    private static final Vector4f WORLD_POINT = new Vector4f();
     @Nullable
     private static GunDef preparedDef;
     private static long preparedFrame = -1;
@@ -699,6 +700,24 @@ public final class ViewmodelRenderer {
             WORLD_PROJ.set(e.getProjectionMatrix());
             worldProjFrame = frame;
         }
+    }
+
+    /** World point through {@link #WORLD_PROJ} (bob translation included: {@code w = 1}) -> window px. */
+    static boolean project(Vec3 world, float[] out) {
+        if (worldProjFrame != frame) {
+            return false;
+        }
+        Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 d = world.subtract(cam.getPosition());
+        cam.rotation().transformInverse(W.set((float) d.x, (float) d.y, (float) d.z));
+        WORLD_PROJ.transform(WORLD_POINT.set(W, 1));
+        if (WORLD_POINT.w <= 1e-6F) {
+            return false;
+        }
+        var win = Minecraft.getInstance().getWindow();
+        out[0] = (WORLD_POINT.x / WORLD_POINT.w + 1) / 2 * win.getWidth();
+        out[1] = (1 - WORLD_POINT.y / WORLD_POINT.w) / 2 * win.getHeight();
+        return true;
     }
 
     /** {@code Entity.calculateViewVector} in float trig, unit. */
