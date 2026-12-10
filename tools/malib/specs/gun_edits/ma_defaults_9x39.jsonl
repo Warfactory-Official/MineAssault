@@ -27,3 +27,4 @@
 {"gun": "sr2m", "op": "chamber-seat", "at": -106.0, "time": "2026-12-07T05:49:31+00:00"}
 {"gun": "vsk_94", "op": "extras", "role": "charging_handle", "key": "mineassaultTravel", "value": 0.8, "time": "2026-12-07T05:49:34+00:00"}
 {"gun": "vsk_94", "op": "chamber-seat", "at": 18.0, "time": "2026-12-07T05:49:34+00:00"}
+{"gun": "9x39/vsk_94", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:15:34+00:00"}

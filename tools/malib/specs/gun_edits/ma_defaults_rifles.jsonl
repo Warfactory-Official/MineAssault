@@ -63,3 +63,4 @@
 {"gun": "rpk", "op": "frame", "role": "breech", "at": [-9.7, 44.5, 245.1], "time": "2026-12-07T06:21:40+00:00"}
 {"gun": "rpk", "op": "frame", "role": "eject", "at": [3.4, 44.5, 94.0], "time": "2026-12-07T06:21:40+00:00"}
 {"gun": "rpk", "op": "chamber-seat", "time": "2026-12-07T06:21:40+00:00"}
+{"gun": "rifles/ak_74m", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:17:02+00:00"}

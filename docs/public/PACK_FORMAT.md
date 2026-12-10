@@ -254,7 +254,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 
 - Gun, attachment and magazine models: node `extras.mineassaultRole: "<role>"`, e.g. `{"name":"BarrelEnd.007","extras":{"mineassaultRole":"muzzle"}}`. Model without roles => load error. Rigs on both sides via `Content.semanticRigs()`; every pack glTF in the handshake hash.
 - Singleton roles once per model. Repeatable interfaces: `extras.mineassaultInterface: "<id>"` per member; optic = `sight_eye` + `sight_lens`, rail = `rail_start` + `rail_end`, fixed slot = one `mount_socket`, belt path point = one `belt_guide` (ID `belt_guide_<n>`, path order n). Role repeated within one ID FORBIDDEN. Node names: authoring / render slot / diagnostics only, never role aliases.
-- Interface ID: fixed gun slot => slot key (`sight`, `barrel`); rail slot => the slot's `rail` value. Attachment slots never rails.
+- Interface ID: fixed slot => slot key (`sight`, `barrel`); rail slot => the slot's `rail` value (gun: `rails` entry; attachment: its own model's `rail_start` + `rail_end`, e.g. riser / AK side rail mount).
 - Placement: `parent socket x scale(child.metresPerUnit / parent.metresPerUnit) x inverse(child mount)`, every render context. `hostUnits` child => scale 1. Rail attachment needs `mount_end`: footprint `mount -> mount_end`. `Mount.notch` = rail position, 10 mm steps.
 - Shot exit: deepest fitted semantic `barrel`-slot part or suppressor with `muzzle`; else the gun's `muzzle`. Drives shot origin, zeroing, muzzle effects.
 - Requirements:
@@ -383,13 +383,13 @@ Gun-level only:
 | `accepts` | RL[] attachment defs, non-empty | | y |
 | `default` | RL in `accepts`, fitted when crafted (rail: first free notch) | none | n |
 | `placement` | map attachment RL -> placement | {} | n |
-| `rail` | rail name (gun slots only) | none | n |
+| `rail` | rail name (gun: `rails` key; attachment: own model rail interface) | none | n |
 | `excludes` | sibling slot key[]: those stay empty while this one is filled (either side declaring suffices; shared space, e.g. bottom rail vs underbarrel socket) | [] | n |
 
 placement: `{hide: string[], show: string[]}` = gun nodes while fitted (`show` beats gun `hide`; every context).
 - Frame: parent `mount_socket` (rail: rail frame at the notch) x `S(child / parent metres-per-unit)` x `inverse(mount)`; slot cant = socket roll. Socket / rail nodes posed: nested under a moving part (`feed_cover`, `chamber`) => attachment rides it (`gun-edit reparent`).
 - Rail slots: footprint `[notch * 10, + mount_end distance)` within the rail; attachments on one rail never overlap. Server-checked.
-- Slot key `[a-z0-9_]{1,32}`. Kind keys `sight`, `barrel`, `grip`, `stock`, `laser`, `flashlight`, `slide`, `charm`, `skin`, `magnifier`, `mount`: attachment `slot` (its kind) must equal the key. Any other key = extra mount point (default packs: `rail_<rail>`), accepts any kind. Kind behaviour follows the fitted attachment's kind, not the key: top-level `sight` kind => no iron sight; `magnifier` kind magnifies top-level sights; `barrel` kind / suppressor = shot exit. Nesting depth <= 4.
+- Slot key `[a-z0-9_]{1,32}`. Kind keys `sight`, `barrel`, `grip`, `stock`, `laser`, `flashlight`, `slide`, `charm`, `skin`, `magnifier`, `mount`: attachment `slot` (its kind) must equal the key, or be `mount` (adapter). Any other key = extra mount point (default packs: `rail_<rail>`), accepts any kind. Kind behaviour follows the fitted attachment's kind, not the key: top-level `sight` kind, or uncanted `sight` kind reached only through `mount` kinds => no iron sight; `magnifier` kind (top-level or on `mount` kinds) magnifies those sights; `barrel` kind / suppressor = shot exit. Nesting depth <= 4.
 - Rail frame `+Y` = out of the gun (attachment body side); bottom / side rails rolled about the rail axis.
 - Fitted attachment with `grip_left` (vertical grip, launcher; first in slot order) replaces the gun's `grip_left`: rest hold + family motions retargeted onto it.
 

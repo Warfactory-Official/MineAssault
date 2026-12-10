@@ -71,6 +71,20 @@ public class FitTest {
     }
 
     /** {@code accessory}: extra mount point on the top rail, any kind it lists; excludes {@code mount} both ways. */
+    /** Riser: own 60 mm top rail; rmr 20 mm, optic 60 mm, magnifier 50 mm footprints. */
+    @Test
+    void adapterCarriesItsOwnRail() {
+        Map<Slot, Mount> t = Map.of(Slot.MOUNT, at("riser", 10, Map.of()));
+        List<Slot> sight = List.of(Slot.MOUNT, Slot.SIGHT), mag = List.of(Slot.MOUNT, Slot.MAGNIFIER);
+        assertEquals(60, Fit.railLengthMm(CARBINE, t, sight), 1e-3);
+        assertNull(Fit.check(CARBINE, t, sight, def("rmr"), 4, false), "[40, 60) = rail end");
+        assertEquals(Fit.Refusal.RAIL_RANGE, Fit.check(CARBINE, t, sight, def("rmr"), 5, false), "past end");
+        assertEquals(0, Fit.firstNotch(CARBINE, t, sight, def("optic")), "rail-long optic");
+        assertEquals(Fit.Refusal.RAIL_RANGE, Fit.check(CARBINE, t, sight, def("optic"), 1, false));
+        Map<Slot, Mount> rmr = Map.of(Slot.MOUNT, at("riser", 10, Map.of(Slot.SIGHT, at("rmr", 4, Map.of()))));
+        assertEquals(Fit.Refusal.RAIL_OVERLAP, Fit.check(CARBINE, rmr, mag, def("magnifier"), 0, false), "[0, 50)");
+    }
+
     @Test
     void extraMountPointAndExcludes() {
         Slot accessory = new Slot("accessory");

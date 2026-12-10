@@ -121,3 +121,4 @@
 {"gun": "rpk74m", "op": "chamber-seat", "at": 86.0, "time": "2026-12-07T05:42:46+00:00"}
 {"gun": "m249", "op": "bolt-body", "under": "bolt", "at": [-6.4, 36.0, 0.0], "length": 120, "radius": 7.0, "shape": "carrier", "head": 18, "width": 14, "height": 22, "lift": -6, "time": "2026-12-07T05:42:54+00:00"}
 {"gun": "m249", "op": "port", "side": "right", "box": [[-13.4, 22.0, 22.0], [140.0, 38.0, 78.0]], "time": "2026-12-07T05:42:54+00:00"}
+{"gun": "lmgs/pkm", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:16:34+00:00"}

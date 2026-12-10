@@ -211,12 +211,16 @@ public final class RigValidator {
                 }
             }
         }
-        for (Slot slot : attachment.slots().keySet()) {
-            var mountInterface = rig.interfaceById(slot.key());
-            if (mountInterface == null || !mountInterface.nodes().containsKey(RigRole.MOUNT_SOCKET)) {
-                errors.add("nested slot '" + slot.key() + "' needs mount_socket interface '" + slot.key() + "'");
+        attachment.slots().forEach((slot, sd) -> {
+            String id = sd.rail() == null ? slot.key() : sd.rail();
+            var mountInterface = rig.interfaceById(id);
+            if (sd.rail() == null && (mountInterface == null || !mountInterface.nodes().containsKey(RigRole.MOUNT_SOCKET))) {
+                errors.add("nested slot '" + slot.key() + "' needs mount_socket interface '" + id + "'");
+            } else if (sd.rail() != null && (mountInterface == null || !mountInterface.nodes().containsKey(RigRole.RAIL_START)
+                    || !mountInterface.nodes().containsKey(RigRole.RAIL_END))) {
+                errors.add("nested slot '" + slot.key() + "' needs rail_start + rail_end interface '" + id + "'");
             }
-        }
+        });
         if (rig.has(RigRole.MOUNT) && rig.has(RigRole.MOUNT_END)) {
             axis(List.of(rig.require(RigRole.MOUNT), rig.require(RigRole.MOUNT_END)), errors,
                     "attachment mount footprint");

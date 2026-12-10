@@ -14,7 +14,7 @@ import java.util.Map;
 
 /**
  * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model
- * units. {@code slots}: nested, never rails. {@code weapon}: underbarrel weapon (internal feed; id + display + rig =
+ * units. {@code slots}: nested; rail = interface of this model. {@code weapon}: underbarrel weapon (internal feed; id + display + rig =
  * the attachment's), fired from its own MUZZLE while selected ({@code Underbarrel}). {@code durability}: suppressors only.
  */
 public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,

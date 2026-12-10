@@ -81,3 +81,7 @@
 {"gun": "marksman/vss", "op": "frame", "role": "eject", "by": [0, -6.79, 0], "time": "2026-12-07T10:36:58+00:00"}
 {"gun": "marksman/vss", "op": "frame", "role": "chamber_seat", "by": [0, -6.79, 0], "time": "2026-12-07T10:36:58+00:00"}
 {"gun": "marksman/vss", "op": "frame", "role": "mount_socket:barrel", "by": [0, -6.79, 0], "time": "2026-12-07T10:36:58+00:00"}
+{"gun": "marksman/svd", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:16:38+00:00"}
+{"gun": "marksman/svdk", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:16:43+00:00"}
+{"gun": "marksman/svds", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:16:46+00:00"}
+{"gun": "marksman/vss", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:16:49+00:00"}

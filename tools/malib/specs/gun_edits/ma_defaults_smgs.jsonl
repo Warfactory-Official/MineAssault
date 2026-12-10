@@ -103,3 +103,4 @@
 {"gun": "colt9mm", "op": "part", "role": "mag_release", "grab": "left_end", "time": "2026-12-07T12:20:00+00:00"}
 {"gun": "colt9mm", "op": "frame", "role": "elbow_left", "at": [-249.4, -359.3, 55.1], "time": "2026-12-07T12:21:33+00:00"}
 {"gun": "colt9mm", "op": "frame", "role": "elbow_right", "at": [210.6, -462.3, 255.1], "time": "2026-12-07T12:21:33+00:00"}
+{"gun": "smgs/bizon", "op": "def", "path": "slots.sight.accepts", "value": ["ma_attachments:1p63", "ma_attachments:okp7", "ma_attachments:pk_as", "ma_attachments:pso1", "ma_attachments:ak_side_rail"], "time": "2026-12-10T15:17:06+00:00"}

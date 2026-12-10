@@ -81,6 +81,18 @@ class SightsTest {
                 .toList(), "up: top sight x3, canted untouched");
     }
 
+    /** Sight + magnifier on a mount-kind riser: sight replaces the irons, magnifier multiplies it. */
+    @Test
+    void sightOnAnAdapterIsTheMainSight() {
+        Map<Slot, Mount> t = Map.of(Slot.MOUNT, at("riser", 0, Map.of(Slot.SIGHT, at("rmr", 0, Map.of()),
+                Slot.MAGNIFIER, at("magnifier", 1, Map.of()))));
+        GunState s = state(t);
+        List<Sights.Sight> l = Sights.list(CARBINE, s);
+        assertEquals(List.of(Slot.MOUNT, Slot.SIGHT), l.getFirst().path(), "no irons");
+        assertEquals(1F, l.getFirst().zoom());
+        assertEquals(3F, Sights.list(CARBINE, s.withMagnifier(true)).getFirst().zoom());
+    }
+
     /** PiP: world keeps the gun's ADS zoom (magnification lives in the picture), raised magnifier not applied. */
     @Test
     void pipSightKeepsGunZoom() {

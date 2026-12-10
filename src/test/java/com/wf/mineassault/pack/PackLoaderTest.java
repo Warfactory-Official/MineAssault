@@ -112,7 +112,7 @@ class PackLoaderTest {
                 c.calibres().keySet());
         assertEquals(6, c.magazines().size());
         assertEquals(16, c.guns().size());
-        assertEquals(13, c.attachments().size());
+        assertEquals(14, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
         assertEquals(rl("matestg:spread"), c.guns().get(rl("matestg:carbine")).poseSet());
@@ -452,7 +452,7 @@ class PackLoaderTest {
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(Pack.Origin.JAR, Pack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
-            assertEquals(44, c.defCount());
+            assertEquals(45, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
             Content c = PackTestHost.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
@@ -851,7 +851,7 @@ class PackLoaderTest {
                         .add("translation", JsonParser.parseString("[0,0.533333,0.426667]")))),
                         CARBINE, "slots: defaults on rail top need 1"),
                 new Case("attachment rail", edit(OPTIC, o -> o.getAsJsonObject("slots").getAsJsonObject("sight")
-                        .addProperty("rail", "top")), OPTIC, "slots.sight.rail: rails on attachment slots unsupported"),
+                        .addProperty("rail", "top")), OPTIC, "nested slot 'sight' needs rail_start + rail_end interface 'top'"),
                 new Case("nested slot kind", edit(OPTIC, o -> o.getAsJsonObject("slots").getAsJsonObject("sight")
                         .getAsJsonArray("accepts").add("matest:suppressor")), OPTIC,
                         "slots.sight.accepts matest:suppressor: attachment slot barrel"),
@@ -1033,7 +1033,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(44, load(copy()).defCount());
+        assertEquals(45, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -1159,7 +1159,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(44, load(dir).defCount());
+        assertEquals(45, load(dir).defCount());
     }
 
     @Test

@@ -1,0 +1,68 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "nodes": [
+  {
+   "name": "root",
+   "extras": {
+    "mineassaultRole": "root"
+   },
+   "children": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "name": "mount",
+   "extras": {
+    "mineassaultRole": "mount"
+   }
+  },
+  {
+   "name": "mount_end",
+   "translation": [
+    0.0,
+    0.0,
+    -0.533333
+   ],
+   "extras": {
+    "mineassaultRole": "mount_end"
+   }
+  },
+  {
+   "name": "rail_top_start",
+   "translation": [
+    0.0,
+    0.4,
+    0.0
+   ],
+   "extras": {
+    "mineassaultRole": "rail_start",
+    "mineassaultInterface": "top"
+   }
+  },
+  {
+   "name": "rail_top_end",
+   "translation": [
+    0.0,
+    0.4,
+    -0.64
+   ],
+   "extras": {
+    "mineassaultRole": "rail_end",
+    "mineassaultInterface": "top"
+   }
+  }
+ ],
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "slot": "mount",
+ "slots": {
+  "sight": {
+   "rail": "top",
+   "accepts": [
+    "matest:rmr",
+    "matest:optic"
+   ]
+  },
+  "magnifier": {
+   "rail": "top",
+   "accepts": [
+    "matest:magnifier"
+   ]
+  }
+ },
+ "massKg": 0.1,
+ "model": "matest:models/riser.gltf"
+}

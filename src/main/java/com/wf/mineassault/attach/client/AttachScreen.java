@@ -18,6 +18,7 @@ import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.SemanticMount;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Slot;
@@ -57,6 +58,9 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     private static final int CELL = 20, PICK_COLS = 6, MARKER = 3, TILE = 32, GAP = 4, EDGE = 8, PANEL_H = 26;
     private static final int TILE_BG = 0xE0141B1E, TILE_EDGE = 0xFF6B7478, ANCHOR = 0xFF20E020, PICKED = 0xFFFFD060;
     private static final float DRAG_DEG_PER_PX = 0.6F;
+    /** Fit jolt: damped spring {@code e^(-t / TAU) sin(2 pi HZ t)}; drop in GUI px, roll in deg. */
+    private static final float JOLT_HZ = 9, JOLT_TAU_S = 0.09F, JOLT_S = 0.6F, JOLT_PX = 7, JOLT_DEG = 3;
+    private long joltNanos = Long.MIN_VALUE;
     @Nullable
     private static AttachScreen open;
     @Nullable
@@ -71,8 +75,8 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     /** Slot markers parallel to {@link #paths}: x, y GUI px; {@link #NO_MARKER} = none. */
     private float[] markers = new float[0];
     private static final float NO_MARKER = -1e6F;
-    /** Rail of the dragged slot, GUI px: start xy, end xy. */
-    private final float[] rail = new float[4];
+    /** Rail per entry of {@link #paths}, GUI px: start xy, end xy; {@link #NO_MARKER} = not on a rail. */
+    private float[] rails = new float[0];
     @Nullable
     private List<Slot> dragging;
     private int dragNotch;
@@ -81,8 +85,6 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     private boolean draggingCheek;
     private int cheekNotch;
     private boolean rotating;
-    /** Anchor per entry of {@link #paths}: x, y GUI px (nested: parent's); {@link #NO_MARKER} = none. */
-    private float[] anchors = new float[0];
     /** Tile per entry of {@link #paths}: x, y GUI px (top-left). */
     private int[] tileXY = new int[0];
     private boolean[] tileTop = new boolean[0];
@@ -144,6 +146,9 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         }
         GunState s = LocalGun.state(pl.getMainHandItem());
         if (!s.equals(shown) || g.def() != def) {
+            if (shown != null && g.def() == def && count(s.attachments()) > count(shown.attachments())) {
+                joltNanos = System.nanoTime();
+            }
             shown = s;
             def = g.def();
             rebuild(pl.getInventory(), s);
@@ -173,6 +178,14 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
                 entries.add(new Entry(new ItemStack(a), a.def(), slot, on));
             }
         }
+    }
+
+    private static int count(Map<Slot, Mount> level) {
+        int n = level.size();
+        for (Mount m : level.values()) {
+            n += count(m.children());
+        }
+        return n;
     }
 
     private void walk(Map<Slot, GunDef.SlotDef> defs, Map<Slot, Mount> level, List<Slot> path) {
@@ -215,11 +228,11 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         for (int i = 0; i < n; i++) {
             order.add(i);
         }
-        order.sort(Comparator.comparingDouble(i -> anchors[i * 2] == NO_MARKER ? Float.MAX_VALUE : anchors[i * 2 + 1]));
+        order.sort(Comparator.comparingDouble(i -> markers[i * 2] == NO_MARKER ? Float.MAX_VALUE : markers[i * 2 + 1]));
         int up = (n + 1) / 2;
         for (int k = 0; k < n; k++) {
             int i = order.get(k);
-            tileTop[i] = k < up && anchors[i * 2] != NO_MARKER;
+            tileTop[i] = k < up && markers[i * 2] != NO_MARKER;
         }
         List<Integer> top = new ArrayList<>(), bottom = new ArrayList<>();
         for (int i = 0; i < n; i++) {
@@ -233,7 +246,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         if (tiles.isEmpty()) {
             return;
         }
-        tiles.sort(Comparator.comparingDouble(i -> anchors[i * 2] == NO_MARKER ? Float.MAX_VALUE : anchors[i * 2]));
+        tiles.sort(Comparator.comparingDouble(i -> markers[i * 2] == NO_MARKER ? Float.MAX_VALUE : markers[i * 2]));
         int cap = Math.max(1, (width - 2 * EDGE + GAP) / (TILE + GAP));
         int rows = (tiles.size() + cap - 1) / cap, per = (tiles.size() + rows - 1) / rows;
         for (int r = 0; r < rows; r++) {
@@ -383,14 +396,15 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     /** Fitting notch of the mount at {@code path} nearest the cursor's projection on the drawn rail; kept if none. */
     private int nearestNotch(List<Slot> path, double mx, double my) {
         GunDef.SlotDef sd = Tree.slot(def, shown.attachments(), path);
-        float t = along(rail, mx, my);
+        int i = paths.indexOf(path);
+        float t = i < 0 || rails[i * 4] == NO_MARKER ? Float.NaN : along(Arrays.copyOfRange(rails, i * 4, i * 4 + 4), mx, my);
         if (Float.isNaN(t)) {
             return dragNotch;
         }
-        float want = t * def.railLengthMm(sd.rail()) / GunDef.Rail.PITCH_MM;
+        float want = t * Fit.railLengthMm(def, shown.attachments(), path) / GunDef.Rail.PITCH_MM;
         Mount m = Tree.mount(shown.attachments(), path);
         int best = dragNotch;
-        for (int k = 0; k < def.railNotches(sd.rail()); k++) {
+        for (int k = 0; k < Fit.railNotches(def, shown.attachments(), path); k++) {
             if (Fit.check(def, shown.attachments(), path, m.def(), k, true) == null
                     && Math.abs(k - want) < Math.abs(best - want)) {
                 best = k;
@@ -512,6 +526,12 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(width / 2F, gunY(), 400);
+        float t = (System.nanoTime() - joltNanos) / 1e9F;
+        if (t >= 0 && t < JOLT_S) {
+            float k = (float) (Math.exp(-t / JOLT_TAU_S) * Math.sin(2 * Math.PI * JOLT_HZ * t));
+            ps.translate(0, k * JOLT_PX, 0);
+            ps.mulPose(Axis.ZP.rotationDegrees(k * JOLT_DEG));
+        }
         ps.scale(size, -size, size);
         ps.mulPose(Axis.XP.rotationDegrees(pitch));
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
@@ -528,11 +548,15 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         Lighting.setupFor3DItems();
     }
 
-    /** Gun-level slot anchors at their sockets (rail: the mount's notch, else the rail's middle); nested -> parent's. */
+    /**
+     * Slot anchors: gun sockets / rails posed (palette), nested ones at the parent attachment's rest frame
+     * ({@link MountChain}); rail slot => the mount's notch, empty => the rail's middle.
+     */
     private void drawMarkers(GuiGraphics g, ItemStack gun, int mx, int my) {
         markers = new float[paths.size() * 2];
+        rails = new float[paths.size() * 4];
         Arrays.fill(markers, NO_MARKER);
-        anchors = markers;
+        Arrays.fill(rails, NO_MARKER);
         PackItemAppearance app = ItemExtensions.appearance(gun.getItem());
         Matrix4f[] palette = app == null ? null : app.idlePalette();
         GemRenderGltfModel model = app == null ? null : app.model(gun, ItemDisplayContext.GUI);
@@ -544,34 +568,47 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         drawCheek(g, palette, placed, s, mx, my);
         for (int i = 0; i < paths.size(); i++) {
             List<Slot> path = paths.get(i);
-            if (path.size() != 1) {
+            GunDef.SlotDef sd = Tree.slot(def, s.attachments(), path);
+            Mount m = Tree.mount(s.attachments(), path);
+            List<Slot> up = path.subList(0, path.size() - 1);
+            Mount parent = up.isEmpty() ? null : Tree.mount(s.attachments(), up);
+            if (!up.isEmpty() && parent == null) {
                 continue;
             }
-            GunDef.SlotDef sd = def.slots().get(path.getFirst());
-            Mount m = s.attachments().get(path.getFirst());
-            boolean onRail = sd.rail() != null && railEnds(model, palette, sd.rail(), placed);
-            if (onRail) {
-                float t = m != null ? m.notch() * GunDef.Rail.PITCH_MM / def.railLengthMm(sd.rail()) : 0.5F;
-                if (dragging != null && dragging.equals(path)) {
-                    drawRail(g, path, m);
+            SemanticRig rig = parent == null ? def.semanticRig() : parent.def().semanticRig();
+            Matrix4f frame = new Matrix4f(placed);
+            if (parent != null) {
+                frame.mul(MountChain.frame(def, s.attachments(), s.magnifier(), up));
+            }
+            if (sd.rail() != null) {
+                SemanticInterface r = rig.interfaceById(sd.rail());
+                int a = r.require(RigRole.RAIL_START).nodeSlot(), b = r.require(RigRole.RAIL_END).nodeSlot();
+                if (parent == null) {
+                    frame.transformPosition(palette[a].getTranslation(p));
+                    frame.transformPosition(palette[b].getTranslation(q));
+                } else {
+                    frame.transformPosition(r.require(RigRole.RAIL_START).referenceTransform().getTranslation(p));
+                    frame.transformPosition(r.require(RigRole.RAIL_END).referenceTransform().getTranslation(q));
                 }
-                p.set(rail[0] + (rail[2] - rail[0]) * t, rail[1] + (rail[3] - rail[1]) * t, 0);
-            } else if (!socket(model, palette, path.getFirst(), sd)) {
-                continue;
+                rails[i * 4] = p.x;
+                rails[i * 4 + 1] = p.y;
+                rails[i * 4 + 2] = q.x;
+                rails[i * 4 + 3] = q.y;
+                float t = m != null ? m.notch() * GunDef.Rail.PITCH_MM / Fit.railLengthMm(def, s.attachments(), path) : 0.5F;
+                if (path.equals(dragging)) {
+                    drawRail(g, path, m, i);
+                }
+                p.set(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t, 0);
             } else {
-                placed.transformPosition(socket.getTranslation(p));
+                Matrix4f at = parent == null ? SemanticMount.socket(rig, path.getLast().key(), palette, socket)
+                        : SemanticMount.socket(rig, path.getLast().key());
+                if (at == null) {
+                    continue;
+                }
+                frame.transformPosition(at.getTranslation(p));
             }
             markers[i * 2] = p.x;
             markers[i * 2 + 1] = p.y;
-        }
-        anchors = markers.clone();
-        for (int i = 0; i < paths.size(); i++) {
-            List<Slot> path = paths.get(i);
-            int parent = path.size() == 1 ? -1 : paths.indexOf(path.subList(0, path.size() - 1));
-            if (parent >= 0) {
-                anchors[i * 2] = anchors[parent * 2];
-                anchors[i * 2 + 1] = anchors[parent * 2 + 1];
-            }
         }
     }
 
@@ -581,11 +618,12 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         if (hover == null) {
             return;
         }
-        Mount m = Guns.state(gun).attachments().get(hover.getFirst());
+        Map<Slot, Mount> tree = Guns.state(gun).attachments();
+        Mount m = Tree.mount(tree, hover);
         List<Component> lines = new ArrayList<>();
-        lines.add(slotName(hover.getFirst()));
+        lines.add(tabName(hover));
         lines.add(m == null ? Component.translatable("mineassault.attach.empty") : new ItemStack(m.item()).getHoverName());
-        if (m != null && def.slots().get(hover.getFirst()).rail() != null) {
+        if (m != null && Tree.slot(def, tree, hover).rail() != null) {
             lines.add(Component.translatable("mineassault.attach.drag"));
         }
         g.renderComponentTooltip(font, lines, mx, my);
@@ -624,43 +662,24 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         }
     }
 
-    /** Fitting notches of the dragged mount along the drawn rail: green fits, red refused. */
-    private void drawRail(GuiGraphics g, List<Slot> path, Mount m) {
-        GunDef.SlotDef sd = def.slots().get(path.getFirst());
-        int n = def.railNotches(sd.rail());
-        float len = def.railLengthMm(sd.rail());
+    /** Fitting notches of the dragged mount along its drawn rail ({@code i}: path index): green fits, red refused. */
+    private void drawRail(GuiGraphics g, List<Slot> path, Mount m, int i) {
+        int n = Fit.railNotches(def, shown.attachments(), path);
+        float len = Fit.railLengthMm(def, shown.attachments(), path);
         for (int k = 0; k < n; k++) {
             float t = k * GunDef.Rail.PITCH_MM / len;
-            int x = Math.round(rail[0] + (rail[2] - rail[0]) * t), y = Math.round(rail[1] + (rail[3] - rail[1]) * t);
+            int x = Math.round(rails[i * 4] + (rails[i * 4 + 2] - rails[i * 4]) * t);
+            int y = Math.round(rails[i * 4 + 1] + (rails[i * 4 + 3] - rails[i * 4 + 1]) * t);
             boolean fits = Fit.check(def, shown.attachments(), path, m.def(), k, true) == null;
             g.fill(x - 1, y - 1, x + 1, y + 1, fits ? 0xFF40E040 : 0xFFE04040);
         }
-    }
-
-    /** Rail {@code id} start / end -> {@link #rail}, GUI px. */
-    private boolean railEnds(GemRenderGltfModel model, Matrix4f[] palette, String id, Matrix4fc placed) {
-        SemanticInterface semantic = def.semanticRig().interfaceById(id);
-        int a = semantic.require(RigRole.RAIL_START).nodeSlot();
-        int b = semantic.require(RigRole.RAIL_END).nodeSlot();
-        placed.transformPosition(palette[a].getTranslation(p));
-        placed.transformPosition(palette[b].getTranslation(q));
-        rail[0] = p.x;
-        rail[1] = p.y;
-        rail[2] = q.x;
-        rail[3] = q.y;
-        return true;
-    }
-
-    /** Fixed gun-level socket of {@code slot} -> {@link #socket}, model space; false none. */
-    private boolean socket(GemRenderGltfModel model, Matrix4f[] palette, Slot slot, GunDef.SlotDef sd) {
-        return SemanticMount.socket(def.semanticRig(), slot.key(), palette, socket) != null;
     }
 
     /** Leader lines, anchors, tiles: fitted icon / empty label, badge when the fitted attachment has slots. */
     private void drawTiles(GuiGraphics g, int mx, int my) {
         int hover = tileAt(mx, my);
         for (int i = 0; i < paths.size(); i++) {
-            float ax = anchors[i * 2], ay = anchors[i * 2 + 1];
+            float ax = markers[i * 2], ay = markers[i * 2 + 1];
             if (ax == NO_MARKER) {
                 continue;
             }
@@ -669,8 +688,8 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             line(g, ax, ay, Math.clamp(ax, x, x + TILE), Math.clamp(ay, y, y + TILE), hot ? 1.5F : 1, hot ? PICKED : 0xE0FFFFFF);
         }
         for (int i = 0; i < paths.size(); i++) {
-            float ax = anchors[i * 2], ay = anchors[i * 2 + 1];
-            if (paths.get(i).size() == 1 && ax != NO_MARKER) {
+            float ax = markers[i * 2], ay = markers[i * 2 + 1];
+            if (ax != NO_MARKER) {
                 int x = Math.round(ax), y = Math.round(ay);
                 g.fill(x - MARKER - 1, y - MARKER - 1, x + MARKER + 1, y + MARKER + 1, 0xFF000000);
                 g.fill(x - MARKER, y - MARKER, x + MARKER, y + MARKER, i == hover || i == selected && pick != null ? PICKED : ANCHOR);

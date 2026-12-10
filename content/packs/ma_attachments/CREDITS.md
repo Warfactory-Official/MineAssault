@@ -52,3 +52,4 @@
 - `models/ta31_acog.glb`: Original MineAssault model (tools/blender_attachments.py)
 - `models/reflex_rds.glb`: Original MineAssault model (tools/blender_attachments.py)
 - `models/rail_laser.glb`: Original MineAssault model (tools/blender_attachments.py)
+- `models/ak_side_rail.glb`: Warzone 0.1 (jonnyboy) AKM side mount, cut from the gun model

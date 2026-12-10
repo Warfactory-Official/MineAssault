@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Sights the mounted tree offers, both sides: iron (no top-level sight-kind mount, or no mounted sight at all) first,
- * then every mounted sight depth first, slots in {@link Slot} order. Never empty.
+ * Sights the mounted tree offers, both sides: iron (no top-level sight-kind mount nor {@link #main} sight, or no
+ * mounted sight at all) first, then every mounted sight depth first, slots in {@link Slot} order. Never empty.
  */
 public final class Sights {
     /**
@@ -103,18 +103,24 @@ public final class Sights {
         }
     }
 
+    /** Sight-kind mount only on {@link Slot#MOUNT}-kind adapters, not canted: replaces the irons. */
+    private static boolean main(GunState s, Sight x) {
+        return x.path() != null && Slot.SIGHT.equals(Tree.mount(s.attachments(), x.path()).def().slot())
+                && Tree.viaAdapters(s.attachments(), x.path()) && (x.path().size() == 1 || Math.abs(x.cant()) <= CANTED_MIN_DEG);
+    }
+
     public static List<Sight> list(GunDef gun, GunState s) {
         Sight weapon = weapon(gun, s);
         if (weapon != null) {
             return List.of(weapon);
         }
         List<Sight> out = new ArrayList<>(2);
-        Mount mag = Tree.kind(s.attachments(), Slot.MAGNIFIER);
+        Mount mag = Tree.primary(s.attachments(), Slot.MAGNIFIER);
         float magnify = s.magnifier() && mag != null && mag.def().magnifier() != null
                 ? mag.def().magnifier().zoom() : 1;
         walk(gun, s, gun.slots(), s.attachments(), new ArrayList<>(), magnify, out, gun.semanticRig(),
                 gun.metresPerUnit(), new Matrix4f(), s.magnifier());
-        if (out.isEmpty() || Tree.kind(s.attachments(), Slot.SIGHT) == null) {
+        if (out.isEmpty() || Tree.kind(s.attachments(), Slot.SIGHT) == null && out.stream().noneMatch(x -> main(s, x))) {
             float[] bore = SightFrames.iron(gun, s);
             out.addFirst(new Sight(null, 0, gun.ads().zoom(), 0, false, bore[0], bore[1],
                     gun.ads().zeros(), s.ironZero(), 0, 0, ironLine(gun), null, 0, false));
@@ -168,7 +174,7 @@ public final class Sights {
 
     /** Magnifier toggle has an effect: magnifier slot or an integrated magnifier anywhere in the tree. */
     public static boolean magnifiable(GunState s) {
-        Mount m = Tree.kind(s.attachments(), Slot.MAGNIFIER);
+        Mount m = Tree.primary(s.attachments(), Slot.MAGNIFIER);
         return m != null && m.def().magnifier() != null || Tree.any(s.attachments(), x -> x.def().magnifier() != null && x.def().magnifier().channel() != null);
     }
 
@@ -216,7 +222,8 @@ public final class Sights {
                 float cant = SightFrames.cant(eye);
                 float[] bore = SightFrames.offset(gun, eye, state);
                 float zoom = mode.worldZoom(gun.ads().zoom())
-                        * (!mode.pip() && path.size() == 1 && Slot.SIGHT.equals(a.slot()) && cant == 0 ? magnify : 1);
+                        * (!mode.pip() && Tree.viaAdapters(state.attachments(), path) && Slot.SIGHT.equals(a.slot()) && cant == 0
+                        ? magnify : 1);
                 out.add(new Sight(List.copyOf(path), channel, zoom, cant, mode.pip(), bore[0], bore[1], mode.zeros(),
                         m.zero(), mode.misalignmentYaw(), mode.misalignmentPitch(), eye, lens, m.range(),
                         mode.nvgCompatible()));

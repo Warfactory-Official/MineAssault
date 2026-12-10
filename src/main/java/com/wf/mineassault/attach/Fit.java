@@ -67,7 +67,7 @@ public final class Fit {
         if (sd.rail() == null) {
             return null;
         }
-        float railLength = railLengthMm(gun, tree, path, sd.rail());
+        float railLength = railLengthMm(gun, tree, path);
         float host = Tree.metresPerUnit(gun, tree, path.subList(0, path.size() - 1));
         float footprint = a.mountingFootprintMm(host);
         float from = notch * GunDef.Rail.PITCH_MM;
@@ -113,9 +113,7 @@ public final class Fit {
     /** Lowest notch where {@code a} fits at {@code path}; -1 none. Off-rail => 0 when it fits. */
     public static int firstNotch(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, AttachmentDef a) {
         GunDef.SlotDef sd = Tree.slot(gun, tree, path);
-        int n = sd == null || sd.rail() == null ? 1
-                : Math.max(1, (int) Math.floor(railLengthMm(gun, tree, path, sd.rail()) / GunDef.Rail.PITCH_MM
-                + 1e-4) + 1);
+        int n = sd == null || sd.rail() == null ? 1 : railNotches(gun, tree, path);
         for (int k = 0; k < n; k++) {
             if (check(gun, tree, path, a, k, false) == null) {
                 return k;
@@ -124,8 +122,14 @@ public final class Fit {
         return -1;
     }
 
-    private static float railLengthMm(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, String railId) {
-        return SemanticMount.railLengthMm(MountChain.rig(gun, tree, path.subList(0, path.size() - 1)).interfaceById(railId),
-                Tree.metresPerUnit(gun, tree, path.subList(0, path.size() - 1)));
+    /** Length of the rail slot {@code path} sits on (gun's or its parent attachment's), mm. */
+    public static float railLengthMm(GunDef gun, Map<Slot, Mount> tree, List<Slot> path) {
+        List<Slot> parent = path.subList(0, path.size() - 1);
+        return SemanticMount.railLengthMm(MountChain.rig(gun, tree, parent).interfaceById(Tree.slot(gun, tree, path).rail()),
+                Tree.metresPerUnit(gun, tree, parent));
+    }
+
+    public static int railNotches(GunDef gun, Map<Slot, Mount> tree, List<Slot> path) {
+        return Math.max(1, (int) Math.floor(railLengthMm(gun, tree, path) / GunDef.Rail.PITCH_MM + 1e-4) + 1);
     }
 }

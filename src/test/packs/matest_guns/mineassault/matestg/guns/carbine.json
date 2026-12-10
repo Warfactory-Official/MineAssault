@@ -50,7 +50,8 @@
     "mount": {
       "rail": "top",
       "accepts": [
-        "matest:offset_mount"
+        "matest:offset_mount",
+        "matest:riser"
       ]
     },
     "flashlight": {

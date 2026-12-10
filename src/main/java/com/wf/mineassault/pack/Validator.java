@@ -27,6 +27,7 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** Cross-reference checks over schema-valid defs. A reference into another pack needs it in {@code requires}. */
@@ -1005,17 +1006,25 @@ final class Validator {
     }
 
     /**
-     * Gun slots or an attachment's own ({@code rails} empty). Kind-keyed slot accepts that kind only. Rail slots: rail
-     * declared, every accepted attachment has a MOUNT -> MOUNT_END footprint no longer than the rail; defaults on one
-     * rail fit side by side.
+     * Gun slots or an attachment's own ({@code rails} empty; rail = its model's RAIL_START / RAIL_END interface).
+     * Kind-keyed slot accepts that kind or {@link Slot#MOUNT} adapters. Rail slots: every accepted attachment has a
+     * MOUNT -> MOUNT_END footprint no longer than the rail; defaults on one rail fit side by side.
      */
     private void slots(RawDef d, Map<Slot, GunDef.SlotDef> slots, @Nullable Model info,
                        Map<String, GunDef.Rail> rails) {
         Map<String, Float> defaultLength = new HashMap<>();
         GunDef gun = defs.get(d.id()) instanceof GunDef g && g.semanticRig() != null ? g : null;
+        AttachmentDef self = defs.get(d.id()) instanceof AttachmentDef a && a.semanticRig() != null ? a : null;
+        float host = gun != null ? gun.metresPerUnit() : self != null
+                ? self.metresPerUnit(GunDef.MODEL_METRES_PER_UNIT) : GunDef.MODEL_METRES_PER_UNIT;
+        Function<String, Float> railLength = r -> gun != null ? gun.railLengthMm(r)
+                : SemanticMount.railLengthMm(self.semanticRig().interfaceById(r), host);
         slots.forEach((slot, sd) -> {
             String where = "slots." + slot.key();
-            boolean rail = sd.rail() != null && rails.containsKey(sd.rail());
+            boolean rail = sd.rail() != null && (rails.containsKey(sd.rail()) || self != null
+                    && self.semanticRig().interfaceById(sd.rail()) != null
+                    && self.semanticRig().interfaceById(sd.rail()).get(RigRole.RAIL_START) != null
+                    && self.semanticRig().interfaceById(sd.rail()).get(RigRole.RAIL_END) != null);
             if (sd.rail() != null && !rail) {
                 err(d, where + ".rail: no rail '" + sd.rail() + "'");
             }
@@ -1024,31 +1033,30 @@ final class Validator {
                     err(d, where + ".excludes " + x.key() + ": no sibling slot");
                 }
             }
-            float host = gun != null ? gun.metresPerUnit() : GunDef.MODEL_METRES_PER_UNIT;
             for (ResourceLocation a : sd.accepts()) {
                 if (!(defs.get(a) instanceof AttachmentDef ad)) {
                     err(d, where + ".accepts " + a + ": no such attachment");
-                } else if (Slot.KINDS.contains(slot) && !ad.slot().equals(slot)) {
+                } else if (Slot.KINDS.contains(slot) && !ad.slot().equals(slot) && !ad.slot().equals(Slot.MOUNT)) {
                     err(d, where + ".accepts " + a + ": attachment slot " + ad.slot().key());
                 } else {
                     ref(d, where, raw.get(a).pack());
-                    if (rail && gun != null && ad.semanticRig() != null) {
+                    if (rail && (gun != null || self != null) && ad.semanticRig() != null) {
                         if (!ad.semanticRig().has(RigRole.MOUNT_END)) {
                             err(d, where + ".accepts " + a + ": rail attachment needs a mount_end frame");
                             continue;
                         }
-                        float railLength = gun.railLengthMm(sd.rail());
+                        float length = railLength.apply(sd.rail());
                         float footprint = ad.mountingFootprintMm(host);
-                        if (footprint <= 0 || footprint > railLength) {
+                        if (footprint <= 0 || footprint > length) {
                             err(d, where + ".accepts " + a + ": mount footprint " + footprint + " mm off rail "
-                                    + sd.rail() + " (" + railLength + " mm)");
+                                    + sd.rail() + " (" + length + " mm)");
                         }
                     }
                 }
             }
             if (sd.defaultAttachment() != null && !sd.accepts().contains(sd.defaultAttachment())) {
                 err(d, where + ".default: not in accepts");
-            } else if (rail && gun != null && sd.defaultAttachment() != null
+            } else if (rail && (gun != null || self != null) && sd.defaultAttachment() != null
                     && defs.get(sd.defaultAttachment()) instanceof AttachmentDef ad && ad.semanticRig() != null
                     && ad.semanticRig().has(RigRole.MOUNT_END)) {
                 defaultLength.merge(sd.rail(), ad.mountingFootprintMm(host), Float::sum);
@@ -1062,9 +1070,9 @@ final class Validator {
             });
         });
         defaultLength.forEach((r, len) -> {
-            float railLength = gun.railLengthMm(r);
-            if (len > railLength) {
-                err(d, "slots: defaults on rail " + r + " need " + len + " mm, rail " + railLength);
+            float length = railLength.apply(r);
+            if (len > length) {
+                err(d, "slots: defaults on rail " + r + " need " + len + " mm, rail " + length);
             }
         });
     }

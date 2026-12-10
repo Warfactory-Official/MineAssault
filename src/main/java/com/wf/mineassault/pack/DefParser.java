@@ -717,11 +717,6 @@ final class DefParser {
         MassProperties massProperties = massProperties(definitionObject, massKg, s);
         float rear = definitionObject.num("rear", 0, Range.ANY);
         Map<Slot, GunDef.SlotDef> slots = Slot.sorted(definitionObject.map("slots", DefParser::slotKey, DefParser::slot));
-        slots.forEach((k, sd) -> {
-            if (sd.rail() != null) {
-                s.add("slots." + k.key() + ".rail", "rails on attachment slots unsupported");
-            }
-        });
         boolean hostUnits = definitionObject.bool("hostUnits", false);
         Laser laser = laser(definitionObject, s);
         Flashlight flashlight = flashlight(definitionObject, slot, s);

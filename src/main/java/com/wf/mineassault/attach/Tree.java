@@ -41,6 +41,34 @@ public final class Tree {
         return null;
     }
 
+    /** First mount of kind {@code kind} in {@code level} or under its {@link Slot#MOUNT}-kind adapters; null => none. */
+    @Nullable
+    public static Mount primary(Map<Slot, Mount> level, Slot kind) {
+        Mount direct = kind(level, kind);
+        if (direct != null) {
+            return direct;
+        }
+        for (Mount m : level.values()) {
+            if (m.def().slot().equals(Slot.MOUNT)) {
+                Mount under = primary(m.children(), kind);
+                if (under != null) {
+                    return under;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Every mount above the leaf of {@code path} is {@link Slot#MOUNT} kind (top level: true). */
+    public static boolean viaAdapters(Map<Slot, Mount> tree, List<Slot> path) {
+        for (int i = 1; i < path.size(); i++) {
+            if (!mount(tree, path.subList(0, i)).def().slot().equals(Slot.MOUNT)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Some mount at any depth of {@code level} satisfies {@code test}. */
     public static boolean any(Map<Slot, Mount> level, Predicate<Mount> test) {
         for (Mount m : level.values()) {
