@@ -154,7 +154,8 @@
     "ma_rocket": 0
   },
   "smoke": 3,
-  "guided": {
+  "delivery": {
+    "type": "guided",
     "seeker": "infrared",
     "missile": "wflib:9m32m",
     "lockTime": 2.0,

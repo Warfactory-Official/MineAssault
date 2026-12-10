@@ -280,7 +280,7 @@ public final class PackGameTest {
                                 GunGameTest.runs(1, r, m.capacity()))));
                     }
                     s.set(st);
-                    List<ServerFire.Verdict> v = s.fire(0, 100, FireGameTest.aim(0));
+                    List<ServerFire.Verdict> v = s.pull(0, 100, FireGameTest.aim(0));
                     List<ShotAck> acks = s.acks();
                     if (!v.equals(List.of(ServerFire.Verdict.FIRED)) || acks.size() != 1 || !acks.getFirst().accepted()) {
                         bad.add(id + ": " + v + " " + acks);

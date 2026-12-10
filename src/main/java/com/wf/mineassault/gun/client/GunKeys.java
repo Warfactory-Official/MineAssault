@@ -28,9 +28,12 @@ public final class GunKeys {
     public static final KeyMapping BARREL = key("barrel", GLFW.GLFW_KEY_Y);
     public static final KeyMapping SERVICE = key("service", GLFW.GLFW_KEY_SEMICOLON);
     public static final KeyMapping CLEAN = key("clean", GLFW.GLFW_KEY_APOSTROPHE);
+    public static final KeyMapping ALT_FIRE = new KeyMapping("key.mineassault.alt_fire", KeyConflictContext.IN_GAME,
+            InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_5, CATEGORY);
+    public static final KeyMapping GRIP = key("grip", GLFW.GLFW_KEY_I);
     private static final KeyMapping[] ALL = {RELOAD, UNLOAD, MODE, CYCLE, INSPECT, MAG_CHECK, SIGHT, ZERO_UP,
             ZERO_DOWN, MAGNIFIER, SENSOR, RANGEFIND, ATTACHMENTS, ZOOM, LIGHT, UNDERBARREL, BARREL,
-            SERVICE, CLEAN};
+            SERVICE, CLEAN, ALT_FIRE, GRIP};
 
     private GunKeys() {
     }

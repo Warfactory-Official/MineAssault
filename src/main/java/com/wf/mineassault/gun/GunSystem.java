@@ -47,6 +47,7 @@ public final class GunSystem implements MineAssaultSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.tests(modBus, GunGameTest.class, ReloadGameTest.class, WearGameTest.class);
+        Cells.registerBuiltIn();
         GunContent.COMPONENTS.register(modBus);
         GunContent.ENTITIES.register(modBus);
         modBus.addListener(RegisterEvent.class, e -> GunItems.register(e, MineAssault.content()));

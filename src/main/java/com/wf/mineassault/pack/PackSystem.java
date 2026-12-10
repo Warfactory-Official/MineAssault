@@ -90,6 +90,8 @@ public final class PackSystem implements MineAssaultSystem {
         }));
         PackItems.MATERIALS.register(modBus);
         NeoForge.EVENT_BUS.addListener(ServerRules::onLogin);
+        NeoForge.EVENT_BUS.addListener(ArmorFeatures::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(ArmorFeatures::onIncomingDamage);
         modBus.addListener(ServerRules::onConfig);
         NeoForge.EVENT_BUS.addListener(ContentReload::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, e -> e.getDispatcher().register(

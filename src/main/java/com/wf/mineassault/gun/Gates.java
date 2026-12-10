@@ -1,5 +1,6 @@
 package com.wf.mineassault.gun;
 
+import com.wf.mineassault.aim.Recoil;
 import com.wf.ahf.stance.AhfStance;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.aim.Medical;
@@ -96,7 +97,9 @@ public final class Gates {
     }
 
     /** ADS only: active sight is PiP without {@code nvgCompatible} and the wearer's night vision is down. */
+    /** NVG down over a blocked sight; one-hand grip on a long gun. */
     public static boolean adsRefused(Player p, GunDef def, GunState s) {
-        return NvgWorn.down(p) && Sights.active(def, s).nvgBlocked();
+        return NvgWorn.down(p) && Sights.active(def, s).nvgBlocked()
+                || s.oneHand() && Recoil.oneHandAllowed(def) && !Recoil.pistolBrace(def);
     }
 }

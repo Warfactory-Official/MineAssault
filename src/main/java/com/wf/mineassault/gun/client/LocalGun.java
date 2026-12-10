@@ -1,5 +1,15 @@
 package com.wf.mineassault.gun.client;
 
+import com.wf.mineassault.fire.AltFeature;
+import com.wf.mineassault.fire.TriggerClock;
+import com.wf.mineassault.fire.TriggerInput;
+import com.wf.mineassault.pack.def.Mechanics;
+import com.wf.wflib.laser.api.client.LocalBeams;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.wf.ahf.client.StanceClient;
 import com.wf.ahf.config.AhfConfig;
@@ -73,7 +83,12 @@ public final class LocalGun {
     private static long clock;
     private static final ShotPrediction shots = new ShotPrediction();
     private static final ShotScheduler scheduler = new ShotScheduler();
+    private static final ShotScheduler altScheduler = new ShotScheduler();
+    private static final TriggerClock mainTrigger = new TriggerClock();
+    private static final TriggerClock altTrigger = new TriggerClock();
     private static boolean triggerHeld;
+    /** {@link #progress} of the main trigger. */
+    private static float triggerProgress;
     private static final BreathHoldClient breath = new BreathHoldClient(
             hold -> PacketDistributor.sendToServer(new BreathHoldCommand(hold)), WEIGHT);
     private static final WalkSway WALK_SWAY = new WalkSway();
@@ -186,6 +201,11 @@ public final class LocalGun {
     }
 
     /** Trigger state for looping viewmodel layers such as TACZ's minigun barrel spin. */
+    /** Main trigger's pull / charge fraction or spin, 0..1. */
+    public static float triggerProgress() {
+        return triggerProgress;
+    }
+
     public static boolean triggerHeld() {
         return triggerHeld;
     }
@@ -430,12 +450,13 @@ public final class LocalGun {
      * order, none within RTT + 2 ticks (refused) => gone. Rockets, guided: entity, not predicted.
      */
     private static void predict(LocalPlayer p, GunState s, GunDef def, SightGeometry geometry, Round rd, int shotSeq,
-                                long seed, float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone) {
+                                long seed, float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone,
+                                Mechanics.Trigger trigger, float charge) {
         KineticPreset preset = KineticPresets.get(rd.id());
         if (rd.motor() != null || def.guided() != null || preset == null) {
             return;
         }
-        ShotRules.Launch l = ShotRules.launch(def, s, rd);
+        ShotRules.Launch l = ShotRules.launch(def, s, rd, trigger, charge);
         Vec3 at = ShotRules.clip(p, p.getEyePosition(), origin);
         Zeroing.Solution z = Zeroing.sighted(geometry, preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), l.speed(),
@@ -540,16 +561,73 @@ public final class LocalGun {
         anim.steps((a, off) -> GunFx.action(p, def, a, off));
     }
 
-    /** Shots due this tick ({@link ShotScheduler}); one {@link FireShot} per tick. */
+    /** Trigger + alt-fire key this tick: edges, held emission, shots. */
     private static void fire(Minecraft mc, LocalPlayer p, ItemStack stack, GunDef def, boolean allowed) {
         boolean trigger = allowed && mc.options.keyAttack.isDown() && mc.screen == null;
         triggerHeld = trigger;
         GunState host = state(stack);
         Underbarrel.Armed armed = Underbarrel.armed(def, host);
+        Mechanics m = armed.def().mechanics();
+        Mechanics.AltFire alt = m.alt();
+        boolean altKey = allowed && GunKeys.ALT_FIRE.isDown() && mc.screen == null;
+        while (GunKeys.ALT_FIRE.consumeClick()) {
+            if (allowed && alt != null && alt.feature() != null) {
+                PacketDistributor.sendToServer(new AltFeature());
+            }
+        }
+        triggerFired(mc, p, stack, def, armed, trigger, false, scheduler, mainTrigger);
+        if (m.altShot()) {
+            triggerFired(mc, p, stack, def, armed, altKey, true, altScheduler, altTrigger);
+        }
+        Mechanics.Trigger main = m.effective(armed.state().mode(), false).trigger();
+        triggerProgress = progress(main, mainTrigger);
+        // Pull fired => trigger stays back (hammer down) until released.
+        anim.trigger(triggerProgress, !(main instanceof Mechanics.Trigger.Pull) ? Float.NaN
+                : !mainTrigger.down() ? 0 : Double.isNaN(mainTrigger.pressT()) ? 1 : triggerProgress);
+    }
+
+    /** {@code tc}'s readiness of {@code t}: pull / charge fraction, spin; 0 idle. Drives {@code trigger_progress}. */
+    private static float progress(Mechanics.Trigger t, TriggerClock tc) {
+        double now = clock;
+        return (float) switch (t) {
+            case Mechanics.Trigger.Instant i -> 0;
+            case Mechanics.Trigger.Windup w -> tc.spin(now, w);
+            case Mechanics.Trigger.Pull pull -> tc.down() && !Double.isNaN(tc.pressT())
+                    ? Math.clamp((now - tc.pressT()) / (pull.time() * 20), 0, 1) : 0;
+            case Mechanics.Trigger.Charge c -> tc.down() ? tc.charge(now, c) : 0;
+        };
+    }
+
+    /**
+     * One trigger's tick: edge into {@code tc} (sent when the server times it), held delivery => per-tick input +
+     * own beam; else shots due ({@link ShotScheduler}), one {@link FireShot} per tick.
+     */
+    private static void triggerFired(Minecraft mc, LocalPlayer p, ItemStack stack, GunDef def,
+                                     Underbarrel.Armed armed, boolean trigger, boolean alt, ShotScheduler sched,
+                                     TriggerClock tc) {
+        GunState host = state(stack);
         GunDef w = armed.def();
+        Mechanics.Effective eff = w.mechanics().effective(armed.state().mode(), alt);
+        boolean edge = trigger != tc.down();
+        tc.edge(trigger, clock, eff.trigger());
+        boolean held = eff.delivery().held();
+        if (held && trigger || edge && (held || !(eff.trigger() instanceof Mechanics.Trigger.Instant))) {
+            offset(mc, 1, tmp2);
+            ViewPort.get().turnLag(tmp2);
+            Vec3 o = held ? heldMuzzle(p, def, host, tmp2) : Vec3.ZERO;
+            PacketDistributor.sendToServer(new TriggerInput(alt, trigger, clock, tmp2[0], tmp2[1], (float) o.x,
+                    (float) o.y, (float) o.z));
+            if (held && trigger && tc.allows(eff.trigger(), clock) && GunLogic.roundsLeft(w, armed.state()) > 0
+                    && eff.delivery() instanceof Mechanics.Delivery.Beam b) {
+                ownBeam(p, o, tmp2, b);
+            }
+        }
+        if (held) {
+            return;
+        }
         long gameTime = mc.level.getGameTime();
         boolean moving = ShotRules.moving(p.getX() - p.xo, p.getZ() - p.zo);
-        ShotScheduler.Result r = scheduler.tick(trigger, p.isSprinting(), clock, w, armed.state(),
+        ShotScheduler.Result r = sched.tick(trigger, p.isSprinting(), clock, w, armed.state(), eff, tc, alt,
                 new ShotScheduler.Sink() {
                     private SightGeometry geometry;
                     private Round round;
@@ -600,7 +678,8 @@ public final class LocalGun {
                     @Override
                     public void fired(ShotScheduler.Fired f) {
                         predict(p, f.before(), w, geometry, round, shots.seq() + f.index(), shots.shotSeed(f.index()),
-                                tmp2, origin, f.shot().sightYaw(), f.shot().sightPitch(), f.shot().cone());
+                                tmp2, origin, f.shot().sightYaw(), f.shot().sightPitch(), f.shot().cone(),
+                                eff.trigger(), f.charge());
                         LAST_SHOT[0] = tmp2[0];
                         LAST_SHOT[1] = tmp2[1];
                         shot(w, f.after(), round, ShotRules.loadedKg(def, host, armed, f.after()),
@@ -615,8 +694,32 @@ public final class LocalGun {
             return;
         }
         PacketDistributor.sendToServer(new FireShot(shots.seq(), clock,
-                gameTime - AhfConfig.lagCompInterpTicks(), r.shots()));
+                gameTime - AhfConfig.lagCompInterpTicks(), r.shots(), alt));
         shots.sent(r.shots().size(), ticksTotal, armed.put(host, r.state()));
+    }
+
+    /** Eye -> drawn muzzle at weapon offset {@code off}, world axes. */
+    private static Vec3 heldMuzzle(LocalPlayer p, GunDef def, GunState s, float[] off) {
+        lead(LEAD);
+        Vector3f o = ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN);
+        return new Vec3(o.x, o.y, o.z);
+    }
+
+    /** Owner's beam (the server's excludes the owner), drawn muzzle -> first hit, this tick. */
+    private static void ownBeam(LocalPlayer p, Vec3 muzzle, float[] off, Mechanics.Delivery.Beam b) {
+        Vec3 from = p.getEyePosition().add(muzzle);
+        Vec3 dir = Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]);
+        Vec3 to = from.add(dir.scale(b.range()));
+        HitResult hit = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (hit.getType() != HitResult.Type.MISS) {
+            to = hit.getLocation();
+        }
+        EntityHitResult e = ProjectileUtil.getEntityHitResult(p.level(), p, from, to, new AABB(from, to).inflate(1),
+                x -> x.isPickable() && !x.isSpectator() && x.getRootVehicle() != p.getRootVehicle(), 0);
+        if (e != null) {
+            to = e.getLocation();
+        }
+        LocalBeams.draw(from, to, b.color());
     }
 
     public static void onAck(ShotAck.Batch b) {
@@ -725,7 +828,11 @@ public final class LocalGun {
         clock = 0;
         shots.reset();
         scheduler.reset();
+        altScheduler.reset();
+        mainTrigger.reset();
+        altTrigger.reset();
         triggerHeld = false;
+        triggerProgress = 0;
         breath.reset();
         WALK_SWAY.reset();
         ViewPort.get().resetTurnInertia();
@@ -944,6 +1051,9 @@ public final class LocalGun {
         WALK_SWAY.reset();
         shots.dropOverlay();
         scheduler.equip();
+        altScheduler.equip();
+        mainTrigger.reset();
+        altTrigger.reset();
         seed = Seeded.playerSeed(p.getUUID());
         SightControl.reset();
         if (g == null) {
@@ -1062,6 +1172,13 @@ public final class LocalGun {
                 p.displayClientMessage(Component.translatable(light.messageKey()), true);
             }
         }
+        while (GunKeys.GRIP.consumeClick()) {
+            if (Recoil.oneHandAllowed(def)) {
+                PacketDistributor.sendToServer(new GunTune(GunTune.Op.GRIP, List.of(), s.oneHand() ? 0 : 1, 0));
+            } else {
+                p.displayClientMessage(Component.translatable("mineassault.refusal.two_handed"), true);
+            }
+        }
         while (GunKeys.ATTACHMENTS.consumeClick()) {
             if (keyLogic.attachments()) {
                 Minecraft.getInstance().setScreen(new AttachScreen());
@@ -1157,6 +1274,11 @@ public final class LocalGun {
                 anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds(), GunActions.seatedBoxed(s),
                         incoming.def().display().model() != null), now);
             }
+            case ActionAdmission.Cell c -> {
+                slot = c.slot();
+                anim.sequence(List.of(GunLogic.tactical(def, s) ? GunAction.RELOAD_TACTICAL : GunAction.RELOAD_EMPTY),
+                        now);
+            }
             default -> throw new IllegalArgumentException("not a reload: " + plan);
         }
         hudUntil = now + HUD_SHOW_S;
@@ -1215,7 +1337,8 @@ public final class LocalGun {
         }
         aim.pain = PainSway.intensity(p, false);
         aim.painAmpDeg = PainSway.amplitudeDeg();
-        aim.exoSway = (float) Exo.swayMul(p);
+        aim.exoSway = (float) Exo.swayMul(p) * (held == null ? 1
+                : Recoil.oneHand(held.def(), state(p.getMainHandItem()), !p.getOffhandItem().isEmpty()).sway());
     }
 
     private static float deadzoneRadius() {

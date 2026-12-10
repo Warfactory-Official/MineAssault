@@ -9,6 +9,7 @@ import com.wf.ahf.client.body.BodyRenderer;
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.pose.PoseClip;
 import com.wf.ahf.rig.ArmSolver;
+import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.ArmGoals;
 import com.wf.mineassault.anim.GunSeat;
@@ -161,7 +162,9 @@ public final class ThirdPersonArmAdapter {
         }
         GOALS.solve(poser, leftShoulder, MAIN_REST, supportRest ? SUPPORT_REST : null,
                 rig.has(RigRole.GRIP_LEFT));
-        STATE.supportActive = GOALS.supportActive;
+        // One-hand grip, idle: support arm off the gun (the item arm carries the gun: kept).
+        STATE.supportActive = GOALS.supportActive && !(supportSide != heldArm && !(posed && ThirdPersonGuns.acting())
+                && Guns.state(stack).oneHand() && Recoil.oneHandAllowed(definition));
         boolean supportGoal = GOALS.hasSupport;
         seat(player, model, stack, definition, appearance, context, rig, mainSide, posed && ThirdPersonGuns.acting(),
                 posed ? ThirdPersonGuns.kick() : 0, entityPose, STATE.supportActive, pt, ITEM_POSE.last().pose());

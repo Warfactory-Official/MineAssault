@@ -201,7 +201,7 @@ Per variant: every round def naming it (the variant def + references), load orde
 |---|---|---|---|---|
 | `feed` | feed | | | y |
 | `action` | `open` / `closed` / `manual` | | `closed` | n |
-| `fireModes` | (`semi` / `auto` / `burst` / `top` / `direct`)[] | unique, non-empty; `[0]` = initial | | y |
+| `fireModes` | (mode \| [mode object](#mechanics))[], mode = `semi` / `auto` / `burst` / `top` / `direct` | one entry per mode, non-empty; `[0]` = initial | | y |
 | `burst` | int >= 2 | rounds per burst | 3 | n |
 | `rpm` | float > 0 | rounds/min | | y |
 | `cycle` | [cycle](#cycle) | cyclic-rate shaping around `rpm` | none | n |
@@ -235,7 +235,11 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `ejectDelay` | float s >= 0 | case leaves `eject` this long after the shot (`manual`, `open` + internal feed: kept, after the next `cycle` / `loadStart` start, launched at 0.6x speed; `cylinder`: every spent case, falling). Kept: ~2/3 into the bolt / pump rearward stroke => case seen leaving during it | 0 | n |
 | `ejectSmoke` | bool | puff at `eject` per case | false | n |
 | `smoke` | float >= 0 | muzzle smoke puffs x | 1 | n |
-| `guided` | [guided](#guided) | lock-on launcher; needs `feed.internal` | none | n |
+| `delivery` | [delivery](#mechanics) | what a shot launches | `round` | n |
+| `trigger` | [trigger](#mechanics) | when the press fires | `instant` | n |
+| `altFire` | [altFire](#mechanics) | alt-fire key | none | n |
+| `oneHand` | bool | one-hand grip toggle allowed ([one hand](#mechanics)) | effective brace `pistol` (`recoil.brace`, else `pose.hold`, else no `butt` role) | n |
+| `features` | map feature RL -> config | [features](#features) | {} | n |
 | `disposable` | bool | spent after its last round: reload, unload, co-op refused; item default = `feed.internal.capacity` x default variant of `calibres[0]`; needs `feed.internal`; `coopReload: true` => load error | false | n |
 | `spent` | RL item | replaces the gun in the hand when spent; unknown after common setup => load error; needs `disposable` | none: consumed | n |
 | `pose` | [pose](#pose) | first-person corrections | none | n |
@@ -310,10 +314,13 @@ Canonical optic frames use the semantic role contract. Put `sight_eye` on a mesh
 |---|---|
 | `magazine` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: box` |
 | `belt` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: belt` |
+| `energy` | `{accepts: "#<ns>:<tag>" \| RL[] items, perShot: int >= 0, perSecond: int >= 0, round: RL?}`; one swappable cell, units read / drained through `EnergySources` (built in: NeoForge item energy). `perShot` per round launched, `perSecond` while a held delivery emits; `round` = what a shot delivery launches (needs `perShot`). `action` `open` only (default) |
+| `fluid` | as `energy` + `fluids: "#<ns>:<tag>"?` (vanilla fluid tag; absent = any); mB through `FluidSources` (built in: NeoForge item fluid handler); `spray` sprays the canister's fluid |
 | `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true, cylinder: bool = false}`; tube / cylinder / launcher (`capacity: 1`). `cylinder`: fired cases stay chambered (round nodes past the live count drawn as cases), dumped from `eject` at `loadStart` + `ejectDelay` / `unload` + `ejectDelay` (state cleared then, not before 8 ticks; `unload` allowed with only cases left) |
 
 - `#<ns>:<tag>` = `mineassault/<ns>/tags/<tag>.json` in some pack, read with the defs (never a vanilla item tag). Missing tag, cycle, or member not an item def => load error. Feed: every member (tag or RL[]) a magazine def.
 - `action: closed` => +1 chamber.
+- Cell feeds: `perShot` / `perSecond` both 0 => load error. Reload = swap for the inventory cell with the most units (more than the seated one), `reloadEmpty` / `reloadTactical` timing; unload = cell out. `accepts` members are any items (not magazine defs). Cell not drawn yet.
 
 ### recoil
 Physics, built at link (`aim.RecoilPhysics`; calibration + sources: memory `ma-recoil-physics`): impulse `J = (m_p + k C) v` of the gun's reference round (default variant of its first calibre; `v` after barrel length), device on the post-exit gas, mechanism force-time pulse, torque about the contact (butt / grip / mount) through a human spring => muzzle rise curve. Weapon share (shoulder 0.75, pistol 0.8, mounted 0.2) = weapon-only flip, drawn about the butt (hip; ADS view locked to the sights) or the wrist (`pistol`: no view lock); rest + residual climb = camera. Per shot x `J(round fired, fitted suppressor) / J_ref x sqrt(M_ref / loaded mass)`; then ads / posture / rest / fatigue / exo / grip factors (moving; `pistol` with the off hand busy = one-handed: more flip, slower return). Server recomputes.
@@ -439,7 +446,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 
 | field | meaning |
 |---|---|
-| `activation` | State that owns the layer lifecycle; currently `trigger_held` |
+| `activation` | `trigger_held` (lifecycle above); `trigger_progress`: `loop` only, scrubbed by the owner's trigger readiness 0..1 (`pull` / `charge` fraction, `windup` spin; first person; `pull` also drives the `trigger` blade) |
 | `blend` | `additive` applies pose delta relative to the loop motion's first frame (or enter/exit if no loop); `override` overlays the current pose |
 | `fadeIn`, `fadeOut` | Optional seconds for layer weight transitions; default 0 |
 
@@ -534,6 +541,7 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 | `sprintLoop` | looped while sprinting grounded, not aiming (others' too); stops ~0.15 s after |
 | `gearDraw` | gun drawn (heavy rustle; draw only) |
 | `gearWalk` | per 2.2 blocks walked grounded, not sprinting / sneaking |
+| `heldLoop` | every 10 ticks a held delivery emits (everyone in range, shooter too) |
 | `aimIn`, `aimOut` | ADS entered / left (others' too) |
 | `magSeated` | magazine seated: `commit` point of `reloadTactical` / `reloadQuick` / `magInTactical`, else the clip's end; `reloadTactical` with a `magInTactical` clip and no `commit` => that step's |
 | `magSeatedEmpty` | same for `reloadEmpty` / `magInEmpty` (chamber still empty) |
@@ -544,6 +552,36 @@ sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 
 Event keys (`sprintLoop`, `gearDraw`, `gearWalk`, `aimIn`, `aimOut`, `magSeated`, `magSeatedEmpty`, `modeSwitch` = action key, built-in only while absent) absent => built-in `mineassault:gun.*` by class from the def id namespace (`ma_pistols`/`ma_revolvers` pistol, `ma_smgs` smg, `ma_snipers`/`ma_bolt` sniper, `ma_shotguns` shotgun, `ma_lmgs`/`ma_gpmg` mg, belt feed => belt, `ma_launch` none, else rifle; `gun.mode.*` variant by gun path prefix first: ak, galil, mp5, g36, ppsh, m14, vss, mp7, aug, ump, scar, mac; then class pistol/smg/ar(rifle)/m14(sniper)/generic; `poly`, `uzi` unassigned). Mute: `volume` 0.
 
 Case landing: `casing.<surface>` > built-in `mineassault:gun.casing.<set>.<surface>` (set from the gun's first calibre: pistol kind 9mm; rifle kind: bullet >= 12 mm 127mm, case >= 64 mm 338, bullet < 6.5 mm 556mm, else 762mm; autocannon / tank 127mm; shotshell shotgun; grenade `gun.casing.m209`, `_quiet` on dirt / grass / mud / water) > plain `casing` (no built-in set, e.g. rocket calibre). Plain `casing` of a gun with a built-in set is ignored.
+
+### mechanics
+
+delivery (`type` first):
+
+| `type` | fields | behaviour |
+|---|---|---|
+| `round` | | WFLib round / rocket per shot |
+| `guided` | [guided](#guided) | lock-on launcher; gun-level only; needs `feed.internal` |
+| `beam` | `dps: float > 0` (req), `range: float > 0 = 64` blocks, `color: "#rrggbb" = #ff3020` | held: hitscan from the muzzle each tick, `dps / 20` laser damage to the first entity |
+| `spray` | `range: float > 0 = 10`, `cone: deg (0, 90) = 6`, `radius: int >= 0 = 1`, `dps: float >= 0 = 0`, `ignite: normal / phosphorus / thermite?` | held: the canister fluid; entities in the cone take `dps / 20` (`ignite`: fire damage + set burning; else acid), stream end `Sprays.emit` every 5 ticks (`ignite` => lingering fire instead) |
+
+Held deliveries (`beam`, `spray`): need `feed.energy` / `feed.fluid` (`spray`: fluid) with `perSecond` > 0, trigger `instant` / `windup`, no volley; drain `perSecond / 20` per tick, stop dry; sound `heldLoop` from the shooter every 10 ticks emitting (author >= 0.5 s).
+
+trigger (`type` first):
+
+| `type` | fields | behaviour |
+|---|---|---|
+| `instant` | | fires on the press |
+| `pull` | `time: s > 0` (req) | double-action pull: held `time` s, then fires; released earlier => no shot; each shot needs a new pull |
+| `charge` | `time: s > 0` (req), `min: [0, 1) = 0`, `overcharge: s >= time, 0 = never`, `damageMin: [0, 1] = 1`, `velocityMin: [0, 1] = 1` | release fires at charge `min(held / time, 1)`; under `min` => none; held `overcharge` s => fires; damage / muzzle speed `xMin -> 1` over `min -> 1` |
+| `windup` | `spinUp: s > 0` (req), `spinDown: s > 0 = spinUp` | spin 0..1 rises held, falls released; fires only at 1 |
+
+- Server times every trigger from the owner's press (`TriggerInput`, clock-checked like shots): a shot before `time` / full spin => `TRIGGER` refusal.
+- Mode object: `{mode (req), volley: int [1, 16] = 1, delivery?, trigger?}`; `volley` = rounds one shot launches together (one per round of feed, same instant: double barrel); absent fields = the gun's. `burst` mode: `burst` shots, each a volley.
+- `altFire`: `{feature: RL}` (must be in `features`; `GunFeature.alt`) or `{volley: int [1, 16] = 1, delivery?, trigger?}` (one shot per press, no burst / auto; absent fields = the current mode's), without switching. Alt-fire key (default mouse 5).
+- One hand (`oneHand`, default: pistol brace): grip key (default I) toggles it; support hand off the gun (first + third person). Cone x 1.6 (`brace: pistol`) / x 2.5; recoil scale x 1.6 / x 2.5, flip return x 1.8 / x 3, yaw x 1.3 / x 1.8; sway x 1.3 / x 1.8; ADS refused unless `brace: pistol`. Off hand busy + `brace: pistol` = one-handed too, toggle or not.
+
+### features
+`"features": {"<ns>:<id>": <config>}` on guns and armour: code extensions registered by mods in `mineassault:features` (`PackFeature`: `codec`, `targets` gun / armor) before packs load. Unknown id, wrong target, config not decoding => load error. Hooks (server): gun `launch` (replaces the delivery's launch), `shot`, `held` (replaces held emission), `alt`; armour `tick` (worn), `hurt` (incoming damage before armour).
 
 ### guided
 | field | type | unit | default | req |
@@ -690,7 +728,7 @@ Gun `maintenance` / family def `maintenance`; precedence gun > family > class. S
 | `centerOfMass` | vec3 | metres in attachment-local axes | geometry-bounds center | n |
 | `inertia` | vec3 | diagonal `[Ix, Iy, Iz]`, kg m^2 | geometry-box estimate | n |
 
-- Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`; over the whole mounted tree.
+- Stats: `rpm`, `damage`, `velocity`, `spread`, `recoilPitch`, `recoilYaw`, `adsTime`, `durability` (part wear per shot / value, value floored 0.01); over the whole mounted tree.
 - Sight list (ADS cycle order): iron (no gun-level `sight` fitted, or no mounted `sight` at all) first, then every mounted `sight` depth first, slots in the table order above. Never empty. Eye = channel `sight_eye` through the mount chain.
 - Non-PiP reticle: collimated (image centre = sight axis at infinity), `reticleSize` = image width, object space (world zoom scales it on screen); `collimated: false` (prism, ACOG, any etched reticle) => image on the window plane, centred where the full-ADS sight axis meets it, `reticleSize` = width seen from that eye, fixed in the optic => parallax with eye offset, grows / shrinks with eye-to-window distance (`collimated` with `pip` = load error); drawn >= 16 px per 1080 px of window height; rgb x `reticleColor`, unlit; fades in over eased ADS 0.5..0.9. Window = `sight_lens` mesh bounds (mesh never drawn). No `reticle` => none.
 - Built-in reticles `mineassault:textures/reticle/<name>.png` (MOA): `red_dot` / `green_dot` / `dot` (white) 8 (2 MOA dot), `holo` 80 (65 MOA ring), `acog` 400 (chevron = aim point, BDC stadia). Scope (black; strokes thickened for screens, mil-dot dots 0.36 mrad vs real 0.22): `mildot` / `mil_hash` / `mil_tree` / `german4` / `fine_cross` 412.5 (120 mrad), `pso1` 180.0 (50 Soviet thousandths).

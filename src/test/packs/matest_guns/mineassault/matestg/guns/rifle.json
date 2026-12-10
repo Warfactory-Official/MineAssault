@@ -8,6 +8,7 @@
     "semi",
     "auto"
   ],
+  "oneHand": false,
   "rpm": 750,
   "ballistics": {
     "damageFactor": 1.1

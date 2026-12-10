@@ -1,5 +1,6 @@
 package com.wf.mineassault.attach;
 
+import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
@@ -118,6 +119,10 @@ public final class Loadout {
     public static Result under(GunState s, boolean armed) {
         return !armed || Underbarrel.path(s.attachments()) != null ? ok(s.withUnder(armed))
                 : no(Fit.Refusal.NO_WEAPON);
+    }
+
+    public static Result grip(GunDef def, GunState s, boolean oneHand) {
+        return !oneHand || Recoil.oneHandAllowed(def) ? ok(s.withOneHand(oneHand)) : no(Fit.Refusal.TWO_HANDED);
     }
 
     public static Result cheek(GunDef def, GunState s, int notch) {

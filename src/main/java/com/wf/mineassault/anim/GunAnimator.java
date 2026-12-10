@@ -142,6 +142,8 @@ public final class GunAnimator {
 
     private static final float PULL_SECONDS = 0.04F;
     private static final float RELEASE_SECONDS = 0.07F;
+    private float triggerProgress;
+    private float triggerBlade = Float.NaN;
     private float pull;
     private float pullAt;
 
@@ -209,11 +211,12 @@ public final class GunAnimator {
         }
         float dt = Math.max(now - pullAt, 0);
         pullAt = now;
-        pull = triggerHeld ? Math.min(pull + dt / PULL_SECONDS, 1) : Math.max(pull - dt / RELEASE_SECONDS, 0);
+        pull = !Float.isNaN(triggerBlade) ? triggerBlade : triggerHeld ? Math.min(pull + dt / PULL_SECONDS, 1)
+                : Math.max(pull - dt / RELEASE_SECONDS, 0);
         out.triggerPull = pull;
         out.stateLayerCount = 0;
         for (LayerState stateLayer : stateLayers) {
-            stateLayer.sample(triggerHeld, now, out);
+            stateLayer.sample(triggerHeld, triggerProgress, now, out);
         }
         segs = animations.get(GunAction.SPRINT);
         out.sprintClip = null;
@@ -224,6 +227,15 @@ public final class GunAnimator {
             out.sprintTime = layer.time;
             out.sprintWeight = w;
         }
+    }
+
+    /**
+     * Trigger readiness 0..1 (pull / charge fraction, spin) for {@code trigger_progress} layers; {@code blade}: trigger
+     * blade travel 0..1 (double-action pull), NaN => eased from the held key. Set before {@link #layers}.
+     */
+    public void trigger(float progress, float blade) {
+        triggerProgress = progress;
+        triggerBlade = blade;
     }
 
     /** Compatibility overload for callers that do not provide trigger state. */
@@ -259,10 +271,24 @@ public final class GunAnimator {
             this.definition = definition;
         }
 
-        private void sample(boolean triggerHeld, float now, Sample out) {
+        private void sample(boolean triggerHeld, float progress, float now, Sample out) {
             // TODO: Drive rotary mechanisms from RPM and model-axis metadata instead of authored loop time.
+            if (definition.activation() == GunDef.LayerActivation.TRIGGER_PROGRESS) {
+                GunDef.Segment m = definition.loop();
+                if (progress <= 0) {
+                    return;
+                }
+                int index = out.stateLayerCount++;
+                out.stateLayerName[index] = name;
+                out.stateLayerClip[index] = m.clip();
+                out.stateLayerTime[index] = motionTime(m, progress * motionSeconds(m));
+                out.stateLayerWeight[index] = 1;
+                out.stateLayerAdditive[index] = definition.blend() == GunDef.LayerBlend.ADDITIVE;
+                return;
+            }
             boolean active = switch (definition.activation()) {
                 case TRIGGER_HELD -> triggerHeld;
+                case TRIGGER_PROGRESS -> throw new IllegalStateException();
             };
             if (active && (phase == LayerPhase.OFF || phase == LayerPhase.EXIT)) {
                 phase = definition.enter() == null ? LayerPhase.LOOP : LayerPhase.ENTER;

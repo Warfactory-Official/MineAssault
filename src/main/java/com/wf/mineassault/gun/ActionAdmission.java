@@ -24,6 +24,9 @@ public final class ActionAdmission {
         /** {@link GunActions#magazineSlot}. */
         int magazineSlot(GunDef def, GunState s, int magSlot);
 
+        /** {@link GunActions#bestCell}. */
+        int cellSlot(GunDef def, GunState s);
+
         MagRef magazine(int slot);
 
         @Nullable
@@ -65,6 +68,10 @@ public final class ActionAdmission {
     public record Swap(int slot, MagRef incoming) implements Plan {
     }
 
+    /** Cell feed: seated cell swapped for inventory {@code slot}'s. */
+    public record Cell(int slot) implements Plan {
+    }
+
     private ActionAdmission() {
     }
 
@@ -91,6 +98,9 @@ public final class ActionAdmission {
             case MODE -> d.fireModes().size() < 2 ? null : clip(kind, d, GunAction.MODE_SWITCH);
             case CYCLE -> d.action() != GunDef.Action.MANUAL ? null : clip(kind, d, GunAction.CYCLE);
             case UNLOAD -> {
+                if (d.cellFeed()) {
+                    yield s.cell().isEmpty() ? null : clip(kind, d, GunAction.UNLOAD);
+                }
                 boolean internal = GunLogic.internalFeed(d);
                 if (internal ? s.internal().isEmpty() && !(GunLogic.cylinder(d) && s.spent() > 0) : s.mag().isEmpty()) {
                     yield null;
@@ -116,6 +126,10 @@ public final class ActionAdmission {
 
     @Nullable
     private static Plan reload(GunDef d, GunState s, Facts f, int magSlot) {
+        if (d.cellFeed()) {
+            int slot = f.cellSlot(d, s);
+            return slot < 0 ? null : new Cell(slot);
+        }
         if (GunLogic.internalFeed(d)) {
             int room = GunLogic.internalFree(d, s);
             boolean chamber = s.chamber().isEmpty() && perRound(d) && ActionTimes.has(d, GunAction.LOAD_START_EMPTY);
@@ -173,6 +187,11 @@ public final class ActionAdmission {
         @Override
         public int magazineSlot(GunDef def, GunState s, int magSlot) {
             return GunActions.magazineSlot(p.getInventory(), def, s, magSlot);
+        }
+
+        @Override
+        public int cellSlot(GunDef def, GunState s) {
+            return GunActions.bestCell(p.getInventory(), def, s);
         }
 
         @Override

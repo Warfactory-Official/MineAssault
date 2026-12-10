@@ -44,7 +44,7 @@ class KeyLogicTest {
 
     static final class Fake implements KeyLogic.Facts {
         boolean offhandEmpty = true, choosable, spare, underMotions;
-        int accepted = 10, magSlot = 3;
+        int accepted = 10, magSlot = 3, cellSlot = -1;
         Service.Pick pick;
 
         @Override
@@ -65,6 +65,11 @@ class KeyLogicTest {
         @Override
         public int magazineSlot(GunDef def, GunState s, int slot) {
             return slot >= 0 ? slot : magSlot;
+        }
+
+        @Override
+        public int cellSlot(GunDef def, GunState s) {
+            return cellSlot;
         }
 
         @Override

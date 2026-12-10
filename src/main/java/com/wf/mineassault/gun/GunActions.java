@@ -49,6 +49,8 @@ public final class GunActions {
         /** RELOAD, magazine feed: inventory slot + stack at start. */
         int magSlot = -1;
         ItemStack magSnapshot = ItemStack.EMPTY;
+        /** RELOAD, cell feed: {@link #magSlot} holds the incoming cell. */
+        boolean cell;
         /** RELOAD, internal feed. */
         @Nullable
         ResourceLocation round;
@@ -136,6 +138,13 @@ public final class GunActions {
                 yield run;
             }
             case ActionAdmission.Quick q -> new Running(Kind.RELOAD, inv.selected, g, ActionClock.quick(def));
+            case ActionAdmission.Cell c -> {
+                Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.cell(def, armed.state()));
+                run.cell = true;
+                run.magSlot = c.slot();
+                run.magSnapshot = inv.items.get(c.slot()).copy();
+                yield run;
+            }
             case ActionAdmission.Swap sw -> {
                 GunState s = armed.state();
                 Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.swap(def, s,
@@ -237,6 +246,21 @@ public final class GunActions {
 
     public static boolean fits(GunDef def, GunState s, ItemStack st) {
         return Guns.isMagazine(st) && GunLogic.canSwapTo(def, s, Guns.magRef(st));
+    }
+
+    /** Accepted cell with the most units, more than the seated one's; lowest slot on ties; -1 none. */
+    public static int bestCell(Inventory inv, GunDef def, GunState s) {
+        GunDef.Feed.Cell feed = (GunDef.Feed.Cell) def.feed();
+        int best = -1;
+        long bestN = s.cell().isEmpty() ? 0 : Cells.stored(def, s);
+        for (int i = 0; i < inv.items.size(); i++) {
+            ItemStack st = inv.items.get(i);
+            if (st.getCount() == 1 && Cells.accepts(feed, st) && Cells.stored(feed, st) > bestN) {
+                best = i;
+                bestN = Cells.stored(feed, st);
+            }
+        }
+        return best;
     }
 
     /** Most rounds, lowest slot on ties; empty only into an empty magwell; -1 none. */
@@ -356,7 +380,10 @@ public final class GunActions {
                     return true;
                 }
                 case UNLOAD -> {
-                    if (GunLogic.internalFeed(def)) {
+                    if (def.cellFeed()) {
+                        s.cell().ifPresent(c -> p.getInventory().placeItemBackInInventory(c.stack()));
+                        set(gun, armed, s.withCell(Optional.empty()));
+                    } else if (GunLogic.internalFeed(def)) {
                         set(gun, armed, s.withInternal(MagContents.EMPTY).withSpent(0));
                         new PlayerRounds(p).give(s.internal().runs());
                     } else {
@@ -393,6 +420,8 @@ public final class GunActions {
         Underbarrel.Armed armed = Underbarrel.armed(((GunItem) gun.getItem()).def(), Guns.state(gun));
         if (r.kind == Kind.UNLOAD || !r.clock.main()) {
             set(gun, armed, armed.state().withSpent(0));
+        } else if (r.cell) {
+            finishCell(p, r, gun, armed);
         } else if (!r.clock.quickFlip()) {
             finishSwap(p, r, gun, armed);
         } else if (GunLogic.quick(armed.def(), armed.state())) {
@@ -419,6 +448,19 @@ public final class GunActions {
                 p.getInventory().placeItemBackInInventory(out.get(i));
             }
         }
+        inv.setChanged();
+    }
+
+    private static void finishCell(ServerPlayer p, Running r, ItemStack gun, Underbarrel.Armed armed) {
+        GunDef def = armed.def();
+        GunState s = armed.state();
+        Inventory inv = p.getInventory();
+        ItemStack cand = inv.items.get(r.magSlot);
+        if (!ItemStack.matches(cand, r.magSnapshot) || !Cells.accepts((GunDef.Feed.Cell) def.feed(), cand)) {
+            return;
+        }
+        set(gun, armed, s.withCell(Optional.of(new CellRef(cand))));
+        inv.items.set(r.magSlot, s.cell().map(CellRef::stack).orElse(ItemStack.EMPTY));
         inv.setChanged();
     }
 

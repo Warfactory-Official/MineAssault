@@ -18,7 +18,7 @@ public final class Fit {
     public enum Refusal {
         NO_GUN, BUSY, BLOCKED, NO_SLOT, OCCUPIED, EMPTY, NOT_ACCEPTED, NO_ITEM, NOT_RAIL, RAIL_RANGE, RAIL_FACE,
         RAIL_OVERLAP, NO_SIGHT, NO_ZERO, NO_MAGNIFIER, NO_INTERFACE, NO_SENSOR, NO_RANGEFINDER, NO_LIGHT, NO_WEAPON,
-        EXCLUDED
+        EXCLUDED, TWO_HANDED
     }
 
     /** Sight body rear ahead of {@link GunDef#railEyeMm}, mm. */

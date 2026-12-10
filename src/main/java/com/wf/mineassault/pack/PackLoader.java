@@ -9,6 +9,7 @@ import com.wf.mineassault.aim.RecoilPhysics;
 import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.mineassault.pack.api.feature.FeatureConfig;
 import com.wf.mineassault.pack.def.*;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
@@ -16,6 +17,7 @@ import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.core.api.WFLibContent;
+import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.packs.api.PackException;
 import com.wf.wflib.packs.api.PackHost;
 import com.wf.wflib.round.api.ImpactEffects;
@@ -104,7 +106,7 @@ public final class PackLoader {
     }
 
     /**
-     * {@code guided.missile} preset / inline warhead + model, {@code spent} item unknown => throws. Call after common
+     * {@code delivery.missile} preset / inline warhead + model, {@code spent} item unknown => throws. Call after common
      * setup (warheads, other mods' items).
      */
     public static void checkLaunchers(Content c, Predicate<ResourceLocation> presets, Predicate<ResourceLocation> warheads,
@@ -119,13 +121,13 @@ public final class PackLoader {
                 String file = p.id() + ": mineassault/" + id.getNamespace() + "/guns/" + id.getPath() + ".json: ";
                 switch (g.guided() == null ? null : g.guided().missile()) {
                     case GuidedDef.Preset pr when !presets.test(pr.id()) ->
-                            problems.add(file + "guided.missile: WFLib missile preset " + pr.id() + " unknown");
+                            problems.add(file + "delivery.missile: WFLib missile preset " + pr.id() + " unknown");
                     case GuidedDef.Inline in -> {
                         if (!warheads.test(in.warhead())) {
-                            problems.add(file + "guided.missile.warhead: warhead " + in.warhead() + " unknown");
+                            problems.add(file + "delivery.missile.warhead: warhead " + in.warhead() + " unknown");
                         }
                         if (!models.test(in.model())) {
-                            problems.add(file + "guided.missile.model: WFLib missile model " + in.model() + " unknown");
+                            problems.add(file + "delivery.missile.model: WFLib missile model " + in.model() + " unknown");
                         }
                     }
                     case null, default -> {
@@ -134,11 +136,27 @@ public final class PackLoader {
                 if (g.disposable() != null && g.disposable().spent() != null && !items.test(g.disposable().spent())) {
                     problems.add(file + "spent: item " + g.disposable().spent() + " unknown");
                 }
+                features(problems, file, g.mechanics().features());
+            }
+            for (ResourceLocation id : p.defs()) {
+                ArmorDef a = c.armor().get(id);
+                if (a != null) {
+                    features(problems, p.id() + ": mineassault/" + id.getNamespace() + "/armor/" + id.getPath()
+                            + ".json: ", a.features());
+                }
             }
         }
         if (!problems.isEmpty()) {
             throw MineAssault.packs().failure(problems);
         }
+    }
+
+    private static void features(List<String> problems, String file, Map<ResourceLocation, FeatureConfig> features) {
+        features.values().forEach(f -> {
+            if (f.error() != null) {
+                problems.add(file + "features." + f.id() + ": " + f.error());
+            }
+        });
     }
 
     /** Installed pack during load. */
@@ -340,8 +358,7 @@ public final class PackLoader {
         Set<ResourceLocation> defaultCoop = new LinkedHashSet<>();
         parsed.forEach((id, d) -> {
             if (d instanceof GunDef g) {
-                List<ResourceLocation> magazines = g.feed() instanceof GunDef.Feed.Internal ? List.of()
-                        : v.acceptedMagazines(g);
+                List<ResourceLocation> magazines = v.acceptedMagazines(g);
                 Boolean explicit = coop.get(id);
                 if (explicit == null) {
                     defaultCoop.add(id);
@@ -540,6 +557,9 @@ public final class PackLoader {
                         }
                     }
                 }
+                if (c.guns().get(id) instanceof GunDef g) {
+                    heldSystems(g, source);
+                }
                 if (c.guns().get(id) instanceof GunDef g && g.guided() != null) {
                     switch (g.guided().missile()) {
                         case GuidedDef.Preset pr -> request(WFLibContent.Kind.MISSILE, source, pr.id());
@@ -547,6 +567,28 @@ public final class PackLoader {
                         default -> {
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /** WFLib systems a gun's held deliveries emit through: beam => laser; spray => mist + particle (+ fire when igniting). */
+    private static void heldSystems(GunDef g, String source) {
+        List<Mechanics.Delivery> ds = new ArrayList<>();
+        g.fireModes().forEach(m -> ds.add(g.mechanics().delivery(m)));
+        if (g.mechanics().altShot()) {
+            ds.add(g.mechanics().effective(g.fireModes().getFirst(), true).delivery());
+        }
+        for (Mechanics.Delivery d : ds) {
+            switch (d) {
+                case Mechanics.Delivery.Beam b -> WFSystems.require(source, "wflib:laser");
+                case Mechanics.Delivery.Spray sp -> {
+                    WFSystems.require(source, "wflib:mist", "wflib:particle");
+                    if (sp.ignite() != null) {
+                        WFSystems.require(source, "wflib:fire");
+                    }
+                }
+                default -> {
                 }
             }
         }

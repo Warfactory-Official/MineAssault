@@ -9,6 +9,7 @@ import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Mechanics;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.Run;
 import net.minecraft.core.Holder;
@@ -27,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Packet + shot verdicts of one session; honest sight angles as {@link ServerFire#sight}. */
 class ShotSessionTest {
@@ -64,6 +66,7 @@ class ShotSessionTest {
     /** Session + rifle, 10 in the magazine, ball chambered; shots stored like {@code ServerFire}. */
     static final class Rig {
         final ShotSession s = new ShotSession(42);
+        GunDef def = RIFLE;
         GunState gs = new GunState(Optional.of(new MagRef(MAG, new MagContents(List.of(new Run(BALL, 10)), 1))),
                 MagContents.EMPTY, Optional.of(BALL), Bolt.READY, RIFLE.fireModes().getFirst(), Map.of());
 
@@ -78,21 +81,94 @@ class ShotSessionTest {
                 }
                 double t = clientTick + (double) k[0];
                 float[] sight = new float[2];
-                s.sight(RIFLE, SightGeometry.active(RIFLE, gs).selection(), 1, t, sight);
+                s.sight(def, SightGeometry.active(def, gs).selection(), 1, t, sight);
                 FireShot.Shot shot = new FireShot.Shot(k[0], k[1], k[2], 0, 0, 0, sight[0], sight[1], 0);
-                ShotSession.Judged j = s.judge(new ShotSession.Shot("rifle", RIFLE, gs, shot, t, STILL, AIM_CAP, 0, 1,
-                        true, false), WORLD, now);
+                ShotSession.Judged j = s.judge(new ShotSession.Shot("rifle", def, gs, shot, t, STILL, AIM_CAP, 0, 1,
+                        true, false, false), WORLD, now);
                 if (j.fired() != null) {
                     gs = j.fired().shot().after();
+                    charges.add(j.fired().charge());
                 }
                 out.add(j.verdict());
             }
             return out;
         }
 
+        final List<Float> charges = new ArrayList<>();
+
         int left() {
-            return GunLogic.roundsLeft(RIFLE, gs);
+            return GunLogic.roundsLeft(def, gs);
         }
+
+        void trigger(boolean down, long clientTick, long now) {
+            assertTrue(s.trigger("rifle", false, down, clientTick, def.mechanics().trigger(), now));
+        }
+
+        Rig with(Mechanics.Trigger trigger, Map<GunDef.FireMode, Mechanics.ModeDef> modes) {
+            def = RIFLE.withMechanics(new Mechanics(new Mechanics.Delivery.Round(), trigger, modes, null, false,
+                    Map.of()));
+            return this;
+        }
+    }
+
+    static final long TICK = 50_000_000L;
+
+    /** Pull 0.25 s = 5 ticks from the press: no press / early => TRIGGER; semi => one shot per pull. */
+    @Test
+    void pullTriggerTimedFromThePress() {
+        Rig r = new Rig().with(new Mechanics.Trigger.Pull(0.25F), Map.of());
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(0, 100, NOW, aim(0)), "no press");
+        r.trigger(true, 101, NOW + TICK);
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(1, 105, NOW + 5 * TICK, aim(0.5F)), "4.5 ticks into the pull");
+        assertEquals(List.of(Verdict.FIRED), r.fire(2, 106, NOW + 6 * TICK, aim(0)));
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(3, 110, NOW + 10 * TICK, aim(0)), "semi: pull spent");
+        r.trigger(false, 111, NOW + 11 * TICK);
+        r.trigger(true, 112, NOW + 12 * TICK);
+        assertEquals(List.of(Verdict.FIRED), r.fire(4, 117, NOW + 17 * TICK, aim(0)), "next pull");
+    }
+
+    /** Press edge backdated within the clock bank: client times fit, the press arrived too recently => TRIGGER. */
+    @Test
+    void backdatedPressRefusedOnWallTime() {
+        Rig r = new Rig().with(new Mechanics.Trigger.Pull(0.25F), Map.of());
+        r.trigger(false, 100, NOW);
+        r.trigger(true, 102, NOW + 10 * TICK);
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(0, 110, NOW + 11 * TICK, aim(0)), "8 ticks client, 1 wall");
+        assertEquals(List.of(Verdict.FIRED), r.fire(1, 111, NOW + 14 * TICK, aim(0)));
+    }
+
+    /** Charge 1 s, min 0.25: under min refused; release at 0.5 => charge 0.5; one shot per press. */
+    @Test
+    void chargeShotCarriesItsCharge() {
+        Rig r = new Rig().with(new Mechanics.Trigger.Charge(1, 0.25F, 0, 0.2F, 0.5F), Map.of());
+        r.trigger(true, 100, NOW);
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(0, 103, NOW + 3 * TICK, aim(0)), "0.15 < min");
+        assertEquals(List.of(Verdict.FIRED), r.fire(1, 110, NOW + 10 * TICK, aim(0)));
+        assertEquals(List.of(0.5F), r.charges);
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(2, 130, NOW + 30 * TICK, aim(0)), "charge spent");
+    }
+
+    /** Spin up 0.5 s: shots before full spin refused; release spins down over spinDown. */
+    @Test
+    void windupFiresOnlySpunUp() {
+        Rig r = new Rig().with(new Mechanics.Trigger.Windup(0.5F, 1), Map.of());
+        r.trigger(true, 100, NOW);
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(0, 109, NOW + 9 * TICK, aim(0)), "0.9 spin");
+        assertEquals(List.of(Verdict.FIRED), r.fire(1, 110, NOW + 10 * TICK, aim(0)));
+        r.trigger(false, 112, NOW + 12 * TICK);
+        r.trigger(true, 114, NOW + 14 * TICK);
+        assertEquals(List.of(Verdict.TRIGGER), r.fire(2, 114, NOW + 14 * TICK, aim(0.5F)), "0.9 spin after 2 down");
+        assertEquals(List.of(Verdict.FIRED), r.fire(3, 115, NOW + 15 * TICK, aim(0)), "back at 1 in 1 tick");
+    }
+
+    /** Volley 2: both rounds at one instant fire; a third at that instant => CADENCE. */
+    @Test
+    void volleyRoundsShareTheInstant() {
+        Rig r = new Rig().with(new Mechanics.Trigger.Instant(),
+                Map.of(RIFLE.fireModes().getFirst(), new Mechanics.ModeDef(2, null, null)));
+        assertEquals(List.of(Verdict.FIRED, Verdict.FIRED, Verdict.CADENCE),
+                r.fire(0, 100, NOW, aim(0), aim(0), aim(0)));
+        assertEquals(9, r.left());
     }
 
     static float[] aim(float sub) {
@@ -175,7 +251,7 @@ class ShotSessionTest {
         };
         r.s.packet(1, 1, 101, NOW);
         ShotSession.Judged j = r.s.judge(new ShotSession.Shot("rifle", RIFLE, r.gs,
-                new FireShot.Shot(0, 0, 0, 0, 0, 0), 100.5, STILL, AIM_CAP, 0, 1, true, false), spy, NOW);
+                new FireShot.Shot(0, 0, 0, 0, 0, 0), 100.5, STILL, AIM_CAP, 0, 1, true, false, false), spy, NOW);
         assertEquals(Verdict.CADENCE, j.verdict());
         assertEquals(List.of(), asked);
     }

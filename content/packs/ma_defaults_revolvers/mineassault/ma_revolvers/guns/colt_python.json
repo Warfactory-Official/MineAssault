@@ -13,6 +13,28 @@
   "fireModes": [
     "semi"
   ],
+  "trigger": {
+    "type": "pull",
+    "time": 0.22
+  },
+  "layers": {
+    "hammer_pull": {
+      "activation": "trigger_progress",
+      "blend": "override",
+      "loop": {
+        "clip": "@motion/ma_motions_revolver:revolver/fire",
+        "start": 0.0,
+        "end": 0.051
+      }
+    }
+  },
+  "animations": {
+    "fire": {
+      "clip": "@motion/ma_motions_revolver:revolver/fire",
+      "start": 0.051,
+      "end": 0.1177
+    }
+  },
   "operations": [
     "single_round_load",
     "trigger"

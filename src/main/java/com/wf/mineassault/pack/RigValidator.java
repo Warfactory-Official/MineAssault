@@ -41,6 +41,9 @@ public final class RigValidator {
                     }
                 }
             }
+            // TODO: cell drawn at MAG_SOCKET once cells have models; container hidden in the gun until then.
+            case GunDef.Feed.Cell ignored -> {
+            }
         }
         require(rig, errors, RigRole.SIGHT_REAR, "the iron line of sight needs a rear frame");
         require(rig, errors, RigRole.SIGHT_FRONT, "the iron line of sight needs a front frame");

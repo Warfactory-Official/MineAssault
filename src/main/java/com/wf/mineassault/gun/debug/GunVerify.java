@@ -143,6 +143,8 @@ public final class GunVerify {
             case GunDef.Feed.Internal f -> "internal " + f.capacity();
             case GunDef.Feed.Belt b -> "belt, " + def.magazines().size() + " boxes";
             case GunDef.Feed.Magazine m -> def.magazines().size() + " mags";
+            case GunDef.Feed.Energy e -> "energy cell";
+            case GunDef.Feed.Fluid f -> "fluid canister";
         };
     }
 }

@@ -13,7 +13,10 @@ import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.BreathHoldTime;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.ServerConfig;
+import com.wf.mineassault.pack.api.feature.Features;
+import com.wf.mineassault.pack.api.feature.GunFeature;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Mechanics;
 import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.round.api.KineticPreset;
@@ -51,7 +54,7 @@ public final class ServerFire {
     private static final boolean WEIGHT = ModList.get().isLoaded("wfweight");
 
     public enum Verdict {FIRED, MALFORMED, SEQ, CLOCK, RATE, NO_GUN, BLOCKED, BUSY, CADENCE, DIRECTION, ORIGIN, EMPTY,
-        NO_LOCK, JAMMED, MISFIRE}
+        NO_LOCK, JAMMED, MISFIRE, TRIGGER}
 
     private static final Map<UUID, Shooter> SHOOTERS = new HashMap<>();
     private static final Map<ServerPlayer, List<ShotAck>> ACKS = new IdentityHashMap<>();
@@ -64,6 +67,7 @@ public final class ServerFire {
         /** Ticks the stored rest has lacked support. */
         int restStale;
         final BreathHold breathHold = new BreathHold();
+        final HeldFire.State held = new HeldFire.State();
         Item breathItem;
         int breathSlot = -1;
         long breathSwayGraceUntil;
@@ -161,6 +165,46 @@ public final class ServerFire {
         return out;
     }
 
+    /** Owner trigger edge / held tick ({@link TriggerInput}); refused input dropped. */
+    public static void trigger(ServerPlayer p, TriggerInput in) {
+        trigger(p, in, System.nanoTime());
+    }
+
+    /** Test seam: {@code now} = wall clock. */
+    public static void trigger(ServerPlayer p, TriggerInput in, long now) {
+        ItemStack held = p.getMainHandItem();
+        if (!in.finite() || !(held.getItem() instanceof GunItem g)) {
+            return;
+        }
+        Underbarrel.Armed a = Underbarrel.armed(g.def(), Guns.state(held));
+        Mechanics m = a.def().mechanics();
+        if (in.alt() && !m.altShot()) {
+            return;
+        }
+        Shooter st = shooter(p);
+        Mechanics.Effective eff = m.effective(a.state().mode(), in.alt());
+        if (st.session.trigger(armed(p), in.alt(), in.down(), in.clientTick(), eff.trigger(), now)
+                && eff.delivery().held()) {
+            HeldFire.input(st.held, p, in);
+        }
+    }
+
+    /** Alt-fire key: the def's {@code altFire.feature}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void altFeature(ServerPlayer p) {
+        ItemStack held = p.getMainHandItem();
+        if (!(held.getItem() instanceof GunItem g) || Gates.refusal(p, Gates.Activity.FIRE) != null) {
+            return;
+        }
+        GunDef def = Underbarrel.armed(g.def(), Guns.state(held)).def();
+        Mechanics.AltFire alt = def.mechanics().alt();
+        if (alt == null || alt.feature() == null) {
+            return;
+        }
+        var c = def.mechanics().features().get(alt.feature());
+        ((GunFeature) c.feature()).alt(p, held, def, c.config());
+    }
+
     /**
      * Harness: one trigger pull for a scripted (clientless) player along its look, now. Same gun state, ammunition,
      * cadence, jams, recoil bookkeeping, FX and launch (owner = shooter, so kills are attributed) as a client shot;
@@ -204,7 +248,7 @@ public final class ServerFire {
         GunState hs = Guns.state(gun);
         ShotSession.Judged j = st.session.judge(new ShotSession.Shot(armed(p), host, hs, s,
                 f.clientTick() + (double) s.subTick(), body(p, st), aimCap(), p.level().getGameTime(),
-                Seeded.playerSeed(p.getUUID()), Durability.on(), scripted), world(p, s, host), nowNanos);
+                Seeded.playerSeed(p.getUUID()), Durability.on(), scripted, f.alt()), world(p, s, host), nowNanos);
         ShotSession.Fired x = j.fired();
         if (x == null) {
             return Launch.refused(j.verdict());
@@ -213,8 +257,7 @@ public final class ServerFire {
         GunState after = x.shot().after();
         Guns.set(gun, x.weapon().put(hs, after));
         ServerGunFx.fired(p, def, after, GunLogic.roundsLeft(def, after) == 0, x.round());
-        long[] keys = launch(p, f, i, x.seed(), def, x.weapon().state(), x.geometry(), x.round(), x.cone(), x.origin(),
-                x.lock());
+        long[] keys = launch(p, gun, f, i, x, def);
         if (def.disposable() != null && GunLogic.roundsLeft(def, after) == 0) {
             ResourceLocation spent = def.disposable().spent();
             p.getInventory().setItem(p.getInventory().selected,
@@ -228,9 +271,15 @@ public final class ServerFire {
         StanceState stance = AhfStance.get(p);
         return new ShotSession.Body(AhfStance.posture(p), stance == null ? Rest.NONE : stance.rest(),
                 WEIGHT ? WeightServer.fatigue(p) : 0, PainSway.intensity(p, false) * PainSway.amplitudeDeg(),
-                (float) Exo.swayMul(p), (float) Exo.recoilMul(p),
+                (float) Exo.swayMul(p) * oneHandSway(p), (float) Exo.recoilMul(p),
                 st.breathHold.active() || p.level().getGameTime() < st.breathSwayGraceUntil,
                 !p.getOffhandItem().isEmpty(), WEIGHT ? Sway.LOAD_CAP : 0);
+    }
+
+    private static float oneHandSway(ServerPlayer p) {
+        ItemStack held = p.getMainHandItem();
+        return held.getItem() instanceof GunItem g
+                ? Recoil.oneHand(g.def(), Guns.state(held), !p.getOffhandItem().isEmpty()).sway() : 1;
     }
 
     private static float aimCap() {
@@ -267,19 +316,56 @@ public final class ServerFire {
     /** Harness (single player reads it): last launch {@code {aim, zeroed, spread, origin}}, world. */
     public static final Vec3[] LAST = new Vec3[4];
 
-    private static long[] launch(ServerPlayer p, FireShot f, int i, long seed, GunDef def, GunState gs,
-                                 SightGeometry geometry, Round rd, float cone, Vec3 origin, @Nullable Entity lock) {
+    /** Delivery of {@code x}; {@link GunFeature#launch} first, {@link GunFeature#shot} after. */
+    private static long[] launch(ServerPlayer p, ItemStack gun, FireShot f, int i, ShotSession.Fired x, GunDef def) {
+        FireShot.Shot s = f.shots().get(i);
+        Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw()).normalize();
+        long[][] keys = {null};
+        Features.each(def.mechanics().features(), GunFeature.class, (feature, config) -> {
+            if (keys[0] == null) {
+                keys[0] = launchHook(feature, p, gun, def, config, x.origin(), aim, x.charge());
+            }
+        });
+        if (keys[0] == null) {
+            keys[0] = switch (x.effective().delivery()) {
+                case Mechanics.Delivery.Guided g -> new long[]{ShotModes.MODES.require(ShotModes.GUIDED)
+                        .launch(p, def, x.origin(), aim, ShotRules.carrier(p), x.lock()).getId()};
+                case Mechanics.Delivery.Round r -> launchRounds(p, f, i, x, def, aim);
+                case Mechanics.Delivery.Beam b -> throw new IllegalStateException("held delivery shot");
+                case Mechanics.Delivery.Spray sp -> throw new IllegalStateException("held delivery shot");
+            };
+        }
+        Features.each(def.mechanics().features(), GunFeature.class, (feature, config) ->
+                shotHook(feature, p, gun, def, config, x.origin(), aim, x.charge(), keys[0]));
+        return keys[0];
+    }
+
+    @SuppressWarnings("unchecked")
+    @Nullable
+    private static <C> long[] launchHook(GunFeature<C> f, ServerPlayer p, ItemStack gun, GunDef def, Object config,
+                                         Vec3 origin, Vec3 dir, float charge) {
+        return f.launch(p, gun, def, (C) config, origin, dir, charge);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <C> void shotHook(GunFeature<C> f, ServerPlayer p, ItemStack gun, GunDef def, Object config,
+                                     Vec3 origin, Vec3 dir, float charge, long[] launched) {
+        f.shot(p, gun, def, (C) config, origin, dir, charge, launched);
+    }
+
+    private static long[] launchRounds(ServerPlayer p, FireShot f, int i, ShotSession.Fired x, GunDef def, Vec3 aim) {
         ServerLevel level = p.serverLevel();
         FireShot.Shot s = f.shots().get(i);
         int seq = f.seq() + i;
-        Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw());
+        long seed = x.seed();
+        GunState gs = x.weapon().state();
+        SightGeometry geometry = x.geometry();
+        Round rd = x.round();
+        float cone = x.cone();
+        Vec3 origin = x.origin();
         Vec3 carrier = ShotRules.carrier(p);
-        if (def.guided() != null) {
-            return new long[]{ShotModes.MODES.require(ShotModes.GUIDED).launch(p, def, origin, aim.normalize(), carrier, lock)
-                    .getId()};
-        }
         long[] keys = new long[rd.pellets()];
-        ShotRules.Launch l = ShotRules.launch(def, gs, rd);
+        ShotRules.Launch l = ShotRules.launch(def, gs, rd, x.effective().trigger(), x.charge());
         KineticPreset preset = l.preset();
         if (rd.motor() != null) {
             Vec3 dir = Zeroing.sighted(geometry, preset, aim, l.speed(),
@@ -340,6 +426,7 @@ public final class ServerFire {
         st.session.equip(armed);
         updateBreathHold(p, st, p.level().getGameTime());
         CookOff.tick(p);
+        HeldFire.tick(p, st.session, st.held, held, g, aimCap());
         GunState gs = Guns.state(held);
         StanceState stance = AhfStance.get(p);
         boolean blocked = Gates.blocked(p);

@@ -11,6 +11,7 @@ import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
+import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.anim.GunAnimator;
@@ -522,6 +523,7 @@ public final class ViewmodelRenderer {
         Matrix4f armGun = HAND.armGun;
         touch(f, def, s, rig, now, pt, armGun);
         rig.resolveArmTargets(ARM_VIEW.set(BASE_INVERSE).mul(armGun), SAMPLE);
+        supportOff(s != null && s.oneHand() && Recoil.oneHandAllowed(def) && anim.action(now) == null);
         solveArms(rig, armGun, m, ads, leftArms);
         if (mc.level != null) {
             ViewObservers.get().gunFrame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, HAND.pull, HAND.tiltDrawn, worldFov,
@@ -1338,6 +1340,20 @@ public final class ViewmodelRenderer {
      * {@code mirror}: other arm ({@link ShoulderSwap#arm}), {@code renderMatrix} = {@link ShoulderSwap#mirrorX} of
      * {@code drawn}; held parts {@link GunRig#mirroredWristOnParts}; side bolt / handle work {@link #work}.
      */
+    /** One-hand grip: support wrist parked {@link #PARK_DROP} / {@link #PARK_FORWARD} arm lengths off its shoulder. */
+    private static final float PARK_DROP = 0.9F, PARK_FORWARD = 0.1F, SUPPORT_OFF_S = 0.25F;
+    private static final Vector3f PARKED = new Vector3f();
+    /** 0 = support hand on its grip .. 1 = parked. */
+    private static float supportOff;
+    private static long supportAt;
+
+    private static void supportOff(boolean released) {
+        long now = System.nanoTime();
+        float dt = supportAt == 0 ? 0 : Math.min((now - supportAt) * 1e-9F, 0.1F);
+        supportAt = now;
+        supportOff = Math.clamp(supportOff + (released ? dt : -dt) / SUPPORT_OFF_S, 0, 1);
+    }
+
     private static void solveArms(GunRig rig, Matrix4f renderMatrix, Matrix4f drawn, float ads, boolean mirror) {
         PlayerArms arms = PlayerArms.get();
         if (arms == null) return;
@@ -1358,7 +1374,11 @@ public final class ViewmodelRenderer {
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, wrist);
             if (pistolHold) ArmViewPose.shoulder(side == 1, shoulder);
             else ArmViewPose.stance(side == 1, ads, shoulder);
-            GOALS.oriented[arm] = rig.playerArmOriented(side);
+            if (side == 1 && supportOff > 0) {
+                float len = arms.lengths.upper() + arms.lengths.forearm();
+                wrist.lerp(PARKED.set(shoulder).add(0, -PARK_DROP * len, -PARK_FORWARD * len), Ease.smooth(supportOff));
+            }
+            GOALS.oriented[arm] = rig.playerArmOriented(side) && !(side == 1 && supportOff > 0.5F);
             if (GOALS.oriented[arm]) rig.playerArmRotation(side, ARM_DRAWN_ROTATION, GOALS.hand[arm]);
             GOALS.hinted[arm] = false;
             if (rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, poleOut) != null) {

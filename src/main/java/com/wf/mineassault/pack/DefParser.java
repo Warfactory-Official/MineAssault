@@ -10,6 +10,8 @@ import com.wf.mineassault.anim.PoseSets;
 import com.wf.mineassault.pack.JsonIn.JsonObjectReader;
 import com.wf.mineassault.pack.JsonIn.Range;
 import com.wf.mineassault.pack.JsonIn.Sink;
+import com.wf.mineassault.pack.api.feature.FeatureConfig;
+import com.wf.mineassault.pack.api.feature.PackFeature;
 import com.wf.mineassault.pack.def.*;
 import com.wf.mineassault.wear.Curve;
 import com.wf.mineassault.wear.GunClass;
@@ -54,7 +56,7 @@ final class DefParser {
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire", "jam",
             "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill", "lockSeeking",
             "lockLocked", "sprintLoop", "aimIn", "aimOut", "magSeated", "magSeatedEmpty",
-            "gearDraw", "gearWalk");
+            "gearDraw", "gearWalk", "heldLoop");
     static final Set<String> CASING_SURFACES = Set.of("concrete", "dirt", "grass", "metal", "mud", "water", "wood");
     static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
     static final Set<String> ROUND_SOUND_KEYS = Set.of("impact", "flyby", "crack", "whine", "fire", "fireSuppressed", "fire3p",
@@ -492,11 +494,16 @@ final class DefParser {
         }
         ArmorSounds.Builder sounds = ArmorSounds.builder();
         definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
+        Map<ResourceLocation, FeatureConfig> features = MechanicsParser.features(definitionObject,
+                PackFeature.Target.ARMOR);
+        if (!features.isEmpty() && slot == ArmorDef.ArmorSlot.INSERT) {
+            s.add("features", "insert: never worn");
+        }
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
                         .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg, slots, pouches,
-                gear, overlay, filters, rating);
+                gear, overlay, filters, rating, features);
     }
 
     /** Threat id: bare name => {@code wflib:} built-in ({@code AirThreats}). */
@@ -955,7 +962,7 @@ final class DefParser {
         o.end();
         return new GunDef(id, display, feed, action, List.of(mode), burst, rpm, ballistics[0], ballistics[1], ballistics[2],
                 spread, recoil, ads, List.of(), Map.of(), Map.of(), Map.copyOf(animations), Map.copyOf(sounds), 0, false, false, PoseSets.RIFLE, flash, GunDef.Parts.NONE, effects,
-                crosshair, List.of(), null, null, GunDef.Sprint.BASE, GunDef.Pose.NONE, null, Map.of(), null,
+                crosshair, List.of(), Mechanics.NONE, null, GunDef.Sprint.BASE, GunDef.Pose.NONE, null, Map.of(), null,
                 List.of(), animationFamily, commits, Map.of(), barrel, GunDef.Cycle.NONE);
     }
 
@@ -965,9 +972,14 @@ final class DefParser {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
         Display display = display(definitionObject);
         GunDef.Feed feed = feed(definitionObject);
-        GunDef.Action action = definitionObject.choice("action", GunDef.Action.class, GunDef.Action.CLOSED);
-        List<GunDef.FireMode> modes = definitionObject.reqList("fireModes",
-                (me, mp, ms) -> JsonIn.choice(me, mp, ms, GunDef.FireMode.class, null), true, true);
+        boolean cell = feed instanceof GunDef.Feed.Cell;
+        GunDef.Action action = definitionObject.choice("action", GunDef.Action.class,
+                cell ? GunDef.Action.OPEN : GunDef.Action.CLOSED);
+        if (cell && action != GunDef.Action.OPEN) {
+            s.add("action", "cell feed: open only");
+        }
+        MechanicsParser.Modes modeDefs = MechanicsParser.modes(definitionObject);
+        List<GunDef.FireMode> modes = modeDefs.list();
         int burst = definitionObject.integer("burst", 3, 2);
         if (definitionObject.has("burst") && !modes.contains(GunDef.FireMode.BURST)) {
             s.add("burst", "burst without burst fire mode");
@@ -1042,7 +1054,7 @@ final class DefParser {
             }
             thirdPersonObject.end();
         }
-        GuidedDef guided = guided(definitionObject.obj("guided"));
+        Mechanics mechanics = MechanicsParser.mechanics(definitionObject, modeDefs, feed);
         GunDef.Pose pose = pose(definitionObject.obj("pose"), s);
         GunDef.Disposable disposable = definitionObject.bool("disposable", false) ? new GunDef.Disposable(definitionObject.rl("spent")) : null;
         if (disposable == null && definitionObject.has("spent")) {
@@ -1054,9 +1066,6 @@ final class DefParser {
         Maintenance.Authored maintenance = maintenance(definitionObject.obj("maintenance"));
         definitionObject.end();
         boolean internal = feed instanceof GunDef.Feed.Internal;
-        if (guided != null && !internal) {
-            s.add("guided", "needs feed.internal");
-        }
         if (disposable != null && !internal) {
             s.add("disposable", "needs feed.internal");
         }
@@ -1091,7 +1100,7 @@ final class DefParser {
         }
         GunDef def = new GunDef(id, display, feed, action, modes, burst, rpm, velocityFactor, damageFactor, barrelMm, spread,
                 recoil, ads, hide, rails, slots, Map.copyOf(animations), Map.copyOf(sounds), massKg,
-                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), guided, disposable,
+                false, bipod, poseSet, flash, parts, effects, crosshair, List.of(), mechanics, disposable,
                 sprintState[0], pose, null, layers, massProperties, operations, animationFamily, commits, Map.of(), barrel, cycle);
         return new ParsedGun(def, coop, maintenance);
     }
@@ -1176,6 +1185,9 @@ final class DefParser {
         if (enter == null && loop == null && exit == null) {
             s.add(path, "layer needs an enter, loop, or exit motion");
         }
+        if (activation == GunDef.LayerActivation.TRIGGER_PROGRESS && (loop == null || enter != null || exit != null)) {
+            s.add(path, "trigger_progress: loop only");
+        }
         return new GunDef.AnimationLayer(enter, loop, exit, activation, blend, fadeIn, fadeOut);
     }
 
@@ -1214,7 +1226,7 @@ final class DefParser {
     }
 
     @Nullable
-    private static GuidedDef guided(@Nullable JsonObjectReader guidedObject) {
+    static GuidedDef guided(@Nullable JsonObjectReader guidedObject) {
         if (guidedObject == null) {
             return null;
         }
@@ -1278,7 +1290,7 @@ final class DefParser {
         }
         String path = definitionObject.at("feed");
         if (!(e instanceof JsonObject f) || f.size() != 1) {
-            definitionObject.sink.add(path, "expected exactly one of [belt, internal, magazine]");
+            definitionObject.sink.add(path, "expected exactly one of [belt, energy, fluid, internal, magazine]");
             return fallback;
         }
         Map.Entry<String, JsonElement> en = f.entrySet().iterator().next();
@@ -1300,14 +1312,17 @@ final class DefParser {
                 internalFeedObject.end();
                 return internalFeed;
             }
+            case "energy", "fluid" -> {
+                return MechanicsParser.cell(en.getKey(), JsonObjectReader.of(en.getValue(), p, definitionObject.sink));
+            }
             default -> {
-                definitionObject.sink.add(path, "'" + en.getKey() + "' not in [belt, internal, magazine]");
+                definitionObject.sink.add(path, "'" + en.getKey() + "' not in [belt, energy, fluid, internal, magazine]");
                 return fallback;
             }
         }
     }
 
-    private static GunDef.Accepts accepts(JsonObjectReader feedObject) {
+    static GunDef.Accepts accepts(JsonObjectReader feedObject) {
         JsonElement acceptsElement = feedObject.required("accepts");
         if (acceptsElement == null) {
             return new GunDef.Accepts(null, List.of());

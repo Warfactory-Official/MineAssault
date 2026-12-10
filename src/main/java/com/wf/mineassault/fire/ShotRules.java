@@ -14,6 +14,7 @@ import com.wf.mineassault.gun.Weights;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.AttachmentDef.Stat;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Mechanics;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import net.minecraft.world.entity.Entity;
@@ -65,6 +66,7 @@ public final class ShotRules {
             case PRONE, DOWNED -> sp.prone();
         };
         float gun = Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads) * (1 + WalkSway.AIR_SPREAD * air)
+                * Recoil.oneHand(def, gs, false).cone()
                 + Durability.effective(gs.barrel().at(def.barrel(), now), durability).spread(def.barrel());
         return rd == null ? gun : gun * rd.coneMul();
     }
@@ -133,12 +135,13 @@ public final class ShotRules {
                             Rest rest,
                             float fatigue, float gap, float air, boolean moving, boolean offhandBusy, float exo) {
         GunDef.Recoil r = def.recoil();
-        float scale = Recoil.shotScale(r, rest, fatigue, gap, air) * Recoil.gripScale(r, moving, offhandBusy) * exo
+        Recoil.OneHand hand = Recoil.oneHand(def, s, offhandBusy);
+        float scale = Recoil.shotScale(r, rest, fatigue, gap, air) * Recoil.gripScale(moving, hand) * exo
                 * (round == null ? 1 : RecoilPhysics.shotFactor(def, s, round, KineticPresets.get(round.id()),
                 Stats.eval(s, Stat.VELOCITY, def.velocityFactor()), loadedKg));
         return new Kick(Recoil.pitchFactor(r, ads, posture, rest) * Stats.eval(s, Stat.RECOIL_PITCH, 1) * scale,
-                Recoil.yawFactor(r, ads, posture, rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale,
-                Recoil.gripStretch(r, moving, offhandBusy, posture, rest));
+                Recoil.yawFactor(r, ads, posture, rest) * Stats.eval(s, Stat.RECOIL_YAW, 1) * scale * hand.yaw(),
+                Recoil.gripStretch(moving, hand, posture, rest));
     }
 
     /**
@@ -159,6 +162,13 @@ public final class ShotRules {
         return new Launch(preset, rd, rd.motor() != null ? preset.muzzleSpeed()
                 : BarrelVelocity.muzzleSpeed(preset, rd, def, gs),
                 rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0);
+    }
+
+    /** {@link #launch} scaled by a charge trigger's {@code charge}. */
+    public static Launch launch(GunDef def, GunState gs, Round rd, Mechanics.Trigger trigger, float charge) {
+        Launch l = launch(def, gs, rd);
+        return trigger instanceof Mechanics.Trigger.Charge c
+                ? new Launch(l.preset(), rd, l.speed() * c.velocity(charge), l.damage() * c.damage(charge)) : l;
     }
 
     /** Vehicle velocity the round inherits. */

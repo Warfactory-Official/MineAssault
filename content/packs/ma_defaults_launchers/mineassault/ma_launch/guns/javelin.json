@@ -163,7 +163,8 @@
     }
   },
   "smoke": 3,
-  "guided": {
+  "delivery": {
+    "type": "guided",
     "seeker": "infrared",
     "missile": "wflib:fgm_148",
     "lockTime": 3.0,

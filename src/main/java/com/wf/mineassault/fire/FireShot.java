@@ -12,9 +12,11 @@ import java.util.List;
 
 /**
  * C2S: shots fired in client tick {@code clientTick}; shot {@code i} has seq {@code seq + i}, seqs contiguous across
- * packets. {@code viewTick}: client level time minus its interpolation delay (lag-comp view).
+ * packets. {@code viewTick}: client level time minus its interpolation delay (lag-comp view). {@code alt}: alt-fire
+ * shots ({@code Mechanics.altFire}).
  */
-public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots) implements CustomPacketPayload {
+public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots, boolean alt)
+        implements CustomPacketPayload {
     public static final Type<FireShot> TYPE = new Type<>(MineAssault.id("fire"));
     public static final int MAX_SHOTS = 16;
 
@@ -53,12 +55,17 @@ public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots
         shots = List.copyOf(shots);
     }
 
+    public FireShot(int seq, long clientTick, long viewTick, List<Shot> shots) {
+        this(seq, clientTick, viewTick, shots, false);
+    }
+
     private static void write(ByteBuf b, FireShot f) {
         ByteBufCodecs.VAR_INT.encode(b, f.seq);
         ByteBufCodecs.VAR_LONG.encode(b, f.clientTick);
         ByteBufCodecs.VAR_LONG.encode(b, f.viewTick);
         ByteBufCodecs.VAR_INT.encode(b, f.shots.size());
         f.shots.forEach(s -> Shot.CODEC.encode(b, s));
+        b.writeBoolean(f.alt);
     }
 
     private static FireShot read(ByteBuf b) {
@@ -73,7 +80,7 @@ public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots
         for (int i = 0; i < n; i++) {
             shots.add(Shot.CODEC.decode(b));
         }
-        return new FireShot(seq, clientTick, viewTick, shots);
+        return new FireShot(seq, clientTick, viewTick, shots, b.readBoolean());
     }
 
     @Override

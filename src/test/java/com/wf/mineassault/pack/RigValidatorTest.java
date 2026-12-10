@@ -86,7 +86,7 @@ class RigValidatorTest {
                 gun.velocityFactor(), gun.damageFactor(), gun.barrelMm(), gun.spread(), gun.recoil(), gun.ads(),
                 gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
                 gun.bipod(), gun.poseSet(), gun.flash(), gun.parts(), gun.effects(), gun.crosshair(), gun.magazines(),
-                gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
+                gun.mechanics(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
                 gun.layers(), gun.massProperties(), List.of(operations), gun.animationFamily(), gun.commits(), gun.tails(), gun.barrel(), gun.cycle());
     }
 
@@ -97,7 +97,7 @@ class RigValidatorTest {
                 gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
                 gun.bipod(), gun.poseSet(), gun.flash(), new GunDef.Parts(p.camera(), p.roundNodes(), p.shellNodes(),
                 p.magazineRender(), p.laser(), Flashlight.DEFAULT, p.jiggle()), gun.effects(), gun.crosshair(), gun.magazines(),
-                gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
+                gun.mechanics(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
                 gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily(), gun.commits(), gun.tails(), gun.barrel(), gun.cycle());
     }
 
@@ -314,7 +314,7 @@ class RigValidatorTest {
                 gun.velocityFactor(), gun.damageFactor(), gun.barrelMm(), gun.spread(), gun.recoil(), ads,
                 gun.hide(), gun.rails(), gun.slots(), gun.animations(), gun.sounds(), gun.massKg(), gun.coopReload(),
                 gun.bipod(), gun.poseSet(), gun.flash(), gun.parts(), gun.effects(), gun.crosshair(), gun.magazines(),
-                gun.guided(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
+                gun.mechanics(), gun.disposable(), gun.sprint(), gun.pose(), gun.semanticRig(),
                 gun.layers(), gun.massProperties(), gun.operations(), gun.animationFamily(), gun.commits(), gun.tails(),
                 gun.barrel(), gun.cycle());
     }
@@ -347,7 +347,7 @@ class RigValidatorTest {
                 base.fireModes(), base.burst(), base.rpm(), base.velocityFactor(), base.damageFactor(), base.barrelMm(), base.spread(),
                 base.recoil(), base.ads(), base.hide(), base.rails(), base.slots(), base.animations(),
                 base.sounds(), base.massKg(), base.coopReload(), true, base.poseSet(), base.flash(), base.parts(),
-                base.effects(), base.crosshair(), base.magazines(), base.guided(), base.disposable(), base.sprint(),
+                base.effects(), base.crosshair(), base.magazines(), base.mechanics(), base.disposable(), base.sprint(),
                 base.pose(), base.semanticRig(), base.layers(), base.massProperties(),
                 List.of(GunOperation.SINGLE_ROUND_LOAD), base.animationFamily(), base.commits(), base.tails(), base.barrel(), base.cycle());
         var incomplete = RigValidator.gun(bipod,

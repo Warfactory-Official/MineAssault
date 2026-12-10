@@ -10,6 +10,7 @@ import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Mechanics;
 import com.wf.wflib.recoil.api.ShotLedger;
 import com.wf.wflib.sway.api.PainSway;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +50,14 @@ final class ShotSession {
     @Nullable
     private Object armed;
     private final ShotLedger ring = new ShotLedger(2, 20);
+    private final TriggerClock trigger = new TriggerClock();
+    private final TriggerClock altTrigger = new TriggerClock();
+    /** Wall nanos the last press of {@link #trigger} / {@link #altTrigger} arrived. */
+    private long pressWall, altPressWall;
+    private double lastEdge = Double.NEGATIVE_INFINITY;
+    /** Rounds of the running volley still owed at {@link #volleyT}. */
+    private int volleyLeft;
+    private double volleyT = Double.NaN;
     private final FireMath.AdsTrack ads = new FireMath.AdsTrack();
     private boolean moving;
     /** Ticks since {@link #moving}. */
@@ -77,9 +86,12 @@ final class ShotSession {
                 boolean breathHeld, boolean offhandBusy, float loadCap) {
     }
 
-    /** {@code t}: client tick + sub-tick; {@code aimCap}: deadzone cap + turn lag, deg; {@code tick}: game time. */
+    /**
+     * {@code t}: client tick + sub-tick; {@code aimCap}: deadzone cap + turn lag, deg; {@code tick}: game time;
+     * {@code alt}: alt-fire shot.
+     */
     record Shot(Object armed, GunDef host, GunState hostState, FireShot.Shot shot, double t, Body body, float aimCap,
-                long tick, long playerSeed, boolean durability, boolean scripted) {
+                long tick, long playerSeed, boolean durability, boolean scripted, boolean alt) {
     }
 
     interface World {
@@ -95,9 +107,12 @@ final class ShotSession {
         Entity lock(GunDef def);
     }
 
-    /** {@code weapon}: armed before the shot; {@code shot.after()}: to store. */
+    /**
+     * {@code weapon}: armed before the shot; {@code shot.after()}: to store. {@code charge}: charge trigger's 0..1, else
+     * 1.
+     */
     record Fired(Underbarrel.Armed weapon, GunLogic.Shot shot, Round round, SightGeometry geometry, Vec3 origin,
-                 @Nullable Entity lock, long seed, float cone) {
+                 @Nullable Entity lock, long seed, float cone, Mechanics.Effective effective, float charge) {
     }
 
     /** {@code fired} non-null iff {@code FIRED}. */
@@ -118,7 +133,37 @@ final class ShotSession {
             lastInterval = Double.NaN;
             ring.reset();
             ads.reset();
+            trigger.reset();
+            altTrigger.reset();
+            volleyLeft = 0;
         }
+    }
+
+    TriggerClock trigger(boolean alt) {
+        return alt ? altTrigger : trigger;
+    }
+
+    /**
+     * Owner's trigger edge / held tick; false => refused (clock, out of order). {@code armedTrigger}: the trigger it
+     * drives (spin rates).
+     */
+    boolean trigger(Object armed, boolean alt, boolean down, long clientTick, Mechanics.Trigger armedTrigger,
+                    long nowNanos) {
+        equip(armed);
+        if (clientTick < lastEdge || !clock.accept(clientTick, nowNanos)) {
+            return false;
+        }
+        lastEdge = clientTick;
+        TriggerClock tc = trigger(alt);
+        if (down && !tc.down()) {
+            if (alt) {
+                altPressWall = nowNanos;
+            } else {
+                pressWall = nowNanos;
+            }
+        }
+        tc.edge(down, clientTick, armedTrigger);
+        return true;
     }
 
     void tick(Tick k) {
@@ -163,20 +208,36 @@ final class ShotSession {
         return nextSeq++;
     }
 
-    /** CADENCE, RATE, DIRECTION (not scripted), ORIGIN, NO_LOCK, then the roll: EMPTY / JAMMED, MISFIRE, FIRED. */
+    /**
+     * CADENCE (volley rounds at its instant exempt), RATE, TRIGGER, DIRECTION (not scripted), ORIGIN, NO_LOCK, then
+     * the roll: EMPTY / JAMMED, MISFIRE, FIRED.
+     */
     Judged judge(Shot f, World world, long nowNanos) {
         equip(f.armed());
         Underbarrel.Armed weapon = Underbarrel.armed(f.host(), f.hostState());
         GunDef def = weapon.def();
         GunState gs = weapon.state();
         double t = f.t();
+        if (f.alt() && !def.mechanics().altShot()) {
+            return Judged.refused(ServerFire.Verdict.MALFORMED);
+        }
+        Mechanics.Effective eff = def.mechanics().effective(gs.mode(), f.alt());
+        if (eff.delivery().held()) {
+            return Judged.refused(ServerFire.Verdict.MALFORMED);
+        }
         double interval = CycleRate.fastest(def, gs);
-        if (!FireMath.cadenceOk(lastShot, t, Double.isNaN(lastInterval) ? interval : lastInterval)) {
+        boolean inVolley = volleyLeft > 0 && t == volleyT;
+        if (!inVolley && !FireMath.cadenceOk(lastShot, t, Double.isNaN(lastInterval) ? interval : lastInterval)) {
             return Judged.refused(ServerFire.Verdict.CADENCE);
         }
         // Every shot past cadence costs a token, refused or not: rate in wall time, and aimOk cost, stay bounded.
-        if (!shots.take(nowNanos, 1 / interval, SHOT_BURST_TICKS / interval + 1)) {
+        if (!shots.take(nowNanos, eff.volley() / interval, eff.volley() * (SHOT_BURST_TICKS / interval + 1))) {
             return Judged.refused(ServerFire.Verdict.RATE);
+        }
+        TriggerClock tc = trigger(f.alt());
+        if (!f.scripted() && !inVolley && !triggerOk(eff.trigger(), tc, t, f.alt() ? altPressWall : pressWall,
+                nowNanos)) {
+            return Judged.refused(ServerFire.Verdict.TRIGGER);
         }
         Body b = f.body();
         float fast = AdsRamp.step(f.host(), f.hostState(), 0, 0);
@@ -207,17 +268,49 @@ final class ShotSession {
             return Judged.refused(ServerFire.Verdict.MISFIRE);
         }
         Round round = Round.of(shot.round());
-        string = CycleRate.string(def, shot.after(), lastShot, t, string);
-        lastShot = t;
-        lastInterval = CycleRate.interval(def, shot.after(), seed, string);
+        float charge = eff.trigger() instanceof Mechanics.Trigger.Charge c && !f.scripted()
+                ? (float) tc.charge(t, c) : 1;
+        if (inVolley) {
+            volleyLeft--;
+        } else {
+            volleyLeft = eff.volley() - 1;
+            volleyT = t;
+            string = CycleRate.string(def, shot.after(), lastShot, t, string);
+            lastShot = t;
+            lastInterval = CycleRate.interval(def, shot.after(), seed, string);
+            if (volleyLeft == 0) {
+                tc.shot(eff.trigger(), gs.mode(), f.alt());
+            }
+        }
+        if (inVolley && volleyLeft == 0) {
+            tc.shot(eff.trigger(), gs.mode(), f.alt());
+        }
         kick(def, shot.after(), round, ShotRules.loadedKg(f.host(), f.hostState(), weapon, shot.after()), t, b, lo,
                 hi);
         float air = WalkSway.air(onGround, landAge);
         float c0 = ShotRules.cone(def, gs, round, b.posture(), lo, moving, air, f.tick(), f.durability());
         float c1 = ShotRules.cone(def, gs, round, b.posture(), hi, moving, air, f.tick(), f.durability());
         float cone = Math.clamp(f.shot().cone(), Math.min(c0, c1), Math.max(c0, c1));
-        return new Judged(ServerFire.Verdict.FIRED, new Fired(weapon, shot, round, geometry, origin, lock, seed, cone));
+        return new Judged(ServerFire.Verdict.FIRED, new Fired(weapon, shot, round, geometry, origin, lock, seed, cone,
+                eff, charge));
     }
+
+    /**
+     * {@code t} at or past the owner's readiness ({@link TriggerClock#allows}); the press arrived at least that long
+     * (less {@link #ADS_JITTER_TICKS}) of wall time ago: a backdated press edge buys nothing.
+     */
+    private static boolean triggerOk(Mechanics.Trigger trig, TriggerClock tc, double t, long pressWall, long nowNanos) {
+        if (trig instanceof Mechanics.Trigger.Instant) {
+            return true;
+        }
+        if (!tc.allows(trig, t)) {
+            return false;
+        }
+        double need = trig instanceof Mechanics.Trigger.Charge c ? tc.charge(t, c) * c.time() * 20 : tc.ready(trig)
+                - tc.pressT();
+        return Double.isNaN(need) || nowNanos - pressWall >= (need - ADS_JITTER_TICKS) * FireMath.NANOS_PER_TICK;
+    }
+
 
     /**
      * Cook-off of the held host weapon, recoil as the owner plays it: reference shot at {@code t} (owner's clock when

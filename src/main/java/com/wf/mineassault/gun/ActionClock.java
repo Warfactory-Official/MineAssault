@@ -99,6 +99,18 @@ final class ActionClock {
         return c;
     }
 
+    /** Cell swap: one {@code reloadTactical} (cell seated) / {@code reloadEmpty} step + its commit point. */
+    static ActionClock cell(GunDef def, GunState s) {
+        GunAction step = GunLogic.tactical(def, s) ? GunAction.RELOAD_TACTICAL : GunAction.RELOAD_EMPTY;
+        ActionClock c = new ActionClock(Phase.MAIN, GunActions.stepTicks(def, step), false, false);
+        c.steps = List.of(step);
+        c.stepLeft = new int[1];
+        c.nextStep = 1;
+        c.commitLeft = commitLeft(def, c.left, step == GunAction.RELOAD_EMPTY
+                ? new GunAction[]{GunAction.RELOAD_EMPTY, GunAction.RELOAD_TACTICAL} : new GunAction[]{step});
+        return c;
+    }
+
     /** Internal-feed load, starting in {@link Phase#LOAD_START}; {@code chamber} => {@link GunAction#LOAD_START_EMPTY}. */
     static ActionClock load(GunDef def, boolean chamber) {
         ActionClock c = new ActionClock(Phase.LOAD_START,

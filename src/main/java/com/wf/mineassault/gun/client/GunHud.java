@@ -239,6 +239,9 @@ public final class GunHud {
                         } else {
                             GunHud.draw(c, MagShape.INTERNAL, x, y, MAG_W, MAG_H, MagShape.quantize(rounds, 1), alpha);
                         }
+                    } else if (armed.def().cellFeed()) {
+                        GunHud.draw(c, MagShape.BOX, x, y, MAG_W, MAG_H, Cells.fill(armed.def(), s),
+                                alpha * (s.cell().isPresent() ? 1 : 0.6F));
                     } else if (s.mag().isPresent()) {
                         MagRef m = s.mag().get();
                         if (m.def().feed() == MagazineDef.Feed.BELT && m.def().hudShape().isEmpty()

@@ -64,7 +64,7 @@ public final class MagSelect {
     /** Hold reload is offered when at least two entries compete. */
     static boolean choosable(LocalPlayer p, Underbarrel.Armed armed) {
         GunDef def = armed.def();
-        if (def.disposable() != null || GunLogic.quick(def, armed.state())) {
+        if (def.disposable() != null || def.cellFeed() || GunLogic.quick(def, armed.state())) {
             return false;
         }
         return GunLogic.internalFeed(def) ? shells(p, def).size() >= 2 : choices(p, armed, 2).size() >= 2;

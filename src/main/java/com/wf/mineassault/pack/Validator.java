@@ -797,15 +797,20 @@ final class Validator {
         }
     }
 
-    /** Tag members expanded; duplicates dropped, first wins. */
+    /** Tag members expanded; duplicates dropped, first wins. Internal / cell feed => none. */
     List<ResourceLocation> acceptedMagazines(GunDef g) {
+        GunDef.Accepts a = switch (g.feed()) {
+            case GunDef.Feed.Magazine m -> m.accepts();
+            case GunDef.Feed.Belt b -> b.accepts();
+            case GunDef.Feed.Internal i -> null;
+            case GunDef.Feed.Cell c -> null;
+        };
+        if (a == null) {
+            return List.of();
+        }
         Set<ResourceLocation> out = new LinkedHashSet<>();
-        members(values(accepts(g)), List.of(), out);
+        members(values(a), List.of(), out);
         return List.copyOf(out);
-    }
-
-    private static GunDef.Accepts accepts(GunDef g) {
-        return g.feed() instanceof GunDef.Feed.Magazine m ? m.accepts() : ((GunDef.Feed.Belt) g.feed()).accepts();
     }
 
     private static List<String> values(GunDef.Accepts a) {
@@ -1083,6 +1088,11 @@ final class Validator {
                     .forEach(c -> reachableRound(d, c, "feed.internal calibre " + c));
             case GunDef.Feed.Magazine m -> magazineFeed(d, "magazine", m.accepts(), MagazineDef.Feed.BOX);
             case GunDef.Feed.Belt b -> magazineFeed(d, "belt", b.accepts(), MagazineDef.Feed.BELT);
+            case GunDef.Feed.Cell c -> {
+                if (c.round() != null) {
+                    round(d, c.round(), "feed.round");
+                }
+            }
         }
         if (g.poseSet() != null && !PoseSets.IDS.contains(g.poseSet())) {
             ResourceLocation poseSet = g.poseSet();
@@ -1116,13 +1126,17 @@ final class Validator {
 
     private void ladder(RawDef d, GunDef g, String where) {
         ResourceLocation lr = g.ads().ladder();
-        if (lr == null) {
-            return;
+        if (lr != null) {
+            round(d, lr, where);
         }
-        if (defs.get(lr) instanceof RoundDef) {
-            ref(d, where, raw.get(lr).pack());
+    }
+
+    /** Pack round or WFLib variant {@code id}. */
+    private void round(RawDef d, ResourceLocation id, String where) {
+        if (defs.get(id) instanceof RoundDef) {
+            ref(d, where, raw.get(id).pack());
         } else {
-            wflib(d, lr, false, where + ": " + lr + " unknown (no pack round, not in WFLib)");
+            wflib(d, id, false, where + ": " + id + " unknown (no pack round, not in WFLib)");
         }
     }
 
@@ -1199,8 +1213,7 @@ final class Validator {
         p.roundNodes().keySet().forEach(n -> node(d, nodes, n, "roundNodes"));
         p.shellNodes().keySet().forEach(n -> node(d, nodes, n, "shellNodes"));
         p.jiggle().keySet().forEach(n -> node(d, nodes, n, "jiggle"));
-        Set<ResourceLocation> accepted = g.feed() instanceof GunDef.Feed.Internal ? Set.of()
-                : new LinkedHashSet<>(acceptedMagazines(g));
+        Set<ResourceLocation> accepted = new LinkedHashSet<>(acceptedMagazines(g));
         boolean coupled = false;
         for (ResourceLocation m : accepted) {
             coupled |= defs.get(m) instanceof MagazineDef md && md.coupled() > 1;

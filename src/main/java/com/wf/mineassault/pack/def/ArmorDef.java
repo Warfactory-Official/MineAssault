@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack.def;
 
+import com.wf.mineassault.pack.api.feature.FeatureConfig;
 import com.wf.wflib.armor.api.*;
 import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.backpack.api.WornGear;
@@ -24,7 +25,7 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
                        @Nullable ExoSpec exo, boolean selfDress,
                        ArmorSounds sounds, double massKg, int slots, List<PouchDef> pouches,
                        Map<WornGear, GearDef> gear, @Nullable ViewOverlay overlay, int filters,
-                       Map<ResourceLocation, Double> rating) {
+                       Map<ResourceLocation, Double> rating, Map<ResourceLocation, FeatureConfig> features) {
 
     public enum ArmorSlot implements Named {
         HEAD("head", EquipmentSlot.HEAD, null), CHEST("chest", EquipmentSlot.CHEST, null),
@@ -60,7 +61,7 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
     public ArmorDef resolved(UnaryOperator<List<PouchDef>> resolve) {
         return new ArmorDef(id, display, slot, durability, protection, wornFloor, insertSlots, accepts, nvgMount,
                 occupies, exo, selfDress, sounds, massKg, slots, resolve.apply(pouches), GearDef.resolved(gear, resolve), overlay, filters,
-                rating);
+                rating, features);
     }
 
     public ArmorSpec spec() {

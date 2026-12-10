@@ -233,7 +233,8 @@
    "def": {
     "massKg": 9.15,
     "smoke": 3,
-    "guided": {
+    "delivery": {
+     "type": "guided",
      "seeker": "infrared",
      "missile": "wflib:9m32m",
      "lockTime": 2.0,
@@ -272,7 +273,8 @@
    "def": {
     "massKg": 11.8,
     "smoke": 3,
-    "guided": {
+    "delivery": {
+     "type": "guided",
      "seeker": "infrared",
      "missile": "wflib:fgm_148",
      "lockTime": 3.0,

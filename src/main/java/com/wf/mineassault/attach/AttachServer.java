@@ -42,7 +42,7 @@ public final class AttachServer {
                 case OWN_ACTION, SWITCHING, OTHERS -> Fit.Refusal.BUSY;
             };
         }
-        if ((under || t.op() == GunTune.Op.LIGHT) && !TOGGLES.take(p)) {
+        if ((under || t.op() == GunTune.Op.LIGHT || t.op() == GunTune.Op.GRIP) && !TOGGLES.take(p)) {
             return Fit.Refusal.BUSY;
         }
         Loadout.Result r = switch (t.op()) {
@@ -59,6 +59,7 @@ public final class AttachServer {
             case LIGHT -> Loadout.light(def, s, t.a() != 0, t.b() != 0);
             case UNDER -> Loadout.under(s, t.a() != 0);
             case CHEEK -> Loadout.cheek(def, s, t.a());
+            case GRIP -> Loadout.grip(def, s, t.a() != 0);
         };
         if (r.refusal() == null) {
             Guns.set(gun, r.state());

@@ -111,7 +111,7 @@ class PackLoaderTest {
                         rl("matest:stinger70")),
                 c.calibres().keySet());
         assertEquals(6, c.magazines().size());
-        assertEquals(15, c.guns().size());
+        assertEquals(16, c.guns().size());
         assertEquals(13, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
@@ -452,7 +452,7 @@ class PackLoaderTest {
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(Pack.Origin.JAR, Pack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
-            assertEquals(43, c.defCount());
+            assertEquals(44, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
             Content c = PackTestHost.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
@@ -675,7 +675,42 @@ class PackLoaderTest {
                 new Case("burst mode", edit(RIFLE, o -> o.addProperty("burst", 3)), RIFLE,
                         "burst without burst fire mode"),
                 new Case("duplicate mode", edit(RIFLE, o -> o.getAsJsonArray("fireModes").add("semi")), RIFLE,
-                        "fireModes: duplicates"),
+                        "fireModes[2]: duplicate fire mode semi"),
+                new Case("held delivery magazine feed", edit(RIFLE, o -> o.add("delivery",
+                        obj("{\"type\":\"beam\",\"dps\":40}"))), RIFLE,
+                        "held delivery needs feed.energy / feed.fluid"),
+                new Case("delivery type", edit(RIFLE, o -> o.add("delivery", obj("{\"type\":\"plasma\"}"))),
+                        RIFLE, "delivery.type: 'plasma' not in [round, guided, beam, spray]"),
+                new Case("guided per mode", edit(RIFLE, o -> o.add("fireModes", JsonParser.parseString(
+                        "[{\"mode\":\"semi\",\"delivery\":{\"type\":\"guided\"}}]"))), RIFLE,
+                        "fireModes[0].delivery.type: guided only as the gun's delivery"),
+                new Case("overcharge below time", edit(RIFLE, o -> o.add("trigger", obj(
+                        "{\"type\":\"charge\",\"time\":1,\"overcharge\":0.5}"))), RIFLE,
+                        "trigger.overcharge: below time 1.0"),
+                new Case("alt feature not declared", edit(RIFLE, o -> o.add("altFire",
+                        obj("{\"feature\":\"matest:nope\"}"))), RIFLE,
+                        "altFire.feature: matest:nope not in this def's features"),
+                new Case("cell feed closed action", edit(RIFLE, o -> {
+                    o.add("feed", obj("{\"energy\":{\"accepts\":[\"minecraft:stick\"],\"perShot\":10,"
+                            + "\"round\":\"wflib:5.56x45/ball\"}}"));
+                    o.addProperty("action", "closed");
+                }), RIFLE, "action: cell feed: open only"),
+                new Case("cell shot without round", edit(RIFLE, o -> {
+                    o.add("feed", obj("{\"energy\":{\"accepts\":[\"minecraft:stick\"],\"perShot\":10}}"));
+                    o.remove("action");
+                }), RIFLE, "shot delivery from a cell feed needs feed.*.round"),
+                new Case("cell without units", edit(RIFLE, o -> {
+                    o.add("feed", obj("{\"energy\":{\"accepts\":[\"minecraft:stick\"]}}"));
+                    o.remove("action");
+                }), RIFLE, "feed.energy: needs perShot and / or perSecond"),
+                new Case("spray from energy", edit(RIFLE, o -> {
+                    o.add("feed", obj("{\"energy\":{\"accepts\":[\"minecraft:stick\"],\"perSecond\":100}}"));
+                    o.remove("action");
+                    o.add("delivery", obj("{\"type\":\"spray\"}"));
+                }), RIFLE, "spray needs feed.fluid"),
+                new Case("progress layer enter", edit(RIFLE, o -> o.add("layers", obj("{\"pull\":{\"activation\":"
+                        + "\"trigger_progress\",\"blend\":\"override\",\"enter\":{\"clip\":\"shots\","
+                        + "\"start\":0,\"end\":0.1}}}"))), RIFLE, "layers.pull: trigger_progress: loop only"),
                 new Case("slot mismatch", edit(BASE + "mineassault/matest/attachments/red_dot.json",
                         o -> o.addProperty("slot", "grip")), RIFLE, "matest:red_dot: attachment slot grip"),
                 new Case("default", edit(RIFLE, o -> o.getAsJsonObject("slots").getAsJsonObject("sight")
@@ -854,19 +889,19 @@ class PackLoaderTest {
                         .andThen(move(SPREAD, "aaa/assets/matestg/animations/spread.glb")), CARBINE,
                         "thirdPerson.animation: references pack aaa not in mineassault.requires"),
                 new Case("guided seeker", edit(STINGER, o -> guided(o).addProperty("seeker", "beam_riding")), STINGER,
-                        "guided.seeker: \"beam_riding\" not in"),
+                        "delivery.seeker: \"beam_riding\" not in"),
                 new Case("guided missile", edit(STINGER, o -> guided(o).remove("missile")), STINGER,
-                        "guided: missing required 'missile'"),
+                        "delivery: missing required 'missile'"),
                 new Case("guided inline speed", edit(STINGER, o -> guided(o).getAsJsonObject("missile").remove("speed")),
-                        STINGER, "guided.missile: missing required 'speed'"),
+                        STINGER, "delivery.missile: missing required 'speed'"),
                 new Case("guided cone", edit(STINGER, o -> guided(o).addProperty("lockCone", 90.5)), STINGER,
-                        "guided.lockCone: 90.5 above"),
+                        "delivery.lockCone: 90.5 above"),
                 new Case("guided decoy chance", edit(STINGER, o -> guided(o).addProperty("decoyChance", 1.5)), STINGER,
-                        "guided.decoyChance: 1.5 above"),
+                        "delivery.decoyChance: 1.5 above"),
                 new Case("guided unknown field", edit(STINGER, o -> guided(o).addProperty("fov", 3)), STINGER,
-                        "guided: unknown field 'fov'"),
-                new Case("guided magazine feed", edit(RIFLE, o -> o.add("guided", guided(obj(read(STINGER))))), RIFLE,
-                        "guided: needs feed.internal"),
+                        "delivery: unknown field 'fov'"),
+                new Case("guided magazine feed", edit(RIFLE, o -> o.add("delivery", guided(obj(read(STINGER))))), RIFLE,
+                        "delivery: guided needs feed.internal"),
                 new Case("disposable magazine feed", edit(RIFLE, o -> o.addProperty("disposable", true)), RIFLE,
                         "disposable: needs feed.internal"),
                 new Case("disposable coop", edit(DISPOSABLE, o -> o.addProperty("coopReload", true)), DISPOSABLE,
@@ -904,6 +939,43 @@ class PackLoaderTest {
         assertTrue(segment.reverse());
         assertEquals(0.2F, segment.playbackStart(), 1e-6F);
         assertEquals(0.0F, segment.playbackEnd(), 1e-6F);
+    }
+
+    /** Beam gun on an energy cell: delivery, windup, alt volley, one hand, mode override; unknown feature at link. */
+    @Test
+    void mechanicsParse() {
+        Path dir = copy();
+        edit(RIFLE, o -> {
+            o.add("feed", obj("{\"energy\":{\"accepts\":\"#minecraft:coals\",\"perShot\":50,\"perSecond\":400,"
+                    + "\"round\":\"wflib:5.56x45/ball\"}}"));
+            o.remove("action");
+            o.add("delivery", obj("{\"type\":\"beam\",\"dps\":40,\"range\":32,\"color\":\"#20ff40\"}"));
+            o.add("trigger", obj("{\"type\":\"windup\",\"spinUp\":0.6}"));
+            o.add("fireModes", JsonParser.parseString(
+                    "[\"auto\",{\"mode\":\"semi\",\"delivery\":{\"type\":\"round\"},\"trigger\":"
+                            + "{\"type\":\"charge\",\"time\":1.5,\"min\":0.2,\"damageMin\":0.3}}]"));
+            o.add("altFire", obj("{\"volley\":2,\"delivery\":{\"type\":\"round\"},\"trigger\":"
+                    + "{\"type\":\"instant\"}}"));
+            o.addProperty("oneHand", true);
+            o.add("features", obj("{\"matest:nope\":{\"x\":1}}"));
+        }).accept(dir);
+        Content c = load(dir);
+        GunDef g = c.guns().get(rl("matestg:rifle"));
+        assertEquals(new GunDef.Feed.Energy(new GunDef.Accepts(rl("minecraft:coals"), List.of()), 50, 400,
+                rl("wflib:5.56x45/ball")), g.feed());
+        assertEquals(GunDef.Action.OPEN, g.action(), "cell default");
+        Mechanics m = g.mechanics();
+        assertEquals(new Mechanics.Delivery.Beam(40, 32, 0x20ff40), m.delivery(GunDef.FireMode.AUTO));
+        assertEquals(new Mechanics.Trigger.Windup(0.6F, 0.6F), m.trigger(GunDef.FireMode.AUTO));
+        assertEquals(new Mechanics.Delivery.Round(), m.delivery(GunDef.FireMode.SEMI));
+        assertEquals(new Mechanics.Trigger.Charge(1.5F, 0.2F, 0, 0.3F, 1), m.trigger(GunDef.FireMode.SEMI));
+        assertEquals(new Mechanics.Effective(new Mechanics.Delivery.Round(), new Mechanics.Trigger.Instant(), 2),
+                m.effective(GunDef.FireMode.AUTO, true));
+        assertTrue(m.oneHand());
+        PackException e = assertThrows(PackException.class, () -> PackLoader.checkLaunchers(c, id -> true,
+                id -> true, id -> true, id -> true));
+        assertTrue(e.problems().stream().anyMatch(p -> p.contains("features.matest:nope: unknown feature")),
+                () -> String.join("\n", e.problems()));
     }
 
     /** Guided block defaults + both missile forms; disposable default coop off, spent item kept. */
@@ -950,18 +1022,18 @@ class PackLoaderTest {
                 Warheads::exists, id -> false, id -> false));
         assertEquals(List.of(
                 "matest.guns: mineassault/matestg/guns/disposable_spent.json: spent: item minecraft:stick unknown",
-                "matest.guns: mineassault/matestg/guns/guided_free.json: guided.missile: WFLib missile preset "
+                "matest.guns: mineassault/matestg/guns/guided_free.json: delivery.missile: WFLib missile preset "
                         + "wflib:nope unknown",
-                "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: guided.missile.model: WFLib missile "
+                "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: delivery.missile.model: WFLib missile "
                         + "model wflib:guided_rocket unknown",
-                "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: guided.missile.warhead: warhead "
+                "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: delivery.missile.warhead: warhead "
                         + "wflib:nope unknown"), e.problems().stream().sorted().toList());
         PackLoader.checkLaunchers(load(PACKS), id -> true, Warheads::exists, id -> true, id -> true);
     }
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(43, load(copy()).defCount());
+        assertEquals(44, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -1087,7 +1159,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(43, load(dir).defCount());
+        assertEquals(44, load(dir).defCount());
     }
 
     @Test
@@ -1146,7 +1218,7 @@ class PackLoaderTest {
     }
 
     static JsonObject guided(JsonObject gun) {
-        return gun.getAsJsonObject("guided");
+        return gun.getAsJsonObject("delivery");
     }
 
     static String read(String file) {

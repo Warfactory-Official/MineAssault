@@ -27,7 +27,8 @@
   },
   "massKg": 6,
   "flash": "launcher",
-  "guided": {
+  "delivery": {
+    "type": "guided",
     "seeker": "infrared",
     "missile": {
       "speed": 200,

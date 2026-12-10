@@ -33,7 +33,7 @@ class GunAnimatorTest {
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
                 d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(), d.effects(),
-                d.crosshair(), d.magazines(), d.guided(), d.disposable(), sprint, d.pose(), d.semanticRig(), d.layers(),
+                d.crosshair(), d.magazines(), d.mechanics(), d.disposable(), sprint, d.pose(), d.semanticRig(), d.layers(),
                 d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel(), d.cycle());
     }
 
@@ -41,7 +41,7 @@ class GunAnimatorTest {
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
                 d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
                 d.animations(), d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
-                d.effects(), d.crosshair(), d.magazines(), d.guided(), d.disposable(), d.sprint(), d.pose(),
+                d.effects(), d.crosshair(), d.magazines(), d.mechanics(), d.disposable(), d.sprint(), d.pose(),
                 d.semanticRig(), layers, d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel(), d.cycle());
     }
 

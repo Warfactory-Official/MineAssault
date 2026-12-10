@@ -57,6 +57,19 @@ public final class ServerGunFx {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), event, stamp, Optional.of(round.id())));
     }
 
+    /** {@code s} at the shooter to every player within its range, the shooter included. */
+    public static void sound(ServerPlayer p, SoundSpec s) {
+        long stamp = EntityHistory.broadcastTick(p.serverLevel());
+        long seed = p.getRandom().nextLong();
+        float pitch = s.pitch() + p.getRandom().nextFloat() * s.pitchRandom();
+        for (ServerPlayer q : p.serverLevel().players()) {
+            if (q.distanceTo(p) <= s.range()) {
+                PacketDistributor.sendToPlayer(q, new GunSound(p.getId(), s.event(), p.getX(), p.getEyeY(), p.getZ(),
+                        s.volume(), pitch, s.range(), seed, stamp));
+            }
+        }
+    }
+
     /** Co-op belt link started on {@code gunner}: its own client plays {@code beltLink} too (it never sent a command). */
     public static void coopLink(ServerPlayer gunner) {
         send(gunner, GunAction.BELT_LINK);

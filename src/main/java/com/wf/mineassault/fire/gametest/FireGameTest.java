@@ -18,6 +18,7 @@ import com.wf.mineassault.gun.gametest.GunGameTest;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Mechanics;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.gametest.PackGameTest;
 import com.wf.wflib.ammo.api.Casing;
@@ -103,6 +104,11 @@ public final class FireGameTest {
          * clock = game time: a catching-up server ticks faster than 20/s.
          */
         public List<Verdict> fire(int seq, long clientTick, FireShot.Shot... shots) {
+            return fireAt(p.serverLevel().getGameTime() * 50_000_000L, seq, clientTick, shots);
+        }
+
+        /** {@link #fire} at wall clock {@code now} nanos. */
+        public List<Verdict> fireAt(long now, int seq, long clientTick, FireShot.Shot... shots) {
             List<FireShot.Shot> sent = new ArrayList<>(shots.length);
             float[] sight = new float[2];
             for (FireShot.Shot s : shots) {
@@ -115,7 +121,27 @@ public final class FireGameTest {
                         sight[1], s.cone()));
             }
             return ServerFire.handle(p, new FireShot(seq, clientTick, EntityHistory.broadcastTick(p.serverLevel()),
-                    sent), p.serverLevel().getGameTime() * 50_000_000L);
+                    sent), now);
+        }
+
+        /**
+         * One trigger pull: press at {@code clientTick}, the shot when the trigger is ready (pull end, full spin, charge
+         * min), wall clock advanced alike.
+         */
+        public List<Verdict> pull(int seq, long clientTick, FireShot.Shot shot) {
+            Mechanics.Trigger t = ((GunItem) p.getMainHandItem().getItem()).def().mechanics().trigger(state().mode());
+            long wall = p.serverLevel().getGameTime() * 50_000_000L;
+            if (t instanceof Mechanics.Trigger.Instant) {
+                return fireAt(wall, seq, clientTick, shot);
+            }
+            ServerFire.trigger(p, new TriggerInput(false, true, clientTick, 0, 0, 0, 0, 0), wall);
+            long ready = (long) Math.ceil(switch (t) {
+                case Mechanics.Trigger.Pull pull -> pull.time() * 20;
+                case Mechanics.Trigger.Windup w -> w.spinUp() * 20;
+                case Mechanics.Trigger.Charge c -> c.min() * c.time() * 20;
+                case Mechanics.Trigger.Instant i -> 0;
+            });
+            return fireAt(wall + ready * 50_000_000L, seq, clientTick + ready, shot);
         }
 
         public int left() {

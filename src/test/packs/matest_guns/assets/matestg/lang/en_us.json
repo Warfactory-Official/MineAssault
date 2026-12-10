@@ -13,5 +13,6 @@
  "item.matestg.disposable": "disposable launcher",
  "item.matestg.disposable_spent": "disposable launcher (spent item)",
  "item.matestg.magtest": "magazine model test gun",
- "item.matestg.railgun": "railgun"
+ "item.matestg.railgun": "railgun",
+ "item.matestg.beamer": "beam gun on an energy cell"
 }

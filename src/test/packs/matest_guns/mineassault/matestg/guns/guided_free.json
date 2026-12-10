@@ -26,7 +26,8 @@
     "time": 0.4
   },
   "massKg": 6,
-  "guided": {
+  "delivery": {
+    "type": "guided",
     "seeker": "infrared",
     "missile": "wflib:cruise",
     "requireLock": false

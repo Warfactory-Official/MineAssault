@@ -120,8 +120,12 @@ public final class GunLogic {
         return internalFeed(def) ? s.internal().isEmpty() : s.mag().map(m -> m.live() == 0).orElse(true);
     }
 
-    /** Chamber + what the feed can still feed (coupled magazine: fed half only). */
+    /** Chamber + what the feed can still feed (coupled magazine: fed half only); cell: shots (held: 1 while any). */
     public static int roundsLeft(GunDef def, GunState s) {
+        if (def.feed() instanceof GunDef.Feed.Cell c) {
+            long units = Cells.stored(def, s);
+            return (int) Math.min(Integer.MAX_VALUE, c.perShot() > 0 ? units / c.perShot() : units > 0 ? 1 : 0);
+        }
         int f = internalFeed(def) ? s.internal().total() : s.mag().map(MagRef::live).orElse(0);
         return f + (s.chamber().isPresent() ? 1 : 0);
     }
@@ -135,6 +139,10 @@ public final class GunLogic {
     public static Shot consume(GunDef def, GunState s) {
         if (s.bolt() == Bolt.JAMMED) {
             return null;
+        }
+        if (def.feed() instanceof GunDef.Feed.Cell c) {
+            GunState after = c.round() == null ? null : drain(def, s, c.perShot());
+            return after == null ? null : new Shot(c.round(), after);
         }
         return switch (def.action()) {
             case OPEN -> {
@@ -169,7 +177,8 @@ public final class GunLogic {
         GunState after = sh.after().withBarrel(b);
         float jam;
         if (durability) {
-            after = PartWear.foul(m, PartWear.apply(m, after, m.wear()));
+            after = PartWear.foul(m, PartWear.apply(m, after,
+                    m.wear() / Math.max(Stats.eval(after, AttachmentDef.Stat.DURABILITY, 1), MIN_DURABILITY)));
             after = after.withTree(Durability.wearSuppressors(after.attachments(), m.fragility()));
             jam = WearMath.any(after.barrel().jamChance(def.barrel()), PartWear.jamChance(m, after));
         } else {
@@ -181,9 +190,23 @@ public final class GunLogic {
         return new Shot(sh.round(), after);
     }
 
+    /** Attachment {@code durability} floor: wear per shot x at most 100. */
+    static final float MIN_DURABILITY = 0.01F;
+
     /** {@code [0, 1)} from a shot seed, independent of the spread draw. */
     static double unit(long seed) {
         return (HashCommon.murmurHash3(seed ^ 0x6A616DL) >>> 11) * 0x1.0p-53;
+    }
+
+    /** Seated cell less {@code units}; null => fewer held. */
+    @Nullable
+    public static GunState drain(GunDef def, GunState s, long units) {
+        GunDef.Feed.Cell c = (GunDef.Feed.Cell) def.feed();
+        if (s.cell().isEmpty() || Cells.stored(c, s.cell().get().stack()) < units) {
+            return null;
+        }
+        return units == 0 ? s
+                : s.withCell(Optional.of(new CellRef(Cells.drained(c, s.cell().get().stack(), units))));
     }
 
     /** Stoppage cleared: closed / manual chambered round lost, next chambered; open: top feed round lost. */
@@ -216,8 +239,11 @@ public final class GunLogic {
         return new Cycled(s.chamber().orElse(null), chamberIfEmpty(def, open));
     }
 
-    /** reloadTactical vs reloadEmpty: open bolt => seated mag not empty; else chambered. */
+    /** reloadTactical vs reloadEmpty: open bolt => seated mag not empty; else chambered. Cell: one seated. */
     public static boolean tactical(GunDef def, GunState s) {
+        if (def.cellFeed()) {
+            return s.cell().isPresent();
+        }
         return def.action() == Action.OPEN ? !feedEmpty(def, s) : s.chamber().isPresent();
     }
 

@@ -1,0 +1,45 @@
+{
+  "feed": {
+    "energy": {
+      "accepts": [
+        "minecraft:stick"
+      ],
+      "perShot": 100,
+      "perSecond": 400,
+      "round": "matest:r556"
+    }
+  },
+  "fireModes": [
+    "auto",
+    {
+      "mode": "semi",
+      "delivery": {
+        "type": "round"
+      }
+    }
+  ],
+  "delivery": {
+    "type": "beam",
+    "dps": 40,
+    "range": 16,
+    "color": "#20ff40"
+  },
+  "oneHand": true,
+  "rpm": 600,
+  "spread": {
+    "stand": 1,
+    "kneel": 1,
+    "prone": 1,
+    "move": 1,
+    "ads": 0.2
+  },
+  "recoil": {
+    "mechanism": "manual",
+    "brace": "shoulder"
+  },
+  "ads": {
+    "time": 0.25
+  },
+  "massKg": 3,
+  "model": "matestg:models/gun.gltf"
+}

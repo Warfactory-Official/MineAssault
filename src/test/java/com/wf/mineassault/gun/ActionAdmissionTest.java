@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ActionAdmissionTest {
     static final class Fake implements ActionAdmission.Facts {
         boolean offhandEmpty = true, spare;
-        int accepted = 10, bestSlot = 3, kit = -1;
+        int accepted = 10, bestSlot = 3, kit = -1, cellSlot = -1;
         Service.Pick pick;
 
         @Override
@@ -37,6 +37,11 @@ class ActionAdmissionTest {
         @Override
         public int magazineSlot(GunDef def, GunState s, int magSlot) {
             return magSlot >= 0 ? magSlot : bestSlot;
+        }
+
+        @Override
+        public int cellSlot(GunDef def, GunState s) {
+            return cellSlot;
         }
 
         @Override
