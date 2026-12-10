@@ -302,7 +302,7 @@
     "reloadTactical.1.1": {
       "event": "ma_stalker:h/sig220/reload/magout.a1",
       "range": 16,
-      "delay": 0.0784
+      "delay": 0.1
     },
     "reloadTactical.2.0": {
       "event": "ma_stalker:h/sig220/reload/magin.a0",
@@ -342,7 +342,7 @@
     "draw.0.1": {
       "event": "ma_stalker:h/sig220/draw.a1",
       "range": 16,
-      "delay": 0.0533
+      "delay": 0.1
     }
   },
   "slots": {

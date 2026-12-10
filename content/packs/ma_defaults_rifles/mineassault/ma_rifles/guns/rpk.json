@@ -278,15 +278,15 @@
       "range": 16,
       "delay": 0.0
     },
-    "loadStart.1.1": {
+    "loadStart.2.0": {
       "event": "ma_stalker:h/rpk/reload_empty/magin.a1",
       "range": 16,
       "delay": 0.0
     },
-    "loadStart.1.2": {
+    "loadStart.2.1": {
       "event": "ma_stalker:h/rpk/reload_empty/magin.a2",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadEmpty.1.0": {
       "event": "ma_stalker:h/rpk/reload_empty/magout.a0",
@@ -308,15 +308,15 @@
       "range": 16,
       "delay": 0.0
     },
-    "reloadEmpty.3.1": {
+    "reloadEmpty.4.0": {
       "event": "ma_stalker:h/rpk/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0179
+      "delay": 0.0
     },
-    "reloadEmpty.3.2": {
+    "reloadEmpty.4.1": {
       "event": "ma_stalker:h/rpk/reload_empty/magin.a2",
       "range": 16,
-      "delay": 0.05
+      "delay": 0.1
     },
     "reloadTactical.1.0": {
       "event": "ma_stalker:h/rpk/reload/magout.a0",
@@ -338,35 +338,35 @@
       "range": 16,
       "delay": 0.0
     },
-    "reloadTactical.3.1": {
+    "reloadTactical.4.0": {
       "event": "ma_stalker:h/rpk/reload/magin.a1",
       "range": 16,
-      "delay": 0.039
-    },
-    "reloadTactical.4.0": {
-      "event": "ma_stalker:h/rpk/reload/magin.a2",
-      "range": 16,
-      "delay": 0.009
+      "delay": 0.0
     },
     "reloadTactical.4.1": {
-      "event": "ma_stalker:h/rpk/reload/magin.a3",
+      "event": "ma_stalker:h/rpk/reload/magin.a2",
       "range": 16,
-      "delay": 0.1245
+      "delay": 0.1
     },
     "reloadTactical.4.2": {
+      "event": "ma_stalker:h/rpk/reload/magin.a3",
+      "range": 16,
+      "delay": 0.2
+    },
+    "reloadTactical.4.3": {
       "event": "ma_stalker:h/rpk/reload/magin.a4",
       "range": 16,
-      "delay": 0.17
+      "delay": 0.3
     },
     "draw.0.0": {
       "event": "ma_stalker:h/rpk/draw.a0",
       "range": 16,
       "delay": 0.0
     },
-    "draw.0.1": {
+    "draw.1.0": {
       "event": "ma_stalker:h/rpk/draw.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.05
     }
   },
   "slots": {

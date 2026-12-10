@@ -255,7 +255,7 @@
     "reloadTactical.2.1": {
       "event": "ma_stalker:h/mac10/reload/magin.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadEmpty.2.0": {
       "event": "ma_stalker:h/mac10/reload_empty/magout.a0",
@@ -275,7 +275,7 @@
     "reloadEmpty.5.1": {
       "event": "ma_stalker:h/mac10/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0935
+      "delay": 0.1
     },
     "reloadEmpty.6.0": {
       "event": "ma_stalker:h/mac10/reload_empty/magin.a2",
@@ -285,7 +285,7 @@
     "reloadEmpty.6.1": {
       "event": "ma_stalker:h/mac10/reload_empty/magin.a3",
       "range": 16,
-      "delay": 0.17
+      "delay": 0.2014
     },
     "loadStart.2.0": {
       "event": "ma_stalker:h/mac10/reload_empty/magin.a0",
@@ -295,7 +295,7 @@
     "loadStart.2.1": {
       "event": "ma_stalker:h/mac10/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0935
+      "delay": 0.1
     },
     "loadStart.3.0": {
       "event": "ma_stalker:h/mac10/reload_empty/magin.a2",
@@ -305,7 +305,7 @@
     "loadStart.3.1": {
       "event": "ma_stalker:h/mac10/reload_empty/magin.a3",
       "range": 16,
-      "delay": 0.17
+      "delay": 0.2014
     }
   },
   "slots": {

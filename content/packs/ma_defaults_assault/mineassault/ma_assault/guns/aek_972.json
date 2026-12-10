@@ -286,7 +286,7 @@
     "reloadEmpty.1.1": {
       "event": "ma_stalker:h/aek971/reload_empty/magout.a1",
       "range": 16,
-      "delay": 0.084
+      "delay": 0.1
     },
     "reloadEmpty.1.2": {
       "event": "ma_stalker:h/aek971/reload_empty/magout.a2",
@@ -323,10 +323,10 @@
       "range": 16,
       "delay": 0.0
     },
-    "reloadTactical.3.1": {
+    "reloadTactical.4.0": {
       "event": "ma_stalker:h/aek971/reload/magin.a1",
       "range": 16,
-      "delay": 0.073
+      "delay": 0.0
     }
   },
   "slots": {

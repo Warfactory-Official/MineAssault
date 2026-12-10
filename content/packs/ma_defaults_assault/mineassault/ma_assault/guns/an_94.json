@@ -316,7 +316,7 @@
     "reloadEmpty.1.3": {
       "event": "ma_stalker:h/abakan/reload_empty/magout.a3",
       "range": 16,
-      "delay": 0.366
+      "delay": 0.3955
     },
     "reloadEmpty.3.0": {
       "event": "ma_stalker:h/abakan/reload_empty/magin.a0",

@@ -9,6 +9,7 @@ import com.wf.wflib.audio.api.SoundSpec;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 
 /** PACK_FORMAT {@code sounds} keys: which def sound a shot or an action step plays, both sides. */
@@ -88,8 +89,8 @@ public final class GunSoundKeys {
     }
 
     /**
-     * {@code <action>.<i>} + atoms {@code <action>.<i>.<k>} (k = 0.. contiguous) at segment {@code i}'s start
-     * ({@code fireLast}: shot sounds stay {@link #fire}).
+     * {@code <action>.<i>} + atoms {@code <action>.<i>.<k>} (k = 0.. contiguous) + atoms of one random take
+     * {@code <action>.<i>.t<j>.<k>} at segment {@code i}'s start ({@code fireLast}: shot sounds stay {@link #fire}).
      */
     public static void segments(GunDef def, GunAction action, float start, BiConsumer<Float, SoundSpec> out) {
         List<GunDef.Segment> segs = def.animations().get(action);
@@ -103,10 +104,22 @@ public final class GunSoundKeys {
             if (s != null) {
                 out.accept(t + s.delay(), s);
             }
-            for (int k = 0; (s = def.sounds().get(key + "." + k)) != null; k++) {
-                out.accept(t + s.delay(), s);
+            atoms(def, key, t, out);
+            int takes = 0;
+            while (def.sounds().containsKey(key + ".t" + takes + ".0")) {
+                takes++;
+            }
+            if (takes > 0) {
+                atoms(def, key + ".t" + ThreadLocalRandom.current().nextInt(takes), t, out);
             }
             t += duration(segs.get(i));
+        }
+    }
+
+    private static void atoms(GunDef def, String prefix, float t, BiConsumer<Float, SoundSpec> out) {
+        SoundSpec s;
+        for (int k = 0; (s = def.sounds().get(prefix + "." + k)) != null; k++) {
+            out.accept(t + s.delay(), s);
         }
     }
 

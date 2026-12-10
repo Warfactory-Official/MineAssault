@@ -301,7 +301,7 @@
     "reloadEmpty.2.1": {
       "event": "ma_stalker:h/vepr/reload_empty/magout.a5",
       "range": 16,
-      "delay": 0.18
+      "delay": 0.207
     },
     "reloadTactical.1.0": {
       "event": "ma_stalker:h/vepr/reload/magout.a0",
@@ -311,7 +311,7 @@
     "reloadTactical.1.1": {
       "event": "ma_stalker:h/vepr/reload/magout.a1",
       "range": 16,
-      "delay": 0.086
+      "delay": 0.1
     },
     "reloadTactical.1.2": {
       "event": "ma_stalker:h/vepr/reload/magout.a2",

@@ -264,7 +264,7 @@
     "reloadTactical.2.2": {
       "event": "ma_stalker:h/vector_new/reload/magin.a2",
       "range": 16,
-      "delay": 0.2059
+      "delay": 0.2094
     },
     "reloadTactical.2.3": {
       "event": "ma_stalker:h/vector_new/reload/magin.a3",
@@ -289,17 +289,17 @@
     "reloadEmpty.5.1": {
       "event": "ma_stalker:h/vector_new/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.013
+      "delay": 0.1
     },
-    "reloadEmpty.5.2": {
+    "reloadEmpty.6.0": {
       "event": "ma_stalker:h/vector_new/reload_empty/magin.a2",
       "range": 16,
-      "delay": 0.0265
+      "delay": 0.0333
     },
-    "reloadEmpty.5.3": {
+    "reloadEmpty.6.1": {
       "event": "ma_stalker:h/vector_new/reload_empty/magin.a3",
       "range": 16,
-      "delay": 0.0467
+      "delay": 0.1333
     },
     "loadStart.2.0": {
       "event": "ma_stalker:h/vector_new/reload_empty/magin.a0",
@@ -309,17 +309,17 @@
     "loadStart.2.1": {
       "event": "ma_stalker:h/vector_new/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.013
+      "delay": 0.1
     },
-    "loadStart.2.2": {
+    "loadStart.3.0": {
       "event": "ma_stalker:h/vector_new/reload_empty/magin.a2",
       "range": 16,
-      "delay": 0.0265
+      "delay": 0.0333
     },
-    "loadStart.2.3": {
+    "loadStart.3.1": {
       "event": "ma_stalker:h/vector_new/reload_empty/magin.a3",
       "range": 16,
-      "delay": 0.0467
+      "delay": 0.1333
     },
     "draw.0.0": {
       "event": "ma_stalker:h/vector_new/draw.a0",
@@ -329,7 +329,7 @@
     "draw.0.1": {
       "event": "ma_stalker:h/vector_new/draw.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     }
   },
   "rails": {

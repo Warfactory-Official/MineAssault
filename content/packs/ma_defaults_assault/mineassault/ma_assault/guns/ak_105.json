@@ -321,12 +321,12 @@
     "reloadTactical.1.2": {
       "event": "ma_stalker:h/ak105/reload/magout.a2",
       "range": 16,
-      "delay": 0.1524
+      "delay": 0.2007
     },
     "reloadTactical.1.3": {
       "event": "ma_stalker:h/ak105/reload/magout.a3",
       "range": 16,
-      "delay": 0.2966
+      "delay": 0.3007
     },
     "reloadTactical.1.4": {
       "event": "ma_stalker:h/ak105/reload/magout.a4",
@@ -341,7 +341,7 @@
     "reloadTactical.2.1": {
       "event": "ma_stalker:h/ak105/reload/magout.a6",
       "range": 16,
-      "delay": 0.25
+      "delay": 0.2765
     }
   },
   "slots": {

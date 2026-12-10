@@ -290,7 +290,7 @@
     "loadStart.3.2": {
       "event": "ma_stalker:h/m16_series/reload_empty/magin.a2",
       "range": 16,
-      "delay": 0.2001
+      "delay": 0.2278
     },
     "reloadTactical.2.0": {
       "event": "ma_stalker:h/m16_series/reload/magout.a0",
@@ -300,7 +300,7 @@
     "reloadTactical.2.1": {
       "event": "ma_stalker:h/m16_series/reload/magout.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadTactical.3.0": {
       "event": "ma_stalker:h/m16_series/reload/magin.a0",
@@ -310,12 +310,12 @@
     "reloadTactical.3.1": {
       "event": "ma_stalker:h/m16_series/reload/magin.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadTactical.3.2": {
       "event": "ma_stalker:h/m16_series/reload/magin.a2",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.2
     },
     "reloadEmpty.2.0": {
       "event": "ma_stalker:h/m16_series/reload/magout.a0",
@@ -325,7 +325,7 @@
     "reloadEmpty.2.1": {
       "event": "ma_stalker:h/m16_series/reload/magout.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadEmpty.3.0": {
       "event": "ma_stalker:h/m16_series/reload/magin.a0",
@@ -335,7 +335,7 @@
     "reloadEmpty.3.1": {
       "event": "ma_stalker:h/m16_series/reload/magin.a1",
       "range": 16,
-      "delay": 0.0847
+      "delay": 0.1
     },
     "reloadEmpty.3.2": {
       "event": "ma_stalker:h/m16_series/reload/magin.a2",

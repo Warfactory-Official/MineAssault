@@ -270,12 +270,12 @@
     "draw.1.0": {
       "event": "ma_stalker:h/bizon/draw.a1",
       "range": 16,
-      "delay": 0.0056
+      "delay": 0.05
     },
     "draw.1.1": {
       "event": "ma_stalker:h/bizon/draw.a2",
       "range": 16,
-      "delay": 0.04
+      "delay": 0.15
     },
     "loadStart.1.0": {
       "event": "ma_stalker:h/bizon/reload_empty/magin.a0",
@@ -295,7 +295,7 @@
     "reloadEmpty.1.1": {
       "event": "ma_stalker:h/bizon/reload_empty/magout.a1",
       "range": 16,
-      "delay": 0.0616
+      "delay": 0.1
     },
     "reloadEmpty.1.2": {
       "event": "ma_stalker:h/bizon/reload_empty/magout.a2",
@@ -330,7 +330,7 @@
     "reloadTactical.1.1": {
       "event": "ma_stalker:h/bizon/reload/magout.a1",
       "range": 16,
-      "delay": 0.0616
+      "delay": 0.1
     },
     "reloadTactical.1.2": {
       "event": "ma_stalker:h/bizon/reload/magout.a2",

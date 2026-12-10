@@ -399,12 +399,12 @@
     "reloadTactical.5.1": {
       "event": "ma_stalker:h/m24/reload/magin.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadTactical.5.2": {
       "event": "ma_stalker:h/m24/reload/magin.a2",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.2
     },
     "draw.0.0": {
       "event": "ma_stalker:h/m24/draw.a0",

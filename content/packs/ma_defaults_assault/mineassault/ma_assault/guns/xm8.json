@@ -296,12 +296,12 @@
     "reloadEmpty.2.1": {
       "event": "ma_stalker:h/xm8/reload_empty/magout.a1",
       "range": 16,
-      "delay": 0.001
+      "delay": 0.1
     },
     "reloadEmpty.2.2": {
       "event": "ma_stalker:h/xm8/reload_empty/magout.a2",
       "range": 16,
-      "delay": 0.0033
+      "delay": 0.2
     },
     "reloadEmpty.5.0": {
       "event": "ma_stalker:h/xm8/reload_empty/magin.a0",
@@ -311,7 +311,7 @@
     "reloadEmpty.5.1": {
       "event": "ma_stalker:h/xm8/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadEmpty.6.0": {
       "event": "ma_stalker:h/xm8/reload_empty/charge.a0",
@@ -331,7 +331,7 @@
     "loadStart.4.1": {
       "event": "ma_stalker:h/xm8/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "charge.1.0": {
       "event": "ma_stalker:h/xm8/reload_empty/charge.a0",

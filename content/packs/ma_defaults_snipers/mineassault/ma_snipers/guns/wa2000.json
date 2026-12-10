@@ -391,7 +391,7 @@
     "reloadTactical.5.0": {
       "event": "ma_stalker:h/wa2000/reload/magin.a3",
       "range": 16,
-      "delay": 0.0183
+      "delay": 0.0203
     }
   },
   "rails": {

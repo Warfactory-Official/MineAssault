@@ -123,4 +123,20 @@ class GunFxTest {
         GunSoundKeys.step(RIFLE, GunAction.RELOAD_TACTICAL, 2.0F, (t, s) -> at.add(t));
         assertEquals(List.of(2.25F, 3.0F, 3.5F, 4.0F), at);
     }
+
+    /** One take per play, all its atoms, never mixed; t3 behind the missing t2 never plays. */
+    @Test
+    void segmentTakesPlayOneWholeTake() {
+        SoundSpec a = RIFLE.sounds().get("fire");
+        java.util.function.Function<Float, SoundSpec> at = d -> new SoundSpec(a.event(), 1, 1, 0, 16, d, 0);
+        GunDef gun = rifle(Map.of("reloadTactical.1.t0.0", at.apply(0.1F), "reloadTactical.1.t0.1", at.apply(0.2F),
+                "reloadTactical.1.t1.0", at.apply(0.3F), "reloadTactical.1.t3.0", at.apply(0.4F)), RIFLE.flash());
+        java.util.Set<List<Float>> seen = new java.util.HashSet<>();
+        for (int n = 0; n < 200; n++) {
+            List<Float> times = new ArrayList<>();
+            GunSoundKeys.step(gun, GunAction.RELOAD_TACTICAL, 2.0F, (t, x) -> times.add(t));
+            seen.add(times);
+        }
+        assertEquals(java.util.Set.of(List.of(3.1F, 3.2F), List.of(3.3F)), seen);
+    }
 }

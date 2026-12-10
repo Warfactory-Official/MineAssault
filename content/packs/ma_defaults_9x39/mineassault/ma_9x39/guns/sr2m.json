@@ -285,7 +285,7 @@
     "reloadEmpty.1.1": {
       "event": "ma_stalker:h/sr2m/reload_empty/magout.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadEmpty.2.0": {
       "event": "ma_stalker:h/sr2m/reload_empty/magin.a0",

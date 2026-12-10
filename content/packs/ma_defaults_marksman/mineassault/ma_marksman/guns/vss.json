@@ -270,7 +270,7 @@
       "range": 16,
       "delay": 0.0
     },
-    "loadStart.1.1": {
+    "loadStart.2.0": {
       "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin.a1",
       "range": 16,
       "delay": 0.0
@@ -285,7 +285,7 @@
       "range": 16,
       "delay": 0.0
     },
-    "reloadEmpty.3.1": {
+    "reloadEmpty.4.0": {
       "event": "ma_stalker:h/vss_val_iwt/reload_empty/magin.a1",
       "range": 16,
       "delay": 0.0

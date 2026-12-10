@@ -306,7 +306,7 @@
     "draw.0.1": {
       "event": "ma_stalker:h/m14/draw.a1",
       "range": 16,
-      "delay": 0.025
+      "delay": 0.1
     },
     "drawEmpty.0.0": {
       "event": "ma_stalker:h/m14/draw.a0",
@@ -316,7 +316,7 @@
     "drawEmpty.0.1": {
       "event": "ma_stalker:h/m14/draw.a1",
       "range": 16,
-      "delay": 0.025
+      "delay": 0.1
     }
   },
   "barrel": {

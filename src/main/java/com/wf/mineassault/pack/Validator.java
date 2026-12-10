@@ -255,9 +255,14 @@ final class Validator {
                     err(raw.get(gun.id()), "sounds." + key + ": no segment " + index + " in animations." + m.group(1)
                             + " (gun or family " + gun.animationFamily() + ")");
                 }
-                int atom = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
-                if (atom > 0 && !gun.sounds().containsKey(m.group(1) + "." + index + "." + (atom - 1))) {
+                int atom = m.group(4) == null ? 0 : Integer.parseInt(m.group(4));
+                String prefix = m.group(1) + "." + index + (m.group(3) == null ? "" : ".t" + m.group(3));
+                if (atom > 0 && !gun.sounds().containsKey(prefix + "." + (atom - 1))) {
                     err(raw.get(gun.id()), "sounds." + key + ": atoms play k = 0.. contiguous; " + (atom - 1) + " missing");
+                }
+                int take = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
+                if (take > 0 && !gun.sounds().containsKey(m.group(1) + "." + index + ".t" + (take - 1) + ".0")) {
+                    err(raw.get(gun.id()), "sounds." + key + ": takes play j = 0.. contiguous; t" + (take - 1) + " missing");
                 }
             }
             SemanticRig semanticRig = semanticRigs.get(gun.id());

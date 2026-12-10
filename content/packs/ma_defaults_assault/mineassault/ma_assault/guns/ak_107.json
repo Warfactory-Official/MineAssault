@@ -255,10 +255,6 @@
       "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
       "range": 16
     },
-    "draw": {
-      "event": "ma_stalker:h/ak74/draw",
-      "range": 16
-    },
     "drawEmpty": {
       "event": "ma_stalker:h/ak74/draw",
       "range": 16
@@ -268,10 +264,10 @@
       "range": 16,
       "delay": 0.0
     },
-    "loadStart.1.1": {
+    "loadStart.2.0": {
       "event": "ma_stalker:h/ak74/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.023
+      "delay": 0.0
     },
     "reloadEmpty.1.0": {
       "event": "ma_stalker:h/ak74/reload_empty/magout.a0",
@@ -296,7 +292,7 @@
     "reloadEmpty.2.1": {
       "event": "ma_stalker:h/ak74/reload_empty/magout.a4",
       "range": 16,
-      "delay": 0.19
+      "delay": 0.2006
     },
     "reloadEmpty.3.0": {
       "event": "ma_stalker:h/ak74/reload_empty/magin.a0",
@@ -342,6 +338,26 @@
       "event": "ma_stalker:h/ak74/reload/magin.a1",
       "range": 16,
       "delay": 0.05
+    },
+    "draw.0.t0.0": {
+      "event": "ma_stalker:h/ak74/draw.t0.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.t0.1": {
+      "event": "ma_stalker:h/ak74/draw.t0.a1",
+      "range": 16,
+      "delay": 0.1
+    },
+    "draw.0.t1.0": {
+      "event": "ma_stalker:h/ak74/draw.t1.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "draw.0.t1.1": {
+      "event": "ma_stalker:h/ak74/draw.t1.a1",
+      "range": 16,
+      "delay": 0.1
     }
   },
   "rails": {

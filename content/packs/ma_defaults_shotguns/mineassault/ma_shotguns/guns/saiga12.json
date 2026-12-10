@@ -303,7 +303,7 @@
     "reloadEmpty.2.1": {
       "event": "ma_stalker:h/saiga/reload_empty/magout.a4",
       "range": 16,
-      "delay": 0.25
+      "delay": 0.2574
     },
     "reloadEmpty.3.0": {
       "event": "ma_stalker:h/saiga/reload_empty/magin.a0",
@@ -343,7 +343,7 @@
     "reloadTactical.2.1": {
       "event": "ma_stalker:h/saiga/reload/magout.a4",
       "range": 16,
-      "delay": 0.25
+      "delay": 0.2574
     }
   }
 }

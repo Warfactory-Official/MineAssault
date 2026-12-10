@@ -383,7 +383,7 @@
     "reloadTactical.2.1": {
       "event": "ma_stalker:h/famas/reload/magout.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadTactical.3.0": {
       "event": "ma_stalker:h/famas/reload/magin.a0",

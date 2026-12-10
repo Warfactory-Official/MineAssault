@@ -339,7 +339,7 @@
     "loadStart.2.1": {
       "event": "ma_stalker:h/g3/reload_empty/magin.a3",
       "range": 16,
-      "delay": 0.12
+      "delay": 0.1479
     }
   },
   "rails": {

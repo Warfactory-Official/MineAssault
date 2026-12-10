@@ -281,15 +281,15 @@
       "range": 16,
       "delay": 0.0
     },
-    "loadStart.1.1": {
+    "loadStart.2.0": {
       "event": "ma_stalker:h/aks74/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0485
+      "delay": 0.0
     },
-    "loadStart.1.2": {
+    "loadStart.2.1": {
       "event": "ma_stalker:h/aks74/reload_empty/magin.a2",
       "range": 16,
-      "delay": 0.08
+      "delay": 0.1
     },
     "reloadEmpty.3.0": {
       "event": "ma_stalker:h/aks74/reload_empty/magin.a0",
@@ -304,22 +304,22 @@
     "reloadEmpty.4.1": {
       "event": "ma_stalker:h/aks74/reload_empty/magin.a2",
       "range": 16,
-      "delay": 0.08
+      "delay": 0.1092
     },
     "reloadTactical.3.0": {
       "event": "ma_stalker:h/aks74/reload/magin.a0",
       "range": 16,
       "delay": 0.0
     },
-    "reloadTactical.3.1": {
+    "reloadTactical.4.0": {
       "event": "ma_stalker:h/aks74/reload/magin.a1",
       "range": 16,
-      "delay": 0.0485
+      "delay": 0.0
     },
-    "reloadTactical.3.2": {
+    "reloadTactical.4.1": {
       "event": "ma_stalker:h/aks74/reload/magin.a2",
       "range": 16,
-      "delay": 0.08
+      "delay": 0.1
     }
   },
   "slots": {

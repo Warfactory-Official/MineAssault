@@ -277,21 +277,65 @@
       "event": "ma_stalker:h/g36/draw",
       "range": 16
     },
-    "reloadTactical.2": {
-      "event": "ma_stalker:h/g36/reload/magout",
-      "range": 16
+    "reloadTactical.2.t0.0": {
+      "event": "ma_stalker:h/g36/reload/magout.t0.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "reloadTactical.3": {
-      "event": "ma_stalker:h/g36/reload/magin",
-      "range": 16
+    "reloadTactical.2.t1.0": {
+      "event": "ma_stalker:h/g36/reload/magout.t1.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "reloadEmpty.2": {
-      "event": "ma_stalker:h/g36/reload/magout",
-      "range": 16
+    "reloadTactical.3.t0.0": {
+      "event": "ma_stalker:h/g36/reload/magin.t0.a0",
+      "range": 16,
+      "delay": 0.0
     },
-    "reloadEmpty.3": {
-      "event": "ma_stalker:h/g36/reload/magin",
-      "range": 16
+    "reloadTactical.3.t1.0": {
+      "event": "ma_stalker:h/g36/reload/magin.t1.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadTactical.3.t1.1": {
+      "event": "ma_stalker:h/g36/reload/magin.t1.a1",
+      "range": 16,
+      "delay": 0.1
+    },
+    "reloadTactical.3.t1.2": {
+      "event": "ma_stalker:h/g36/reload/magin.t1.a2",
+      "range": 16,
+      "delay": 0.2
+    },
+    "reloadEmpty.2.t0.0": {
+      "event": "ma_stalker:h/g36/reload/magout.t0.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.2.t1.0": {
+      "event": "ma_stalker:h/g36/reload/magout.t1.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.3.t0.0": {
+      "event": "ma_stalker:h/g36/reload/magin.t0.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.3.t1.0": {
+      "event": "ma_stalker:h/g36/reload/magin.t1.a0",
+      "range": 16,
+      "delay": 0.0
+    },
+    "reloadEmpty.3.t1.1": {
+      "event": "ma_stalker:h/g36/reload/magin.t1.a1",
+      "range": 16,
+      "delay": 0.3306
+    },
+    "reloadEmpty.3.t1.2": {
+      "event": "ma_stalker:h/g36/reload/magin.t1.a2",
+      "range": 16,
+      "delay": 0.7133
     },
     "reloadEmpty.5.0": {
       "event": "ma_stalker:h/g36/reload_empty/charge.a0",

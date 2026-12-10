@@ -332,10 +332,10 @@
       "range": 16,
       "delay": 0.0
     },
-    "draw.0.1": {
+    "draw.1.0": {
       "event": "ma_stalker:h/svds/draw.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.05
     }
   },
   "rails": {

@@ -253,7 +253,7 @@
     "reloadEmpty.5.1": {
       "event": "ma_stalker:h/mp5/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0697
+      "delay": 0.1
     },
     "reloadEmpty.8.0": {
       "event": "ma_stalker:h/mp5/reload_empty/charge.a0",
@@ -263,7 +263,7 @@
     "reloadEmpty.8.1": {
       "event": "ma_stalker:h/mp5/reload_empty/charge.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "charge.0.0": {
       "event": "ma_stalker:h/mp5/reload_empty/charge.a0",
@@ -273,7 +273,7 @@
     "charge.0.1": {
       "event": "ma_stalker:h/mp5/reload_empty/charge.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "loadStart.2.0": {
       "event": "ma_stalker:h/mp5/reload_empty/magin.a0",
@@ -283,7 +283,7 @@
     "loadStart.2.1": {
       "event": "ma_stalker:h/mp5/reload_empty/magin.a1",
       "range": 16,
-      "delay": 0.0697
+      "delay": 0.1
     },
     "draw.0.0": {
       "event": "ma_stalker:h/mp5/draw.a0",

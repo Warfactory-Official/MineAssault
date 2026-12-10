@@ -345,32 +345,32 @@
     "reloadEmpty.4.1": {
       "event": "ma_stalker:h/l85/reload_empty/magout.a1",
       "range": 16,
-      "delay": 0.0373
+      "delay": 0.1
     },
     "reloadEmpty.4.2": {
       "event": "ma_stalker:h/l85/reload_empty/magout.a2",
       "range": 16,
-      "delay": 0.0881
+      "delay": 0.2
     },
     "reloadEmpty.4.3": {
       "event": "ma_stalker:h/l85/reload_empty/magout.a3",
       "range": 16,
-      "delay": 0.1172
+      "delay": 0.3
     },
     "reloadEmpty.4.4": {
       "event": "ma_stalker:h/l85/reload_empty/magout.a4",
       "range": 16,
-      "delay": 0.1763
+      "delay": 0.4
     },
     "reloadEmpty.4.5": {
       "event": "ma_stalker:h/l85/reload_empty/magout.a5",
       "range": 16,
-      "delay": 0.2226
+      "delay": 0.5
     },
-    "reloadEmpty.4.6": {
+    "reloadEmpty.5.0": {
       "event": "ma_stalker:h/l85/reload_empty/magout.a6",
       "range": 16,
-      "delay": 0.2517
+      "delay": 0.0583
     },
     "reloadEmpty.7.0": {
       "event": "ma_stalker:h/l85/reload_empty/magin.a0",

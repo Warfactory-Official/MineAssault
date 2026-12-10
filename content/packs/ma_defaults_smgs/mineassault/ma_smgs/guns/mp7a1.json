@@ -255,12 +255,12 @@
     "reloadTactical.1.1": {
       "event": "ma_stalker:h/mp7/reload/magout.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadTactical.1.2": {
       "event": "ma_stalker:h/mp7/reload/magout.a2",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.2
     },
     "reloadEmpty.5.0": {
       "event": "ma_stalker:h/mp7/reload_empty/magin.a0",

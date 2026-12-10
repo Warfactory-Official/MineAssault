@@ -225,7 +225,7 @@
     "reloadTactical.1.1": {
       "event": "ma_stalker:h/stg44/reload/magout.a1",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.1
     },
     "reloadTactical.2.0": {
       "event": "ma_stalker:h/stg44/reload/magin.a0",

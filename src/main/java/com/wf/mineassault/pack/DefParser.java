@@ -67,8 +67,11 @@ final class DefParser {
     static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
     static final Set<String> ROUND_SOUND_KEYS = Set.of("impact", "flyby", "crack", "whine", "fire", "fireSuppressed", "fire3p",
             "fireSuppressed3p", "fireDistant", "fireTail");
-    /** {@code <action>.<i>} at segment {@code i}'s start; {@code <action>.<i>.<k>}: k-th atom in that segment. */
-    static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)(?:\\.(\\d+))?");
+    /**
+     * {@code <action>.<i>} at segment {@code i}'s start; {@code <action>.<i>.<k>}: k-th atom in that segment;
+     * {@code <action>.<i>.t<j>.<k>}: atom k of take j (one take per play). Groups: action, i, j, k.
+     */
+    static final Pattern SEGMENT_SOUND = Pattern.compile("([A-Za-z]+)\\.(\\d+)(?:\\.(?:t(\\d+)\\.)?(\\d+))?");
     private static final Pattern RGB = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Range FIRST_EXTRA = new Range(-1, false, Double.POSITIVE_INFINITY, false);
     private static final Range DAMPING = new Range(0, true, 1, true);
