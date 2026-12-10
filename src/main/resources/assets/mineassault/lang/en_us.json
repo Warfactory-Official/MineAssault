@@ -114,6 +114,7 @@
   "mineassault.attach.none": "No attachments for this slot",
   "mineassault.attach.nested": "%s > %s",
   "mineassault.attach.install": "Click to fit",
+  "mineassault.attach.choose": "Click to choose",
   "mineassault.attach.remove": "Fitted: click to remove",
   "mineassault.attach.not_owned": "Not in your inventory",
   "mineassault.attach.drag": "Drag along the rail to move",

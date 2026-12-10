@@ -3,6 +3,7 @@ package com.wf.mineassault.attach.client;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
@@ -28,6 +29,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -40,18 +42,20 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
+import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 import java.util.*;
 
 /**
- * Held gun's mount tree: rotatable gun over an inventory-style attachment grid. Slot markers on the gun select a slot;
- * a rail marker drags its attachment along the rail (fitting notches only); the cheek marker drags the ADS eye along
- * CHEEK -> CHEEK_END. Grid click fits or removes. Every change is a {@link GunTune}; the server's verdict shows in the
- * status line.
+ * Held gun's mount tree over the world: anchor per slot on the rotatable gun, leader line -> slot tile (rows above /
+ * below the gun, ordered by anchor x). Tile click -> picker of accepted attachments (click fits / removes). Rail anchor
+ * drags its attachment along the rail (fitting notches only); cheek marker drags the ADS eye along CHEEK -> CHEEK_END.
+ * Every change is a {@link GunTune}; the server's verdict shows in the panel.
  */
 public final class AttachScreen extends Screen implements SharpTextScreen {
-    private static final int CELL = 20, COLS = 9, TAB_H = 14, MARKER = 4;
+    private static final int CELL = 20, PICK_COLS = 6, MARKER = 3, TILE = 32, GAP = 4, EDGE = 8, PANEL_H = 26;
+    private static final int TILE_BG = 0xE0141B1E, TILE_EDGE = 0xFF6B7478, ANCHOR = 0xFF20E020, PICKED = 0xFFFFD060;
     private static final float DRAG_DEG_PER_PX = 0.6F;
     @Nullable
     private static AttachScreen open;
@@ -77,6 +81,14 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     private boolean draggingCheek;
     private int cheekNotch;
     private boolean rotating;
+    /** Anchor per entry of {@link #paths}: x, y GUI px (nested: parent's); {@link #NO_MARKER} = none. */
+    private float[] anchors = new float[0];
+    /** Tile per entry of {@link #paths}: x, y GUI px (top-left). */
+    private int[] tileXY = new int[0];
+    private boolean[] tileTop = new boolean[0];
+    /** Open picker: entry grid x, y, columns; null = closed. */
+    @Nullable
+    private int[] pick;
     private final Map<PackItemAppearance, GemRenderItemRenderer> renderers = new HashMap<>();
     private final Vector3f p = new Vector3f(), q = new Vector3f();
     private final Matrix4f socket = new Matrix4f();
@@ -96,15 +108,26 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         }
     }
 
+    /** HUD + viewmodel hidden while open (F1); restored on close. */
+    private boolean hidGui;
+
     @Override
     protected void init() {
         open = this;
         shown = null;
+        if (!hidGui) {
+            hidGui = !Minecraft.getInstance().options.hideGui;
+            Minecraft.getInstance().options.hideGui = true;
+        }
     }
 
     @Override
     public void removed() {
         open = null;
+        if (hidGui) {
+            Minecraft.getInstance().options.hideGui = false;
+            hidGui = false;
+        }
     }
 
     @Override
@@ -176,24 +199,61 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
 
     // ------------------------------------------------------------------ layout
 
-    private int viewTop() {
-        return 22;
+    private float gunY() {
+        return height * 0.47F;
     }
 
-    private int viewBottom() {
-        return (int) (height * 0.58F);
+    /**
+     * Tiles: highest ceil(n / 2) anchors -> top band, rest + unanchored -> bottom. Band row = anchor x order, spread
+     * evenly across the screen => lines never cross.
+     */
+    private void layout() {
+        int n = paths.size();
+        tileXY = new int[n * 2];
+        tileTop = new boolean[n];
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            order.add(i);
+        }
+        order.sort(Comparator.comparingDouble(i -> anchors[i * 2] == NO_MARKER ? Float.MAX_VALUE : anchors[i * 2 + 1]));
+        int up = (n + 1) / 2;
+        for (int k = 0; k < n; k++) {
+            int i = order.get(k);
+            tileTop[i] = k < up && anchors[i * 2] != NO_MARKER;
+        }
+        List<Integer> top = new ArrayList<>(), bottom = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            (tileTop[i] ? top : bottom).add(i);
+        }
+        rows(top, true);
+        rows(bottom, false);
     }
 
-    private int tabsY() {
-        return viewBottom() + 4;
+    private void rows(List<Integer> tiles, boolean top) {
+        if (tiles.isEmpty()) {
+            return;
+        }
+        tiles.sort(Comparator.comparingDouble(i -> anchors[i * 2] == NO_MARKER ? Float.MAX_VALUE : anchors[i * 2]));
+        int cap = Math.max(1, (width - 2 * EDGE + GAP) / (TILE + GAP));
+        int rows = (tiles.size() + cap - 1) / cap, per = (tiles.size() + rows - 1) / rows;
+        for (int r = 0; r < rows; r++) {
+            List<Integer> row = tiles.subList(r * per, Math.min(tiles.size(), (r + 1) * per));
+            int y = top ? EDGE + PANEL_H + 6 + r * (TILE + GAP) : height - EDGE - TILE - r * (TILE + GAP);
+            float step = Math.clamp((width - 2F * EDGE) / row.size(), TILE + GAP, TILE * 3.5F);
+            float x0 = width / 2F - step * row.size() / 2 + (step - TILE) / 2;
+            for (int k = 0; k < row.size(); k++) {
+                tileXY[row.get(k) * 2] = Math.round(x0 + k * step);
+                tileXY[row.get(k) * 2 + 1] = y;
+            }
+        }
     }
 
-    private int gridX() {
-        return (width - COLS * CELL) / 2;
-    }
-
-    private int gridY() {
-        return tabsY() + TAB_H + 6;
+    private void openPicker() {
+        int i = selected, cols = Math.clamp(entries.size(), 1, PICK_COLS), rows = Math.max(1, (entries.size() + cols - 1) / cols);
+        int w = cols * CELL + 8, h = rows * CELL + 8 + 12;
+        int x = Math.clamp(tileXY[i * 2] + TILE / 2 - w / 2, EDGE, width - EDGE - w);
+        int y = tileTop[i] ? tileXY[i * 2 + 1] + TILE + 4 : tileXY[i * 2 + 1] - h - 4;
+        pick = new int[]{x + 4, y + 16, cols};
     }
 
     // ------------------------------------------------------------------ input
@@ -208,15 +268,23 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         if (super.mouseClicked(mx, my, button) || shown == null || button != 0) {
             return true;
         }
-        int tab = tabAt(mx, my);
-        if (tab >= 0) {
-            selected = tab;
-            rebuild(Minecraft.getInstance().player.getInventory(), shown);
-            return true;
+        if (pick != null) {
+            int e = entryAt(mx, my);
+            if (e >= 0) {
+                click(entries.get(e));
+                return true;
+            }
+            boolean inside = onPicker(mx, my);
+            pick = null;
+            if (inside) {
+                return true;
+            }
         }
-        int e = entryAt(mx, my);
-        if (e >= 0) {
-            click(entries.get(e));
+        int tile = tileAt(mx, my);
+        if (tile >= 0) {
+            selected = tile;
+            rebuild(Minecraft.getInstance().player.getInventory(), shown);
+            openPicker();
             return true;
         }
         if (onCheek(mx, my)) {
@@ -235,7 +303,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             }
             return true;
         }
-        rotating = my >= viewTop() && my < viewBottom();
+        rotating = true;
         return true;
     }
 
@@ -305,7 +373,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (my < viewBottom()) {
+        if (pick == null || !onPicker(mx, my)) {
             zoom = Math.clamp(zoom * (float) Math.pow(1.1, sy), 0.5F, 4);
             return true;
         }
@@ -342,33 +410,37 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         return Math.abs(mx - cheekMarker[0]) <= MARKER + 2 && Math.abs(my - cheekMarker[1]) <= MARKER + 2;
     }
 
-    private int tabAt(double mx, double my) {
-        if (my < tabsY() || my >= tabsY() + TAB_H) {
-            return -1;
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_ESCAPE && pick != null) {
+            pick = null;
+            return true;
         }
-        int x = tabsX();
-        for (int i = 0; i < paths.size(); i++) {
-            int w = font.width(tabName(paths.get(i))) + 8;
-            if (mx >= x && mx < x + w) {
+        return super.keyPressed(key, scan, mods);
+    }
+
+    private int tileAt(double mx, double my) {
+        for (int i = 0; i * 2 < tileXY.length; i++) {
+            int x = tileXY[i * 2], y = tileXY[i * 2 + 1];
+            if (mx >= x && mx < x + TILE && my >= y && my < y + TILE) {
                 return i;
             }
-            x += w + 2;
         }
         return -1;
     }
 
-    private int tabsX() {
-        int w = -2;
-        for (List<Slot> path : paths) {
-            w += font.width(tabName(path)) + 10;
-        }
-        return (width - w) / 2;
+    private boolean onPicker(double mx, double my) {
+        int rows = Math.max(1, (entries.size() + pick[2] - 1) / pick[2]);
+        return mx >= pick[0] - 4 && mx < pick[0] + pick[2] * CELL + 4 && my >= pick[1] - 16 && my < pick[1] + rows * CELL + 4;
     }
 
     private int entryAt(double mx, double my) {
-        int cx = (int) Math.floor((mx - gridX()) / CELL), cy = (int) Math.floor((my - gridY()) / CELL);
-        int i = cy * COLS + cx;
-        return cx < 0 || cx >= COLS || cy < 0 || i >= entries.size() ? -1 : i;
+        if (pick == null) {
+            return -1;
+        }
+        int cx = (int) Math.floor((mx - pick[0]) / CELL), cy = (int) Math.floor((my - pick[1]) / CELL);
+        int i = cy * pick[2] + cx;
+        return cx < 0 || cx >= pick[2] || cy < 0 || i >= entries.size() ? -1 : i;
     }
 
     @Nullable
@@ -400,8 +472,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
-        g.fill(0, 0, width, height, 0x90000000);
+        g.fill(0, 0, width, height, 0x40000000);
     }
 
     @Override
@@ -411,7 +482,6 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         if (shown == null || pl == null || !(pl.getMainHandItem().getItem() instanceof GunItem)) {
             return;
         }
-        g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
         ItemStack gun = pl.getMainHandItem().copy();
         if (dragging != null) {
             Mount m = Tree.mount(shown.attachments(), dragging);
@@ -425,9 +495,11 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             NodePoints.INSTANCE.drawScreen(g);
         }
         drawMarkers(g, gun, mx, my);
-        drawTabs(g, mx, my);
-        drawGrid(g, mx, my);
-        g.drawCenteredString(font, status, width / 2, height - 14, 0xFFD060);
+        layout();
+        drawTiles(g, mx, my);
+        drawPanel(g, pl.getMainHandItem());
+        drawPicker(g, mx, my);
+        markerTooltip(g, gun, mx, my);
     }
 
     private void drawGun(GuiGraphics g, ItemStack gun) {
@@ -436,10 +508,10 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             return;
         }
         GemRenderItemRenderer r = renderers.computeIfAbsent(app, GemRenderItemRenderer::new);
-        float size = Math.min(width - 40, (viewBottom() - viewTop()) * 2.2F) * zoom;
+        float size = Math.min(width * 0.8F, height * 1.4F) * zoom;
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate(width / 2F, (viewTop() + viewBottom()) / 2F, 400);
+        ps.translate(width / 2F, gunY(), 400);
         ps.scale(size, -size, size);
         ps.mulPose(Axis.XP.rotationDegrees(pitch));
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
@@ -456,11 +528,11 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         Lighting.setupFor3DItems();
     }
 
-    /** Gun-level slot markers at their sockets (rail: the mount's notch, else the rail's middle). */
+    /** Gun-level slot anchors at their sockets (rail: the mount's notch, else the rail's middle); nested -> parent's. */
     private void drawMarkers(GuiGraphics g, ItemStack gun, int mx, int my) {
-        List<Slot> hover = markerAt(mx, my);
         markers = new float[paths.size() * 2];
         Arrays.fill(markers, NO_MARKER);
+        anchors = markers;
         PackItemAppearance app = ItemExtensions.appearance(gun.getItem());
         Matrix4f[] palette = app == null ? null : app.idlePalette();
         GemRenderGltfModel model = app == null ? null : app.model(gun, ItemDisplayContext.GUI);
@@ -491,21 +563,32 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             }
             markers[i * 2] = p.x;
             markers[i * 2 + 1] = p.y;
-            int c = i == selected ? 0xFFFFD060 : m != null ? 0xFF60E060 : 0xFFB0B0B0;
-            int x = Math.round(p.x), y = Math.round(p.y);
-            g.fill(x - MARKER - 1, y - MARKER - 1, x + MARKER + 1, y + MARKER + 1, 0xFF000000);
-            g.fill(x - MARKER, y - MARKER, x + MARKER, y + MARKER, c);
-            if (path.equals(hover)) {
-                List<Component> lines = new ArrayList<>();
-                lines.add(slotName(path.getFirst()));
-                lines.add(m == null ? Component.translatable("mineassault.attach.empty")
-                        : new ItemStack(m.item()).getHoverName());
-                if (m != null && onRail) {
-                    lines.add(Component.translatable("mineassault.attach.drag"));
-                }
-                g.renderComponentTooltip(font, lines, mx, my);
+        }
+        anchors = markers.clone();
+        for (int i = 0; i < paths.size(); i++) {
+            List<Slot> path = paths.get(i);
+            int parent = path.size() == 1 ? -1 : paths.indexOf(path.subList(0, path.size() - 1));
+            if (parent >= 0) {
+                anchors[i * 2] = anchors[parent * 2];
+                anchors[i * 2 + 1] = anchors[parent * 2 + 1];
             }
         }
+    }
+
+    /** Rail anchor tooltip: slot, fitted, drag hint. */
+    private void markerTooltip(GuiGraphics g, ItemStack gun, int mx, int my) {
+        List<Slot> hover = pick != null && onPicker(mx, my) || tileAt(mx, my) >= 0 ? null : markerAt(mx, my);
+        if (hover == null) {
+            return;
+        }
+        Mount m = Guns.state(gun).attachments().get(hover.getFirst());
+        List<Component> lines = new ArrayList<>();
+        lines.add(slotName(hover.getFirst()));
+        lines.add(m == null ? Component.translatable("mineassault.attach.empty") : new ItemStack(m.item()).getHoverName());
+        if (m != null && def.slots().get(hover.getFirst()).rail() != null) {
+            lines.add(Component.translatable("mineassault.attach.drag"));
+        }
+        g.renderComponentTooltip(font, lines, mx, my);
     }
 
     /** Cheek marker at the picked ADS eye notch; notch ticks while dragged. None without CHEEK_END. */
@@ -573,37 +656,111 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         return SemanticMount.socket(def.semanticRig(), slot.key(), palette, socket) != null;
     }
 
-    private void drawTabs(GuiGraphics g, int mx, int my) {
-        int x = tabsX(), y = tabsY();
-        int hover = tabAt(mx, my);
+    /** Leader lines, anchors, tiles: fitted icon / empty label, badge when the fitted attachment has slots. */
+    private void drawTiles(GuiGraphics g, int mx, int my) {
+        int hover = tileAt(mx, my);
         for (int i = 0; i < paths.size(); i++) {
-            Component name = tabName(paths.get(i));
-            int w = font.width(name) + 8;
-            int bg = i == selected ? 0xC0806020 : i == hover ? 0xC0404040 : 0xC0202020;
-            g.fill(x, y, x + w, y + TAB_H, bg);
-            boolean fitted = Tree.mount(shown.attachments(), paths.get(i)) != null;
-            g.drawString(font, name, x + 4, y + 3, fitted ? 0xFF80F080 : 0xFFE0E0E0);
-            x += w + 2;
+            float ax = anchors[i * 2], ay = anchors[i * 2 + 1];
+            if (ax == NO_MARKER) {
+                continue;
+            }
+            int x = tileXY[i * 2], y = tileXY[i * 2 + 1];
+            boolean hot = i == hover || i == selected && pick != null;
+            line(g, ax, ay, Math.clamp(ax, x, x + TILE), Math.clamp(ay, y, y + TILE), hot ? 1.5F : 1, hot ? PICKED : 0xE0FFFFFF);
+        }
+        for (int i = 0; i < paths.size(); i++) {
+            float ax = anchors[i * 2], ay = anchors[i * 2 + 1];
+            if (paths.get(i).size() == 1 && ax != NO_MARKER) {
+                int x = Math.round(ax), y = Math.round(ay);
+                g.fill(x - MARKER - 1, y - MARKER - 1, x + MARKER + 1, y + MARKER + 1, 0xFF000000);
+                g.fill(x - MARKER, y - MARKER, x + MARKER, y + MARKER, i == hover || i == selected && pick != null ? PICKED : ANCHOR);
+            }
+        }
+        for (int i = 0; i < paths.size(); i++) {
+            int x = tileXY[i * 2], y = tileXY[i * 2 + 1];
+            Mount m = Tree.mount(shown.attachments(), paths.get(i));
+            int edge = i == selected && pick != null ? PICKED : i == hover ? 0xFFFFFFFF : TILE_EDGE;
+            g.fill(x - 1, y - 1, x + TILE + 1, y + TILE + 1, edge);
+            g.fill(x, y, x + TILE, y + TILE, TILE_BG);
+            if (m == null) {
+                g.drawString(font, Component.translatable("mineassault.attach.empty"), x + 3, y + 3, 0xFFD8D8D8, false);
+                continue;
+            }
+            PoseStack ps = g.pose();
+            ps.pushPose();
+            ps.translate(x + 2, y + 2, 0);
+            ps.scale(1.75F, 1.75F, 1);
+            g.renderItem(new ItemStack(m.item()), 0, 0);
+            ps.popPose();
+            if (!m.def().slots().isEmpty()) {
+                int bx = x + TILE - 10, by = y + TILE - 10;
+                g.fill(bx, by, bx + 9, by + 9, 0xFFD0D0D0);
+                g.fill(bx + 4, by + 2, bx + 5, by + 7, 0xFF141B1E);
+                g.fill(bx + 2, by + 4, bx + 7, by + 5, 0xFF141B1E);
+            }
+        }
+        if (hover >= 0 && pick == null) {
+            Mount m = Tree.mount(shown.attachments(), paths.get(hover));
+            g.renderComponentTooltip(font, List.of(tabName(paths.get(hover)),
+                    m == null ? Component.translatable("mineassault.attach.empty") : new ItemStack(m.item()).getHoverName(),
+                    Component.translatable("mineassault.attach.choose")), mx, my);
         }
     }
 
-    private void drawGrid(GuiGraphics g, int mx, int my) {
-        int x0 = gridX(), y0 = gridY();
-        int rows = Math.max(1, (entries.size() + COLS - 1) / COLS);
-        g.fill(x0 - 4, y0 - 4, x0 + COLS * CELL + 4, y0 + rows * CELL + 4, 0xC0101010);
+    /** {@code w} px line, GUI space. */
+    private static void line(GuiGraphics g, float x0, float y0, float x1, float y1, float w, int argb) {
+        float dx = x1 - x0, dy = y1 - y0, len = (float) Math.sqrt(dx * dx + dy * dy);
+        if (len < 1e-3F) {
+            return;
+        }
+        float nx = -dy / len * w / 2, ny = dx / len * w / 2;
+        Matrix4f m = g.pose().last().pose();
+        VertexConsumer v = g.bufferSource().getBuffer(RenderType.gui());
+        v.addVertex(m, x0 + nx, y0 + ny, 0).setColor(argb);
+        v.addVertex(m, x0 - nx, y0 - ny, 0).setColor(argb);
+        v.addVertex(m, x1 - nx, y1 - ny, 0).setColor(argb);
+        v.addVertex(m, x1 + nx, y1 + ny, 0).setColor(argb);
+        v.addVertex(m, x1 + nx, y1 + ny, 0).setColor(argb);
+        v.addVertex(m, x1 - nx, y1 - ny, 0).setColor(argb);
+        v.addVertex(m, x0 - nx, y0 - ny, 0).setColor(argb);
+        v.addVertex(m, x0 + nx, y0 + ny, 0).setColor(argb);
+    }
+
+    private void drawPanel(GuiGraphics g, ItemStack gun) {
+        Component name = gun.getHoverName();
+        int w = Math.max(font.width(name), font.width(status)) + 8;
+        g.fill(EDGE, EDGE, EDGE + w, EDGE + PANEL_H, 0xC0101418);
+        g.drawString(font, name, EDGE + 4, EDGE + 4, 0xFFE8E8E8, false);
+        g.drawString(font, status, EDGE + 4, EDGE + 15, 0xFFFFD060, false);
+    }
+
+    private void drawPicker(GuiGraphics g, int mx, int my) {
+        if (pick == null) {
+            return;
+        }
+        int x0 = pick[0], y0 = pick[1], cols = pick[2];
+        int rows = Math.max(1, (entries.size() + cols - 1) / cols);
+        int w = Math.max(cols * CELL, font.width(tabName(paths.get(selected))));
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        g.fill(x0 - 5, y0 - 17, x0 + w + 5, y0 + rows * CELL + 5, TILE_EDGE);
+        g.fill(x0 - 4, y0 - 16, x0 + w + 4, y0 + rows * CELL + 4, 0xF0101418);
+        g.drawString(font, tabName(paths.get(selected)), x0, y0 - 12, 0xFFE8E8E8, false);
         if (entries.isEmpty()) {
-            g.drawCenteredString(font, Component.translatable("mineassault.attach.none"), width / 2, y0 + 6, 0xFFA0A0A0);
+            g.drawString(font, Component.translatable("mineassault.attach.none"), x0, y0 + 6, 0xFFA0A0A0, false);
+            g.pose().popPose();
             return;
         }
         int hover = entryAt(mx, my);
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
-            int x = x0 + (i % COLS) * CELL, y = y0 + (i / COLS) * CELL;
+            int x = x0 + (i % cols) * CELL, y = y0 + (i / cols) * CELL;
             int frame = e.fitted ? 0xFF40C040 : i == hover ? 0xFFFFFFFF : 0xFF505050;
             g.fill(x, y, x + CELL - 1, y + CELL - 1, frame);
             g.fill(x + 1, y + 1, x + CELL - 2, y + CELL - 2, e.inv == -2 && !e.fitted ? 0xFF201818 : 0xFF2A2A2A);
             g.renderItem(e.stack, x + 1, y + 1);
         }
+        g.pose().popPose();
         if (hover >= 0) {
             Entry e = entries.get(hover);
             List<Component> lines = new ArrayList<>(getTooltipFromItem(Minecraft.getInstance(), e.stack));
