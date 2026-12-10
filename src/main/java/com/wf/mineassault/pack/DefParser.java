@@ -419,6 +419,11 @@ final class DefParser {
         Display display = display(definitionObject);
         ArmorDef.ArmorSlot slot = definitionObject.reqChoice("slot", ArmorDef.ArmorSlot.class, ArmorDef.ArmorSlot.CHEST);
         int durability = definitionObject.reqInt("durability", 1);
+        if (durability > Integer.MAX_VALUE / ArmorUnits.POINTS_PER_DAMAGE) {
+            s.add("durability", durability + " above " + Integer.MAX_VALUE / ArmorUnits.POINTS_PER_DAMAGE
+                    + " (condition = x" + ArmorUnits.POINTS_PER_DAMAGE + ")");
+            durability = Integer.MAX_VALUE / ArmorUnits.POINTS_PER_DAMAGE;
+        }
         Map<ProtectionType, ProtectionRow> protection = new EnumMap<>(ProtectionType.class);
         protection.putAll(definitionObject.map("protection", DefParser::protectionType, DefParser::protectionRow));
         JsonElement capJson = definitionObject.get("exposureCap");

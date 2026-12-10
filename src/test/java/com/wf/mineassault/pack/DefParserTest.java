@@ -422,6 +422,15 @@ class DefParserTest {
     }
 
     @Test
+    void durabilityOverflowingConditionRejected() {
+        var errors = new ArrayList<String>();
+        DefParser.armor(ResourceLocation.parse("test:euph"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/v.gltf","durability":240000000}
+                """), (path, message) -> errors.add(path + ": " + message));
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("durability")), errors.toString());
+    }
+
+    @Test
     void exposureCapAdmitsItsOwnFloatValue() {
         Sink sink = (path, message) -> fail(path + ": " + message);
         DefParser.armor(ResourceLocation.parse("test:fau"), JsonParser.parseString("""
