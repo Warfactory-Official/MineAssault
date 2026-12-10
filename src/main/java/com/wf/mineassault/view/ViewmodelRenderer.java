@@ -3,6 +3,7 @@ package com.wf.mineassault.view;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import com.wf.ahf.client.body.FirstPersonBody;
 import com.wf.ahf.stance.AhfStance;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
@@ -131,6 +132,12 @@ public final class ViewmodelRenderer {
     private static final WeaponPose PRESENT_POSE = new WeaponPose();
     private static final Matrix4f PRESENT_HIP = new Matrix4f();
     private static final Vector3f[] PRESENT_SHOULDERS = {new Vector3f(), new Vector3f()};
+    /**
+     * Camera pitch, deg: gun arm shoulder {@link ArmViewPose} -> drawn first-person body shoulder ({@link FirstPersonBody#shoulder})
+     * over this range. Camera rides the spine there => body shoulder under the eye, view shoulder off it.
+     */
+    static final float BODY_SHOULDER_FROM = 35, BODY_SHOULDER_TO = 75;
+    private static final Vector3f BODY_SHOULDER = new Vector3f();
     private static final PortPresentation.Offset PRESENT_SOLVED = new PortPresentation.Offset();
     private static final Vector3f PORT = new Vector3f();
     private static final Quaternionf PRESENTED = new Quaternionf();
@@ -1368,12 +1375,17 @@ public final class ViewmodelRenderer {
             arms.swapSides();
             ArmViewPose.Bend.swapMirrored(ARM_BEND[0], ARM_BEND[1]);
         }
+        float bodyShoulder = Ease.smooth(Mth.clamp((Minecraft.getInstance().gameRenderer.getMainCamera().getXRot()
+                - BODY_SHOULDER_FROM) / (BODY_SHOULDER_TO - BODY_SHOULDER_FROM), 0, 1));
         for (int side = 0; side < 2; side++) {
             int arm = mirror ? 1 - side : side;
             Vector3f wrist = ARM_WRIST[arm], shoulder = ARM_SHOULDER[arm], poleOut = GOALS.pole[arm];
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, wrist);
             if (pistolHold) ArmViewPose.shoulder(side == 1, shoulder);
             else ArmViewPose.stance(side == 1, ads, shoulder);
+            if (bodyShoulder > 0 && FirstPersonBody.shoulder(side == 1, BODY_SHOULDER)) {
+                shoulder.lerp(BODY_SHOULDER, bodyShoulder);
+            }
             if (side == 1 && supportOff > 0) {
                 float len = arms.lengths.upper() + arms.lengths.forearm();
                 wrist.lerp(PARKED.set(shoulder).add(0, -PARK_DROP * len, -PARK_FORWARD * len), Ease.smooth(supportOff));
