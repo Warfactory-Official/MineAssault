@@ -41,6 +41,8 @@ import org.joml.Vector2f;
 import org.joml.Vector2fc;
 import org.joml.Vector3f;
 
+import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -424,7 +426,7 @@ final class DefParser {
                     + " (condition = x" + ArmorUnits.POINTS_PER_DAMAGE + ")");
             durability = Integer.MAX_VALUE / ArmorUnits.POINTS_PER_DAMAGE;
         }
-        Map<ProtectionType, ProtectionRow> protection = new EnumMap<>(ProtectionType.class);
+        Map<ProtectionType, ProtectionRow> protection = new LinkedHashMap<>();
         protection.putAll(definitionObject.map("protection", DefParser::protectionType, DefParser::protectionRow));
         JsonElement capJson = definitionObject.get("exposureCap");
         double exposureCap = capJson == null ? ArmorUnits.MAX_RESISTANCE
@@ -432,13 +434,13 @@ final class DefParser {
         protection.forEach((type, row) -> {
             float cap = (float) (type.takesExposure() ? exposureCap : ArmorUnits.MAX_RESISTANCE);
             if (row.dr() > cap) {
-                s.add("protection." + type.name().toLowerCase(java.util.Locale.ROOT) + ".dr", row.dr() + " above " + cap);
+                s.add("protection." + type.key() + ".dr", row.dr() + " above " + cap);
             }
         });
         boolean unbreakable = definitionObject.bool("unbreakable", false);
         float wornFloor = definitionObject.num("wornFloor", 0, Range.UNIT);
         int insertSlots = 0;
-        Set<ProtectionType> accepts = EnumSet.noneOf(ProtectionType.class);
+        Set<ProtectionType> accepts = new LinkedHashSet<>();
         JsonObjectReader insertsObject = definitionObject.obj("inserts");
         if (insertsObject != null) {
             insertSlots = insertsObject.reqInt("slots", 1);
@@ -634,10 +636,9 @@ final class DefParser {
     @Nullable
     private static ProtectionType protectionType(JsonElement e, String path, Sink s) {
         String v = JsonIn.string(e, path, s);
-        for (ProtectionType t : ProtectionType.VALUES) {
-            if (t.name().toLowerCase(Locale.ROOT).equals(v)) {
-                return t;
-            }
+        ProtectionType t = v == null ? null : ProtectionType.byName(v);
+        if (t != null) {
+            return t;
         }
         if (v != null) {
             s.add(path, "unknown protection type " + v);

@@ -452,7 +452,7 @@ class PackLoaderTest {
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(Pack.Origin.JAR, Pack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
-            assertEquals(45, c.defCount());
+            assertEquals(48, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
             Content c = PackTestHost.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
@@ -1033,7 +1033,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(45, load(copy()).defCount());
+        assertEquals(48, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -1159,7 +1159,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(45, load(dir).defCount());
+        assertEquals(48, load(dir).defCount());
     }
 
     @Test
