@@ -425,7 +425,7 @@ final class DefParser {
         double exposureCap = capJson == null ? ArmorUnits.MAX_RESISTANCE
                 : JsonIn.num(capJson, definitionObject.at("exposureCap"), s, EXPOSURE_CAP, ArmorUnits.MAX_RESISTANCE);
         protection.forEach((type, row) -> {
-            double cap = type.takesExposure() ? exposureCap : ArmorUnits.MAX_RESISTANCE;
+            float cap = (float) (type.takesExposure() ? exposureCap : ArmorUnits.MAX_RESISTANCE);
             if (row.dr() > cap) {
                 s.add("protection." + type.name().toLowerCase(java.util.Locale.ROOT) + ".dr", row.dr() + " above " + cap);
             }

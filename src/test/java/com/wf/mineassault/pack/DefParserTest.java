@@ -422,6 +422,15 @@ class DefParserTest {
     }
 
     @Test
+    void exposureCapAdmitsItsOwnFloatValue() {
+        Sink sink = (path, message) -> fail(path + ": " + message);
+        DefParser.armor(ResourceLocation.parse("test:fau"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/v.gltf","durability":10,"exposureCap":0.99,
+                 "protection":{"chemical":{"dr":0.99},"kinetic":{"dr":0.95}}}
+                """), sink);
+    }
+
+    @Test
     void armorFrameworkKeysRejectMisuse() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
