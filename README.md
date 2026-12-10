@@ -8,7 +8,7 @@ weapon comes from a content pack, so servers pick what they run and anyone can a
 ### Shooting
 - Real ballistics (WFLib): every round flies with drag and drop, penetrates and ricochets; damage from bullet energy.
   Muzzle velocity follows barrel length.
-- Hit parts: head, torso, limbs from a jointed body; armour plates and carriers stop rounds by protection level.
+- Hit parts: head, torso, limbs from a jointed body; armour resolves per hit location.
 - Server-authoritative netcode with lag compensation: shots are checked against where targets were on the shooter's
   screen. Long-range shots up to 1000 blocks (with Voxy + Boxy for far players).
 - Fire modes, double-action triggers, manual cycling (bolt, pump), belt-fed MGs, tube-fed shotguns, revolvers, underbarrel launchers and shotguns, guided launchers with lock-on and flares.
@@ -29,6 +29,20 @@ weapon comes from a content pack, so servers pick what they run and anyone can a
 - Adapters carry their own rails (e.g. AK side mount -> western optics).
 - Attachment screen: anchored tiles around the gun, rotate and zoom the preview, drag sights along the rail.
 - Lasers, weapon lights, grips, bipods, suppressors, magnifiers, underbarrel weapons.
+
+### Armour and gear
+- 3D armour pieces (helmets, jackets, trousers, boots) drawn on the jointed body: they bend with elbows and knees,
+  follow stances, and show on your first-person arms. Full suits occupy several slots.
+- Ballistic protection by threat: plates rated against real test rounds (NIJ and GOST classes), armour-piercing cores,
+  blunt trauma through the plate, separate kinetic / blast / thermal / chemical / radiation protection.
+- Wear: each hit costs condition, protection fades with it.
+- Plate pockets in vests, plate carriers and chest rigs with pouches for magazines and kit, backpacks with their own
+  storage; teammates can open an unlocked pack on your back. Gear can be put on armour stands.
+- Helmet NVG mounts, gas masks with replaceable filters against tear gas, phosgene, mustard, sarin and fallout;
+  mask and visor screen overlays that change as they wear.
+- Powered exoskeletons.
+- Pieces can be set to need a teammate (or an armour stand) to put on and take off.
+- Default packs: modern plates and carriers, Russian GOST gear, WW1 gear, exoskeletons.
 
 ### Animation and rendering
 - Proper skeleton rig: guns are glTF models with a semantic rig (bolt, trigger, magazine, selector, sights...),
@@ -63,7 +77,7 @@ and packs; a client with different packs is refused with the list of mismatches.
 | `mineassault-<ver>-slim-standalone.jar` | none | bundled |
 
 - **Default packs**: ~200 guns (pistols to anti-materiel rifles, WW2, crew-served MGs, launchers), attachments, optics,
-  armour, motions and sounds.
+  ~70 armour pieces, motions and sounds.
 - **Slim**: no content; you supply packs (see below). Use for curated servers or modpacks with their own guns.
 - **Standalone**: bundles a reduced WFLib (no anomaly zones, doors, artifacts) and enables only the WFLib parts
   MineAssault uses. A full WFLib jar in `mods/` with a higher version replaces it. AHF and GemRender are always
