@@ -1,0 +1,6 @@
+{
+ "slot": "head",
+ "model": "matest:models/test_mask.gltf",
+ "durability": 100,
+ "gear": {"mask": {"filters": 2}}
+}

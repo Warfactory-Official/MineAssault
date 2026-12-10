@@ -1,5 +1,8 @@
 package com.wf.mineassault.pack;
 
+import com.wf.mineassault.pack.def.ArmorDef;
+import com.wf.wflib.backpack.api.WornGear;
+
 import com.google.gson.JsonParser;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.pack.JsonIn.Sink;
@@ -457,8 +460,8 @@ class DefParserTest {
                          "backpack":"blocked"}}
                 """), sink);
         assertEquals(List.of(), errors);
-        assertEquals(3, a.carrierGear().slots());
-        assertTrue(a.backpackGear().blocked());
+        assertEquals(3, a.gear().get(WornGear.CARRIER).slots());
+        assertTrue(a.gear().get(WornGear.BACKPACK).blocked());
         DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""
                 {"slot":"carrier","model":"test:models/j.gltf","durability":50,"gear":{"carrier":"blocked"}}
                 """), sink);
@@ -468,12 +471,111 @@ class DefParserTest {
                 {"model":"test:models/p.gltf","slots":8,"gear":{"carrier":{"slots":2}}}
                 """), sink);
         assertEquals(List.of(), errors);
-        assertEquals(2, b.carrierGear().slots());
+        assertEquals(2, b.gear().get(WornGear.CARRIER).slots());
         DefParser.backpack(ResourceLocation.parse("test:p2"), JsonParser.parseString("""
                 {"model":"test:models/p.gltf","slots":8,"gear":{"backpack":"blocked","carrier":"maybe"}}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'backpack'")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("\"blocked\" or a built-in object")), errors.toString());
+    }
+
+    @Test
+    void maskSlotFilterPouchesAndBuiltInMask() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var m = DefParser.armor(ResourceLocation.parse("test:gp5"), JsonParser.parseString("""
+                {"slot":"mask","model":"test:models/m.gltf","durability":40,"weight":0.9,
+                 "pouches":[{"count":1,"accepts":["#test:filters"]}],"gear":{"carrier":"blocked"}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(ArmorDef.ArmorSlot.MASK, m.slot());
+        assertEquals(1, m.slots());
+        assertTrue(m.gear().get(WornGear.CARRIER).blocked());
+        var h = DefParser.armor(ResourceLocation.parse("test:helm"), JsonParser.parseString("""
+                {"slot":"head","model":"test:models/h.gltf","durability":40,"gear":{"mask":{}}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(0, h.gear().get(WornGear.MASK).slots());
+        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+                {"slot":"mask","model":"test:models/m.gltf","durability":40,"slots":5,"nvgMount":true,
+                 "pouches":[{"count":1,"accepts":["test:plate"],"armor":true}],"gear":{"mask":"blocked"}}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("slots 5 > 4")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("mask takes no inserts")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("armor: carrier only")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'mask'")), errors.toString());
+    }
+
+    @Test
+    void overlayStagesByConditionHeadAndMaskOnly() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var m = DefParser.armor(ResourceLocation.parse("test:gp5"), JsonParser.parseString("""
+                {"slot":"mask","model":"test:models/m.gltf","durability":40,
+                 "overlay":[{"texture":"test:textures/ov/cracked.png"},
+                            {"texture":"test:textures/ov/clean.png","minCondition":0.5}]}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(ResourceLocation.parse("test:textures/ov/clean.png"), m.overlay().at(1.0));
+        assertEquals(ResourceLocation.parse("test:textures/ov/clean.png"), m.overlay().at(0.5));
+        assertEquals(ResourceLocation.parse("test:textures/ov/cracked.png"), m.overlay().at(0.49));
+        var h = DefParser.armor(ResourceLocation.parse("test:helm"), JsonParser.parseString("""
+                {"slot":"head","model":"test:models/h.gltf","durability":40,"overlay":"test:textures/ov/visor.png",
+                 "gear":{"mask":"blocked"}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(ResourceLocation.parse("test:textures/ov/visor.png"), h.overlay().at(0));
+        var only = DefParser.armor(ResourceLocation.parse("test:helm2"), JsonParser.parseString("""
+                {"slot":"head","model":"test:models/h.gltf","durability":40,
+                 "overlay":[{"texture":"test:textures/ov/visor.png","minCondition":0.3}]}
+                """), sink);
+        assertEquals(null, only.overlay().at(0.2));
+        DefParser.armor(ResourceLocation.parse("test:vest"), JsonParser.parseString("""
+                {"slot":"chest","model":"test:models/v.gltf","durability":40,"overlay":"test:textures/ov/v.png"}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("head / mask only")), errors.toString());
+        errors.clear();
+        DefParser.armor(ResourceLocation.parse("test:dup"), JsonParser.parseString("""
+                {"slot":"head","model":"test:models/h.gltf","durability":40,
+                 "overlay":[{"texture":"test:textures/a.png"},{"texture":"test:textures/b.png"}]}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("minCondition repeated")), errors.toString());
+    }
+
+    @Test
+    void filterRatingsPerThreatAndMaskFilterSlots() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        var f = DefParser.armor(ResourceLocation.parse("test:nbc"), JsonParser.parseString("""
+                {"slot":"filter","durability":60,"rating":{"nerve":0.95,"particle":1,"pack:spores":0.5}}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(0.95, f.rating().get(ResourceLocation.parse("wflib:nerve")));
+        assertEquals(0.5, f.rating().get(ResourceLocation.parse("pack:spores")));
+        var m = DefParser.armor(ResourceLocation.parse("test:m"), JsonParser.parseString("""
+                {"slot":"mask","model":"test:models/m.gltf","durability":40,"filters":2,
+                 "pouches":[{"count":1,"accepts":["minecraft:charcoal"]}]}
+                """), sink);
+        assertEquals(List.of(), errors);
+        assertEquals(3, m.slots());
+        assertEquals(2, m.filters());
+        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+                {"slot":"filter","durability":60,"rating":{"gas":1.5},"protection":{"kinetic":{"dr":0.1}},
+                 "gear":{"mask":"blocked"}}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("filter: use rating")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("rating")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'gear'")), errors.toString());
+        errors.clear();
+        DefParser.armor(ResourceLocation.parse("test:m2"), JsonParser.parseString("""
+                {"slot":"mask","model":"test:models/m.gltf","durability":40,"filters":3,"slots":2}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("slots: 2 below")), errors.toString());
+        errors.clear();
+        DefParser.armor(ResourceLocation.parse("test:h"), JsonParser.parseString("""
+                {"slot":"head","model":"test:models/h.gltf","durability":40,"filters":1}
+                """), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'filters'")), errors.toString());
     }
 
     @Test

@@ -63,8 +63,8 @@ final class ArmorVerify {
                 stand.setCustomNameVisible(true);
                 ItemStack stack = new ItemStack(PackItems.items().get(d.id()));
                 EquipmentSlot slot = d.slot().equipment;
-                if (d.slot() == ArmorDef.ArmorSlot.CARRIER) {
-                    stand.setData(WornGear.CARRIER.worn, stack);
+                if (d.slot().gear != null) {
+                    stand.setData(d.slot().gear.worn, stack);
                 } else {
                     stand.setItemSlot(slot == null ? EquipmentSlot.MAINHAND : slot, stack);
                 }

@@ -1,0 +1,6 @@
+{
+ "slot": "legs",
+ "model": "ma_levka:models/armor/vkpo_emr_legs.glb",
+ "durability": 15,
+ "weight": 0.6
+}

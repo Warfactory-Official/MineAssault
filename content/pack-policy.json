@@ -119,9 +119,7 @@
       "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7.gear",
       "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._armor.gear",
       "mwarchive.the_autumn_soldiers.gear",
-      "mwarchive.thegreatwar_v1.0__ww1.gear",
       "mwarchive.veniamin-contentpack.gear",
-      "mwlevka.levkapack_0.3.0_beta_3.gear",
       "mwnakara.na0.9hotfix.gear",
       "mwshining.official.gear",
       "ma_defaults_rifles",
@@ -630,21 +628,9 @@
       "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour, backpacks)",
       "protected": false
     },
-    "mwarchive.thegreatwar_v1.0__ww1.gear": {
-      "tier": "T2",
-      "source": "incoming/20261015T020500Z-mw-gear/MAPack/general/mwarchive.thegreatwar_v1.0__ww1.gear",
-      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour, backpacks)",
-      "protected": false
-    },
     "mwarchive.veniamin-contentpack.gear": {
       "tier": "T2",
       "source": "incoming/20261015T020500Z-mw-gear/MAPack/general/mwarchive.veniamin-contentpack.gear",
-      "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour, backpacks)",
-      "protected": false
-    },
-    "mwlevka.levkapack_0.3.0_beta_3.gear": {
-      "tier": "T2",
-      "source": "incoming/20261015T020500Z-mw-gear/MAPack/levka/mwlevka.levkapack_0.3.0_beta_3.gear",
       "seededFrom": "modular-archive-gltf armor_packs.py (MW archive + Shining armour, backpacks)",
       "protected": false
     },
@@ -1070,9 +1056,7 @@
       "mwarchive.qimpacks_0.0.7__qimattachmentspack_0.0.7.gear",
       "mwarchive.s.t.a.l.k.e.r-pack__s.t.a.l.k.e.r._armor.gear",
       "mwarchive.the_autumn_soldiers.gear",
-      "mwarchive.thegreatwar_v1.0__ww1.gear",
       "mwarchive.veniamin-contentpack.gear",
-      "mwlevka.levkapack_0.3.0_beta_3.gear",
       "mwnakara.na0.9hotfix.gear",
       "mwshining.official.gear"
     ],

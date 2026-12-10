@@ -1,0 +1,7 @@
+{
+ "slot": "carrier",
+ "model": "ma_ww1:models/armor/german_belt.glb",
+ "durability": 15,
+ "weight": 1.0,
+ "slots": 4
+}

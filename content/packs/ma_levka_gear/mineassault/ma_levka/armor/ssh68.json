@@ -1,0 +1,36 @@
+{
+ "slot": "head",
+ "model": "ma_levka:models/armor/ssh68.glb",
+ "durability": 40,
+ "nvgMount": true,
+ "protection": {
+  "kinetic": {
+   "dt": 8,
+   "dr": 0.2,
+   "hardness": 2,
+   "blunt": 0.3,
+   "rating": 0.5,
+   "cores": {
+    "tip": 1.0,
+    "hard": 0.75,
+    "tungsten": 0.6
+   }
+  },
+  "sharp": {
+   "dt": 6.0,
+   "dr": 0.6,
+   "hardness": 3
+  },
+  "impact": {
+   "dt": 2.0,
+   "dr": 0.2
+  },
+  "blast": {
+   "dt": 2.0,
+   "dr": 0.15,
+   "hardness": 2
+  }
+ },
+ "weight": 1.3,
+ "wornFloor": 0.4
+}

@@ -11,7 +11,9 @@ import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.armor.api.exo.ExoProfiles;
 import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.core.Holder;
+import com.wf.wflib.armor.api.ViewOverlay;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 
@@ -23,7 +25,7 @@ import java.util.stream.Collectors;
  * WFLib armour piece from a pack def; client extension registered by {@code ItemExtensions}. Def {@code skins} =>
  * choosable looks ({@link Skinnable}); none => not skinnable.
  */
-public final class PackArmorItem extends ArmorPieceItem implements PackItem, Skinnable, GearHost {
+public final class PackArmorItem extends ArmorPieceItem implements ViewOverlay.Source, PackItem, Skinnable, GearHost {
     private volatile ArmorDef def;
     private volatile PackGear gear;
     /** Frozen with the registration (ContentReload). */
@@ -32,7 +34,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
     public PackArmorItem(ArmorDef def, Holder<ArmorMaterial> material) {
         super(preset(def), material, new Properties().durability(def.durability()));
         this.def = def;
-        this.gear = new PackGear(def.carrierGear(), def.backpackGear());
+        this.gear = new PackGear(def.gear());
         this.skins = skins(def);
     }
 
@@ -63,9 +65,14 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
             case LEGS -> ArmorItem.Type.LEGGINGS;
             case FEET -> ArmorItem.Type.BOOTS;
             case INSERT -> null;
-            case CARRIER -> throw new IllegalArgumentException("carrier is not an ArmorPreset: " + def.id());
+            case CARRIER, MASK, FILTER -> throw new IllegalArgumentException(def.slot().key() + " is not an ArmorPreset: " + def.id());
         }, def.durability(), def.spec(), def.display().model(), def.nvgMount(),
                 def.occupies().stream().map(o -> o.equipment).collect(Collectors.toSet()), def.exo(), def.selfDress(), def.sounds());
+    }
+
+    @Override
+    public ViewOverlay viewOverlay(ItemStack stack) {
+        return def.overlay();
     }
 
     public ArmorDef def() {
@@ -96,7 +103,7 @@ public final class PackArmorItem extends ArmorPieceItem implements PackItem, Ski
     @Override
     public void rebind(Content content) {
         def = content.armor().get(def.id());
-        gear = new PackGear(def.carrierGear(), def.backpackGear());
+        gear = new PackGear(def.gear());
         registerProfile();
     }
 }

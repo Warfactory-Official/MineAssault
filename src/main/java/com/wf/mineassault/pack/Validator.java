@@ -727,14 +727,16 @@ final class Validator {
 
     private void armor(RawDef d, ArmorDef a, @Nullable Model info) {
         pouches(d, a.pouches());
-        gear(d, a.carrierGear());
-        gear(d, a.backpackGear());
-        if (a.slot() == ArmorDef.ArmorSlot.CARRIER && !a.display().skins().isEmpty()) {
-            err(d, "skins: not supported on carriers");
+        a.gear().values().forEach(g -> pouches(d, g.pouches()));
+        if (a.overlay() != null) {
+            a.overlay().stages().forEach(st -> png(d, st.texture(), "overlay"));
         }
-        if (a.slot() == ArmorDef.ArmorSlot.INSERT) {
+        if (a.slot().gear != null && !a.display().skins().isEmpty()) {
+            err(d, "skins: not supported on slot " + a.slot().key());
+        }
+        if (a.slot() == ArmorDef.ArmorSlot.INSERT || a.slot() == ArmorDef.ArmorSlot.FILTER) {
             if (a.display().model() != null || !a.display().skins().isEmpty()) {
-                err(d, "insert: flat icon only (no model, no skins)");
+                err(d, a.slot().key() + ": flat icon only (no model, no skins)");
             }
             return;
         }
@@ -752,6 +754,9 @@ final class Validator {
         bones.stream().filter(b -> info.parents().containsKey(b)).forEach(b ->
                 err(d, "model " + a.display().model() + ": bone " + b + " has parent " + info.parents().get(b)
                         + " (bones are scene roots)"));
+        if (a.slot() == ArmorDef.ArmorSlot.MASK && (!info.nodes().contains("head") || info.parents().containsKey("head"))) {
+            err(d, "model " + a.display().model() + ": needs scene root bone head");
+        }
         if (a.nvgMount() && !"head".equals(info.underAny(info.parents().get(NVG_SOCKET), Set.of("head")))) {
             err(d, "nvgMount: model " + a.display().model() + " has no " + NVG_SOCKET + " under head");
         }
@@ -761,7 +766,7 @@ final class Validator {
 
     private void backpack(RawDef d, BackpackDef b, @Nullable Model info) {
         pouches(d, b.pouches());
-        gear(d, b.carrierGear());
+        b.gear().values().forEach(g -> pouches(d, g.pouches()));
         if (b.display().model() == null) {
             err(d, "model: required");
             return;
@@ -848,12 +853,6 @@ final class Validator {
                     ref(d, "pouches", m.pack());
                 }
             }
-        }
-    }
-
-    private void gear(RawDef d, @Nullable GearDef g) {
-        if (g != null) {
-            pouches(d, g.pouches());
         }
     }
 

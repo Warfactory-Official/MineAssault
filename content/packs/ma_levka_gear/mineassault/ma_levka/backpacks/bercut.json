@@ -1,0 +1,8 @@
+{
+ "model": "ma_levka:models/backpack/bercut.glb",
+ "slots": 16,
+ "massKg": 2.0,
+ "maxLoadKg": 30,
+ "contentWeight": 0.8,
+ "maxWeapons": 5
+}

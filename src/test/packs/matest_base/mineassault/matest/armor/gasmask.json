@@ -1,0 +1,8 @@
+{
+ "slot": "mask",
+ "model": "matest:models/test_mask.gltf",
+ "durability": 60,
+ "weight": 0.9,
+ "filters": 1,
+ "pouches": [{"count": 1, "accepts": ["minecraft:charcoal"]}]
+}

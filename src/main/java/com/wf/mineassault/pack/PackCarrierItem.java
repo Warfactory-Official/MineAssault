@@ -23,7 +23,7 @@ public final class PackCarrierItem extends CarrierItem implements PackItem, Gear
     public PackCarrierItem(ArmorDef def) {
         super(new Properties().durability(def.durability()));
         this.def = def;
-        this.gear = new PackGear(null, def.backpackGear());
+        this.gear = new PackGear(def.gear());
     }
 
     @Override
@@ -73,7 +73,7 @@ public final class PackCarrierItem extends CarrierItem implements PackItem, Gear
     @Override
     public void rebind(Content content) {
         def = content.armor().get(def.id());
-        gear = new PackGear(null, def.backpackGear());
+        gear = new PackGear(def.gear());
         spec = null;
         registerProfile();
     }

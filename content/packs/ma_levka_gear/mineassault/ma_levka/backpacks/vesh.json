@@ -1,0 +1,8 @@
+{
+ "model": "ma_levka:models/backpack/vesh.glb",
+ "slots": 8,
+ "massKg": 0.5,
+ "maxLoadKg": 15,
+ "contentWeight": 0.8,
+ "maxWeapons": 3
+}

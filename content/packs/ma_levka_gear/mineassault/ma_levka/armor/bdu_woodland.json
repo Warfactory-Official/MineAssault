@@ -1,0 +1,6 @@
+{
+ "slot": "chest",
+ "model": "ma_levka:models/armor/bdu_woodland.glb",
+ "durability": 15,
+ "weight": 0.8
+}

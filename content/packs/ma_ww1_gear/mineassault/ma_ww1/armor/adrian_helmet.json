@@ -1,0 +1,36 @@
+{
+ "slot": "head",
+ "model": "ma_ww1:models/armor/adrian_helmet.glb",
+ "durability": 15,
+ "nvgMount": true,
+ "protection": {
+  "kinetic": {
+   "dt": 5,
+   "dr": 0.2,
+   "hardness": 1,
+   "blunt": 0.35,
+   "rating": 0.3,
+   "cores": {
+    "tip": 1.0,
+    "hard": 0.75,
+    "tungsten": 0.6
+   }
+  },
+  "sharp": {
+   "dt": 4.0,
+   "dr": 0.6,
+   "hardness": 3
+  },
+  "impact": {
+   "dt": 2.0,
+   "dr": 0.2
+  },
+  "blast": {
+   "dt": 1.2,
+   "dr": 0.15,
+   "hardness": 1
+  }
+ },
+ "weight": 0.77,
+ "wornFloor": 0.4
+}

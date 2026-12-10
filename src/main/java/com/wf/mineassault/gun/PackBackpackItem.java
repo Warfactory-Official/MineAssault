@@ -24,7 +24,7 @@ public final class PackBackpackItem extends BackpackItem implements PackItem, Ge
     public PackBackpackItem(BackpackDef def) {
         super(new Properties());
         this.def = def;
-        this.gear = new PackGear(def.carrierGear(), null);
+        this.gear = new PackGear(def.gear());
     }
 
     @Override
@@ -74,7 +74,7 @@ public final class PackBackpackItem extends BackpackItem implements PackItem, Ge
     @Override
     public void rebind(Content content) {
         def = content.backpacks().get(def.id());
-        gear = new PackGear(def.carrierGear(), null);
+        gear = new PackGear(def.gear());
         spec = null;
     }
 }

@@ -1,0 +1,8 @@
+{
+ "model": "ma_ww1:models/backpack/french_backpack.glb",
+ "slots": 10,
+ "massKg": 1.3,
+ "maxLoadKg": 25,
+ "contentWeight": 0.8,
+ "maxWeapons": 1
+}

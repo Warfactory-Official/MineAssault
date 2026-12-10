@@ -1,0 +1,6 @@
+{
+ "slot": "chest",
+ "model": "ma_ww1:models/armor/french_trenchcoat.glb",
+ "durability": 15,
+ "weight": 2.0
+}

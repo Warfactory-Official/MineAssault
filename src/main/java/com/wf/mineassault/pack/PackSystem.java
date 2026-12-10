@@ -9,6 +9,7 @@ import com.wf.mineassault.pack.client.PackClient;
 import com.wf.mineassault.pack.debug.ArmorGallery;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
 import com.wf.mineassault.pack.gametest.CarrierGameTest;
+import com.wf.mineassault.pack.gametest.MaskGameTest;
 import com.wf.mineassault.pack.gametest.PackGameTest;
 import com.wf.wflib.core.api.WFLibContent;
 import com.wf.wflib.core.api.WFSystems;
@@ -54,7 +55,7 @@ public final class PackSystem implements MineAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.tests(modBus, PackGameTest.class, CarrierGameTest.class);
+        GameTestSetup.tests(modBus, PackGameTest.class, CarrierGameTest.class, MaskGameTest.class);
         long t0 = System.nanoTime();
         MineAssault.packs().reconciler().set(MineAssault.MOD_ID, ClientContent::sync);
         Content content = MineAssault.packs().scan(packs -> PackLoader.load(packs, ModList.get()::isLoaded,

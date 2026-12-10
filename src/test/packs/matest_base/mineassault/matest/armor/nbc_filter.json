@@ -1,0 +1,6 @@
+{
+ "slot": "filter",
+ "durability": 60,
+ "weight": 0.25,
+ "rating": {"particle": 0.99, "gas": 0.9, "battle_gas": 0.95, "nerve": 0.95, "radiation": 0.8}
+}

@@ -1,0 +1,6 @@
+{
+ "slot": "chest",
+ "model": "ma_levka:models/armor/berezka_2_chest.glb",
+ "durability": 15,
+ "weight": 0.4
+}

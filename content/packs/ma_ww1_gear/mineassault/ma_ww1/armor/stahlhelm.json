@@ -1,0 +1,36 @@
+{
+ "slot": "head",
+ "model": "ma_ww1:models/armor/stahlhelm.glb",
+ "durability": 30,
+ "nvgMount": true,
+ "protection": {
+  "kinetic": {
+   "dt": 9,
+   "dr": 0.2,
+   "hardness": 2,
+   "blunt": 0.3,
+   "rating": 0.8,
+   "cores": {
+    "tip": 1.0,
+    "hard": 0.75,
+    "tungsten": 0.6
+   }
+  },
+  "sharp": {
+   "dt": 6.0,
+   "dr": 0.6,
+   "hardness": 3
+  },
+  "impact": {
+   "dt": 2.0,
+   "dr": 0.2
+  },
+  "blast": {
+   "dt": 2.2,
+   "dr": 0.15,
+   "hardness": 2
+  }
+ },
+ "weight": 1.2,
+ "wornFloor": 0.4
+}

@@ -13,6 +13,8 @@ import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.pack.ContentPack;
 import com.wf.mineassault.pack.PackArmorItem;
 import com.wf.mineassault.pack.PackCarrierItem;
+import com.wf.mineassault.pack.PackFilterItem;
+import com.wf.mineassault.pack.PackMaskItem;
 import com.wf.mineassault.pack.PackInsertItem;
 import com.wf.mineassault.pack.PackItems;
 import com.wf.mineassault.pack.def.*;
@@ -80,7 +82,8 @@ public final class PackGameTest {
         c.attachments().forEach((id, d) -> check(h, id, i -> i instanceof AttachmentItem a && a.def() == d));
         c.grenades().forEach((id, d) -> check(h, id, i -> i instanceof GrenadeItem g && g.def() == d));
         c.armor().forEach((id, d) -> check(h, id, i -> i instanceof PackArmorItem a && a.def() == d
-                || i instanceof PackInsertItem n && n.def() == d || i instanceof PackCarrierItem r && r.def() == d));
+                || i instanceof PackInsertItem n && n.def() == d || i instanceof PackCarrierItem r && r.def() == d
+                || i instanceof PackMaskItem m && m.def() == d || i instanceof PackFilterItem f && f.def() == d));
         long test = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(k -> k.getNamespace().equals("matest") || k.getNamespace().equals("matestg")).count();
         // defs + part items + one cartridge per pack calibre (matest: 12g, 40mm, fx, rocket84, stinger70)

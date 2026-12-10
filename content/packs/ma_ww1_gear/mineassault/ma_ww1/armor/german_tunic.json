@@ -1,0 +1,6 @@
+{
+ "slot": "chest",
+ "model": "ma_ww1:models/armor/german_tunic.glb",
+ "durability": 15,
+ "weight": 1.0
+}

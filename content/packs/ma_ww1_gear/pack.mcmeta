@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: WW1 gear"
+  },
+  "mineassault": {
+    "id": "ma_ww1_gear",
+    "tab": "[MA] WW1 Gear"
+  }
+}

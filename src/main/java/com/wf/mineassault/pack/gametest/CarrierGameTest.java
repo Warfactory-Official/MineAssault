@@ -8,7 +8,12 @@ import com.wf.wflib.armor.api.ArmorStacks;
 import com.wf.wflib.armor.api.WornArmor;
 import com.wf.wflib.backpack.api.BackpackContainer;
 import com.wf.wflib.backpack.api.WornGear;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.damage.api.WFDamageTypes;
+import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.round.api.KineticPresets;
+import com.wf.wflib.round.api.RoundDamageSource;
+import com.wf.wflib.round.api.Rounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -16,12 +21,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Test pack carrier {@code matest:vest}: plate pocket (#matest:plates, armour) + 2 mag pouches + 1 general slot. */
@@ -37,6 +44,14 @@ public final class CarrierGameTest {
 
     private static ItemStack stack(ResourceLocation id) {
         return new ItemStack(BuiltInRegistries.ITEM.get(id));
+    }
+
+    /** Catalogue round {@code id} at {@code ms} m/s, torso hit. */
+    private static DamageSource round(GameTestHelper h, String id, double ms) {
+        KineticPreset k = KineticPresets.get(ResourceLocation.parse(id));
+        Vec3 vel = new Vec3(ms / 20.0, 0.0, 0.0);
+        return Rounds.source(h.getLevel(), k, null, null, Rounds.threat(k, vel), Vec3.ZERO, vel, 0L, vel,
+                RoundDamageSource.LIVE, List.of(HitboxPart.TORSO));
     }
 
     private static ServerPlayer wearer(GameTestHelper h) {
@@ -79,6 +94,22 @@ public final class CarrierGameTest {
         ItemStack worn = c.getItem(0);
         h.assertTrue(ArmorStacks.condition(worn, ArmorProfiles.specFor(worn)) < before, "plate not worn");
         h.assertTrue(c.getItem(1).is(BuiltInRegistries.ITEM.get(STANAG)), "mag pouch disturbed by write-back");
+        h.succeed();
+    }
+
+    /** Built-in pack: 6B45 (Br2 soft) + Granit Br4 panels stop 7.62x39 PS (8.5 mm), not 7.62x54R 7N13 (11.5 mm). */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void levka6b45TakesGranitAndStopsPs(GameTestHelper h) {
+        ServerPlayer p = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "levka"));
+        p.setData(WornGear.CARRIER.worn, stack(ResourceLocation.parse("ma_levka:6b45")));
+        BackpackContainer c = WornGear.CARRIER.container(p);
+        ItemStack granit = stack(ResourceLocation.parse("ma_levka:plate_granit_br4"));
+        h.assertTrue(c.slots() == 1 && c.canPlace(0, granit), "6b45 pocket refused Granit");
+        h.assertFalse(c.canPlace(0, new ItemStack(Items.BREAD)), "bread in plate pocket");
+        c.setItem(0, granit);
+        double ps = ArmorResolution.resolveSlot(p, EquipmentSlot.CHEST, "torso", round(h, "wflib:7.62x39/ball", 715), 20.0F, false).through();
+        double ap = ArmorResolution.resolveSlot(p, EquipmentSlot.CHEST, "torso", round(h, "wflib:7.62x54r/ap", 830), 20.0F, false).through();
+        h.assertTrue(ps < 1.0 && ap > ps + 5, "PS through " + ps + ", 7N13 through " + ap);
         h.succeed();
     }
 

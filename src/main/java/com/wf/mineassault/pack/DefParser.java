@@ -24,7 +24,8 @@ import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.damage.api.Core;
 import com.wf.wflib.damage.api.Penetrator;
-import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.armor.api.ViewOverlay;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.recoil.api.RecoilResponse;
@@ -441,38 +442,75 @@ final class DefParser {
         ExoSpec exo = ExoParser.parse(definitionObject, s);
         boolean selfDress = definitionObject.bool("selfDress", true);
         double massKg = definitionObject.num("weight", 0, Range.NONNEG);
-        if (slot == ArmorDef.ArmorSlot.INSERT) {
+        boolean unworn = slot == ArmorDef.ArmorSlot.INSERT || slot == ArmorDef.ArmorSlot.FILTER;
+        if (unworn) {
             if (nvgMount || !occupies.isEmpty() || exo != null) {
-                s.add("slot", "insert takes no nvgMount, occupies or exo");
+                s.add("slot", slot.key() + " takes no nvgMount, occupies or exo");
             }
             if (insertSlots > 0) {
-                s.add("inserts", "insert cannot take inserts");
+                s.add("inserts", slot.key() + " cannot take inserts");
             }
         }
-        if (occupies.contains(ArmorDef.ArmorSlot.INSERT)) {
-            s.add("occupies", "insert is not a worn slot");
+        for (ArmorDef.ArmorSlot o : List.of(ArmorDef.ArmorSlot.INSERT, ArmorDef.ArmorSlot.FILTER)) {
+            if (occupies.contains(o)) {
+                s.add("occupies", o.key() + " is not a worn slot");
+            }
         }
-        if (occupies.contains(ArmorDef.ArmorSlot.CARRIER)) {
-            s.add("occupies", "carrier is not an equipment slot");
+        Map<ResourceLocation, Double> rating = Map.of();
+        if (slot == ArmorDef.ArmorSlot.FILTER) {
+            if (!protection.isEmpty()) {
+                s.add("protection", "filter: use rating");
+            }
+            rating = Map.copyOf(definitionObject.map("rating", DefParser::threat,
+                    (re, rp, rs) -> (double) JsonIn.num(re, rp, rs, Range.UNIT, 0)));
+            if (rating.isEmpty()) {
+                s.add("rating", "filter needs at least one threat");
+            }
+        }
+        for (ArmorDef.ArmorSlot o : occupies) {
+            if (o != null && o.gear != null) {
+                s.add("occupies", o.key() + " is not an equipment slot");
+            }
         }
         int slots = 0;
+        int filters = slot == ArmorDef.ArmorSlot.MASK ? definitionObject.integer("filters", 0, 0) : 0;
         List<PouchDef> pouches = List.of();
-        if (slot == ArmorDef.ArmorSlot.CARRIER) {
+        if (slot.gear != null) {
             if (insertSlots > 0 || nvgMount || !occupies.isEmpty() || exo != null || !selfDress) {
-                s.add("slot", "carrier takes no inserts (armour pouches instead), nvgMount, occupies, exo or selfDress");
+                s.add("slot", slot.key() + " takes no inserts, nvgMount, occupies, exo or selfDress");
             }
             pouches = definitionObject.list("pouches", DefParser::pouch, false, false);
-            slots = slots(definitionObject, pouches, null, s);
+            if (slot.gear != WornGear.CARRIER && pouches.stream().anyMatch(PouchDef::armor)) {
+                s.add("pouches", "armor: carrier only");
+            }
+            slots = slots(definitionObject, pouches, filters, null, slot.gear.maxSlots, s);
         }
-        Map<String, GearDef> gear = slot == ArmorDef.ArmorSlot.INSERT ? Map.of() : gear(definitionObject,
-                slot == ArmorDef.ArmorSlot.CARRIER ? List.of("backpack") : List.of("carrier", "backpack"), s);
+        Map<WornGear, GearDef> gear = unworn ? Map.of() : gear(definitionObject, slot.gear, s);
+        ViewOverlay overlay = overlay(definitionObject, s);
+        if (overlay != null && slot != ArmorDef.ArmorSlot.HEAD && slot != ArmorDef.ArmorSlot.MASK) {
+            s.add("overlay", "head / mask only");
+        }
         ArmorSounds.Builder sounds = ArmorSounds.builder();
         definitionObject.map("sounds", armorCue(), DefParser::sound).forEach(sounds::cue);
         definitionObject.end();
         return new ArmorDef(id, display, slot, durability, Map.copyOf(protection), wornFloor, insertSlots,
                 Set.copyOf(accepts), nvgMount, occupies.stream().filter(Objects::nonNull)
                         .collect(Collectors.toUnmodifiableSet()), exo, selfDress, sounds.build(), massKg, slots, pouches,
-                gear.get("carrier"), gear.get("backpack"));
+                gear, overlay, filters, rating);
+    }
+
+    /** Threat id: bare name => {@code wflib:} built-in ({@code AirThreats}). */
+    @Nullable
+    private static ResourceLocation threat(JsonElement e, String path, Sink s) {
+        String v = JsonIn.string(e, path, s);
+        if (v == null) {
+            return null;
+        }
+        ResourceLocation rl = ResourceLocation.tryParse(v.contains(":") ? v : "wflib:" + v);
+        if (rl == null) {
+            s.add(path, "threat id '" + v + "' invalid");
+        }
+        return rl;
     }
 
     private static JsonIn.Item<ArmorSounds.Cue> armorCue() {
@@ -495,14 +533,15 @@ final class DefParser {
         if (pouches.stream().anyMatch(PouchDef::armor)) {
             s.add("pouches", "armor: carrier only");
         }
-        int slots = slots(definitionObject, pouches, definitionObject.reqInt("slots", 1), s);
+        int slots = slots(definitionObject, pouches, 0, definitionObject.reqInt("slots", 1), WornGear.BACKPACK.maxSlots,
+                s);
         float mass = definitionObject.num("massKg", 0, Range.NONNEG);
         float maxLoad = definitionObject.num("maxLoadKg", 0, Range.NONNEG);
         float contentWeight = definitionObject.num("contentWeight", 1, Range.UNIT);
         int maxWeapons = definitionObject.integer("maxWeapons", -1, 0);
-        GearDef carrier = gear(definitionObject, List.of("carrier"), s).get("carrier");
+        Map<WornGear, GearDef> gear = gear(definitionObject, WornGear.BACKPACK, s);
         definitionObject.end();
-        return new BackpackDef(id, display, slots, mass, maxLoad, contentWeight, maxWeapons, pouches, carrier);
+        return new BackpackDef(id, display, slots, mass, maxLoad, contentWeight, maxWeapons, pouches, gear);
     }
 
     @Nullable
@@ -1661,23 +1700,27 @@ final class DefParser {
     }
 
     /**
-     * {@code gear: {<key>: "blocked" | {slots, pouches, maxLoadKg, contentWeight}}} for {@code keys} ({@code carrier},
-     * {@code backpack}); other keys => unknown field. {@code armor} pouches: carrier only.
+     * {@code gear: {<WornGear.key>: "blocked" | {slots, pouches, maxLoadKg, contentWeight}}}, every kind but {@code own};
+     * other keys => unknown field. {@code armor} pouches: carrier only. Built-in mask may have 0 slots.
      */
-    private static Map<String, GearDef> gear(JsonObjectReader o, List<String> keys, Sink s) {
+    private static Map<WornGear, GearDef> gear(JsonObjectReader o, @Nullable WornGear own, Sink s) {
         JsonObjectReader g = o.obj("gear");
         if (g == null) {
             return Map.of();
         }
-        Map<String, GearDef> out = new HashMap<>();
-        for (String k : keys) {
+        Map<WornGear, GearDef> out = new EnumMap<>(WornGear.class);
+        for (WornGear kind : WornGear.values()) {
+            if (kind == own) {
+                continue;
+            }
+            String k = kind.key;
             JsonElement e = g.get(k);
             if (e == null) {
                 continue;
             }
             if (e instanceof JsonPrimitive p && p.isString()) {
                 if (p.getAsString().equals("blocked")) {
-                    out.put(k, GearDef.BLOCKED);
+                    out.put(kind, GearDef.BLOCKED);
                 } else {
                     s.add(g.at(k), "\"blocked\" or a built-in object");
                 }
@@ -1685,32 +1728,59 @@ final class DefParser {
             }
             JsonObjectReader b = JsonObjectReader.of(e, g.at(k), s);
             List<PouchDef> pouches = b.list("pouches", DefParser::pouch, false, false);
-            if (k.equals("backpack") && pouches.stream().anyMatch(PouchDef::armor)) {
+            if (kind != WornGear.CARRIER && pouches.stream().anyMatch(PouchDef::armor)) {
                 s.add(g.at(k), "armor pouches: carrier only");
             }
-            int slots = slots(b, pouches, null, s);
-            if (slots < 1) {
+            int filters = kind == WornGear.MASK ? b.integer("filters", 0, 0) : 0;
+            int slots = slots(b, pouches, filters, null, kind.maxSlots, s);
+            if (slots < 1 && kind != WornGear.MASK) {
                 s.add(g.at(k), "built-in gear needs slots >= 1");
             }
             float maxLoad = b.num("maxLoadKg", 0, Range.NONNEG);
             float contentWeight = b.num("contentWeight", 1, Range.UNIT);
             b.end();
-            out.put(k, new GearDef(false, slots, pouches, maxLoad, contentWeight));
+            out.put(kind, new GearDef(false, slots, pouches, maxLoad, contentWeight, filters));
         }
         g.end();
-        return out;
+        return Collections.unmodifiableMap(out);
     }
 
-    /** {@code slots} (default + min = pouch total, max {@link Backpacks#MAX_SLOTS}) with {@code pouches} leading. */
-    private static int slots(JsonObjectReader o, List<PouchDef> pouches, @Nullable Integer required, Sink s) {
-        int lead = pouches.stream().mapToInt(PouchDef::count).sum();
+    /** {@code overlay: RL | [{texture: RL, minCondition: [0, 1] = 0}]} non-empty, {@code minCondition} unique. */
+    @Nullable
+    private static ViewOverlay overlay(JsonObjectReader o, Sink s) {
+        JsonElement e = o.get("overlay");
+        if (e == null) {
+            return null;
+        }
+        if (e instanceof JsonPrimitive) {
+            ResourceLocation t = JsonIn.rl(e, o.at("overlay"), s);
+            return t == null ? null : ViewOverlay.of(t);
+        }
+        List<ViewOverlay.Stage> stages = JsonIn.list(e, o.at("overlay"), s, (se, sp, ss) -> {
+            JsonObjectReader r = JsonObjectReader.of(se, sp, ss);
+            ResourceLocation t = r.reqRl("texture");
+            double min = r.num("minCondition", 0, Range.UNIT);
+            r.end();
+            return t == null ? null : new ViewOverlay.Stage(t, min);
+        }, true, false).stream().filter(Objects::nonNull).toList();
+        if (stages.stream().map(ViewOverlay.Stage::minCondition).distinct().count() < stages.size()) {
+            s.add("overlay", "minCondition repeated");
+            return null;
+        }
+        return stages.isEmpty() ? null : new ViewOverlay(stages);
+    }
+
+    /** {@code slots} (default + min = filters + pouch total, <= {@code max}) with filters, then {@code pouches} leading. */
+    private static int slots(JsonObjectReader o, List<PouchDef> pouches, int filters, @Nullable Integer required, int max,
+                             Sink s) {
+        int lead = filters + pouches.stream().mapToInt(PouchDef::count).sum();
         int slots = required != null ? required : o.integer("slots", lead, lead);
         if (slots < lead) {
-            s.add("pouches", "pouches hold " + lead + " > slots " + slots);
+            s.add("pouches", "filters + pouches hold " + lead + " > slots " + slots);
         }
-        if (slots > Backpacks.MAX_SLOTS) {
-            s.add("slots", "slots " + slots + " > " + Backpacks.MAX_SLOTS);
+        if (slots > max) {
+            s.add("slots", "slots " + slots + " > " + max);
         }
-        return Math.min(slots, Backpacks.MAX_SLOTS);
+        return Math.min(slots, max);
     }
 }

@@ -52,6 +52,8 @@ public final class PackItems {
                     content.armor().values().forEach(d -> put(helper, d.id(), switch (d.slot()) {
                         case INSERT -> new PackInsertItem(d);
                         case CARRIER -> new PackCarrierItem(d);
+                        case MASK -> new PackMaskItem(d);
+                        case FILTER -> new PackFilterItem(d);
                         default -> new PackArmorItem(d, PACK_ARMOR);
                     })));
         } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {

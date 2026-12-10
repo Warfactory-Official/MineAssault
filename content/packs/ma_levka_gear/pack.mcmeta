@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA defaults: Levka gear"
+  },
+  "mineassault": {
+    "id": "ma_levka_gear",
+    "tab": "[MA] Levka Gear",
+    "requires": [
+      "ma_defaults_plates"
+    ]
+  }
+}

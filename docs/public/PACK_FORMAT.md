@@ -731,7 +731,7 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 ## Armor
 | field | type | unit | default | req |
 |---|---|---|---|---|
-| `slot` | `head` \| `chest` \| `legs` \| `feet` \| `insert` \| `carrier` | equipment slot; `insert` = plate / liner fitted into a garment's `inserts` pockets or a carrier's `armor` pouch: flat icon, no `model` / `skins` / `nvgMount` / `occupies` / `exo` / `inserts`; `carrier` = WFLib worn carrier, see [Carrier](#carrier) | | y |
+| `slot` | `head` \| `chest` \| `legs` \| `feet` \| `insert` \| `carrier` \| `mask` \| `filter` | equipment slot; `insert` = plate / liner fitted into a garment's `inserts` pockets or a carrier's `armor` pouch: flat icon, no `model` / `skins` / `nvgMount` / `occupies` / `exo` / `inserts`; `carrier` / `mask` = WFLib worn gear, see [Carrier](#carrier) / [Mask](#mask); `filter` = see [Filter](#filter) | | y |
 | `model` | modelRef | worn model, [armour frame](#armour-frame); also the GUI / ground / frame icon (`display` applies) | | y |
 | `durability` | int >= 1 | WFLib durability; condition = x100 | | y |
 | `protection` | map type -> `{dt: >= 0 = 0, dr: [0, 0.95] = 0, hardness: >= 0 = 0, tier: >= 0 = 0, blunt: [0, 0.35] = 0, rating: >= 0 = 0, cores: {tip, hard, tungsten: (0, 2] = 1}}` | WFLib DT/DR row per type: `kinetic` `sharp` `impact` `blast` `electric` `thermal` `chemical` `radiation` (WFLib `WF-ARMOR-DESIGN.md`) | {} | n |
@@ -742,7 +742,8 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 | `occupies` | slot[] != `slot`, unique | suit: listed slots kept empty while worn (equip refused / ejected), hits there resolve against this piece; not with `nvgMount` | [] | n |
 
 | `exo` | object, see [Exoskeleton](#exoskeleton) | powered-armour capabilities | none | n |
-| `gear` | `{carrier, backpack: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
+| `gear` | `{carrier, backpack, mask: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
+| `overlay` | texture RL \| `[{texture: RL, minCondition: [0, 1] = 0}]` non-empty, `minCondition` unique | first-person screen texture (stretched, alpha), `head` / `mask` only; stage = highest `minCondition` <= condition (armour condition, else durability left); none matched => nothing | none | n |
 | `selfDress` | bool | wearer may equip / remove unaided; false => only another player or an armour stand, via the probe (WFLib `wflib/armor.toml`: `assistTicks`, `standTicks`; its `selfDress = false` covers every piece) | true | n |
 | `sounds` | map cue -> sound | cues `walk` `jump` `land` `hitAbsorbed` `hitPenetrated`; sound = `{event, volume = 1, pitch = 1, pitchRandom = 0, range = 16, delay = 0}`, `event` = any id in a loaded `sounds.json`. Server-side, layered over vanilla step / jump / fall. Movement cues: outermost of feet, legs, chest, head defining it. Hit cues: `hitAbsorbed` = stopped, `hitPenetrated` = reduced or through; silent when nothing absorbed. Landing needs fall > 1 block. Slider: Options > Music & Sounds > Armour | {} | n |
 
@@ -751,7 +752,8 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - `rating`: kinetic only; mm RHA the layer fully resists (x condition); round `Threat.penetrationMm` above it fades DT/DR to 0 at 1.15x. 0 = ungated.
 - Default plates: pack `ma_defaults_plates`, tiers `hg1` `hg2` `rf1` `rf2` `rf3` (NIJ 0101.07 / 0123.00 reference rounds); rating = game mm RHA of the tier's hardest round at test velocity.
 - `skins` => load error (no variants on worn pieces). Protection, wear, inserts, NVG mount/dismount: WFLib.
-- `/reload`: protection rows, `wornFloor`, `inserts`, `exo` stats / parts live; `slot` / `durability` / `model` / `nvgMount` / `occupies` / `selfDress` / `sounds` / `exo.battery` / `exo.belt` => restart.
+- Overlay shown: mask (worn, or helmet with built-in `gear.mask`) with an `overlay`, else helmet's; one at a time. First person only.
+- `/reload`: protection rows, `wornFloor`, `inserts`, `exo` stats / parts, `overlay` live; `slot` / `durability` / `model` / `nvgMount` / `occupies` / `selfDress` / `sounds` / `exo.battery` / `exo.belt` => restart.
 - Third person: drawn through vanilla `HumanoidArmorLayer` => follows AHF jointed body (stances, ladder, lie tilt, bends).
 
 ### Carrier
@@ -765,17 +767,43 @@ Gun fields `feed` (`internal` only), `action` (default `open`), `rpm`, `burst`, 
 - Torso hits only (arms, head, legs not behind it): carrier layer, then each `armor` pouch item with armour protection, then the `chest` garment. Whole-body hits: carrier = 0.25 of the body.
 - No `inserts` (use `armor` pouches), `nvgMount`, `occupies`, `exo`, `skins`; `selfDress` true. `weight` = empty mass.
 - No pouches => no panel, no probe open.
-- `gear.backpack` allowed, `gear.carrier` not ([Gear rules](#gear-rules)).
+- `gear.carrier` refused ([Gear rules](#gear-rules)).
 - `/reload`: protection, `pouches`, `slots` live.
 
+### Mask
+`slot: mask`: gas mask / respirator / face cover (WFLib attachment, not an equipment slot); B tap wears, hold B = wheel; armour stand as [Carrier](#carrier).
+
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `filters` | int >= 0 | leading slots taking any [filter](#filter) | 0 | n |
+| `pouches` | [pouch](#pouches)[], no `armor` | slots after the filters | [] | n |
+| `slots` | int, filters + pouch total..4 | | filters + pouch total | n |
+
+- `model`: scene root bone `head` (drawn as a head piece, with any helmet).
+- No `inserts`, `nvgMount`, `occupies`, `exo`, `skins`; `selfDress` true. `weight` = mass.
+- Gap: `protection` parsed, not applied.
+- `gear.mask` refused. `overlay`: as [Armor](#armor), over the helmet's.
+
+### Filter
+`slot: filter`: respirator filter / cartridge, fitted into a mask's `filters` slots (worn or built-in mask). Flat icon (`textures/item/<path>.png`), no `model` / `skins` / `protection` / `inserts` / `nvgMount` / `occupies` / `exo` / `gear`.
+
+| field | type | unit | default | req |
+|---|---|---|---|---|
+| `rating` | map threat -> [0, 1], non-empty | share stopped; threat = `particle` \| `gas` \| `battle_gas` \| `nerve` \| `radiation` (WFLib built-ins) or a namespaced id (pack / mod threat, lang `threat.<ns>.<path>`) | | y |
+| `durability` | int >= 1 | s of life at full concentration | | y |
+
+- Pass-through = mean over the mask's filters of `1 - rating` (spent = 1); no filter => 1. Wear = what a filter stops: concentration x rating per tick, split over the filters. Spent (durability 0) => kept, no protection.
+- Threats: smoke / dust / asbestos / coal = `particle`; tear gas = `gas`; phosgene, mustard (inhaled half; skin half unaffected) = `battle_gas`; sarin (`wflib:sarin` warhead, missile preset `wflib:nerve`) = `nerve`; `radiation` = WFLib `inhaledShare` of the dose (armour does not cut it).
+- `/reload`: `rating` live; `durability` => restart.
+
 ### Gear rules
-`gear: {carrier?, backpack?}` on armour (not inserts; carriers: `backpack` only) and backpacks (`carrier` only).
+`gear: {carrier?, backpack?, mask?}` on armour (not inserts) and backpacks; a piece never names its own kind.
 - `"blocked"`: that gear cannot be worn with this piece (either order refused; armour equipped over it ejected).
-- `{slots, pouches, maxLoadKg = 0, contentWeight = 1}`: built in. Slots on the piece itself (contents travel with it), panel + probe as the real gear; separate gear of that kind refused. `slots` default + min = pouch total, >= 1; built-in `carrier` may have `armor` pouches (layers behind the piece on torso hits).
+- `{slots, pouches, maxLoadKg = 0, contentWeight = 1}`: built in. Slots on the piece itself (contents travel with it), panel + probe as the real gear; separate gear of that kind refused. `slots` default + min = pouch total, >= 1 (`mask`: >= 0, a face cover built into a helmet / suit; `filters` as [Mask](#mask)); built-in `carrier` may have `armor` pouches (layers behind the piece on torso hits).
 - Two built-ins of one kind => refused like `blocked`.
 
 ### Pouches
-`{count: int >= 1, accepts: (RL | #RL)[] non-empty, armor: bool = false, name: lang key}`; carrier + backpack.
+`{count: int >= 1, accepts: (RL | #RL)[] non-empty, armor: bool = false, name: lang key}`; carrier, backpack, mask.
 - First pouch = first `count` slots, and so on; later slots take anything.
 - `accepts`: item id, or `#tag` = pack tag (expanded; `requires` applies), else item tag (data-driven, any mod).
 - `armor`: carrier only; contents with armour protection resolve as layers behind the carrier and take its wear.
@@ -819,13 +847,13 @@ glTF, units = blocks; `S = diag(-1, -1, 1)` of vanilla model space: +Y up, -Z = 
 | `model` | modelRef | worn model, [armour frame](#armour-frame) bone `body` only; also the icon (`display` applies) | | y |
 | `slots` | int 1..64 | storage slots | | y |
 | `pouches` | [pouch](#pouches)[], total <= `slots`, no `armor` | leading slots | [] | n |
-| `gear` | `{carrier: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
+| `gear` | `{carrier, mask: "blocked" \| built-in}` | [Gear rules](#gear-rules) | {} | n |
 | `massKg` | float >= 0 | empty mass (wfweight) | 0 | n |
 | `maxLoadKg` | float >= 0 | contents cap, wfweight kg; 0 = none | 0 | n |
 | `contentWeight` | float [0, 1] | share of contents mass the wearer carries | 1 | n |
 | `maxWeapons` | int >= 0 | gun stacks held | no limit | n |
 
-- Worn = WFLib player attachment, not an equipment slot; key `key.wflib.backpack` (B) puts the held backpack on, hold B = wheel to take it off. `gear.carrier` ([Gear rules](#gear-rules)). Panel left of the survival inventory, lock button; unlocked => other players open it through the probe. No nested backpacks.
+- Worn = WFLib player attachment, not an equipment slot; key `key.wflib.backpack` (B) puts the held backpack on, hold B = wheel to take it off. Panel left of the survival inventory, lock button; unlocked => other players open it through the probe. No nested backpacks.
 - `/reload`: all fields but `model` presence live.
 
 ## Component mass properties

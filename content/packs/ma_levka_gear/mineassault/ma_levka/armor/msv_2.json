@@ -1,0 +1,18 @@
+{
+ "slot": "carrier",
+ "model": "ma_levka:models/armor/msv_2.glb",
+ "durability": 20,
+ "weight": 1.2,
+ "pouches": [
+  {
+   "count": 1,
+   "accepts": [
+    "#ma_levka:plates",
+    "#ma_plates:plates"
+   ],
+   "armor": true,
+   "name": "ma_levka.pouch.plate"
+  }
+ ],
+ "slots": 1
+}

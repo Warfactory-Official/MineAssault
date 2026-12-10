@@ -22,5 +22,9 @@
  "item.matest.grenade_frag": "Test Frag Grenade",
  "item.matest.plate": "Test plate",
  "item.matest.vest": "Test carrier",
- "item.matest.rig_jacket": "Test jacket with built-in rig"
+ "item.matest.rig_jacket": "Test jacket with built-in rig",
+ "item.matest.gasmask": "Test gas mask",
+ "item.matest.mask_helmet": "Test helmet with built-in mask",
+ "item.matest.nbc_filter": "Test NBC filter",
+ "item.matest.dust_filter": "Test dust filter"
 }

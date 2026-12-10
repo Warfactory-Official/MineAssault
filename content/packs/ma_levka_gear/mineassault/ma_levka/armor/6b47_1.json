@@ -1,0 +1,32 @@
+{
+ "slot": "head",
+ "model": "ma_levka:models/armor/6b47_1.glb",
+ "durability": 24,
+ "nvgMount": true,
+ "protection": {
+  "kinetic": {
+   "dt": 14,
+   "dr": 0.15,
+   "hardness": 3,
+   "blunt": 0.3,
+   "rating": 1.5,
+   "cores": {
+    "tip": 0.9,
+    "hard": 0.5,
+    "tungsten": 0.4
+   }
+  },
+  "sharp": {
+   "dt": 5.0,
+   "dr": 0.5,
+   "hardness": 2
+  },
+  "blast": {
+   "dt": 3.5,
+   "dr": 0.15,
+   "hardness": 3
+  }
+ },
+ "weight": 1.0,
+ "wornFloor": 0.25
+}
