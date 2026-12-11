@@ -15,6 +15,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.ammo.api.client.MuzzleEffects;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.fx.api.WFLights;
 import com.wf.wflib.magazine.api.MagContents;
@@ -101,6 +102,8 @@ public final class MuzzleFx {
         int flashes;
         long flashTick;
         final ArrayDeque<Case> cases = new ArrayDeque<>(2);
+        /** Fired variants owed their {@link MuzzleEffects} at the next drawn muzzle. */
+        final ArrayDeque<ResourceLocation> rounds = new ArrayDeque<>(2);
     }
 
     private static final Int2ObjectOpenHashMap<Pending> PENDING = new Int2ObjectOpenHashMap<>();
@@ -176,6 +179,9 @@ public final class MuzzleFx {
         p.flashTick = ticks;
         if (fired == null) {
             return;
+        }
+        if (p.rounds.size() < MAX_FLASHES) {
+            p.rounds.add(fired);
         }
         if (kept(def)) {
             BREECHES.shot(key(shooter, def.id()), fired, GunLogic.cylinder(def));
@@ -366,6 +372,9 @@ public final class MuzzleFx {
             }
             p.flashes--;
         }
+        while (muzzle != null && !p.rounds.isEmpty()) {
+            MuzzleEffects.play(p.rounds.poll(), level, shooter, muzzle, dir);
+        }
         if (eject != null) {
             float now = GunFx.now(pt);
             while (!p.cases.isEmpty() && now >= p.cases.peek().at) {
@@ -373,7 +382,7 @@ public final class MuzzleFx {
                 eject(level, p.def, c, eject, muzzle, dir, out, u, pt);
             }
         }
-        if (p.flashes == 0 && p.cases.isEmpty()) {
+        if (p.flashes == 0 && p.cases.isEmpty() && p.rounds.isEmpty()) {
             PENDING.remove(shooter.getId());
         }
         nanos += System.nanoTime() - t0;
@@ -537,12 +546,13 @@ public final class MuzzleFx {
             Pending p = en.getValue();
             if (ticks - p.flashTick > PENDING_TICKS) {
                 p.flashes = 0;
+                p.rounds.clear();
             }
             Entity e = level == null ? null : level.getEntity(en.getIntKey());
             while (!p.cases.isEmpty() && ticks - p.cases.peek().tick > PENDING_TICKS) {
                 fallback(e, p.def, p.cases.poll());
             }
-            if (p.flashes == 0 && p.cases.isEmpty()) {
+            if (p.flashes == 0 && p.cases.isEmpty() && p.rounds.isEmpty()) {
                 it.remove();
             }
         }
