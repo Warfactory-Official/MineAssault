@@ -912,8 +912,8 @@ class PackLoaderTest {
                         RIFLE, "pose.hip.offset: each axis within +-0.1 m"),
                 new Case("pose eye relief", edit(RIFLE, o -> o.add("pose", obj("{\"ads\":{\"eyeRelief\":0.5}}"))),
                         RIFLE, "pose: unknown field 'ads'"),
-                new Case("pose hold", edit(RIFLE, o -> o.add("pose", obj("{\"hold\":\"hip\"}"))), RIFLE,
-                        "pose.hold: \"hip\" not in"),
+                new Case("pose hold", edit(RIFLE, o -> o.add("pose", obj("{\"hold\":\"akimbo\"}"))), RIFLE,
+                        "pose.hold: \"akimbo\" not in"),
                 new Case("pose unknown field", edit(RIFLE, o -> o.add("pose", obj("{\"hip\":{\"offset\":[0,0,0],"
                         + "\"rotate\":[0,0,0]}}"))), RIFLE, "pose.hip: unknown field 'rotate'"),
                 new Case("not a pack", write("stray.txt", "x"), "stray.txt", "not a pack"));
