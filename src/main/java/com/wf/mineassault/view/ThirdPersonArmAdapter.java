@@ -237,7 +237,7 @@ public final class ThirdPersonArmAdapter {
     private static final Matrix3f TO_MODEL = new Matrix3f();
     /** Hand goals of the current {@link #prepare}, entity frame. */
     private static final Vector3f MAIN_GOAL = new Vector3f(), SUPPORT_GOAL = new Vector3f(), POINT = new Vector3f(),
-            LOOK = new Vector3f(), BUTT = new Vector3f(), LINE = new Vector3f();
+            BUTT = new Vector3f(), LINE = new Vector3f();
     private static final Matrix4f BUTT_FRAME = new Matrix4f(), TURN = new Matrix4f(), WAIST = new Matrix4f();
     private static final Map<Player, float[]> WELD = new WeakHashMap<>(), CARRY = new WeakHashMap<>();
     private static final Map<GunDef, Line> LINES = new IdentityHashMap<>();
@@ -275,9 +275,8 @@ public final class ThirdPersonArmAdapter {
         read(model.leftArm, SEATER.part[PoseClip.LEFT_ARM]);
         SEATER.arm[0] = SEGMENTS.computeIfAbsent(model.rightArm, ThirdPersonArmAdapter::landmarks);
         SEATER.arm[1] = SEGMENTS.computeIfAbsent(model.leftArm, ThirdPersonArmAdapter::landmarks);
-        Vec3 view = player.getViewVector(pt);
         gun.mulLocal(ENTITY_INVERSE);
-        SEATER.place(gun, LOOK.set((float) view.x, (float) view.y, (float) view.z),
+        SEATER.place(gun, player.getViewXRot(pt), player.getViewYRot(pt),
                 ENTITY_INVERSE.normalize3x3(TO_MODEL), side == HumanoidArm.RIGHT,
                 stocked ? BUTT_FRAME.getTranslation(BUTT) : null, MAIN_REST, line == null ? null : line.getTranslation(LINE),
                 GOALS.main, support ? GOALS.support : null, aim, carry, kick, PoseSets.of(def).equals(PoseSets.RPG));
@@ -349,7 +348,7 @@ public final class ThirdPersonArmAdapter {
         WAIST.set(PART_POSE.last().pose());
         WAIST.invertAffine(TURN).transformPosition(target, POINT);
         IK[left ? 1 : 0].solve(arm.x, arm.y, arm.z, state.skin, POINT,
-                ArmSolver.hangPole(SEATER.down, left, TURN, POLE), state.upper, state.lower);
+                ArmSolver.hangPole(SEATER.elbowDown, left, TURN, POLE), state.upper, state.lower);
         state.upper.mulLocal(WAIST);
         state.lower.mulLocal(WAIST);
         return true;

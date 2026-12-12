@@ -157,6 +157,7 @@ def main():
     audit.add_argument('--shoulder', action='store_true', help='also left shoulder + mid-clip swap, vs right')
     audit.add_argument('--actions', nargs='*', help='only these actions (camelCase)')
     audit.add_argument('--per-family', action='store_true', help='first gun of each motion family')
+    audit.add_argument('--pitch', action='store_true', help='also camera pitch 80 per trace + per-gun pitch sweeps')
 
     ca_prep = commands.add_parser('ca-prepare', help='CombinedAssault kit glbs -> skech-models/prepared_ca (sketchfab '
                                   'builder input)')
@@ -477,7 +478,7 @@ def main():
     elif args.command == 'motion-audit':
         from malib import motion_audit
         motion_audit.command(ROOT, args.out.resolve(), args.only, args.top, args.reuse, args.shoulder,
-                             args.actions, args.per_family)
+                             args.actions, args.per_family, args.pitch)
     elif args.command == 'motion-check':
         from malib import check as checks
         sys.exit(0 if checks.run(args.spec, args.trace, args.out.resolve()) else 1)

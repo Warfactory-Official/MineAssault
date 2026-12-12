@@ -1,10 +1,24 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.aim.Ease;
 import org.jetbrains.annotations.Nullable;
 import org.joml.*;
 
 /** Per-arm solver goals, view space; [right, left] = arm index. Zero allocation. */
 final class ArmGoals {
+    /**
+     * Camera pitch, deg: gun arm upper arm turned toward the drawn first-person body shoulder ({@code FirstPersonBody#shoulder})
+     * over this range ({@code ArmViewPose#reroot}: fist, forearm, elbow, hinge of the level solve kept). Camera rides the spine
+     * there => body shoulder under the eye, view shoulder off it. Solving from the moved shoulder FORBIDDEN: forearm
+     * turned about the fixed fist 17-50 deg, elbow 28 cm (AKM hip, pitch 50-90).
+     */
+    static final float BODY_SHOULDER_FROM = 35, BODY_SHOULDER_TO = 75;
+
+    /** {@link #BODY_SHOULDER_FROM} .. {@link #BODY_SHOULDER_TO} weight of camera {@code pitch}, deg. */
+    static float bodyShoulder(float pitch) {
+        return Ease.smooth(java.lang.Math.clamp((pitch - BODY_SHOULDER_FROM) / (BODY_SHOULDER_TO - BODY_SHOULDER_FROM), 0, 1));
+    }
+
     final Vector3f[] wrist = {new Vector3f(), new Vector3f()}, shoulder = {new Vector3f(), new Vector3f()},
             pole = {new Vector3f(), new Vector3f()};
     final Quaternionf[] hand = {new Quaternionf(), new Quaternionf()};

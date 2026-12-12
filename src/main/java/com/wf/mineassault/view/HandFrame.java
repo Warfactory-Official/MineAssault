@@ -27,7 +27,7 @@ final class HandFrame {
         GunAnimator.Sample sample;
         boolean sprintDriven;
         float now, ads, sprint, shoulder, stanceFactor, kickRoll, kickTilt, handFov, adsCut, drawProgress = Float.NaN;
-        boolean bobView, pistolHold, anchored;
+        boolean bobView, gripSeated, anchored;
         boolean leftArms() {
             return ShoulderSwap.left(shoulder);
         }
@@ -80,7 +80,7 @@ final class HandFrame {
     private final Vector3f pivotView = new Vector3f();
     private final float[] swayGait = {1, 0, 0}, stressGait = {1, 0, 0};
     private float swayAction = 1, swayAt, swayWalk;
-    private boolean pistolHold, anchored;
+    private boolean gripSeated, anchored;
     private float ads;
 
     /** {@code view}: out, the drawn gun; {@code base}: view pose stack (in); rest: pose inputs of the prepared gun. */
@@ -98,7 +98,7 @@ final class HandFrame {
     }
 
     void decide(In in, Wall wall) {
-        pistolHold = in.pistolHold;
+        gripSeated = in.gripSeated;
         anchored = in.anchored;
         ads = in.ads;
         sway(in);
@@ -181,7 +181,7 @@ final class HandFrame {
 
     @Nullable
     private Vector3fc grip() {
-        return pistolHold ? hipGripAds : null;
+        return gripSeated ? hipGripAds : null;
     }
 
     private void sway(In in) {

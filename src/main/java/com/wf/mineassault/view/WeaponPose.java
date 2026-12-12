@@ -25,6 +25,8 @@ public final class WeaponPose {
     static final Vector3fc STAND = new Vector3f(0.12F, -0.07F, 0.19F);
     /** One-handed (body shorter than {@link #STOCKED_M}): grip at arm's length. */
     static final Vector3fc PISTOL = new Vector3f(0.18F, -0.19F, -0.42F);
+    /** {@link GunDef.Hold#HIP}: right grip at the hanging right hand, waist height. */
+    static final Vector3fc HIP = new Vector3f(0.25F, -0.2F, -0.2F);
     /**
      * Pistol ADS: grip at least this far ahead of the eye, view m (pack eyes sit at the rear sight: grip ~0.2 m, arms
      * folded at the face). Slid along the view axis => sight picture kept. Right shoulder (0.29, -0.33, 0), reach
@@ -86,7 +88,12 @@ public final class WeaponPose {
      * {@code hold} wins. Short + stockless (pistols, MP5K, MAC-10) => {@link #PISTOL}, two hands from the clip.
      */
     public static Vector3fc pocket(float lengthM, boolean stocked, @Nullable GunDef.Hold hold) {
-        return pistol(lengthM, stocked, hold) ? PISTOL : STAND;
+        return hold == GunDef.Hold.HIP ? HIP : pistol(lengthM, stocked, hold) ? PISTOL : STAND;
+    }
+
+    /** Hip pose seated by the right grip ({@code gripAds} of {@link #pose}), not the butt. */
+    public static boolean gripSeated(float lengthM, boolean stocked, @Nullable GunDef.Hold hold) {
+        return hold == GunDef.Hold.HIP || pistol(lengthM, stocked, hold);
     }
 
     public static boolean pistol(float lengthM, boolean stocked, @Nullable GunDef.Hold hold) {

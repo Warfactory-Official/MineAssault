@@ -132,11 +132,6 @@ public final class ViewmodelRenderer {
     private static final WeaponPose PRESENT_POSE = new WeaponPose();
     private static final Matrix4f PRESENT_HIP = new Matrix4f();
     private static final Vector3f[] PRESENT_SHOULDERS = {new Vector3f(), new Vector3f()};
-    /**
-     * Camera pitch, deg: gun arm shoulder {@link ArmViewPose} -> drawn first-person body shoulder ({@link FirstPersonBody#shoulder})
-     * over this range. Camera rides the spine there => body shoulder under the eye, view shoulder off it.
-     */
-    static final float BODY_SHOULDER_FROM = 35, BODY_SHOULDER_TO = 75;
     private static final Vector3f BODY_SHOULDER = new Vector3f();
     private static final PortPresentation.Offset PRESENT_SOLVED = new PortPresentation.Offset();
     private static final Vector3f PORT = new Vector3f();
@@ -182,6 +177,7 @@ public final class ViewmodelRenderer {
     private static final Vector3f HIP_GRIP_ADS = new Vector3f();
     private static final Matrix4f MUZZLE_FRAME = new Matrix4f();
     private static boolean pistolHold;
+    private static boolean gripSeated;
     private static String hipGripSource = "rear fallback";
     private static final Vector3f POCKET = new Vector3f();
     private static final Vector3f HIP_OFFSET = new Vector3f();
@@ -321,7 +317,7 @@ public final class ViewmodelRenderer {
         if (plan != null) {
             float w = plan.timeline().weight(sample.actionElapsed + PortPresentation.Follow.TRAIL);
             if (w > 0) {
-                PRESENT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, 0, 0, 0, 0,
+                PRESENT_POSE.pose(P_ADS, BUTT_ADS, gripSeated ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, 0, 0, 0, 0,
                         HandFrame.NO_SWAY, HandFrame.NO_TURN, HandFrame.NO_TURN, rig.buttNode >= 0, PRESENT_HIP);
                 for (int side = 0; side < 2; side++) {
                     if (pistolHold) ArmViewPose.shoulder(side == 1, PRESENT_SHOULDERS[side]);
@@ -497,7 +493,7 @@ public final class ViewmodelRenderer {
         in.adsCut = adsCut;
         in.drawProgress = anim.drawProgress(now);
         in.bobView = mc.options.bobView().get();
-        in.pistolHold = pistolHold;
+        in.gripSeated = gripSeated;
         in.anchored = rig.buttNode >= 0;
         in.walk = p.walkDist + (p.walkDist - p.walkDistO) * pt;
         in.bob = Mth.lerp(pt, p.oBob, p.bob);
@@ -863,13 +859,18 @@ public final class ViewmodelRenderer {
         adsCut = CLEAR[6];
         WeaponPose.clampOffset(pose.hipOffset(), HIP_OFFSET);
         pistolHold = WeaponPose.pistol(rig.length, rig.buttNode >= 0, pose.hold());
+        gripSeated = WeaponPose.gripSeated(rig.length, rig.buttNode >= 0, pose.hold());
         POCKET.set(WeaponPose.pocket(rig.length, rig.buttNode >= 0, pose.hold())).add(HIP_OFFSET);
         HIP_GRIP_ADS.set(BUTT_ADS);
         hipGripSource = "rear fallback";
-        if (pistolHold) {
+        if (gripSeated) {
             hipGripSource = rig.semantic.require(RigRole.GRIP_RIGHT).gltfNodeName();
-            adsCut = WeaponPose.seatGrip(P_ADS, reference[rig.roleSlot(RigRole.GRIP_RIGHT)].getTranslation(TIP),
-                    HIP_GRIP_ADS, BUTT_ADS, adsCut);
+            reference[rig.roleSlot(RigRole.GRIP_RIGHT)].getTranslation(TIP);
+            if (pistolHold) {
+                adsCut = WeaponPose.seatGrip(P_ADS, TIP, HIP_GRIP_ADS, BUTT_ADS, adsCut);
+            } else {
+                P_ADS.transformPosition(TIP, HIP_GRIP_ADS);
+            }
         }
         runPivot(rig);
     }
@@ -884,7 +885,7 @@ public final class ViewmodelRenderer {
             RUN_PIVOT_VIEW.set(WeaponPose.RUN_PIVOT);
             return;
         }
-        PIVOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, WeaponPose.RUN_PIVOT, POCKET, 0, 0, 0, 0,
+        PIVOT_POSE.pose(P_ADS, BUTT_ADS, gripSeated ? HIP_GRIP_ADS : null, WeaponPose.RUN_PIVOT, POCKET, 0, 0, 0, 0,
                 RUN_NONE, RUN_STILL, RUN_STILL, rig.buttNode >= 0, RUN_HIP);
         boolean hinted = rig.playerArmHintView(0, RUN_VIEW, RUN_HIP, RUN_HINT);
         RUN_HIP.mul(RUN_GRIP);
@@ -1061,11 +1062,11 @@ public final class ViewmodelRenderer {
         float es = Ease.smooth(sprint);
         Vector3f sway = HAND.shotSway(Minecraft.getInstance().options.bobView().get(), p.walkDist, e, es,
                 LocalGun.stanceFactor(), TIP);
-        SHOT_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e,
+        SHOT_POSE.pose(P_ADS, BUTT_ADS, gripSeated ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e,
                 es, HAND.pull, HAND.tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
         float shoulder = AhfStance.shoulder(p, 1);
         if (shoulder > 0) {
-            SHOT_REST_POSE.pose(P_ADS, BUTT_ADS, pistolHold ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e, es,
+            SHOT_REST_POSE.pose(P_ADS, BUTT_ADS, gripSeated ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e, es,
                     HAND.pull, HAND.tiltDrawn, HandFrame.NO_SWAY, HandFrame.NO_TURN, HandFrame.NO_TURN,
                     rig.buttNode >= 0, SHOT_REST).mul(ShoulderSwap.plane(P_ADS, e, rig.bore(), SHOT_PLANE));
             ShoulderSwap.pose(XS, SHOT_REST, shoulder);
@@ -1375,17 +1376,13 @@ public final class ViewmodelRenderer {
             arms.swapSides();
             ArmViewPose.Bend.swapMirrored(ARM_BEND[0], ARM_BEND[1]);
         }
-        float bodyShoulder = Ease.smooth(Mth.clamp((Minecraft.getInstance().gameRenderer.getMainCamera().getXRot()
-                - BODY_SHOULDER_FROM) / (BODY_SHOULDER_TO - BODY_SHOULDER_FROM), 0, 1));
+        float bodyShoulder = ArmGoals.bodyShoulder(Minecraft.getInstance().gameRenderer.getMainCamera().getXRot());
         for (int side = 0; side < 2; side++) {
             int arm = mirror ? 1 - side : side;
             Vector3f wrist = ARM_WRIST[arm], shoulder = ARM_SHOULDER[arm], poleOut = GOALS.pole[arm];
             rig.playerArmWristView(side, BASE_INVERSE, renderMatrix, wrist);
             if (pistolHold) ArmViewPose.shoulder(side == 1, shoulder);
             else ArmViewPose.stance(side == 1, ads, shoulder);
-            if (bodyShoulder > 0 && FirstPersonBody.shoulder(side == 1, BODY_SHOULDER)) {
-                shoulder.lerp(BODY_SHOULDER, bodyShoulder);
-            }
             if (side == 1 && supportOff > 0) {
                 float len = arms.lengths.upper() + arms.lengths.forearm();
                 wrist.lerp(PARKED.set(shoulder).add(0, -PARK_DROP * len, -PARK_FORWARD * len), Ease.smooth(supportOff));
@@ -1422,6 +1419,10 @@ public final class ViewmodelRenderer {
             float twist = ArmViewPose.solve(ARM_WRIST[arm], hand, ARM_SHOULDER[arm], GOALS.pole[arm], GOALS.hinted[arm],
                     arms.lengths, minReach, ArmViewPose.MAX_REACH, ARM_BEND[arm], dt, ARM_UPPER,
                     ARM_LOWER, ARM_ELBOW[arm]);
+            if (bodyShoulder > 0 && FirstPersonBody.shoulder(arm == 1, BODY_SHOULDER)) {
+                ArmViewPose.reroot(BODY_SHOULDER.sub(ARM_SHOULDER[arm]).mul(bodyShoulder).add(ARM_SHOULDER[arm]),
+                        arms.lengths, ARM_SHOULDER[arm], ARM_UPPER, ARM_LOWER);
+            }
             arms.pose(arm, ARM_UPPER, ARM_LOWER, twist * (1 - rig.freeRoll()) * (1 - HAND.freeTwist),
                     ArmViewPose.swing(hand, ARM_LOWER),
                     rig.def.pose().arms().twist());

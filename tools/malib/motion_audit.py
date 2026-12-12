@@ -12,6 +12,11 @@
   first accepted magazine's lips (mount) sit inside the well (past the seated leading face - WELL, across within the
   seated footprint + MARGIN; beside the gun = held, not entering) -> max excursion (m) past the seated footprint (across) of its vertices within the leading face +-
   WELL; actions keying `magazine` / `magazine_drop`.
+- through the camera: min distance eye (view origin) -> upper arm / forearm segment (< EYE_CLEAR => arm through the face).
+`--pitch`: every trace again at camera pitch PITCH_DOWN (body shoulder weight 1, `ArmGoals.bodyShoulder`) -> vs the
+level trace: fist / elbow off, fist turn (deg), upper arm end off the drawn body shoulder; per gun `pitchSweep` /
+`pitchSweepAds` (`inspect` t 0 held, SETTLE frames level, pitch 0 -> 90 -> -90 -> 0 at PITCH_RATE) vs a level twin:
+fist turn, elbow jumps.
 `--shoulder`: every trace again on the left shoulder (`ShoulderSwap`, w = 1) and with the swap mid-clip (w ramps 0 -> 1
 -> 0 over SWAP_FRAMES) -> left vs right: fist / elbow off the exact mirror of the right-shoulder arm, new elbow jumps,
 tuck, whole-arm roll, fist step per frame, hand off the (motion-mirrored) part it holds; swap traces: elbow jumps,
@@ -39,6 +44,11 @@ SWEEP_HOLD = 30
 TUCK, TUCK_DEG = 0.05, 45
 WELL, MARGIN = 0.025, 0.01
 # GunActions.magazineSteps / GunAnimator.load step pairs; reload* -> charge only without reloadEmpty
+PITCH_DOWN = 80.0
+PITCH_RATE = 180.0  # deg/s
+EYE_CLEAR = 0.06
+SETTLE = int(6 * FPS)  # pitch sweep lead-in: Bend seed (frame 0) settles ~5 s
+ON_SCREEN = 55.0  # deg off the view axis: FOV 110 / 16:9 half-diagonal ~ 62
 SWAP_FRAMES = 24  # AhfStance shoulder: 8 ticks linear
 SWAP_SETTLE = 36  # frames after the switch judged as the swap's
 STEP = 0.01
@@ -86,7 +96,30 @@ def shoulder_variants(request: dict, entry: dict, batch: list, meta: list):
         meta.append(dict(entry, out=trace, shoulder=kind, right=entry['out']))
 
 
-def build(root: Path, out: Path, only=None, shoulder=False, actions=None, per_family=False) -> Path:
+def pitch_variant(request: dict, entry: dict, batch: list, meta: list):
+    """`p80` copy of one request: camera pitch PITCH_DOWN throughout."""
+    trace = entry['out'].replace('.json', '__p80.json')
+    batch.append(dict(request, out=trace, view=dict(request['view'], pitch=PITCH_DOWN)))
+    meta.append(dict(entry, out=trace, pitch='p80', level=entry['out']))
+
+
+def pitch_sweeps(request: dict, gun: str, out: Path, entry: dict, batch: list, meta: list):
+    """Per gun: `inspect` t 0 held, pitch 0 -> 90 -> -90 -> 0 at PITCH_RATE, hip / ADS."""
+    def ramp(a, b):
+        n = max(int(abs(b - a) / PITCH_RATE * FPS), 1)
+        return [a + (b - a) * (i + 1) / n for i in range(n)]
+    hold = int(0.5 * FPS)
+    pitch = [0.0] * SETTLE + ramp(0, 90) + [90.0] * hold + ramp(90, -90) + [-90.0] * hold + ramp(-90, 0) + [0.0] * hold
+    for ads, action in ((0.0, 'pitchSweep'), (1.0, 'pitchSweepAds')):
+        trace = str(out / f"{gun.replace(':', '__')}__{action}.json")
+        level = trace.replace('.json', '__level.json')
+        for path, series in ((trace, pitch), (level, 0.0)):
+            batch.append(dict(request, out=path, clipTimes=[request['clipTimes'][0]] * len(pitch),
+                              view=dict(request['view'], ads=ads, pitch=series, dt=1 / FPS)))
+        meta.append(dict(entry, out=trace, action=action, pitch='sweep', level=level))
+
+
+def build(root: Path, out: Path, only=None, shoulder=False, actions=None, per_family=False, pitch=False) -> Path:
     batch, meta, families = [], [], set()
     for gun, model, d, pack in guns(root, only):
         if per_family and d['animationFamily'] in families:
@@ -101,8 +134,13 @@ def build(root: Path, out: Path, only=None, shoulder=False, actions=None, per_fa
             batch.append(request)
             meta.append({'gun': gun, 'action': action, 'out': str(trace), 'motion': request['motion'],
                          'mpu': request['target']['metresPerUnit'], 'model': str(model), 'mag': mag})
+            entry = meta[-1]
             if shoulder:
-                shoulder_variants(request, meta[-1], batch, meta)
+                shoulder_variants(request, entry, batch, meta)
+            if pitch:
+                pitch_variant(request, entry, batch, meta)
+                if action == 'inspect':
+                    pitch_sweeps(request, gun, out, entry, batch, meta)
             if action == 'inspect':
                 sweep = dict(request, out=str(out / f"{gun.replace(':', '__')}__adsSweep.json"))
                 n = int(SWEEP_S * FPS)
@@ -113,8 +151,11 @@ def build(root: Path, out: Path, only=None, shoulder=False, actions=None, per_fa
                 batch.append(sweep)
                 meta.append({'gun': gun, 'action': 'adsSweep', 'out': sweep['out'], 'motion': request['motion'],
                              'mpu': request['target']['metresPerUnit'], 'model': str(model), 'mag': mag})
+                entry = meta[-1]
                 if shoulder:
-                    shoulder_variants(sweep, meta[-1], batch, meta)
+                    shoulder_variants(sweep, entry, batch, meta)
+                if pitch:
+                    pitch_variant(sweep, entry, batch, meta)
     (out / 'meta.json').write_text(json.dumps(meta))
     path = out / 'batch.request.json'
     path.write_text(json.dumps({'batch': batch}))
@@ -165,7 +206,7 @@ def analyse(meta: dict) -> dict:
     out = {'gun': meta['gun'], 'action': meta['action']}
     for side in ('right', 'left'):
         if side not in hands:
-            out.update({f'{side}_retarget': (0.0, 0.0), f'{side}_jumps': [], f'{side}_cork': 0.0,
+            out.update({f'{side}_retarget': (0.0, 0.0), f'{side}_jumps': [], f'{side}_cork': 0.0, f'{side}_eye': (1.0, 0.0),
                         f'{side}_cork_t': 0.0, f'{side}_roll': (0.0, 0.0), f'{side}_swing': [], f'{side}_drop': [], f'{side}_tuck': (0.0, 0.0)})
             continue
         local = np.array([(np.linalg.inv(matrix(f['nodes'][0])) @ hand(f, side))[:3] for f in frames]) * meta['mpu']
@@ -197,11 +238,103 @@ def analyse(meta: dict) -> dict:
         inward = np.degrees(np.arctan2(-np.sum(bend * out_, axis=1), np.sum(bend * down, axis=1)))
         tucked = np.where((np.linalg.norm(bend, axis=1) > TUCK) & (inward > TUCK_DEG))[0]
         out[f'{side}_tuck'] = (len(tucked) / len(frames), float(times[tucked[0]]) if len(tucked) else 0.0)
+        eye = np.minimum(segment_origin(shoulder, elbow), segment_origin(elbow, wrist))
+        k = int(np.argmin(eye))
+        out[f'{side}_eye'] = (float(eye[k]), float(times[k]))
     out['well'] = well(meta, trace)
     view = [matrix(f['view']) for f in (frames[0], frames[-1])]
     out['ends'] = [[(v @ hand(f, s))[:3].tolist() for s in ('right', 'left')]
                    for v, f in zip(view, (frames[0], frames[-1]))]
     return out
+
+
+def segment_origin(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Per frame distance from the view origin (eye) to segment a -> b."""
+    d = b - a
+    t = np.clip(-np.sum(a * d, axis=1) / np.maximum(np.sum(d * d, axis=1), 1e-12), 0, 1)
+    return np.linalg.norm(a + d * t[:, None], axis=1)
+
+
+def rotation_deg(a: np.ndarray, b: np.ndarray) -> float:
+    """Angle between the rotations of two 4x4 frames (columns normalized), deg."""
+    ra, rb = (m[:3, :3] / np.linalg.norm(m[:3, :3], axis=0) for m in (a, b))
+    return float(np.degrees(np.arccos(np.clip((np.trace(ra.T @ rb) - 1) / 2, -1, 1))))
+
+
+def pitched(meta: dict) -> dict:
+    """`p80` trace vs its level one, per arm: fist off (m), fist turn (deg), elbow off (m), upper arm end off the
+    body shoulder (m, t, shoulder view z), new elbow jumps."""
+    a, b = json.loads(Path(meta['level']).read_text()), json.loads(Path(meta['out']).read_text())
+    times = [f['clipTime'] for f in b['frames']]
+    out = {}
+    for arm in ('right', 'left'):
+        fa, ea = joints(a, arm)
+        fb, eb = joints(b, arm)
+        turn = [rotation_deg(matrix(x['arms'][arm][f'arm_{arm}_fist']), matrix(y['arms'][arm][f'arm_{arm}_fist']))
+                for x, y in zip(a['frames'], b['frames'])]
+        shoulder = np.array([matrix(f['arms'][arm][f'arm_{arm}_upper'])[:3, 3] for f in b['frames']])
+        body = np.array([f['arms'][f'{arm}Twist'].get('body', [np.nan] * 3) for f in b['frames']])
+        gap = np.linalg.norm(shoulder - body, axis=1)
+        g = int(np.nanargmax(gap)) if not np.isnan(gap).all() else 0
+        de, dw = np.linalg.norm(np.diff(eb, axis=0), axis=1), np.linalg.norm(np.diff(fb, axis=0), axis=1)
+        k = int(np.argmax(turn))
+        off = np.degrees(np.arctan2(np.hypot(shoulder[g, 0], shoulder[g, 1]), -shoulder[g, 2]))
+        out[arm] = {'fist': float(np.linalg.norm(fb - fa, axis=1).max()), 'turn': (turn[k], times[k]),
+                    'elbow': float(np.linalg.norm(eb - ea, axis=1).max()),
+                    'gap': (float(gap[g]), times[g], float(off)),
+                    'jumps': int(((de > JUMP) & (de > 4 * dw)).sum())}
+    return out
+
+
+def sweep_pitch(meta: dict) -> dict:
+    """Pitch sweep vs its level twin, per arm: fist turn (deg, at pitch), elbow jumps (count, worst m, at pitch)."""
+    trace = json.loads(Path(meta['out']).read_text())
+    frames, level = trace['frames'], json.loads(Path(meta['level']).read_text())['frames']
+    pitch = [f['pitch'] for f in frames]
+    out = {}
+    for arm in ('right', 'left'):
+        turn = [rotation_deg(matrix(f['arms'][arm][f'arm_{arm}_fist']), matrix(g['arms'][arm][f'arm_{arm}_fist']))
+                for f, g in zip(frames, level)]
+        fist, elbow = joints(trace, arm)
+        de, dw = np.linalg.norm(np.diff(elbow, axis=0), axis=1), np.linalg.norm(np.diff(fist, axis=0), axis=1)
+        jumps = np.where((de > JUMP) & (de > 4 * dw))[0]
+        k = int(np.argmax(turn))
+        out[arm] = {'turn': (turn[k], pitch[k]), 'jumps': (len(jumps), float(de[jumps].max()) if len(jumps) else 0.0,
+                                                           pitch[jumps[0] + 1] if len(jumps) else 0.0)}
+    return out
+
+
+def pitch_report(metas: list, top: int):
+    pairs = [(m, pitched(m)) for m in metas if m.get('pitch') == 'p80' and os.path.exists(m['level'])]
+    flat = [(m, a, v) for m, d in pairs for a, v in d.items()]
+    for key, label, val in (('fist', 'fist off the level trace m', lambda v: v['fist']),
+                            ('turn', 'fist turn vs the level trace deg', lambda v: v['turn'][0]),
+                            ('elbow', 'elbow off the level trace m', lambda v: v['elbow'])):
+        x = np.array([val(v) for _, _, v in flat] or [0.0])
+        print(f'pitch {PITCH_DOWN:.0f}: {label}: p50 {np.percentile(x, 50):.3f} p90 {np.percentile(x, 90):.3f} '
+              f'max {x.max():.3f} ({len(pairs)} traces)')
+    gap = np.array([v['gap'][0] for _, _, v in flat] or [0.0])
+    print(f'pitch {PITCH_DOWN:.0f}: upper arm end off the drawn body shoulder m: p50 {np.percentile(gap, 50):.3f} '
+          f'p90 {np.percentile(gap, 90):.3f}; on screen (end within {ON_SCREEN:.0f} deg of the view axis): '
+          f'(m, gun, action, arm, t, off-axis deg)')
+    for m, a, v in sorted((e for e in flat if e[2]['gap'][2] < ON_SCREEN), key=lambda e: -e[2]['gap'][0])[:top]:
+        print(f'  {v["gap"][0]:.3f} {m["gun"]:30s} {m["action"]:16s} {a:5s} {v["gap"][1]:.2f} {v["gap"][2]:4.0f}')
+    jumps = sorted(((v['jumps'], m['gun'], m['action'], a) for m, a, v in flat if v['jumps']), reverse=True)
+    print(f'pitch {PITCH_DOWN:.0f}: elbow jump frames: {len(jumps)} arm traces (frames, gun, action, arm)')
+    for j in jumps[:top]:
+        print(f'  {j[0]:3d} {j[1]:30s} {j[2]:16s} {j[3]}')
+    sweeps = [(m, sweep_pitch(m)) for m in metas if m.get('pitch') == 'sweep' and os.path.exists(m['out'])
+              and os.path.exists(m['level'])]
+    turn = sorted(((d[a]['turn'][0], m['gun'], m['action'], a, d[a]['turn'][1]) for m, d in sweeps for a in d),
+                  reverse=True)
+    print(f'pitch sweep: fist turn vs level twin deg: {len(sweeps)} traces (deg, gun, sweep, arm, at pitch)')
+    for t in turn[:top]:
+        print(f'  {t[0]:6.1f} {t[1]:30s} {t[2]:14s} {t[3]:5s} {t[4]:+.0f}')
+    sj = sorted(((d[a]['jumps'][1], d[a]['jumps'][0], m['gun'], m['action'], a, d[a]['jumps'][2]) for m, d in sweeps
+                 for a in d if d[a]['jumps'][0]), reverse=True)
+    print(f'pitch sweep: elbow jumps: {len(sj)} arm traces (worst m, frames, gun, sweep, arm, first pitch)')
+    for j in sj[:top]:
+        print(f'  {j[0]:.2f} {j[1]:3d} {j[2]:30s} {j[3]:14s} {j[4]:5s} {j[5]:+.0f}')
 
 
 @functools.lru_cache(maxsize=1)
@@ -213,8 +346,10 @@ def family_specs() -> dict:
 
 def insert(family: str) -> str:
     """Magazine insertion axis of a motion family."""
-    spec = json.loads(family_specs()[family].read_text())
-    return spec['source']['contacts'].get('mag_socket', {}).get('insert', '+Y')
+    path = family_specs().get(family)
+    if path is None:  # no generator spec (hand-built family, e.g. scar_nrch)
+        return '+Y'
+    return json.loads(path.read_text())['source']['contacts'].get('mag_socket', {}).get('insert', '+Y')
 
 
 def excursion(seated: np.ndarray, lips: np.ndarray, deltas, axis: str, mpu: float) -> tuple:
@@ -244,11 +379,15 @@ def source_well(family: str, action: str) -> float:
     """{@link #excursion} of the motion source's own magazine through its own clip: authored (TACZ pan swing)."""
     from malib.motion import Source, load_spec
     from malib.rig import feed_lips
+    if family not in family_specs():
+        return 0.0
     spec = load_spec(family_specs()[family])
     source = spec['source']
     if action not in spec['actions'] or 'mag_socket' not in source['contacts'] or 'magazine' not in source['parts']:
         return 0.0
     contact, node = source['contacts']['mag_socket'], source['parts']['magazine']['node']
+    if 'meshes' not in contact:  # socket without source mag meshes: no source excursion to subtract
+        return 0.0
     s = Source(spec, action)
     weapon = np.linalg.inv(s.reference.node(source['weapon']))
     points = s.reference.mesh_points(contact['meshes'])
@@ -347,6 +486,12 @@ def report(rows: list[dict], top: int):
           f'(excess m, target, source, gun, action, t)')
     for v in walls[:top]:
         print(f'  {v[0]:.3f} {v[1]:.3f} {v[2]:.3f} {v[3]:30s} {v[4]:16s} {v[5]:.2f}')
+    eye = sorted(((r[f'{s}_eye'][0], r['gun'], r['action'], s, r[f'{s}_eye'][1]) for r in rows
+                  for s in ('right', 'left') if r[f'{s}_eye'][0] < EYE_CLEAR))
+    print(f'arm through the camera (< {EYE_CLEAR} m from the eye): {len(eye)} arm traces of {2 * len(rows)} '
+          f'(m, gun, action, side, t)')
+    for v in eye[:top]:
+        print(f'  {v[0]:.3f} {v[1]:30s} {v[2]:16s} {v[3]:5s} {v[4]:.2f}')
     cork = sorted(r[f'{s}_cork'] for r in rows for s in ('right', 'left'))
     print(f'corkscrew deg: p50 {cork[len(cork) // 2]:.0f} p90 {cork[int(len(cork) * 0.9)]:.0f} max {cork[-1]:.0f}')
     for s in ('right', 'left'):
@@ -450,14 +595,17 @@ def shoulder_report(metas: list, rows: dict, top: int):
         print(f'  {r[0]:5.0f} {r[1]:30s} {r[2]:16s} {r[3]}')
 
 
-def command(root: Path, out: Path, only, top: int, reuse: bool, shoulder=False, actions=None, per_family=False):
+def command(root: Path, out: Path, only, top: int, reuse: bool, shoulder=False, actions=None, per_family=False,
+            pitch=False):
     out.mkdir(parents=True, exist_ok=True)
     if not reuse:
-        run(root, build(root, out, only, shoulder, actions, per_family))
+        run(root, build(root, out, only, shoulder, actions, per_family, pitch))
     metas = [m for m in json.loads((out / 'meta.json').read_text()) if os.path.exists(m['out'])]
-    rows = {m['out']: analyse(m) for m in metas if m.get('shoulder') in (None, 'L')}
+    rows = {m['out']: analyse(m) for m in metas if m.get('shoulder') in (None, 'L') and 'pitch' not in m}
     if not rows:
         raise SystemExit(f'motion audit: no traces (only={only})')
     report([rows[m['out']] for m in metas if m['out'] in rows and 'shoulder' not in m], top)
+    if pitch:
+        pitch_report(metas, top)
     if shoulder:
         shoulder_report(metas, rows, top)

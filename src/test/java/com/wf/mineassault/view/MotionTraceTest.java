@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /**
  * Headless runtime trace of a family motion bound onto a real target: {@code -PmotionTrace=<request.json>} from
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
- * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint, shoulder ({@link ShoulderSwap}; same; absent 0), dt (same, s per frame; absent => clip time
+ * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint, shoulder ({@link ShoulderSwap}; same; absent 0), pitch (camera, deg; same; absent 0), dt (same, s per frame; absent => clip time
  * step / speed), pistol, hipOffset, armsGlb, present ({@link PortPresentation} strength; absent 1, 0 off)}: per frame
  * model -> view matrix ({@link WeaponPose}, eye = {@code cheek}) and player arm joint globals ({@link ArmViewPose},
  * {@link PlayerArms} twist), view space, m. Hand the motion rig does not key => its grip (game: hand override weight 0).
@@ -249,6 +249,8 @@ class MotionTraceTest {
         private final float[] ads;
         private final float[] sprint;
         private final float[] shoulderW;
+        /** Camera pitch, deg ({@link ArmGoals#bodyShoulder}); body shoulder from {@link #BODY}. */
+        private final float[] pitch;
         private final int weapon;
         private final Matrix4f[] restInverse;
         private final boolean[] free;
@@ -318,6 +320,7 @@ class MotionTraceTest {
             ads = series(json.get("ads"));
             sprint = json.has("sprint") ? series(json.get("sprint")) : new float[]{0};
             shoulderW = json.has("shoulder") ? series(json.get("shoulder")) : new float[]{0};
+            pitch = json.has("pitch") ? series(json.get("pitch")) : new float[]{0};
             weapon = table.slotOfName(semantic.require(RigRole.ROOT).gltfNodeName());
             restInverse = GunPoser.restInverses(base, table.parentSlots());
             free = GunPoser.free(table.parentSlots(), slot(semantic, table, MotionChannel.MAGAZINE),
@@ -425,6 +428,35 @@ class MotionTraceTest {
             return Float.isNaN(last) ? 0 : Float.isNaN(stepDt) ? Math.abs(time - last) / speed : stepDt;
         }
 
+        /**
+         * Drawn first-person body shoulders vs camera pitch, camera space (x right, y up, +z behind): {@code rifle} /
+         * {@code pistol} -> pitch [], right [], left []. Measured live, STAND hip (mc-harness {@code ma_fp_pitch.mjs}).
+         * Gap: KNEEL / launcher sets not measured (rifle used).
+         */
+        private static final JsonObject BODY = JsonParser.parseString(readResource("/fp_body_shoulders.json"))
+                .getAsJsonObject();
+
+        private static String readResource(String name) {
+            try (var in = MotionTraceTest.class.getResourceAsStream(name)) {
+                return new String(java.util.Objects.requireNonNull(in, name).readAllBytes());
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+
+        /** {@link #BODY} shoulder of {@code left} at {@code pitchDeg}, linear between samples. */
+        private Vector3f bodyShoulder(boolean left, float pitchDeg) {
+            JsonObject set = BODY.getAsJsonObject(pistol ? "pistol" : "rifle");
+            JsonArray ps = set.getAsJsonArray("pitch"), vs = set.getAsJsonArray(left ? "left" : "right");
+            int i = 0;
+            while (i < ps.size() - 2 && ps.get(i + 1).getAsFloat() < pitchDeg) i++;
+            float a = ps.get(i).getAsFloat(), b = ps.get(i + 1).getAsFloat();
+            float t = Math.clamp((pitchDeg - a) / (b - a), 0, 1);
+            JsonArray u = vs.get(i).getAsJsonArray(), v = vs.get(i + 1).getAsJsonArray();
+            return new Vector3f(u.get(0).getAsFloat(), u.get(1).getAsFloat(), u.get(2).getAsFloat())
+                    .lerp(new Vector3f(v.get(0).getAsFloat(), v.get(1).getAsFloat(), v.get(2).getAsFloat()), t);
+        }
+
         private static float[] series(JsonElement json) {
             if (!json.isJsonArray()) return new float[]{json.getAsFloat()};
             float[] out = new float[json.getAsJsonArray().size()];
@@ -460,6 +492,7 @@ class MotionTraceTest {
             Matrix4f armGun = mirror ? ShoulderSwap.mirror(new Matrix4f(x), plane) : x;
             out.add("view", matrix(x));
             out.addProperty("shoulder", w);
+            out.addProperty("pitch", pitch[Math.min(index - 1, pitch.length - 1)]);
             if (mirror != swapped) {
                 swapped = mirror;
                 carry[0].reset();
@@ -494,6 +527,14 @@ class MotionTraceTest {
                 float dt = frameStep(time);
                 float raw = ArmViewPose.solve(wrist, hand, shoulder, pole, hinted, lengths, minReach,
                         ArmViewPose.MAX_REACH, bend[arm], dt, upper, lower, elbowOut);
+                float pitchNow = pitch[Math.min(index - 1, pitch.length - 1)];
+                float body = ArmGoals.bodyShoulder(pitchNow);
+                Vector3f bodyAt = null;
+                if (body > 0) {
+                    bodyAt = bodyShoulder(arm == 1, pitchNow);
+                    ArmViewPose.reroot(new Vector3f(bodyAt).sub(shoulder).mul(body).add(shoulder), lengths, shoulder,
+                            upper, lower);
+                }
                 twistState[arm].update(raw * (1 - GunRig.freeRoll(gatedLoad, (time - start) / speed))
                                 * (1 - drawnOffset.freeTwist()),
                         ArmViewPose.swing(hand, lower), ArmLimits.DEFAULT.twist(), dt);
@@ -509,6 +550,7 @@ class MotionTraceTest {
                 diag.add("elbow", vector(elbowOut));
                 diag.add("wrist", vector(wrist));
                 diag.add("shoulder", vector(shoulder));
+                if (bodyAt != null) diag.add("body", vector(bodyAt));
                 if (mirror) diag.addProperty("partGap", partGap(posed, handTarget[side], armGun, x, wrist));
                 JsonArray handOut = new JsonArray();
                 for (float c : new float[]{hand.x, hand.y, hand.z, hand.w}) handOut.add(c);

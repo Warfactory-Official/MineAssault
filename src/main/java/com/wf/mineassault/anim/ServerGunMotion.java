@@ -20,7 +20,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -48,8 +47,7 @@ public final class ServerGunMotion {
     private static final GunSeat SEAT = new GunSeat();
     private static final Matrix3f TO_MODEL = new Matrix3f();
     private static final Vector3f[] AXIS = {new Vector3f(), new Vector3f(), new Vector3f()};
-    private static final Vector3f LOOK = new Vector3f(), BUTT = new Vector3f(), GRIP = new Vector3f(),
-            LINE = new Vector3f();
+    private static final Vector3f BUTT = new Vector3f(), GRIP = new Vector3f(), LINE = new Vector3f();
     /** Arm on grip_right of the last {@link #seat}. */
     private static HumanoidArm mainArm;
 
@@ -137,8 +135,7 @@ public final class ServerGunMotion {
         boolean acting = GunSeat.acting(SAMPLE.action);
         Matrix4f eye = acting ? null : Sights.active(item.def(), s).eyeFrame();
         float aim = eye == null ? 0 : AhfHooks.gunAimProgress(p);
-        Vec3 view = p.getViewVector(1);
-        SEAT.place(FRAME, LOOK.set((float) view.x, (float) view.y, (float) view.z), TO_MODEL,
+        SEAT.place(FRAME, p.getViewXRot(1), p.getViewYRot(1), TO_MODEL,
                 mainArm == HumanoidArm.RIGHT, rig.has(RigRole.BUTT) && poser.rolePoint(RigRole.BUTT, BUTT) ? BUTT : null,
                 GRIP, eye == null ? null : eye.getTranslation(LINE), GOALS.main,
                 GOALS.supportActive ? GOALS.support : null, aim, p.isSprinting() && !acting ? 1 - aim : 0,

@@ -68,7 +68,7 @@ class HandFrameTest {
 
     @Test
     void pistolHoldSeatsTheGripInThePocket() {
-        in.pistolHold = true;
+        in.gripSeated = true;
         in.ads = 0;
         h.decide(in, NO_WALL);
         assertEquals(0, at(h.x, pAds.invertAffine(new Matrix4f()).transformPosition(new Vector3f(grip))).distance(POCKET), 1e-5F);

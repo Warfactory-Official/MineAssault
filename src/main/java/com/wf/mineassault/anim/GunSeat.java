@@ -12,6 +12,7 @@ import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -65,6 +66,11 @@ public final class GunSeat {
     public final ArmSolver.Landmarks[] arm = new ArmSolver.Landmarks[2];
     /** Out: world down, model space. */
     public final Vector3f down = new Vector3f();
+    /**
+     * Out: down of the uncarried, unkicked look frame, model space: elbow hang ({@code ArmSolver.hangPole}). World down
+     * FORBIDDEN: looking down => parallel to shoulder -> fist, elbow = outward bias alone (flared).
+     */
+    public final Vector3f elbowDown = new Vector3f();
 
     private final Vector3f look = new Vector3f(), up = new Vector3f(), side = new Vector3f(), right = new Vector3f(),
             b0 = new Vector3f(), u0 = new Vector3f(), s0 = new Vector3f(), eye = new Vector3f(), point = new Vector3f(),
@@ -117,34 +123,38 @@ public final class GunSeat {
      * {@code grip} ahead of the eye); ADS => across
      * the sight line onto the head's eye; then pulled inside both arms' reach.
      *
-     * @param view    world look
+     * @param pitch   view pitch, {@code yaw} view yaw, deg: look frame from the angles (from the look vector => up /
+     *                right undefined at +-90, flipping with the sign of float {@code cos})
      * @param toModel world direction -> model space
      * @param butt    stock plate, {@code grip} main grip, {@code sight} active sight's eye point: gun model units
      * @param aim     ADS weld 0..1 ({@code sight} null => 0), {@code carry} sprint carry 0..1, {@code kick}
      *                {@link #kick}
      */
-    public void place(Matrix4f gun, Vector3fc view, Matrix3fc toModel, boolean rightSide, @Nullable Vector3fc butt,
+    public void place(Matrix4f gun, float pitch, float yaw, Matrix3fc toModel, boolean rightSide, @Nullable Vector3fc butt,
                       Vector3fc grip, @Nullable Vector3fc sight, Vector3fc mainGoal, @Nullable Vector3fc supportGoal,
                       float aim, float carry, float kick, boolean onShoulder) {
         float out = rightSide ? 1 : -1;
         if (sight == null) {
             aim = 0;
         }
-        look.set(view);
+        direction(pitch, yaw, look);
+        direction(pitch - 90, yaw, up);
+        look.cross(up, right);
+        toModel.transform(elbowDown.set(up).negate());
         if (carry > 0) {
             // muzzle toward the support side: about world up, then down
-            look.rotateY(out * CARRY_YAW * carry);
-            side.set(look.z, 0, -look.x).normalize();
-            look.rotateAxis(CARRY_PITCH * carry, side.x, side.y, side.z);
+            float turn = out * CARRY_YAW * carry;
+            look.rotateY(turn);
+            up.rotateY(turn);
+            right.rotateY(turn);
+            look.rotateAxis(-CARRY_PITCH * carry, right.x, right.y, right.z);
+            up.rotateAxis(-CARRY_PITCH * carry, right.x, right.y, right.z);
         }
         if (kick > 0) {
-            side.set(look.z, 0, -look.x).normalize();
-            look.rotateAxis(-(butt == null ? KICK_RISE_PISTOL : KICK_RISE) * kick, side.x, side.y, side.z);
+            float rise = (butt == null ? KICK_RISE_PISTOL : KICK_RISE) * kick;
+            look.rotateAxis(rise, right.x, right.y, right.z);
+            up.rotateAxis(rise, right.x, right.y, right.z);
         }
-        look.normalize();
-        up.set(0, 1, 0).fma(-look.y, look).normalize();
-        // world right of the look
-        right.set(-look.z, 0, look.x).normalize();
         toModel.transform(look);
         toModel.transform(up);
         toModel.transform(right);
@@ -196,6 +206,12 @@ public final class GunSeat {
         }
         shift.fma(-UNIT * KICK_BACK * kick, look);
         gun.translateLocal(shift);
+    }
+
+    /** {@code Vec3.directionFromRotation}, float. */
+    private static void direction(float pitchDeg, float yawDeg, Vector3f out) {
+        float p = pitchDeg * Mth.DEG_TO_RAD, y = yawDeg * Mth.DEG_TO_RAD, c = Mth.cos(p);
+        out.set(-Mth.sin(y) * c, -Mth.sin(p), Mth.cos(y) * c);
     }
 
     /** {@code waist x part}: part px frame -> model blocks. */
