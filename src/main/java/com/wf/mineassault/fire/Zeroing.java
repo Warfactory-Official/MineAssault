@@ -175,9 +175,12 @@ public final class Zeroing {
         return Math.abs(aim.y) > 0.999 ? new Vec3(1, 0, 0) : aim.cross(new Vec3(0, 1, 0)).normalize();
     }
 
-    /** {@code o}: launch point from the eye, blocks (any component along the sight line). */
+    /** {@code o}: launch point from the eye, blocks (any component along the sight line). {@code range <= 0} => along it. */
     public static Solution solve(Vec3 sight, Vec3 o, double range, Flight f) {
         Vec3 aim = sight.normalize();
+        if (range <= 0) {
+            return solution(o, aim, aim);
+        }
         Vec3 target = aim.scale(range);
         Vec3 to = target.subtract(o);
         double dist = to.length();

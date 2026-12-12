@@ -971,7 +971,7 @@ final class DefParser {
         if (!definitionObject.has("zeros")) {
             return GunDef.Ads.DEFAULT_ZEROS;
         }
-        List<Float> z = definitionObject.list("zeros", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.POS, 100), true, true);
+        List<Float> z = definitionObject.list("zeros", (ze, zp, zs) -> (float) JsonIn.num(ze, zp, zs, Range.NONNEG, 100), true, true);
         for (int i = 1; i < z.size(); i++) {
             if (z.get(i) <= z.get(i - 1)) {
                 definitionObject.sink.add(definitionObject.at("zeros"), "not strictly ascending");
