@@ -315,7 +315,7 @@ Canonical optic frames use the semantic role contract. Put `sight_eye` on a mesh
 | `magazine` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: box` |
 | `belt` | `{accepts: "#<ns>:<tag>" \| RL[]}`; magazines with `feed: belt` |
 | `energy` | `{accepts: "#<ns>:<tag>" \| RL[] items, perShot: int >= 0, perSecond: int >= 0, round: RL?}`; one swappable cell, units read / drained through `EnergySources` (built in: NeoForge item energy). `perShot` per round launched, `perSecond` while a held delivery emits; `round` = what a shot delivery launches (needs `perShot`). `action` `open` only (default) |
-| `fluid` | as `energy` + `fluids: "#<ns>:<tag>"?` (vanilla fluid tag; absent = any); mB through `FluidSources` (built in: NeoForge item fluid handler); `spray` sprays the canister's fluid |
+| `fluid` | as `energy` + `fluids: "#<ns>:<tag>"?` (vanilla fluid tag; absent = any); mB through `FluidSources` (built in: NeoForge item fluid handler that drains per mB; buckets refused); `spray` sprays the canister's fluid |
 | `internal` | `{capacity: int >= 1, calibres: RL[] non-empty, perRound: bool = true, cylinder: bool = false}`; tube / cylinder / launcher (`capacity: 1`). `cylinder`: fired cases stay chambered (round nodes past the live count drawn as cases), dumped from `eject` at `loadStart` + `ejectDelay` / `unload` + `ejectDelay` (state cleared then, not before 8 ticks; `unload` allowed with only cases left) |
 
 - `#<ns>:<tag>` = `mineassault/<ns>/tags/<tag>.json` in some pack, read with the defs (never a vanilla item tag). Missing tag, cycle, or member not an item def => load error. Feed: every member (tag or RL[]) a magazine def.
@@ -563,7 +563,7 @@ delivery (`type` first):
 | `round` | | WFLib round / rocket per shot |
 | `guided` | [guided](#guided) | lock-on launcher; gun-level only; needs `feed.internal` |
 | `beam` | `dps: float > 0` (req), `range: float > 0 = 64` blocks, `color: "#rrggbb" = #ff3020` | held: hitscan from the muzzle each tick, `dps / 20` laser damage to the first entity |
-| `spray` | `range: float > 0 = 10`, `cone: deg (0, 90) = 6`, `radius: int >= 0 = 1`, `dps: float >= 0 = 0`, `ignite: normal / phosphorus / thermite?` | held: the canister fluid; entities in the cone take `dps / 20` (`ignite`: fire damage + set burning; else acid), stream end `Sprays.emit` every 5 ticks (`ignite` => lingering fire instead) |
+| `spray` | `cone: deg (0, 90) = 6`, `count: int >= 1 = 1`, `dps: float >= 0 = 0`, `ignite: normal / phosphorus / thermite?` | held: `count` WFLib spray parcels/tick of the canister fluid (physics + contact effects = the fluid's spray payload), heading scattered by `cone`; each entity reached takes `dps / 20` once per tick (`ignite`: fire damage + set burning, lingering fire where it lands, parcels burning; else acid) |
 
 Held deliveries (`beam`, `spray`): need `feed.energy` / `feed.fluid` (`spray`: fluid) with `perSecond` > 0, trigger `instant` / `windup`, no volley; drain `perSecond / 20` per tick, stop dry; sound `heldLoop` from the shooter every 10 ticks emitting (author >= 0.5 s).
 

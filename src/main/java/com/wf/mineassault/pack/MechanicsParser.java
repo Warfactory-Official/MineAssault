@@ -95,8 +95,8 @@ final class MechanicsParser {
             }
             case "beam" -> new Delivery.Beam(o.reqNum("dps", Range.POS), o.num("range", 64, Range.POS),
                     rgb(o, "color", 0xFF3020));
-            case "spray" -> new Delivery.Spray(o.num("range", 10, Range.POS), o.num("cone", 6, CONE),
-                    o.integer("radius", 1, 0), o.num("dps", 0, Range.NONNEG), fireType(o));
+            case "spray" -> new Delivery.Spray(o.num("cone", 6, CONE), o.integer("count", 1, 1),
+                    o.num("dps", 0, Range.NONNEG), fireType(o));
             default -> {
                 o.sink.add(o.at("type"), "'" + type + "' not in " + DELIVERIES);
                 yield new Delivery.Round();

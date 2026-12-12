@@ -17,10 +17,10 @@ import com.wf.wflib.core.api.HitRouter;
 import com.wf.wflib.damage.api.WFDamageTypes;
 import com.wf.wflib.fire.api.FireLingeringEntity;
 import com.wf.wflib.laser.api.LaserDamage;
+import com.wf.wflib.mist.api.spray.SprayContact;
+import com.wf.wflib.mist.api.spray.SprayJet;
+import com.wf.wflib.mist.api.spray.SprayStream;
 import com.wf.wflib.mist.api.spray.Sprays;
-import com.wf.wflib.particle.api.WFParticles;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -34,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -48,10 +49,11 @@ final class HeldFire {
     static final int INPUT_TIMEOUT = 5;
     /** Held weapon offset bound beyond the deadzone cap, deg: sway + walk, no per-tick sway replay. */
     static final float AIM_SLACK_DEG = 6;
-    static final int SPRAY_EMIT_TICKS = 5;
+    /** Lingering fire patch where a burning stream lands, blocks. */
+    private static final float LINGER_WIDTH = 2;
+    private static final float LINGER_HEIGHT = 1.5F;
     /** {@code heldLoop} sound repeat, ticks. */
     static final int LOOP_SOUND_TICKS = 10;
-    private static final int SPRAY_PARTICLES = 6;
 
     private HeldFire() {
     }
@@ -136,7 +138,7 @@ final class HeldFire {
         if (!handled[0]) {
             switch (eff.delivery()) {
                 case Mechanics.Delivery.Beam b -> beam(p, origin, dir, b);
-                case Mechanics.Delivery.Spray s -> spray(p, origin, dir, s, fluid, h.ticks);
+                case Mechanics.Delivery.Spray s -> spray(p, origin, dir, s, fluid);
                 default -> throw new IllegalStateException("not held: " + eff.delivery());
             }
         }
@@ -182,40 +184,43 @@ final class HeldFire {
         LaserDamage.draw(p.serverLevel(), origin, end, b.color(), p);
     }
 
-    static void spray(ServerPlayer p, Vec3 origin, Vec3 dir, Mechanics.Delivery.Spray s, @Nullable Fluid fluid,
-                      long tick) {
-        ServerLevel level = p.serverLevel();
-        Vec3 end = end(p, origin, dir, s.range());
-        double reach = end.distanceTo(origin);
-        double cos = Math.cos(Math.toRadians(s.cone()));
-        if (s.dps() > 0) {
-            double r = reach * Math.tan(Math.toRadians(s.cone())) + 1;
-            for (Entity e : level.getEntities(p, new AABB(origin, end).inflate(r), e -> target(p, e)
-                    && e instanceof LivingEntity)) {
-                Vec3 to = e.getBoundingBox().getCenter().subtract(origin);
-                double d = to.length();
-                if (d <= reach + e.getBbWidth() && to.dot(dir) >= cos * d) {
-                    if (s.ignite() != null) {
-                        e.setRemainingFireTicks(Math.max(e.getRemainingFireTicks(), s.ignite().burnTicks));
-                    }
-                    hurt(p, e, s.ignite() != null ? WFDamageTypes.FIRE : WFDamageTypes.ACID, origin, s.dps() / 20);
-                }
-            }
-        }
-        SimpleParticleType particle = s.ignite() != null ? WFParticles.FLAME.get() : ParticleTypes.SPLASH;
-        for (int i = 1; i <= SPRAY_PARTICLES; i++) {
-            Vec3 at = origin.add(end.subtract(origin).scale(i / (double) SPRAY_PARTICLES));
-            double spread = reach * i / SPRAY_PARTICLES * Math.tan(Math.toRadians(s.cone()));
-            level.sendParticles(particle, at.x, at.y, at.z, 2, spread, spread, spread, 0.02);
-        }
-        if (tick % SPRAY_EMIT_TICKS != 0) {
+    /** {@code fluid} null => the cell holds none the feed takes: nothing to spray. */
+    static void spray(ServerPlayer p, Vec3 origin, Vec3 dir, Mechanics.Delivery.Spray s, @Nullable Fluid fluid) {
+        if (fluid == null) {
             return;
         }
-        if (s.ignite() != null) {
-            float w = 2 * s.radius() + 1;
-            FireLingeringEntity.spawn(level, end.x, end.y, end.z, w, 1.5F, s.ignite().burnTicks, s.ignite());
-        } else if (fluid != null) {
-            Sprays.emit(level, fluid, end, s.radius(), null);
+        SprayJet.Hit extra = s.dps() > 0 || s.ignite() != null ? new SprayHit(p, s) : null;
+        Sprays.jet(p.serverLevel(), new SprayStream(p, 0, null, s.ignite() != null, extra), fluid, origin, dir,
+                s.cone(), s.count());
+    }
+
+    /** {@code dps / 20} per contact (one per target per tick); {@code ignite}: fire + one lingering patch per spot. */
+    private record SprayHit(ServerPlayer p, Mechanics.Delivery.Spray s) implements SprayJet.Hit {
+        @Override
+        public void entity(ServerLevel level, SprayContact at, Entity target) {
+            if (!(target instanceof LivingEntity)) {
+                return;
+            }
+            if (s.ignite() != null) {
+                target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), s.ignite().burnTicks));
+            }
+            if (s.dps() > 0) {
+                hurt(p, target, s.ignite() != null ? WFDamageTypes.FIRE : WFDamageTypes.ACID, at.position(),
+                        s.dps() / 20);
+            }
+        }
+
+        @Override
+        public void block(ServerLevel level, SprayContact at, BlockHitResult hit) {
+            if (s.ignite() == null) {
+                return;
+            }
+            Vec3 c = hit.getLocation();
+            if (level.getEntitiesOfClass(FireLingeringEntity.class, new AABB(c, c).inflate(LINGER_WIDTH / 2 + 0.5,
+                    LINGER_HEIGHT / 2 + 0.5, LINGER_WIDTH / 2 + 0.5)).isEmpty()) {
+                FireLingeringEntity.spawn(level, c.x, c.y, c.z, LINGER_WIDTH, LINGER_HEIGHT, s.ignite().burnTicks,
+                        s.ignite());
+            }
         }
     }
 }

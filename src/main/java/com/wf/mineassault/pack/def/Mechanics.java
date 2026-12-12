@@ -93,10 +93,10 @@ public record Mechanics(Delivery delivery, Trigger trigger, Map<GunDef.FireMode,
         }
 
         /**
-         * Fluid feed's fluid along a cone: {@code range} blocks, {@code cone} half-angle deg; {@code radius}: footprint
-         * at the end ({@code Sprays.emit}); {@code ignite} non-null => burning stream.
+         * Fluid feed's fluid as WFLib spray parcels ({@code Sprays.jet}): {@code count} per tick, heading scattered by
+         * {@code cone} deg; {@code ignite} non-null => burning stream.
          */
-        record Spray(float range, float cone, int radius, float dps, @Nullable FireType ignite) implements Delivery {
+        record Spray(float cone, int count, float dps, @Nullable FireType ignite) implements Delivery {
             @Override
             public boolean held() {
                 return true;

@@ -82,7 +82,12 @@ public final class Cells {
             @Override
             public FluidStack contents(ItemStack s) {
                 IFluidHandlerItem f = s.getCapability(Capabilities.FluidHandler.ITEM);
-                return f == null ? null : f.getTanks() == 0 ? FluidStack.EMPTY : f.getFluidInTank(0);
+                if (f == null) {
+                    return null;
+                }
+                FluidStack in = f.getTanks() == 0 ? FluidStack.EMPTY : f.getFluidInTank(0);
+                // All-or-nothing containers (buckets) never drain per tick: not a cell.
+                return in.isEmpty() || !f.drain(1, IFluidHandler.FluidAction.SIMULATE).isEmpty() ? in : null;
             }
 
             @Override

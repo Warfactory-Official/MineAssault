@@ -125,6 +125,25 @@ public final class MechanicsGameTest {
         }).thenSucceed();
     }
 
+    /** Reload from a stack of three cells: one seated, two left in the slot, the old cell placed back. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 200, batch = "mechanics")
+    public static void cellReloadTakesOneFromAStack(GameTestHelper h) {
+        Shooter s = shooter(h, BEAMER);
+        s.set(s.state().withCell(Optional.of(new CellRef(cell(100)))));
+        var inv = s.p().getInventory();
+        inv.items.set(1, cell(3000).copyWithCount(3));
+        h.assertTrue(GunActions.start(s.p(), GunActions.Kind.RELOAD, -1) == GunActions.Result.STARTED, "reload");
+        h.startSequence().thenIdle(100).thenExecute(() -> {
+            h.assertTrue(units(s.state()) == 3000 && s.state().cell().get().stack().getCount() == 1,
+                    "one full cell seated: " + s.state().cell());
+            h.assertTrue(inv.items.get(1).getCount() == 2, "slot keeps two: " + inv.items.get(1));
+            GunDef.Feed.Cell feed = (GunDef.Feed.Cell) def(s).feed();
+            h.assertTrue(inv.items.stream().anyMatch(i -> i.is(Items.STICK) && Cells.stored(feed, i) == 100),
+                    "old cell placed back");
+            cleanUp(h, s);
+        }).thenSucceed();
+    }
+
     /** Grip toggle: allowed gun only; one-handed => wider cone, long gun ADS refused. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 40, batch = "mechanics")
     public static void oneHandGripTogglesAndCosts(GameTestHelper h) {
