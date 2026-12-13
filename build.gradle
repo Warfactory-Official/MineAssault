@@ -155,6 +155,7 @@ dependencies {
     // Linux + Windows natives only (~4 MB); on macOS the editor reports the missing native and the old screen is not kept.
     ['imgui-java-binding', 'imgui-java-lwjgl3', 'imgui-java-natives-linux', 'imgui-java-natives-windows'].each { artifact ->
         jarJar(implementation("io.github.spair:${artifact}")) {
+            transitive = false   // imgui-java-lwjgl3 pulls lwjgl 3.3.6; the game has 3.3.3 (strict), which it already provides
             version {
                 strictly '[1.90.0,1.91)'
                 prefer '1.90.0'
