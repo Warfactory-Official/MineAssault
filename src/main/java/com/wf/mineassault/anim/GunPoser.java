@@ -244,6 +244,7 @@ public class GunPoser {
     public void blendState(GunAnimator.Sample s) {
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a,
                 blendScratch);
+        HoldEdits.apply(def, table, a, s);
         splitHandFades(s);
         turnSelector(s);
     }
@@ -756,6 +757,7 @@ public class GunPoser {
         // own blend: runs inside a frame's blend when a clip binds lazily; shared => that frame half idle
         blend(table, new AnimationBlend(6 + 2 * GunAnimator.MAX_FADES + GunAnimator.MAX_STATE_LAYERS), ref, clipOf,
                 drivenOf, null, null, Map.of(), null, null, state, new BlendEvaluator.Scratch());
+        HoldEdits.apply(def, table, state, ref);
         GltfPose.evaluate(skeleton.layout(), state, out, GltfMorphLayout.NONE, null, scratch);
         return out;
     }
