@@ -59,6 +59,7 @@ public final class PoseTuner {
         e.register(AXIS);
         e.register(PLUS);
         e.register(MINUS);
+        e.register(HoldEditorScreen.OPEN);
     }
 
     static boolean allowed(CommandSourceStack s) {
@@ -73,6 +74,11 @@ public final class PoseTuner {
 
     public static void onTick(ClientTickEvent.Post e) {
         GunDef def = held();
+        while (HoldEditorScreen.OPEN.consumeClick()) {
+            if (def != null && net.minecraft.client.Minecraft.getInstance().screen == null) {
+                HoldEditorScreen.open(def);
+            }
+        }
         while (AXIS.consumeClick()) {
             axis = (axis + 1) % AXES.length;
             on = true;
@@ -132,7 +138,70 @@ public final class PoseTuner {
                         .executes(c -> nodes(c, !NodePoints.enabled()))
                         .then(Commands.literal("on").executes(c -> nodes(c, true)))
                         .then(Commands.literal("off").executes(c -> nodes(c, false))));
-        e.getDispatcher().register(Commands.literal("ma").then(pose));
+        LiteralArgumentBuilder<CommandSourceStack> hold = Commands.literal("hold").requires(PoseTuner::allowed)
+                .executes(c -> {
+                    GunDef def = requireHeld(c);
+                    if (def != null) {
+                        // a chat screen is open while the command runs: open the editor after it closes
+                        net.minecraft.client.Minecraft.getInstance().tell(() -> HoldEditorScreen.open(def));
+                    }
+                    return 1;
+                })
+                .then(Commands.literal("save").executes(c -> {
+                    try {
+                        com.wf.mineassault.anim.HoldEdits.save();
+                        c.getSource().sendSuccess(() -> Component.literal("saved " + com.wf.mineassault.anim.HoldEdits.file()), false);
+                    } catch (java.io.IOException ex) {
+                        c.getSource().sendFailure(Component.literal(ex.toString()));
+                    }
+                    return 1;
+                }))
+                // /ma hold play <action> | pause | resume | seek <seconds>: the editor's preview clock
+                .then(Commands.literal("play").then(Commands.argument("action", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                    String name = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "action");
+                    for (com.wf.mineassault.pack.def.GunAction a : com.wf.mineassault.pack.def.GunAction.values()) {
+                        if (a.key().equalsIgnoreCase(name)) {
+                            com.wf.mineassault.gun.client.LocalGun.previewHold(false);
+                            com.wf.mineassault.gun.client.LocalGun.preview(a);
+                            return 1;
+                        }
+                    }
+                    c.getSource().sendFailure(Component.literal("no action " + name));
+                    return 0;
+                })))
+                .then(Commands.literal("pause").executes(c -> { com.wf.mineassault.gun.client.LocalGun.previewHold(true); return 1; }))
+                .then(Commands.literal("resume").executes(c -> { com.wf.mineassault.gun.client.LocalGun.previewHold(false); return 1; }))
+                .then(Commands.literal("seek").then(Commands.argument("t", FloatArgumentType.floatArg(0)).executes(c -> {
+                    com.wf.mineassault.gun.client.LocalGun.previewHold(true);
+                    com.wf.mineassault.gun.client.LocalGun.previewSeek(FloatArgumentType.getFloat(c, "t"));
+                    return 1;
+                })))
+                .then(Commands.literal("reset").executes(c -> {
+                    GunDef def = requireHeld(c);
+                    if (def != null) {
+                        com.wf.mineassault.anim.HoldEdits.replace(def.id(), null);
+                    }
+                    return 1;
+                }))
+                // /ma hold set <node> <tx> <ty> <tz> <rx> <ry> <rz> <scale>: the held gun's edit of one node (absolute)
+                .then(Commands.literal("set").then(Commands.argument("node", com.mojang.brigadier.arguments.StringArgumentType.string())
+                        .then(Commands.argument("tx", FloatArgumentType.floatArg()).then(Commands.argument("ty", FloatArgumentType.floatArg())
+                        .then(Commands.argument("tz", FloatArgumentType.floatArg()).then(Commands.argument("rx", FloatArgumentType.floatArg())
+                        .then(Commands.argument("ry", FloatArgumentType.floatArg()).then(Commands.argument("rz", FloatArgumentType.floatArg())
+                        .then(Commands.argument("scale", FloatArgumentType.floatArg(0.01F)).executes(c -> {
+                            GunDef def = requireHeld(c);
+                            if (def != null) {
+                                var ed = com.wf.mineassault.anim.HoldEdits.edit(def.id(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(c, "node"));
+                                ed.tx = FloatArgumentType.getFloat(c, "tx"); ed.ty = FloatArgumentType.getFloat(c, "ty");
+                                ed.tz = FloatArgumentType.getFloat(c, "tz"); ed.rx = FloatArgumentType.getFloat(c, "rx");
+                                ed.ry = FloatArgumentType.getFloat(c, "ry"); ed.rz = FloatArgumentType.getFloat(c, "rz");
+                                ed.scale = FloatArgumentType.getFloat(c, "scale");
+                                com.wf.mineassault.anim.HoldEdits.changed();
+                            }
+                            return 1;
+                        }))))))))));
+        e.getDispatcher().register(Commands.literal("ma").then(pose).then(hold));
     }
 
     private static int nodes(CommandContext<CommandSourceStack> c, boolean on) {
