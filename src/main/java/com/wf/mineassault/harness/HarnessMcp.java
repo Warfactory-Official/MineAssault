@@ -154,6 +154,9 @@ public final class HarnessMcp {
               {"name": "key",
                "description": "Presses a key mapping by its name (e.g. key.mineassault.reload, key.mineassault.inspect, key.attack) without the keyboard: action click (default, one press), down (press and keep held) or up (release). In game only (no screen open).",
                "inputSchema": {"type":"object","properties":{"name":{"type":"string"},"action":{"type":"string","enum":["click","down","up"]}},"required":["name"]}},
+              {"name": "gun_trace",
+               "description": "Per drawn frame since the last gun_state reset (up to 900): [ms, sprint, ads, rightPalm x, y, w, leftPalm x, y, w] with x, y in NDC (beyond +-1 = off screen, w <= 0 = behind the camera).",
+               "inputSchema": {"type":"object","properties":{}}},
               {"name": "gun_state",
                "description": "The held gun's feed state (magazine item and rounds, internal rounds, chamber, seated cell, bolt), whether a clip is playing and its time / length, and the grip anchors' screen box (NDC) with frames outside the view since the last reset. reset: true alone starts tracking; reset with read: true reads then restarts.",
                "inputSchema": {"type":"object","properties":{"reset":{"type":"boolean"},"read":{"type":"boolean"}}}},
@@ -563,6 +566,8 @@ public final class HarnessMcp {
                 return text("sent");
             case "key":
                 return text(key(mc, a));
+            case "gun_trace":
+                return text(GunProbe.trace());
             case "gun_state":
                 if (a.has("reset") && a.get("reset").getAsBoolean() && !a.has("read")) {
                     GunProbe.INSTANCE.reset();
