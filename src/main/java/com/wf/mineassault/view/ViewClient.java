@@ -27,6 +27,7 @@ final class ViewClient {
         ViewPortImpl port = new ViewPortImpl();
         ViewPort.bind(port);
         PoseOverrides.init(FMLPaths.CONFIGDIR.get());
+        com.wf.mineassault.anim.HoldEdits.init(FMLPaths.CONFIGDIR.get());
         DebugObservers.install();
         CameraEffects.register(pt -> 1.0f - Ease.smooth(LocalGun.ads(pt)));
         modBus.addListener(RegisterClientExtensionsEvent.class, ItemExtensions::onClientExtensions);
@@ -37,6 +38,7 @@ final class ViewClient {
                 e -> e.registerEntityRenderer(GunContent.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         modBus.addListener(EndClientResourceReloadEvent.class, e -> {
             PoseOverrides.load();
+            com.wf.mineassault.anim.HoldEdits.load();
             ViewmodelRenderer.onReload();
             ItemExtensions.invalidateIcons();
         });

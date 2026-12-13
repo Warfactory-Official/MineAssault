@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.anim.HoldEdits;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
@@ -20,6 +21,8 @@ import java.util.Map;
 public final class GunModels {
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> HANDLES = new HashMap<>();
     private static final Map<GunDef, GunRig> RIGS = new IdentityHashMap<>();
+    /** {@link HoldEdits#version} the cached rigs were derived at. */
+    private static int rigEdits;
     private static final Map<MagazineDef, MagRig> MAG_RIGS = new IdentityHashMap<>();
 
     private GunModels() {
@@ -40,6 +43,10 @@ public final class GunModels {
 
     @Nullable
     static GunRig rig(GunDef def) {
+        if (rigEdits != HoldEdits.version()) {
+            rigEdits = HoldEdits.version();
+            RIGS.clear();
+        }
         GemRenderGltfModel m = model(def.display().model());
         if (m == null) {
             return null;

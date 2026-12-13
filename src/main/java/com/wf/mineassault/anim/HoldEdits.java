@@ -1,0 +1,247 @@
+package com.wf.mineassault.anim;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.wf.gemrender.gltf.NodeTable;
+import com.wf.mineassault.pack.def.GunAction;
+import com.wf.mineassault.pack.def.GunDef;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+
+/**
+ * Live per-gun node edits (dev tool, client): a translation / rotation / scale delta on named model nodes, applied to
+ * the posed node state of every first-person pose of that gun ({@link GunPoser#blendState}, reference pose), so the
+ * hand anchors ({@code ma_grip_right} / {@code ma_grip_left}), trigger, slide or the whole model can be moved while
+ * the game runs. {@code config/mineassault/hold_edits.json}; baked into a pack by wfntm {@code tools/apply_hold.py}.
+ * Empty on a server: {@link #apply} returns at once.
+ */
+public final class HoldEdits {
+    /** One node's delta: translation in model units (parent space), rotation in degrees about the node's own axes
+     * (X, Y, Z order), uniform scale factor. */
+    public static final class NodeEdit {
+        public float tx, ty, tz, rx, ry, rz, scale = 1;
+
+        public boolean identity() {
+            return tx == 0 && ty == 0 && tz == 0 && rx == 0 && ry == 0 && rz == 0 && scale == 1;
+        }
+
+        public NodeEdit copy() {
+            NodeEdit e = new NodeEdit();
+            e.tx = tx; e.ty = ty; e.tz = tz; e.rx = rx; e.ry = ry; e.rz = rz; e.scale = scale;
+            return e;
+        }
+    }
+
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Map<ResourceLocation, Map<String, NodeEdit>> EDITS = new HashMap<>();
+    private static Path file;
+    private static volatile int version;
+
+    private HoldEdits() {
+    }
+
+    public static void init(Path configDir) {
+        file = configDir.resolve("mineassault").resolve("hold_edits.json");
+    }
+
+    public static Path file() {
+        return file;
+    }
+
+    /** Bumped on every change: first-person rigs derived from the model (reference pose) are rebuilt by it. */
+    public static int version() {
+        return version;
+    }
+
+    public static void changed() {
+        version++;
+    }
+
+    @Nullable
+    public static Map<String, NodeEdit> of(ResourceLocation gun) {
+        return EDITS.get(gun);
+    }
+
+    /** The gun's edit of {@code node}, created if none. */
+    public static NodeEdit edit(ResourceLocation gun, String node) {
+        return EDITS.computeIfAbsent(gun, g -> new LinkedHashMap<>()).computeIfAbsent(node, n -> new NodeEdit());
+    }
+
+    public static NodeEdit peek(ResourceLocation gun, String node) {
+        Map<String, NodeEdit> m = EDITS.get(gun);
+        NodeEdit e = m == null ? null : m.get(node);
+        return e == null ? new NodeEdit() : e;
+    }
+
+    /** Whole gun's edits replaced (undo / redo); null / empty = none. */
+    public static void replace(ResourceLocation gun, @Nullable Map<String, NodeEdit> edits) {
+        if (edits == null || edits.isEmpty()) {
+            EDITS.remove(gun);
+        } else {
+            EDITS.put(gun, copy(edits));
+        }
+        changed();
+    }
+
+    public static Map<String, NodeEdit> snapshot(ResourceLocation gun) {
+        Map<String, NodeEdit> m = EDITS.get(gun);
+        return m == null ? Map.of() : copy(m);
+    }
+
+    private static Map<String, NodeEdit> copy(Map<String, NodeEdit> in) {
+        Map<String, NodeEdit> out = new LinkedHashMap<>();
+        in.forEach((k, v) -> out.put(k, v.copy()));
+        return out;
+    }
+
+    /** Scope of an edit key {@code "<node>@<scope>"}: {@link #HOLD} = only while no clip plays, else a clip's action key. */
+    public static final String HOLD = "hold";
+    /** Last clip action seen playing, so its scoped edits fade out with the clip. */
+    private static GunAction lastAction;
+
+    public static String node(String key) {
+        int at = key.indexOf('@');
+        return at < 0 ? key : key.substring(0, at);
+    }
+
+    @Nullable
+    public static String scope(String key) {
+        int at = key.indexOf('@');
+        return at < 0 ? null : key.substring(at + 1);
+    }
+
+    /**
+     * {@code state} = node TRS scratch of {@code table}; adds the gun's edits. Plain keys always; {@code @hold} keys by
+     * how little of a clip is playing ({@code sample}), {@code @<action>} keys by how much of that action is: weights
+     * follow the clip's own fade so a scoped edit eases in and out with it instead of popping.
+     */
+    public static void apply(GunDef def, NodeTable table, float[] state, @Nullable GunAnimator.Sample sample) {
+        Map<String, NodeEdit> m = EDITS.get(def.id());
+        if (m == null) {
+            return;
+        }
+        GunAction playing = sample == null ? null : sample.action;
+        float w = sample == null ? 1 : Math.clamp(sample.weight, 0, 1);
+        float holdW, actW;
+        GunAction act;
+        if (playing != null) {
+            lastAction = playing;
+            act = playing;
+            actW = w;
+            holdW = 1 - w;
+        } else {
+            act = lastAction;
+            holdW = w;
+            actW = act == null ? 0 : 1 - w;
+            if (w >= 1) {
+                lastAction = null;
+            }
+        }
+        Quaternionf q = new Quaternionf(), d = new Quaternionf();
+        for (Map.Entry<String, NodeEdit> en : m.entrySet()) {
+            NodeEdit e = en.getValue();
+            String scope = scope(en.getKey());
+            float k = scope == null ? 1 : HOLD.equals(scope) ? holdW : act != null && act.key().equals(scope) ? actW : 0;
+            int slot = table.slotOfName(node(en.getKey()));
+            if (slot < 0 || e.identity() || k <= 0) {
+                continue;
+            }
+            int b = slot * NodeTable.TRS_STRIDE;
+            state[b + NodeTable.TRANSLATION] += e.tx * k;
+            state[b + NodeTable.TRANSLATION + 1] += e.ty * k;
+            state[b + NodeTable.TRANSLATION + 2] += e.tz * k;
+            if (e.rx != 0 || e.ry != 0 || e.rz != 0) {
+                int r = b + NodeTable.ROTATION;
+                q.set(state[r], state[r + 1], state[r + 2], state[r + 3]);
+                d.rotationXYZ((float) Math.toRadians(e.rx * k), (float) Math.toRadians(e.ry * k),
+                        (float) Math.toRadians(e.rz * k));
+                q.mul(d).normalize();
+                table.setRotation(state, slot, q);
+            }
+            if (e.scale != 1) {
+                float sc = 1 + (e.scale - 1) * k;
+                int s = b + NodeTable.SCALE;
+                state[s] *= sc;
+                state[s + 1] *= sc;
+                state[s + 2] *= sc;
+            }
+        }
+    }
+
+    public static void load() {
+        EDITS.clear();
+        if (file != null && Files.isRegularFile(file)) {
+            try {
+                JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                for (Map.Entry<String, JsonElement> g : root.entrySet()) {
+                    ResourceLocation id = ResourceLocation.parse(g.getKey());
+                    Map<String, NodeEdit> nodes = new LinkedHashMap<>();
+                    for (Map.Entry<String, JsonElement> n : g.getValue().getAsJsonObject().entrySet()) {
+                        JsonObject o = n.getValue().getAsJsonObject();
+                        NodeEdit e = new NodeEdit();
+                        e.tx = f(o, "tx", 0); e.ty = f(o, "ty", 0); e.tz = f(o, "tz", 0);
+                        e.rx = f(o, "rx", 0); e.ry = f(o, "ry", 0); e.rz = f(o, "rz", 0);
+                        e.scale = f(o, "scale", 1);
+                        nodes.put(n.getKey(), e);
+                    }
+                    EDITS.put(id, nodes);
+                }
+            } catch (IOException | RuntimeException ex) {
+                LOGGER.warn("hold_edits.json unreadable: {}", ex.toString());
+            }
+        }
+        changed();
+    }
+
+    private static float f(JsonObject o, String key, float dflt) {
+        return o.has(key) ? o.get(key).getAsFloat() : dflt;
+    }
+
+    /** JSON of one gun ({@code {node: {tx..scale}}}); identity edits left out. */
+    public static String json(ResourceLocation gun) {
+        return GSON.toJson(toJson(Map.of(gun, snapshot(gun))).get(gun.toString()));
+    }
+
+    private static JsonObject toJson(Map<ResourceLocation, Map<String, NodeEdit>> all) {
+        JsonObject root = new JsonObject();
+        all.forEach((id, nodes) -> {
+            JsonObject g = new JsonObject();
+            nodes.forEach((name, e) -> {
+                if (e.identity()) {
+                    return;
+                }
+                JsonObject o = new JsonObject();
+                put(o, "tx", e.tx, 0); put(o, "ty", e.ty, 0); put(o, "tz", e.tz, 0);
+                put(o, "rx", e.rx, 0); put(o, "ry", e.ry, 0); put(o, "rz", e.rz, 0);
+                put(o, "scale", e.scale, 1);
+                g.add(name, o);
+            });
+            if (!g.isEmpty()) {
+                root.add(id.toString(), g);
+            }
+        });
+        return root;
+    }
+
+    private static void put(JsonObject o, String key, float v, float dflt) {
+        if (v != dflt) {
+            o.addProperty(key, Math.round(v * 10000F) / 10000F);
+        }
+    }
+
+    public static void save() throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, GSON.toJson(toJson(EDITS)));
+    }
+}
