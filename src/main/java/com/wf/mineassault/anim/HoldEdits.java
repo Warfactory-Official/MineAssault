@@ -47,6 +47,7 @@ public final class HoldEdits {
     private static final Map<ResourceLocation, Map<String, NodeEdit>> EDITS = new HashMap<>();
     private static Path file;
     private static volatile int version;
+    private static volatile boolean bypass;
 
     private HoldEdits() {
     }
@@ -66,6 +67,18 @@ public final class HoldEdits {
 
     public static void changed() {
         version++;
+    }
+
+    /** Editor before/after toggle: true = every edit is ignored while drawing (the stored edits are untouched). */
+    public static void bypass(boolean on) {
+        if (on != bypass) {
+            bypass = on;
+            changed();
+        }
+    }
+
+    public static boolean bypassed() {
+        return bypass;
     }
 
     @Nullable
@@ -127,7 +140,7 @@ public final class HoldEdits {
      * follow the clip's own fade so a scoped edit eases in and out with it instead of popping.
      */
     public static void apply(GunDef def, NodeTable table, float[] state, @Nullable GunAnimator.Sample sample) {
-        Map<String, NodeEdit> m = EDITS.get(def.id());
+        Map<String, NodeEdit> m = bypass ? null : EDITS.get(def.id());
         if (m == null) {
             return;
         }
