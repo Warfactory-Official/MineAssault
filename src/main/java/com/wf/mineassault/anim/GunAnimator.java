@@ -205,6 +205,11 @@ public final class GunAnimator {
      * (first frame = base: no delta). {@code sprint}: masked sprint layer weight before the action gate.
      */
     public void layers(float bipod, float mode, float sprint, boolean triggerHeld, float now, Sample out) {
+        layers(bipod, mode, sprint, triggerHeld, false, now, out);
+    }
+
+    public void layers(float bipod, float mode, float sprint, boolean triggerHeld, boolean altTriggerHeld,
+                       float now, Sample out) {
         List<GunDef.Segment> segs = animations.get(GunAction.BIPOD);
         out.bipodClip = null;
         if (segs != null && bipod > 0) {
@@ -228,7 +233,7 @@ public final class GunAnimator {
         out.spin = spin;
         out.stateLayerCount = 0;
         for (LayerState stateLayer : stateLayers) {
-            stateLayer.sample(triggerHeld, triggerProgress, now, out);
+            stateLayer.sample(triggerHeld, altTriggerHeld, triggerProgress, now, out);
         }
         segs = animations.get(GunAction.SPRINT);
         out.sprintClip = null;
@@ -288,7 +293,7 @@ public final class GunAnimator {
             this.definition = definition;
         }
 
-        private void sample(boolean triggerHeld, float progress, float now, Sample out) {
+        private void sample(boolean triggerHeld, boolean altTriggerHeld, float progress, float now, Sample out) {
             // TODO: Drive rotary mechanisms from RPM and model-axis metadata instead of authored loop time.
             if (definition.activation() == GunDef.LayerActivation.TRIGGER_PROGRESS) {
                 GunDef.Segment m = definition.loop();
@@ -305,6 +310,7 @@ public final class GunAnimator {
             }
             boolean active = switch (definition.activation()) {
                 case TRIGGER_HELD -> triggerHeld;
+                case ALT_TRIGGER_HELD -> altTriggerHeld;
                 case TRIGGER_PROGRESS -> throw new IllegalStateException();
             };
             if (active && (phase == LayerPhase.OFF || phase == LayerPhase.EXIT)) {

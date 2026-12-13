@@ -223,6 +223,10 @@ public final class LocalGun {
         return triggerHeld;
     }
 
+    public static boolean altTriggerHeld() {
+        return altTrigger.down();
+    }
+
     @Nullable
     public static MagIncoming incoming() {
         return magSwap.incoming();
