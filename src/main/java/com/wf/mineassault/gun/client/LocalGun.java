@@ -254,10 +254,14 @@ public final class LocalGun {
 
     /** Hold editor: {@code a}'s clip now, whatever the gun's state (no ammo, no key logic, nothing sent to the server). */
     public static void preview(com.wf.mineassault.pack.def.GunAction a) {
+        previewAction = a;
         if (anim != null) {
             anim.play(a, now(0));
         }
     }
+
+    /** The clip the editor last started: a seek brings it back once the animator has dropped it. */
+    private static com.wf.mineassault.pack.def.GunAction previewAction;
 
     public static boolean previewBusy() {
         return anim != null && anim.busy(now(0));
@@ -293,7 +297,12 @@ public final class LocalGun {
         if (anim == null) {
             return;
         }
-        float at = anim.actionStartS() + Mth.clamp(t, 0, previewLength());
+        float into = Mth.clamp(t, 0, previewLength());
+        float at = anim.actionStartS() + into;
+        if (previewAction != null && !anim.busy(at)) {
+            // the clip ran out (the animator cleared it): start it again so that `at` lands `into` s inside it
+            anim.play(previewAction, at - into);
+        }
         if (clockHeld) {
             clockHeldAt = at;
         } else {

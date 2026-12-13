@@ -30,14 +30,20 @@ public final class HoldEdits {
      * (X, Y, Z order), uniform scale factor. */
     public static final class NodeEdit {
         public float tx, ty, tz, rx, ry, rz, scale = 1;
+        /** Pivot, node units: the point of the node that clip and edit rotations turn about (0 = the node origin). */
+        public float px, py, pz;
+
+        public boolean pivoted() {
+            return px != 0 || py != 0 || pz != 0;
+        }
 
         public boolean identity() {
-            return tx == 0 && ty == 0 && tz == 0 && rx == 0 && ry == 0 && rz == 0 && scale == 1;
+            return tx == 0 && ty == 0 && tz == 0 && rx == 0 && ry == 0 && rz == 0 && scale == 1 && !pivoted();
         }
 
         public NodeEdit copy() {
             NodeEdit e = new NodeEdit();
-            e.tx = tx; e.ty = ty; e.tz = tz; e.rx = rx; e.ry = ry; e.rz = rz; e.scale = scale;
+            e.tx = tx; e.ty = ty; e.tz = tz; e.rx = rx; e.ry = ry; e.rz = rz; e.scale = scale; e.px = px; e.py = py; e.pz = pz;
             return e;
         }
     }
@@ -64,6 +70,72 @@ public final class HoldEdits {
     public static int version() {
         return version;
     }
+
+    // --- clip motion capture (editor): what the playing clips do to each node, against the reference pose ----------------
+    private static volatile boolean capture;
+    private static float[] clipState, refState;
+    private static NodeTable capTable;
+    private static ResourceLocation capGun;
+
+    public static void capture(boolean on) {
+        capture = on;
+    }
+
+    public static boolean capturing() {
+        return capture;
+    }
+
+    /** Called with the blended state of the held gun before the edits are added. */
+    public static void captureClip(GunDef def, NodeTable table, float[] state) {
+        capGun = def.id();
+        capTable = table;
+        clipState = java.util.Arrays.copyOf(state, state.length);
+    }
+
+    /** Same for the reference (idle) pose the clip is measured against. */
+    public static void captureRef(GunDef def, float[] state) {
+        if (def.id().equals(capGun)) {
+            refState = java.util.Arrays.copyOf(state, state.length);
+        }
+    }
+
+    /**
+     * One node's motion now against the reference pose. {@code suspect}: it turns a lot while its rest translation is 0,
+     * so the clip most likely swings it about the model origin (a part whose vertices are baked in model space).
+     */
+    public record Move(String node, float dist, float turnDeg, boolean suspect) {
+    }
+
+    public static java.util.List<Move> moves(ResourceLocation gun) {
+        java.util.List<Move> out = new java.util.ArrayList<>();
+        if (!gun.equals(capGun) || clipState == null || refState == null || clipState.length != refState.length) {
+            return out;
+        }
+        for (int slot = 0; slot < capTable.nodeCount(); slot++) {
+            int b = slot * NodeTable.TRS_STRIDE, t = b + NodeTable.TRANSLATION, r = b + NodeTable.ROTATION;
+            float dx = clipState[t] - refState[t], dy = clipState[t + 1] - refState[t + 1], dz = clipState[t + 2] - refState[t + 2];
+            float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            float dot = Math.abs(clipState[r] * refState[r] + clipState[r + 1] * refState[r + 1]
+                    + clipState[r + 2] * refState[r + 2] + clipState[r + 3] * refState[r + 3]);
+            float turn = (float) Math.toDegrees(2 * Math.acos(Math.min(1, dot)));
+            if (dist < 0.01F && turn < 1F) {
+                continue;
+            }
+            float rest = Math.abs(refState[t]) + Math.abs(refState[t + 1]) + Math.abs(refState[t + 2]);
+            out.add(new Move(capTable.nodeName(slot), dist, turn, turn > 20F && rest < 1e-4F));
+        }
+        out.sort((x, y) -> Float.compare(y.dist + y.turnDeg / 10F, x.dist + x.turnDeg / 10F));
+        return out;
+    }
+
+    /** Translation to add to a node turned by {@code q} so the node-local point {@code (x, y, z)} stays put: P - q P. */
+    static org.joml.Vector3f pivotShift(Quaternionf q, float x, float y, float z, org.joml.Vector3f out) {
+        q.transform(out.set(x, y, z));
+        return out.set(x - out.x, y - out.y, z - out.z);
+    }
+
+    /** Node-unit distances -> mm for the editor's tables: the model's metres per unit (the gun's display scale). */
+    public static final java.util.function.Function<GunDef, Float> MM_PER_UNIT = d -> d.metresPerUnit() * 1000F;
 
     public static void changed() {
         version++;
@@ -162,6 +234,8 @@ public final class HoldEdits {
             }
         }
         Quaternionf q = new Quaternionf(), d = new Quaternionf();
+        java.util.List<NodeEdit> pivots = new java.util.ArrayList<>(2);
+        java.util.List<Integer> pivotSlots = new java.util.ArrayList<>(2);
         for (Map.Entry<String, NodeEdit> en : m.entrySet()) {
             NodeEdit e = en.getValue();
             String scope = scope(en.getKey());
@@ -171,6 +245,10 @@ public final class HoldEdits {
                 continue;
             }
             int b = slot * NodeTable.TRS_STRIDE;
+            if (scope == null && e.pivoted()) {
+                pivots.add(en.getValue());
+                pivotSlots.add(slot);
+            }
             state[b + NodeTable.TRANSLATION] += e.tx * k;
             state[b + NodeTable.TRANSLATION + 1] += e.ty * k;
             state[b + NodeTable.TRANSLATION + 2] += e.tz * k;
@@ -190,6 +268,18 @@ public final class HoldEdits {
                 state[s + 2] *= sc;
             }
         }
+        // pivot: v -> q (v - P) + P + t, so a turn (the clip's or an edit's) swings the node about P instead of its origin.
+        // Right for a node with no rest rotation (the usual baked-at-the-origin part); the rest pose is unchanged.
+        org.joml.Vector3f p = new org.joml.Vector3f();
+        for (int i = 0; i < pivots.size(); i++) {
+            NodeEdit e = pivots.get(i);
+            int b = pivotSlots.get(i) * NodeTable.TRS_STRIDE, r = b + NodeTable.ROTATION;
+            q.set(state[r], state[r + 1], state[r + 2], state[r + 3]);
+            pivotShift(q, e.px, e.py, e.pz, p);
+            state[b + NodeTable.TRANSLATION] += p.x;
+            state[b + NodeTable.TRANSLATION + 1] += p.y;
+            state[b + NodeTable.TRANSLATION + 2] += p.z;
+        }
     }
 
     public static void load() {
@@ -206,6 +296,7 @@ public final class HoldEdits {
                         e.tx = f(o, "tx", 0); e.ty = f(o, "ty", 0); e.tz = f(o, "tz", 0);
                         e.rx = f(o, "rx", 0); e.ry = f(o, "ry", 0); e.rz = f(o, "rz", 0);
                         e.scale = f(o, "scale", 1);
+                        e.px = f(o, "px", 0); e.py = f(o, "py", 0); e.pz = f(o, "pz", 0);
                         nodes.put(n.getKey(), e);
                     }
                     EDITS.put(id, nodes);
@@ -238,6 +329,7 @@ public final class HoldEdits {
                 put(o, "tx", e.tx, 0); put(o, "ty", e.ty, 0); put(o, "tz", e.tz, 0);
                 put(o, "rx", e.rx, 0); put(o, "ry", e.ry, 0); put(o, "rz", e.rz, 0);
                 put(o, "scale", e.scale, 1);
+                put(o, "px", e.px, 0); put(o, "py", e.py, 0); put(o, "pz", e.pz, 0);
                 g.add(name, o);
             });
             if (!g.isEmpty()) {
