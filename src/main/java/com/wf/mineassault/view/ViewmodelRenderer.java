@@ -443,7 +443,7 @@ public final class ViewmodelRenderer {
         anim.stride(f.stride());
         anim.sample(now, ads, SAMPLE);
         anim.layers(bipodLayer ? Ease.smooth(f.bipod()) : 0, f.selector(), sprint,
-                f.triggerHeld(), now, SAMPLE);
+                f.triggerHeld(), LocalGun.altTriggerHeld(), now, SAMPLE);
         if (s.attachments() != fitted || rig != fittedRig) {
             fitted = s.attachments();
             fittedRig = rig;

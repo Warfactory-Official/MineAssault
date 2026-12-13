@@ -351,6 +351,22 @@ class GunAnimatorTest {
     }
 
     @Test
+    void alternateTriggerLayerIgnoresPrimaryAndStopsOnRelease() {
+        GunDef.AnimationLayer spin = new GunDef.AnimationLayer(null, new Segment("spin", 0, 1, 1), null,
+                GunDef.LayerActivation.ALT_TRIGGER_HELD, GunDef.LayerBlend.OVERRIDE, 0, 0);
+        GunAnimator a = new GunAnimator(withLayers(with(anims()), Map.of("rotor", spin)));
+        a.equip(false, 0);
+        GunAnimator.Sample s = new GunAnimator.Sample();
+        a.layers(0, 0, 0, true, false, 1, s);
+        assertEquals(0, s.stateLayerCount);
+        a.layers(0, 0, 0, false, true, 2, s);
+        assertEquals(1, s.stateLayerCount);
+        assertEquals("spin", s.stateLayerClip[0]);
+        a.layers(0, 0, 0, false, false, 3, s);
+        assertEquals(0, s.stateLayerCount);
+    }
+
+    @Test
     void maskedSprintIsALayerPhasedByDistance() {
         GunDef d = sprinting(anims(), new GunDef.Sprint(List.of("root"), true));
         GunAnimator a = new GunAnimator(d);

@@ -446,7 +446,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 
 | field | meaning |
 |---|---|
-| `activation` | `trigger_held` (lifecycle above); `trigger_progress`: `loop` only, scrubbed by the owner's trigger readiness 0..1 (`pull` / `charge` fraction, `windup` spin; first person; `pull` also drives the `trigger` blade) |
+| `activation` | `trigger_held` or `alt_trigger_held` (lifecycle above; alternate trigger is first person); `trigger_progress`: `loop` only, scrubbed by the owner's trigger readiness 0..1 (`pull` / `charge` fraction, `windup` spin; first person; `pull` also drives the `trigger` blade) |
 | `blend` | `additive` applies pose delta relative to the loop motion's first frame (or enter/exit if no loop); `override` overlays the current pose |
 | `fadeIn`, `fadeOut` | Optional seconds for layer weight transitions; default 0 |
 
