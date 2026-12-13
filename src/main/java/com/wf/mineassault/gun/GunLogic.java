@@ -124,7 +124,9 @@ public final class GunLogic {
     public static int roundsLeft(GunDef def, GunState s) {
         if (def.feed() instanceof GunDef.Feed.Cell c) {
             long units = Cells.stored(def, s);
-            return (int) Math.min(Integer.MAX_VALUE, c.perShot() > 0 ? units / c.perShot() : units > 0 ? 1 : 0);
+            // held draw: a tick takes up to ceil(perSecond / 20); less than that left cannot fire (and must reload)
+            long per = c.perShot() > 0 ? c.perShot() : Math.max(1, (c.perSecond() + 19) / 20);
+            return (int) Math.min(Integer.MAX_VALUE, units / per);
         }
         int f = internalFeed(def) ? s.internal().total() : s.mag().map(MagRef::live).orElse(0);
         return f + (s.chamber().isPresent() ? 1 : 0);

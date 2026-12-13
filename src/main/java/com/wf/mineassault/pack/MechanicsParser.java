@@ -146,14 +146,15 @@ final class MechanicsParser {
             return null;
         }
         ResourceLocation feature = o.rl("feature");
+        boolean aim = o.bool("aim", false);
         Mechanics.AltFire alt;
         if (feature != null) {
             if (!features.containsKey(feature)) {
                 o.sink.add(o.at("feature"), feature + " not in this def's features");
             }
-            alt = new Mechanics.AltFire(null, feature);
+            alt = new Mechanics.AltFire(null, feature, aim);
         } else {
-            alt = new Mechanics.AltFire(modeDef(o, true), null);
+            alt = new Mechanics.AltFire(modeDef(o, true), null, aim);
         }
         o.end();
         return alt;
@@ -228,6 +229,7 @@ final class MechanicsParser {
         long perShot = f.integer("perShot", 0, 0);
         long perSecond = f.integer("perSecond", 0, 0);
         ResourceLocation round = f.rl("round");
+        boolean inventory = f.bool("inventory", false);
         if (perShot == 0 && perSecond == 0) {
             f.sink.add(f.path, "needs perShot and / or perSecond");
         }
@@ -235,8 +237,8 @@ final class MechanicsParser {
             f.sink.add(f.at("perShot"), "round needs perShot");
         }
         f.end();
-        return kind.equals("energy") ? new GunDef.Feed.Energy(accepts, perShot, perSecond, round)
-                : new GunDef.Feed.Fluid(accepts, fluids, perShot, perSecond, round);
+        return kind.equals("energy") ? new GunDef.Feed.Energy(accepts, perShot, perSecond, round, inventory)
+                : new GunDef.Feed.Fluid(accepts, fluids, perShot, perSecond, round, inventory);
     }
 
     @Nullable

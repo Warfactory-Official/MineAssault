@@ -4,6 +4,8 @@ import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.attach.AttachServer;
 import com.wf.mineassault.attach.Fit;
 import com.wf.mineassault.attach.GunTune;
+import com.wf.ahf.lagcomp.EntityHistory;
+import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.fire.ServerFire;
 import com.wf.mineassault.fire.ShotRules;
 import com.wf.mineassault.fire.TriggerInput;
@@ -87,7 +89,7 @@ public final class MechanicsGameTest {
         long[] tick = {1000};
         h.onEachTick(() -> {
             if (tick[0] < 1020) {
-                ServerFire.trigger(s.p(), new TriggerInput(false, true, tick[0]++, 0, 0, 0, 0, 0),
+                ServerFire.trigger(s.p(), new TriggerInput(false, true, tick[0]++, 0, 0, 0, 0, 0, EntityHistory.broadcastTick(s.p().serverLevel())),
                         s.p().serverLevel().getGameTime() * 50_000_000L);
             }
         });
@@ -106,6 +108,49 @@ public final class MechanicsGameTest {
     }
 
     /** Reload: the fullest accepted cell in, the old one back in its slot; unload: cell out. */
+    /**
+     * A held beam whose drawn muzzle sits past ShotRules' lateral bound (a big gun carried at the hip) still fires,
+     * from the eye: those ticks were dropped, so held fire landed only some of the time.
+     */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 80, batch = "mechanics")
+    public static void heldBeamFiresWithAFarOffMuzzle(GameTestHelper h) {
+        Shooter s = shooter(h, BEAMER);
+        s.set(s.state().withCell(Optional.of(new CellRef(cell(10_000)))));
+        Husk target = target(h, lane(h, 1.5, 3.5));
+        face(s.p(), target.getBoundingBox().getCenter());
+        float health = target.getHealth();
+        long[] tick = {1000};
+        h.onEachTick(() -> {
+            if (tick[0] < 1020) {
+                ServerFire.trigger(s.p(), new TriggerInput(false, true, tick[0]++, 0, 0, 0.9F, -0.5F, 0.4F,
+                                EntityHistory.broadcastTick(s.p().serverLevel())),
+                        s.p().serverLevel().getGameTime() * 50_000_000L);
+            }
+        });
+        h.startSequence().thenIdle(30).thenExecute(() -> {
+            long drained = 10_000 - units(s.state());
+            h.assertTrue(drained >= 200, "a far-off muzzle still fires every held tick: drained " + drained);
+            h.assertTrue(target.getHealth() < health, "and burns the target: " + target.getHealth());
+            target.discard();
+            cleanUp(h, s);
+            h.succeed();
+        });
+    }
+
+    /** Less than one tick's draw left (perSecond / 20) is empty: otherwise the cell is never swapped and fire stalls. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 20, batch = "mechanics")
+    public static void heldCellShortOfATicksDrawIsEmpty(GameTestHelper h) {
+        Shooter s = shooter(h, BEAMER);
+        GunDef d = def(s);
+        long perTick = (((GunDef.Feed.Cell) d.feed()).perSecond() + 19) / 20;
+        h.assertTrue(GunLogic.roundsLeft(d, s.state().withCell(Optional.of(new CellRef(cell(perTick - 1))))) == 0,
+                "short of a tick's draw => no rounds left");
+        h.assertTrue(GunLogic.roundsLeft(d, s.state().withCell(Optional.of(new CellRef(cell(perTick))))) > 0,
+                "a full tick's draw => can fire");
+        cleanUp(h, s);
+        h.succeed();
+    }
+
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 200, batch = "mechanics")
     public static void cellReloadSwapsTheFullest(GameTestHelper h) {
         Shooter s = shooter(h, BEAMER);

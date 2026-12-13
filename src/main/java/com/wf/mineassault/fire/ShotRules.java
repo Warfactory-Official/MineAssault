@@ -148,10 +148,14 @@ public final class ShotRules {
      * {@code speed}: blocks/tick (rocket => preset's: {@code RocketEntity.fire}); {@code damage}: scale passed to
      * {@code Rounds.launch}.
      */
-    public record Launch(KineticPreset preset, Round round, double speed, float damage) {
+    public record Launch(KineticPreset preset, Round round, double speed, float damage, float pattern) {
+        public Launch(KineticPreset preset, Round round, double speed, float damage) {
+            this(preset, round, speed, damage, round.patternDeg());
+        }
+
         /** Pellet {@code k} along {@code dir}, cone {@code cone}, carried by {@code carrier}. */
         public Vec3 pellet(Vec3 dir, float cone, long seed, int k, Vec3 carrier) {
-            return FireMath.pellet(dir, cone, round.patternDeg(), seed, k).scale(speed).add(carrier);
+            return FireMath.pellet(dir, cone, pattern, seed, k).scale(speed).add(carrier);
         }
     }
 
@@ -161,14 +165,15 @@ public final class ShotRules {
         // TODO(wflib): a preset cannot say "no direct damage" (perKJ 0 falls back to 0.1 of energy); scale 0 instead.
         return new Launch(preset, rd, rd.motor() != null ? preset.muzzleSpeed()
                 : BarrelVelocity.muzzleSpeed(preset, rd, def, gs),
-                rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0);
+                rd.damagePerKJ() > 0 ? Stats.eval(gs, Stat.DAMAGE, def.damageFactor()) : 0,
+                Stats.eval(gs, Stat.PATTERN, rd.patternDeg()));
     }
 
     /** {@link #launch} scaled by a charge trigger's {@code charge}. */
     public static Launch launch(GunDef def, GunState gs, Round rd, Mechanics.Trigger trigger, float charge) {
         Launch l = launch(def, gs, rd);
         return trigger instanceof Mechanics.Trigger.Charge c
-                ? new Launch(l.preset(), rd, l.speed() * c.velocity(charge), l.damage() * c.damage(charge)) : l;
+                ? new Launch(l.preset(), rd, l.speed() * c.velocity(charge), l.damage() * c.damage(charge), l.pattern()) : l;
     }
 
     /** Vehicle velocity the round inherits. */

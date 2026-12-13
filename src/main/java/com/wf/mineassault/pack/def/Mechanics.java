@@ -68,7 +68,8 @@ public record Mechanics(Delivery delivery, Trigger trigger, Map<GunDef.FireMode,
     }
 
     /** {@code mode}: fired without switching; else {@code feature} ({@code GunFeature.alt}). Exactly one. */
-    public record AltFire(@Nullable ModeDef mode, @Nullable ResourceLocation feature) {
+    /** {@code aim}: the aim button (right click) fires it instead of aiming down sights (NTM's tau charge). */
+    public record AltFire(@Nullable ModeDef mode, @Nullable ResourceLocation feature, boolean aim) {
     }
 
     public sealed interface Delivery {

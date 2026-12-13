@@ -134,7 +134,7 @@ public final class FireGameTest {
             if (t instanceof Mechanics.Trigger.Instant) {
                 return fireAt(wall, seq, clientTick, shot);
             }
-            ServerFire.trigger(p, new TriggerInput(false, true, clientTick, 0, 0, 0, 0, 0), wall);
+            ServerFire.trigger(p, new TriggerInput(false, true, clientTick, 0, 0, 0, 0, 0, EntityHistory.broadcastTick(p.serverLevel())), wall);
             long ready = (long) Math.ceil(switch (t) {
                 case Mechanics.Trigger.Pull pull -> pull.time() * 20;
                 case Mechanics.Trigger.Windup w -> w.spinUp() * 20;

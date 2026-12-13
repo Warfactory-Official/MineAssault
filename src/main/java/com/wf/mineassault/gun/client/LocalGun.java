@@ -24,6 +24,8 @@ import com.wf.mineassault.attach.*;
 import com.wf.mineassault.attach.client.AttachScreen;
 import com.wf.mineassault.fire.*;
 import com.wf.mineassault.fx.client.GunFx;
+import com.wf.mineassault.pack.api.feature.GunFeature;
+import com.wf.mineassault.pack.api.feature.Features;
 import com.wf.mineassault.fx.client.GunSoundEvents;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Round;
@@ -453,7 +455,7 @@ public final class LocalGun {
                                 long seed, float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone,
                                 Mechanics.Trigger trigger, float charge) {
         KineticPreset preset = KineticPresets.get(rd.id());
-        if (rd.motor() != null || def.guided() != null || preset == null) {
+        if (rd.motor() != null || def.guided() != null || preset == null || featureLaunches(def)) {
             return;
         }
         ShotRules.Launch l = ShotRules.launch(def, s, rd, trigger, charge);
@@ -462,12 +464,15 @@ public final class LocalGun {
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), l.speed(),
                 at.subtract(p.getEyePosition()), sightYaw, sightPitch);
         Vec3 carrier = ShotRules.carrier(p);
-        // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
-        //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
-        //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
+        Vec3 drawnFrom = ViewPort.get().drawnMuzzle(p, def);
+        if (drawnFrom != null && (at.distanceToSqr(p.getEyePosition().add(origin)) > 1e-6
+                || (at.distanceToSqr(drawnFrom) > 1e-12
+                && ShotRules.clip(p, at, drawnFrom.subtract(at)).distanceToSqr(drawnFrom) > 1e-6))) {
+            drawnFrom = null;
+        }
         for (int k = 0; k < (shots.keyed() ? rd.pellets() : 1); k++) {
             ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, shots.keyed() ? l.pellet(z.dir(), cone, seed, k, carrier)
-                    : z.dir().scale(l.speed()).add(carrier), shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS);
+                    : z.dir().scale(l.speed()).add(carrier), shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS, drawnFrom);
         }
         ViewPort.get().ownShot(p, shotSeq, at, z.dir(), l.speed(), preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
@@ -569,7 +574,8 @@ public final class LocalGun {
         Underbarrel.Armed armed = Underbarrel.armed(def, host);
         Mechanics m = armed.def().mechanics();
         Mechanics.AltFire alt = m.alt();
-        boolean altKey = allowed && GunKeys.ALT_FIRE.isDown() && mc.screen == null;
+        boolean altKey = allowed && mc.screen == null
+                && (GunKeys.ALT_FIRE.isDown() || altOnAim(m) && mc.options.keyUse.isDown());
         while (GunKeys.ALT_FIRE.consumeClick()) {
             if (allowed && alt != null && alt.feature() != null) {
                 PacketDistributor.sendToServer(new AltFeature());
@@ -616,11 +622,21 @@ public final class LocalGun {
             ViewPort.get().turnLag(tmp2);
             Vec3 o = held ? heldMuzzle(p, def, host, tmp2) : Vec3.ZERO;
             PacketDistributor.sendToServer(new TriggerInput(alt, trigger, clock, tmp2[0], tmp2[1], (float) o.x,
-                    (float) o.y, (float) o.z));
-            if (held && trigger && tc.allows(eff.trigger(), clock) && GunLogic.roundsLeft(w, armed.state()) > 0
-                    && eff.delivery() instanceof Mechanics.Delivery.Beam b) {
-                ownBeam(p, o, tmp2, b);
+                    (float) o.y, (float) o.z, mc.level.getGameTime() - AhfConfig.lagCompInterpTicks()));
+            boolean firing = held && trigger && tc.allows(eff.trigger(), clock) && GunLogic.roundsLeft(w, armed.state()) > 0;
+            if (firing) {
+                GunFx.heldFiring(p);
+                // from the first held tick, as the server's HeldFire counts for everyone else
+                if (HELD_SOUND_TICKS[alt ? 1 : 0]++ % HeldFire.LOOP_SOUND_TICKS == 0) {
+                    GunFx.heldLoop(p, w);
+                }
+                if (eff.delivery() instanceof Mechanics.Delivery.Beam b && !featureDrawsHeld(w)) {
+                    ownBeam(p, o, tmp2, b);
+                }
             }
+        }
+        if (!(held && trigger)) {
+            HELD_SOUND_TICKS[alt ? 1 : 0] = 0;
         }
         if (held) {
             return;
@@ -698,11 +714,31 @@ public final class LocalGun {
         shots.sent(r.shots().size(), ticksTotal, armed.put(host, r.state()));
     }
 
+    private static boolean altOnAim(Mechanics m) {
+        return m.alt() != null && m.alt().aim();
+    }
+
+    /** Ticks each trigger (primary, alt) has held its delivery, for the own {@code heldLoop} sound. */
+    private static final int[] HELD_SOUND_TICKS = new int[2];
+
     /** Eye -> drawn muzzle at weapon offset {@code off}, world axes. */
     private static Vec3 heldMuzzle(LocalPlayer p, GunDef def, GunState s, float[] off) {
         lead(LEAD);
         Vector3f o = ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN);
         return new Vec3(o.x, o.y, o.z);
+    }
+
+    /** A gun feature draws the held delivery itself (wfntm's gluon gun: NTM's beam). */
+    private static boolean featureLaunches(GunDef def) {
+        boolean[] does = {false};
+        Features.each(def.mechanics().features(), GunFeature.class, (f, c) -> does[0] |= f.launchesShots());
+        return does[0];
+    }
+
+    private static boolean featureDrawsHeld(GunDef def) {
+        boolean[] draws = {false};
+        Features.each(def.mechanics().features(), GunFeature.class, (f, c) -> draws[0] |= f.drawsHeld());
+        return draws[0];
     }
 
     /** Owner's beam (the server's excludes the owner), drawn muzzle -> first hit, this tick. */
@@ -924,7 +960,7 @@ public final class LocalGun {
         } else if (mc.screen != null) {
             rmb.cancel();
         } else {
-            rmb.tick(mc.options.keyUse.isDown(), ticks);
+            rmb.tick(mc.options.keyUse.isDown() && !altOnAim(Underbarrel.armed(def, s).def().mechanics()), ticks);
         }
         boolean target = rmb.ads && !blocked && !Gates.adsRefused(p, def, s) && ActionGate.adsFree(act);
         if (rmb.ads && p.isSprinting()) {

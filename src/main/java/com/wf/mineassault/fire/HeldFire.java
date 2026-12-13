@@ -44,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
  * Held deliveries ({@link Mechanics.Delivery#held}): emitted by the server each tick the owner's trigger is down
  * ({@link TriggerInput} each tick), along the owner's last reported weapon offset and muzzle. Server thread.
  */
-final class HeldFire {
+public final class HeldFire {
     /** Owner input older than this, ticks => released (lost packets, focus loss). */
     static final int INPUT_TIMEOUT = 5;
     /** Held weapon offset bound beyond the deadzone cap, deg: sway + walk, no per-tick sway replay. */
@@ -53,7 +53,7 @@ final class HeldFire {
     private static final float LINGER_WIDTH = 2;
     private static final float LINGER_HEIGHT = 1.5F;
     /** {@code heldLoop} sound repeat, ticks. */
-    static final int LOOP_SOUND_TICKS = 10;
+    public static final int LOOP_SOUND_TICKS = 10;
 
     private HeldFire() {
     }
@@ -106,10 +106,10 @@ final class HeldFire {
                 || Math.hypot(h.aim.dYaw(), h.aim.dPitch()) > aimCap + ShotSession.SLACK_DEG + AIM_SLACK_DEG) {
             return;
         }
-        Vec3 origin = ShotRules.origin(p, h.aim.aim(), host);
-        if (origin == null) {
-            return;
-        }
+        // a big gun's drawn muzzle can sit past ShotRules' lateral bound (the gluon carried at the hip, more so mid-bob):
+        // emit from the eye rather than drop the tick, which made held fire land only some of the time
+        Vec3 checked = ShotRules.origin(p, h.aim.aim(), host);
+        Vec3 origin = checked != null ? checked : p.getEyePosition();
         GunDef.Feed.Cell cell = (GunDef.Feed.Cell) def.feed();
         Fluid fluid = cell instanceof GunDef.Feed.Fluid f && a.state().cell().isPresent()
                 ? Cells.fluidOf(f, a.state().cell().get().stack()) : null;
@@ -128,7 +128,7 @@ final class HeldFire {
         boolean[] handled = {false};
         Features.each(def.mechanics().features(), GunFeature.class, (feature, config) -> {
             if (!handled[0]) {
-                handled[0] = heldHook(feature, p, gun, def, config, origin, dir);
+                handled[0] = heldHook(feature, p, gun, def, config, origin, dir, h.aim.viewTick());
             }
         });
         SoundSpec loop = def.sounds().get("heldLoop");
@@ -147,8 +147,8 @@ final class HeldFire {
 
     @SuppressWarnings("unchecked")
     private static <C> boolean heldHook(GunFeature<C> f, ServerPlayer p, ItemStack gun, GunDef def, Object config,
-                                        Vec3 origin, Vec3 dir) {
-        return f.held(p, gun, def, (C) config, origin, dir);
+                                        Vec3 origin, Vec3 dir, long viewTick) {
+        return f.held(p, gun, def, (C) config, origin, dir, viewTick);
     }
 
     /** Block-clipped end of {@code origin + dir * range}. */

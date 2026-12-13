@@ -76,7 +76,8 @@ public final class GunProducer implements LabProducer {
                             sink.row(launcher.id(), def.id().toString(), c.round().toString(),
                                     c.attachment() == null ? "" : c.attachment().toString(), posture.name().toLowerCase(Locale.ROOT),
                                     ads, moving, mode.key(), pack, origin, velocity, rpm, cone, cone * 60.0,
-                                    100.0 * Math.tan(Math.toRadians(cone)), rd.pellets(), rd.patternDeg(), scale, pitch, yaw,
+                                    100.0 * Math.tan(Math.toRadians(cone)), rd.pellets(),
+                                    Stats.eval(gs, AttachmentDef.Stat.PATTERN, rd.patternDeg()), scale, pitch, yaw,
                                     def.burst(), def.massKg(), def.barrelMm());
                         }
                     }

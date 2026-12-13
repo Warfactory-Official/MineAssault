@@ -50,6 +50,8 @@ public interface ViewPort {
     Vector3f shotOrigin(LocalPlayer p, GunDef def, GunState s, float ads, float sprint, float[] off, float[] lead,
                         Vector3f out);
 
+    @Nullable Vec3 drawnMuzzle(LocalPlayer p, GunDef def);
+
     /** Own predicted shot, for observers: launch {@code dir} (unit) from {@code origin}; sight line {@code aim}. */
     void ownShot(LocalPlayer p, int seq, Vec3 origin, Vec3 dir, double speed, KineticPreset preset, Vec3 aim);
 

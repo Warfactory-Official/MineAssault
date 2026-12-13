@@ -80,7 +80,7 @@ final class GunLauncher implements LabLauncher {
                 ? LabContents.DEV_ORIGIN : LabContents.SHIPPED);
         out.put("rpm", CycleRate.nominal(config.gun(), state()));
         out.put("pellets", round().pellets());
-        out.put("pattern_deg", round().patternDeg());
+        out.put("pattern_deg", ShotRules.launch(config.gun(), state(), round()).pattern());
         return out;
     }
 }
