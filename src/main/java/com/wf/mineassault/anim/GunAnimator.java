@@ -548,6 +548,15 @@ public final class GunAnimator {
         revealAt = other.revealAt;
     }
 
+    /** Running action's start / end on the {@link LocalGun} clock, s (hold editor: the preview scrubber). */
+    public float actionStartS() {
+        return actionStart;
+    }
+
+    public float actionEndS() {
+        return actionEnd;
+    }
+
     /** Running action's weight, eased in and out over {@code fade} s at its ends; none => 0. */
     public float reach(float now, float fade) {
         return busy(now) ? Math.min(smooth((now - actionStart) / fade), smooth((actionEnd - now) / fade)) : 0;
