@@ -23,6 +23,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -40,6 +41,8 @@ import org.joml.Vector3f;
 import java.io.File;
 import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.Locale;
 
 /**
@@ -111,6 +114,44 @@ public final class MuzzleFx {
     }
 
     private static final Int2ObjectOpenHashMap<Pending> PENDING = new Int2ObjectOpenHashMap<>();
+    /** Last drawn muzzle: world (shot origin) and in the shooter's view frame (beams re-anchored per frame). */
+    private record Drawn(Vec3 world, Vec3 local, Vec3 dirLocal, ResourceLocation gun, int tick) {
+    }
+
+    private static final Map<Entity, Drawn> DRAWN = new WeakHashMap<>();
+
+    /** Most recently drawn local muzzle, only while the same gun is still being drawn. */
+    public static @Nullable Vec3 localMuzzle(LocalPlayer player, GunDef def) {
+        Drawn d = drawn(player, def);
+        return d == null ? null : d.world;
+    }
+
+    /**
+     * {@code shooter}'s drawn muzzle (first or third person) moved {@code back} metres down the bore, re-anchored to
+     * its eye and view at {@code pt}: a beam drawn from it stays on the gun while walking and turning.
+     */
+    public static @Nullable Vec3 drawnMuzzle(Entity shooter, GunDef def, float pt, double back) {
+        Drawn d = drawn(shooter, def);
+        if (d == null) {
+            return null;
+        }
+        Vec3 local = d.local.subtract(d.dirLocal.scale(back));
+        return shooter.getEyePosition(pt).add(local.xRot(-pitch(shooter, pt)).yRot(-yaw(shooter, pt)));
+    }
+
+    private static @Nullable Drawn drawn(Entity shooter, GunDef def) {
+        Drawn d = DRAWN.get(shooter);
+        return d != null && shooter.tickCount - d.tick >= 0 && shooter.tickCount - d.tick <= 1
+                && def.id().equals(d.gun) ? d : null;
+    }
+
+    private static float yaw(Entity e, float pt) {
+        return e.getViewYRot(pt) * Mth.DEG_TO_RAD;
+    }
+
+    private static float pitch(Entity e, float pt) {
+        return e.getViewXRot(pt) * Mth.DEG_TO_RAD;
+    }
     /** Kept cases per shooter + weapon + gun, ejected at {@link #release}. */
     static final Breeches BREECHES = new Breeches();
     private record Fouling(float level, long tick) {
@@ -361,6 +402,11 @@ public final class MuzzleFx {
      */
     public static void drawn(Entity shooter, GunDef def, GunState s, @Nullable Vec3 muzzle, @Nullable Vec3 eject,
                              Vec3 dir, Vec3 out, float pt) {
+        if (muzzle != null) {
+            float yaw = yaw(shooter, pt), pitch = pitch(shooter, pt);
+            DRAWN.put(shooter, new Drawn(muzzle, muzzle.subtract(shooter.getEyePosition(pt)).yRot(yaw).xRot(pitch),
+                    dir.yRot(yaw).xRot(pitch), def.id(), shooter.tickCount));
+        }
         ClientLevel level = FxWorld.currentLevel();
         if (level == null) {
             return;
@@ -377,6 +423,9 @@ public final class MuzzleFx {
         }
         if (muzzle != null) {
             BarrelHeatFx.drawn(level, shooter, def, s, muzzle, dir, pt);
+            if (NozzleFx.applies(def)) {
+                NozzleFx.drawn(shooter, muzzle, dir, u, pt);
+            }
         }
         Pending p = PENDING.get(shooter.getId());
         if (p == null) {

@@ -3,6 +3,7 @@ package com.wf.mineassault.fx.client;
 import com.mojang.logging.LogUtils;
 import com.wf.ahf.config.AhfConfig;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
+import com.wf.mineassault.fire.HeldFire;
 import com.wf.mineassault.fx.GunEvent;
 import com.wf.mineassault.fx.GunReport;
 import com.wf.mineassault.fx.GunSound;
@@ -81,6 +82,20 @@ public final class GunFx {
     }
 
     /** Client seconds (ticks + partial). */
+    static long tick() {
+        return ticks;
+    }
+
+    /** The local player's held delivery fired this tick (nozzle effects). */
+    public static void heldFiring(Player shooter) {
+        NozzleFx.firingFor(shooter.getId(), 1);
+    }
+
+    /** {@code shooter}'s held delivery is firing: own trigger this tick, others per the server's heldLoop sound. */
+    public static boolean isHeldFiring(Entity shooter) {
+        return NozzleFx.firing(shooter.getId());
+    }
+
     public static float now(float pt) {
         return (ticks + pt) / 20F;
     }
@@ -397,6 +412,14 @@ public final class GunFx {
         }
     }
 
+    /** Own held delivery's {@code heldLoop}: the server's copy skips the shooter ({@link #onSound}), so it plays here. */
+    public static void heldLoop(Player shooter, GunDef def) {
+        SoundSpec s = def.sounds().get("heldLoop");
+        if (s != null) {
+            GunAudio.started(GunAudio.Kind.FIRE, RangedSounds.following(shooter, s));
+        }
+    }
+
     /** Another player's fire sound (server-routed by range), with its shot's visuals, then its travel time. */
     public static void onSound(GunSound g) {
         FxProbe.PROBE.soundIn++;
@@ -409,6 +432,13 @@ public final class GunFx {
             return;
         }
         FxProbe.PROBE.soundQueued++;
+        Entity shooter = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(g.shooter());
+        if (shooter instanceof Player sp && sp.getMainHandItem().getItem() instanceof GunItem held) {
+            SoundSpec loop = held.def().sounds().get("heldLoop");
+            if (loop != null && loop.event().equals(g.event())) {
+                NozzleFx.firingFor(g.shooter(), HeldFire.LOOP_SOUND_TICKS + 2);
+            }
+        }
         hold(new Held(g.stamp(), () -> {
             FxProbe.PROBE.soundPlayed++;
             Entity e = Minecraft.getInstance().level == null ? null

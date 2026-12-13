@@ -11,17 +11,19 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * windup), and every tick while a held delivery's trigger is down. {@code alt}: the alt-fire trigger. {@code d*}:
  * weapon offset from the camera, deg; {@code o*}: muzzle from the eye, blocks (as {@link FireShot.Shot}).
  */
+/** {@code viewTick}: the server tick the client is drawing ({@link FireShot#viewTick}), for lag-compensated held hits. */
 public record TriggerInput(boolean alt, boolean down, long clientTick, float dYaw, float dPitch, float ox, float oy,
-                           float oz) implements CustomPacketPayload {
+                           float oz, long viewTick) implements CustomPacketPayload {
     public static final Type<TriggerInput> TYPE = new Type<>(MineAssault.id("trigger"));
     public static final StreamCodec<ByteBuf, TriggerInput> CODEC = StreamCodec.of((b, t) -> {
         b.writeByte((t.alt ? 1 : 0) | (t.down ? 2 : 0));
         ByteBufCodecs.VAR_LONG.encode(b, t.clientTick);
         b.writeFloat(t.dYaw).writeFloat(t.dPitch).writeFloat(t.ox).writeFloat(t.oy).writeFloat(t.oz);
+        ByteBufCodecs.VAR_LONG.encode(b, t.viewTick);
     }, b -> {
         int flags = b.readByte();
         return new TriggerInput((flags & 1) != 0, (flags & 2) != 0, ByteBufCodecs.VAR_LONG.decode(b), b.readFloat(),
-                b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
+                b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), ByteBufCodecs.VAR_LONG.decode(b));
     });
 
     public boolean finite() {

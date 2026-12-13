@@ -201,7 +201,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
 
     public enum Stat implements Named {
         RPM("rpm"), DAMAGE("damage"), VELOCITY("velocity"), SPREAD("spread"), RECOIL_PITCH("recoilPitch"),
-        RECOIL_YAW("recoilYaw"), ADS_TIME("adsTime"), DURABILITY("durability");
+        RECOIL_YAW("recoilYaw"), ADS_TIME("adsTime"), DURABILITY("durability"), PATTERN("pattern");
 
         private final String key;
 
