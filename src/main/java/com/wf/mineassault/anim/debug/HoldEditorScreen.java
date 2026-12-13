@@ -391,6 +391,12 @@ public final class HoldEditorScreen extends Screen {
             float[] sc = {e.scale};
             ImGui.textDisabled("scale");
             field("S", sc, 0, 0.002F * STEP[stepIdx], "%.3f", true);
+            if (selected.contains("grip")) {
+                ImGui.pushStyleColor(imgui.flag.ImGuiCol.Text, 0xFF5AC8FF);
+                ImGui.textWrapped("Grip edits move the hold. Clips that key the hands themselves (draw, inspect, sprint, some reloads)"
+                        + " still pull to the model's own grip until the edit is baked into the pack (apply_hold.py).");
+                ImGui.popStyleColor();
+            }
             float[] pv = {e.px, e.py, e.pz};
             if (scope == 0) {
                 ImGui.textDisabled("pivot (node units): what a turn swings about");
