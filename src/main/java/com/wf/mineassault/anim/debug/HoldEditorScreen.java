@@ -118,6 +118,7 @@ public final class HoldEditorScreen extends Screen {
     public void removed() {
         HoldGizmo.enable(false);
         HoldEdits.bypass(false);
+        HoldEdits.capture(false);
         ImGuiHost.release();
         LocalGun.previewHold(false);
         save();
@@ -390,11 +391,29 @@ public final class HoldEditorScreen extends Screen {
             float[] sc = {e.scale};
             ImGui.textDisabled("scale");
             field("S", sc, 0, 0.002F * STEP[stepIdx], "%.3f", true);
-            if (!sameEdit(e, t, r, sc[0])) {
+            float[] pv = {e.px, e.py, e.pz};
+            if (scope == 0) {
+                ImGui.textDisabled("pivot (node units): what a turn swings about");
+                for (int i = 0; i < 3; i++) {
+                    field("P" + ax[i], pv, i, 0.005F * STEP[stepIdx], "%.3f", false);
+                }
+                if (ImGui.isItemHovered()) {
+                    ImGui.setTooltip("A part whose clip turns it about the wrong point (flies off in a reload) needs its pivot on the part.\n"
+                            + "Set it here to see it live; Copy bake command gives the model fix that ships.");
+                }
+                if (ImGui.smallButton("Copy bake command")) {
+                    Minecraft.getInstance().keyboardHandler.setClipboard(String.format(Locale.ROOT,
+                            "python3 tools/glb_pivot.py gun_%s.glb \"%s\" %.3f,%.3f,%.3f", gun.getPath().replaceFirst("^gun_", ""),
+                            HoldEdits.node(key()), pv[0], pv[1], pv[2]));
+                    status = "copied the glb_pivot command";
+                }
+            }
+            if (!sameEdit(e, t, r, sc[0], pv)) {
                 HoldEdits.NodeEdit w = HoldEdits.edit(gun, key());
                 w.tx = t[0]; w.ty = t[1]; w.tz = t[2];
                 w.rx = r[0]; w.ry = r[1]; w.rz = r[2];
                 w.scale = sc[0];
+                w.px = pv[0]; w.py = pv[1]; w.pz = pv[2];
                 HoldEdits.changed();
             }
             if (fieldDone) {
@@ -461,6 +480,12 @@ public final class HoldEditorScreen extends Screen {
             }
             ImGui.endChild();
         }
+        if (ImGui.collapsingHeader("Clip motion (retarget view)")) {
+            motionPanel();
+        }
+        if (ImGui.collapsingHeader("Reference gun")) {
+            referencePanel();
+        }
         if (ImGui.collapsingHeader("Copy to other guns")) {
             copyPanel();
         }
@@ -484,8 +509,9 @@ public final class HoldEditorScreen extends Screen {
         ImGui.textDisabled(status);
     }
 
-    private static boolean sameEdit(HoldEdits.NodeEdit e, float[] t, float[] r, float s) {
-        return e.tx == t[0] && e.ty == t[1] && e.tz == t[2] && e.rx == r[0] && e.ry == r[1] && e.rz == r[2] && e.scale == s;
+    private static boolean sameEdit(HoldEdits.NodeEdit e, float[] t, float[] r, float s, float[] p) {
+        return e.tx == t[0] && e.ty == t[1] && e.tz == t[2] && e.rx == r[0] && e.ry == r[1] && e.rz == r[2] && e.scale == s
+                && e.px == p[0] && e.py == p[1] && e.pz == p[2];
     }
 
     /** One drag field + a 0 / 1 reset button; a finished change becomes a history step. */
@@ -509,6 +535,74 @@ public final class HoldEditorScreen extends Screen {
 
     /** A field edit finished this frame: becomes a history step once editPanel has stored the value. */
     private boolean fieldDone;
+    private boolean showReference = true;
+    private static final int GHOST = 0xFFE6D23C;
+
+    /**
+     * What the playing clip does to each node, against the idle pose: the donor clip's own motion, before any edit.
+     * Retargeted clips turn parts about their node origin; a part that turns a lot while its node sits at 0 flies off.
+     */
+    private void motionPanel() {
+        if (ImGui.checkbox("Measure while a clip plays", measuring)) {
+            measuring = !measuring;
+            HoldEdits.capture(measuring);
+        }
+        ImGui.sameLine();
+        ImGui.textDisabled(LocalGun.previewBusy() ? "(playing)" : "(play a clip above)");
+        if (!measuring) {
+            return;
+        }
+        var moves = HoldEdits.moves(gun);
+        ImGui.textDisabled("node                         move mm    turn");
+        int n = 0;
+        for (HoldEdits.Move m : moves) {
+            if (n++ >= 12) {
+                break;
+            }
+            boolean sus = m.suspect();
+            if (sus) {
+                ImGui.pushStyleColor(imgui.flag.ImGuiCol.Text, 0xFF5A5AFF);
+            }
+            if (ImGui.selectable(String.format(Locale.ROOT, "%-26s %6.0f  %5.0f deg%s", m.node(), m.dist() * HoldEdits.MM_PER_UNIT.apply(def),
+                    m.turnDeg(), sus ? "  swings about origin?" : ""), m.node().equals(selected))) {
+                select(m.node());
+            }
+            if (sus) {
+                ImGui.popStyleColor();
+            }
+        }
+        if (moves.isEmpty()) {
+            ImGui.textDisabled("no node moves right now");
+        }
+        ImGui.textWrapped("Red = turns a lot with its node at the model origin: the clip swings it around the wrong point."
+                + " Select it, set its pivot in Edit (scope All), then Copy bake command.");
+    }
+
+    private boolean measuring;
+
+    private void referencePanel() {
+        HoldGizmo g = HoldGizmo.INSTANCE;
+        if (ImGui.button("Use this gun as reference")) {
+            status = g.captureReference(gun.getPath()) ? "reference = " + gun.getPath() : "nothing to capture yet";
+            showReference = true;
+        }
+        ImGui.sameLine();
+        ImGui.beginDisabled(g.referenceGun() == null);
+        if (ImGui.button("Clear##ref")) {
+            g.clearReference();
+        }
+        ImGui.endDisabled();
+        if (g.referenceGun() == null) {
+            ImGui.textWrapped("Hold the gun you want to match (a Glock for a pistol), open the editor and press the button: its anchors stay"
+                    + " on screen as teal dots and a barrel line. Switch to the gun you are fixing and line it up.");
+            return;
+        }
+        if (ImGui.checkbox("Show reference (" + g.referenceGun() + ")", showReference)) {
+            showReference = !showReference;
+        }
+        ImGui.textDisabled("Compare at hip idle (no ADS, no clip). Held gun minus reference, mm:");
+        g.referenceDelta().forEach((k, d) -> ImGui.text(String.format(Locale.ROOT, "%-9s  x %+6.0f   y %+6.0f   z %+6.0f", k, d[0], d[1], d[2])));
+    }
 
     private void previewPanel() {
         if (ImGui.button("Draw")) {
@@ -658,11 +752,26 @@ public final class HoldEditorScreen extends Screen {
     // ---- in-view dots and dragging ------------------------------------------------------------------------------
 
     private void overlay() {
+        var dl = ImGui.getBackgroundDrawList();
+        float rad = Math.max(5F, ImGui.getFontSize() * 0.45F);
+        if (showReference) {
+            List<HoldGizmo.Marker> ref = HoldGizmo.INSTANCE.referenceMarkers();
+            HoldGizmo.Marker mz = null, br = null;
+            for (HoldGizmo.Marker m : ref) {
+                dl.addCircleFilled(m.x(), m.y(), rad * 0.8F, GHOST, 16);
+                dl.addCircle(m.x(), m.y(), rad * 0.8F + 1, SHADOW, 16, 2F);
+                dl.addText(m.x() + rad + 3, m.y() + 2, SHADOW, m.label());
+                dl.addText(m.x() + rad + 2, m.y() + 1, GHOST, m.label());
+                mz = "muzzle".equals(m.label()) ? m : mz;
+                br = "breech".equals(m.label()) ? m : br;
+            }
+            if (mz != null && br != null) {
+                dl.addLine(br.x(), br.y(), mz.x(), mz.y(), GHOST, 3F); // the reference's barrel line
+            }
+        }
         if (!markersOn) {
             return;
         }
-        var dl = ImGui.getBackgroundDrawList();
-        float rad = Math.max(5F, ImGui.getFontSize() * 0.45F);
         float[] sel = HoldGizmo.INSTANCE.origin(selected);
         for (HoldGizmo.Marker m : HoldGizmo.INSTANCE.markers()) {
             boolean s = m.node().equals(selected);
