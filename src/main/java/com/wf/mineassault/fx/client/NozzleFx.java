@@ -2,6 +2,8 @@ package com.wf.mineassault.fx.client;
 
 import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
+import com.wf.mineassault.pack.api.feature.Features;
+import com.wf.mineassault.pack.api.feature.GunFeature;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Mechanics;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
@@ -10,7 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Igniting spray guns (flamers) at the drawn muzzle: a pilot flame always lit, and while firing a jet that leaves the
+ * Igniting spray guns (flamers: {@code ignite} on the delivery, or a feature that {@link GunFeature#igniting()}) at the drawn muzzle: a pilot flame always lit, and while firing a jet that leaves the
  * nozzle as blue gas and catches into orange flame a hand's width out.
  */
 final class NozzleFx {
@@ -28,7 +30,12 @@ final class NozzleFx {
     }
 
     static boolean applies(GunDef def) {
-        return def.mechanics().delivery() instanceof Mechanics.Delivery.Spray s && s.ignite() != null;
+        if (!(def.mechanics().delivery() instanceof Mechanics.Delivery.Spray s)) {
+            return false;
+        }
+        boolean[] burns = {s.ignite() != null};
+        Features.each(def.mechanics().features(), GunFeature.class, (f, c) -> burns[0] |= f.igniting());
+        return burns[0];
     }
 
     /** {@code shooter} is firing its held spray now: the local trigger each tick, others per server heldLoop sound. */
