@@ -1,0 +1,131 @@
+package com.wf.mineassault.harness;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.wf.gemrender.gltf.NodeTable;
+import com.wf.mineassault.gun.GunItem;
+import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.gun.client.LocalGun;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticRig;
+import com.wf.mineassault.view.debug.ViewObserver;
+import com.wf.mineassault.view.debug.ViewObservers;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector4f;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Held gun probe (harness {@code gun_state}): what the player's gun holds, which clip plays, and where the hand
+ * anchors ({@code ma_grip_right} / {@code ma_grip_left}) land on screen. Anchors are tracked as normalised device
+ * coordinates over every drawn frame since {@link #reset()}: a grip outside [-1, 1] (or behind the camera) is a
+ * hand out of frame, the failure of a clip or a view angle that throws the gun off screen.
+ */
+public final class GunProbe implements ViewObserver {
+    public static final GunProbe INSTANCE = new GunProbe();
+    private static final RigRole[] ANCHORS = {RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT};
+
+    private final Map<RigRole, Track> tracks = new EnumMap<>(RigRole.class);
+    private final Matrix4f clip = new Matrix4f();
+    private final Vector4f p = new Vector4f();
+    private boolean registered;
+    private int frames;
+
+    private GunProbe() {
+    }
+
+    private static final class Track {
+        float minX = 9, maxX = -9, minY = 9, maxY = -9;
+        int out, behind;
+    }
+
+    public void reset() {
+        if (!registered) {
+            ViewObservers.register(this);
+            registered = true;
+        }
+        tracks.clear();
+        frames = 0;
+    }
+
+    @Override
+    public void nodes(String prefix, NodeTable table, SemanticRig rig, Matrix4f[] palette, Matrix4fc modelToPose) {
+        if (!registered || !"gun".equals(prefix)) {
+            return;
+        }
+        clip.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(modelToPose);
+        frames++;
+        for (RigRole role : ANCHORS) {
+            var node = rig.get(role);
+            if (node == null || node.nodeSlot() < 0 || node.nodeSlot() >= palette.length) {
+                continue;
+            }
+            var t = palette[node.nodeSlot()].getTranslation(new org.joml.Vector3f());
+            p.set(t.x, t.y, t.z, 1);
+            clip.transform(p);
+            Track tr = tracks.computeIfAbsent(role, r -> new Track());
+            if (p.w <= 1e-4F) {
+                tr.behind++;
+                continue;
+            }
+            float x = p.x / p.w, y = p.y / p.w;
+            tr.minX = Math.min(tr.minX, x);
+            tr.maxX = Math.max(tr.maxX, x);
+            tr.minY = Math.min(tr.minY, y);
+            tr.maxY = Math.max(tr.maxY, y);
+            if (Math.abs(x) > 1F || Math.abs(y) > 1F) {
+                tr.out++;
+            }
+        }
+    }
+
+    /** One JSON object: held gun, its feed state and the hand tracks since the last reset. */
+    public static String state(boolean reset) {
+        Minecraft mc = Minecraft.getInstance();
+        JsonObject o = new JsonObject();
+        ItemStack stack = mc.player == null ? ItemStack.EMPTY : mc.player.getMainHandItem();
+        if (!(stack.getItem() instanceof GunItem gun)) {
+            o.addProperty("gun", "none");
+            return o.toString();
+        }
+        GunState s = LocalGun.state(stack);
+        o.addProperty("gun", gun.def().id().toString());
+        o.addProperty("magItem", s.mag().map(m -> m.item().value().toString()).orElse(""));
+        o.addProperty("mag", s.mag().map(m -> m.contents().total()).orElse(-1));
+        o.addProperty("magReserve", s.mag().map(m -> m.reserve()).orElse(-1));
+        o.addProperty("internal", s.internal().total());
+        o.addProperty("chamber", s.chamber().map(Object::toString).orElse(""));
+        o.addProperty("cell", s.cell().map(c -> c.stack().getItem().toString() + " x" + c.stack().getCount()).orElse(""));
+        o.addProperty("bolt", s.bolt().toString());
+        o.addProperty("busy", LocalGun.previewBusy());
+        o.addProperty("clipTime", LocalGun.previewTime());
+        o.addProperty("clipLength", LocalGun.previewLength());
+        INSTANCE.tracksTo(o);
+        if (reset) {
+            INSTANCE.reset();
+        }
+        return o.toString();
+    }
+
+    private void tracksTo(JsonObject o) {
+        o.addProperty("frames", frames);
+        JsonObject hands = new JsonObject();
+        tracks.forEach((role, t) -> {
+            JsonObject h = new JsonObject();
+            JsonArray box = new JsonArray();
+            for (float v : new float[]{t.minX, t.maxX, t.minY, t.maxY}) {
+                box.add(Math.round(v * 100F) / 100F);
+            }
+            h.add("ndcBox", box);
+            h.addProperty("framesOutside", t.out);
+            h.addProperty("framesBehind", t.behind);
+            hands.add(role.key(), h);
+        });
+        o.add("hands", hands);
+    }
+}
