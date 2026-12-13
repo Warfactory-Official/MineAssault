@@ -35,6 +35,11 @@ public final class GunProbe implements ViewObserver {
     private final Vector4f p = new Vector4f();
     private boolean registered;
     private int frames;
+    /** Per drawn frame: sprint, ads and both palms' NDC (x, y, w); the last {@link #LOG} frames. */
+    private static final int LOG = 900;
+    private final java.util.ArrayDeque<float[]> log = new java.util.ArrayDeque<>();
+    private float lastSprint, lastAds;
+    private final long t0 = System.nanoTime();
 
     private GunProbe() {
     }
@@ -50,7 +55,50 @@ public final class GunProbe implements ViewObserver {
             registered = true;
         }
         tracks.clear();
+        synchronized (log) {
+            log.clear();
+        }
         frames = 0;
+    }
+
+    @Override
+    public void gunFrame(com.wf.mineassault.pack.def.GunDef def, GunState state, com.wf.mineassault.view.GunRig rig,
+                         com.wf.mineassault.anim.GunAnimator.Sample animation, ItemStack stack,
+                         net.minecraft.client.multiplayer.ClientLevel level, float ads, float sprint, float pull, float tilt,
+                         float fov, float cameraYaw, float cameraPitch, float cameraRoll, int windowWidth, int windowHeight,
+                         Matrix4fc adsPlacement, Matrix4fc weaponPose, Matrix4fc cameraPose, Matrix4fc renderMatrix,
+                         org.joml.Vector3fc pocket, org.joml.Vector3fc hipGrip, String gripSource, boolean pistolHold,
+                         float[] clearance, boolean unloadPending) {
+        lastSprint = sprint;
+        lastAds = ads;
+    }
+
+    @Override
+    public void armBones(Matrix4fc modelToPose, org.joml.Vector3fc rightShoulder, org.joml.Vector3fc rightElbow,
+                         org.joml.Vector3fc rightPalm, org.joml.Vector3fc leftShoulder, org.joml.Vector3fc leftElbow,
+                         org.joml.Vector3fc leftPalm) {
+        if (!registered) {
+            return;
+        }
+        Matrix4f m = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(modelToPose);
+        float[] e = new float[10];
+        e[0] = (System.nanoTime() - t0) / 1e6F;
+        e[1] = lastSprint;
+        e[2] = lastAds;
+        org.joml.Vector3fc[] palms = {rightPalm, leftPalm};
+        for (int i = 0; i < 2; i++) {
+            Vector4f q = new Vector4f(palms[i].x(), palms[i].y(), palms[i].z(), 1);
+            m.transform(q);
+            e[3 + i * 3] = q.w > 1e-4F ? q.x / q.w : 9F;
+            e[4 + i * 3] = q.w > 1e-4F ? q.y / q.w : 9F;
+            e[5 + i * 3] = q.w;
+        }
+        synchronized (log) {
+            log.addLast(e);
+            if (log.size() > LOG) {
+                log.removeFirst();
+            }
+        }
     }
 
     @Override
@@ -110,6 +158,21 @@ public final class GunProbe implements ViewObserver {
             INSTANCE.reset();
         }
         return o.toString();
+    }
+
+    /** The palm trace as [ms, sprint, ads, rx, ry, rw, lx, ly, lw] rows. */
+    public static String trace() {
+        JsonArray rows = new JsonArray();
+        synchronized (INSTANCE.log) {
+            for (float[] e : INSTANCE.log) {
+                JsonArray r = new JsonArray();
+                for (int i = 0; i < 9; i++) {
+                    r.add(Math.round(e[i] * 1000F) / 1000F);
+                }
+                rows.add(r);
+            }
+        }
+        return rows.toString();
     }
 
     private void tracksTo(JsonObject o) {
